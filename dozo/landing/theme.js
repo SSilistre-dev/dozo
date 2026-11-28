@@ -12,6 +12,10 @@
     else delete root.dataset.theme;
   };
   apply(chosen ? chosen === "light" : system.matches);
+  // The footer's maker line writes itself once, the first time it comes into view (landing.css).
+  // Only this class lets the stylesheet hold it back, so without the script every word shows.
+  const watch = typeof IntersectionObserver === "function";
+  if (watch) root.classList.add("js");
   system.addEventListener("change", (e) => {
     if (!chosen) apply(e.matches);
   });
@@ -21,6 +25,15 @@
     return url.href;
   };
   addEventListener("DOMContentLoaded", () => {
+    const maker = watch && document.querySelector(".maker");
+    if (maker) {
+      const seen = new IntersectionObserver((entries) => {
+        if (!entries.some((entry) => entry.isIntersecting)) return;
+        document.querySelector("footer").classList.add("on");
+        seen.disconnect();
+      }, { threshold: 0.9 });
+      seen.observe(maker);
+    }
     const pages = [...document.querySelectorAll("a[href]")].filter((a) => {
       const url = new URL(a.href);
       return url.origin === location.origin && !(url.hash && url.pathname === location.pathname);

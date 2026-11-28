@@ -22,9 +22,19 @@ app's sign-in page reads (`apps/web/src/pages/dozo-auth.tsx`).
 
 Theme: the system's light or dark scheme, also when it changes, unless the address says
 `?theme=light` or `?theme=dark`. Without the script the page is dark. Every page loads `theme.js` in `<head>`, the one
-copy of the theme logic, so it paints in its theme; the header button switches it and the choice
+copy of the theme logic, so it paints in its theme (its one other job: telling the footer's maker line when it comes into view, below); the header button switches it and the choice
 travels in the page's address and in its links to the site's other pages. Nothing is stored, so the
 privacy pages' one-cookie statement stays true. The home page's own script is `landing.js`.
+
+Maker's line: every footer ends, under the licence line, with a small Dozo face writing out a
+saying in Japanese and Turkish, and the `ssilistre.dev` signature as a status chip. They are the
+maker's seal, so the same two lines stand on every language's pages and are not translated; only the
+signature's accessible name follows the page. The Japanese line, the face and the thinking bar are
+hidden from screen readers so the saying is read once. The motion is the hero's own (the thinking
+shimmer, a caret, the bots' blink and the working pulse, here in the logo band's red) and plays once,
+when the line first comes into view: `theme.js` sets `js` on the page and `on` on the footer, and only
+those classes hold the words back (`.maker` in `landing.css`). Without the script or with reduced
+motion the line is simply there. `dozo/e2e/landing-footer.test.mjs` holds every footer page to it.
 
 Legal pages: `privacy/`, `terms/` and `refunds/`, one `index.html` each per language, linked from
 every footer. `delete-account/` is built the same way (the stores require a web page that explains
