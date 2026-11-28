@@ -19,7 +19,11 @@ beforeEach(() => {
   i18n.activate("en");
   vi.spyOn(console, "warn").mockImplementation(() => undefined);
 });
-afterEach(() => vi.restoreAllMocks());
+afterEach(() => {
+  vi.restoreAllMocks();
+  // The last test ends in Turkish; files in this pool share the active language.
+  i18n.activate("en");
+});
 
 it.each([
   ["INVALID_EMAIL_OR_PASSWORD", "Incorrect email or password"],
