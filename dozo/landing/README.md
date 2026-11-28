@@ -96,7 +96,7 @@ words are motif, the same in every language, and hidden from screen readers.
   390 x 664 the ask and its buttons are fully on the first screen. Allow lands the red seal and says
   what happened in the page's one `role="status"`; an 8 second demo timer allows it only while the ask
   is in view, the tab is visible, motion is allowed, Pause is off and neither pointer nor focus is in
-  the window, and then the sidebar says it was the demo timer. The scene rests after an outcome and
+  the window, and then the result line and the sidebar both say the demo timer did it. The scene rests after an outcome and
   starts over once it has left the screen.
 - **Panels.** Each shows a small copy of an interface the app has, with example data
   (`example.com` addresses, invented names) and no plan or price words: the bot's computer; asks first
@@ -107,7 +107,10 @@ words are motif, the same in every language, and hidden from screen readers.
   third-party app's name, and the bot API, the `dozo` command and the MCP endpoint by their real path,
   command and tool names (`dozo/api/openapi.yaml`, `dozo/cli`, `apps/api/src/dozo-mcp.ts`); the iPhone
   app as a chat (the Dozo build sends no push notifications, so no lock screen), where it runs, and a
-  backup model's reply with "Answered by …" in its menu as in the app. A new panel or line needs the
+  backup model's reply with "Answered by …" in its menu as in the app (a backup answers only where a
+  bot has backup models or the person pooled connections: `dozo/README.md`, Model pool). The ask
+  cards use the server's own titles: "Sign in to … with …?" and "Pay with … on …?" with the receipt
+  lines (`packages/adapters/src/secrets/vault/vault-card-use.ts`), "Allow …?" for other tools. A new panel or line needs the
   same check against the code, and nothing that ships only with a new mobile build.
 - **Words in the script.** The words `landing.js` shows (outcomes, labels it swaps) are `data-*`
   attributes on the page, so each language carries its own; `landing-pages.test.mjs` fails when the

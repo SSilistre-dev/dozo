@@ -1,6 +1,6 @@
 # Dozo
 
-> Dozo is a workspace of always-on AI bots. Bots keep their conversations, memory and routines, do real work on a computer: your own through the desktop app on Free, or a sandboxed one on Premium (not on sale yet) or your own server, with a browser, files and a terminal, and ask the person before anything consequential. It is for people and small teams who want AI helpers that stay around and finish tasks instead of answering one prompt at a time.
+> Dozo is a workspace of AI bots. Bots keep their conversations, memory and routines, do real work on a computer: your own through the desktop app on Free, or a sandboxed one on Premium (not on sale yet) or your own server, with a browser, files and a terminal, and ask the person before anything consequential. It is for people and small teams who want AI helpers that stay around and finish tasks instead of answering one prompt at a time.
 
 Dozo is source available: its own files are under the Elastic License 2.0, the code it builds on under Apache-2.0. It is not open source. Self-hosting is free; the licence does not allow offering Dozo to others as a hosted service.
 

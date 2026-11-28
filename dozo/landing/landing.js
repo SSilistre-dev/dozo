@@ -344,7 +344,7 @@ function decide(kind, byTimer) {
     H.seal.hidden = kind === "deny";
     H.resultT.textContent = text;
     if (kind === "approve") H.step3.classList.add("done");
-    setLine("sora", kind === "deny" ? words.denied : words.done, null);
+    setLine("sora", text, null);
     H.pillSt.hidden = true;
     H.result.hidden = false;
     if (kind === "approve") stamp(H.seal);
