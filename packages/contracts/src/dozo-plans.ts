@@ -5,7 +5,8 @@ import type { ByokTier, ByokTierTerms } from "./billing/billing.js";
  * upstream's (`standard`, `pro`, `max`); only what each tier is called and offers changes here.
  *
  * Free is permanent and takes no card: bots run on the member's own model connection and there is
- * no hosted computer. Premium and Premium Plus keep upstream's Pro and Max terms.
+ * no hosted computer. Premium and Premium Plus keep upstream's Pro and Max terms, except that
+ * Premium has no yearly price: it is offered monthly only.
  *
  * This is the one place a price changes: add `monthlyPriceCents` and `annualPriceCents` to
  * `premium` or `premiumPlus` below. Until then they keep upstream's amounts, which upstream also
@@ -39,6 +40,7 @@ const free = {
 } satisfies DozoTerms;
 const premium = {
   name: "Premium",
+  annualPriceCents: null,
   sharedSpaceBytes: 2 * 1024 * MB,
   computers: 1,
 } satisfies DozoTerms;

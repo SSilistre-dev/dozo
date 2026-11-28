@@ -74,8 +74,8 @@ Free and Premium, and sells none yet:
   connection. No hosted computer: the server refuses to start one, and a computer on the member's
   own machine still works. A bot still answers. A run is not offered the tools that need the
   hosted computer and is told it has none, so it works with web lookups and connected apps and,
-  when a task truly needs a computer, says the member can connect their own from the desktop app or
-  upgrade (`packages/adapters/src/dozo-no-computer.ts`). The same holds for a paid plan whose hours
+  when a task truly needs a computer, says the member can connect their own from the desktop app and
+  never says to upgrade (`packages/adapters/src/dozo-no-computer.ts`). The same holds for a paid plan whose hours
   for the period are spent, and for an overdue payment, where the bot names the payment instead.
   It is decided once at the start of the run, with the allowance the computer's start checks, read
   alongside the run's other setup; if that read fails the run keeps its computer. A turn paused in
@@ -84,15 +84,19 @@ Free and Premium, and sells none yet:
   new organization starts here, and one whose subscription ends returns here.
 - **Premium** (tier `pro`) and **Premium Plus** (tier `max`): upstream's Pro and Max terms, a
   monthly computer allowance and a computer size. They start without a trial.
-- Premium keeps its price ($49 a month) and is coming soon: Billing shows Free's owner, where Subscribe
+- Premium keeps its monthly price ($49 a month), has no yearly price, and is coming soon: Billing shows Free's owner, where Subscribe
   would be, the plan's name and monthly price in muted text (read from the code) beside a disabled
-  "Coming soon" button. Premium Plus keeps its price but is not offered at all (only `pro` is in `DOZO_PLANS_OFFERED`);
+  "Coming soon" button. Mobile Billing (not the store build, which never shows the screen) shows
+  that owner one plain "Premium / Coming soon" row in place of "Choose a plan", which returns once a
+  plan is on sale. No limit notice offers Upgrade to a plan that is not on sale (`paidPlanOnSale`
+  in `packages/contracts/src/dozo-plan-limits.ts`): Free is told to turn on Let Bots Use This
+  Computer in the desktop app. Premium Plus keeps its price but is not offered at all (only `pro` is in `DOZO_PLANS_OFFERED`);
   an admin can still grant it, with every term upstream derives from its price (a free period's
   speech allowance, for one). An offered plan is sold only once it is in `DOZO_PLANS_ON_SALE` in
   that file, the one switch. Until then
   the server refuses every request that would bill it, whatever a client sends: a checkout
-  (also reached through choosing one's own key) and a tier change, a switch to yearly or a renewed
-  trial of a subscription, each with `plan_coming_soon` ("This plan isn't on sale yet.", in every
+  (also reached through choosing one's own key) and a tier change, a switch to yearly (Premium has
+  no yearly plan to switch to at all) or a renewed trial of a subscription, each with `plan_coming_soon` ("This plan isn't on sale yet.", in every
   language the app has). The billing status marks such an offer `comingSoon`. A subscription that already
   exists keeps its plan, price and terms through every sync.
 
@@ -187,8 +191,8 @@ account email nothing is sent. Receipts are the payment provider's own mails, tu
 settings, so none is written here. While a subscription is past due, web and mobile show the owner
 one line with Manage billing.
 
-A plan picked on the landing page follows the visitor to checkout. The landing page names no plan
-while none is sold; a sign-up link may carry `?plan=premium&period=month|year`, and the web sign-up
+A plan picked on the landing page follows the visitor to checkout. The landing page shows Free and
+Premium (Coming soon); a sign-up link may carry `?plan=premium&period=month`, and the web sign-up
 page keeps a valid pick for the tab and drops both parameters from the address (anything else,
 Free and Premium Plus included, is ignored). When the app opens after setup,
 `apps/web/src/pages/dozo-shell.tsx` opens Billing with that plan and period selected, once (while

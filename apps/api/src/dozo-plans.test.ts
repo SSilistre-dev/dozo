@@ -8,6 +8,7 @@ import {
   byokTierPriceCents,
   DOZO_PLANS_OFFERED,
   DOZO_PLANS_ON_SALE,
+  planLimitNotice,
   SPEECH_ALLOWANCE_PERCENT,
   sandboxAllowanceHours,
 } from "@rakazo/contracts";
@@ -291,6 +292,41 @@ describe("plans that are not on sale", () => {
     expect(byokTiers?.[0]).not.toHaveProperty("comingSoon");
   });
 
+  it("asks no yearly price for Premium and sends none to clients, on sale or not", async () => {
+    expect(byokTierPriceCents("pro", "year")).toBeNull();
+    const soon = await setup().billing.status(actor);
+    expect(soon.byokTiers?.map((offer) => offer.annualPriceCents)).toEqual([null]);
+    onSale.add("pro");
+    const sold = await setup().billing.status(actor);
+    expect(sold.byokTiers?.map((offer) => offer.annualPriceCents)).toEqual([null]);
+  });
+
+  it("offers Free no Upgrade while Premium is coming soon, and offers it again once it is sold", async () => {
+    const copy = new Proxy({} as Contracts.PlanLimitCopy, {
+      get: (_, key) => (key === "upgradeTo" ? (plan: string) => `upgradeTo ${plan}` : String(key)),
+    });
+    const soon = await setup().billing.status(actor);
+    expect(soon.canManage).toBe(true);
+    expect(planLimitNotice("computer_not_in_plan", soon, copy)).toEqual({
+      code: "computer_not_in_plan",
+      text: "computerNotInPlan",
+      action: null,
+    });
+    expect(planLimitNotice("shared_space_full", soon, copy)).toEqual({
+      code: "shared_space_full",
+      text: "sharedSpaceFullTop",
+      action: null,
+    });
+    onSale.add("pro");
+    const sold = await setup().billing.status(actor);
+    expect(planLimitNotice("computer_not_in_plan", sold, copy)?.action).toEqual({
+      kind: "upgrade",
+      label: "upgrade",
+      startsPaidPlan: true,
+    });
+    expect(planLimitNotice("shared_space_full", sold, copy)?.text).toBe("sharedSpaceFullUpgrade");
+  });
+
   it("refuses an earlier subscriber a move to a plan that is not sold, and bills nothing", async () => {
     const plus = setup();
     await subscribedEarlier(plus, "max");
@@ -314,8 +350,10 @@ describe("plans that are not on sale", () => {
   it("refuses an earlier monthly subscriber the switch to yearly", async () => {
     const premium = setup();
     await subscribedEarlier(premium, "pro");
-    const refusal = await premium.billing.switchToYearly(actor).catch((error) => error);
-    expect(refusal).toBeInstanceOf(PlanComingSoonError);
+    // Premium has no yearly price, so there is no yearly plan to move to.
+    await expect(premium.billing.switchToYearly(actor)).rejects.toMatchObject({
+      code: "CONFLICT",
+    });
     expect(premium.provider.subscriptions[0]).toMatchObject({ byokInterval: "month" });
 
     store.account = null;

@@ -161,11 +161,12 @@ describe("the plans procedures", () => {
     expect(premium).toMatchObject({
       name: BYOK_TIERS.pro.name,
       monthlyPriceCents: BYOK_TIERS.pro.monthlyPriceCents,
-      annualPriceCents: BYOK_TIERS.pro.annualPriceCents,
+      // Monthly only: no yearly price, so no yearly price key.
+      annualPriceCents: null,
       currency: "usd",
       priceKeys: {
         month: `pro-month-${BYOK_TIERS.pro.monthlyPriceCents}`,
-        year: `pro-year-${BYOK_TIERS.pro.annualPriceCents}`,
+        year: null,
       },
       computerHoursEditable: true,
       computers: { value: 1, terms: 1, set: false },

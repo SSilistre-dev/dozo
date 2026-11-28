@@ -118,9 +118,19 @@ export function planLimitOf(
   return sentenceLimit(text, copy);
 }
 
-/** The next paid plan up from the one in force, or null on the top one or where none is sold. */
+/** The offers a checkout can bill: a plan shown as coming soon is not one. */
+function offersOnSale(billing: Pick<BillingStatus, "byokTiers">) {
+  return (billing.byokTiers ?? []).filter((offer) => !offer.comingSoon);
+}
+
+/** Whether any paid plan can be bought now. False while every offer is coming soon, or none is. */
+export function paidPlanOnSale(billing: Pick<BillingStatus, "byokTiers">): boolean {
+  return offersOnSale(billing).length > 0;
+}
+
+/** The next paid plan on sale up from the one in force, or null on the top one or where none is. */
 function nextPlan(billing: PlanLimitBilling): { name: string; fromFree: boolean } | null {
-  const offers = billing.byokTiers ?? [];
+  const offers = offersOnSale(billing);
   const tier: ByokTier = billing.byokTier ?? "standard";
   const fromFree = hasNoComputer(tier);
   if (fromFree) return offers[0] ? { name: offers[0].name, fromFree } : null;

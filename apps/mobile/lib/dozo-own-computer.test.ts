@@ -75,12 +75,13 @@ describe("the mobile Own computer switch", () => {
   it("on Free is disabled and says the plan has no computer", () => {
     native.billing = free;
     expect(useOwnComputerSwitch("team", mine)).toEqual({
-      detail: "Your plan doesn't include a computer.",
+      detail:
+        "Free uses your own computer. Turn on Let Bots Use This Computer in the Dozo desktop app.",
       disabled: true,
     });
     native.billing = { ...free, canManage: false };
     expect(useOwnComputerSwitch("team", mine).detail).toBe(
-      "Your plan doesn't include a computer. Ask the owner to upgrade.",
+      "Free uses your own computer. Turn on Let Bots Use This Computer in the Dozo desktop app.",
     );
   });
 });

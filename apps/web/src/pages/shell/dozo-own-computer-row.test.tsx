@@ -159,7 +159,9 @@ describe("the Own computer switch", () => {
     const { toggle, line, button } = show("team");
     expect(toggle.getAttribute("aria-disabled")).toBe("true");
     act(() => toggle.click());
-    expect(line).toContain("Your plan doesn't include a computer.");
+    expect(line).toContain(
+      "Free uses your own computer. Turn on Let Bots Use This Computer in the Dozo desktop app.",
+    );
     act(() => (button as HTMLElement).click());
     expect(billing.showPlans).toHaveBeenCalledOnce();
     expect(onChange).not.toHaveBeenCalled();
@@ -168,7 +170,9 @@ describe("the Own computer switch", () => {
   it("on Free, a member who cannot manage billing is told to ask the owner, with no button", () => {
     billing.status = { ...free, canManage: false };
     const { line, button } = show("team");
-    expect(line).toBe("Your plan doesn't include a computer. Ask the owner to upgrade.");
+    expect(line).toBe(
+      "Free uses your own computer. Turn on Let Bots Use This Computer in the Dozo desktop app.",
+    );
     expect(button).toBeNull();
   });
 

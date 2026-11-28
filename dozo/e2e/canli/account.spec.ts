@@ -315,7 +315,10 @@ test("Premium yakında: ekranda devre dışı düğme, sunucu ödemeyi açmaz", 
   note(`Premium yakında: ${premium?.name}, ${amount} $, ödeme reddedildi (plan_coming_soon)`);
 });
 
-test("Free: bilgisayar uyandırma reddedilir, Türkçe ileti ve Yükselt", async ({ page, guard }) => {
+test("Free: bilgisayar uyandırma reddedilir, Türkçe ileti, satışta olmayan plana Yükselt yok", async ({
+  page,
+  guard,
+}) => {
   guard.allow(
     /403 POST [^ ]*\/rpc\/computer\/boot/,
     "Free has no computer: the refusal is the point",
@@ -326,8 +329,11 @@ test("Free: bilgisayar uyandırma reddedilir, Türkçe ileti ve Yükselt", async
   await page.getByTestId("computer-preview-open").click();
   // The computer screen's own notice: the bot settings say the same sentence under Own computer.
   const screen = page.getByTestId("computer-viewport");
-  await expect(screen.getByText("Planınızda bilgisayar yok.")).toBeVisible({ timeout: 30_000 });
-  await expect(screen.getByRole("button", { name: "Yükselt" })).toBeVisible();
+  const notice =
+    "Free planda kendi bilgisayarınız kullanılır. Dozo masaüstü uygulamasında Botlar Bu Bilgisayarı Kullansın seçeneğini açın.";
+  await expect(screen.getByText(notice)).toBeVisible({ timeout: 30_000 });
+  // Premium is coming soon, so there is nothing to upgrade to.
+  await expect(screen.getByRole("button", { name: "Yükselt" })).toHaveCount(0);
   // The other way: a computer of their own, found under the member's devices.
   await expect(screen.getByRole("link", { name: "Cihazların" })).toBeVisible();
 });
