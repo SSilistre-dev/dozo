@@ -53,6 +53,7 @@ const words = {
     footer: "Footer",
     links: ["Self-host", "GitHub", "Licence", "Privacy", "Terms", "Refunds"],
     credit: "Source available. Elastic License 2.0 and Apache-2.0",
+    maker: "Made by ssilistre.dev",
   },
   tr: {
     locale: "tr_TR",
@@ -75,6 +76,7 @@ const words = {
     footer: "Alt bilgi",
     links: ["Kendiniz barındırın", "GitHub", "Lisans", "Gizlilik", "Koşullar", "İade"],
     credit: "Kaynak kodu erişilebilir. Elastic License 2.0 ve Apache-2.0",
+    maker: "ssilistre.dev tarafından yapıldı",
   },
 };
 
@@ -85,6 +87,9 @@ const moon =
 const sun =
   '<svg class="sun" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.8"/><path d="M8 1.5v1.4M8 13.1v1.4M1.5 8h1.4M13.1 8h1.4M3.4 3.4l1 1M11.6 11.6l1 1M3.4 12.6l1-1M11.6 4.4l1-1"/></svg>';
 
+// The maker's saying is the same two lines on every page, in every language (not translated).
+const saying =
+  '<span class="kana" lang="ja" aria-hidden="true">あらゆる知者の上に、なお知る者あり。</span><span lang="tr">Her ilmin üstünde daha iyi bilen vardır.</span>';
 const url = (lang, slug) => `${site}${lang === "en" ? "" : `/${lang}`}/vs/${slug}/`;
 const shown = (href) => href.replace(/^https:\/\//, "").replace(/\/$/, "");
 
@@ -167,6 +172,7 @@ ${rows}
     <nav aria-label="${w.footer}"><a class="link" href="${repo}/tree/main/dozo#readme" rel="noopener">${selfHost}</a><a class="link" href="${repo}" rel="noopener">${github}</a><a class="link" href="${repo}/blob/main/dozo/NOTICE" rel="noopener">${licence}</a><a class="link" href="${home}privacy/">${privacy}</a><a class="link" href="${home}terms/">${terms}</a><a class="link" href="${home}refunds/">${refunds}</a></nav>
   </div>
   <p class="credit">${w.credit}</p>
+  <p class="maker"><span class="saying">${saying}</span><a class="link sig" href="https://ssilistre.dev" rel="noopener" aria-label="${w.maker}">ssilistre.dev</a></p>
 </div></footer>
 </body>
 </html>

@@ -26,6 +26,14 @@ copy of the theme logic, so it paints in its theme; the header button switches i
 travels in the page's address and in its links to the site's other pages. Nothing is stored, so the
 privacy pages' one-cookie statement stays true. The home page's own script is `landing.js`.
 
+Maker's line: every footer ends, under the licence line, with a saying in Japanese and Turkish and
+the `ssilistre.dev` signature. They are the maker's seal, so the same two lines stand on every
+language's pages and are not translated; only the signature's accessible name follows the page. The
+Japanese line is hidden from screen readers so the saying is read once. The one animation is CSS
+(`.sig` in `landing.css`): a hairline in the logo band's red draws under the name once after load
+and again on hover or focus, and is simply there with reduced motion.
+`dozo/e2e/landing-footer.test.mjs` holds every footer page to it.
+
 Legal pages: `privacy/`, `terms/` and `refunds/`, one `index.html` each per language, linked from
 every footer. `delete-account/` is built the same way (the stores require a web page that explains
 account deletion) and is linked from the privacy page, not the footer. `support/` is the stores'
