@@ -115,21 +115,22 @@ test("JSON-LD: Organization, WebSite and SoftwareApplication, with the page's ow
     );
     // Nothing the page does not show: no ratings, reviews or FAQ.
     assert.doesNotMatch(JSON.stringify(data), /aggregateRating|"review"|FAQPage/);
-    const tiers = [...read(file).matchAll(/<article class="tier[^"]*"><h3>([^<]*)<\/h3>.*?<b>(?:\$(\d+)|(\d+) \$)<\/b>/g)];
+    const tiers = [
+      ...read(file).matchAll(
+        /<article class="tier( soon)?"><h3>([^<]*?)(?: <span class="cs">[^<]*<\/span>)?<\/h3>.*?<b>(?:\$(\d+)|(\d+) \$)<\/b>/g,
+      ),
+    ];
     assert.equal(tiers.length, 2);
+    // Only what can be had today is an offer: a plan whose card says it is coming soon is none, and
+    // no link names a plan.
     const offers = byType.SoftwareApplication.offers;
     assert.deepEqual(
-      offers.map((o) => [o.name, o.price, o.priceCurrency]),
-      tiers.map(([, name, usd, tr]) => [name, usd ?? tr, "USD"]),
+      offers.map((o) => [o.name, o.price, o.priceCurrency, o.availability, o.url]),
+      tiers
+        .filter(([, soon]) => !soon)
+        .map(([, , name, usd, tr]) => [name, usd ?? tr, "USD", undefined, "https://app.dozo.bot/sign-up"]),
     );
-    // Free is open to all; a plan whose card says it is coming soon is a pre-order, and no link
-    // names a plan.
-    const cards = read(file).match(/<article class="tier[^"]*">.*?<\/article>/g);
-    offers.forEach((offer, index) => {
-      const soon = cards[index].includes('class="pill sm soon"');
-      assert.equal(offer.availability, soon ? "https://schema.org/PreOrder" : undefined, offer.name);
-      assert.equal(offer.url, "https://app.dozo.bot/sign-up", offer.name);
-    });
+    assert.ok(tiers.some(([, soon]) => soon), `${file}: Premium's card says it is coming soon`);
   }
 });
 
@@ -150,7 +151,7 @@ test("llms.txt states the plans the page shows and calls Dozo source available",
   assert.equal(computers("free"), 0);
   assert.doesNotMatch(line("Free"), /vCPU/);
   assert.equal(computers("premium"), 1);
-  assert.match(line("Premium"), /One shared computer/);
+  assert.match(line("Premium"), /One cloud computer for all your bots/);
   // Not on sale, as the page's card says; Premium Plus is not offered at all.
   assert.match(line("Premium"), /coming soon/);
   assert.equal(line("Premium Plus"), undefined);

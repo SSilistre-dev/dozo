@@ -1,6 +1,6 @@
 // Writes the "Dozo vs X" pages from data.json: vs/<slug>/index.html and tr/vs/<slug>/index.html, the
-// block of them in sitemap.xml and the links in the home pages' "Compare." section (each between its
-// marker comments). The output is committed; dozo/e2e/landing-vs.test.mjs fails when it is stale.
+// block of them in sitemap.xml and the home pages' sentence that links them, under the plans (each
+// between its marker comments). The output is committed; dozo/e2e/landing-vs.test.mjs fails when it is stale.
 // Run: docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/r" -w /r node:24.22-slim node dozo/landing/vs/build.mjs
 import { readdirSync, readFileSync, rmSync, mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
@@ -15,6 +15,9 @@ export const rowKeys = ["where", "computer", "asks", "source", "selfHost", "pric
 
 const text = (value) => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 const attr = (value) => text(value).replaceAll('"', "&quot;").replaceAll("'", "&#x27;");
+
+// "A, B and C": the last two joined by the language's "and".
+const list = (items, and) => `${items.slice(0, -1).join(", ")} ${and} ${items.at(-1)}`;
 
 const months = {
   en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
@@ -42,7 +45,9 @@ const words = {
     sources: "Sources",
     wrong: "Something wrong?",
     trademark: (name) => `${name} is a trademark of its owner.`,
-    compare: "Compare.",
+    // The home page's one sentence that links every comparison page.
+    compare: (links) =>
+      `Compare Dozo with ${list(links, "and")} on where it runs, whose computer it uses and when it asks.`,
     skip: "Skip to content",
     menu: "Main",
     theme: "Switch theme",
@@ -65,7 +70,8 @@ const words = {
     sources: "Kaynaklar",
     wrong: "Yanlış bir bilgi mi var?",
     trademark: (name) => `${name}, sahibinin ticari markasıdır.`,
-    compare: "Karşılaştır.",
+    compare: (links) =>
+      `Dozo'yu ${list(links, "ve")} ile karşılaştırın: nerede çalıştığı, kimin bilgisayarını kullandığı ve ne zaman sorduğu.`,
     skip: "İçeriğe geç",
     menu: "Ana menü",
     theme: "Temayı değiştir",
@@ -189,15 +195,8 @@ function between(file, start, end, body) {
 }
 
 function home(lang) {
-  const links = data.products
-    .map((product) => `<a class="pill sm" href="vs/${product.slug}/">${text(product.name)}</a>`)
-    .join("");
-  return `
-<section class="compare wrap" aria-labelledby="vh">
-  <h2 class="ih" id="vh">${words[lang].compare}</h2>
-  <div class="row">${links}</div>
-</section>
-`;
+  const links = data.products.map((product) => `<a href="vs/${product.slug}/">${text(product.name)}</a>`);
+  return `\n    <p class="cmp">${words[lang].compare(links)}</p>\n`;
 }
 
 function sitemap() {

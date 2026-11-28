@@ -3,14 +3,14 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Dozo: always-on AI bots with their own computer</title>
-<meta name="description" content="Dozo is a workspace of always-on AI bots with their own computer. They do real work and ask before anything that matters. Free to run yourself.">
+<title>Dozo: AI bots that work on a computer and ask first</title>
+<meta name="description" content="Dozo is a workspace of AI bots. They do real work on a computer and ask before anything that matters. Free to run yourself.">
 <meta name="color-scheme" content="dark light">
 <meta property="og:type" content="website">
 <meta property="og:locale" content="en_US">
 <meta property="og:locale:alternate" content="tr_TR">
-<meta property="og:title" content="Dozo: bots with their own computer">
-<meta property="og:description" content="Always-on AI bots that work on their own computer and ask before anything that matters.">
+<meta property="og:title" content="Dozo: AI bots that work on a computer and ask first">
+<meta property="og:description" content="AI bots that do real work on a computer and ask before anything that matters.">
 <meta property="og:url" content="https://dozo.bot/">
 <meta property="og:image" content="https://dozo.bot/og.png">
 <meta name="twitter:card" content="summary_large_image">
@@ -21,12 +21,16 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="landing.css">
 <script src="theme.js"></script>
-<script src="landing.js"></script>
-<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://dozo.bot/#org","name":"Dozo","url":"https://dozo.bot/","logo":"https://dozo.bot/favicon.svg","sameAs":["https://github.com/SSilistre-dev/dozo"]},{"@type":"WebSite","@id":"https://dozo.bot/#site","name":"Dozo","url":"https://dozo.bot/","inLanguage":"en","publisher":{"@id":"https://dozo.bot/#org"}},{"@type":"SoftwareApplication","@id":"https://dozo.bot/#app","name":"Dozo","url":"https://dozo.bot/","description":"Dozo is a workspace of always-on AI bots with their own computer. They do real work and ask before anything that matters. Free to run yourself.","applicationCategory":"BusinessApplication","operatingSystem":"Web, macOS, Windows, Linux, iOS","inLanguage":"en","publisher":{"@id":"https://dozo.bot/#org"},"offers":[{"@type":"Offer","name":"Free","price":"0","priceCurrency":"USD","url":"https://app.dozo.bot/sign-up"},{"@type":"Offer","name":"Premium","price":"49","priceCurrency":"USD","availability":"https://schema.org/PreOrder","url":"https://app.dozo.bot/sign-up"}]}]}</script>
+<script src="landing.js" defer></script>
+<script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"Organization","@id":"https://dozo.bot/#org","name":"Dozo","url":"https://dozo.bot/","logo":"https://dozo.bot/favicon.svg","sameAs":["https://github.com/SSilistre-dev/dozo"]},{"@type":"WebSite","@id":"https://dozo.bot/#site","name":"Dozo","url":"https://dozo.bot/","inLanguage":"en","publisher":{"@id":"https://dozo.bot/#org"}},{"@type":"SoftwareApplication","@id":"https://dozo.bot/#app","name":"Dozo","url":"https://dozo.bot/","description":"Dozo is a workspace of AI bots. They do real work on a computer and ask before anything that matters. Free to run yourself.","applicationCategory":"BusinessApplication","operatingSystem":"Web, macOS, Windows, Linux, iOS","inLanguage":"en","publisher":{"@id":"https://dozo.bot/#org"},"offers":[{"@type":"Offer","name":"Free","price":"0","priceCurrency":"USD","url":"https://app.dozo.bot/sign-up"}]}]}</script>
 </head>
-<body>
-<svg id="sym" style="position:absolute;width:0;height:0" aria-hidden="true"></svg>
-<div class="wave" aria-hidden="true"><svg height="560" style="width:calc(100% + 40px)"><defs><pattern id="sg" width="40" height="20" patternUnits="userSpaceOnUse"><g fill="var(--bg)" stroke="var(--dozo-motif)" stroke-opacity="var(--motif-a)" stroke-width="1"><g transform="translate(20 -10)"><circle r="20"/><circle r="14"/><circle r="8"/></g><g><circle r="20"/><circle r="14"/><circle r="8"/></g><g transform="translate(40 0)"><circle r="20"/><circle r="14"/><circle r="8"/></g><g transform="translate(20 10)"><circle r="20"/><circle r="14"/><circle r="8"/></g><g transform="translate(0 20)"><circle r="20"/><circle r="14"/><circle r="8"/></g><g transform="translate(40 20)"><circle r="20"/><circle r="14"/><circle r="8"/></g><g transform="translate(20 30)"><circle r="20"/><circle r="14"/><circle r="8"/></g></g></pattern></defs><rect width="100%" height="100%" fill="url(#sg)"/></svg></div>
+<body class="home">
+<svg class="sprite" aria-hidden="true"><symbol id="a-sora" viewBox="0 0 64 64"><g class="head"><path class="b" d="M32 24L43 24C50.04 24 54 27.96 54 35L54 38C54 52.08 46.08 60 32 60L21 60C13.96 60 10 56.04 10 49L10 46C10 31.92 17.92 24 32 24ZM21.76 38.71L40.66 36.39A5.98 5.98 0 0 1 47.32 41.59L47.45 42.63A5.98 5.98 0 0 1 42.24 49.29L23.34 51.61A5.98 5.98 0 0 1 16.68 46.41L16.55 45.37A5.98 5.98 0 0 1 21.76 38.71Z"/><g class="feature"><path class="t1" d="M29.57 7.26Q32 5.5 34.43 7.26L58.57 24.74Q61 26.5 58 26.5L6 26.5Q3 26.5 5.43 24.74Z" transform="rotate(-6 32 24)"/></g><g class="eyes"><circle class="b" cx="26.64" cy="44.66" r="2.9"/><circle class="b" cx="37.36" cy="43.34" r="2.9"/></g></g></symbol>
+  <symbol id="a-kumo" viewBox="0 0 64 64"><g class="head"><g class="feature"><path class="b" d="M12.9 36.34Q10.4 38 10.55 35L11.85 9.5Q12 6.5 14.23 8.5L29.27 22Q31.5 24 29 25.66Z"/><path class="b" d="M51.1 36.34Q53.6 38 53.45 35L52.15 9.5Q52 6.5 49.77 8.5L34.73 22Q32.5 24 35 25.66Z"/><path class="t2" d="M16.08 24.38Q14.6 25 14.68 23.4L15.12 15.1Q15.2 13.5 16.32 14.65L21.88 20.35Q23 21.5 21.52 22.12Z"/><path class="t2" d="M47.92 24.38Q49.4 25 49.32 23.4L48.88 15.1Q48.8 13.5 47.68 14.65L42.12 20.35Q41 21.5 42.48 22.12Z"/></g><path class="b" d="M22 21L42 21C49.68 21 54 25.32 54 33L54 37C54 51.08 46.08 59 32 59L26 59C15.76 59 10 53.24 10 43L10 33C10 25.32 14.32 21 22 21ZM21.76 36.21L40.66 33.89A5.98 5.98 0 0 1 47.32 39.09L47.45 40.13A5.98 5.98 0 0 1 42.24 46.79L23.34 49.11A5.98 5.98 0 0 1 16.68 43.91L16.55 42.87A5.98 5.98 0 0 1 21.76 36.21Z"/><g class="eyes"><ellipse class="b" cx="26.64" cy="42.16" rx="2.4" ry="3.4" transform="rotate(-7 26.64 42.16)"/><ellipse class="b" cx="37.36" cy="40.84" rx="2.4" ry="3.4" transform="rotate(-7 37.36 40.84)"/></g></g></symbol>
+  <symbol id="a-hana" viewBox="0 0 64 64"><g class="head"><rect class="t3" x="38" y="15.6" width="21" height="2.8" rx="1.4" transform="rotate(-38 38 17)"/><g class="feature"><circle class="t3" cx="55" cy="3" r="2.5"/><circle class="t3" cx="58.04" cy="5.21" r="2.5"/><circle class="t3" cx="56.88" cy="8.79" r="2.5"/><circle class="t3" cx="53.12" cy="8.79" r="2.5"/><circle class="t3" cx="51.96" cy="5.21" r="2.5"/><circle class="b" cx="55" cy="6.2" r="1.5"/></g><circle class="b" cx="41.5" cy="16.5" r="7.6"/><path class="b" d="M31 21L35 21C45.88 21 52 27.12 52 38L52 37C52 51.72 43.72 60 29 60L25 60C14.12 60 8 53.88 8 43L8 44C8 29.28 16.28 21 31 21ZM19.76 36.21L38.66 33.89A5.98 5.98 0 0 1 45.32 39.09L45.45 40.13A5.98 5.98 0 0 1 40.24 46.79L21.34 49.11A5.98 5.98 0 0 1 14.68 43.91L14.55 42.87A5.98 5.98 0 0 1 19.76 36.21Z"/><g class="eyes"><circle class="b" cx="24.64" cy="42.16" r="2.9"/><circle class="b" cx="35.36" cy="40.84" r="2.9"/></g></g></symbol>
+  <symbol id="a-taro" viewBox="0 0 64 64"><g class="head"><path class="b" d="M26 10L38 10C46.32 10 51 14.68 51 23L51 38C51 50.16 44.16 57 32 57L24 57C14.4 57 9 51.6 9 42L9 27C9 16.12 15.12 10 26 10ZM20.75 32.59L37.66 30.51A5.98 5.98 0 0 1 44.33 35.72L44.46 36.75A5.98 5.98 0 0 1 39.25 43.41L22.34 45.49A5.98 5.98 0 0 1 15.67 40.28L15.54 39.25A5.98 5.98 0 0 1 20.75 32.59Z"/><rect class="t4" x="8" y="20.8" width="44" height="4.6" rx="1.4" transform="rotate(-7 30 23.1)"/><g class="feature"><path class="t4" d="M0 -0.3Q0 -1.1 0.79 -1.19L12.21 -2.51Q13 -2.6 12.58 -1.92L11.82 -0.68Q11.4 0 11.82 0.68L12.58 1.92Q13 2.6 12.21 2.51L0.79 1.19Q0 1.1 0 0.3Z" transform="translate(51.6 20.6) rotate(-46)"/><path class="t4" d="M0 -0.3Q0 -1.1 0.79 -1.2L11.21 -2.5Q12 -2.6 11.58 -1.92L10.82 -0.68Q10.4 0 10.82 0.68L11.58 1.92Q12 2.6 11.21 2.5L0.79 1.2Q0 1.1 0 0.3Z" transform="translate(51.6 20.6) rotate(8)"/><rect class="t4" x="48.2" y="17.2" width="6.8" height="6.8" rx="2.2" transform="rotate(-7 51.6 20.6)"/></g><g class="eyes"><circle class="b" cx="24.64" cy="38.66" r="2.9"/><circle class="b" cx="35.36" cy="37.34" r="2.9"/></g></g></symbol>
+  <symbol id="a-yuki" viewBox="0 0 64 64"><g class="head"><g class="feature"><ellipse class="b" cx="25" cy="16" rx="4.6" ry="12" transform="rotate(-9 25 26)"/><ellipse class="t5" cx="25" cy="16" rx="1.9" ry="7.2" transform="rotate(-9 25 26)"/><ellipse class="b" cx="40" cy="16" rx="4.6" ry="12" transform="rotate(56 40 26)"/><ellipse class="t5" cx="40" cy="16" rx="1.9" ry="7.2" transform="rotate(56 40 26)"/></g><path class="b" d="M31 22L38 22C48.88 22 55 28.12 55 39L55 37C55 51.08 47.08 59 33 59L26 59C15.12 59 9 52.88 9 42L9 44C9 29.92 16.92 22 31 22ZM21.46 35.99L40.89 33.61A6.21 6.21 0 0 1 47.81 39.01L47.95 40.09A6.21 6.21 0 0 1 42.54 47.01L23.11 49.39A6.21 6.21 0 0 1 16.19 43.99L16.05 42.91A6.21 6.21 0 0 1 21.46 35.99Z"/><g class="eyes"><circle class="b" cx="26.64" cy="42.16" r="2.9"/><path class="l" d="M34.31 42.22Q37.07 38.46 40.66 41.44"/></g></g></symbol>
+  <symbol id="a-mochi" viewBox="0 0 64 64"><g class="head"><g class="feature"><path class="t6" d="M0 0C6.2-4.6 6.2-13.4 0-20C-6.2-13.4-6.2-4.6 0 0Z" transform="translate(33 30) rotate(26)"/></g><path class="b" d="M27 26L42 26C51.6 26 57 31.4 57 41L57 44C57 53.6 51.6 59 42 59L18 59C10.96 59 7 55.04 7 48L7 46C7 33.2 14.2 26 27 26ZM20.57 38.61L41.91 35.99A5.75 5.75 0 0 1 48.32 40.99L48.44 41.99A5.75 5.75 0 0 1 43.43 48.39L22.09 51.01A5.75 5.75 0 0 1 15.68 46.01L15.56 45.01A5.75 5.75 0 0 1 20.57 38.61Z"/><g class="eyes"><path class="l" d="M23.86 46.11Q26.27 41.18 29.81 45.38"/><path class="l" d="M34.58 44.8Q36.99 39.86 40.53 44.06"/></g></g></symbol><defs><pattern id="sg" width="40" height="20" patternUnits="userSpaceOnUse"><g class="sgi"><g transform="translate(20 -10)"><circle r="20"/><circle r="14"/><circle r="8"/></g><g><circle r="20"/><circle r="14"/><circle r="8"/></g><g transform="translate(40 0)"><circle r="20"/><circle r="14"/><circle r="8"/></g><g transform="translate(20 10)"><circle r="20"/><circle r="14"/><circle r="8"/></g><g transform="translate(0 20)"><circle r="20"/><circle r="14"/><circle r="8"/></g><g transform="translate(40 20)"><circle r="20"/><circle r="14"/><circle r="8"/></g><g transform="translate(20 30)"><circle r="20"/><circle r="14"/><circle r="8"/></g></g></pattern><pattern id="sg2" width="40" height="20" patternUnits="userSpaceOnUse"><g class="sgi2"><g transform="translate(20 -10)"><circle r="20"/><circle r="14"/><circle r="8"/></g><g><circle r="20"/><circle r="14"/><circle r="8"/></g><g transform="translate(40 0)"><circle r="20"/><circle r="14"/><circle r="8"/></g><g transform="translate(20 10)"><circle r="20"/><circle r="14"/><circle r="8"/></g><g transform="translate(0 20)"><circle r="20"/><circle r="14"/><circle r="8"/></g><g transform="translate(40 20)"><circle r="20"/><circle r="14"/><circle r="8"/></g><g transform="translate(20 30)"><circle r="20"/><circle r="14"/><circle r="8"/></g></g></pattern></defs></svg>
 <a class="skip" href="#main">Skip to content</a>
 
 <header><div class="wrap top">
@@ -40,100 +44,255 @@
 </div></header>
 
 <main id="main">
-<section class="hero wrap" aria-labelledby="h1">
-  <div class="crew" role="img" aria-label="Six Dozo bots">
-    <span class="bot av xl" data-bot="sora" data-state="working"><svg viewBox="0 0 64 64" aria-hidden="true"></svg></span>
-    <span class="bot av xl" data-bot="kumo" data-state="working"><svg viewBox="0 0 64 64" aria-hidden="true"></svg></span>
-    <span class="bot av xl" data-bot="hana" data-state="waiting"><svg viewBox="0 0 64 64" aria-hidden="true"></svg></span>
-    <span class="bot av xl" data-bot="taro" data-state="working"><svg viewBox="0 0 64 64" aria-hidden="true"></svg></span>
-    <span class="bot av xl" data-bot="yuki" data-state="working"><svg viewBox="0 0 64 64" aria-hidden="true"></svg></span>
-    <span class="bot av xl" data-bot="mochi" data-state="idle"><svg viewBox="0 0 64 64" aria-hidden="true"></svg></span>
-  </div>
-  <h1 id="h1">Bots with their own computer.</h1>
-  <p class="lede">Dozo is a workspace of always-on AI bots. They do real work on their own computer and ask before anything that matters.</p>
-  <div class="cta"><a class="pill w lg" href="#get" data-dl>Download</a><a class="pill lg" href="https://github.com/SSilistre-dev/dozo/tree/main/dozo#readme" rel="noopener">Self-host for free</a></div>
-  <p class="oses"><a class="pill sm dlb" href="https://github.com/SSilistre-dev/dozo/releases/latest/download/Dozo-macOS.dmg" rel="noopener" aria-label="Download for macOS" data-os="mac"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.5h11v7.5h-11zM1.5 13h13"/></svg>macOS<svg class="ic dn" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.8 7.2L8 10.4l3.2-3.2M3 13.5h10"/></svg></a><a class="pill sm dlb" href="https://github.com/SSilistre-dev/dozo/releases/latest/download/Dozo-Windows-x64-setup.exe" rel="noopener" aria-label="Download for Windows" data-os="win"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5h5v5H2zM9 2.5h5v5H9zM2 9.5h5v4H2zM9 9.5h5v4H9z"/></svg>Windows<svg class="ic dn" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.8 7.2L8 10.4l3.2-3.2M3 13.5h10"/></svg></a><a class="pill sm dlb" href="https://github.com/SSilistre-dev/dozo/releases/latest/download/Dozo-Linux-x86_64.AppImage" rel="noopener" aria-label="Download for Linux" data-os="linux"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v10H2zM4.8 6.2L7 8l-2.2 1.8M8.5 10h2.7"/></svg>Linux<svg class="ic dn" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.8 7.2L8 10.4l3.2-3.2M3 13.5h10"/></svg></a><a class="pill sm dlb" href="https://apps.apple.com/app/dozo-bot/id6837702832" rel="noopener" aria-label="Download for iOS" data-os="ios"><span class="peek" aria-hidden="true"><span class="bot" data-bot="sora" data-state="working"><svg viewBox="0 0 64 64"></svg></span></span><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 1.5h7v13h-7zM7 12.5h2"/></svg>iOS<svg class="ic dn" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.8 7.2L8 10.4l3.2-3.2M3 13.5h10"/></svg></a></p>
-
-  <div class="frame-app" id="hero" aria-hidden="true" inert>
-    <div class="ft"><h2><span class="bot av hd" data-bot="sora" data-state="working"><svg viewBox="0 0 64 64"></svg></span>Sora<span class="status"><span class="dot" id="hd"></span><span id="ht" data-wait="Waiting for you" data-done="Done">Working</span></span></h2></div>
-    <div class="conv">
-      <div class="user s">Email the 14 people on the March signup list: the workshop moves to Thursday. Keep it short and friendly.</div>
-      <div class="slot"><div class="think"><i></i><i></i></div><p class="s">I will draft one short email and send it once you approve. Plan:</p></div>
-      <ul class="plan"><li class="s">1. Pull the 14 contacts from signups.csv</li><li class="s">2. Write the email in your tone</li><li class="s">3. Send after your approval</li></ul>
-      <div class="draft s"><p>Subject: Workshop moves to Thursday</p><p id="body" data-full="Hi Ana, a quick note: the workshop moves to Thursday, same time and place. Reply here if that day does not work for you.">Hi Ana, a quick note: the workshop moves to Thursday, same time and place. Reply here if that day does not work for you.</p><p>Maya</p></div>
-      <div class="decide">
-        <div class="ask s"><p>Send this email to 14 recipients?</p><div class="acts"><span class="pill w">Approve</span><span class="pill">Edit</span><span class="link">Deny</span></div></div>
-        <div class="sent"><svg viewBox="0 0 16 16"><path d="m3.5 8.5 3 3 6-7"/></svg>Sent to 14 recipients.</div>
-      </div>
+<section class="hero" aria-labelledby="h1">
+  <div class="wrap htx">
+    <h1 id="h1">Bots with their own computer.</h1>
+    <p class="lede">Dozo is a workspace of AI bots. They do real work on a computer and ask before anything that matters.</p>
+    <div class="cta">
+      <a class="pill lg ink dl" href="https://github.com/SSilistre-dev/dozo/releases/latest" rel="noopener" data-dl data-mac="Download for macOS" data-win="Download for Windows" data-linux="Download for Linux" data-ios="Download on the App Store" data-phone="Send to my computer" data-copied="Link copied"><span class="peek" aria-hidden="true"><span class="bot" data-bot="sora"><svg viewBox="0 0 64 64"><use href="#a-sora"/></svg></span></span><span class="dlt">Download</span></a>
+      <a class="tx self" href="https://github.com/SSilistre-dev/dozo/tree/main/dozo#readme" rel="noopener">Self-host for free</a>
+      <nav id="get" aria-label="All downloads">
+        <a class="tx" href="https://github.com/SSilistre-dev/dozo/releases/latest/download/Dozo-macOS.dmg" rel="noopener" data-os="mac">macOS</a>
+        <a class="tx" href="https://github.com/SSilistre-dev/dozo/releases/latest/download/Dozo-Windows-x64-setup.exe" rel="noopener" data-os="win">Windows</a>
+        <a class="tx" href="https://github.com/SSilistre-dev/dozo/releases/latest/download/Dozo-Linux-x86_64.AppImage" rel="noopener" data-os="linux">Linux</a>
+        <a class="pill xs ios" href="https://apps.apple.com/app/dozo-bot/id6837702832" rel="noopener" data-os="ios" data-peek><span class="peek" aria-hidden="true"><span class="bot" data-bot="sora"><svg viewBox="0 0 64 64"><use href="#a-sora"/></svg></span></span>iOS</a>
+      </nav>
     </div>
   </div>
-</section>
 
-<section class="ideas wrap" aria-label="How it works">
-  <div class="pair">
-    <article class="idea">
-      <h2 class="ih">Bots have their own computer.</h2>
-      <p>A sandboxed machine with a browser, files and a terminal. You can watch its screen.</p>
-      <div class="vg" id="comp" aria-hidden="true" inert>
-        <div class="ph"><span>Team Computer</span><span class="status"><span class="dot"></span>Working</span></div>
-        <div class="tabs"><span class="on">Screen</span><span>Files</span><span>Terminal</span></div>
-        <div class="fr">
-          <div class="win p-screen"><div class="url"><i></i><i></i><i></i><span>mail.acme.co/lists/march-signups</span></div><div class="pg"><b>March signups</b><table><tr><td>Ana Ruiz</td><td>Mar 3</td></tr><tr><td>Ben Okafor</td><td>Mar 9</td></tr><tr><td>Clara Weiss</td><td>Mar 14</td></tr><tr><td>Dev Patel</td><td>Mar 21</td></tr></table><i class="hlbar"></i><svg class="cur" viewBox="0 0 16 16"><path d="M3 2l9 4.2-3.8 1.3L6.6 11.3z"/></svg></div></div>
-          <div class="term p-term"><div><u>$</u> open signups.csv</div><div><u>$</u> read 14 rows</div><div><u>$</u> write draft.txt</div></div>
+  <div class="stage">
+    <img class="drg drg-d" src="dragon-hero.svg" alt="" width="1420" height="780">
+    <img class="drg drg-m" src="dragon-head.svg" alt="" width="360" height="160">
+    <section class="win" id="demo" aria-label="Demo: Sora asks before it sends an email" data-done="Sent to 14 recipients." data-denied="Not sent. The draft is kept." data-timer="Sent to 14 recipients (demo timer)." data-yuki="Status page green." data-kumo="payments.csv updated.">
+      <div class="rails">
+        <svg class="wag" aria-hidden="true"><rect width="100%" height="100%" fill="url(#sg)"/></svg>
+        <ul class="rail">
+          <li class="row on" aria-current="true" data-row="sora"><span class="who"><span class="bot" data-bot="sora"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#a-sora"/></svg></span><i class="st wait"></i></span><span class="txt"><b>Sora</b><span class="vh">, </span><span class="line" data-line>Needs an answer</span></span></li>
+          <li class="row" data-row="kumo"><span class="who"><span class="bot" data-bot="kumo"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#a-kumo"/></svg></span><i class="st work"></i></span><span class="txt"><b>Kumo</b><span class="vh">, </span><span class="line" data-line>Working…</span></span></li>
+          <li class="row" data-row="hana"><span class="who"><span class="bot" data-bot="hana"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#a-hana"/></svg></span><i class="st wait"></i></span><span class="txt"><b>Hana</b><span class="vh">, </span><span class="line" data-line>Needs an answer</span></span></li>
+          <li class="row" data-row="taro"><span class="who"><span class="bot" data-bot="taro"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#a-taro"/></svg></span></span><span class="txt"><b>Taro</b><span class="vh">, </span><span class="line" data-line>Inbox sorted, 4 drafts.</span></span></li>
+          <li class="row" data-row="yuki"><span class="who"><span class="bot" data-bot="yuki"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#a-yuki"/></svg></span><i class="st work"></i></span><span class="txt"><b>Yuki</b><span class="vh">, </span><span class="line" data-line>Working…</span></span></li>
+          <li class="row" data-row="mochi"><span class="who"><span class="bot" data-bot="mochi" data-state="asleep"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#a-mochi"/></svg></span></span><span class="txt"><b>Mochi</b><span class="vh">, </span><span class="line" data-line>Report due Friday.</span></span></li>
+        </ul>
+      </div>
+      <div class="thread">
+        <p class="namepill"><span class="bot" data-bot="sora"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#a-sora"/></svg></span>Sora<span class="pst" id="pill-st"><span class="vh">, </span>Needs an answer</span></p>
+        <button class="pause" id="pause" type="button" aria-label="Pause animations" aria-pressed="false"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="ps" d="M5.5 3.5v9M10.5 3.5v9"/><path class="pl" d="M5 3.2v9.6L12.6 8Z"/></svg></button>
+        <div class="scroll"><ol class="turns col">
+          <li class="turn me"><p class="bub mine">Email the 14 people on the March signup list: the workshop moves to Thursday. Keep it short and friendly.</p></li>
+          <li class="turn">
+            <p class="bub">I will draft one short email and send it once you allow it. Plan:</p>
+            <ol class="plan">
+              <li class="done"><i class="ck" aria-hidden="true"></i><span>Pull the 14 contacts from <code>signups.csv</code></span></li>
+              <li class="done"><i class="ck" aria-hidden="true"></i><span>Write the email in your tone</span></li>
+              <li id="step3"><i class="ck" aria-hidden="true"></i><span>Send after you allow it</span></li>
+            </ol>
+            <blockquote class="draft"><p class="subj">Subject: Workshop moves to Thursday</p><p>Hi Ada, the workshop moves to Thursday, same time and place. Reply here if that day does not work for you.</p><p>Sam</p></blockquote>
+            <div class="ask" id="ask">
+              <p id="ask-q">Allow Send email → <span class="nb">march-signups@example.com</span>?</p>
+              <div class="acts" id="acts">
+                <button class="pill sm ink" type="button" id="approve" aria-describedby="ask-q">Allow once</button>
+                <button class="tb" type="button" id="deny" aria-describedby="ask-q">Deny</button>
+              </div>
+              <p class="result" id="result" tabindex="-1" hidden><span class="hanko" id="seal" aria-hidden="true"><span lang="ja">承認</span></span><span id="result-t"></span></p>
+            </div>
+          </li>
+        </ol></div>
+      </div>
+      <div class="pc" id="comp">
+        <div class="ctop">
+          <span class="bot" data-bot="sora"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#a-sora"/></svg></span>
+          <b>Sora's computer</b>
+          <button class="pill xs ol" type="button" data-take data-back="Hand back control" aria-pressed="false">Take control</button>
+        </div>
+        <div class="screen">
+          <p class="addr">example.com/signups/march</p>
+          <div class="page">
+            <p class="ph">March signups <span>14</span></p>
+            <table>
+              <thead><tr><th>Name</th><th>Signed up</th></tr></thead>
+              <tbody><tr><td>Ada Lane</td><td>Mar 3</td></tr><tr><td>Ben Hart</td><td>Mar 9</td></tr><tr><td>Cleo Marsh</td><td>Mar 14</td></tr><tr><td>Dan Ford</td><td>Mar 21</td></tr><tr><td>Eve Moss</td><td>Mar 22</td></tr><tr><td>Finn Clay</td><td>Mar 24</td></tr></tbody>
+            </table>
+            <p class="more">8 more rows</p>
+            <svg class="cur" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2l9 4.2-3.8 1.3L6.6 11.3z"/></svg>
+          </div>
         </div>
       </div>
-    </article>
-    <article class="idea">
-      <h2 class="ih">It asks before it acts.</h2>
-      <p>Anything consequential waits for you. Approve, edit or deny.</p>
-      <div class="vg" id="asks" aria-hidden="true" inert><div class="list">
-        <div class="li s"><span class="bot av" data-bot="hana" data-state="waiting"><svg viewBox="0 0 64 64"></svg></span><b>Hana</b><span class="d">Wants to sign in to the supplier portal</span><span class="pill sm" data-ok="Approved">Review</span></div>
-        <div class="li s"><span class="bot av" data-bot="kumo" data-state="working"><svg viewBox="0 0 64 64"></svg></span><b>Kumo</b><span class="d">Wants to send the March invoices</span><span class="pill sm">Review</span></div>
-        <div class="li s"><span class="bot av" data-bot="taro" data-state="working"><svg viewBox="0 0 64 64"></svg></span><b>Taro</b><span class="d">Wants to renew the domain name</span><span class="pill sm">Review</span></div>
-      </div></div>
-    </article>
+    </section>
   </div>
 </section>
 
-<section class="does wrap" aria-labelledby="wh">
-  <h2 class="ih" id="wh">What it does.</h2>
-  <ul>
-    <li><h3>Chats your way</h3><p>Start several chats with a bot, edit a message or regenerate a reply.</p></li>
-    <li><h3>Backup models</h3><p>When a model runs out, a backup takes over and the reply names it.</p></li>
-    <li><h3>Optional learning</h3><p>Off until you turn it on, and every note can be undone.</p></li>
-    <li><h3>API and command line</h3><p>Use your bots from scripts, a terminal or an MCP client.</p></li>
-    <li><h3>One-file backup</h3><p>Back up your account to a single file locked with a password.</p></li>
-    <li><h3>Team library</h3><p>Share skills across your organization and show its logo.</p></li>
-  </ul>
-</section>
+<div class="maki">
+  <section class="pn" aria-labelledby="c1">
+    <div class="ptx"><span class="kj" aria-hidden="true" lang="ja">画面</span><h2 id="c1">A computer of its own.</h2><p>On Premium or your own server, a sandboxed machine with a browser, files and a terminal; you can watch its screen. On Free, your own computer.</p></div>
+    <div class="ui comp2" id="comp2" data-checked="{n} of 6 checked">
+      <div class="ctop">
+        <span class="bot" data-bot="kumo"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#a-kumo"/></svg></span>
+        <b>Kumo's computer</b>
+        <button class="pill xs ol" type="button" data-take data-back="Hand back control" aria-pressed="false">Take control</button>
+      </div>
+      <div class="screen" aria-hidden="true">
+        <p class="addr">example.com/billing/march</p>
+        <div class="page">
+          <p class="ph">March payments <span>2 of 6 checked</span></p>
+          <table>
+            <thead><tr><th>Invoice</th><th>Client</th><th class="n">Amount</th><th>Payment</th></tr></thead>
+            <tbody>
+              <tr class="hl"><td class="m">INV-0301</td><td>Lane Studio</td><td class="n">$1,240.00</td><td><span class="tag ok">Matched</span></td></tr>
+              <tr class="hl"><td class="m">INV-0302</td><td>Hart &amp; Daughters</td><td class="n">$860.00</td><td><span class="tag ok">Matched</span></td></tr>
+              <tr><td class="m">INV-0303</td><td>Marsh Design</td><td class="n">$2,315.50</td><td><span class="tag" data-to="Matched">Open</span></td></tr>
+              <tr><td class="m">INV-0304</td><td>Ford Bakery</td><td class="n">$412.00</td><td><span class="tag" data-to="Matched">Open</span></td></tr>
+              <tr><td class="m">INV-0305</td><td>Moss Yoga</td><td class="n">$980.00</td><td><span class="tag" data-to="Matched">Open</span></td></tr>
+              <tr><td class="m">INV-0306</td><td>Clay Works</td><td class="n">$1,705.00</td><td><span class="tag" data-to="No payment">Open</span></td></tr>
+            </tbody>
+          </table>
+          <svg class="cur" viewBox="0 0 16 16"><path d="M3 2l9 4.2-3.8 1.3L6.6 11.3z"/></svg>
+        </div>
+      </div>
+    </div>
+  </section>
 
-<section class="run wrap" id="get" aria-labelledby="dh">
-  <article class="strip">
-    <div class="dl"><h2 class="ih" id="dh">Apps.</h2><p>Use the server on this computer and chats and files are stored on it.</p><div class="get"><a class="pill dlb" href="https://github.com/SSilistre-dev/dozo/releases/latest/download/Dozo-macOS.dmg" rel="noopener" aria-label="Download for macOS" data-os="mac"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 3.5h11v7.5h-11zM1.5 13h13"/></svg>macOS<svg class="ic dn" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.8 7.2L8 10.4l3.2-3.2M3 13.5h10"/></svg></a><a class="pill dlb" href="https://github.com/SSilistre-dev/dozo/releases/latest/download/Dozo-Windows-x64-setup.exe" rel="noopener" aria-label="Download for Windows" data-os="win"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 2.5h5v5H2zM9 2.5h5v5H9zM2 9.5h5v4H2zM9 9.5h5v4H9z"/></svg>Windows<svg class="ic dn" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.8 7.2L8 10.4l3.2-3.2M3 13.5h10"/></svg></a><a class="pill dlb" href="https://github.com/SSilistre-dev/dozo/releases/latest/download/Dozo-Linux-x86_64.AppImage" rel="noopener" aria-label="Download for Linux" data-os="linux"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3h12v10H2zM4.8 6.2L7 8l-2.2 1.8M8.5 10h2.7"/></svg>Linux<svg class="ic dn" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.8 7.2L8 10.4l3.2-3.2M3 13.5h10"/></svg></a><a class="pill dlb" href="https://apps.apple.com/app/dozo-bot/id6837702832" rel="noopener" aria-label="Download for iOS" data-os="ios"><svg class="ic" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 1.5h7v13h-7zM7 12.5h2"/></svg>iOS<svg class="ic dn" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2v8M4.8 7.2L8 10.4l3.2-3.2M3 13.5h10"/></svg></a></div><p class="note">The Windows and Linux builds are not signed yet: the system warns the first time you open them.</p></div>
-  </article>
-  <article class="self"><h3>Self-hosted</h3><p>Free on your own server, under the Elastic License 2.0: you may not offer Dozo to others as a hosted service.</p><a class="pill sm" href="https://github.com/SSilistre-dev/dozo/tree/main/dozo#readme" rel="noopener">Set it up</a></article>
-</section>
+  <section class="pn r" aria-labelledby="c2">
+    <div class="ptx"><span class="kj" aria-hidden="true" lang="ja">承認</span><h2 id="c2">It asks first.</h2><p>Sending, paying and signing in with a saved login wait for you. Edit a draft before it goes, allow an action once, or deny it.</p></div>
+    <ul class="ui asks" id="asks">
+      <li class="aq" data-done="Sent." data-denied="Discarded.">
+        <span class="bot" data-bot="kumo"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#a-kumo"/></svg></span>
+        <div class="aqt"><p><b>Kumo</b></p><div class="mail"><p class="mh">Email draft</p><p class="mf"><span>To</span>lane@example.com</p><p class="mf"><span>Subject</span>Your March invoice</p><p class="mb">Hi Lane Studio, here is invoice INV-0301 for $1,240.00. Thank you for the work this month.</p></div></div>
+        <div class="aqa"><button class="pill sm ink" type="button">Send</button><button class="tb" type="button">Discard</button></div>
+      </li>
+      <li class="aq" data-done="Allowed once." data-denied="Denied.">
+        <span class="bot" data-bot="hana" id="hana2"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#a-hana"/></svg></span>
+        <div class="aqt"><p><b>Hana</b></p><p class="q">Sign in to supplier.example.com with Supplier login?</p></div>
+        <div class="aqa"><button class="pill sm ink" type="button">Allow once</button><button class="tb" type="button">Deny</button></div>
+      </li>
+      <li class="aq" data-done="Allowed once." data-denied="Denied.">
+        <span class="bot" data-bot="taro"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#a-taro"/></svg></span>
+        <div class="aqt"><p><b>Taro</b></p><p class="q">Pay with Work card on registrar.example.com?</p><ul class="rc"><li>Button: “Renew now”</li><li>example.com, 1 year: $12.00</li><li>Total on the page: $12.00</li></ul></div>
+        <div class="aqa"><button class="pill sm ink" type="button">Allow once</button><button class="tb" type="button">Deny</button></div>
+      </li>
+      <li class="aq" data-done="Allowed once." data-denied="Denied.">
+        <span class="bot" data-bot="yuki"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#a-yuki"/></svg></span>
+        <div class="aqt"><p><b>Yuki</b></p><p class="q">Run on the bot's computer?</p><p class="cmd"><code>sudo systemctl restart web</code></p></div>
+        <div class="aqa"><button class="pill sm ink" type="button">Allow once</button><button class="tb" type="button">Deny</button></div>
+      </li>
+    </ul>
+  </section>
 
-<section class="plans wrap" id="plans" aria-labelledby="ph">
-  <div class="phead"><h2 class="ih" id="ph">Hosted plans.</h2></div>
-  <div class="tiers"><div class="scales" aria-hidden="true"><svg viewBox="0 -70 990 210"><defs><pattern id="sc" width="24" height="12" patternUnits="userSpaceOnUse"><g fill="var(--bg)" stroke="#C8372D" stroke-width="1"><path d="M0 12a12 12 0 0 0 24 0z"/><path d="M-12 6a12 12 0 0 0 24 0zM12 6a12 12 0 0 0 24 0z"/><path d="M0 0a12 12 0 0 0 24 0z"/><path d="M-12 -6a12 12 0 0 0 24 0zM12 -6a12 12 0 0 0 24 0z"/></g></pattern><linearGradient id="nk" gradientUnits="userSpaceOnUse" x1="600" x2="880"><stop offset="0" stop-color="#C8372D" stop-opacity="0"/><stop offset=".6" stop-color="#C8372D" stop-opacity=".35"/><stop offset="1" stop-color="#C8372D"/></linearGradient><path id="bd" d="M20.1 3.2L30.6 4.5L41.2 7.5L51.9 11.7L62.5 16.8L73.1 22.5L83.7 28.5L94.1 34.5L104.3 40L114.3 44.9L124 48.9L133.3 51.8L142.3 53.5L150.8 54L159.1 53.3L167.3 51.4L175.6 48.5L184 44.4L192.7 39.4L201.7 33.4L210.9 26.8L220.4 19.7L230.2 12.4L240.3 5.2L250.9 -1.6L261.9 -7.8L273.5 -13L285.7 -17L298.5 -19.4L311.6 -20L324.6 -18.8L337.4 -15.9L349.8 -11.7L361.4 -5.9L372.5 0.5L383.2 7.3L393.4 14.1L403.2 20.6L412.5 26.5L421.4 31.7L429.8 35.9L437.6 39L444.9 40.9L451.7 41.9L458.3 41.9L465.1 40.9L472.4 39L480.2 35.9L488.6 31.7L497.5 26.5L506.8 20.6L516.6 14.1L526.8 7.3L537.5 0.5L548.6 -5.9L560.2 -11.7L572.4 -16.5L585.1 -19.9L598.3 -21.8L611.7 -21.8L624.9 -19.9L637.6 -16.5L649.8 -11.7L661.4 -5.9L672.5 0.5L683.2 7.3L693.4 14.1L703.2 20.6L712.5 26.5L721.4 31.7L729.8 35.9L737.6 39L744.9 40.9L751.7 41.9L758.3 41.9L765.1 40.9L772.4 39L780.2 35.9L788.6 31.7L797.5 26.5L806.8 20.6L816.6 14.1L826.8 7.3L838 1.4L849.5 -4.1L861.4 -8.9L873.7 -12.6L886.2 -14.9L898.8 -15.6L911.2 -14.6L908.8 18.9L901.2 20L893.8 22L886.3 25.1L878.6 29.3L870.5 34.5L862 40.6L853.2 47.4L843.4 53.9L833.2 60.7L822.5 67.5L811.4 73.9L799.8 79.7L787.6 84.5L774.9 87.9L761.7 89.8L748.3 89.8L735.1 87.9L722.4 84.5L710.2 79.7L698.6 73.9L687.5 67.5L676.8 60.7L666.6 53.9L656.8 47.4L647.5 41.5L638.6 36.3L630.2 32.1L622.4 29L615.1 27.1L608.3 26.1L601.7 26.1L594.9 27.1L587.6 29L579.8 32.1L571.4 36.3L562.5 41.5L553.2 47.4L543.4 53.9L533.2 60.7L522.5 67.5L511.4 73.9L499.8 79.7L487.6 84.5L474.9 87.9L461.7 89.8L448.3 89.8L435.1 87.9L422.4 84.5L410.2 79.7L398.6 73.9L387.5 67.5L376.8 60.7L366.6 53.9L356.8 47.4L347.5 41.5L338.6 36.3L330.2 32.1L322.6 28.5L315.4 25.9L308.4 24.3L301.5 23.7L294.3 24.1L286.5 25.6L278.1 28.3L269.1 32L259.7 36.8L249.8 42.3L239.6 48.3L229.1 54.5L218.3 60.6L207.3 66.3L196 71.1L184.4 74.9L172.7 77.4L160.9 78.4L149.2 77.7L137.7 75.4L126.7 71.6L116 66.6L105.7 60.7L95.7 54L85.9 46.8L76.3 39.5L66.9 32.2L57.5 25.1L48.1 18.7L38.8 12.9L29.4 8.1L19.9 4Z"/></defs><path class="fin" transform="translate(20 3.6) rotate(11.7)" d="M2 0C-8 -11 -20 -12 -30 -7C-23 -6 -19 -3 -17 0C-23 0 -29 3 -33 9C-22 10 -9 8 2 0Z"/><use class="body" href="#bd" fill="url(#sc)"/><use href="#bd" fill="url(#nk)"/><path class="fin spine" d="M69.5 20.2 L73.5 13.1 L76.8 24.9ZM102 38.5 L106.3 30.1 L110.6 43.7ZM131.5 51.1 L133.7 40.7 L142.4 54.2ZM157.8 53.3 L155.3 41.8 L170.2 51.4ZM184.9 43.6 L178.2 32.7 L197 37.3ZM214.3 23.8 L205.8 12.8 L226.5 15.6ZM246 0.8 L238.2 -12 L260.1 -6.6ZM282.9 -16.9 L279.6 -31.6 L298.7 -19.4ZM324.7 -19.4 L327.8 -34.1 L340.1 -15ZM363.5 -4.9 L370.4 -18.3 L377.2 3.3ZM396.5 16.2 L403.9 3.1 L409.8 25ZM424.1 33.4 L429 19.3 L438.8 39.7ZM446.3 41.9 L445.5 26.9 L462.3 42.1ZM469.6 40.2 L463 26.7 L484.4 34.2ZM498.2 26.2 L489.2 14.1 L511.6 17.5ZM530.6 4.7 L522 -7.6 L544.3 -3.7ZM567.2 -14.9 L561.8 -28.9 L582.5 -19.7ZM609.1 -22.2 L609.9 -37.3 L624.9 -20.2ZM649.7 -11.9 L655.6 -25.8 L664 -4.7ZM684.7 8.3 L692.2 -4.8 L698 17.2ZM714.4 27.9 L720.7 14.2 L728.5 35.5ZM738.4 39.8 L740.1 24.8 L754.1 42.6ZM760.2 42.3 L755.5 28 L775.7 38.3ZM786.9 32.8 L778.5 20.3 L800.7 24.7ZM818.1 13.1 L809 1.1 L831.4 4.2ZM854.1 -5.6 L847.1 -18.9 L868.7 -12.1Z"/><g transform="translate(873.6 -34.4) scale(1.2)"><path class="horn" d="M27 12q-6 -12 -21 -10M36 10q-3 -10 -15 -14"/><path class="whisker" d="M54 30c12 2 20 -5 23 -15M52 36c10 8 22 6 28 -2"/><path class="visor" d="M21.6 25.22L42.04 22.71C45.93 22.23 48.7 24.39 49.17 28.28L49.37 29.87C49.97 34.73 47.27 38.19 42.4 38.78L21.96 41.29C18.07 41.77 15.3 39.61 14.83 35.72L14.63 34.13C14.03 29.27 16.73 25.81 21.6 25.22Z"/><g class="mark"><path class="ink" fill-rule="evenodd" d="M35 10L45 10C52.35 10 57 14.65 57 22L57 26C57 44.82 47.82 54 29 54L19 54C11.65 54 7 49.35 7 42L7 38C7 19.18 16.18 10 35 10ZM21.6 25.22L42.04 22.71C45.93 22.23 48.7 24.39 49.17 28.28L49.37 29.87C49.97 34.73 47.27 38.19 42.4 38.78L21.96 41.29C18.07 41.77 15.3 39.61 14.83 35.72L14.63 34.13C14.03 29.27 16.73 25.81 21.6 25.22Z"/><g class="eyes"><circle cx="25.95" cy="32.74" r="3.2" class="ink"/><circle cx="38.05" cy="31.26" r="3.2" class="ink"/></g></g><g class="band"><g class="tl tl1"><path d="M6.94 22.82C6.89 23.09 6.71 23.9 6.6 24.44C6.5 24.97 6.39 25.51 6.29 26.05C6.19 26.59 6.09 27.13 6 27.68C5.91 28.22 5.82 28.76 5.74 29.3C5.65 29.85 5.57 30.39 5.5 30.94C5.42 31.48 5.35 32.03 5.28 32.57C5.21 33.12 5.15 33.66 5.09 34.21C5.03 34.76 4.95 35.58 4.92 35.86L6.22 34.74L7.2 36.14C7.24 35.88 7.37 35.08 7.46 34.55C7.55 34.01 7.65 33.48 7.75 32.96C7.85 32.43 7.95 31.9 8.06 31.37C8.16 30.85 8.28 30.32 8.39 29.8C8.51 29.27 8.62 28.75 8.75 28.23C8.87 27.71 8.99 27.19 9.12 26.67C9.25 26.15 9.39 25.63 9.53 25.12C9.66 24.6 9.88 23.83 9.95 23.57Z"/></g><g class="tl tl2"><path d="M7.24 22.39C7.13 22.57 6.8 23.11 6.58 23.47C6.37 23.84 6.15 24.2 5.94 24.57C5.73 24.94 5.52 25.31 5.31 25.68C5.1 26.05 4.9 26.42 4.7 26.79C4.5 27.16 4.3 27.54 4.1 27.91C3.91 28.29 3.72 28.67 3.53 29.05C3.34 29.43 3.15 29.81 2.96 30.19C2.78 30.57 2.51 31.15 2.42 31.34L3.88 30.8L4.29 32.3C4.39 32.12 4.7 31.58 4.91 31.22C5.11 30.87 5.33 30.51 5.54 30.16C5.75 29.81 5.97 29.45 6.19 29.1C6.41 28.75 6.63 28.41 6.85 28.06C7.07 27.72 7.3 27.37 7.53 27.03C7.76 26.69 7.99 26.35 8.22 26.01C8.45 25.67 8.69 25.34 8.93 25C9.17 24.67 9.53 24.17 9.65 24.01Z"/></g><path d="M10.82 21C25.73 17.96 40.65 16.19 55.57 15.71C55.67 15.62 56.38 17.23 56.73 19.08C40.84 19.52 24.94 21.42 9.05 24.77C7.78 28.03 8.96 24.17 10.82 21Z"/><path d="M8.01 20.29L9.38 20.41C10.68 20.53 11.46 21.46 11.35 22.76L11.23 24.13C11.12 25.43 10.18 26.21 8.88 26.1L7.52 25.98C6.21 25.87 5.43 24.93 5.54 23.63L5.66 22.27C5.78 20.96 6.71 20.18 8.01 20.29Z"/></g></g></svg></div>
-    <article class="tier"><h3>Free</h3><p class="price"><span><b>$0</b> / month</span></p><p class="bill">No card needed</p><a class="pill sm" href="https://app.dozo.bot/sign-up?lang=en">Sign up</a><ul><li>Bots use your own computer</li><li>500 MB file storage</li></ul></article>
-    <article class="tier"><h3>Premium</h3><p class="price"><span><b>$49</b> / month</span></p><span class="pill sm soon">Coming soon</span><ul><li>1 shared computer: 2 vCPU, 2 GB RAM</li><li>100 computer hours a month</li><li>2 GB file storage</li></ul></article>
-  </div>
-  <p class="fine">Every plan uses your own model connection: your key or your subscription. Model costs come from there.</p>
-</section>
+  <section class="pn" aria-labelledby="c3">
+    <div class="ptx"><span class="kj" aria-hidden="true" lang="ja">日課</span><h2 id="c3">On a schedule.</h2><p>Give a bot a routine: weekdays at 08:00, every hour, monthly on the 1st. It does the work and tells you in its chat.</p></div>
+    <div class="ui day" id="day" data-paused="Paused">
+      <p class="uh"><b>Routines</b></p>
+      <ul class="rts">
+        <li><span class="bot" data-bot="taro"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#a-taro"/></svg></span><span class="rt"><b>Sort the inbox</b><span class="sum">Weekdays at 08:00</span></span><button class="sw" type="button" role="switch" aria-checked="true" aria-label="Turn Sort the inbox on or off"></button></li>
+        <li><span class="bot" data-bot="yuki"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#a-yuki"/></svg></span><span class="rt"><b>Check the status page</b><span class="sum">Every hour</span></span><span class="run">Running</span><button class="sw" type="button" role="switch" aria-checked="true" aria-label="Turn Check the status page on or off"></button></li>
+        <li><span class="bot" data-bot="mochi" data-state="asleep"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#a-mochi"/></svg></span><span class="rt"><b>Weekly report</b><span class="sum">Every Friday at 16:00</span></span><button class="sw" type="button" role="switch" aria-checked="true" aria-label="Turn Weekly report on or off"></button></li>
+        <li><span class="bot" data-bot="kumo"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#a-kumo"/></svg></span><span class="rt"><b>Match payments</b><span class="sum">Monthly on the 1st at 09:00</span></span><button class="sw" type="button" role="switch" aria-checked="true" aria-label="Turn Match payments on or off"></button></li>
+        <li><span class="bot" data-bot="hana"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#a-hana"/></svg></span><span class="rt"><b>Supplier stock check</b><span class="sum" data-was="Every Monday at 12:00">Paused</span></span><button class="sw" type="button" role="switch" aria-checked="false" aria-label="Turn Supplier stock check on or off"></button></li>
+      </ul>
+    </div>
+  </section>
 
+  <section class="breath" aria-label="In one sentence">
+    <svg class="sea" aria-hidden="true"><rect width="100%" height="100%" fill="url(#sg2)"/></svg>
+    <p class="wrap stmt">Give <span class="gl gbot" aria-hidden="true"><span class="bot" data-bot="sora"><svg viewBox="0 0 64 64"><use href="#a-sora"/></svg></span></span> a job. It works on its own computer <span class="gl gwin" aria-hidden="true"><svg viewBox="0 0 64 44"><rect class="o" x="1" y="1" width="62" height="42" rx="7"/><path class="s" d="M8 1h8v42H8a7 7 0 0 1-7-7V8a7 7 0 0 1 7-7Z"/><path class="s" d="M46 1h10a7 7 0 0 1 7 7v28a7 7 0 0 1-7 7H46Z"/><rect class="f" x="6" y="8" width="5" height="5" rx="2.5"/><rect class="f" x="6" y="17" width="5" height="5" rx="2.5"/><rect class="f" x="6" y="26" width="5" height="5" rx="2.5"/><rect class="f" x="21" y="9" width="14" height="5" rx="2.5"/><rect class="f" x="26" y="18" width="14" height="5" rx="2.5"/><rect class="k" x="21" y="29" width="19" height="8" rx="4"/><rect class="f" x="50" y="9" width="9" height="12" rx="2"/></svg></span> and asks <span class="gl gseal" aria-hidden="true"><span class="hanko"><span lang="ja">承認</span></span></span> before it acts.</p>
+  </section>
+
+  <section class="pn r" aria-labelledby="c4">
+    <div class="ptx"><span class="kj" aria-hidden="true" lang="ja">記憶</span><h2 id="c4">It remembers.</h2><p>Bots keep memory between chats. Learning from chats is off until you turn it on, and every line it learns can be undone.</p></div>
+    <div class="ui mem" id="mem">
+      <div class="uh"><span class="bot" data-bot="hana"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#a-hana"/></svg></span><b>Hana</b><span class="m">Memory</span></div>
+      <p class="learn"><span>Learn from chats</span><span class="sel">Auto</span></p>
+      <p class="lh">Learned</p>
+      <ul class="notes">
+        <li><p>Sam signs off as “Sam”, never “Samuel”.</p><button class="pill xs" type="button">Undo</button></li>
+        <li><p>Supplier invoices go in Finance / March.</p><button class="pill xs" type="button">Undo</button></li>
+        <li><p>Ask before any payment over $500.</p><button class="pill xs" type="button">Undo</button></li>
+        <li><p>Ford Bakery pays by bank transfer, not card.</p><button class="pill xs" type="button">Undo</button></li>
+        <li class="new"><p>The workshop is on Thursdays now.</p><button class="pill xs" type="button">Undo</button></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="pn" aria-labelledby="c5">
+    <div class="ptx"><span class="kj" aria-hidden="true" lang="ja">接続</span><h2 id="c5">Your apps. Your scripts.</h2><p>Bots work in the apps you connect. Use your bots from scripts, a terminal or an MCP client.</p></div>
+    <div class="ui apps" id="apps">
+      <div class="ac">
+        <p class="uh"><b>Integrations</b></p>
+        <ul class="al">
+          <li><i class="ai" aria-hidden="true"><svg viewBox="0 0 20 20"><rect x="2.5" y="4.5" width="15" height="11" rx="2"/><path d="M3 5.5l7 5.5 7-5.5"/></svg></i><span>Email</span><span class="on">Connected</span></li>
+          <li><i class="ai" aria-hidden="true"><svg viewBox="0 0 20 20"><rect x="2.5" y="4" width="15" height="13" rx="2"/><path d="M2.5 8h15M6.5 2.5v3M13.5 2.5v3"/></svg></i><span>Calendar</span><span class="on">Connected</span></li>
+          <li><i class="ai" aria-hidden="true"><svg viewBox="0 0 20 20"><rect x="2.5" y="3" width="15" height="14" rx="2"/><path d="M2.5 8h15M2.5 12.5h15M8 3v14"/></svg></i><span>Spreadsheets</span><span class="on">Connected</span></li>
+          <li><i class="ai" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M3 5.5a2 2 0 0 1 2-2h3l2 2h5a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg></i><span>Files</span><span class="on">Connected</span></li>
+          <li><i class="ai" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M3.5 5a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v6a2 2 0 0 1-2 2H9l-3.5 3v-3h0a2 2 0 0 1-2-2z"/></svg></i><span>Team chat</span><button class="pill xs" type="button" data-on="Connected">Connect</button></li>
+        </ul>
+      </div>
+      <div class="rq">
+        <p class="uh"><b>From outside the app</b></p>
+        <ol class="rl">
+          <li><p class="m"><b>script</b>POST /api/v1/dozo/bots/{botId}/messages</p><p class="q">Match today's payments.</p><p class="a"><span class="bot" data-bot="kumo"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#a-kumo"/></svg></span>5 of 6 matched. payments.csv is updated.</p></li>
+          <li><p class="m"><b>terminal</b>dozo send Yuki</p><p class="q">Is the status page green?</p><p class="a"><span class="bot" data-bot="yuki"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#a-yuki"/></svg></span>All green since 09:14.</p></li>
+          <li><p class="m"><b>MCP client</b>send_message</p><p class="q">Draft the supplier order.</p><p class="a"><span class="bot" data-bot="hana"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#a-hana"/></svg></span>Draft ready. It is waiting for you in the app.</p></li>
+        </ol>
+      </div>
+    </div>
+  </section>
+
+  <section class="pn r" aria-labelledby="c6">
+    <div class="ptx"><span class="kj" aria-hidden="true" lang="ja">予備</span><h2 id="c6">It keeps going.</h2><p>Give a bot backup models, or pool your own connections to one provider: when a model runs out or its key is refused, the next one answers, and the reply names it. Run Dozo on our server, on yours, or with the desktop app on your computer; the iPhone app keeps you close.</p></div>
+    <div class="ui go">
+      <div class="phone" aria-hidden="true">
+        <div class="ps">
+          <p class="pt">10:41</p>
+          <p class="pbar"><span class="bot" data-bot="hana"><svg viewBox="0 0 64 64"><use href="#a-hana"/></svg></span>Hana</p>
+          <p class="pb">The supplier portal wants your saved login.</p>
+          <div class="pask"><p>Sign in to supplier.example.com with Supplier login?</p><p class="pacts"><span class="k">Allow once</span><span>Deny</span></p></div>
+        </div>
+      </div>
+      <div class="gs">
+        <ul class="where">
+          <li><b>Our server</b><span>Hosted plans</span></li>
+          <li><b>Your server</b><span>Free, self-hosted</span></li>
+          <li><b>This computer</b><span>The desktop app's own server</span></li>
+        </ul>
+        <div class="bk">
+          <p class="bq"><span class="bot" data-bot="kumo"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#a-kumo"/></svg></span><span>Done. 5 of 6 matched; INV-0306 has no payment yet.</span></p>
+          <p class="menu"><span class="m">Answered by local-14b</span><span>Regenerate</span></p>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<section class="plans" id="plans" aria-labelledby="ph">
+  <div class="wrap">
+    <div class="phd"><span class="kj" aria-hidden="true" lang="ja">料金</span><h2 id="ph">Hosted plans</h2></div>
+    <div class="tiers">
+      <img class="drg drg-p" src="dragon-plans.svg" alt="" width="1440" height="630" loading="lazy">
+      <article class="tier"><h3>Free</h3><p class="price"><b>$0</b> <span>/ month</span></p><p class="bill">No card needed</p><a class="pill sm" href="https://app.dozo.bot/sign-up?lang=en">Sign up</a><ul><li>Bots work on your computer, as you, through the desktop app</li><li>500 MB file storage</li></ul></article>
+      <article class="tier soon"><h3>Premium <span class="cs">Coming soon</span></h3><span class="seal" aria-hidden="true" lang="ja">近日</span><p class="price"><b>$49</b> <span>/ month</span></p><p class="bill">Price may change before it opens.</p><p class="pitch">Your bots get a computer on our servers, so they keep working when yours is off.</p><ul><li>1 cloud computer for all your bots</li></ul><p class="small"><span>100 computer hours a month</span><span>2 GB file storage</span><span>2 vCPU, 2 GB RAM</span></p></article>
+    </div>
+    <p class="fine">Computer time counts while the computer is on; it turns off after 10 idle minutes. At 100 hours bots keep chatting but can't use the computer until your plan renews.</p>
+    <p class="fine">Every plan uses your own model connection: your key or your subscription. Model costs come from there.</p>
+    <p class="selfh">Or run Dozo yourself, free: <a href="#get">on this computer with the desktop app</a>, or <a href="https://github.com/SSilistre-dev/dozo/tree/main/dozo#readme" rel="noopener">on your own server</a>.</p>
+    <p class="fine note">Source available under the Elastic License 2.0, built on an Apache-2.0 project. Free on your own server, also for your company; you may not offer it to others as a hosted service. The Windows and Linux builds are not signed yet: your system warns the first time you open them.</p>
 <!-- compare: written by vs/build.mjs -->
-<section class="compare wrap" aria-labelledby="vh">
-  <h2 class="ih" id="vh">Compare.</h2>
-  <div class="row"><a class="pill sm" href="vs/turnstone/">Turnstone</a><a class="pill sm" href="vs/openbot/">OpenBot</a><a class="pill sm" href="vs/openclaw/">OpenClaw</a><a class="pill sm" href="vs/hermes-agent/">Hermes Agent</a><a class="pill sm" href="vs/mausbot/">MausBot</a><a class="pill sm" href="vs/claude-cowork/">Claude Cowork</a><a class="pill sm" href="vs/viktor/">Viktor</a></div>
-</section>
+    <p class="cmp">Compare Dozo with <a href="vs/turnstone/">Turnstone</a>, <a href="vs/openbot/">OpenBot</a>, <a href="vs/openclaw/">OpenClaw</a>, <a href="vs/hermes-agent/">Hermes Agent</a>, <a href="vs/mausbot/">MausBot</a>, <a href="vs/claude-cowork/">Claude Cowork</a> and <a href="vs/viktor/">Viktor</a> on where it runs, whose computer it uses and when it asks.</p>
 <!-- /compare -->
+  </div>
+</section>
 
-<section class="close wrap" aria-labelledby="go">
-  <span class="kana" lang="ja" aria-hidden="true">どうぞ</span>
-  <h2 class="big" id="go">Go ahead.</h2>
-  <div class="cta"><a class="pill w lg" href="#get" data-dl>Download</a><a class="pill lg" href="https://github.com/SSilistre-dev/dozo/tree/main/dozo#readme" rel="noopener">Self-host for free</a></div>
+<section class="wrap end" aria-labelledby="go">
+  <span class="kj" aria-hidden="true" lang="ja">仲間</span>
+  <h2 id="go"><ruby>Go ahead.<rt lang="ja">どうぞ</rt></ruby></h2>
+  <a class="pill lg ink dl" href="https://github.com/SSilistre-dev/dozo/releases/latest" rel="noopener" data-dl data-mac="Download for macOS" data-win="Download for Windows" data-linux="Download for Linux" data-ios="Download on the App Store" data-phone="Send to my computer" data-copied="Link copied" id="close-dl"><span class="dlt">Download</span></a>
+  <div class="six" aria-hidden="true">
+    <span class="bot" data-bot="sora" data-state="asleep"><svg viewBox="0 0 64 64"><use href="#a-sora"/></svg></span>
+    <span class="bot" data-bot="kumo" data-state="asleep"><svg viewBox="0 0 64 64"><use href="#a-kumo"/></svg></span>
+    <span class="bot" data-bot="hana" data-state="asleep"><svg viewBox="0 0 64 64"><use href="#a-hana"/></svg></span>
+    <span class="bot" data-bot="taro" data-state="asleep"><svg viewBox="0 0 64 64"><use href="#a-taro"/></svg></span>
+    <span class="bot" data-bot="yuki" data-state="asleep"><svg viewBox="0 0 64 64"><use href="#a-yuki"/></svg></span>
+    <span class="bot" data-bot="mochi" data-state="asleep"><svg viewBox="0 0 64 64"><use href="#a-mochi"/></svg></span>
+  </div>
 </section>
 </main>
 
@@ -145,5 +304,6 @@
   <p class="credit">Source available. Elastic License 2.0 and Apache-2.0</p>
   <p class="maker"><span class="agent"><span class="face" aria-hidden="true"><svg viewBox="6 9 52 46" width="18" height="16"><path fill-rule="evenodd" d="M35 10L45 10C52.35 10 57 14.65 57 22L57 26C57 44.82 47.82 54 29 54L19 54C11.65 54 7 49.35 7 42L7 38C7 19.18 16.18 10 35 10ZM21.6 25.22L42.04 22.71C45.93 22.23 48.7 24.39 49.17 28.28L49.37 29.87C49.97 34.73 47.27 38.19 42.4 38.78L21.96 41.29C18.07 41.77 15.3 39.61 14.83 35.72L14.63 34.13C14.03 29.27 16.73 25.81 21.6 25.22Z"/><g class="eyes"><circle cx="25.95" cy="32.74" r="3.2"/><circle cx="38.05" cy="31.26" r="3.2"/></g></svg><span class="dot"></span></span><span class="out"><span class="mthink" aria-hidden="true"></span><span class="ln kana" lang="ja" aria-hidden="true"><span>あらゆる知者の上に、なお知る者あり。</span></span><span class="ln" lang="tr"><span>Her ilmin üstünde daha iyi bilen vardır.</span></span></span></span><a class="link sig" href="https://ssilistre.dev" rel="noopener" aria-label="Made by ssilistre.dev"><span class="dot" aria-hidden="true"></span>ssilistre.dev</a></p>
 </div></footer>
+<p class="vh" role="status" id="announce"></p>
 </body>
 </html>
