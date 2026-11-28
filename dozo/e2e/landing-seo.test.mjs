@@ -45,10 +45,11 @@ test("the server does not send noindex, and redirects www to the bare domain", (
 test("the sitemap lists the indexable pages with their alternates, and nothing else", () => {
   const xml = read("sitemap.xml");
   const locs = [...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1]);
-  // The comparison pages (vs/data.json), each in both languages; landing-vs.test.mjs holds the rest.
-  const vs = JSON.parse(read("vs/data.json")).products.flatMap(({ slug }) => [
-    `https://dozo.bot/vs/${slug}/`,
-    `https://dozo.bot/tr/vs/${slug}/`,
+  // The comparisons' index, then the comparison pages (vs/data.json), each in both languages;
+  // landing-vs.test.mjs holds the rest.
+  const vs = ["", ...JSON.parse(read("vs/data.json")).products.map(({ slug }) => `${slug}/`)].flatMap((path) => [
+    `https://dozo.bot/vs/${path}`,
+    `https://dozo.bot/tr/vs/${path}`,
   ]);
   assert.ok(vs.length > 0);
   assert.deepEqual(locs, [home.en, home.tr, support.en, support.tr, ...vs]);

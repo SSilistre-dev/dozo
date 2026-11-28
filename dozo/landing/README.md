@@ -57,7 +57,7 @@ and the site links in `dozo/brand/brand.json` and the `dozo-*` files that name i
 
 Search and answer engines: the site is open to them. `robots.txt` allows every crawler, names the
 AI crawlers each vendor documents and points to `sitemap.xml`, which lists the two home pages, the two
-support pages and the comparison pages with their `hreflang` alternates. The legal pages and the deletion page stay `noindex` (plain boilerplate with no search value;
+support pages, the comparisons' index and the comparison pages with their `hreflang` alternates. The legal pages and the deletion page stay `noindex` (plain boilerplate with no search value;
 crawlers still follow their links) and are not in the sitemap, like the 404 pages. `llms.txt` is a
 short factual summary for answer engines: its prices are held to the page by the test. Each home
 page carries one JSON-LD block (Organization, WebSite, SoftwareApplication with the one offer that can
@@ -147,18 +147,36 @@ code by `dozo/e2e/landing-pages.test.mjs` (`BYOK_TIERS` in `packages/contracts/s
 sign-up. No discount, yearly price, tax line or other number until the owner has set it and the code
 enforces it.
 
-**Comparison pages**: `vs/<slug>/` and `tr/vs/<slug>/`, one per product, linked only from the one
-sentence under the plans ("Compare Dozo with … on where it runs, whose computer it uses and when it
-asks."); there is no `/vs/` index. Each page is a table of the same rows with different facts, so they
+**Comparison pages**: `vs/<slug>/` and `tr/vs/<slug>/`, one per product, and their index `vs/` and
+`tr/vs/` (a plain list: each product's name, its one-sentence `summary` and a link; no cards or logos).
+The home page links them only from the one sentence under the plans ("Compare Dozo with … on where it
+runs, whose computer it uses and when it asks."); each comparison links the others and the index. They
 are written from one file, `vs/data.json`, by `vs/build.mjs` (plain Node, no dependency), which also
-writes that sentence in both languages and the sitemap block between their marker comments. The output
-is committed, so the deploy has no build step: edit the data, run `node dozo/landing/vs/build.mjs` in
-the Node image, commit both. `dozo/e2e/landing-vs.test.mjs` fails when the output is stale, when a row
-has no source on the product's own pages listed on its page, when a product has fewer than four such
-rows, and when `checked` is more than 180 days old: re-verify every row on the live pages or remove
+writes that sentence in both languages and the sitemap block (index first) between their marker
+comments. The output is committed, so the deploy has no build step: edit the data, run
+`node dozo/landing/vs/build.mjs` in the Node image, commit both. Nginx serves `vs/index.html` for
+`/vs/` through its `index` directive; the config is unchanged.
+
+A page wears the home page's identity (`body.home`, its type scale, grid and scenes; its own rules are
+the `.vsp` block at the end of `landing.css`): "Dozo vs X" over a soft 比較 with the dragon's head
+(`dragon-head.svg`) beside it, the summary; "Short answer" beside the Dozo scene; the table; "When X
+fits better"; the date, sources, the report address and the trademark line; the other comparisons and
+one Download button. The scene is two of the home page's "It asks first" cards (Hana's, answered with
+the seal and the card's own words for it, and Yuki's, still asking), read from the home page of the
+same language at build time, so its markup has one copy; it is a still frame, with no buttons and no
+`landing.js`. A change to those cards makes the comparison pages stale until they are rebuilt.
+
+Each product has `short` (two or three sentences) and `fits` (none to two) in both languages; each
+sentence names in `rows` the row keys it rests on. They only say again, side by side, what those rows
+of the product and Dozo's column for the same rows already say: no new fact, no judgement, no denial
+the row does not make. With no `fits` sentence the section is left out. `dozo/e2e/landing-vs.test.mjs`
+fails when the output is stale, when a summing-up sentence names a row the product does not have, when
+a row has no source on the product's own pages listed on its page, when a product has fewer than four
+such rows, and when `checked` is more than 180 days old: re-verify every row on the live pages or remove
 the product. A row says only what the product's own pages say, in our words, without judgement; a row
 that cannot be sourced there is left out, and a price row needs a published figure. The Dozo column is
-one copy in the data. `deploy.sh site` publishes the whole directory, so `vs/data.json`, `vs/build.mjs`
+one copy in the data. Whether a summing-up sentence adds nothing to its rows is a reading, not a check:
+review it with the rows side by side. `deploy.sh site` publishes the whole directory, so `vs/data.json`, `vs/build.mjs`
 and `dragon.mjs` are served too; none holds anything private. The local-model panel is gone because
 the catalog is empty (`dozo/README.md`, "Status and known limits"); bring it back when models are
 listed.

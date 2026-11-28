@@ -26,6 +26,18 @@
   </url>
   <!-- vs: written by vs/build.mjs -->
   <url>
+    <loc>https://dozo.bot/vs/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dozo.bot/vs/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://dozo.bot/tr/vs/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dozo.bot/vs/"/>
+  </url>
+  <url>
+    <loc>https://dozo.bot/tr/vs/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://dozo.bot/vs/"/>
+    <xhtml:link rel="alternate" hreflang="tr" href="https://dozo.bot/tr/vs/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://dozo.bot/vs/"/>
+  </url>
+  <url>
     <loc>https://dozo.bot/vs/turnstone/</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://dozo.bot/vs/turnstone/"/>
     <xhtml:link rel="alternate" hreflang="tr" href="https://dozo.bot/tr/vs/turnstone/"/>
