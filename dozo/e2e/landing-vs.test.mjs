@@ -1,9 +1,10 @@
-// The "Dozo vs X" pages (dozo/landing/vs/<slug>/ and dozo/landing/tr/vs/<slug>/) are written by
-// dozo/landing/vs/build.mjs from dozo/landing/vs/data.json, and the output is committed. This holds
-// the committed tree to the generator, and every claim about another product to a source on that
-// product's own pages that is not too old to trust.
+// The "Dozo vs X" pages (dozo/landing/vs/<slug>/ and dozo/landing/tr/vs/<slug>/) and their index
+// (vs/ and tr/vs/) are written by dozo/landing/vs/build.mjs from dozo/landing/vs/data.json, and the
+// output is committed. This holds the committed tree to the generator, every claim about another
+// product to a source on that product's own pages that is not too old to trust, and every summing-up
+// sentence (the short answer, when the other product fits better) to rows the product already has.
 import assert from "node:assert/strict";
-import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { data, render, rowKeys } from "../landing/vs/build.mjs";
 
@@ -14,6 +15,9 @@ const day = 24 * 60 * 60 * 1000;
 const maxAgeDays = 180;
 const output = render();
 const page = (lang, slug) => `${lang === "en" ? "" : `${lang}/`}vs/${slug}/index.html`;
+const index = (lang) => `${lang === "en" ? "" : `${lang}/`}vs/index.html`;
+const home = (lang) => `${lang === "en" ? "" : `${lang}/`}index.html`;
+const unescape = (value) => value.replaceAll("&#x27;", "'").replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
 
 test("the committed pages, sitemap block and home links are what the generator writes", () => {
   for (const [path, html] of output)
@@ -26,9 +30,54 @@ test("the committed pages, sitemap block and home links are what the generator w
       .sort();
     assert.deepEqual(dirs, slugs, `${root}: a page without data, or data without a page`);
   }
-  // No index of the comparisons: each page is reached from the home page's links.
-  assert.ok(!existsSync(new URL("vs/index.html", dir)));
-  assert.ok(!existsSync(new URL("tr/vs/index.html", dir)));
+  // The index of the comparisons is the generator's too.
+  for (const lang of ["en", "tr"]) assert.ok(output.has(index(lang)), index(lang));
+});
+
+// A summing-up sentence only says again what the product's own verified rows (and Dozo's column for
+// the same rows) say: it names the rows it rests on, and each must be one the product has.
+const derived = (product, field) => product[field] ?? [];
+test("each short answer and each 'fits better' sentence rests on rows the product has", () => {
+  for (const product of data.products) {
+    const keys = new Set(product.rows.map((row) => row.key));
+    const short = derived(product, "short");
+    assert.ok(short.length >= 2 && short.length <= 3, `${product.slug}: ${short.length} short-answer sentences, want 2 or 3`);
+    const fits = derived(product, "fits");
+    assert.ok(fits.length <= 2, `${product.slug}: ${fits.length} 'fits better' sentences, at most 2`);
+    for (const [field, list] of [["short", short], ["fits", fits]])
+      for (const [at, sentence] of list.entries()) {
+        const where = `${product.slug} ${field}[${at}]`;
+        assert.ok(sentence.en?.trim() && sentence.tr?.trim(), `${where}: text in both languages`);
+        assert.ok(Array.isArray(sentence.rows) && sentence.rows.length > 0, `${where}: names no row`);
+        for (const key of sentence.rows)
+          assert.ok(keys.has(key), `${where}: rests on "${key}", a row ${product.name} does not have`);
+      }
+  }
+});
+
+test("each page shows its short answer, its 'fits better' sentences only when it has some, and the Dozo scene", () => {
+  for (const product of data.products)
+    for (const lang of ["en", "tr"]) {
+      const file = page(lang, product.slug);
+      const html = read(file);
+      for (const sentence of derived(product, "short"))
+        assert.ok(unescape(html).includes(`<p>${sentence[lang]}</p>`), `${file}: short answer ${sentence[lang]}`);
+      const fits = derived(product, "fits");
+      assert.equal(/<section class="fits[ "]/.test(html), fits.length > 0, `${file}: the 'fits better' section`);
+      for (const sentence of fits) assert.ok(unescape(html).includes(`<p>${sentence[lang]}</p>`), `${file}: ${sentence[lang]}`);
+      // The motif is decoration: the kanji and the dragon are hidden from screen readers.
+      assert.match(html, /<span class="kj" aria-hidden="true" lang="ja">比較<\/span>/, file);
+      assert.match(html, /<img class="vdrg" src="(\.\.\/)+dragon-head\.svg" alt="" aria-hidden="true"/, file);
+      // The scene is the home page's own ask cards, as a still frame: no buttons, no script.
+      const scene = html.match(/<ul class="ui asks vscene"[^>]*>([\s\S]*?)<\/ul>\n/)?.[1];
+      assert.ok(scene, `${file}: no Dozo scene`);
+      assert.doesNotMatch(scene, /<button/, `${file}: a still scene has no buttons`);
+      assert.equal((scene.match(/<span class="hanko"/g) ?? []).length, 1, `${file}: one seal`);
+      const own = read(home(lang));
+      for (const [, card] of scene.matchAll(/<div class="aqt">([\s\S]*?)<\/div>\n/g))
+        assert.ok(own.includes(`<div class="aqt">${card}</div>`), `${file}: a card the home page does not have`);
+      assert.doesNotMatch(html, /landing\.js/, `${file}: the home page's script is not loaded here`);
+    }
 });
 
 test("each product has a slug, a name, an official address and at least four sourced rows", () => {
@@ -96,13 +145,15 @@ test("each page links every row's source, says when it was checked and where to 
       const html = read(file);
       assert.match(html, new RegExp(`<h1>Dozo vs ${product.name}</h1>`), file);
       const list = html.slice(html.indexOf("</table>"));
+      // One Download button and nothing else this large.
+      assert.equal((html.match(/<a class="pill lg/g) ?? []).length, 1, `${file}: one Download button`);
       for (const source of product.sources)
         assert.ok(
           list.includes(`<a href="${source}" rel="noopener nofollow">`),
           `${file}: ${source}`,
         );
       assert.equal(
-        (html.match(/<tbody>/g) ?? []).length,
+        (html.match(/<tr><th scope="row">/g) ?? []).length,
         product.rows.length,
         `${file}: one table row per sourced row`,
       );
@@ -122,20 +173,42 @@ test("the English and Turkish page of a product have the same structure", () => 
             ["class", "rel", "scope", "colspan", "id", "type"].includes(key) ? `${key}=${value}` : key,
           )].join(" "),
     );
-  for (const { slug } of data.products) {
-    const en = shape(read(page("en", slug)));
-    const tr = shape(read(page("tr", slug)));
-    const at = en.findIndex((line, index) => line !== tr[index]);
-    assert.equal(at === -1 && tr.length !== en.length ? en.length : at, -1, `${slug}: ${en[at]} / ${tr[at]}`);
+  for (const [en, tr] of [...data.products.map(({ slug }) => [page("en", slug), page("tr", slug)]), [index("en"), index("tr")]]) {
+    const a = shape(read(en));
+    const b = shape(read(tr));
+    const at = a.findIndex((line, i) => line !== b[i]);
+    assert.equal(at === -1 && b.length !== a.length ? a.length : at, -1, `${en}: ${a[at]} / ${b[at]}`);
   }
 });
 
+test("the index lists every comparison with its one-sentence summary, in data order", () => {
+  for (const lang of ["en", "tr"]) {
+    const html = read(index(lang));
+    const items = [...html.matchAll(/<li><a href="([^"]+)">([^<]+)<\/a><p>([^<]+)<\/p><\/li>/g)];
+    assert.deepEqual(
+      items.map(([, href, name, summary]) => [href, unescape(name), unescape(summary)]),
+      data.products.map((product) => [`${product.slug}/`, product.name, product.summary[lang]]),
+      index(lang),
+    );
+    assert.match(html, /<span class="kj" aria-hidden="true" lang="ja">比較<\/span>/, index(lang));
+  }
+  // Each comparison page links the index and every other comparison.
+  for (const product of data.products)
+    for (const lang of ["en", "tr"]) {
+      const html = read(page(lang, product.slug));
+      assert.ok(html.includes('<a href="../">'), `${page(lang, product.slug)}: no link to the index`);
+      for (const other of data.products)
+        if (other !== product) assert.ok(html.includes(`<a href="../${other.slug}/">`), `${page(lang, product.slug)}: ${other.slug}`);
+    }
+});
+
 test("each page is indexable, with its canonical, its alternates and its own words", () => {
-  for (const { slug } of data.products) {
-    const at = { en: `${site}/vs/${slug}/`, tr: `${site}/tr/vs/${slug}/` };
+  for (const slug of [...data.products.map((product) => product.slug), ""]) {
+    const path = slug ? `${slug}/` : "";
+    const at = { en: `${site}/vs/${path}`, tr: `${site}/tr/vs/${path}` };
     const seen = new Set();
     for (const lang of ["en", "tr"]) {
-      const file = page(lang, slug);
+      const file = slug ? page(lang, slug) : index(lang);
       const html = read(file);
       assert.match(html, new RegExp(`<html lang="${lang}">`), file);
       assert.doesNotMatch(html, /name="robots"/, `${file} must be indexable`);
@@ -168,7 +241,9 @@ test("each page is indexable, with its canonical, its alternates and its own wor
 
 test("no comparison page calls Dozo open source", () => {
   const claim = /open[\s-]?source|açık[\s-]?kayna|kayna(k|ğı)(\s+kodu)?\s+açık/i;
-  for (const { slug } of data.products)
-    for (const lang of ["en", "tr"]) assert.doesNotMatch(read(page(lang, slug)), claim, page(lang, slug));
-  for (const lang of ["en", "tr"]) assert.doesNotMatch(data.dozo.source[lang], claim);
+  for (const lang of ["en", "tr"]) {
+    for (const { slug } of data.products) assert.doesNotMatch(read(page(lang, slug)), claim, page(lang, slug));
+    assert.doesNotMatch(read(index(lang)), claim, index(lang));
+    assert.doesNotMatch(data.dozo.source[lang], claim);
+  }
 });
