@@ -81,7 +81,7 @@ stage (`dozo/brand/README.md`, CLI). It is not part of any gate. Placeholder add
       Telegram apps and the OpenRouter listing. Owner's decision: the product is source available
       (Elastic License 2.0 for the fork's own files, see `dozo/NOTICE`), free to run on your own
       server, and also a hosted SaaS that runs on our servers; payment is not live yet, so the landing page shows
-      the plans without prices (`dozo/landing/README.md`).
+      Free and Premium (Coming soon) (`dozo/landing/README.md`).
 - [ ] **Android build name** (blocks launch if the Android build is offered). Publish the APK as
       `dozo.apk` under the release tag the download URL names.
 - [ ] **Third-party catalog branding** (decision). The xAI/Grok plugin catalog and import text name
@@ -110,3 +110,31 @@ stage (`dozo/brand/README.md`, CLI). It is not part of any gate. Placeholder add
       the sitemap to Google Search Console and Bing Webmaster Tools.
 - [ ] **Community links** (can follow). Upstream's Discord and App Store badges stay in upstream's
       README text. Decide whether to keep them below our fork notice.
+
+## Before Premium goes on sale
+
+Premium is shown at $49 as Coming soon and cannot be bought. Every item below is done before
+`DOZO_PLANS_ON_SALE` lists it.
+
+- [ ] Host capacity is known: cores, RAM, disk, backup location and monthly cost;
+      `RAKAZO_COMPUTER_MEMORY_TOTAL` is set from a fresh reading; $49 covers the cost per 2 GB slot.
+      (owner, then engineering)
+- [ ] Disk in computer homes is capped or counted in shared space. (engineering)
+- [ ] Sales open in batches the host can carry (about 10 customers at `4g`), and no Premium Plus
+      grant runs on the live host. (owner)
+- [ ] Billing shows hours used of 100 and the reset date. (engineering)
+- [ ] The card's numbers match the meter: one live `computer_runs.size` is checked to be null, and a
+      test holds the card to `dozo-plans.ts`. (engineering)
+- [ ] Terms, refunds and privacy are final: the price, that hours count while the computer is on,
+      that unused hours do not carry over, that a full host can refuse a start with nothing charged,
+      and that a cancellation ends at the period end. The lawyer review above is done. (owner:
+      lawyer; engineering: copy)
+- [ ] Checkout, cancel and "keeps working with your laptop off" are tried end to end on live.
+      (engineering)
+- [ ] One release flips everything: `DOZO_PLANS_ON_SALE` gets `pro`, the seal stamps red, Billing and
+      the card gain a button, Upgrade returns, the JSON-LD offer comes back as `InStock`, llms.txt and
+      the vs pages are updated, and no "not on sale" text remains. (engineering)
+- [ ] Mobile: web-only or in-app purchase is decided; the store review notes say so, and the store
+      build still shows no price. (owner)
+- [ ] Self-hosted and desktop servers lose nothing to Premium; the Free claim is tried on macOS and
+      Windows against the hosted server. (engineering)

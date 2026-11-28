@@ -85,7 +85,7 @@ describe("computer hours", () => {
   it("Free: the plan has no computer, Upgrade starts a paid plan", () => {
     expect(planLimitNotice("computer_hours", billing(), copy("en"))).toEqual({
       code: "computer_not_in_plan",
-      text: "Your plan doesn't include a computer.",
+      text: "Free uses your own computer. Turn on Let Bots Use This Computer in the Dozo desktop app.",
       action: { kind: "upgrade", label: "Upgrade", startsPaidPlan: true },
     });
   });
@@ -104,7 +104,7 @@ describe("computer hours", () => {
   it("Free, a member who cannot manage billing: ask the owner, no action", () => {
     expect(planLimitNotice("computer_hours", billing({ canManage: false }), copy("tr"))).toEqual({
       code: "computer_not_in_plan",
-      text: "Planınızda bilgisayar yok. Yükseltmesi için sahibine sorun.",
+      text: "Free planda kendi bilgisayarınız kullanılır. Dozo masaüstü uygulamasında Botlar Bu Bilgisayarı Kullansın seçeneğini açın.",
       action: null,
     });
   });
@@ -251,15 +251,18 @@ describe("the other limits", () => {
         ?.action,
     ).toBeNull();
     expect(
-      planLimitNotice("computer_limit_shared", billing({ byokTier: "max", state: "active" }), copy("en"))
-        ?.action,
+      planLimitNotice(
+        "computer_limit_shared",
+        billing({ byokTier: "max", state: "active" }),
+        copy("en"),
+      )?.action,
     ).toBeNull();
     expect(planLimitNotice("computer_limit_shared", null, copy("en"))?.action).toBeNull();
     expect(planLimitText({ code: "space_limit_reached" }, copy("en"))).toBe(
       "Space limit reached. Delete a Space to add another.",
     );
     expect(planLimitText({ code: "plan_not_offered" }, copy("tr"))).toBe(
-      "Bu plan ücretsiz. Yükseltmek için ücretli bir plan seçin.",
+      "Bu plan ücretsiz. Henüz satışta ücretli plan yok.",
     );
     expect(planLimitText({ code: "plan_coming_soon" }, copy("tr"))).toBe(
       "Bu plan henüz satışta değil.",

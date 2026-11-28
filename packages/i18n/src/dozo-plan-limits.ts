@@ -17,9 +17,12 @@ function say(message: string, values: Record<string, string> = {}): string {
  */
 export function planLimitCopy() {
   return {
-    computerNotInPlan: say("Your plan doesn't include a computer."),
+    // The same for a member as for the owner: the way to a computer on Free is their own.
+    computerNotInPlan: say(
+      "Free uses your own computer. Turn on Let Bots Use This Computer in the Dozo desktop app.",
+    ),
     computerNotInPlanAskOwner: say(
-      "Your plan doesn't include a computer. Ask the owner to upgrade.",
+      "Free uses your own computer. Turn on Let Bots Use This Computer in the Dozo desktop app.",
     ),
     computerHoursUsed: say("This month's computer hours are used up."),
     noComputerHours: say("No computer hours left."),
@@ -31,7 +34,7 @@ export function planLimitCopy() {
     computerLimit: say("Computer limit reached. Archive a bot to free one."),
     computerLimitShared: say("Computer limit reached. This bot can use the Team Computer."),
     spaceLimit: say("Space limit reached. Delete a Space to add another."),
-    planNotOffered: say("This plan is free. Choose a paid plan to upgrade."),
+    planNotOffered: say("This plan is free. No paid plan is on sale yet."),
     planComingSoon: say("This plan isn't on sale yet."),
     upgrade: say("Upgrade"),
     upgradeTo: (plan: string) => say("Upgrade to {plan}", { plan }),

@@ -1,6 +1,13 @@
-import { describe, expect, it } from "vitest";
+import { i18n } from "@lingui/core";
+import { beforeEach, describe, expect, it } from "vitest";
 import { askActionLabel } from "./cards/ask-action-label";
 import { dozoAlwaysAllowLabel, dozoRunAllowLabel } from "./dozo-ask-label";
+
+// The labels are read in whatever language is active, and files in this pool share it.
+beforeEach(() => {
+  i18n.load("en", {});
+  i18n.activate("en");
+});
 
 describe("the approval card's Always allow on a command", () => {
   it("names the command, not the tool", () => {

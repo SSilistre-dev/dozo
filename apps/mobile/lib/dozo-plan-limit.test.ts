@@ -150,7 +150,7 @@ describe("usePlanLimitNotice", () => {
     native.store = true;
     expect(usePlanLimitNotice("No computer hours left.")).toEqual({
       code: "computer_not_in_plan",
-      text: "Your plan doesn't include a computer.",
+      text: "Free uses your own computer. Turn on Let Bots Use This Computer in the Dozo desktop app.",
       action: null,
     });
   });

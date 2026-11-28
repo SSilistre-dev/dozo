@@ -13,11 +13,11 @@ afterEach(() => i18n.activate("en"));
 it("a refused checkout of the free plan says why, in the UI's language", () => {
   i18n.loadAndActivate({ locale: "en", messages: {} });
   expect(billingErrorText({ code: "plan_not_offered" }, "Could not open billing")).toBe(
-    "This plan is free. Choose a paid plan to upgrade.",
+    "This plan is free. No paid plan is on sale yet.",
   );
   i18n.loadAndActivate({ locale: "tr", messages: tr as Messages });
   expect(billingErrorText({ code: "plan_not_offered" }, "x")).toBe(
-    "Bu plan ücretsiz. Yükseltmek için ücretli bir plan seçin.",
+    "Bu plan ücretsiz. Henüz satışta ücretli plan yok.",
   );
 });
 

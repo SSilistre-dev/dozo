@@ -16,8 +16,8 @@ import { DozoStoreGate } from "../components/dozo-store-gate";
 import {
   mobilePlanLimitCopy,
   storeBuild,
-  storePlanLimitCopy,
   storeComputerHoursOut,
+  storePlanLimitCopy,
   storePlanLimitNotice,
   storeRunErrorDetails,
   storeSignInProviders,
@@ -43,7 +43,9 @@ describe("plan-limit sentences", () => {
   it("on: no sentence points at a purchase; the limit and the way out by deleting stay", () => {
     const store = storePlanLimitCopy(copy, true);
     expect(sentences(mobilePlanLimitCopy(true))).toEqual(sentences(store));
-    expect(store.computerNotInPlanAskOwner).toBe("Your plan doesn't include a computer.");
+    expect(store.computerNotInPlanAskOwner).toBe(
+      "Free uses your own computer. Turn on Let Bots Use This Computer in the Dozo desktop app.",
+    );
     for (const key of ["sharedSpaceFull", "sharedSpaceFullUpgrade", "sharedSpaceFullAskOwner"])
       expect(store[key as keyof typeof store]).toBe(
         "Shared space is full. Delete files to make room.",
@@ -58,7 +60,7 @@ describe("plan-limit sentences", () => {
 describe("plan-limit notices", () => {
   const upgrade: PlanLimitNotice = {
     code: "computer_not_in_plan" as PlanLimitNotice["code"],
-    text: "Your plan doesn't include a computer.",
+    text: "Free uses your own computer. Turn on Let Bots Use This Computer in the Dozo desktop app.",
     action: { kind: "upgrade", label: "Upgrade", startsPaidPlan: true },
   };
   const retry: PlanLimitNotice = {

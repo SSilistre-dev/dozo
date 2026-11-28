@@ -49,6 +49,45 @@ const free: PlanLimitBilling = {
   state: "none",
 };
 const member: PlanLimitBilling = { ...free, canManage: false };
+type Offer = NonNullable<PlanLimitBilling["byokTiers"]>[number];
+const [premiumOffer, plusOffer] = offers as [Offer, Offer];
+/** Free while Premium is shown but not sold, as the server sends it now. */
+const freeSoon: PlanLimitBilling = {
+  ...free,
+  byokTiers: [{ ...premiumOffer, comingSoon: true }],
+};
+
+describe("a plan that is not on sale is never offered as the way out", () => {
+  it("Free gets no Upgrade for a computer, and a full space says to delete files", () => {
+    expect(planLimitNotice("computer_not_in_plan", freeSoon, copy)).toEqual({
+      code: "computer_not_in_plan",
+      text: "computerNotInPlan",
+      action: null,
+    });
+    expect(planLimitNotice("shared_space_full", freeSoon, copy)).toEqual({
+      code: "shared_space_full",
+      text: "sharedSpaceFullTop",
+      action: null,
+    });
+    expect(planLimitNotice("shared_space_full", { ...freeSoon, canManage: false }, copy)).toEqual({
+      code: "shared_space_full",
+      text: "sharedSpaceFullTop",
+      action: null,
+    });
+  });
+
+  it("the next plan on sale is offered, past one that is coming soon", () => {
+    const billing: PlanLimitBilling = {
+      ...free,
+      byokTiers: [{ ...premiumOffer, comingSoon: true }, plusOffer],
+    };
+    expect(planLimitNotice("computer_not_in_plan", billing, copy)?.action).toEqual({
+      kind: "upgrade",
+      label: "upgrade",
+      startsPaidPlan: true,
+    });
+  });
+});
 
 describe("a server refusal reaches the client with its stable code and maps to a notice", () => {
   it("shared space full: Upgrade for the owner, ask the owner for a member", () => {

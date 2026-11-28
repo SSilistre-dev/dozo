@@ -78,7 +78,7 @@ it("Free: a refused start says the plan has no computer and offers Upgrade, in T
   expect(failure).toBe("No computer hours left.");
   expect(read(failure)).toEqual({
     allowanceUsed: true,
-    text: "Planınızda bilgisayar yok.",
+    text: "Free planda kendi bilgisayarınız kullanılır. Dozo masaüstü uygulamasında Botlar Bu Bilgisayarı Kullansın seçeneğini açın.",
     upgrade: "Yükselt",
     ownDevice: true,
   });
@@ -88,7 +88,7 @@ it("Free, a member who cannot manage billing: ask the owner, no button", () => {
   billing.status = { ...free, canManage: false };
   expect(read("No computer hours left.")).toEqual({
     allowanceUsed: true,
-    text: "Planınızda bilgisayar yok. Yükseltmesi için sahibine sorun.",
+    text: "Free planda kendi bilgisayarınız kullanılır. Dozo masaüstü uygulamasında Botlar Bu Bilgisayarı Kullansın seçeneğini açın.",
     upgrade: null,
     ownDevice: true,
   });

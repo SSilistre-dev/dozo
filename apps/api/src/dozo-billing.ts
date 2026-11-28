@@ -17,7 +17,7 @@ export class PlanNotOfferedError extends ClientError {
   constructor() {
     super(
       "BAD_REQUEST",
-      "This plan is free. Choose a paid plan to subscribe.",
+      "This plan is free. No paid plan is on sale yet.",
       PLAN_LIMIT_CODES.planNotOffered,
     );
     this.name = "PlanNotOfferedError";
