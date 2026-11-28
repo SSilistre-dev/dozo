@@ -8,12 +8,12 @@ static page needs no framework. Publishing: `dozo/deploy/README.md`, "Landing pa
 
 Languages: English at `/` (`index.html`, `404.html`) and Turkish at `/tr/` (`tr/`). Each language is
 its own hand-kept static page, so it works without scripts and previews show the right language;
-the CSS, script and images are one shared copy. The home, legal and support pages have no
+the CSS, script and images (the dragon too) are one shared copy. The home, legal and support pages have no
 generator: a second copy of their markup is cheaper than a build step, a generated tree to keep in
 step and a deploy that knows about both. The comparison pages are the one exception (below).
 `dozo/e2e/landing-pages.test.mjs` (part of `make olc`) holds every language to the English page's
-structure: same tags, attributes, link targets and text slots. The words the script shows during
-the animations are `data-*` attributes on the page, not strings in `landing.js`. Nothing redirects
+structure: same tags, attributes, link targets and text slots. The words the home page's script shows
+are `data-*` attributes on the page, not strings in `landing.js`. Nothing redirects
 by browser language; the header links are the only switch. The server remembers the switch in one
 cookie (`dozo_lang`, a year, set and read only by `dozo/deploy/site.nginx.conf`, no script): the
 home address sends a visitor who chose Turkish to `/tr/`, and the English link on a translated page
@@ -24,7 +24,7 @@ Theme: the system's light or dark scheme, also when it changes, unless the addre
 `?theme=light` or `?theme=dark`. Without the script the page is dark. Every page loads `theme.js` in `<head>`, the one
 copy of the theme logic, so it paints in its theme (its one other job: telling the footer's maker line when it comes into view, below); the header button switches it and the choice
 travels in the page's address and in its links to the site's other pages. Nothing is stored, so the
-privacy pages' one-cookie statement stays true. The home page's own script is `landing.js`.
+privacy pages' one-cookie statement stays true. The home page's own script is `landing.js`, loaded with `defer`.
 
 Maker's line: every footer ends, under the licence line, with a small Dozo face writing out a
 saying in Japanese and Turkish, and the `ssilistre.dev` signature as a status chip. They are the
@@ -60,67 +60,104 @@ AI crawlers each vendor documents and points to `sitemap.xml`, which lists the t
 support pages and the comparison pages with their `hreflang` alternates. The legal pages and the deletion page stay `noindex` (plain boilerplate with no search value;
 crawlers still follow their links) and are not in the sitemap, like the 404 pages. `llms.txt` is a
 short factual summary for answer engines: its prices are held to the page by the test. Each home
-page carries one JSON-LD block (Organization, WebSite, SoftwareApplication with the page's prices).
+page carries one JSON-LD block (Organization, WebSite, SoftwareApplication with the one offer that can
+be had today, Free; a coming-soon plan is no offer).
 It is a data block, so the CSP's `script-src 'self'` does not apply to it. No FAQ or rating markup:
 the page has neither. `www.dozo.bot` redirects permanently to `dozo.bot` in `site.nginx.conf`. A
 fixed `canonical` on every page covers `?theme=` and `?lang=` addresses.
 
-Closed pre-release state (lifted):
+The repository is published at github.com/SSilistre-dev/dozo. The header and footer navs link to
+"GitHub", the footer's "Licence" to `dozo/NOTICE`, and "Self-host" and the self-host links to the fork
+guide, `dozo/README.md` (the upstream guide names the upstream product).
 
-- The repository is published at github.com/SSilistre-dev/dozo. The header and footer navs link
-  to "GitHub", the footer's "Licence" to `dozo/NOTICE` (which file is under which licence), and "Self-host", the second hero and closing buttons and the self-hosting row's "Set it up" point at the fork guide, `dozo/README.md`, there (the upstream guide names the upstream product).
-- Order: hero, the two ideas, "What it does." (`.does`: six short items, each read from the code; a new item needs the
-  same check, and nothing that ships only with a new mobile build), then the run-it-yourself section (`#get`: the "Apps." block and
-  the self-hosting row), then "Hosted plans.", then "Compare." (links to the comparison pages), then the closing buttons. The header has no plans or
-  pricing link; the plans are reached by scrolling. The first hero and closing button, "Download",
-  links to `#get`; `landing.js` points it straight at the build for the visitor's system (the plain
-  macOS, Windows, Linux and iOS links under the hero button, found by `data-os`; iPhone and iPad get
-  the App Store listing) and leaves it on `#get` on Android, on an unknown system and without the script.
-- The "Apps." block links the macOS, Windows and Linux installers by the fixed asset names of the
-  latest GitHub release (`releases/latest/download/Dozo-macOS.dmg`,
-  `Dozo-Windows-x64-setup.exe`, `Dozo-Linux-x86_64.AppImage`), so a new release needs no edit here; renaming an asset breaks them.
-  The iOS link beside them opens the App Store listing (`apps.apple.com/app/dozo-bot/id6837702832`),
-  the same address as `IOS_APP_STORE_URL` in `dozo/brand/brand.json`. Android has no listing and no link.
-  The links work only while the latest release is a published desktop release (`dozo-desktop-release`
-  creates it as a draft; the server bundles never become latest).
-  The "not signed yet" note (Windows and Linux; macOS is signed) is in the one `<p>` in that block,
-  once per language: edit that line when a package is signed.
-- Plans: the "Hosted plans." section shows the two hosted plans the server offers as cards, side
-  by side and one under the other on a phone, equal in weight (no frame, badge or larger type for
-  either). Free shows its monthly price and links sign-up. Premium shows its monthly price, and
-  where its sign-up link would be a plain "Coming soon" pill (`.pill.soon`, the outlined style of
-  `.pill.ok`; a `span`, not a link), since no plan is on sale yet; its JSON-LD offer says
-  `PreOrder`. Premium Plus is not offered and has no card. Premium has no line under its price; the
-  pill and the list keep their grid rows (`landing.css`), so both cards' pills stay level. There is no Monthly / Yearly switch and
-  no yearly price, and no link names a plan. The prices, computer hours, file storage, each
-  computer's vCPUs and memory and whether Premium is on sale are read from the code by
-  `dozo/e2e/landing-pages.test.mjs` (`BYOK_TIERS` in `packages/contracts/src/billing/billing.ts`,
-  `dozo-plans.ts` with `DOZO_PLANS_OFFERED` and `DOZO_PLANS_ON_SALE`, and the default `RAKAZO_COMPUTER_SIZES` in
-  `dozo/deploy/compose.deploy.yml`), and it fails when a page disagrees: once Premium is on sale
-  the card must link sign-up. No discount, tax line or other number: write one only once the owner
-  has set it and the code enforces it.
-- The dragon behind the plans (`.scales`) is decoration, drawn once per language page: the logo
-  mark as its head, in the mark's red, kept faint. Its body path is generated, not hand-drawn:
-  redraw it whole if the shape changes. The plan cards are slightly translucent so it shows
-  through; keep text contrast at 4.5 or more when changing either opacity.
-- Download buttons (`.dlb`, hero row and the "Apps." block) are outlined in the muted ink, with
-  a generic platform glyph and a download arrow; `landing.js` fills the visitor's own system
-  (`.w`). Light theme: white pills and hairline card borders get an edge from `--draft-line`.
-- The iOS pill under the hero carries one bot (`.peek`, Sora in ink): it rises over the pill's top
-  edge once after load and then only blinks, glances and hops on hover; static with reduced motion.
-- The demo scenes avoid plan and pricing words, so nothing in them reads as Dozo's own offer.
-- The page claims only what ships.
-- Comparison pages: `vs/<slug>/` and `tr/vs/<slug>/`, one per product, linked from the home page's
-  "Compare." section (after the plans) and from nowhere else; there is no `/vs/` index. Each page is
-  a table of the same rows with different facts, so they are written from one file, `vs/data.json`,
-  by `vs/build.mjs` (plain Node, no dependency), which also writes the home links and the sitemap
-  block between their marker comments. The output is committed, so the deploy has no build step: edit
-  the data, run `node dozo/landing/vs/build.mjs` in the Node image, commit both.
-  `dozo/e2e/landing-vs.test.mjs` fails when the output is stale, when a row has no source on the
-  product's own pages listed on its page, when a product has fewer than four such rows, and when
-  `checked` is more than 180 days old: re-verify every row on the live pages or remove the product.
-  A row says only what the product's own pages say, in our words, without judgement; a row that
-  cannot be sourced there is left out, and a price row needs a published figure. The Dozo column is
-  one copy in the data. `deploy.sh site` publishes the whole directory, so `vs/data.json` and
-  `vs/build.mjs` are served too; neither holds anything private. The local-model panel is gone because the catalog is empty
-  (`dozo/README.md`, "Status and known limits"); bring it back when models are listed.
+## The home page
+
+One left axis on a 1120 px grid, dark first, tone instead of lines. Red is spent in three places only:
+the logo band, the dragon and the seal (承認) an approval leaves; nothing else on the page is red.
+Order: the hero and its window, six panels (a scene and its words, sides alternating), one sentence
+over a band of waves, the plans, the close ("どうぞ / Go ahead." and the same Download button), the
+footer. The big kanji behind headings (画面, 承認, 日課, 記憶, 接続, 予備, 料金, 仲間) and the seals'
+words are motif, the same in every language, and hidden from screen readers.
+
+- **Hero.** The headline, the lede (it names the product: `landing-seo.test.mjs`), one primary action,
+  Download, beside "Self-host for free" and the plain macOS, Windows, Linux and iOS links (`#get`, the
+  fixed release asset names `releases/latest/download/Dozo-macOS.dmg`, `Dozo-Windows-x64-setup.exe`,
+  `Dozo-Linux-x86_64.AppImage`, and the App Store listing, the same address as `IOS_APP_STORE_URL` in
+  `dozo/brand/brand.json`). Without the script Download opens the latest release page; `landing.js`
+  points it at this system's build, at the App Store on iPhone and iPad, and on other phones turns it
+  into "Send to my computer" (the share sheet, else the address copied). A new release needs no edit
+  here; renaming an asset breaks the links, which work only while the latest release is a published
+  desktop release. The iOS pill (and on iPhone the App Store button) carries one bot (`.peek`) that
+  rises over its edge once.
+- **The window** is real text and real buttons: the bots with their sidebar states (the app's own
+  words: "Needs an answer", "Working…", else the last message), the chat that opens on Sora's ask
+  with "Allow once" and "Deny" (the approval card's buttons in `packages/adapters/src/approvals/
+  approval-ask.ts`), and Sora's computer with "Take control" / "Hand back control". At 1280 x 800 and
+  390 x 664 the ask and its buttons are fully on the first screen. Allow lands the red seal and says
+  what happened in the page's one `role="status"`; an 8 second demo timer allows it only while the ask
+  is in view, the tab is visible, motion is allowed, Pause is off and neither pointer nor focus is in
+  the window, and then the sidebar says it was the demo timer. The scene rests after an outcome and
+  starts over once it has left the screen.
+- **Panels.** Each shows a small copy of an interface the app has, with example data
+  (`example.com` addresses, invented names) and no plan or price words: the bot's computer; asks first
+  (an email draft with Send and Discard, approval cards with Allow once and Deny, the command card's
+  "Run on the bot's computer?"); Routines (their schedule wording from `packages/core/src/routines/
+  schedule.ts`, "Paused", "Running" and the on/off switch); memory ("Learn from chats", off by default,
+  and "Learned" lines each with Undo, `dozo-learning-section.tsx`); Integrations by kind only, never a
+  third-party app's name, and the bot API, the `dozo` command and the MCP endpoint by their real path,
+  command and tool names (`dozo/api/openapi.yaml`, `dozo/cli`, `apps/api/src/dozo-mcp.ts`); the iPhone
+  app as a chat (the Dozo build sends no push notifications, so no lock screen), where it runs, and a
+  backup model's reply with "Answered by …" in its menu as in the app. A new panel or line needs the
+  same check against the code, and nothing that ships only with a new mobile build.
+- **Words in the script.** The words `landing.js` shows (outcomes, labels it swaps) are `data-*`
+  attributes on the page, so each language carries its own; `landing-pages.test.mjs` fails when the
+  script writes a word of its own.
+- **Without the script** every scene is its first frame: the bots are drawn from the page's inline
+  `<symbol>` sprite, and the scene's buttons show as plain words. With reduced motion nothing moves,
+  outcomes swap at once, Pause is hidden, and a live change is followed. One scene moves at a time
+  (the one most in view, never in a hidden tab); there are no scroll reveals or loops without a state.
+- **Phone.** Scenes are shorter and their secondary rows hidden (`@media (max-width:639px)`), keeping
+  the page about 6,500 px tall at 390; every tap target is 44 px.
+
+**The dragon.** Three images, `dragon-hero.svg` (the whole animal around the hero window, 1240 px and
+wider), `dragon-head.svg` (its head over the window's corner on narrower screens) and
+`dragon-plans.svg` (asleep over the plan cards, eyes closed while Premium is not on sale). They are
+written by `dragon.mjs` (plain Node, no dependency): a scaled body along a spine, with the logo mark as
+its head, and no scales where the window or a card covers them. Being images, one cached copy serves
+both languages instead of about 60 kB of paths in each page; the site's CSP allows no `<style>` in
+them, so every colour is an attribute. Edit the spine in `dragon.mjs`, run it in the Node image
+(`node dozo/landing/dragon.mjs`) and commit both; `dozo/e2e/landing-dragon.test.mjs` fails when the
+committed images differ from what it writes. The hero's draws itself once on load (a mask sweeps from
+head to tail, `landing.css`), only with the script and with motion allowed.
+
+**Plans.** The "Hosted plans" band shows the two plans the server offers as cards, equal in weight.
+Free shows its monthly price and the page's only hosted sign-up link. Premium says "Coming soon" in
+plain text beside an unstamped grey seal (近日, dashed, no red: the red seal means a real approval),
+its price muted with "Price may change before it opens.", and has no button or link; Premium Plus is
+not offered and has no card. Under the cards: when computer time counts, the model connection, running
+Dozo yourself (links to `#get` and the self-host guide), the licence and the unsigned Windows and Linux
+builds (edit that line when a package is signed). The prices, computer hours, file storage, the
+computer's vCPUs and memory, the number of computers and whether Premium is on sale are read from the
+code by `dozo/e2e/landing-pages.test.mjs` (`BYOK_TIERS` in `packages/contracts/src/billing/billing.ts`,
+`dozo-plans.ts` with `DOZO_PLANS_OFFERED` and `DOZO_PLANS_ON_SALE`, and the default
+`RAKAZO_COMPUTER_SIZES` in `dozo/deploy/compose.deploy.yml`); once Premium is on sale the card must link
+sign-up. No discount, yearly price, tax line or other number until the owner has set it and the code
+enforces it.
+
+**Comparison pages**: `vs/<slug>/` and `tr/vs/<slug>/`, one per product, linked only from the one
+sentence under the plans ("Compare Dozo with … on where it runs, whose computer it uses and when it
+asks."); there is no `/vs/` index. Each page is a table of the same rows with different facts, so they
+are written from one file, `vs/data.json`, by `vs/build.mjs` (plain Node, no dependency), which also
+writes that sentence in both languages and the sitemap block between their marker comments. The output
+is committed, so the deploy has no build step: edit the data, run `node dozo/landing/vs/build.mjs` in
+the Node image, commit both. `dozo/e2e/landing-vs.test.mjs` fails when the output is stale, when a row
+has no source on the product's own pages listed on its page, when a product has fewer than four such
+rows, and when `checked` is more than 180 days old: re-verify every row on the live pages or remove
+the product. A row says only what the product's own pages say, in our words, without judgement; a row
+that cannot be sourced there is left out, and a price row needs a published figure. The Dozo column is
+one copy in the data. `deploy.sh site` publishes the whole directory, so `vs/data.json`, `vs/build.mjs`
+and `dragon.mjs` are served too; none holds anything private. The local-model panel is gone because
+the catalog is empty (`dozo/README.md`, "Status and known limits"); bring it back when models are
+listed.
+
+The page claims only what ships.

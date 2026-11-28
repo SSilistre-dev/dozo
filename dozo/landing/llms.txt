@@ -1,13 +1,13 @@
 # Dozo
 
-> Dozo is a workspace of always-on AI bots. Bots keep their conversations, memory and routines, do real work on their own computer (a sandboxed machine with a browser, files and a terminal), and ask the person before anything consequential. It is for people and small teams who want AI helpers that stay around and finish tasks instead of answering one prompt at a time.
+> Dozo is a workspace of always-on AI bots. Bots keep their conversations, memory and routines, do real work on a computer: your own through the desktop app on Free, or a sandboxed one on Premium (not on sale yet) or your own server, with a browser, files and a terminal, and ask the person before anything consequential. It is for people and small teams who want AI helpers that stay around and finish tasks instead of answering one prompt at a time.
 
 Dozo is source available: its own files are under the Elastic License 2.0, the code it builds on under Apache-2.0. It is not open source. Self-hosting is free; the licence does not allow offering Dozo to others as a hosted service.
 
 ## How it works
 
-- Bots work on a computer: a Team Computer that a Space's bots share, or a computer of a bot's own where the plan allows. You can watch its screen, take control and hand it back.
-- A bot asks before it acts on anything that matters. You approve, edit or deny.
+- Bots work on a computer: a Team Computer that a Space's bots share. You can watch its screen, take control and hand it back.
+- A bot asks before it acts on anything that matters, such as sending, paying or signing in with a saved login. You allow it once or deny it; a draft can be edited before it is sent.
 - Routines run a bot on a schedule. Bots keep memory between chats.
 - A bot can have several chats; you can edit a message or regenerate a reply. Per-bot backup models take over when a model runs out, and a reply from a backup names it.
 - Learning from chats is off until you turn it on; every note it keeps is listed and can be undone.
@@ -26,7 +26,7 @@ Dozo is source available: its own files are under the Elastic License 2.0, the c
 ## Plans (hosted, prices in US dollars as shown on the site)
 
 - Free: $0 a month, no card needed. Bots use your own computer (no hosted bot computer), 500 MB file storage.
-- Premium: $49 a month, coming soon (not on sale yet). One shared computer (a Team Computer) with 2 vCPU and 2 GB RAM, 100 computer hours a month, 2 GB file storage.
+- Premium: $49 a month, coming soon (not on sale yet). One cloud computer for all your bots (a Team Computer), 2 vCPU and 2 GB RAM, 100 computer hours a month, 2 GB file storage; price and contents may change before it opens.
 
 ## Links
 

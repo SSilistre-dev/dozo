@@ -17,7 +17,13 @@ const languages = readdirSync(dir, { withFileTypes: true })
 const pathOf = (lang) => (lang === "en" ? "/" : `/${lang}/`);
 
 // Attributes that hold words: each page must have them, filled in, but the value is its own.
-const worded = new Set(["aria-label", "data-full", "data-wait", "data-done", "data-ok"]);
+// The home page's script shows only words the page carries in these (landing.js has none of its own).
+const worded = new Set([
+  "aria-label",
+  ...["data-mac", "data-win", "data-linux", "data-ios", "data-phone", "data-copied"],
+  ...["data-done", "data-denied", "data-timer", "data-yuki", "data-kumo", "data-back"],
+  ...["data-checked", "data-to", "data-paused", "data-was", "data-on"],
+]);
 const wordedMeta = /^(description|og:title|og:description|og:locale|og:locale:alternate|og:url)$/;
 const token =
   /<!--[\s\S]*?-->|<\/([a-z][\w-]*)>|<([a-z!][\w-]*)((?:\s+[\w:-]+(?:="[^"]*")?)*)\s*\/?>|[^<]+/gi;
@@ -224,15 +230,71 @@ test("every language shows the plans the code offers, and links sign-up only whe
       .match(/\d+/g)
       .map(Number);
     assert.deepEqual(prices, [expected.month], file);
-    // The card's first line leads with the number of computers the plan allows.
-    assert.equal(Number(paid.match(/<ul><li>(\d+) /)?.[1]), expected.computers, `${file}: computers`);
+    // The card's first line names the number of computers the plan allows.
+    assert.equal(Number(paid.match(/<ul><li>[^<]*?\b(\d+) /)?.[1]), expected.computers, `${file}: computers`);
     for (const fact of expected.facts) assert.ok(paid.includes(fact), `${file}: ${fact}`);
-    // Not on sale: the pill's place says so and is no link; sold, it links sign-up.
+    // Not on sale: the title says so in plain text beside an unstamped grey seal, and nothing links;
+    // sold, it links sign-up.
     if (expected.sold) assert.match(paid, /<a class="pill sm" href="https:\/\/app\.dozo\.bot\/sign-up/, file);
     else {
-      assert.doesNotMatch(paid, /<a\b/, `${file}: a plan that is not sold has no link`);
-      assert.match(paid, /<span class="pill sm soon">[^<]+<\/span>/, file);
+      assert.doesNotMatch(paid, /<a\b|<button\b/, `${file}: a plan that is not sold has no link or button`);
+      assert.match(paid, /^<article class="tier soon"><h3>Premium <span class="cs">[^<]+<\/span><\/h3>/, file);
+      assert.ok(paid.includes('<span class="seal" aria-hidden="true" lang="ja">近日</span>'), file);
     }
+  }
+});
+
+// The home page is the scenes page: one hero window that opens on an ask, the capability panels,
+// the plans, one closing button. What the page it replaced had must not come back.
+test("every home page has one primary action, a readable hero scene and none of the old page", () => {
+  const js = read("landing.js");
+  // Every word the script shows comes from the page, so each language's page carries its own.
+  assert.doesNotMatch(js, /(textContent|innerHTML) = ["'`][^"'`<]/, "landing.js: a word of its own");
+  for (const lang of ["en", ...languages]) {
+    const file = `${lang === "en" ? "" : `${lang}/`}index.html`;
+    const html = read(file);
+    const main = html.slice(html.indexOf("<main"), html.indexOf("</main>"));
+    assert.match(html, /<script src="(\.\.\/)?landing\.js" defer><\/script>/, `${file}: landing.js is deferred`);
+    // One primary action, Download, in the hero and at the close; one hosted sign-up, on Free.
+    const big = [...main.matchAll(/<a class="pill lg([^"]*)" href="([^"]*)"[^>]*>/g)];
+    assert.deepEqual(big.map(([, cls]) => cls), [" ink dl", " ink dl"], `${file}: the two Download buttons only`);
+    for (const [tag, , href] of big) {
+      assert.equal(href, "https://github.com/SSilistre-dev/dozo/releases/latest", file);
+      assert.match(tag, / data-dl /, file);
+    }
+    assert.equal((main.match(/href="https:\/\/app\.dozo\.bot\/sign-up/g) ?? []).length, 1, `${file}: one sign-up`);
+    // The fixed release assets and the App Store listing, once each, under the hero.
+    for (const asset of ["Dozo-macOS.dmg", "Dozo-Windows-x64-setup.exe", "Dozo-Linux-x86_64.AppImage"])
+      assert.equal(main.split(`releases/latest/download/${asset}"`).length - 1, 1, `${file}: ${asset}`);
+    assert.match(main, /<a class="pill xs ios" href="https:\/\/apps\.apple\.com\/app\/dozo-bot\/id6837702832" rel="noopener" data-os="ios" data-peek><span class="peek" aria-hidden="true">/, file);
+    // The hero is real text and real buttons: nothing in it is hidden from assistive technology.
+    const hero = main.slice(main.indexOf('<section class="win"'), main.indexOf("</section>", main.indexOf('<section class="win"')));
+    assert.match(hero, /^<section class="win" id="demo" aria-label="[^"]+"/, file);
+    assert.doesNotMatch(hero, /\binert\b|<div[^>]*aria-hidden|<section[^>]*aria-hidden|<ol[^>]*aria-hidden/, `${file}: hero hidden`);
+    for (const id of ["approve", "deny", "pause"]) assert.match(hero, new RegExp(`<button [^>]*id="${id}"`), `${file}: ${id}`);
+    assert.match(hero, /<p class="vh" role="status"|<p class="result" id="result" tabindex="-1" hidden>/, file);
+    assert.match(html, /<p class="vh" role="status" id="announce"><\/p>/, file);
+    // The avatars are drawn from the page's own symbols, so they show without the script.
+    for (const bot of ["sora", "kumo", "hana", "taro", "yuki", "mochi"])
+      assert.ok(html.includes(`<symbol id="a-${bot}" viewBox="0 0 64 64">`), `${file}: ${bot}`);
+    // The big kanji are decoration.
+    for (const [tag] of main.matchAll(/<span class="kj"[^>]*>/g)) assert.match(tag, /aria-hidden="true"/, file);
+    // The dragon is one shared image per place, never drawn into the page.
+    for (const name of ["hero", "head", "plans"])
+      assert.match(main, new RegExp(`<img class="drg drg-\\w" src="(\\.\\./)?dragon-${name}\\.svg" alt=""`), `${file}: ${name}`);
+    assert.doesNotMatch(main, /<path class="dbody|<svg class="drg/, `${file}: dragon drawn inline`);
+    // Not the old page: its feature grid, its row of OS pills, its framed self-pressing demo, the
+    // "Compare." heading and pills, the boxed self-host card, the scripted symbols and the wave.
+    for (const [old, what] of [
+      [/class="does/, "the six-item feature grid"],
+      [/class="oses|class="pill sm dlb|class="pill dlb/, "the OS pill rows"],
+      [/class="frame-app|id="hero"/, "the framed demo"],
+      [/class="compare|id="vh"/, "the Compare heading and pills"],
+      [/class="self"/, "the Self-hosted card"],
+      [/id="sym"|class="wave"|class="scales"/, "the script-filled symbols, the wave, the old dragon"],
+      [/Team Computer<\/span>|Screen<\/span><span>Files/, "the invented computer tabs"],
+    ])
+      assert.doesNotMatch(html, old, `${file}: ${what}`);
   }
 });
 
