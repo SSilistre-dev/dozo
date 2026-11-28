@@ -196,14 +196,41 @@ footer{border-top:1px solid var(--line);padding:20px 0 32px}
 .fin nav{display:flex;gap:6px;flex-wrap:wrap}.fin nav a{display:inline-flex;align-items:center;height:44px;padding:0 14px}
 .fin nav a:hover{color:var(--text)}
 .credit{margin-top:4px;font-size:13px;color:var(--quiet)}
-/* maker's line: the saying (same two lines in every language) and the signature, whose hairline in the logo band's red draws once and again on hover or focus */
-.maker{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 24px;margin-top:6px;font-size:13px;color:var(--quiet)}
-.saying{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px}
-.sig{font-size:13px;padding:2px 0;background:linear-gradient(#C8372D,#C8372D) 0 100%/100% 1px no-repeat;animation:sig-ink .7s cubic-bezier(.3,.7,.3,1) .3s both}
-.sig:hover,.sig:focus-visible{color:var(--text);animation-name:sig-redraw;animation-delay:0s}
-.sig:focus-visible{border-radius:2px}
-@keyframes sig-ink{from{background-size:0 1px}}
-@keyframes sig-redraw{from{background-size:0 1px}}
+/* maker's line: a small Dozo face writes out the saying (the same two lines in every language) the way the hero's bot writes,
+   beside the signature as a status chip. theme.js adds .js, and footer.on once the line is in view; without either, or with
+   reduced motion, the line is simply there */
+.maker{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 24px;margin-top:8px;font-size:13px;color:var(--quiet)}
+.agent{display:flex;align-items:center;gap:10px;min-width:0}
+.face{position:relative;display:flex;flex:none}
+.face svg{display:block;fill:var(--muted)}
+.face .eyes{transform-box:fill-box;transform-origin:center}
+.face .dot{position:absolute;right:-3px;bottom:-2px;width:6px;height:6px;box-shadow:0 0 0 2px var(--bg);opacity:0}
+.out{position:relative;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 14px;min-width:0}
+.ln{position:relative}.ln>span{display:inline-block}
+.ln::after{content:"";position:absolute;top:50%;left:100%;width:1px;height:1.1em;margin:-.55em 0 0 2px;background:currentColor;opacity:0}
+.mthink{position:absolute;left:0;top:50%;width:7em;height:7px;margin-top:-3.5px;border-radius:4px;background:var(--draft-line);overflow:hidden;opacity:0}
+.mthink::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent,var(--sheen),transparent);transform:translateX(-100%)}
+.sig{display:inline-flex;align-items:center;gap:8px;font-size:13px;min-height:24px;text-underline-offset:4px}
+.sig .dot{width:6px;height:6px;background:#C8372D;--gs:1;--dim:.35}
+.sig:hover,.sig:focus-visible{color:var(--text);text-decoration:underline 1px #C8372D}
+@media (prefers-reduced-motion:no-preference){
+ .js footer .ln>span{clip-path:inset(0 100% 0 0)}
+ .js footer.on .mthink{animation:cue .6s step-end forwards}
+ .js footer.on .mthink::after{animation:sheen .6s linear}
+ .js footer.on .ln>span{animation:type 1s steps(18) .6s both}
+ .js footer.on .ln[lang=tr]>span{animation:type 1.6s steps(40) 1.8s both}
+ .js footer.on .ln.kana::after{animation:caret 1s steps(18) .6s forwards,cue 1.2s step-end .6s forwards}
+ .js footer.on .ln[lang=tr]::after{animation:caret 1.6s steps(40) 1.8s forwards,blink 4.2s step-end 1.8s forwards}
+ .js footer.on .face .dot{animation:work 3.8s forwards}
+ .js footer.on .face .eyes{animation:wink 7s ease-in-out 2.4s infinite}
+ .js footer.on .sig .dot{animation:glow 4s ease-in-out 3.6s infinite}
+}
+@keyframes type{to{clip-path:inset(0)}}
+@keyframes caret{from{left:0}to{left:100%}}
+@keyframes cue{0%{opacity:1}to{opacity:0}}
+@keyframes blink{0%{opacity:1}38%{opacity:0}52%{opacity:1}66%{opacity:0}80%{opacity:1}94%,to{opacity:0}}
+@keyframes work{0%,90%{opacity:1}to{opacity:0}}
+@keyframes wink{0%,94%,to{transform:none}97%{transform:scaleY(.1)}}
 
 /* light theme: white on near-white needs an edge (existing --draft-line token, 14% ink) */
 :root[data-theme="light"] .pill:not(.w):not(.ok):not(.dlb){box-shadow:inset 0 0 0 1px var(--draft-line)}
@@ -236,7 +263,7 @@ footer{border-top:1px solid var(--line);padding:20px 0 32px}
 @media (prefers-reduced-motion:reduce){
  html{scroll-behavior:auto}
  .bot .head,.bot .feature,.bot svg,.wave svg,.peek .bot{animation:none!important}
- .sig,.sig:hover,.sig:focus-visible{animation:none}
+ .maker *,.maker ::after{animation:none!important}
 }
 
 /* legal pages (privacy, terms, refunds): one plain text column under the landing header */
