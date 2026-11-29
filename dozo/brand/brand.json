@@ -6247,11 +6247,11 @@
     {
       "file": "packages/adapters/src/runs/assembly/run-assembly-capabilities.ts",
       "find": "  const disabledBuiltinTools = disabledBuiltinToolSet(bot.disabledBuiltinTools);\n",
-      "replace": "  const disabledBuiltinTools = withoutCloudComputerTools(\n    disabledBuiltinToolSet(bot.disabledBuiltinTools),\n    parts.computer.cloudComputerWithheld,\n  );\n",
+      "replace": "  const disabledBuiltinTools = withoutCloudComputerTools(\n    disabledBuiltinToolSet(bot.disabledBuiltinTools),\n    parts.computer.cloudComputerWithheld,\n    parts.computer.computerKind,\n  );\n",
       "requires": [
         "packages/adapters/src/dozo-no-computer.ts"
       ],
-      "reason": "no computer: a run without its computer is not offered the tools that start it, and the guidance that names them drops out with them"
+      "reason": "no computer: a run without its computer is not offered the tools that start it, and the guidance that names them drops out with them; port previews: offered only where the computer of the run serves them"
     },
     {
       "file": "packages/adapters/src/runs/assembly/run-assembly-capabilities.ts",
@@ -16457,6 +16457,213 @@
         "apps/web/src/pages/shell/dozo-routine-sync.ts"
       ],
       "reason": "routine list sync: the panel list is shell state that no routines signal reaches, so a routine a settings row switches stayed shown as before; no fork hub reaches the shell's list, so this one call makes it follow the routines read"
+    },
+    {
+      "file": "packages/core/package.json",
+      "find": "      \"default\": \"./src/computers/screen-reconnect.ts\"\n    },\n    \"./test-async\": {",
+      "replace": "      \"default\": \"./src/computers/screen-reconnect.ts\"\n    },\n    \"./node/dozo-port-preview\": {\n      \"types\": \"./src/node/dozo-port-preview.ts\",\n      \"development\": \"./src/node/dozo-port-preview.ts\",\n      \"default\": \"./src/node/dozo-port-preview.ts\"\n    },\n    \"./test-async\": {",
+      "requires": [
+        "packages/core/src/node/dozo-port-preview.ts"
+      ],
+      "reason": "port previews: the address pattern, the single-use grant and the session token, shared by the api, the web server and the supervisor"
+    },
+    {
+      "file": "packages/adapter-kit/src/types.ts",
+      "find": "  readStoppedFiles?: boolean;\n  /** Largest file one transfer",
+      "replace": "  readStoppedFiles?: boolean;\n  /**\n   * Where a port a bot runs a web server on is reached, read without starting, resuming or\n   * extending the computer; absent where the provider cannot serve port previews.\n   */\n  portTarget?: (\n    computer: { providerRef: string; homeKey: string; spaceId: string },\n    port: number,\n  ) => Promise<\n    | { state: \"open\"; hostname: string }\n    | { state: \"loopback\" | \"closed\" | \"stopped\" | \"reserved\" | \"unavailable\" }\n  >;\n  /** Largest file one transfer",
+      "requires": [
+        "packages/adapters/src/dozo-port-target.ts"
+      ],
+      "reason": "port previews: a provider that can serve port previews declares the read, so shared code never asks which provider it is"
+    },
+    {
+      "file": "packages/adapters/src/providers/computer/docker/docker-computer.ts",
+      "find": "import { DEFAULT_COMPUTER_SCREEN } from \"@rakazo/core\";\nimport { hostComputerMemory }",
+      "replace": "import { DEFAULT_COMPUTER_SCREEN } from \"@rakazo/core\";\nimport { supervisorPortTarget } from \"../../../dozo-port-target.js\";\nimport { hostComputerMemory }",
+      "requires": [
+        "packages/adapters/src/dozo-port-target.ts"
+      ],
+      "reason": "port previews: the import of the rule below"
+    },
+    {
+      "file": "packages/adapters/src/providers/computer/docker/docker-computer.ts",
+      "find": "    offersHostComputer: true,\n  },\n  // Production without",
+      "replace": "    offersHostComputer: true,\n    portTarget: supervisorPortTarget,\n  },\n  // Production without",
+      "requires": [
+        "packages/adapters/src/dozo-port-target.ts"
+      ],
+      "reason": "port previews: computers on the server's own host serve port previews: the supervisor reads the port and names the computer's address on its bot's network"
+    },
+    {
+      "file": "packages/adapters/src/index.ts",
+      "find": "export * from \"./dozo-no-computer.js\";\nexport * from \"./dozo-no-computer.prompt.js\";",
+      "replace": "export * from \"./dozo-no-computer.js\";\nexport * from \"./dozo-port-preview.js\";\nexport * from \"./dozo-no-computer.prompt.js\";",
+      "requires": [
+        "packages/adapters/src/dozo-port-preview.ts"
+      ],
+      "reason": "port previews: the api opens, enters and resolves previews with the adapters' queries"
+    },
+    {
+      "file": "packages/contracts/src/bots/builtin-tools.ts",
+      "find": "  \"browser_sign_in\",\n  \"list_files\",\n",
+      "replace": "  \"browser_sign_in\",\n  \"preview_port\",\n  \"list_files\",\n",
+      "requires": [
+        "packages/adapters/src/dozo-port-preview.tool-definition.ts"
+      ],
+      "reason": "port previews: preview_port is a built-in a bot may turn off like the other computer tools"
+    },
+    {
+      "file": "packages/adapters/src/tools/builtin.tool-definition.ts",
+      "find": "  ...fleetTools,\n  browserSignInTool,\n",
+      "replace": "  ...fleetTools,\n  previewPortTool,\n  browserSignInTool,\n",
+      "requires": [
+        "packages/adapters/src/dozo-port-preview.tool-definition.ts"
+      ],
+      "reason": "port previews: preview_port among the built-ins, near the end so it takes no listed place from the others; only a run whose computer serves previews gets it"
+    },
+    {
+      "file": "packages/adapters/src/tools/builtin.tool-definition.ts",
+      "find": "import { browserSignInTool } from \"../dozo-browser-sign-in.tool-definition.js\";\nimport {\n  phoneCalendarCreateTool,",
+      "replace": "import { browserSignInTool } from \"../dozo-browser-sign-in.tool-definition.js\";\nimport { previewPortTool } from \"../dozo-port-preview.tool-definition.js\";\nimport {\n  phoneCalendarCreateTool,",
+      "requires": [
+        "packages/adapters/src/dozo-port-preview.tool-definition.ts"
+      ],
+      "reason": "port previews: the import of the rule above"
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tools.ts",
+      "find": "  [\"browser_sign_in\", userBrowserSignIn],\n  ...PHONE_TOOL_NAMES",
+      "replace": "  [\"browser_sign_in\", userBrowserSignIn],\n  [\"preview_port\", previewPort],\n  ...PHONE_TOOL_NAMES",
+      "requires": [
+        "packages/adapters/src/dozo-port-preview.ts"
+      ],
+      "reason": "port previews: preview_port checks the port on the computer and keeps it for this boot; the person opens it from the computer panel"
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tools.ts",
+      "find": "import { phoneRead } from \"../../dozo-phone.js\";\nimport { PHONE_TOOL_NAMES }",
+      "replace": "import { phoneRead } from \"../../dozo-phone.js\";\nimport { previewPort } from \"../../dozo-port-preview.js\";\nimport { PHONE_TOOL_NAMES }",
+      "requires": [
+        "packages/adapters/src/dozo-port-preview.ts"
+      ],
+      "reason": "port previews: the import of the rule above"
+    },
+    {
+      "file": "infra/sandboxes/supervisor/src/routes.ts",
+      "find": "  }\n});\n\napp.get(\"/computers/:id/screen\", async (c) => {",
+      "replace": "  }\n});\n\napp.get(\"/computers/:id/dozo-port-target\", portTargetRoute());\n\napp.get(\"/computers/:id/screen\", async (c) => {",
+      "requires": [
+        "infra/sandboxes/supervisor/src/dozo-port-target.ts"
+      ],
+      "reason": "port previews: one read-only route: the computer's address on its bot's network when a port listens from outside; it starts nothing and publishes no port"
+    },
+    {
+      "file": "infra/sandboxes/supervisor/src/routes.ts",
+      "find": "import { publishedScreenUrl } from \"./readiness.js\";\nimport { logRequestFailure }",
+      "replace": "import { publishedScreenUrl } from \"./readiness.js\";\nimport { portTargetRoute } from \"./dozo-port-target.js\";\nimport { logRequestFailure }",
+      "requires": [
+        "infra/sandboxes/supervisor/src/dozo-port-target.ts"
+      ],
+      "reason": "port previews: the import of the rule above"
+    },
+    {
+      "file": "apps/api/src/app.ts",
+      "find": "  app.use(\"*\", clientIpMiddleware(clientIp, env.clientIpHeader));\n  app.use(\n    \"*\",\n    cors({",
+      "replace": "  app.use(\"*\", clientIpMiddleware(clientIp, env.clientIpHeader));\n  app.use(\"*\", portPreviewOriginGuard());\n  app.use(\n    \"*\",\n    cors({",
+      "requires": [
+        "apps/api/src/dozo-port-preview.ts"
+      ],
+      "reason": "port previews: previews share the app's site, so every request a preview origin sends is refused before CORS, sessions or any route reads it"
+    },
+    {
+      "file": "apps/api/src/app.ts",
+      "find": "  mountScreenTarget(app, prisma, env.screenProxySecret);\n  mountScriptAssets(app);",
+      "replace": "  mountScreenTarget(app, prisma, env.screenProxySecret);\n  mountDozoPortPreview(app, prisma, env.screenProxySecret);\n  mountScriptAssets(app);",
+      "requires": [
+        "apps/api/src/dozo-port-preview.ts"
+      ],
+      "reason": "port previews: the web server's two internal questions, enter and target, beside the screen's own; mounted only while previews are configured"
+    },
+    {
+      "file": "apps/api/src/app.ts",
+      "find": "import { mountScreenTarget } from \"./computers/screen-proxy.js\";\nimport { storeInboundAttachment }",
+      "replace": "import { mountScreenTarget } from \"./computers/screen-proxy.js\";\nimport { mountDozoPortPreview, portPreviewOriginGuard } from \"./dozo-port-preview.js\";\nimport { storeInboundAttachment }",
+      "requires": [
+        "apps/api/src/dozo-port-preview.ts"
+      ],
+      "reason": "port previews: the import of the two rules above"
+    },
+    {
+      "file": "apps/web/server/preview-middleware.ts",
+      "find": "  const { middlewares } = server;\n  middlewares.use((req, res, next) => {\n    const pathname",
+      "replace": "  const { middlewares } = server;\n  attachPortPreviewProxy(server, settings);\n  middlewares.use((req, res, next) => {\n    const pathname",
+      "requires": [
+        "apps/web/server/dozo-port-preview-proxy.ts"
+      ],
+      "reason": "port previews: on a preview host the proxy answers everything, before the app's headers, Vite's host check, the API proxy, the screen proxy and the app's files"
+    },
+    {
+      "file": "apps/web/server/preview-middleware.ts",
+      "find": "    const path = novncRequestPath(req.url);\n    // Node drops its own socket error handler",
+      "replace": "    const path = portPreviewOwns(req) ? null : novncRequestPath(req.url);\n    // Node drops its own socket error handler",
+      "requires": [
+        "apps/web/server/dozo-port-preview-proxy.ts"
+      ],
+      "reason": "port previews: a preview host's upgrades are the preview proxy's alone; the screen proxy leaves them"
+    },
+    {
+      "file": "apps/web/server/preview-middleware.ts",
+      "find": "import { missingAssetMiddleware } from \"./dozo-missing-asset.js\";\nimport {\n  collectNovncHtml,",
+      "replace": "import { missingAssetMiddleware } from \"./dozo-missing-asset.js\";\nimport { attachPortPreviewProxy, portPreviewOwns } from \"./dozo-port-preview-proxy.js\";\nimport {\n  collectNovncHtml,",
+      "requires": [
+        "apps/web/server/dozo-port-preview-proxy.ts"
+      ],
+      "reason": "port previews: the import of the two rules above"
+    },
+    {
+      "file": "apps/web/server/standalone-server.ts",
+      "find": "    httpServer: server,\n  };\n\n  chain.push((req, res, next) => {",
+      "replace": "    httpServer: server,\n  };\n  attachPortPreviewProxy(host, settings);\n\n  chain.push((req, res, next) => {",
+      "requires": [
+        "apps/web/server/dozo-port-preview-proxy.ts"
+      ],
+      "reason": "port previews: on a preview host the proxy answers everything, before the host check, the API proxy and the app's files"
+    },
+    {
+      "file": "apps/web/server/standalone-server.ts",
+      "find": "  server.on(\"upgrade\", (req, socket, head) => {\n    if (!hostAllowed(req.headers.host, settings.allowedHosts)) {",
+      "replace": "  server.on(\"upgrade\", (req, socket, head) => {\n    if (portPreviewOwns(req)) return;\n    if (!hostAllowed(req.headers.host, settings.allowedHosts)) {",
+      "requires": [
+        "apps/web/server/dozo-port-preview-proxy.ts"
+      ],
+      "reason": "port previews: a preview host's upgrades are the preview proxy's alone"
+    },
+    {
+      "file": "apps/web/server/standalone-server.ts",
+      "find": "import { appendForwardedFor } from \"./forwarded-for.js\";\nimport { CONTENT_TYPES }",
+      "replace": "import { appendForwardedFor } from \"./forwarded-for.js\";\nimport { attachPortPreviewProxy, portPreviewOwns } from \"./dozo-port-preview-proxy.js\";\nimport { CONTENT_TYPES }",
+      "requires": [
+        "apps/web/server/dozo-port-preview-proxy.ts"
+      ],
+      "reason": "port previews: the import of the two rules above"
+    },
+    {
+      "file": "apps/web/server/api-proxy.ts",
+      "find": "            const hosts = allowedHosts();\n            return hosts === true",
+      "replace": "            const hosts = allowedHosts();\n            if (portPreviewOwns(req)) return false;\n            return hosts === true",
+      "requires": [
+        "apps/web/server/dozo-port-preview-proxy.ts"
+      ],
+      "reason": "port previews: a preview host's upgrades never reach the API, even where the allowed hosts cover the preview domain"
+    },
+    {
+      "file": "apps/web/server/api-proxy.ts",
+      "find": "import type { ProxyOptions } from \"vite\";\nimport { appendForwardedFor }",
+      "replace": "import type { ProxyOptions } from \"vite\";\nimport { portPreviewOwns } from \"./dozo-port-preview-proxy.js\";\nimport { appendForwardedFor }",
+      "requires": [
+        "apps/web/server/dozo-port-preview-proxy.ts"
+      ],
+      "reason": "port previews: the import of the rule above"
     }
   ],
   "assets": {

@@ -1,0 +1,169 @@
+import { createHash, timingSafeEqual } from "node:crypto";
+import {
+  enterPortPreview,
+  listPortPreviews,
+  openPortPreviewLabel,
+  portTargetReader,
+  resolvePortPreview,
+} from "@rakazo/adapters";
+import type { Actor } from "@rakazo/contracts";
+import type { PortPreviewOrigin } from "@rakazo/core/node/dozo-port-preview";
+import {
+  isPortPreviewLabel,
+  isPortPreviewOriginHeader,
+  isPortPreviewToken,
+  newPortPreviewToken,
+  openPortPreviewGrant,
+  PORT_PREVIEW_ENTER_ENDPOINT,
+  PORT_PREVIEW_ENTER_PATH,
+  PORT_PREVIEW_TARGET_ENDPOINT,
+  portPreviewOrigin,
+  portPreviewTokenHash,
+  portPreviewUrl,
+  sealPortPreviewGrant,
+} from "@rakazo/core/node/dozo-port-preview";
+import type { PrismaClient } from "@rakazo/db";
+import { runAsSystem } from "@rakazo/db";
+import type { Context, Hono, MiddlewareHandler } from "hono";
+import { requestBodyLimit } from "./http/request-body-limit.js";
+import type { RouterContext } from "./routes/context.js";
+
+/**
+ * A single-use address into one port preview for the caller, under the same rule as watching the
+ * bot's screen: a member of the bot's Space. Only a port the bot opened on the computer's current
+ * boot, while it runs; the database alone decides, so asking never wakes the computer.
+ */
+export async function openPortPreviewAddress(
+  ctx: Pick<RouterContext, "deps" | "repos">,
+  actor: Actor,
+  input: { botId: string; port: number },
+  origin = portPreviewOrigin(),
+): Promise<string | null> {
+  const secret = ctx.deps.env.screenProxySecret;
+  if (!origin || !secret) return null;
+  const bot = await ctx.repos.getBot(actor, input.botId);
+  const computer = bot.computer;
+  if (!computer?.providerRef || computer.state !== "running" || !portTargetReader(computer.kind))
+    return null;
+  const label = await openPortPreviewLabel(ctx.deps.prisma, {
+    spaceId: actor.spaceId,
+    botId: bot.id,
+    computerId: computer.id,
+    port: input.port,
+  });
+  if (!label) return null;
+  const grant = sealPortPreviewGrant(secret, {
+    userId: actor.userId,
+    spaceId: actor.spaceId,
+    botId: bot.id,
+    label,
+    port: input.port,
+    computerId: computer.id,
+    botGeneration: bot.screenGeneration,
+    computerGeneration: computer.screenGeneration,
+  });
+  return portPreviewUrl(origin, label, `${PORT_PREVIEW_ENTER_PATH}?g=${grant}`);
+}
+
+export async function listPortPreviewPorts(
+  ctx: Pick<RouterContext, "deps" | "repos">,
+  actor: Actor,
+  botId: string,
+  origin = portPreviewOrigin(),
+): Promise<number[]> {
+  if (!origin) return [];
+  const bot = await ctx.repos.getBot(actor, botId);
+  if (!portTargetReader(bot.computer?.kind)) return [];
+  return listPortPreviews(ctx.deps.prisma, { spaceId: actor.spaceId, botId: bot.id });
+}
+
+export function dozoPortPreviewRoutes(ctx: RouterContext) {
+  const { authed } = ctx;
+  return {
+    dozoPortPreview: {
+      list: authed.dozoPortPreview.list.handler(async ({ context, input }) => ({
+        ports: await listPortPreviewPorts(ctx, context.actor, input.botId),
+      })),
+      open: authed.dozoPortPreview.open.handler(async ({ context, input }) => ({
+        url: await openPortPreviewAddress(ctx, context.actor, input),
+      })),
+    },
+  };
+}
+
+function fromWebServer(c: Context, secret: string) {
+  const supplied = Buffer.from(c.req.header("authorization") ?? "");
+  const expected = Buffer.from(`Bearer ${secret}`);
+  return (
+    Boolean(secret) &&
+    supplied.length > 0 &&
+    timingSafeEqual(
+      createHash("sha256").update(supplied).digest(),
+      createHash("sha256").update(expected).digest(),
+    )
+  );
+}
+
+/**
+ * What the web server asks before it lets a preview request through: `enter` turns a grant into
+ * the session its cookie carries, `target` names where one request goes. Both answer the web
+ * server alone (it holds the screen proxy secret) and only while previews are configured. 403 is a
+ * refusal, 503 a computer that is not running, 502 a server that does not answer from outside.
+ */
+export function mountDozoPortPreview(
+  app: Hono,
+  prisma: PrismaClient,
+  secret: string,
+  origin: PortPreviewOrigin | null = portPreviewOrigin(),
+) {
+  if (!origin) return;
+  app.post(PORT_PREVIEW_ENTER_ENDPOINT, requestBodyLimit(8 * 1024), async (c) => {
+    c.header("cache-control", "no-store");
+    if (!fromWebServer(c, secret)) return c.body(null, 403);
+    const body = (await c.req.json().catch(() => null)) as { label?: unknown; grant?: unknown };
+    const grant = openPortPreviewGrant(secret, body?.grant);
+    if (!grant || grant.label !== body?.label) return c.body(null, 403);
+    const token = newPortPreviewToken();
+    const entry = await runAsSystem("enter a port preview", () =>
+      enterPortPreview(prisma, grant, portPreviewTokenHash(token)),
+    );
+    if (entry === "created") return c.json({ token });
+    return c.body(null, entry === "asleep" ? 503 : 403);
+  });
+  app.post(PORT_PREVIEW_TARGET_ENDPOINT, requestBodyLimit(8 * 1024), async (c) => {
+    c.header("cache-control", "no-store");
+    if (!fromWebServer(c, secret)) return c.body(null, 403);
+    const body = (await c.req.json().catch(() => null)) as { label?: unknown; token?: unknown };
+    if (!isPortPreviewLabel(body?.label) || !isPortPreviewToken(body?.token))
+      return c.body(null, 403);
+    const { label, token } = body;
+    const resolved = await runAsSystem("resolve a port preview", () =>
+      resolvePortPreview(prisma, label, portPreviewTokenHash(token)),
+    );
+    if (resolved.state === "open") return c.json(resolved.target);
+    return c.body(
+      null,
+      resolved.state === "asleep" ? 503 : resolved.state === "unreachable" ? 502 : 403,
+    );
+  });
+}
+
+/**
+ * Previews share the app's site, so the browser sends the app's SameSite=Lax cookies with what a
+ * preview page sends it. The app refuses every request a preview origin sends, and a same-site
+ * request whose origin a redirect hid, before CORS, sessions or any route reads it.
+ */
+export function portPreviewOriginGuard(
+  origin: PortPreviewOrigin | null = portPreviewOrigin(),
+): MiddlewareHandler {
+  return async (c, next) => {
+    const header = c.req.header("origin");
+    if (
+      origin &&
+      (isPortPreviewOriginHeader(origin, header) ||
+        (header === "null" && c.req.header("sec-fetch-site") === "same-site"))
+    )
+      return c.text("Forbidden", 403);
+    await next();
+  };
+}

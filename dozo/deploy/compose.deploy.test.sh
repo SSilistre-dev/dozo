@@ -38,6 +38,20 @@ set_=$(config TRUSTED_PROXIES=dokploy-traefik DOZO_ORIGIN_SOURCE_RANGE=198.51.10
 [ "$(envv "$base" worker DB_POOL_MAX)" = "<unset>" ] || bad "DB_POOL_MAX reaches the worker: '$(envv "$base" worker DB_POOL_MAX)'"
 [ $((2 * ($(envv "$base" api DB_POOL_MAX) + 3) + 2 * 11 + 2)) -le 77 ] || bad "DB_POOL_MAX leaves under 20 of Postgres' 97 connections spare at a deploy"
 
+# Port previews: off unless the panel sets them. The address pattern reaches the three services
+# that read it, and the preview router matches no host until its pattern is set. `config` prints a
+# literal $ escaped as $$, as Compose reads its own output; the label the proxy sees has one.
+for svc in api worker web; do
+  [ "$(envv "$base" "$svc" DOZO_PORT_PREVIEW_ORIGIN)" = "" ] || bad "DOZO_PORT_PREVIEW_ORIGIN unset: want empty on $svc"
+done
+[ "$(label "$base" web traefik.http.routers.dozo-preview.rule)" = 'HostRegexp(`^$$`)' ] || bad "preview router: want it to match no host by default, got '$(label "$base" web traefik.http.routers.dozo-preview.rule)'"
+preview=$(config DOZO_PORT_PREVIEW_ORIGIN='https://*.preview.dozo.example' DOZO_PORT_PREVIEW_HOST_REGEXP='^[a-z2-7]{26}\.preview\.dozo\.example$') || { echo "[compose.test] FAIL: docker compose config (previews set)"; exit 1; }
+for svc in api worker web; do
+  [ "$(envv "$preview" "$svc" DOZO_PORT_PREVIEW_ORIGIN)" = 'https://*.preview.dozo.example' ] || bad "DOZO_PORT_PREVIEW_ORIGIN does not reach $svc"
+done
+[ "$(label "$preview" web traefik.http.routers.dozo-preview.rule)" = 'HostRegexp(`^[a-z2-7]{26}\.preview\.dozo\.example$$`)' ] || bad "preview router: the pattern does not reach its rule, got '$(label "$preview" web traefik.http.routers.dozo-preview.rule)'"
+[ "$(label "$preview" web traefik.http.routers.dozo-preview.service)" = dozo-app ] || bad "preview router: want the web container"
+
 # Plugin submissions are closed in the api unless the panel opens them.
 [ "$(envv "$base" api DOZO_PLUGIN_SUBMISSIONS)" = "closed" ] || bad "DOZO_PLUGIN_SUBMISSIONS: want closed by default, got '$(envv "$base" api DOZO_PLUGIN_SUBMISSIONS)'"
 [ "$(envv "$set_" api DOZO_PLUGIN_SUBMISSIONS)" = "open" ] || bad "DOZO_PLUGIN_SUBMISSIONS does not reach the api"

@@ -217,7 +217,7 @@ const STRINGS = [
   "a".repeat(64),
   "AGENTS.md",
 ];
-const NUMBERS = [1, 0, 60, 100, 1000, 100_000, -1];
+const NUMBERS = [1, 0, 60, 100, 1000, 100_000, 3000, -1];
 /** Realistic values for fields whose plain string the handler refuses before it looks anything up. */
 const FIELD_VALUES: Record<string, string | boolean> = {
   /** Shared, so the organization library holds the skill its later calls name. */
