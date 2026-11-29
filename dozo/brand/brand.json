@@ -16858,7 +16858,7 @@
     {
       "file": "apps/api/src/app.ts",
       "find": "  app.use(\"*\", clientIpMiddleware(clientIp, env.clientIpHeader));\n  app.use(\n    \"*\",\n    cors({",
-      "replace": "  app.use(\"*\", clientIpMiddleware(clientIp, env.clientIpHeader));\n  app.use(\"*\", portPreviewOriginGuard());\n  app.use(\n    \"*\",\n    cors({",
+      "replace": "  app.use(\"*\", clientIpMiddleware(clientIp, env.clientIpHeader));\n  app.use(\"*\", portPreviewOriginGuard(env.webOrigin));\n  app.use(\n    \"*\",\n    cors({",
       "requires": [
         "apps/api/src/dozo-port-preview.ts"
       ],
@@ -16867,7 +16867,7 @@
     {
       "file": "apps/api/src/app.ts",
       "find": "  mountScreenTarget(app, prisma, env.screenProxySecret);\n  mountScriptAssets(app);",
-      "replace": "  mountScreenTarget(app, prisma, env.screenProxySecret);\n  mountDozoPortPreview(app, prisma, env.screenProxySecret);\n  mountScriptAssets(app);",
+      "replace": "  mountScreenTarget(app, prisma, env.screenProxySecret);\n  mountDozoPortPreview(app, prisma, env.screenProxySecret, sessionActor);\n  mountScriptAssets(app);",
       "requires": [
         "apps/api/src/dozo-port-preview.ts"
       ],

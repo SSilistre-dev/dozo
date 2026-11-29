@@ -2,16 +2,22 @@ import type { IncomingHttpHeaders, IncomingMessage, ServerResponse } from "node:
 import http from "node:http";
 import type { AddressInfo, Socket } from "node:net";
 import net from "node:net";
-import { parsePortPreviewOrigin } from "@rakazo/core/node/dozo-port-preview";
+import { parsePortPreviewOrigin, portPreviewBindHash } from "@rakazo/core/node/dozo-port-preview";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+const HOLDER = "a".repeat(32);
+
 import {
   allowedSetCookie,
   attachPortPreviewProxy,
-  filterHandshake,
   forwardedRequestHeaders,
+  isSiteCookieName,
   portPreviewOwns,
   previewResponseHeaders,
   previewToken,
+  responseHead,
+  upgradedFor,
+  websocketAccept,
 } from "./dozo-port-preview-proxy.js";
 
 const LABEL = "abcdefghijklmnopqrstuvwxyz";
@@ -80,17 +86,37 @@ async function botServer() {
     });
   });
   server.on("upgrade", (req, socket: Socket, head: Buffer) => {
-    seen.push({ url: req.url, headers: req.headers, body: head.toString() });
+    const entry = { url: req.url, headers: req.headers, body: head.toString() };
+    seen.push(entry);
+    // The proxy drops a bot that answers wrongly, which the bot sees as a reset.
+    socket.on("error", () => socket.destroy());
+    // What reaches the bot after its answer, which must be nothing when it did not switch.
+    socket.on("data", (chunk) => {
+      entry.body += chunk.toString();
+    });
     if (req.url === "/ws-huge")
       return socket.write(`HTTP/1.1 101 OK\r\nX-Big: ${"x".repeat(70_000)}`);
     if (req.url === "/ws-bad") return socket.write("HTTP/1.1 101 OK\r\nbroken line\r\n\r\n");
-    const handshake =
-      "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSet-Cookie: ws=1; Path=/\r\nSet-Cookie: wsleak=1; Domain=example.com\r\n\r\n";
+    if (req.url === "/ws-200")
+      return socket.write(
+        "HTTP/1.1 200 OK\r\nContent-Type: text/plain\r\nContent-Length: 2\r\nSet-Cookie: leak=1; Domain=example.com\r\nKeep-Alive: timeout=60\r\n\r\nok",
+      );
+    const accept =
+      req.url === "/ws-wrong-accept"
+        ? websocketAccept("someone else's key")
+        : websocketAccept(String(req.headers["sec-websocket-key"]));
+    const upgrade =
+      req.url === "/ws-two-upgrades"
+        ? "Upgrade: websocket\r\nUpgrade: websocket\r\n"
+        : "Upgrade: websocket\r\n";
+    const acceptLine = req.url === "/ws-no-accept" ? "" : `Sec-WebSocket-Accept: ${accept}\r\n`;
+    const handshake = `HTTP/1.1 101 Switching Protocols\r\n${upgrade}Connection: Upgrade\r\n${acceptLine}Set-Cookie: ws=1; Path=/\r\nSet-Cookie: wsleak=1; Domain=example.com\r\n\r\n`;
     if (req.url === "/ws-split") {
       socket.write(handshake.slice(0, 20));
       setTimeout(() => socket.write(handshake.slice(20)), 20);
     } else socket.write(handshake);
     if (head.length) socket.write(head);
+    if (["/ws-wrong-accept", "/ws-two-upgrades", "/ws-no-accept"].includes(String(req.url))) return;
     socket.on("data", (chunk) => socket.write(chunk));
   });
   const port = await listen(server);
@@ -104,6 +130,8 @@ async function api(botPort: number) {
     enter: 200,
     target: 200,
     targetPort: botPort,
+    container: "computer-1",
+    holder: HOLDER,
     delayMs: 0,
     body: undefined as string | undefined,
   };
@@ -126,8 +154,13 @@ async function api(botPort: number) {
           state.body ??
             JSON.stringify(
               req.url?.endsWith("/enter")
-                ? { token: TOKEN }
-                : { hostname: "127.0.0.1", port: state.targetPort },
+                ? { token: TOKEN, path: "/page?x=1" }
+                : {
+                    hostname: "127.0.0.1",
+                    port: state.targetPort,
+                    container: state.container,
+                    holder: state.holder,
+                  },
             ),
         );
       }, state.delayMs);
@@ -153,6 +186,7 @@ async function webServer(apiUrl: string, limits = {}) {
     { api: apiUrl, log, screenProxySecret: () => SECRET },
     origin,
     { recheckMs: 50, unconfirmedMs: 200, ...limits },
+    "https://example.com",
   );
   const port = await listen(server);
   return { port, log };
@@ -170,7 +204,14 @@ function request(
           port,
           path: options.path ?? "/",
           method: options.method ?? "GET",
-          headers: { host: HOST, cookie: `__Host-dozo-preview=${TOKEN}`, ...options.headers },
+          // A script's request unless a case says otherwise: only a page opened at the top is
+          // ever sent to the app to sign in.
+          headers: {
+            host: HOST,
+            cookie: `__Host-dozo-preview=${TOKEN}`,
+            "sec-fetch-mode": "cors",
+            ...options.headers,
+          },
         },
         (res) => {
           let body = "";
@@ -195,32 +236,105 @@ beforeEach(async () => {
   web = await webServer(authority.url);
 });
 
+const BIND = "b".repeat(43);
+const page = { "sec-fetch-mode": "navigate", "sec-fetch-dest": "document" };
+
 describe("entering a preview", () => {
-  it("trades the grant for a host-only, HttpOnly cookie and sends the person to the page with no referrer", async () => {
-    const res = await request(web.port, { path: "/__dozo/enter?g=grant", headers: { cookie: "" } });
+  it("sends a visitor without a session to the app, with a bind cookie set in this browser first", async () => {
+    const res = await request(web.port, { path: "/page?x=1", headers: { cookie: "", ...page } });
+    expect(res.status).toBe(302);
+    const location = new URL(String(res.headers.location));
+    expect(`${location.origin}${location.pathname}`).toBe(
+      "https://example.com/api/v1/dozo/port-preview/enter",
+    );
+    expect(location.searchParams.get("label")).toBe(LABEL);
+    expect(location.searchParams.get("p")).toBe("/page?x=1");
+    const [cookie] = [res.headers["set-cookie"]].flat();
+    const bind = String(cookie).match(
+      /^__Host-dozo-preview-bind=([A-Za-z0-9_-]{43}); Path=\/; Max-Age=300; Secure; HttpOnly; SameSite=Lax$/,
+    )?.[1];
+    expect(bind).toBeDefined();
+    expect(location.searchParams.get("h")).toBe(portPreviewBindHash(bind!));
+    expect(res.headers["referrer-policy"]).toBe("no-referrer");
+    expect(authority.asked).toEqual([]);
+    expect(bot.seen).toEqual([]);
+  });
+
+  it("sends nothing but a page there: a script's request without a session is refused", async () => {
+    expect((await request(web.port, { headers: { cookie: "" } })).status).toBe(403);
+    const frame = { "sec-fetch-mode": "navigate", "sec-fetch-dest": "iframe", cookie: "" };
+    expect((await request(web.port, { headers: frame })).status).toBe(403);
+  });
+
+  it("sends a visitor whose session was refused round to the app again", async () => {
+    authority.state.target = 403;
+    const res = await request(web.port, { headers: page });
+    expect(res.status).toBe(302);
+    expect(String(res.headers.location)).toMatch(
+      /^https:\/\/example\.com\/api\/v1\/dozo\/port-preview\/enter\?/,
+    );
+  });
+
+  it("trades the grant, beside its bind cookie, for the session cookie and sends the person on with no referrer", async () => {
+    const res = await request(web.port, {
+      path: "/__dozo/enter?g=grant",
+      headers: { cookie: `__Host-dozo-preview-bind=${BIND}`, ...page },
+    });
     expect(res.status).toBe(303);
-    expect(res.headers.location).toBe("/");
+    expect(res.headers.location).toBe("/page?x=1");
     expect(res.headers["set-cookie"]).toEqual([
       `__Host-dozo-preview=${TOKEN}; Path=/; Max-Age=3600; Secure; HttpOnly; SameSite=Lax`,
+      "__Host-dozo-preview-bind=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax",
     ]);
     expect(res.headers["referrer-policy"]).toBe("no-referrer");
     expect(res.headers["cache-control"]).toBe("no-store");
     expect(authority.asked).toEqual([
       {
         path: "/api/internal/dozo-port-preview/enter",
-        body: { label: LABEL, grant: "grant" },
+        body: { label: LABEL, grant: "grant", bind: BIND },
         authorization: `Bearer ${SECRET}`,
       },
     ]);
     expect(bot.seen).toEqual([]);
   });
 
+  it("refuses a grant without its bind cookie, which another browser's grant always is", async () => {
+    const res = await request(web.port, { path: "/__dozo/enter?g=grant", headers: { cookie: "" } });
+    expect(res.status).toBe(403);
+    expect(authority.asked).toEqual([]);
+  });
+
+  it("sends the person only to a path of the preview, whatever the API names", async () => {
+    authority.state.body = JSON.stringify({ token: TOKEN, path: "//evil.test/" });
+    const res = await request(web.port, {
+      path: "/__dozo/enter?g=grant",
+      headers: { cookie: `__Host-dozo-preview-bind=${BIND}` },
+    });
+    expect(res.headers.location).toBe("/");
+  });
+
   it("refuses a used, expired or forged grant, and says when the computer sleeps", async () => {
+    const bound = { cookie: `__Host-dozo-preview-bind=${BIND}` };
     authority.state.enter = 403;
-    expect((await request(web.port, { path: "/__dozo/enter?g=used" })).status).toBe(403);
+    expect((await request(web.port, { path: "/__dozo/enter?g=used", headers: bound })).status).toBe(
+      403,
+    );
     authority.state.enter = 503;
-    expect((await request(web.port, { path: "/__dozo/enter" })).status).toBe(503);
+    expect((await request(web.port, { path: "/__dozo/enter", headers: bound })).status).toBe(503);
     expect((await request(web.port, { path: "/__dozo/enter", method: "POST" })).status).toBe(405);
+  });
+});
+
+describe("entering from elsewhere", () => {
+  it("takes a grant only from the app, another page of the site, or a link the system opened", async () => {
+    const enter = (site: string) =>
+      request(web.port, {
+        path: "/__dozo/enter?g=grant",
+        headers: { cookie: `__Host-dozo-preview-bind=${BIND}`, "sec-fetch-site": site },
+      });
+    expect((await enter("cross-site")).status).toBe(403);
+    expect(authority.asked).toEqual([]);
+    for (const site of ["same-site", "none"]) expect((await enter(site)).status).toBe(303);
   });
 });
 
@@ -229,7 +343,7 @@ describe("a preview request", () => {
     const res = await request(web.port, {
       path: "/page?x=1",
       headers: {
-        cookie: `theme=dark; __Host-dozo-preview=${TOKEN}; __Host-dozo-other=1`,
+        cookie: `theme=dark; __Host-dozo-preview=${TOKEN}; __Host-dozo-other=1; __Secure-better-auth.session_token=s; better-auth.session_token=s; rakazo_last_sign_in=e; dozo_pending_verification=1; _ga=GA1; _gid=1; __cf_bm=x; _cfuvid=y`,
         "x-forwarded-for": "203.0.113.9",
         "x-forwarded-host": "evil.test",
         forwarded: "for=203.0.113.9",
@@ -280,7 +394,7 @@ describe("a preview request", () => {
       "default-src 'self', frame-ancestors 'none'",
     );
     expect(res.headers["x-frame-options"]).toBe("DENY");
-    expect(res.headers["cache-control"]).toBe("no-cache, no-transform");
+    expect(res.headers["cache-control"]).toBe("private, no-store, no-transform");
     expect(res.headers).not.toHaveProperty("service-worker-allowed");
     expect(res.headers).not.toHaveProperty("clear-site-data");
   });
@@ -496,6 +610,32 @@ describe("a preview request", () => {
     await expect(streaming).resolves.toBe("ended");
   });
 
+  it("refuses a host on the preview domain without a valid label, never handing it to the app", async () => {
+    const res = await request(web.port, { headers: { host: "not-a-label.preview.example.com" } });
+    expect(res.status).toBe(404);
+    expect(res.body).not.toBe("app");
+    const socket = await openSocket(web.port, { Host: "x.preview.example.com" });
+    expect(socket.head).toMatch(/^HTTP\/1\.1 404/);
+    expect(authority.asked).toEqual([]);
+  });
+
+  it("holds at most so many connections per person, whatever the preview", async () => {
+    const tight = await webServer(authority.url, { maxConnectionsPerPerson: 1 });
+    const hanging = http.request({
+      host: "127.0.0.1",
+      port: tight.port,
+      path: "/hang",
+      headers: { host: HOST, cookie: `__Host-dozo-preview=${TOKEN}` },
+    });
+    hanging.on("error", () => {});
+    hanging.end();
+    await vi.waitFor(() => expect(bot.seen.some((seen) => seen.url === "/hang")).toBe(true));
+    const other = "u".repeat(43);
+    const res = await request(tight.port, { headers: { cookie: `__Host-dozo-preview=${other}` } });
+    expect(res.status).toBe(429);
+    hanging.destroy();
+  });
+
   it("leaves every other host to the app", async () => {
     const res = await request(web.port, { headers: { host: "example.com" } });
     expect(res.body).toBe("app");
@@ -509,17 +649,21 @@ function openSocket(port: number, headers: Record<string, string> = {}, path = "
     const socket = net.connect(port, "127.0.0.1", () => {
       const lines = [
         `GET ${path} HTTP/1.1`,
-        `Host: ${HOST}`,
         "Connection: Upgrade",
         "Upgrade: websocket",
         "Sec-WebSocket-Version: 13",
         "Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==",
-        ...Object.entries({ Origin: OWN, Cookie: `__Host-dozo-preview=${TOKEN}`, ...headers }).map(
-          ([name, value]) => `${name}: ${value}`,
-        ),
+        ...Object.entries({
+          Host: HOST,
+          Origin: OWN,
+          Cookie: `__Host-dozo-preview=${TOKEN}`,
+          ...headers,
+        }).map(([name, value]) => `${name}: ${value}`),
       ];
       socket.write(`${lines.join("\r\n")}\r\n\r\n${early}`);
     });
+    // The proxy closes refused sockets at once, which can reach the client as a reset.
+    socket.on("error", () => socket.destroy());
     socket.once("data", (chunk) => resolve({ socket, head: chunk.toString("latin1") }));
     socket.once("close", () => resolve({ socket, head: "" }));
   });
@@ -603,6 +747,47 @@ describe("a preview WebSocket", () => {
     const split = await openSocket(web.port, {}, "/ws-split");
     expect(split.head).toMatch(/^HTTP\/1\.1 101/);
     split.socket.destroy();
+  });
+
+  it("never opens a tunnel when the bot does not switch: one answer, closed, nothing sent on", async () => {
+    const { socket, head } = await openSocket(web.port, {}, "/ws-200", "SMUGGLED");
+    expect(head).toMatch(/^HTTP\/1\.1 200 OK/);
+    expect(head.toLowerCase()).toContain("connection: close");
+    expect(head).not.toContain("leak=1");
+    expect(head).not.toContain("ok");
+    await new Promise((resolve) => socket.once("close", resolve));
+    expect(bot.seen[0]?.body).toBe("");
+  });
+
+  it("refuses a switch with a missing or wrong accept, or a repeated Upgrade", async () => {
+    for (const path of ["/ws-no-accept", "/ws-wrong-accept", "/ws-two-upgrades"]) {
+      const { socket, head } = await openSocket(web.port, {}, path, "SMUGGLED");
+      expect(head, path).toMatch(/^HTTP\/1\.1 502/);
+      await new Promise((resolve) =>
+        socket.destroyed ? resolve(null) : socket.once("close", resolve),
+      );
+    }
+    expect(bot.seen.map((seen) => seen.body)).toEqual(["", "", ""]);
+  });
+
+  it("asks the API once per session however many sockets it has open", async () => {
+    const sockets = await Promise.all([
+      openSocket(web.port),
+      openSocket(web.port),
+      openSocket(web.port),
+    ]);
+    const before = authority.asked.length;
+    await new Promise((resolve) => setTimeout(resolve, 300));
+    // About one check every 50 ms for the three of them together, never three.
+    expect(authority.asked.length - before).toBeLessThanOrEqual(8);
+    for (const { socket } of sockets) socket.destroy();
+  });
+
+  it("closes when the address moves to another computer", async () => {
+    const { socket } = await openSocket(web.port);
+    const closed = new Promise((resolve) => socket.once("close", resolve));
+    authority.state.container = "computer-2";
+    await expect(closed).resolves.toBeDefined();
   });
 
   it("closes on a handshake from the bot that is too large or malformed", async () => {
@@ -699,18 +884,49 @@ describe("header rules", () => {
     expect(headers).not.toHaveProperty("alt-svc");
   });
 
-  it("joins a repeated handshake header the way HTTP does", () => {
-    const safe = filterHandshake(
-      Buffer.from("HTTP/1.1 101 OK\r\nX-A: 1\r\nX-A: 2\r\n\r\n"),
-      OWN,
-      3000,
+  it("takes a switch only with the one right accept value", () => {
+    const key = "dGhlIHNhbXBsZSBub25jZQ==";
+    const accept = websocketAccept(key);
+    expect(accept).toBe("s3pPLMBiTxaQ9kYGzzhZRbK+xOo=");
+    expect(upgradedFor(key, { upgrade: "websocket", "sec-websocket-accept": accept })).toBe(true);
+    expect(
+      upgradedFor(key, { upgrade: "websocket, websocket", "sec-websocket-accept": accept }),
+    ).toBe(false);
+    expect(
+      upgradedFor(key, { upgrade: "websocket", "sec-websocket-accept": `${accept}, ${accept}` }),
+    ).toBe(false);
+    expect(upgradedFor(undefined, { upgrade: "websocket", "sec-websocket-accept": accept })).toBe(
+      false,
     );
-    expect(safe?.toString()).toContain("x-a: 1, 2");
   });
 
-  it("refuses a malformed handshake", () => {
-    expect(filterHandshake(Buffer.from("HTTP/1.1 101\r\nbroken\r\n\r\n"), OWN, 3000)).toBeNull();
-    expect(filterHandshake(Buffer.from("HTTP/1.1 101\r\n"), OWN, 3000)).toBeNull();
+  it("writes a refused answer that closes its connection and carries no body length", () => {
+    const head = responseHead(
+      200,
+      { "content-length": "2", "set-cookie": ["a=1; Domain=x"] },
+      OWN,
+      3000,
+      false,
+    );
+    expect(head).toMatch(/^HTTP\/1\.1 200 OK\r\n/);
+    expect(head).toContain("connection: close");
+    expect(head).not.toContain("content-length");
+    expect(head).not.toContain("a=1");
+    expect(responseHead(599, {}, OWN, 3000, false)).toMatch(/^HTTP\/1\.1 599\r\n/);
+  });
+
+  it("names the site's own cookies, which the bot never gets", () => {
+    for (const name of [
+      "__Secure-better-auth.session_token",
+      "better-auth.session_data",
+      "rakazo_last_sign_in",
+      "_ga_X",
+      "__cf_bm",
+      "__Host-dozo-preview",
+    ])
+      expect(isSiteCookieName(name), name).toBe(true);
+    for (const name of ["theme", "session", "connect.sid", "app"])
+      expect(isSiteCookieName(name), name).toBe(false);
   });
 
   it("knows a preview host by this process's setting", () => {
@@ -727,6 +943,27 @@ describe("header rules", () => {
         { DOZO_PORT_PREVIEW_ORIGIN: "https://*.preview.example.com" },
       ),
     ).toBe(false);
+    expect(
+      portPreviewOwns(
+        { headers: { host: "anything.preview.example.com" } },
+        { DOZO_PORT_PREVIEW_ORIGIN: "https://*.preview.example.com" },
+      ),
+    ).toBe(true);
+  });
+});
+
+describe("without the app's origin", () => {
+  it("refuses to start, since a visitor could not be sent anywhere to sign in", () => {
+    const use = vi.fn();
+    expect(() =>
+      attachPortPreviewProxy(
+        { middlewares: { use }, httpServer: null },
+        { api: "http://api", log: { warn: vi.fn() }, screenProxySecret: () => SECRET },
+        origin,
+        undefined,
+        "",
+      ),
+    ).toThrow(/WEB_ORIGIN/);
   });
 });
 

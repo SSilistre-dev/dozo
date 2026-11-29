@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import {
+  isPortPreviewAddress,
   isPortPreviewLabel,
   isPortPreviewOriginHeader,
+  isPortPreviewPath,
   isPortPreviewTarget,
   isPortPreviewToken,
   isPreviewablePort,
@@ -10,6 +12,9 @@ import {
   openPortPreviewGrant,
   PORT_PREVIEW_GRANT_TTL_MS,
   parsePortPreviewOrigin,
+  portPreviewBindHash,
+  portPreviewHolder,
+  portPreviewHostLabel,
   portPreviewLabel,
   portPreviewOrigin,
   portPreviewTokenHash,
@@ -29,6 +34,8 @@ const grant = {
   computerId: "computer",
   botGeneration: 1,
   computerGeneration: 2,
+  bindHash: "b".repeat(64),
+  path: "/app?x=1",
 };
 
 describe("the preview address pattern", () => {
@@ -94,6 +101,15 @@ describe("reading a request's host", () => {
     expect(portPreviewLabel(nested, host)).toBeNull();
   });
 
+  it("claims every host on the pattern, valid label or not, and no other", () => {
+    expect(portPreviewHostLabel(nested, "x.preview.example.com")).toBe("x");
+    expect(portPreviewHostLabel(nested, "a.b.preview.example.com")).toBe("a.b");
+    expect(portPreviewHostLabel(nested, "preview.example.com")).toBeNull();
+    expect(portPreviewHostLabel(flat, "p-.example.com")).toBe("");
+    expect(portPreviewHostLabel(nested, "example.com")).toBeNull();
+    expect(portPreviewHostLabel(nested, "x.preview.example.com:8443")).toBeNull();
+  });
+
   it("is null while previews are off", () => {
     expect(portPreviewLabel(null, `${label}.preview.example.com`)).toBeNull();
   });
@@ -130,13 +146,25 @@ describe("labels, ports, tokens and targets", () => {
     expect(portPreviewTokenHash(token)).not.toContain(token);
   });
 
-  it("names only a private address and a previewable port as a target", () => {
-    expect(isPortPreviewTarget({ hostname: "10.214.0.2", port: 3000 })).toBe(true);
-    expect(isPortPreviewTarget({ hostname: "fd00::2", port: 3000 })).toBe(true);
-    expect(isPortPreviewTarget({ hostname: "93.184.216.34", port: 3000 })).toBe(false);
-    expect(isPortPreviewTarget({ hostname: "169.254.169.254", port: 3000 })).toBe(false);
-    expect(isPortPreviewTarget({ hostname: "evil.test", port: 3000 })).toBe(false);
-    expect(isPortPreviewTarget({ hostname: "10.0.0.2", port: 80 })).toBe(false);
+  it("takes only a private address and a previewable port", () => {
+    expect(isPortPreviewAddress({ hostname: "10.214.0.2", port: 3000 })).toBe(true);
+    expect(isPortPreviewAddress({ hostname: "fd00::2", port: 3000 })).toBe(true);
+    expect(isPortPreviewAddress({ hostname: "93.184.216.34", port: 3000 })).toBe(false);
+    expect(isPortPreviewAddress({ hostname: "169.254.169.254", port: 3000 })).toBe(false);
+    expect(isPortPreviewAddress({ hostname: "evil.test", port: 3000 })).toBe(false);
+    expect(isPortPreviewAddress({ hostname: "10.0.0.2", port: 80 })).toBe(false);
+    expect(isPortPreviewAddress(null)).toBe(false);
+  });
+
+  it("names a target only with its computer and an opaque name of the person", () => {
+    const holder = portPreviewHolder("user");
+    expect(holder).toMatch(/^[0-9a-f]{32}$/);
+    expect(holder).not.toContain("user");
+    const target = { hostname: "10.214.0.2", port: 3000, container: "c", holder };
+    expect(isPortPreviewTarget(target)).toBe(true);
+    expect(isPortPreviewTarget({ ...target, container: "" })).toBe(false);
+    expect(isPortPreviewTarget({ ...target, holder: "user" })).toBe(false);
+    expect(isPortPreviewTarget({ ...target, hostname: "93.184.216.34" })).toBe(false);
     expect(isPortPreviewTarget(null)).toBe(false);
   });
 });
@@ -166,6 +194,36 @@ describe("grants", () => {
     expect(openPortPreviewGrant("secret", flipped.toString("base64url"))).toBeNull();
     expect(openPortPreviewGrant("secret", "not a token")).toBeNull();
     expect(openPortPreviewGrant("secret", 7)).toBeNull();
+  });
+
+  it("are bound to a browser and lead back to a path of the preview only", () => {
+    const later = Date.now();
+    const sealed = (extra: Record<string, unknown>) =>
+      openPortPreviewGrant(
+        "secret",
+        sealPortPreviewGrant("secret", { ...grant, ...extra } as never),
+        later,
+      );
+    expect(sealed({})).toMatchObject({ bindHash: "b".repeat(64), path: "/app?x=1" });
+    expect(sealed({ bindHash: "short" })).toBeNull();
+    expect(sealed({ path: "//evil.test/" })).toBeNull();
+    expect(portPreviewBindHash("x")).toMatch(/^[0-9a-f]{64}$/);
+    expect(portPreviewBindHash("x")).not.toBe(portPreviewBindHash("y"));
+  });
+
+  it.each([
+    ["/", true],
+    ["/app/page?x=1#y", true],
+    ["//evil.test/", false],
+    ["/\\evil.test", false],
+    ["https://evil.test/", false],
+    ["evil.test", false],
+    ["/a b", false],
+    ["/\nx", false],
+    [`/${"a".repeat(2048)}`, false],
+    [7, false],
+  ])("takes %j as a return path: %s", (path, ok) => {
+    expect(isPortPreviewPath(path)).toBe(ok);
   });
 
   it("refuse to seal without a secret", () => {

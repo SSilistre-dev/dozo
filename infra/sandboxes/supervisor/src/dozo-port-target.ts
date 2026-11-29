@@ -20,6 +20,17 @@ export type PortTargetAnswer =
 
 const LISTEN = "0A";
 const READ_TIMEOUT_MS = 5_000;
+/** Far past any real socket table; the computer is untrusted, so what it prints is capped. */
+export const MAX_PROC_NET_BYTES = 4 * 1024 * 1024;
+/** By absolute path, so nothing the bot put on its PATH answers instead. */
+export const PROC_NET_COMMAND = [
+  "/usr/bin/head",
+  "-q",
+  "-c",
+  String(MAX_PROC_NET_BYTES),
+  "/proc/net/tcp",
+  "/proc/net/tcp6",
+];
 
 /**
  * The computer's own listeners a preview never reaches: its control server, its screen and the
@@ -76,14 +87,10 @@ export interface PortTargetDeps {
 const defaultDeps: PortTargetDeps = {
   inspect: managedContainer,
   readProcNet: async (container) => {
-    const result = await runContainerCommand(
-      container,
-      ["cat", "/proc/net/tcp", "/proc/net/tcp6"],
-      {
-        timeoutMs: READ_TIMEOUT_MS,
-      },
-    );
-    return result.stdout;
+    const result = await runContainerCommand(container, PROC_NET_COMMAND, {
+      timeoutMs: READ_TIMEOUT_MS,
+    });
+    return result.stdout.slice(0, MAX_PROC_NET_BYTES);
   },
   // The web container reaches the computer on its bot's network; a recreated one rejoins here.
   joinPeers: rejoinComputerNetwork,

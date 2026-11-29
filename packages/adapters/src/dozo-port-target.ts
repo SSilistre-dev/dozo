@@ -1,5 +1,5 @@
 import { deadlineSignal } from "@rakazo/core";
-import { isPortPreviewTarget } from "@rakazo/core/node/dozo-port-preview";
+import { isPortPreviewAddress } from "@rakazo/core/node/dozo-port-preview";
 import { resolveSupervisorToken } from "@rakazo/core/node/secrets-guard";
 
 /** How a computer listens on a port a bot asked to preview, and where to reach it when it does. */
@@ -56,7 +56,7 @@ export async function supervisorPortTarget(
   }
   if (body?.state === "open") {
     const target = { hostname: body.hostname, port };
-    if (res.ok && isPortPreviewTarget(target)) return { state: "open", hostname: target.hostname };
+    if (res.ok && isPortPreviewAddress(target)) return { state: "open", hostname: target.hostname };
     return { state: "unavailable" };
   }
   if (typeof body?.state === "string" && STATES.has(body.state))

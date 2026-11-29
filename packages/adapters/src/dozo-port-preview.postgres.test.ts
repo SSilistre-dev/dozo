@@ -9,6 +9,7 @@ import {
   listPortPreviews,
   openPortPreview,
   openPortPreviewLabel,
+  portPreviewForGrant,
   resolvePortPreview,
 } from "./dozo-port-preview.js";
 
@@ -143,6 +144,8 @@ describePostgres("port previews (PostgreSQL)", () => {
       computerId: s.computerId,
       botGeneration: s.botGeneration,
       computerGeneration: 0,
+      bindHash: "b".repeat(64),
+      path: "/",
       nonce: randomUUID(),
       expiresAt: Date.now() + 60_000,
       ...overrides,
@@ -237,6 +240,31 @@ describePostgres("port previews (PostgreSQL)", () => {
     );
   });
 
+  it("names a grant only for an open preview on the current boot", async () => {
+    const s = await setup();
+    const { label } = (await open(s)) as { label: string };
+    const found = await runAsSystem("test", () => portPreviewForGrant(db.prisma, label));
+    expect(found).toMatchObject({
+      spaceId: s.spaceId,
+      botId: s.botId,
+      port: 3000,
+      botGeneration: s.botGeneration,
+    });
+    await system.computer.update({
+      where: { id: s.computerId },
+      data: { runningSince: new Date(Date.now() + 1_000) },
+    });
+    expect(await runAsSystem("test", () => portPreviewForGrant(db.prisma, label))).toBeNull();
+  });
+
+  it("lets exactly one of two redemptions of the same grant at once through", async () => {
+    const s = await setup();
+    const { label } = (await open(s)) as { label: string };
+    const grant = grantFor(s, label);
+    const results = await Promise.all([enter(grant, randomUUID()), enter(grant, randomUUID())]);
+    expect(results.sort()).toEqual(["created", "used"]);
+  });
+
   it("uses no grant on a sleeping computer", async () => {
     const s = await setup();
     const { label } = (await open(s)) as { label: string };
@@ -264,9 +292,9 @@ describePostgres("port previews (PostgreSQL)", () => {
       return hash;
     };
     const hash = await session();
-    expect(await resolve(label, hash)).toEqual({
+    expect(await resolve(label, hash)).toMatchObject({
       state: "open",
-      target: { hostname: "10.214.0.2", port: 3000 },
+      target: { hostname: "10.214.0.2", port: 3000, container: `container-${s.botId}` },
     });
     expect(await resolve("bcdefghijklmnopqrstuvwxyza", hash)).toEqual({ state: "refused" });
 
