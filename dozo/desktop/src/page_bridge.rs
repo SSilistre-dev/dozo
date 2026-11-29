@@ -36,7 +36,7 @@
 //! refused here. A frame inside the page never has the bridge: Tauri gives its call key, and the
 //! app its bridge (`SHELL_MARK` in main.rs), to the window's own page only.
 
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
@@ -167,6 +167,34 @@ impl Act {
         let name = value?.as_str()?;
         Act::ALL.into_iter().find(|act| act.name() == name)
     }
+}
+
+/// Whether the page may be asked about on behalf of an action: it is the chosen server's page,
+/// the menu offers the row now, and a row of the server on this computer comes only from that
+/// server's own page (a remote server's page cannot ask for them though that server runs too).
+fn may_run(
+    allowed: bool,
+    needs_local_server: bool,
+    offered: bool,
+    local_server_chosen: bool,
+) -> bool {
+    allowed && offered && (!needs_local_server || local_server_chosen)
+}
+
+impl Act {
+    fn needs_local_server(self) -> bool {
+        self != Act::RestartToUpdate
+    }
+}
+
+/// [`may_run`] for `act`, with what the app knows now.
+fn act_may_run(app: &AppHandle, allowed: bool, act: Act) -> bool {
+    may_run(
+        allowed,
+        act.needs_local_server(),
+        crate::prefs::offers(app, act.menu_id()),
+        crate::prefs::local_server_chosen(app),
+    )
 }
 
 /// What a question is about: a switch or an action.
@@ -373,10 +401,15 @@ fn password_entry(on: bool, program: bool, note: Option<String>) -> Option<Value
 fn actions(app: &AppHandle) -> Vec<Value> {
     let mut rows: Vec<Value> = Act::ALL
         .iter()
-        .filter(|act| crate::prefs::offers(app, act.menu_id()))
+        .filter(|act| act_may_run(app, true, **act))
         .map(|act| json!({ "key": act.name(), "label": act.label() }))
         .collect();
-    if crate::prefs::offers(app, crate::prefs::LICENSES_ID) {
+    if may_run(
+        true,
+        true,
+        crate::prefs::offers(app, crate::prefs::LICENSES_ID),
+        crate::prefs::local_server_chosen(app),
+    ) {
         rows.push(json!({ "key": LICENSES, "label": text("Licenses") }));
     }
     rows
@@ -464,10 +497,19 @@ impl Drop for Waiting<'_> {
     }
 }
 
+/// Whether the page now in the window has called the bridge since it started loading: the web
+/// app's Desktop app section is there (an older web app, or one without the section, never does).
+static BRIDGE_SEEN: AtomicBool = AtomicBool::new(false);
+
+pub fn page_has_bridge() -> bool {
+    BRIDGE_SEEN.load(Ordering::SeqCst)
+}
+
 /// The window's page started loading (any page): reads left waiting end, and when it is the chosen
 /// server's, its origin is admitted ([`admit`]).
 pub fn page_loading(app: &AppHandle, page: &Url) {
     READS.supersede();
+    BRIDGE_SEEN.store(false, Ordering::SeqCst);
     if crate::chosen(app).is_some_and(|server| server.origin() == page.origin()) {
         admit(app, page);
     }
@@ -485,6 +527,7 @@ pub async fn desktop_settings(
     if !allowed(&app, &webview) {
         return Value::Null;
     }
+    BRIDGE_SEEN.store(true, Ordering::SeqCst);
     // The page's language is the app's language; a password manager installed since the last
     // read is found now.
     if let Some(lang) = lang {
@@ -562,13 +605,21 @@ pub async fn desktop_open(app: AppHandle, webview: Webview, what: Option<Value>)
     let allowed = allowed(&app, &webview);
     // An action of the app only asks: the person answers in the app's own window, and only a row
     // the menu offers now is asked about.
-    if let (true, Some(act)) = (allowed, Act::parse(what.as_ref())) {
-        if crate::prefs::offers(&app, act.menu_id()) {
+    if let Some(act) = Act::parse(what.as_ref()) {
+        if act_may_run(&app, allowed, act) {
             ask(&app, Subject::Action(act), true);
         }
         return;
     }
-    let id = opens(allowed, what.as_ref());
+    let id = opens(allowed, what.as_ref()).filter(|id| {
+        *id != crate::prefs::LICENSES_ID
+            || may_run(
+                true,
+                true,
+                crate::prefs::offers(&app, id),
+                crate::prefs::local_server_chosen(&app),
+            )
+    });
     if let Some(id) = id.filter(|id| LAST.lock().unwrap().once(id, Instant::now(), OPEN_GAP)) {
         let handle = app.clone();
         let _ = app.run_on_main_thread(move || crate::run(&handle, id));
@@ -639,6 +690,11 @@ const QUESTION_GAP: Duration = Duration::from_secs(10);
 /// again for this long; a request meanwhile is dropped.
 const ASK_AGAIN_AFTER: Duration = Duration::from_secs(5 * 60);
 const QUESTION_WINDOW: &str = "confirm";
+/// After this many questions the person turned down (or left unanswered) within [`QUIET_FOR`],
+/// whatever they were about, the page is asked nothing more until the oldest has aged out. What
+/// the person does from the menu or Settings never goes through a question.
+const DECLINES_BEFORE_QUIET: usize = 3;
+const QUIET_FOR: Duration = Duration::from_secs(5 * 60);
 
 /// The question on screen.
 struct Question {
@@ -655,6 +711,8 @@ struct Questions {
     open: Option<Question>,
     last: Option<Instant>,
     refused: Vec<(Subject, Instant)>,
+    /// When questions were turned down, newest last, kept for [`QUIET_FOR`].
+    declined: Vec<Instant>,
     count: u64,
 }
 
@@ -664,6 +722,7 @@ impl Questions {
             open: None,
             last: None,
             refused: Vec::new(),
+            declined: Vec::new(),
             count: 0,
         }
     }
@@ -680,7 +739,9 @@ impl Questions {
     ) -> Option<u64> {
         let subject = subject.into();
         let recently = |at: Instant, gap: Duration| now.saturating_duration_since(at) < gap;
-        if self.open.is_some()
+        self.declined.retain(|at| recently(*at, QUIET_FOR));
+        if self.declined.len() >= DECLINES_BEFORE_QUIET
+            || self.open.is_some()
             || self.last.is_some_and(|at| recently(at, QUESTION_GAP))
             || self
                 .refused
@@ -721,6 +782,9 @@ impl Questions {
             self.refused
                 .retain(|(_, at)| now.saturating_duration_since(*at) < ASK_AGAIN_AFTER);
             self.refused.push((open.subject, now));
+            self.declined
+                .retain(|at| now.saturating_duration_since(*at) < QUIET_FOR);
+            self.declined.push(now);
         }
         Some((open, carried))
     }
@@ -802,7 +866,12 @@ fn answer(app: &AppHandle, id: Option<u64>, allow: bool) {
             }
             Subject::Action(act) => {
                 let handle = app.clone();
-                let _ = app.run_on_main_thread(move || crate::run(&handle, act.menu_id()));
+                // The answer may have taken a minute: the row is checked again before it runs.
+                let _ = app.run_on_main_thread(move || {
+                    if act_may_run(&handle, true, act) {
+                        crate::run(&handle, act.menu_id());
+                    }
+                });
             }
         }
     }
@@ -1300,6 +1369,86 @@ mod tests {
                 )
                 .is_some()
         );
+    }
+
+    #[test]
+    fn an_action_runs_only_for_the_right_caller_while_offered_and_for_the_right_server() {
+        // (allowed, needs the server on this computer, offered, that server is chosen)
+        assert!(may_run(true, false, true, false));
+        assert!(may_run(true, true, true, true));
+        // Not the chosen server's page: nothing is asked.
+        assert!(!may_run(false, false, true, true));
+        // The row is not in the menu now.
+        assert!(!may_run(true, false, false, true));
+        assert!(!may_run(true, true, false, true));
+        // A remote server's page asks for a row of the server on this computer.
+        assert!(!may_run(true, true, true, false));
+        assert!(!Act::RestartToUpdate.needs_local_server());
+        assert!(
+            Act::ALL
+                .iter()
+                .filter(|act| **act != Act::RestartToUpdate)
+                .all(|act| act.needs_local_server())
+        );
+    }
+
+    #[test]
+    fn three_questions_turned_down_quiet_every_question_for_a_while() {
+        let start = Instant::now();
+        let mut questions = Questions::new();
+        let mut at = start;
+        let subjects: [Subject; 3] = [
+            Key::KeepRunning.into(),
+            Key::OpenAtLogin.into(),
+            Subject::Action(Act::BackUp),
+        ];
+        for subject in subjects {
+            let id = questions
+                .put(subject, true, server(), "q".into(), at)
+                .unwrap();
+            questions.end(Some(id), false, Some(&server()), at).unwrap();
+            at += QUESTION_GAP;
+        }
+        // A fourth, about something never asked before, waits.
+        assert!(
+            questions
+                .put(
+                    Subject::Action(Act::Restore),
+                    true,
+                    server(),
+                    "q".into(),
+                    at
+                )
+                .is_none()
+        );
+        // It is asked once the first turn-down is five minutes old.
+        let later = start + QUIET_FOR + Duration::from_secs(1);
+        assert!(
+            questions
+                .put(
+                    Subject::Action(Act::Restore),
+                    true,
+                    server(),
+                    "q".into(),
+                    later
+                )
+                .is_some()
+        );
+    }
+
+    #[test]
+    fn answers_do_not_quiet_the_page() {
+        let start = Instant::now();
+        let mut questions = Questions::new();
+        let mut at = start;
+        for _ in 0..5 {
+            let id = questions
+                .put(Key::ThisComputer, true, server(), "q".into(), at)
+                .unwrap();
+            let (_, carried) = questions.end(Some(id), true, Some(&server()), at).unwrap();
+            assert!(carried);
+            at += QUESTION_GAP;
+        }
     }
 
     #[test]

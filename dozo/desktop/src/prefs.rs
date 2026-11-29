@@ -115,6 +115,15 @@ pub fn offers(app: &AppHandle, id: &str) -> bool {
     rows(app).iter().any(|row| row.id == id)
 }
 
+/// Whether the chosen server is the one this app runs on this computer, and it is ready.
+pub fn local_server_chosen(app: &AppHandle) -> bool {
+    let ready = match &*app.state::<LocalServer>().0.status().borrow() {
+        Status::Ready(url) => Url::parse(url).ok(),
+        _ => None,
+    };
+    ready.is_some_and(|ready| chosen(app).is_some_and(|server| server.origin() == ready.origin()))
+}
+
 /// The licenses page of the server on this computer, in the browser.
 pub fn open_licenses(app: &AppHandle) {
     if let Some(page) = licenses(app) {

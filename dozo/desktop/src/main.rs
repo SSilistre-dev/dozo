@@ -412,18 +412,45 @@ const SHELL_MARK: &str = r#"Object.defineProperty(window, "dozoDesktopShell", { 
 /// shows the chosen server's page, else (nothing chosen, the server not reached, a local screen)
 /// the app's own Settings window.
 fn open_settings(app: &AppHandle, window: &WebviewWindow) {
-    let server = chosen(app);
     let page = window.url().ok();
-    let target = server
-        .as_ref()
-        .filter(|server| prefs::from_server(page.as_ref(), Some(server)))
-        .and_then(|server| server.join("/?settings=general").ok());
-    if target.is_some_and(|target| window.navigate(target).is_ok()) {
-        reveal(app);
-    } else {
+    if !prefs::from_server(page.as_ref(), chosen(app).as_ref()) {
         prefs::open(app);
+        return;
     }
+    // Without a reload, so what is typed in the page stays. The page is not told anything it could
+    // act on: it only sees its address change, as when a link inside it is followed.
+    if window.eval(OPEN_SETTINGS_IN_PAGE).is_err() {
+        prefs::open(app);
+        return;
+    }
+    reveal(app);
+    // A web app without the Desktop app section never calls the bridge: its window would show
+    // nothing of ours, so the app's own window opens after all.
+    let handle = app.clone();
+    tauri::async_runtime::spawn(async move {
+        for _ in 0..30 {
+            if page_bridge::page_has_bridge() {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        let app = handle.clone();
+        let _ = handle.run_on_main_thread(move || prefs::open(&app));
+    });
 }
+
+/// Opens the web app's settings on the current page by changing its address in place. The overlay
+/// parameters are the web app's own (`apps/web/src/pages/shell/shell-overlay-url.ts`); a plain
+/// navigation to `/` would lose them, as that route redirects without its query.
+const OPEN_SETTINGS_IN_PAGE: &str = r#"(() => {
+  const url = new URL(location.href);
+  for (const key of ["settings", "space", "integrations", "skills", "templates", "import", "mcp", "messaging"]) {
+    url.searchParams.delete(key);
+  }
+  url.searchParams.set("settings", "general");
+  history.pushState(history.state, "", url);
+  dispatchEvent(new PopStateEvent("popstate", { state: history.state }));
+})();"#;
 
 /// What picking a Dozo menu item does; the Settings window's rows do the same (`prefs.rs`).
 /// Runs on the main thread. A switch has already flipped when this runs.
@@ -1233,6 +1260,31 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
+    use super::OPEN_SETTINGS_IN_PAGE;
+
+    #[test]
+    fn settings_open_in_the_page_without_a_reload_and_without_losing_other_overlays_params() {
+        assert!(OPEN_SETTINGS_IN_PAGE.contains("history.pushState"));
+        assert!(!OPEN_SETTINGS_IN_PAGE.contains("location.assign"));
+        assert!(!OPEN_SETTINGS_IN_PAGE.contains("location.href ="));
+        // Every overlay the web app knows closes before settings opens.
+        for key in [
+            "settings",
+            "space",
+            "integrations",
+            "skills",
+            "templates",
+            "import",
+            "mcp",
+            "messaging",
+        ] {
+            assert!(
+                OPEN_SETTINGS_IN_PAGE.contains(&format!("\"{key}\"")),
+                "{key}"
+            );
+        }
+    }
+
     use super::download_folder;
 
     #[test]
