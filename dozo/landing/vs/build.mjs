@@ -6,6 +6,7 @@
 // Run: docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/r" -w /r node:24.22-slim node dozo/landing/vs/build.mjs
 import { readdirSync, readFileSync, rmSync, mkdirSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
+import { eyes } from "../dragon.mjs";
 
 const dir = new URL("../", import.meta.url);
 const read = (path) => readFileSync(new URL(path, dir), "utf8");
@@ -198,6 +199,7 @@ ${sprite}<a class="skip" href="#main">${w.skip}</a>
 <div class="wrap vhd">
   <span class="kj" aria-hidden="true" lang="ja">比較</span>
   <img class="vdrg" src="${root}dragon-head.svg" alt="" aria-hidden="true" width="360" height="160">
+  ${eyes("dragon-head.svg", "vdrg")}
 ${heading}
 </div>
 ${main(home)}

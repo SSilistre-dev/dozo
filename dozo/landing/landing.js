@@ -112,6 +112,20 @@ const LIM = {
 };
 const ASLEEP = 0.3;
 let bots = [];
+// What the loop keeps for each pair of eyes; el is what they look out from.
+const eyeState = (el, eyes, lim, asleep) => ({
+  el,
+  eyes,
+  lim,
+  asleep,
+  open: asleep ? ASLEEP : 1,
+  x: 0,
+  y: 0,
+  look: null,
+  blinkAt: -1e9,
+  next: performance.now() + rnd(2500, 6000),
+  str: "",
+});
 function makeBot(el) {
   const name = el.dataset.bot;
   const svg = $("svg", el);
@@ -123,23 +137,14 @@ function makeBot(el) {
   el.addEventListener("animationend", (e) => {
     if (e.target === svg) el.classList.remove("hop");
   });
-  return {
-    el,
-    eyes: $(".eyes", svg),
-    lim: LIM[name],
-    asleep,
-    open: asleep ? ASLEEP : 1,
-    x: 0,
-    y: 0,
-    look: null,
-    blinkAt: -1e9,
-    next: performance.now() + rnd(2500, 6000),
-    str: "",
-  };
+  return eyeState(el, $(".eyes", svg), LIM[name], asleep);
 }
 const makeBots = (els) => els.map(makeBot).filter(Boolean);
+// The dragon's awake head looks and blinks as a bot does. Its head is mirrored, so x is reversed; a
+// head the screen does not show measures 0 wide and is skipped.
 function setupBots() {
-  bots = makeBots($$(".bot"));
+  const dragon = $$(".deye .eyes").map((e) => eyeState(e, e, [-3.2, 2.4], false));
+  bots = makeBots($$(".bot")).concat(dragon);
 }
 const botsOf = (sel) => bots.filter((b) => b.el.matches(sel));
 function hop(sel) {

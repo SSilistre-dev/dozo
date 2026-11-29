@@ -128,9 +128,13 @@ wider), `dragon-head.svg` (its head over the window's corner on narrower screens
 written by `dragon.mjs` (plain Node, no dependency): a scaled body along a spine, with the logo mark as
 its head, and no scales where the window or a card covers them. Being images, one cached copy serves
 both languages instead of about 60 kB of paths in each page; the site's CSP allows no `<style>` in
-them, so every colour is an attribute. Edit the spine in `dragon.mjs`, run it in the Node image
-(`node dozo/landing/dragon.mjs`) and commit both; `dozo/e2e/landing-dragon.test.mjs` fails when the
-committed images differ from what it writes. The hero's draws itself once on load (a mask sweeps from
+them, so every colour is an attribute. An awake head's open eyes are not in its image: they are a
+few lines of SVG in the page right after the `<img>`, with its box and viewBox, so they wear the logo's
+ink against the visor (the page seen through the head) in either theme, and `landing.js` moves and
+blinks them as it does the bots' eyes; without the script they look straight ahead. Edit the spine
+in `dragon.mjs`, run it in the Node image (`node dozo/landing/dragon.mjs`, which also rewrites the
+eyes in the two home pages; `vs/build.mjs` writes them in the comparison pages) and commit both;
+`dozo/e2e/landing-dragon.test.mjs` fails when the committed images or eyes differ from what it writes. The hero's draws itself once on load (a mask sweeps from
 head to tail, `landing.css`), only with the script and with motion allowed.
 
 **Plans.** The "Hosted plans" band shows the two plans the server offers as cards, equal in weight.
