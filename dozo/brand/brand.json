@@ -14036,7 +14036,7 @@
     {
       "file": "apps/api/src/routes/models.ts",
       "find": "          reads,\n        );\n        const deployment",
-      "replace": "          reads,\n        );\n        const dozoPicked = await mainModelPicked(deps.prisma, context.actor, role, primary, scope);\n        const deployment",
+      "replace": "          reads,\n        );\n        const dozoPicked = await mainModelPicked(deps, context.actor, role, primary, scope);\n        const deployment",
       "reason": "model rests: whether the save picks a main model in place of another, read before it saves; the rule below ends its rests once the save went through"
     },
     {
@@ -14063,7 +14063,7 @@
     {
       "file": "apps/api/src/routes/bots.ts",
       "find": "        for (const setting of changedBotSettings(existing, input)) {",
-      "replace": "        for (const setting of changedBotSettings(await botModelPicked(deps.prisma, context.actor, input, existing), input)) {",
+      "replace": "        for (const setting of changedBotSettings(await botModelPicked(deps, context.actor, input, existing), input)) {",
       "reason": "model rests: a model picked for the bot in place of another ends its rests for the person who picked it, once the save went through (on the line after it, so the file does not grow)"
     },
     {
@@ -17134,22 +17134,22 @@
       "reason": "account waits: the Turkish copy of the chat's line while a run waits for an account to open"
     },
     {
-      "file": "packages/adapters/src/runtime/pi/pi-runtime-fallback.ts",
-      "find": "context/context-selection.js\";\nimport { skipsPoolMember",
-      "replace": "context/context-selection.js\";\nimport { backupToolsIncompatibility } from \"../../dozo-backup-tools.js\";\nimport { skipsPoolMember",
+      "file": "packages/adapters/src/runs/lifecycle/chat-wait.ts",
+      "find": "import type { ExecutorDeps } from \"../executor/executor-deps.js\";\nimport { wakeRun }",
+      "replace": "import type { ExecutorDeps } from \"../executor/executor-deps.js\";\nimport { startedRunHoldsChat } from \"../../dozo-chat-hold.js\";\nimport { wakeRun }",
       "requires": [
-        "packages/adapters/src/dozo-backup-tools.ts"
+        "packages/adapters/src/dozo-chat-hold.ts"
       ],
-      "reason": "backup tools: the import of the rule below"
+      "reason": "account waits: the import of the rule below"
     },
     {
-      "file": "packages/adapters/src/runtime/pi/pi-runtime-fallback.ts",
-      "find": "        const incompatibility = fallbackIncompatibility(\n          candidate,\n",
-      "replace": "        const incompatibility =\n          backupToolsIncompatibility(candidate, state.request.tools) ??\n          fallbackIncompatibility(\n          candidate,\n",
+      "file": "packages/adapters/src/runs/lifecycle/chat-wait.ts",
+      "find": "      { startedAt: { not: null } },\n      { status: { not: \"queued\" } },",
+      "replace": "      { startedAt: { not: null }, ...startedRunHoldsChat(now, CHAT_WAIT_MS) },\n      { status: { not: \"queued\" } },",
       "requires": [
-        "packages/adapters/src/dozo-backup-tools.ts"
+        "packages/adapters/src/dozo-chat-hold.ts"
       ],
-      "reason": "backup tools: a request that offers tools never moves to a backup whose model declares it calls none"
+      "reason": "account waits: a run queued to go on much later, as one waiting for a model account is, does not hold its chat, so the chat's scheduled tasks and other bots' messages do not wait hours for it"
     }
   ],
   "assets": {

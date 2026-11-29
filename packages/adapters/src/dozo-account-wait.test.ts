@@ -20,6 +20,7 @@ function held(options: { trigger?: string; earlier?: Earlier; leaseGone?: boolea
       written.push(args);
       return 1;
     }),
+    steeringMessage: { findFirst: vi.fn(async () => null) },
     run: {
       updateMany: vi.fn(async (args: unknown) => {
         updates.push(args);
@@ -33,7 +34,12 @@ function held(options: { trigger?: string; earlier?: Earlier; leaseGone?: boolea
       jobs: { enqueue: vi.fn(async () => undefined) },
       events: { publishSpaceChange: vi.fn(async () => undefined) },
     },
-    run: { trigger: options.trigger ?? "user", spaceId: "space-1", userId: "user-1" },
+    run: {
+      trigger: options.trigger ?? "user",
+      spaceId: "space-1",
+      userId: "user-1",
+      threadId: "thread-1",
+    },
     runId: "run-1",
     workerId: "worker-1",
     fence: 3,
@@ -50,7 +56,7 @@ function held(options: { trigger?: string; earlier?: Earlier; leaseGone?: boolea
   return {
     hold: hold as never,
     ctx: ctx as never,
-    out: (reason: "exhausted" | "rejected", resetsAt?: number) =>
+    out: (reason: "exhausted" | "rejected" | "other", resetsAt?: number) =>
       noteAccountOut(request, reason, resetsAt),
     deps: hold.deps,
     computer: ctx.computer,
@@ -133,8 +139,8 @@ describe("a run every account of which ran out", () => {
 });
 
 describe("a run that fails as before", () => {
-  it("leaves a routine's run to its own backoff, and a helper's to its caller", async () => {
-    for (const trigger of ["routine", "helper"]) {
+  it("leaves a routine's run to its own backoff, and a helper's or another bot's to its caller", async () => {
+    for (const trigger of ["routine", "helper", "bot_message"]) {
       const run = held({ trigger });
       run.out("exhausted");
       expect(await waitForAccount(run.hold, run.ctx, spent, now)).toBe(false);
@@ -148,6 +154,16 @@ describe("a run that fails as before", () => {
     expect(await waitForAccount(refused.hold, refused.ctx, spent, now)).toBe(false);
     const nothing = held();
     expect(await waitForAccount(nothing.hold, nothing.ctx, spent, now)).toBe(false);
+  });
+
+  it("shows the failure that ended the run when it was not a usage limit", async () => {
+    for (const last of ["other", "rejected"] as const) {
+      const run = held();
+      run.out("exhausted", now.getTime() + HOUR);
+      run.out(last);
+      expect(await waitForAccount(run.hold, run.ctx, spent, now)).toBe(false);
+      expect(run.deps.prisma.$transaction).not.toHaveBeenCalled();
+    }
   });
 
   it("does not wait on an error that is not the model's, or a computer that failed", async () => {

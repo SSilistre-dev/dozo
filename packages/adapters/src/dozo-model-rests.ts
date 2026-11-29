@@ -1,12 +1,13 @@
-import type { SecretStore } from "@rakazo/adapter-kit";
+import type { JobPublisher, SecretStore } from "@rakazo/adapter-kit";
 import type { ModelRoleChoice } from "@rakazo/contracts";
 import { storedPiProviderIds } from "@rakazo/contracts";
 import type { PoolCooldownReason } from "@rakazo/core";
 import { poolCooldownUntil } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import { endAccountWaits, endModelRests, readActiveModelRests, recordModelRest } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { findConnectedModelCredential } from "./models/model-selection.js";
+import { wakeRun } from "./runs/wakeups/wake-run.js";
 
 /**
  * Rests beyond the pool (packages/core/src/dozo-model-pool.ts): a model whose quota or usage
@@ -163,6 +164,10 @@ export async function modelPicked(
   prisma: Pick<PrismaClient, "$queryRaw" | "$executeRaw">,
   userId: string,
   picked: { provider: string; modelId: string } | null | undefined,
+  wake?: {
+    jobs: Pick<JobPublisher, "enqueue">;
+    events?: Pick<ThreadEvents, "publishSpaceChange">;
+  },
 ) {
   if (!picked?.provider || !picked.modelId) return undefined;
   const ended = await bestEffort(
@@ -173,6 +178,10 @@ export async function modelPicked(
       modelId: picked.modelId,
     }),
   );
-  await bestEffort("account waits end", endAccountWaits(prisma, userId, new Date()));
+  const woken =
+    (await bestEffort("account waits end", endAccountWaits(prisma, userId, new Date()))) ?? [];
+  for (const run of woken) if (wake) await wakeRun(wake.jobs, run.id);
+  for (const spaceId of new Set(woken.map((run) => run.spaceId)))
+    await bestEffort("account waits signal", wake?.events?.publishSpaceChange?.(spaceId, "runs"));
   return ended;
 }

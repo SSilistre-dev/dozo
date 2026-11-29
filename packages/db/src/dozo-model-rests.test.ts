@@ -1,10 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
-import {
-  endModelRests,
-  readActiveModelRests,
-  recordModelConnectionCooldown,
-  recordModelRest,
-} from "./dozo-model-pool-store.js";
+import { endModelRests, readActiveModelRests, recordModelRest } from "./dozo-model-pool-store.js";
 
 // The SQL itself runs in dozo-model-rests.postgres.test.ts; this holds what each call sends and
 // how it reads the answer, without a database.
@@ -52,10 +47,10 @@ describe("recordModelRest", () => {
     ]);
   });
 
-  it("rests a key refused again on the same secret twice as long, in the pool's store too", async () => {
-    for (const record of [recordModelRest, recordModelConnectionCooldown]) {
+  it("rests a key refused again on the same secret twice as long", async () => {
+    {
       const db = fakeDb({ execute: 1 });
-      await record(db as never, {
+      await recordModelRest(db as never, {
         userId: "user-1",
         credentialId: "connection-a",
         modelId: null,
@@ -87,6 +82,24 @@ describe("recordModelRest", () => {
     };
     expect(await recordModelRest(db as never, rest)).toBe(false);
     expect(db.$executeRaw.mock.calls[1]?.[1]).toBe("");
+  });
+
+  it("writes the account a subscription's rest belongs to", async () => {
+    const db = fakeDb({ execute: 1 });
+    await recordModelRest(db as never, {
+      userId: "user-1",
+      credentialId: "connection-a",
+      modelId: "model-1",
+      reason: "exhausted",
+      resetsAt: until,
+      observedAt: at,
+      holder: "account:abc",
+    });
+    expect(db.$executeRaw.mock.calls[1]?.slice(1, 4)).toEqual([
+      "model-1",
+      "account:abc",
+      "exhausted",
+    ]);
   });
 });
 

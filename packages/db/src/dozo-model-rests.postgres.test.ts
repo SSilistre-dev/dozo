@@ -1,14 +1,13 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { PrismaClient } from "./database/client.js";
 import { createDb } from "./database/client.js";
+import { asSystem, runAsTenant } from "./database/row-security.js";
 import {
   endModelRests,
   readActiveModelRests,
-  readModelPool,
-  recordModelConnectionCooldown,
+  readConnectionRests,
   recordModelRest,
 } from "./dozo-model-pool-store.js";
-import { asSystem, runAsTenant } from "./database/row-security.js";
 
 // Runs against a migrated database only: DATABASE_URL is the runtime login, which row security
 // applies to. The fork's unit gate has no database and skips it.
@@ -98,12 +97,12 @@ describePostgres("model rests outside a pool (PostgreSQL)", () => {
     expect(await read(two.prisma, id, "model-1")).toEqual([
       { credentialId: id, modelId: "model-1", resetsAt: new Date(now + 2 * HOUR) },
     ]);
-    // The pool still sees only pooled connections: this rest hands nothing over.
+    // A pool reads the same rest.
     expect(
       await me(() =>
-        readModelPool(two.prisma, { userId, credentialIds: [id], modelId: "model-1" }),
+        readConnectionRests(two.prisma, { userId, credentialIds: [id], modelId: "model-1" }),
       ),
-    ).toEqual([]);
+    ).toEqual([{ credentialId: id, resetsAt: new Date(now + 2 * HOUR) }]);
   });
 
   it("keeps the newest observation when two processes record the same model at once", async () => {
@@ -163,11 +162,11 @@ describePostgres("model rests outside a pool (PostgreSQL)", () => {
     expect(await ends()).toBe(now + FIVE + 2 * FIVE);
     await refuse(now + 3 * FIVE);
     expect(await ends()).toBe(now + 3 * FIVE + 4 * FIVE);
-    // The pool's store keeps the same rule.
+    // A pooled connection keeps the same rule.
     await owner.$executeRaw`
       INSERT INTO "dozo_model_pool_members" ("credentialId", "userId") VALUES (${id}, ${userId})`;
     await me(() =>
-      recordModelConnectionCooldown(one.prisma, {
+      recordModelRest(one.prisma, {
         userId,
         credentialId: id,
         modelId: null,

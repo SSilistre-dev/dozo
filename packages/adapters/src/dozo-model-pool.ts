@@ -16,11 +16,10 @@ import type { PoolCooldownReason } from "@rakazo/core";
 import { poolCooldownUntil, poolOrder } from "@rakazo/core";
 import {
   findModelCredentialById,
-  joinDefaultModelPool,
   modelCredentialProviderFilter,
-  modelPoolTurnedOff,
-  readModelPool,
-  recordModelConnectionCooldown,
+  modelPoolsTurnedOff,
+  readConnectionRests,
+  recordModelRest,
 } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { holdRequest, noteAccountOut } from "./dozo-account-outs.js";
@@ -92,51 +91,30 @@ async function readRunModelPool(
 ): Promise<RunModelPool | undefined> {
   const { credential, provider, modelId } = selected;
   const { prisma } = deps;
-  const scope = { userId: run.userId, modelId };
-  const chosenPooled = async () =>
-    (await readModelPool(prisma, { ...scope, credentialIds: [credential.id] })).length > 0;
-  const poolProvider = canonicalPiProviderId(provider);
-  const pooledBefore = await chosenPooled();
-  if (
-    !pooledBefore &&
-    (await modelPoolTurnedOff(prisma, { userId: run.userId, provider: poolProvider }))
-  )
+  // On by default for two or more connections of a provider, until the person turns it off
+  // (dozo-model-pool-settings.ts). Reading it writes nothing.
+  if ((await modelPoolsTurnedOff(prisma, run.userId)).includes(canonicalPiProviderId(provider)))
     return undefined;
   const connections = await prisma.userModelCredential.findMany({
     where: { userId: run.userId, provider: modelCredentialProviderFilter(provider) },
     select: { id: true, secretId: true },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });
-  if (!pooledBefore) {
-    if (connections.length < 2) return undefined;
-    // A pool is on by default: the person's connections of the provider a pool may hold join
-    // it, unless they turned it off (dozo-model-pool-settings.ts).
-    const offered = (await livePoolConnections(deps, run.userId, connections)).live;
-    await joinDefaultModelPool(prisma, {
-      userId: run.userId,
-      provider: poolProvider,
-      credentialIds: offered.slice(0, DOZO_MODEL_POOL_MAX),
-    });
-    if (!(await chosenPooled())) return undefined;
-  }
-  const pooled = new Set(
-    (
-      await readModelPool(prisma, {
-        ...scope,
-        credentialIds: connections.map((connection) => connection.id),
-      })
-    ).map((row) => row.credentialId),
-  );
-  const { live, accounts } = await livePoolConnections(
-    deps,
-    run.userId,
-    connections.filter((connection) => pooled.has(connection.id)),
-  );
+  if (connections.length < 2) return undefined;
+  const found = await livePoolConnections(deps, run.userId, connections);
+  // The first five a pool may hold, as settings offer them; a chosen one past those is no pool's.
+  const live = found.live.slice(0, DOZO_MODEL_POOL_MAX);
+  const accounts = found.accounts;
+  if (found.live.includes(credential.id) && !live.includes(credential.id)) return undefined;
   const rests = new Map(
-    (await readModelPool(prisma, { ...scope, credentialIds: live, accounts })).map((row) => [
-      row.credentialId,
-      row.resetsAt?.getTime(),
-    ]),
+    (
+      await readConnectionRests(prisma, {
+        userId: run.userId,
+        credentialIds: live,
+        modelId,
+        accounts,
+      })
+    ).map((row) => [row.credentialId, row.resetsAt?.getTime() ?? undefined]),
   );
   const members = live.map((id) => ({ id, resetsAt: rests.get(id) }));
   // A pool needs another connection to hand over to. The chosen one may be out of it (a sign-in
@@ -162,7 +140,7 @@ async function readRunModelPool(
       const observedAt = Date.now();
       // A subscription that ran out rests for its account; a refused sign-in ends with a new one.
       const holder = reason === "exhausted" ? accounts.get(connectionId) : undefined;
-      return recordModelConnectionCooldown(prisma, {
+      return recordModelRest(prisma, {
         userId: run.userId,
         credentialId: connectionId,
         modelId: reason === "rejected" ? null : failedModelId,
@@ -353,7 +331,13 @@ export async function switchAfterFailure(
   const pool = runPools.get(state.request);
   const reason = connectionOutReason(error);
   const owner = runOwners.get(state.request);
-  if (reason && failed.connectionId) noteAccountOut(state.request, reason, outResetAt(error));
+  // Every failure that moves the call on, so a run that ends on a usage limit is told from one
+  // that ends on anything else (dozo-account-wait.ts).
+  noteAccountOut(
+    state.request,
+    (failed.connectionId && reason) || "other",
+    reason === "exhausted" ? outResetAt(error) : undefined,
+  );
   const pooled =
     pool &&
     failed.connectionId &&

@@ -2,20 +2,23 @@ import type * as Db from "@rakazo/db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({
+  /** Member rows the previous release reads, which a switch still writes. */
   members: new Map<string, Date | null>(),
+  /** The latest rest of each connection that rested. */
+  rests: new Map<string, Date>(),
   /** Providers whose pool the person turned off. */
   off: new Set<string>(),
-  readModelPoolMembers: vi.fn(),
+  readConnectionRests: vi.fn(),
+  modelPoolsTurnedOff: vi.fn(),
   setModelPoolMember: vi.fn(),
-  joinDefaultModelPool: vi.fn(),
   setModelPoolTurnedOff: vi.fn(),
 }));
 
 vi.mock("@rakazo/db", async (importOriginal) => ({
   ...(await importOriginal<typeof Db>()),
-  readModelPoolMembers: db.readModelPoolMembers,
+  readConnectionRests: db.readConnectionRests,
+  modelPoolsTurnedOff: db.modelPoolsTurnedOff,
   setModelPoolMember: db.setModelPoolMember,
-  joinDefaultModelPool: db.joinDefaultModelPool,
   setModelPoolTurnedOff: db.setModelPoolTurnedOff,
 }));
 
@@ -80,28 +83,21 @@ function deps(
 
 beforeEach(() => {
   db.members = new Map();
-  // Most cases read a pool the person set by hand: provider-a's is off unless a case says so.
-  db.off = new Set(["provider-a"]);
-  db.joinDefaultModelPool
-    .mockReset()
-    .mockImplementation(async (_db, owner: { provider: string; credentialIds: string[] }) => {
-      if (db.off.has(owner.provider)) return 0;
-      for (const id of owner.credentialIds) db.members.set(id, db.members.get(id) ?? null);
-      return owner.credentialIds.length;
-    });
+  db.rests = new Map();
+  db.off = new Set();
+  db.modelPoolsTurnedOff.mockReset().mockImplementation(async () => [...db.off]);
   db.setModelPoolTurnedOff
     .mockReset()
     .mockImplementation(async (_db, owner: { provider: string }, off: boolean) => {
       if (off) db.off.add(owner.provider);
       else db.off.delete(owner.provider);
     });
-  db.readModelPoolMembers
-    .mockReset()
-    .mockImplementation(async (_prisma, scope) =>
-      scope.credentialIds
-        .filter((id: string) => db.members.has(id))
-        .map((id: string) => ({ credentialId: id, resetsAt: db.members.get(id) })),
-    );
+  db.readConnectionRests.mockReset().mockImplementation(async (_prisma, scope) =>
+    scope.credentialIds.map((id: string) => ({
+      credentialId: id,
+      resetsAt: db.rests.get(id) ?? null,
+    })),
+  );
   db.setModelPoolMember
     .mockReset()
     .mockImplementation(async (_tx, owner: { credentialId: string }, pooled: boolean) => {
@@ -112,8 +108,7 @@ beforeEach(() => {
 });
 
 describe("readDozoModelPool", () => {
-  it("pools a provider's connections by default, where the person never turned it off", async () => {
-    db.off = new Set();
+  it("pools a provider's connections by default, and reading it writes nothing", async () => {
     expect(await readDozoModelPool(deps().deps, USER, now)).toEqual({
       connections: [
         { credentialId: "a", pooled: true },
@@ -121,14 +116,12 @@ describe("readDozoModelPool", () => {
         { credentialId: "s", pooled: true },
       ],
     });
-    expect(db.joinDefaultModelPool).toHaveBeenCalledWith(expect.anything(), {
-      userId: USER,
-      provider: "provider-a",
-      credentialIds: ["a", "b", "s"],
-    });
+    expect(db.setModelPoolMember).not.toHaveBeenCalled();
+    expect(db.setModelPoolTurnedOff).not.toHaveBeenCalled();
   });
 
   it("offers a pool where two connections of one provider may join one, sign-ins included", async () => {
+    db.off = new Set(["provider-a"]);
     expect(await readDozoModelPool(deps().deps, USER, now)).toEqual({
       connections: [
         { credentialId: "a", pooled: false },
@@ -136,7 +129,7 @@ describe("readDozoModelPool", () => {
         { credentialId: "s", pooled: false },
       ],
     });
-    expect(db.readModelPoolMembers).toHaveBeenCalledWith(expect.anything(), {
+    expect(db.readConnectionRests).toHaveBeenCalledWith(expect.anything(), {
       userId: USER,
       credentialIds: ["a", "b", "s"],
       accounts: new Map([["s", expect.stringMatching(/^account:[0-9a-f]{32}$/)]]),
@@ -162,7 +155,7 @@ describe("readDozoModelPool", () => {
   });
 
   it("shows when a resting member opens, and nothing for a rest that ended", async () => {
-    db.members = new Map([
+    db.rests = new Map([
       ["a", new Date(now + 2 * HOUR)],
       ["b", new Date(now - HOUR)],
     ]);
@@ -170,13 +163,14 @@ describe("readDozoModelPool", () => {
       connections: [
         { credentialId: "a", pooled: true, opensAt: new Date(now + 2 * HOUR).toISOString() },
         { credentialId: "b", pooled: true },
-        { credentialId: "s", pooled: false },
+        { credentialId: "s", pooled: true },
       ],
     });
   });
 
-  it("calls a lone member not pooled, since it has no one to hand over to", async () => {
-    db.members = new Map([["a", new Date(now + HOUR)]]);
+  it("calls none pooled, and shows no rest, where the person turned the pool off", async () => {
+    db.off = new Set(["provider-a"]);
+    db.rests = new Map([["a", new Date(now + HOUR)]]);
     expect(await readDozoModelPool(deps().deps, USER, now)).toEqual({
       connections: [
         { credentialId: "a", pooled: false },
@@ -251,7 +245,6 @@ describe("setDozoModelPool", () => {
   });
 
   it("keeps the pool off once turned off, where it would otherwise be on", async () => {
-    db.off = new Set();
     await setDozoModelPool(deps().deps, USER, { credentialId: "a", pooled: false }, now);
     const pool = await readDozoModelPool(deps().deps, USER, now);
     expect(pool.connections.every((entry) => !entry.pooled)).toBe(true);

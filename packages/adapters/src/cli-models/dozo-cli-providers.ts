@@ -7,12 +7,8 @@ import type {
   SimpleStreamOptions,
   TranscriptContext,
 } from "@earendil-works/pi-ai";
-import {
-  createAssistantMessageEventStream,
-  createProvider,
-  lazyStream,
-} from "@earendil-works/pi-ai";
-import { markUsageLimit } from "../dozo-usage-limit.js";
+import { createProvider, lazyStream } from "@earendil-works/pi-ai";
+import { markUsageLimit, relayModelStream } from "../dozo-usage-limit.js";
 import { claudeCodeDriver } from "../providers/cli-model/claude-code/dozo-driver.js";
 import { registerLocalProvider as registerServerModels } from "../runtime/pi/models/pi-local-provider.js";
 import { acpAgentDriver } from "./acp/dozo-acp-agent.js";
@@ -135,20 +131,13 @@ function withAccountErrors(
   turn: CliTurn,
   inner: AssistantMessageEventStream,
 ): AssistantMessageEventStream {
-  const outer = createAssistantMessageEventStream();
-  void (async () => {
-    for await (const event of inner) {
-      if (event.type === "error" && event.error.stopReason === "error") {
-        event.error.errorMessage = accountError(driver, turn, event.error.errorMessage ?? "");
-        // The tool's own limit event, read before the words: it says a limit was hit even when
-        // it names no reset, which the words alone would take for a short rate limit.
-        if (turn.limit) markUsageLimit(event.error, turn.limit);
-      }
-      outer.push(event);
-    }
-    outer.end();
-  })();
-  return outer;
+  return relayModelStream(inner, (event) => {
+    if (event.type !== "error" || event.error.stopReason !== "error") return;
+    event.error.errorMessage = accountError(driver, turn, event.error.errorMessage ?? "");
+    // The tool's own limit event, read before the words: it says a limit was hit even when it
+    // names no reset, which the words alone would take for a short rate limit.
+    if (turn.limit) markUsageLimit(event.error, turn.limit);
+  });
 }
 
 /**

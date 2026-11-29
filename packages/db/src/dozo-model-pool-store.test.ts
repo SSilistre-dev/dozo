@@ -1,13 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   endAccountWaits,
-  joinDefaultModelPool,
-  modelPoolTurnedOff,
+  modelPoolsTurnedOff,
   queueRunForAccount,
   readAccountWaits,
-  readModelPool,
-  readModelPoolMembers,
-  recordModelConnectionCooldown,
+  readConnectionRests,
   setModelPoolMember,
   setModelPoolTurnedOff,
 } from "./dozo-model-pool-store.js";
@@ -53,129 +50,49 @@ describe("setModelPoolMember", () => {
   });
 });
 
-describe("readModelPool", () => {
+describe("readConnectionRests", () => {
   it("asks nothing for no connections", async () => {
     const db = fakeDb();
     expect(
-      await readModelPool(db as never, { userId: "user-1", credentialIds: [], modelId: "m" }),
+      await readConnectionRests(db as never, { userId: "user-1", credentialIds: [], modelId: "m" }),
     ).toEqual([]);
     expect(db.$queryRaw).not.toHaveBeenCalled();
   });
 
-  it("reads the given connections for the model and returns the rows", async () => {
+  it("reads the given connections, pooled or not, for the model and returns the rows", async () => {
     const rows = [{ credentialId: "connection-a", resetsAt: null }];
     const db = fakeDb({ query: rows });
     expect(
-      await readModelPool(db as never, {
+      await readConnectionRests(db as never, {
         userId: "user-1",
         credentialIds: ["connection-a", "connection-b"],
         modelId: "model-1",
       }),
     ).toBe(rows);
-    expect(db.$queryRaw.mock.calls[0]?.slice(1)).toEqual([
+    const [strings, ...values] = db.$queryRaw.mock.calls[0]!;
+    expect(strings.join("?")).not.toContain("dozo_model_pool_members");
+    expect(values).toEqual([
       ["connection-a", "connection-b"],
       ["", ""],
-      "model-1",
+      expect.objectContaining({ values: ["model-1"] }),
       "user-1",
     ]);
   });
 
-  it("pairs each connection with its subscription account, '' for none", async () => {
+  it("reads a rest of any model without one, and pairs each connection with its account", async () => {
     const db = fakeDb();
-    await readModelPool(db as never, {
+    await readConnectionRests(db as never, {
       userId: "user-1",
       credentialIds: ["connection-a", "connection-b"],
-      modelId: "model-1",
       accounts: new Map([["connection-b", "account:abc"]]),
     });
-    expect(db.$queryRaw.mock.calls[0]?.slice(1, 3)).toEqual([
+    const [strings, ...values] = db.$queryRaw.mock.calls[0]!;
+    expect(values.slice(0, 2)).toEqual([
       ["connection-a", "connection-b"],
       ["", "account:abc"],
     ]);
-    expect(db.$queryRaw.mock.calls[0]?.[0].join("?")).toContain('cd."holder" = a."account"');
-  });
-});
-
-describe("readModelPoolMembers", () => {
-  it("asks nothing for no connections", async () => {
-    const db = fakeDb();
-    expect(
-      await readModelPoolMembers(db as never, { userId: "user-1", credentialIds: [] }),
-    ).toEqual([]);
-    expect(db.$queryRaw).not.toHaveBeenCalled();
-  });
-
-  it("reads the given connections with a rest of any model", async () => {
-    const rows = [{ credentialId: "connection-a", resetsAt: new Date("2026-11-20T13:00:00Z") }];
-    const db = fakeDb({ query: rows });
-    expect(
-      await readModelPoolMembers(db as never, {
-        userId: "user-1",
-        credentialIds: ["connection-a", "connection-b"],
-      }),
-    ).toBe(rows);
-    expect(db.$queryRaw.mock.calls[0]?.[0].join("?")).not.toContain('"modelId" IN');
-    expect(db.$queryRaw.mock.calls[0]?.slice(1)).toEqual([
-      ["connection-a", "connection-b"],
-      ["", ""],
-      "user-1",
-    ]);
-  });
-});
-
-describe("recordModelConnectionCooldown", () => {
-  const rest = {
-    userId: "user-1",
-    credentialId: "connection-a",
-    reason: "rejected" as const,
-    resetsAt: new Date("2026-11-20T13:00:00Z"),
-    observedAt: new Date("2026-11-20T12:00:00Z"),
-  };
-
-  it("rests the whole connection when no model is given", async () => {
-    const db = fakeDb({ execute: 1 });
-    expect(await recordModelConnectionCooldown(db as never, { ...rest, modelId: null })).toBe(true);
-    expect(db.$executeRaw.mock.calls[0]?.slice(1)).toEqual([
-      "",
-      null,
-      "rejected",
-      // As instants with their zone, so a database in another zone stores the same moment.
-      rest.resetsAt.toISOString(),
-      rest.observedAt.toISOString(),
-      "connection-a",
-      "user-1",
-      // How long a key refused again rests, and that a refusal while it rests changes nothing
-      // (dozo-model-rests.postgres.test.ts).
-      expect.objectContaining({ strings: [expect.stringContaining("'rejected'")] }),
-      expect.objectContaining({ strings: [expect.stringContaining("NOT (")] }),
-    ]);
-  });
-
-  it("says when nothing was written, as for a connection not pooled", async () => {
-    const db = fakeDb({ execute: 0 });
-    expect(
-      await recordModelConnectionCooldown(db as never, {
-        ...rest,
-        modelId: "model-1",
-        reason: "exhausted",
-      }),
-    ).toBe(false);
-    expect(db.$executeRaw.mock.calls[0]?.[1]).toBe("model-1");
-  });
-
-  it("writes the account a subscription's rest belongs to", async () => {
-    const db = fakeDb({ execute: 1 });
-    await recordModelConnectionCooldown(db as never, {
-      ...rest,
-      modelId: "model-1",
-      reason: "exhausted",
-      holder: "account:abc",
-    });
-    expect(db.$executeRaw.mock.calls[0]?.slice(1, 4)).toEqual([
-      "model-1",
-      "account:abc",
-      "exhausted",
-    ]);
+    expect(values[2]).toMatchObject({ values: [] });
+    expect(strings.join("?")).toContain('cd."holder" = a."account"');
   });
 });
 
@@ -183,10 +100,9 @@ describe("a pool turned off", () => {
   const provider = { userId: "user-1", provider: "provider-a" };
 
   it("is read, kept and forgotten for the person and provider", async () => {
-    expect(await modelPoolTurnedOff(fakeDb({ query: [{ off: true }] }) as never, provider)).toBe(
-      true,
-    );
-    expect(await modelPoolTurnedOff(fakeDb({ query: [] }) as never, provider)).toBe(false);
+    expect(
+      await modelPoolsTurnedOff(fakeDb({ query: [{ provider: "provider-a" }] }) as never, "user-1"),
+    ).toEqual(["provider-a"]);
     const db = fakeDb();
     await setModelPoolTurnedOff(db as never, provider, true);
     await setModelPoolTurnedOff(db as never, provider, false);
@@ -195,15 +111,6 @@ describe("a pool turned off", () => {
       expect.stringContaining("DELETE FROM"),
     ]);
     expect(db.$executeRaw.mock.calls[1]?.slice(1)).toEqual(["user-1", "provider-a"]);
-  });
-
-  it("is left alone when there is no second connection to join", async () => {
-    const db = fakeDb({ execute: 2 });
-    expect(await joinDefaultModelPool(db as never, { ...provider, credentialIds: ["a"] })).toBe(0);
-    expect(db.$executeRaw).not.toHaveBeenCalled();
-    expect(
-      await joinDefaultModelPool(db as never, { ...provider, credentialIds: ["a", "b"] }),
-    ).toBe(2);
   });
 });
 
@@ -225,19 +132,41 @@ describe("account waits", () => {
   });
 
   it("names the runs a changed model started", async () => {
-    expect(
-      await endAccountWaits(fakeDb({ query: [{ id: "run-1" }] }) as never, "user-1", now),
-    ).toEqual(["run-1"]);
+    const runs = [{ id: "run-1", spaceId: "space-1" }];
+    expect(await endAccountWaits(fakeDb({ query: runs }) as never, "user-1", now)).toBe(runs);
   });
 
-  it("changes nothing when the plan gives no time", async () => {
-    const tx = { ...fakeDb(), run: { updateMany: vi.fn() } };
+  function waitDb(unread: boolean) {
+    const tx = {
+      ...fakeDb(),
+      run: { updateMany: vi.fn() },
+      steeringMessage: { findFirst: vi.fn(async () => (unread ? { id: "steering-1" } : null)) },
+    };
     const db = { $transaction: vi.fn(async (work: (client: typeof tx) => unknown) => work(tx)) };
-    const run = { id: "run-1", spaceId: "space-1", userId: "user-1" };
+    return { tx, db };
+  }
+  const run = { id: "run-1", spaceId: "space-1", userId: "user-1", threadId: "thread-1" };
+  const plan = () => ({ wakeAt: new Date("2026-11-20T13:00:00.000Z"), known: true });
+
+  it("changes nothing when the plan gives no time", async () => {
+    const { tx, db } = waitDb(false);
     expect(
       await queueRunForAccount(db as never, run, { workerId: "w", fence: 1 }, now, () => undefined),
     ).toBeUndefined();
     expect(tx.run.updateMany).not.toHaveBeenCalled();
     expect(tx.$executeRaw).not.toHaveBeenCalled();
+  });
+
+  it("does not queue a run a message was sent to that it has not read, under the chat's lock", async () => {
+    const { tx, db } = waitDb(true);
+    expect(
+      await queueRunForAccount(db as never, run, { workerId: "w", fence: 1 }, now, plan),
+    ).toBeUndefined();
+    expect(tx.$queryRaw.mock.calls[0]?.[0].join("?")).toContain("FOR UPDATE");
+    expect(tx.$queryRaw.mock.calls[0]?.slice(1)).toEqual(["thread-1"]);
+    expect(tx.steeringMessage.findFirst).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { runId: "run-1", claimedAt: null } }),
+    );
+    expect(tx.run.updateMany).not.toHaveBeenCalled();
   });
 });

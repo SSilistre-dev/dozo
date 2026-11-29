@@ -12,12 +12,13 @@ import { wakeRun } from "./runs/wakeups/wake-run.js";
  * to open again and then goes on where it stopped, in the same chat with the same message, instead
  * of failing (packages/core/src/dozo-model-pool.ts, `accountWaitUntil`). Its run is queued with
  * that wake time, which starts it again in whichever process claims it first. A new message to the
- * bot or a changed model starts it at once. A routine's run backs off as it always has, and a
- * helper's run fails so the run that started it goes on.
+ * bot or a changed model starts it at once. A run that ends on anything but a usage limit (a
+ * refused key, an outage) fails as before, so its error shows. A routine's run backs off as it
+ * always has; a helper's run, and one another bot asked for, fail so their caller goes on.
  */
 
-/** Runs that fail as before: a routine's backs off its schedule; a helper's ends for its caller. */
-const FAILS_AS_BEFORE = new Set(["routine", "helper", "helper_result"]);
+/** Runs that fail as before: a routine's backs off its schedule; the others' callers go on. */
+const FAILS_AS_BEFORE = new Set(["routine", "helper", "helper_result", "bot_message"]);
 
 type WaitHold = Pick<RunHold, "deps" | "run" | "runId" | "workerId" | "fence">;
 type WaitContext = Pick<RunContext, "computer" | "state">;
@@ -32,8 +33,9 @@ export async function waitForAccount(
   const { deps, run, runId, workerId, fence } = hold;
   if (!(error instanceof ModelAccountError || error instanceof TransientModelError)) return false;
   if (FAILS_AS_BEFORE.has(run.trigger)) return false;
-  const spent = accountOutsOf(hold).filter((out) => out.reason === "exhausted");
-  if (!spent.length) return false;
+  const outs = accountOutsOf(hold);
+  if (outs.at(-1)?.reason !== "exhausted") return false;
+  const spent = outs.filter((out) => out.reason === "exhausted");
   try {
     ctx.computer.lazy.throwIfFailed();
   } catch {
@@ -45,7 +47,7 @@ export async function waitForAccount(
     "account wait",
     queueRunForAccount(
       deps.prisma,
-      { id: runId, spaceId: run.spaceId, userId: run.userId },
+      { id: runId, spaceId: run.spaceId, userId: run.userId, threadId: run.threadId },
       { workerId, fence },
       now,
       (since) => {

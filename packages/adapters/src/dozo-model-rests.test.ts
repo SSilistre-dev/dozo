@@ -4,6 +4,7 @@ const db = vi.hoisted(() => ({
   active: vi.fn(),
   record: vi.fn(),
   end: vi.fn(),
+  endWaits: vi.fn(),
   resolve: vi.fn(),
 }));
 vi.mock("@rakazo/db", async (importOriginal) => ({
@@ -11,6 +12,7 @@ vi.mock("@rakazo/db", async (importOriginal) => ({
   readActiveModelRests: db.active,
   recordModelRest: db.record,
   endModelRests: db.end,
+  endAccountWaits: db.endWaits,
 }));
 vi.mock("./models/model-selection.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./models/model-selection.js")>()),
@@ -40,6 +42,7 @@ beforeEach(() => {
   db.active.mockReset().mockImplementation(async () => stored);
   db.record.mockReset().mockResolvedValue(true);
   db.end.mockReset().mockResolvedValue(1);
+  db.endWaits.mockReset().mockResolvedValue([]);
   // As the run resolves it: a named connection, else the provider's: "<provider>-connection".
   db.resolve
     .mockReset()
@@ -200,6 +203,18 @@ describe("recordRest and modelPicked", () => {
     await expect(
       modelPicked(prisma, "user-1", { provider: "p", modelId: "m" }),
     ).resolves.toBeUndefined();
+  });
+
+  it("starts at once the runs that waited for an account, and tells their Space", async () => {
+    db.endWaits.mockReset().mockResolvedValue([{ id: "run-1", spaceId: "space-1" }]);
+    const jobs = { enqueue: vi.fn(async (_job: object) => undefined) };
+    const events = { publishSpaceChange: vi.fn(async () => undefined) };
+    await modelPicked(prisma, "user-1", { provider: "p", modelId: "m" }, { jobs, events });
+    expect(jobs.enqueue).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "run.continue", payload: { runId: "run-1" } }),
+    );
+    expect(jobs.enqueue.mock.calls[0]?.[0]).not.toHaveProperty("availableAt");
+    expect(events.publishSpaceChange).toHaveBeenCalledWith("space-1", "runs");
   });
 
   it("ends nothing for no pick", async () => {

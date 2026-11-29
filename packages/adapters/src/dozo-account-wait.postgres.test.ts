@@ -82,7 +82,7 @@ describePostgres("a run waiting for an account (PostgreSQL)", () => {
         startedAt: createdAt,
       },
     });
-    return { userId: id, spaceId: id, run };
+    return { userId: id, spaceId: id, botId: bot.id, threadId: thread.id, run };
   }
 
   function hold(
@@ -166,7 +166,9 @@ describePostgres("a run waiting for an account (PostgreSQL)", () => {
       new Date(now.getTime() + ACCOUNT_WAIT_FIRST_MS),
     );
     const moved = new Date(now.getTime() + 1_000);
-    expect(await endAccountWaits(system, home.userId, moved)).toEqual([home.run.id]);
+    expect(await endAccountWaits(system, home.userId, moved)).toEqual([
+      { id: home.run.id, spaceId: home.spaceId },
+    ]);
     expect((await system.run.findUniqueOrThrow({ where: { id: home.run.id } })).wakeAt).toEqual(
       moved,
     );
@@ -187,5 +189,56 @@ describePostgres("a run waiting for an account (PostgreSQL)", () => {
     ]);
     expect(waited.filter(Boolean)).toHaveLength(1);
     expect(first.jobs.enqueue.mock.calls.length + second.jobs.enqueue.mock.calls.length).toBe(1);
+  });
+
+  it("does not queue a run a message was sent to while it worked: it fails as before", async () => {
+    const home = await working();
+    const message = await system.message.create({
+      data: {
+        threadId: home.threadId,
+        seq: 1,
+        role: "user",
+        blocks: [{ kind: "text", text: "And?" }],
+      },
+    });
+    await system.steeringMessage.create({
+      data: { messageId: message.id, botId: home.botId, userId: home.userId, runId: home.run.id },
+    });
+    const held = hold(system, home.run, 2);
+    held.out(Date.now() + HOUR);
+    expect(await waitForAccount(held.value, ctx, spent, new Date())).toBe(false);
+    expect((await system.run.findUniqueOrThrow({ where: { id: home.run.id } })).status).toBe(
+      "running",
+    );
+    expect(held.jobs.enqueue).not.toHaveBeenCalled();
+  });
+
+  it("lets another bot's message in the chat start while the run waits for an account", async () => {
+    const home = await working();
+    const held = hold(system, home.run, 2);
+    held.out(Date.now() + 3 * HOUR);
+    expect(await waitForAccount(held.value, ctx, spent, new Date())).toBe(true);
+    const task = await system.task.create({
+      data: {
+        spaceId: home.spaceId,
+        botId: home.botId,
+        threadId: home.threadId,
+        userId: home.userId,
+        prompt: "From another bot",
+        status: "queued",
+      },
+    });
+    const asked = await system.run.create({
+      data: {
+        spaceId: home.spaceId,
+        botId: home.botId,
+        threadId: home.threadId,
+        taskId: task.id,
+        userId: home.userId,
+        status: "queued",
+        trigger: "bot_message",
+      },
+    });
+    expect(await claimRun({ prisma: system } as never, asked, "worker-2")).toBeDefined();
   });
 });

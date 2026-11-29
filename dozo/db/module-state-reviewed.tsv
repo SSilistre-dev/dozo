@@ -64,7 +64,6 @@ packages/adapters/src/cli-models/dozo-cli-login.ts	fn startCliLogin	const sessio
 packages/adapters/src/cli-models/dozo-cli-login.ts	fn startCliLogin	let home: Awaited<ReturnType<typeof createAccountHome>>;	user	one person's sign-in session held in sessions by userId+provider; read only with their own userId
 packages/adapters/src/cli-models/dozo-cli-login.ts	fn startCliLogin	let cwd: string;	user	one person's sign-in session held in sessions by userId+provider; read only with their own userId
 packages/adapters/src/cli-models/dozo-cli-login.ts	fn startCliLogin	let output = "";	user	one person's sign-in session held in sessions by userId+provider; read only with their own userId
-packages/adapters/src/cli-models/dozo-cli-providers.ts	fn withAccountErrors	const outer = createAssistantMessageEventStream();	local	per-call local, dies with the call
 packages/adapters/src/cli-models/dozo-device-agent.ts	module	const active = new Map<string, () => Promise<void>>();	run	stop of the turn running on a computer, by runId in this process; set and deleted by that run's own attempt, and abort(runId) reads only the caller's own runId
 packages/adapters/src/cli-models/dozo-device-agent.ts	fn turnOnDevice	let stoppedFromOutside = false;	local	per-call local of one attempt, set only by that attempt's own stop, dies with the call
 packages/adapters/src/dozo-bot-model-backups.ts	module	let missingTableReported = false;	global-safe	one-time flag that a missing table was logged; holds no person data
@@ -265,7 +264,7 @@ packages/adapters/src/runs/tools/run-tool-gate.ts	fn gateToolCall	let gateDecisi
 packages/db/src/billing/billing.ts	module	const ACCESS_STATUSES = new Set(["trialing", "active", "past_due"]);	global-safe	constant set of fixed words, never changed after load
 packages/adapters/src/dozo-account-outs.ts	module	const outs = new WeakMap<AgentRunRequest, AccountOut[]>();	run	accounts that ran out keyed by the run's own request object identity; read only through that run's hold
 packages/adapters/src/dozo-account-outs.ts	module	const requests = new WeakMap<object, AgentRunRequest>();	run	the run's request keyed by the run's own hold object identity
-packages/adapters/src/dozo-account-wait.ts	module	const FAILS_AS_BEFORE = new Set(["routine", "helper", "helper_result"]);	global-safe	constant list of run triggers, never written
+packages/adapters/src/dozo-account-wait.ts	module	const FAILS_AS_BEFORE = new Set(["routine", "helper", "helper_result", "bot_message"]);	global-safe	constant list of run triggers, never written
 packages/adapters/src/dozo-approval-cut.ts	module	let cuts = 0;	global-safe	a count of cuts, read only as the change across one synchronous card build; holds no person data
 packages/adapters/src/runtime/acp/acp-runtime.ts	module	const agentFolder = privateFolder("dozo-agent-cli", false);	global-safe	upstream's per-process private temp folder, memoized path only; a brand rule only renames it to Dozo's name, what it holds is upstream's
 packages/adapters/src/providers/agent-cli/antigravity/antigravity-agent.ts	module	const botHome = privateFolder("dozo-antigravity-home", false);	global-safe	upstream's per-process private temp folder, memoized path only; a brand rule only renames it to Dozo's name, what it holds is upstream's
@@ -278,3 +277,4 @@ packages/adapters/src/dozo-computer-stages.ts	fn setupStages	const totals: Recor
 packages/adapters/src/dozo-computer-stages.ts	fn setupStages	let last = now();	request	step timer made once per computer start and dropped with it; holds a clock reading only
 packages/adapters/src/dozo-usage-limit.ts	module	const signals = new WeakMap<object, UsageLimitSignal>();	run	usage limit keyed by one model call's own error message object identity
 packages/adapters/src/dozo-usage-limit.ts	fn usageLimitCall	let seen: UsageLimitSignal | undefined;	run	one model call's refused response headers, held by that call's own closure
+packages/adapters/src/dozo-usage-limit.ts	fn relayModelStream	const outer = createAssistantMessageEventStream();	local	per-call local, dies with the call

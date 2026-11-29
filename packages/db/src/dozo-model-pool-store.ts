@@ -1,6 +1,7 @@
 import type { PoolCooldownReason } from "@rakazo/core";
 import type { PrismaClient } from "./database/client.js";
 import { Prisma } from "./database/client.js";
+import { THREAD_LOCK_TRANSACTION_OPTIONS } from "./database/transaction-retry.js";
 
 /**
  * The fork's model pool tables (migration `20261231130000_dozo_model_pool`): which of a person's
@@ -89,40 +90,44 @@ function accountColumns(credentialIds: readonly string[], accounts?: PoolAccount
 }
 
 /**
- * Which of `credentialIds` are pooled, each with its latest rest for `modelId`. A rest belongs to
- * the secret the connection had when it ran out, so saving a new key ends it; one recorded for a
- * subscription account (`holder`) belongs to that account instead, which a token refresh or a new
- * sign-in with the same account keeps.
+ * The latest rest of each of `credentialIds` (the person's own connections), for `modelId` or the
+ * whole connection, or with no `modelId` for any model, as settings show it. A connection never
+ * rested has `resetsAt` null. A rest belongs to the secret the connection had when it ran out, so
+ * saving a new key ends it; one recorded for a subscription account (`holder`) belongs to that
+ * account instead, which a token refresh or a new sign-in with the same account keeps.
  */
-export async function readModelPool(
+export async function readConnectionRests(
   db: Db,
   scope: {
     userId: string;
     credentialIds: readonly string[];
-    modelId: string;
+    modelId?: string;
     accounts?: PoolAccounts;
   },
 ): Promise<StoredPoolMember[]> {
   if (!scope.credentialIds.length) return [];
   const { ids, keys } = accountColumns(scope.credentialIds, scope.accounts);
+  const model =
+    scope.modelId === undefined
+      ? Prisma.empty
+      : Prisma.sql`AND cd."modelId" IN ('', ${scope.modelId})`;
   return db.$queryRaw<StoredPoolMember[]>`
-    SELECT m."credentialId", max(cd."resetsAt") AT TIME ZONE 'UTC' AS "resetsAt"
-    FROM "dozo_model_pool_members" m
-    JOIN "user_model_credentials" c ON c."id" = m."credentialId" AND c."userId" = m."userId"
-    JOIN unnest(${ids}::text[], ${keys}::text[]) AS a("id", "account") ON a."id" = m."credentialId"
+    SELECT c."id" AS "credentialId", max(cd."resetsAt") AT TIME ZONE 'UTC' AS "resetsAt"
+    FROM "user_model_credentials" c
+    JOIN unnest(${ids}::text[], ${keys}::text[]) AS a("id", "account") ON a."id" = c."id"
     LEFT JOIN "dozo_model_connection_cooldowns" cd
-      ON cd."credentialId" = m."credentialId"
-      AND cd."modelId" IN ('', ${scope.modelId})
+      ON cd."credentialId" = c."id" ${model}
       AND (cd."holder" IS NULL AND cd."secretId" = c."secretId" OR cd."holder" = a."account")
-    WHERE m."userId" = ${scope.userId}
-    GROUP BY m."credentialId"`;
+    WHERE c."userId" = ${scope.userId}
+    GROUP BY c."id"`;
 }
 
 /**
- * Records that a pooled connection ran out. Nothing is written for a connection that is not pooled.
- * Two runs that see the same failure race safely: the newest observation wins.
+ * Records that a model, or a whole connection, ran out on one of the person's own connections, in
+ * a pool or not, so later runs start past it until it opens again: one rest per connection and
+ * model, the newest observation winning.
  */
-export async function recordModelConnectionCooldown(
+export async function recordModelRest(
   db: Db,
   rest: {
     userId: string;
@@ -136,66 +141,6 @@ export async function recordModelConnectionCooldown(
     holder?: string;
   },
 ): Promise<boolean> {
-  const written = await db.$executeRaw`
-    INSERT INTO "dozo_model_connection_cooldowns"
-      ("credentialId", "userId", "modelId", "secretId", "holder", "reason", "resetsAt", "observedAt")
-    SELECT m."credentialId", m."userId", ${rest.modelId ?? ""}, c."secretId", ${rest.holder ?? null},
-      ${rest.reason}, ${rest.resetsAt.toISOString()}::timestamptz,
-      ${rest.observedAt.toISOString()}::timestamptz
-    FROM "dozo_model_pool_members" m
-    JOIN "user_model_credentials" c ON c."id" = m."credentialId" AND c."userId" = m."userId"
-    WHERE m."credentialId" = ${rest.credentialId} AND m."userId" = ${rest.userId}
-    ON CONFLICT ("credentialId", "modelId") DO UPDATE SET
-      "secretId" = EXCLUDED."secretId",
-      "holder" = EXCLUDED."holder",
-      "reason" = EXCLUDED."reason",
-      "resetsAt" = ${REFUSED_AGAIN},
-      "observedAt" = EXCLUDED."observedAt"
-    WHERE "dozo_model_connection_cooldowns"."observedAt" <= EXCLUDED."observedAt"
-      AND ${NOT_WHILE_REFUSED}`;
-  return written > 0;
-}
-
-/**
- * Which of `credentialIds` are pooled, each with the end of its latest rest for any model, as
- * settings show it. A rest belongs to its secret or account as in `readModelPool`.
- */
-export async function readModelPoolMembers(
-  db: Db,
-  scope: { userId: string; credentialIds: readonly string[]; accounts?: PoolAccounts },
-): Promise<StoredPoolMember[]> {
-  if (!scope.credentialIds.length) return [];
-  const { ids, keys } = accountColumns(scope.credentialIds, scope.accounts);
-  return db.$queryRaw<StoredPoolMember[]>`
-    SELECT m."credentialId", max(cd."resetsAt") AT TIME ZONE 'UTC' AS "resetsAt"
-    FROM "dozo_model_pool_members" m
-    JOIN "user_model_credentials" c ON c."id" = m."credentialId" AND c."userId" = m."userId"
-    JOIN unnest(${ids}::text[], ${keys}::text[]) AS a("id", "account") ON a."id" = m."credentialId"
-    LEFT JOIN "dozo_model_connection_cooldowns" cd
-      ON cd."credentialId" = m."credentialId"
-      AND (cd."holder" IS NULL AND cd."secretId" = c."secretId" OR cd."holder" = a."account")
-    WHERE m."userId" = ${scope.userId}
-    GROUP BY m."credentialId"`;
-}
-
-/**
- * Rests outside a pool: a model, or a whole connection, that ran out on any of the person's own
- * connections, so later runs start on their next backup until it opens again. The same table as
- * the pool's: one rest per connection and model, the newest observation winning. Unlike
- * `recordModelConnectionCooldown`, the connection need not be pooled.
- */
-export async function recordModelRest(
-  db: Db,
-  rest: {
-    userId: string;
-    credentialId: string;
-    /** Null when the whole connection rests (a refused key). */
-    modelId: string | null;
-    reason: PoolCooldownReason;
-    resetsAt: Date;
-    observedAt: Date;
-  },
-): Promise<boolean> {
   // Rests that ended over a day ago say nothing any more, not even to a refused key's next
   // rest: the person's go when they get a new one, so rows do not pile up.
   await db.$executeRaw`
@@ -205,7 +150,8 @@ export async function recordModelRest(
   const written = await db.$executeRaw`
     INSERT INTO "dozo_model_connection_cooldowns"
       ("credentialId", "userId", "modelId", "secretId", "holder", "reason", "resetsAt", "observedAt")
-    SELECT c."id", c."userId", ${rest.modelId ?? ""}, c."secretId", NULL, ${rest.reason},
+    SELECT c."id", c."userId", ${rest.modelId ?? ""}, c."secretId", ${rest.holder ?? null},
+      ${rest.reason},
       ${rest.resetsAt.toISOString()}::timestamptz, ${rest.observedAt.toISOString()}::timestamptz
     FROM "user_model_credentials" c
     WHERE c."id" = ${rest.credentialId} AND c."userId" = ${rest.userId}
@@ -257,19 +203,13 @@ export async function endModelRests(
 }
 
 /**
- * Whether the person turned the pool off for `provider` (a canonical provider id). A pool is on by
- * default where they have two or more connections of a provider.
+ * The providers (canonical ids) whose pool the person turned off. A pool is on by default where
+ * they have two or more connections of a provider.
  */
-export async function modelPoolTurnedOff(
-  db: Db,
-  owner: { userId: string; provider: string },
-): Promise<boolean> {
-  const [row] = await db.$queryRaw<Array<{ off: boolean }>>`
-    SELECT EXISTS (
-      SELECT 1 FROM "dozo_model_pool_off"
-      WHERE "userId" = ${owner.userId} AND "provider" = ${owner.provider}
-    ) AS off`;
-  return Boolean(row?.off);
+export async function modelPoolsTurnedOff(db: Db, userId: string): Promise<string[]> {
+  const rows = await db.$queryRaw<Array<{ provider: string }>>`
+    SELECT "provider" FROM "dozo_model_pool_off" WHERE "userId" = ${userId}`;
+  return rows.map((row) => row.provider);
 }
 
 /** Keeps the pool of `provider` off for the person, or forgets that they turned it off. */
@@ -289,27 +229,16 @@ export async function setModelPoolTurnedOff(
       WHERE "userId" = ${owner.userId} AND "provider" = ${owner.provider}`;
 }
 
-/**
- * Pools `credentialIds` (the person's connections of `provider` a pool may hold), unless the person
- * turned that provider's pool off. Those already pooled stay as they are. How many it pooled.
- */
-export async function joinDefaultModelPool(
-  db: Db,
-  owner: { userId: string; provider: string; credentialIds: readonly string[] },
-): Promise<number> {
-  if (owner.credentialIds.length < 2) return 0;
-  return db.$executeRaw`
-    INSERT INTO "dozo_model_pool_members" ("credentialId", "userId")
-    SELECT c."id", c."userId" FROM "user_model_credentials" c
-    WHERE c."id" = ANY(${[...owner.credentialIds]}::text[]) AND c."userId" = ${owner.userId}
-      AND NOT EXISTS (
-        SELECT 1 FROM "dozo_model_pool_off" o
-        WHERE o."userId" = ${owner.userId} AND o."provider" = ${owner.provider}
-      )
-    ON CONFLICT ("credentialId") DO NOTHING`;
-}
-
 type WaitDb = Pick<PrismaClient, "$transaction">;
+
+/** Messages sent to the run while it worked that it has not read yet. */
+async function unreadSteering(tx: Prisma.TransactionClient, runId: string): Promise<boolean> {
+  const found = await tx.steeringMessage.findFirst({
+    where: { runId, claimedAt: null },
+    select: { id: true },
+  });
+  return found !== null;
+}
 
 /** A wait that began this long before its planned end was cut short: a new one starts. */
 const WAIT_CUT_SHORT_MS = 60_000;
@@ -320,16 +249,21 @@ const WAIT_CUT_SHORT_MS = 60_000;
  * on time from an earlier wait, when that one began. A run woken early (a new message, a changed
  * model) begins a new wait. Nothing changes when `plan` gives no time or the lease is gone; the
  * answer is then undefined. The run row's wake time is what starts it again: the claim that takes
- * it is the fenced one every queued run goes through, so two processes start it once.
+ * it is the fenced one every queued run goes through, so two processes start it once. A run with a
+ * message sent to it that it has not read is not queued: it fails as before, and that message gets
+ * a run of its own at once. The chat's lock is held, so a message sent meanwhile either is seen
+ * here or finds the run queued, which starts it at once.
  */
 export async function queueRunForAccount(
   db: WaitDb,
-  run: { id: string; spaceId: string; userId: string },
+  run: { id: string; spaceId: string; userId: string; threadId: string },
   lease: { workerId: string; fence: number },
   now: Date,
   plan: (since: Date) => { wakeAt: Date; known: boolean } | undefined,
 ): Promise<{ wakeAt: Date; since: Date } | undefined> {
   return db.$transaction(async (tx) => {
+    await tx.$queryRaw`SELECT id FROM threads WHERE id = ${run.threadId} FOR UPDATE`;
+    if (await unreadSteering(tx, run.id)) return undefined;
     const [earlier] = await tx.$queryRaw<Array<{ since: Date; opensAt: Date }>>`
       SELECT "since" AT TIME ZONE 'UTC' AS "since", "opensAt" AT TIME ZONE 'UTC' AS "opensAt"
       FROM "dozo_run_account_waits" WHERE "runId" = ${run.id} FOR UPDATE`;
@@ -358,7 +292,7 @@ export async function queueRunForAccount(
       ON CONFLICT ("runId") DO UPDATE SET "since" = EXCLUDED."since",
         "opensAt" = EXCLUDED."opensAt", "resetKnown" = EXCLUDED."resetKnown"`;
     return { wakeAt: planned.wakeAt, since };
-  });
+  }, THREAD_LOCK_TRANSACTION_OPTIONS);
 }
 
 /**
@@ -382,18 +316,20 @@ export async function readAccountWaits(
 }
 
 /**
- * Moves the wake time of the person's runs that wait for an account to `now`, so they start again
- * at once (they changed their model). The runs' own sweep starts a queued run whose time has come.
- * Their ids.
+ * Moves the wake time of the person's runs that wait for an account to `now` (they changed their
+ * model), for the caller to start them at once. The runs, with their Spaces.
  */
-export async function endAccountWaits(db: Db, userId: string, now: Date): Promise<string[]> {
+export async function endAccountWaits(
+  db: Db,
+  userId: string,
+  now: Date,
+): Promise<Array<{ id: string; spaceId: string }>> {
   // runs."wakeAt" and "updatedAt" are timestamps without a zone, in UTC.
   const at = Prisma.sql`${now.toISOString()}::timestamptz AT TIME ZONE 'UTC'`;
-  const rows = await db.$queryRaw<Array<{ id: string }>>`
+  return db.$queryRaw<Array<{ id: string; spaceId: string }>>`
     UPDATE "runs" r SET "wakeAt" = ${at}, "updatedAt" = ${at}
     FROM "dozo_run_account_waits" w
     WHERE w."runId" = r."id" AND w."userId" = ${userId} AND r."status" = 'queued'
       AND r."wakeAt" = w."opensAt" AT TIME ZONE 'UTC' AND r."wakeAt" > ${at}
-    RETURNING r."id"`;
-  return rows.map((row) => row.id);
+    RETURNING r."id", r."spaceId"`;
 }

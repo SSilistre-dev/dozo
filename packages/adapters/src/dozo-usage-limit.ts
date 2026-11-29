@@ -1,6 +1,7 @@
-import type { AssistantMessageEventStream } from "@earendil-works/pi-ai";
+import type { AssistantMessageEvent, AssistantMessageEventStream } from "@earendil-works/pi-ai";
 import { createAssistantMessageEventStream } from "@earendil-works/pi-ai";
 import { providerQuotaResetAt } from "@rakazo/contracts";
+import { getLogger } from "@rakazo/logging";
 
 /**
  * A usage limit a provider reported in a structured form, kept with the error a model call ended
@@ -13,6 +14,9 @@ export interface UsageLimitSignal {
 }
 
 const signals = new WeakMap<object, UsageLimitSignal>();
+
+/** An HTTP date as a header carries it, such as `Wed, 21 Oct 2026 07:28:00 GMT`. */
+const HTTP_DATE = /^[A-Z][a-z]{2}, \d{2} [A-Z][a-z]{2} \d{4} \d{2}:\d{2}:\d{2} GMT$/;
 
 /** Keeps `signal` with the error message object a call ended with. */
 export function markUsageLimit(error: object, signal: UsageLimitSignal): void {
@@ -39,10 +43,10 @@ export function usageLimitFromHeaders(
     .map((name) => {
       const value = headers.get(name)?.trim();
       if (!value) return undefined;
-      // A date form of retry-after.
       if (!/^\d+$/.test(value)) {
-        const at = Date.parse(value);
-        return Number.isFinite(at) ? `retry-after: ${Math.ceil((at - now) / 1000)}` : undefined;
+        // Only retry-after's HTTP date: a loose date would read "3600.5" as a year.
+        if (name !== "retry-after" || !HTTP_DATE.test(value)) return undefined;
+        return `retry-after: ${Math.ceil((Date.parse(value) - now) / 1000)}`;
       }
       return name === "x-ratelimit-reset" ? `${name}: ${value}` : `retry-after: ${value}`;
     })
@@ -71,16 +75,33 @@ export function usageLimitCall(): {
         if (!response.ok) seen = usageLimitFromHeaders(response.status, response.headers) ?? seen;
         return response;
       },
-    stream: (inner) => {
-      const outer = createAssistantMessageEventStream();
-      void (async () => {
-        for await (const event of inner) {
-          if (event.type === "error" && seen) markUsageLimit(event.error, seen);
-          outer.push(event);
-        }
-        outer.end();
-      })();
-      return outer;
-    },
+    stream: (inner) =>
+      relayModelStream(inner, (event) => {
+        if (event.type === "error" && seen) markUsageLimit(event.error, seen);
+      }),
   };
+}
+
+/**
+ * A model call's events passed on, each seen by `see` first. The stream it returns always ends:
+ * when the call's own stream breaks it ends there, without a final event, as a dropped call does.
+ */
+export function relayModelStream(
+  inner: AssistantMessageEventStream,
+  see: (event: AssistantMessageEvent) => void,
+): AssistantMessageEventStream {
+  const outer = createAssistantMessageEventStream();
+  void (async () => {
+    try {
+      for await (const event of inner) {
+        see(event);
+        outer.push(event);
+      }
+    } catch (error) {
+      getLogger().warn("model.stream.broken", { error });
+    } finally {
+      outer.end();
+    }
+  })();
+  return outer;
 }

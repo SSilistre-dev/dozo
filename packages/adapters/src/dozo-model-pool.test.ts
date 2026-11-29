@@ -5,23 +5,22 @@ import type * as Db from "@rakazo/db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({
-  pooled: new Map<string, Date | null>(),
+  /** The latest rest of each connection that rested. */
+  rests: new Map<string, Date>(),
   /** Providers whose pool the person turned off. */
   off: new Set<string>(),
-  readModelPool: vi.fn(),
-  modelPoolTurnedOff: vi.fn(),
-  joinDefaultModelPool: vi.fn(),
+  readConnectionRests: vi.fn(),
+  modelPoolsTurnedOff: vi.fn(),
   findModelCredentialById: vi.fn(),
-  recordModelConnectionCooldown: vi.fn(),
+  recordModelRest: vi.fn(),
 }));
 
 vi.mock("@rakazo/db", async (importOriginal) => ({
   ...(await importOriginal<typeof Db>()),
-  readModelPool: db.readModelPool,
-  modelPoolTurnedOff: db.modelPoolTurnedOff,
-  joinDefaultModelPool: db.joinDefaultModelPool,
+  readConnectionRests: db.readConnectionRests,
+  modelPoolsTurnedOff: db.modelPoolsTurnedOff,
   findModelCredentialById: db.findModelCredentialById,
-  recordModelConnectionCooldown: db.recordModelConnectionCooldown,
+  recordModelRest: db.recordModelRest,
 }));
 
 import type { RunModelPool } from "./dozo-model-pool.js";
@@ -95,42 +94,26 @@ const run = { userId: USER, modelPinned: false };
 const selected = (id = "a") => ({ provider: "provider-a", id: MODEL, credential: credential(id) });
 
 beforeEach(() => {
-  db.pooled = new Map([
-    ["a", null],
-    ["b", null],
-    ["c", null],
-    ["d", null],
-    ["e", null],
-  ]);
-  db.readModelPool
-    .mockReset()
-    .mockImplementation(async (_prisma, scope) =>
-      scope.credentialIds
-        .filter((id: string) => db.pooled.has(id))
-        .map((id: string) => ({ credentialId: id, resetsAt: db.pooled.get(id) })),
-    );
-  db.off = new Set(["provider-a"]);
-  db.modelPoolTurnedOff
-    .mockReset()
-    .mockImplementation(async (_prisma, owner: { provider: string }) => db.off.has(owner.provider));
-  db.joinDefaultModelPool
-    .mockReset()
-    .mockImplementation(async (_prisma, owner: { provider: string; credentialIds: string[] }) => {
-      if (db.off.has(owner.provider)) return 0;
-      for (const id of owner.credentialIds) db.pooled.set(id, db.pooled.get(id) ?? null);
-      return owner.credentialIds.length;
-    });
+  db.rests = new Map();
+  db.off = new Set();
+  db.readConnectionRests.mockReset().mockImplementation(async (_prisma, scope) =>
+    scope.credentialIds.map((id: string) => ({
+      credentialId: id,
+      resetsAt: db.rests.get(id) ?? null,
+    })),
+  );
+  db.modelPoolsTurnedOff.mockReset().mockImplementation(async () => [...db.off]);
   db.findModelCredentialById
     .mockReset()
     .mockImplementation(async (_prisma, _scope, id: string) => credential(id));
-  db.recordModelConnectionCooldown.mockReset().mockResolvedValue(true);
+  db.recordModelRest.mockReset().mockResolvedValue(true);
 });
 
 describe("loadRunModelPool", () => {
-  it("has no pool for a connection that is not pooled, a pinned run or the deployment's model", async () => {
-    db.pooled.delete("a");
+  it("has no pool where the person turned it off, for a pinned run or the deployment's model", async () => {
+    db.off = new Set(["provider-a"]);
     expect(await loadRunModelPool(deps(), run, selected(), now)).toBeUndefined();
-    db.pooled.set("a", null);
+    db.off = new Set();
     expect(
       await loadRunModelPool(deps(), { ...run, modelPinned: true }, selected(), now),
     ).toBeUndefined();
@@ -139,29 +122,17 @@ describe("loadRunModelPool", () => {
     ).toBeUndefined();
   });
 
-  it("pools the connections of a provider the person never turned off, the first time a run reads it", async () => {
-    db.pooled = new Map();
-    db.off = new Set();
-    const pool = await loadRunModelPool(deps(), run, selected(), now);
-    expect(pool).toMatchObject({ credential: { id: "a" }, members: ["b", "c"] });
-    expect(db.joinDefaultModelPool).toHaveBeenCalledWith(expect.anything(), {
-      userId: USER,
-      provider: "provider-a",
-      credentialIds: ["a", "b", "c"],
-    });
-  });
-
-  it("keeps the pool of a provider the person turned off, and leaves a pooled one as it is", async () => {
-    db.pooled = new Map();
-    expect(await loadRunModelPool(deps(), run, selected(), now)).toBeUndefined();
-    expect(db.joinDefaultModelPool).not.toHaveBeenCalled();
-    db.pooled = new Map([
-      ["a", null],
-      ["b", null],
+  it("has no pool for a chosen connection past the first five a pool may hold", async () => {
+    const more = Object.fromEntries(
+      ["f", "g", "h"].map((id) => [id, serializeModelSecret({ kind: "api_key", key: id })]),
+    );
+    expect(await loadRunModelPool(deps(more), run, selected("h"), now)).toBeUndefined();
+    expect((await loadRunModelPool(deps(more), run, selected(), now))?.members).toEqual([
+      "b",
+      "c",
+      "f",
+      "g",
     ]);
-    db.off = new Set();
-    expect((await loadRunModelPool(deps(), run, selected(), now))?.members).toEqual(["b"]);
-    expect(db.joinDefaultModelPool).not.toHaveBeenCalled();
   });
 
   it("starts on the chosen connection with the other open connections after it", async () => {
@@ -172,8 +143,6 @@ describe("loadRunModelPool", () => {
   });
 
   it("counts one subscription account once, however many connections signed in to it", async () => {
-    db.pooled.set("f", null);
-    db.pooled.set("g", null);
     const pool = await loadRunModelPool(
       deps({ f: signIn("account-1"), g: signIn("account-2") }),
       run,
@@ -184,7 +153,6 @@ describe("loadRunModelPool", () => {
   });
 
   it("leaves out a sign-in that must be made again, and starts past the chosen one when it is that", async () => {
-    db.pooled.set("f", null);
     const dead = { f: signIn("account-2", true) };
     expect((await loadRunModelPool(deps(dead), run, selected(), now))?.members).toEqual(["b", "c"]);
     const chosenDead = await loadRunModelPool(deps(dead), run, selected("f"), now);
@@ -193,28 +161,30 @@ describe("loadRunModelPool", () => {
 
   it("reads rests for each subscription's account", async () => {
     await loadRunModelPool(deps(), run, selected(), now);
-    const last = db.readModelPool.mock.calls.at(-1)?.[1];
+    const last = db.readConnectionRests.mock.calls.at(-1)?.[1];
     expect(last.credentialIds).toEqual(["a", "b", "c"]);
     expect([...last.accounts]).toEqual([["c", expect.stringMatching(/^account:[0-9a-f]{32}$/)]]);
     expect(JSON.stringify([...last.accounts])).not.toContain("account-1");
   });
 
   it("is no pool when the pool cannot be read", async () => {
-    db.readModelPool.mockRejectedValue(new Error("relation does not exist"));
+    db.readConnectionRests.mockRejectedValue(new Error("relation does not exist"));
     expect(await loadRunModelPool(deps(), run, selected(), now)).toBeUndefined();
   });
 
   it("is no pool when only the chosen connection may join", async () => {
-    db.pooled.delete("b");
-    db.pooled.delete("c");
-    expect(await loadRunModelPool(deps(), run, selected(), now)).toBeUndefined();
+    const lone = deps() as unknown as { secretStore: { load: ReturnType<typeof vi.fn> } };
+    // The others' secrets cannot be read.
+    lone.secretStore.load.mockImplementation(async (_ciphertext: string, id: string) =>
+      id === "secret-a" ? serializeModelSecret({ kind: "api_key", key: "fake-key-a" }) : undefined,
+    );
+    expect(await loadRunModelPool(lone as never, run, selected(), now)).toBeUndefined();
   });
 
   it("skips a connection that ran out until its reset, then takes it back", async () => {
-    db.pooled.delete("c");
-    db.pooled.set("a", new Date(now + HOUR));
+    db.rests.set("a", new Date(now + HOUR));
     const resting = await loadRunModelPool(deps(), run, selected(), now);
-    expect(resting).toMatchObject({ credential: { id: "b" }, members: [] });
+    expect(resting).toMatchObject({ credential: { id: "b" }, members: ["c"] });
     expect(db.findModelCredentialById).toHaveBeenCalledWith(
       expect.anything(),
       run,
@@ -222,13 +192,13 @@ describe("loadRunModelPool", () => {
       "provider-a",
     );
     const reopened = await loadRunModelPool(deps(), run, selected(), now + HOUR);
-    expect(reopened).toMatchObject({ credential: { id: "a" }, members: ["b"] });
+    expect(reopened).toMatchObject({ credential: { id: "a" }, members: ["b", "c"] });
   });
 
   it("tries only the connection that opens first when every one rests", async () => {
-    db.pooled.delete("c");
-    db.pooled.set("a", new Date(now + 2 * HOUR));
-    db.pooled.set("b", new Date(now + HOUR));
+    db.rests.set("a", new Date(now + 2 * HOUR));
+    db.rests.set("b", new Date(now + HOUR));
+    db.rests.set("c", new Date(now + 3 * HOUR));
     expect(await loadRunModelPool(deps(), run, selected(), now)).toMatchObject({
       credential: { id: "b" },
       members: [],
@@ -237,7 +207,7 @@ describe("loadRunModelPool", () => {
   });
 
   it("stays on the chosen connection when the next one has gone meanwhile", async () => {
-    db.pooled.set("a", new Date(now + HOUR));
+    db.rests.set("a", new Date(now + HOUR));
     db.findModelCredentialById.mockResolvedValue(null);
     expect(await loadRunModelPool(deps(), run, selected(), now)).toMatchObject({
       credential: { id: "a" },
@@ -250,7 +220,7 @@ describe("loadRunModelPool", () => {
       const pool = await loadRunModelPool(deps(), run, selected(), now);
       await pool?.recordOut("a", MODEL, "exhausted", now + 5 * HOUR);
       await pool?.recordOut("b", MODEL, "rejected");
-      expect(db.recordModelConnectionCooldown.mock.calls.map(([, rest]) => rest)).toEqual([
+      expect(db.recordModelRest.mock.calls.map(([, rest]) => rest)).toEqual([
         {
           userId: USER,
           credentialId: "a",
@@ -272,9 +242,7 @@ describe("loadRunModelPool", () => {
       // A subscription that ran out rests for its account; a refused one only for this sign-in.
       await pool?.recordOut("c", MODEL, "exhausted");
       await pool?.recordOut("c", MODEL, "rejected");
-      const [exhausted, rejected] = db.recordModelConnectionCooldown.mock.calls
-        .slice(2)
-        .map(([, rest]) => rest);
+      const [exhausted, rejected] = db.recordModelRest.mock.calls.slice(2).map(([, rest]) => rest);
       expect(exhausted.holder).toMatch(/^account:[0-9a-f]{32}$/);
       expect(rejected).not.toHaveProperty("holder");
     } finally {

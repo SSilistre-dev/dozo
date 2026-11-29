@@ -340,29 +340,15 @@ describe("a usage limit the provider reports in a structured form", () => {
       { reason: "exhausted" },
     ]);
   });
-});
 
-describe("a backup whose model calls no tools", () => {
-  it("is passed over by a run that offers tools, and taken by one that offers none", async () => {
-    providerState.models.set(`${other.provider}/${other.id}`, {
-      ...other,
-      toolCalls: false,
-    } as never);
-    const withTools = (tools: unknown[]) =>
-      ({
-        ...request(),
-        tools,
-        fallbackModels: [{ provider: other.provider, id: other.id, apiKey: "key-z" }],
-      }) as unknown as AgentRunRequest;
-    const tool = {
-      name: "read_file",
-      description: "Reads a file",
-      inputSchema: { type: "object" },
-    };
-    answer({ "key-a": "402 Insufficient credits. Add more credits to continue." });
-    await expect(run(withTools([tool]))).rejects.toThrow(/credits/i);
-    expect(keysUsed()).toEqual(["key-a"]);
-    providerState.stream.mockClear();
-    expect(text(await run(withTools([])))).toBe("answered with key-z");
+  it("keeps the failure the run ended on when it was not a usage limit", async () => {
+    const hold = { deps: { prisma: {} as never }, run: { userId: "user" } };
+    answer({
+      "key-a": "402 Insufficient credits. Add more credits to continue.",
+      "key-b": "503 Service unavailable",
+    });
+    await expect(run(withRunModelPool(request(), pool(), hold))).rejects.toThrow();
+    expect(accountOutsOf(hold)[0]).toEqual({ reason: "exhausted" });
+    expect(accountOutsOf(hold).at(-1)).toEqual({ reason: "other" });
   });
 });
