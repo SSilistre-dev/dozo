@@ -20,6 +20,7 @@ const PUSH_TO_TALK: &str = "push_to_talk=";
 const THIS_COMPUTER: &str = "this_computer=";
 const RELAY: &str = "relay=";
 const PASSWORD_MANAGER: &str = "password_manager=";
+const LANGUAGE: &str = "language=";
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Settings {
@@ -37,6 +38,8 @@ pub struct Settings {
     /// Bots may fill the logins linked to the password manager on this computer
     /// (`password_links.rs`).
     pub password_manager: bool,
+    /// The language of the app's own pages, as the page last reported it (`words.rs`).
+    pub language: Option<String>,
 }
 
 /// Reads the file. The address is checked again: the file may have been edited by hand.
@@ -52,6 +55,8 @@ pub fn parse(text: &str) -> Settings {
             settings.push_to_talk = value.trim() == "true";
         } else if let Some(value) = line.strip_prefix(PASSWORD_MANAGER) {
             settings.password_manager = value.trim() == "true";
+        } else if let Some(value) = line.strip_prefix(LANGUAGE) {
+            settings.language = crate::words::language_code(value.trim());
         } else if let Some(value) = line.strip_prefix(RELAY) {
             // https, or http for this computer, as a server address is.
             settings.relay = parse_server(value)
@@ -84,6 +89,9 @@ pub fn render(settings: &Settings) -> String {
     }
     if settings.password_manager {
         text.push_str(&format!("{PASSWORD_MANAGER}true\n"));
+    }
+    if let Some(language) = &settings.language {
+        text.push_str(&format!("{LANGUAGE}{language}\n"));
     }
     if let Some(relay) = &settings.relay {
         text.push_str(&format!("{RELAY}{relay}\n"));
@@ -172,6 +180,7 @@ mod tests {
                         this_computer,
                         relay: this_computer.then(|| "https://relay.example.com".to_owned()),
                         password_manager: this_computer == open_at_login,
+                        language: this_computer.then(|| "tr".to_owned()),
                     };
                     assert_eq!(parse(&render(&settings)), settings);
                 }
@@ -189,6 +198,7 @@ mod tests {
             this_computer: true,
             relay: None,
             password_manager: true,
+            language: None,
         };
         assert_eq!(
             render(&settings).lines().next(),

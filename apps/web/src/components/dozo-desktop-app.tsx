@@ -21,7 +21,8 @@ export type DesktopSettings = {
   version: string;
   /** The keys of Push to Talk, as the app's own menu names them. */
   talkKeys: string;
-  switches: { key: string; on: boolean }[];
+  /** `note` is the app's own line for a switch that cannot be used right now, in the app's language. */
+  switches: { key: string; on: boolean; note?: string }[];
 };
 
 /**
@@ -133,19 +134,20 @@ function DesktopAppSection({ bridge }: { bridge: DesktopBridge }) {
   });
   if (shown === null) return <OpenAppSettingsRow />;
   if (!shown) return null;
-  const switches = shown.switches.filter((entry): entry is { key: DesktopKey; on: boolean } =>
-    isKey(entry.key),
+  const switches = shown.switches.filter(
+    (entry): entry is { key: DesktopKey; on: boolean; note?: string } => isKey(entry.key),
   );
   return (
     <SettingsGroup title={<Trans>Desktop app</Trans>} data-testid="dozo-desktop-app">
-      {switches.map(({ key, on }) => (
+      {switches.map(({ key, on, note }) => (
         <DesktopSwitchRow
           key={key}
           label={LABELS[key]}
           detail={key === "pushToTalk" ? shown.talkKeys : null}
+          note={note ?? null}
           testId={`dozo-desktop-${key}`}
           checked={save.pending && save.input?.key === key ? save.input.on : on}
-          disabled={save.pending}
+          disabled={save.pending || (note !== undefined && !on)}
           onChange={(checked) => save.run({ key, on: checked })}
           action={
             key === "passwordManager" && on ? (
@@ -175,6 +177,7 @@ function DesktopAppSection({ bridge }: { bridge: DesktopBridge }) {
 function DesktopSwitchRow({
   label,
   detail,
+  note,
   testId,
   checked,
   disabled,
@@ -183,6 +186,7 @@ function DesktopSwitchRow({
 }: {
   label: ReactNode;
   detail: string | null;
+  note: string | null;
   testId: string;
   checked: boolean;
   disabled: boolean;
@@ -196,6 +200,7 @@ function DesktopSwitchRow({
         <Label htmlFor={id} className="text-body font-normal text-foreground">
           {label}
           {detail ? <kbd className="ml-2 font-sans text-muted-foreground">{detail}</kbd> : null}
+          {note ? <span className="block text-body-sm text-muted-foreground">{note}</span> : null}
         </Label>
       }
       control={

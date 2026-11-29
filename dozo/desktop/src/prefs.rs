@@ -132,7 +132,7 @@ fn list(app: &AppHandle) -> Value {
     json!({
         "title": words::text("Settings"),
         "version": format!("{} {}", words::text("Version"), app.package_info().version),
-        "lang": if words::turkish() { "tr" } else { "en" },
+        "lang": words::tag(),
         "rows": rows(app).iter().map(Row::to_json).collect::<Vec<_>>(),
         // Only while the password manager is on.
         "logins": crate::passwords_ui::section(app),
@@ -143,6 +143,7 @@ fn list(app: &AppHandle) -> Value {
 /// each answer, and nothing is asked on a timer.
 #[tauri::command]
 pub async fn prefs_list(app: AppHandle, seen: Option<Value>) -> Value {
+    crate::passwords_ui::recheck(&app);
     let mut changes = app.state::<Changes>().0.subscribe();
     loop {
         changes.borrow_and_update();

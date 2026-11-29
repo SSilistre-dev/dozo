@@ -283,7 +283,7 @@ pub enum LinkError {
 pub struct Passwords {
     enabled: AtomicBool,
     links: Links,
-    vault: Option<Arc<dyn PasswordManager>>,
+    vault: Mutex<Option<Arc<dyn PasswordManager>>>,
     prompt: OnceLock<Arc<dyn FillPrompt>>,
     /// One question at a time, so two fills of one login never ask twice.
     asking: tokio::sync::Mutex<()>,
@@ -295,7 +295,7 @@ impl Passwords {
         Arc::new(Self {
             enabled: AtomicBool::new(false),
             links: Links::open(file),
-            vault,
+            vault: Mutex::new(vault),
             prompt: OnceLock::new(),
             asking: tokio::sync::Mutex::default(),
             candidates: Mutex::default(),
@@ -320,7 +320,7 @@ impl Passwords {
 
     /// Declared to servers: on, and the program is here.
     pub fn declared(&self) -> bool {
-        self.enabled() && self.vault.is_some()
+        self.enabled() && self.vault().is_some()
     }
 
     pub fn links(&self) -> &Links {
@@ -328,7 +328,17 @@ impl Passwords {
     }
 
     pub fn vault(&self) -> Option<Arc<dyn PasswordManager>> {
-        self.vault.clone()
+        self.vault.lock().unwrap().clone()
+    }
+
+    /// Notes the program found now (or none). True when whether it is here changed.
+    pub fn set_vault(&self, vault: Option<Arc<dyn PasswordManager>>) -> bool {
+        let mut held = self.vault.lock().unwrap();
+        let changed = held.is_some() != vault.is_some();
+        if vault.is_some() || changed {
+            *held = vault;
+        }
+        changed
     }
 
     pub fn set_prompt(&self, prompt: Arc<dyn FillPrompt>) {
@@ -382,7 +392,7 @@ impl Passwords {
 
     /// The logins the program lists now, kept so that picking one names it by its id only.
     pub async fn candidates(&self) -> Result<Vec<Login>, Failure> {
-        let vault = self.vault.as_ref().ok_or(Failure::Failed)?;
+        let vault = self.vault().ok_or(Failure::Failed)?;
         let logins = vault.logins().await?;
         *self.candidates.lock().unwrap() = logins.clone();
         Ok(logins)

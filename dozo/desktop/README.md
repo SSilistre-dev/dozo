@@ -48,8 +48,15 @@ shell. Upstream's Electron app in `apps/desktop` is separate and is neither edit
 - Camera, location and similar requests from a page are denied. The microphone and notifications
   are allowed for the server's own origin only (below).
 - Links to the browser are limited to one a second, so a page cannot flood it.
-- The menus and the Settings window are in Turkish when the system's language is Turkish, and in
-  English otherwise (`src/words.rs`). The other local screens are English only.
+- The menus, the Settings window and the app's own dialogs are in Turkish when the language the
+  person chose in the web app is Turkish, and in English otherwise (`src/words.rs`). The page
+  reports its language with each read of `desktop_settings`; the app keeps it in the settings file
+  (`language=`), so the menus, which are built before any page loads, follow it from the next
+  start. Until a page has reported one, the system's language decides. The other local screens are
+  English only.
+- The password manager switch is disabled, with one line that names the supported programs, while
+  none is installed; the app looks again each time Settings is read, so one installed later works
+  without a restart.
 
 ## Settings
 

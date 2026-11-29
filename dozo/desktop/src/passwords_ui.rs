@@ -7,6 +7,7 @@
 use std::sync::Arc;
 
 use serde_json::{Value, json};
+use tauri::menu::MenuItemKind;
 use tauri::{
     AppHandle, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
 };
@@ -153,7 +154,7 @@ pub fn fill_question(question: State<'_, FillQuestion>) -> Option<Value> {
     let (id, title, origin) = question.words()?;
     Some(json!({
         "id": id,
-        "lang": if crate::words::turkish() { "tr" } else { "en" },
+        "lang": crate::words::tag(),
         "question": text("Fill your {title} login on {origin}?")
             .replace("{title}", &title)
             .replace("{origin}", &origin),
@@ -210,11 +211,10 @@ pub fn flipped(app: &AppHandle, wanted: bool) {
         return;
     }
     show_switch(app, false);
-    if passwords(app).vault().is_none() {
-        message(
-            app,
-            text("No supported password manager was found on this computer."),
-        );
+    recheck(app);
+    // Not an error: the switch is disabled while there is no program, so this is only a click
+    // that arrived before it was.
+    if !can_ask(wanted, passwords(app).vault().is_some()) {
         return;
     }
     app.dialog()
@@ -234,12 +234,46 @@ pub fn flipped(app: &AppHandle, wanted: bool) {
         });
 }
 
-fn message(app: &AppHandle, words: &str) {
-    app.dialog()
-        .message(words)
-        .title("Dozo")
-        .kind(MessageDialogKind::Error)
-        .show(|_| {});
+/// Whether turning the switch on goes on to its question: only where a program holds the logins.
+fn can_ask(wanted: bool, program: bool) -> bool {
+    wanted && program
+}
+
+/// The one calm line under the switch while no supported program is here, naming them; none where
+/// nothing is supported at all.
+pub fn unavailable(names: &[&str]) -> Option<String> {
+    (!names.is_empty()).then(|| {
+        text("Works with {names}. Not found on this computer.")
+            .replace("{names}", &names.join(", "))
+    })
+}
+
+/// Whether a program that holds the logins is here now.
+pub fn program_here(app: &AppHandle) -> bool {
+    passwords(app).vault().is_some()
+}
+
+/// Looks for the program again, so one installed since the app started works without a restart:
+/// the switch is enabled while it is here and disabled while it is not.
+pub fn recheck(app: &AppHandle) {
+    let found = crate::password_manager::find()
+        .map(|cli| Arc::new(cli) as Arc<dyn crate::password_manager::PasswordManager>);
+    let changed = passwords(app).set_vault(found);
+    if let Some(MenuItemKind::Check(item)) = app
+        .menu()
+        .and_then(|menu| menu.get(crate::MENU_ID))
+        .and_then(|menu| match menu {
+            MenuItemKind::Submenu(menu) => menu.get(MENU_ID),
+            _ => None,
+        })
+    {
+        // A setting left on stays switchable off, whatever happened to the program.
+        let on = item.is_checked().unwrap_or(false);
+        let _ = item.set_enabled(on || program_here(app));
+    }
+    if changed {
+        crate::prefs::changed(app);
+    }
 }
 
 fn show_switch(app: &AppHandle, on: bool) {
@@ -338,6 +372,20 @@ mod tests {
     use super::*;
 
     const FIVE: Duration = Duration::from_secs(5);
+
+    #[test]
+    fn nothing_is_asked_while_there_is_no_program_and_the_question_stands_where_there_is() {
+        assert!(can_ask(true, true));
+        assert!(!can_ask(true, false));
+        assert!(!can_ask(false, true));
+    }
+
+    #[test]
+    fn the_line_under_the_disabled_switch_names_what_is_supported() {
+        let line = unavailable(&["Alpha", "Beta"]).unwrap();
+        assert!(line.contains("Alpha, Beta") && !line.contains('{'));
+        assert_eq!(unavailable(&[]), None);
+    }
 
     #[test]
     fn cancel_comes_first_and_has_the_focus_so_enter_never_allows() {
