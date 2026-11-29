@@ -5,7 +5,7 @@
 //!
 //! | Command            | Window | Origin                        | Input                     | Refused   |
 //! |--------------------|--------|-------------------------------|---------------------------|-----------|
-//! | `desktop_settings` | main   | the chosen server, exactly    | `seen`: what it shows now | `null`    |
+//! | `desktop_settings` | main   | the chosen server, exactly    | `seen`: what it shows now, `lang`: its language | `null`    |
 //! | `desktop_set`      | main   | the chosen server, exactly    | a [`Key`] name, a boolean | `null`    |
 //! | `desktop_open`     | main   | the chosen server, exactly    | `changeServer`, `appSettings` | `null` |
 //!
@@ -137,7 +137,7 @@ fn plan(key: Key, now: Option<bool>, wanted: bool) -> Plan {
 }
 
 /// True, and noted, unless the last time was less than `gap` ago.
-fn once_per(last: &mut Option<Instant>, now: Instant, gap: Duration) -> bool {
+pub(crate) fn once_per(last: &mut Option<Instant>, now: Instant, gap: Duration) -> bool {
     if last.is_some_and(|at| now.saturating_duration_since(at) < gap) {
         return false;
     }
@@ -260,10 +260,36 @@ fn switch_now(app: &AppHandle, key: Key) -> Option<bool> {
     item.is_checked().ok()
 }
 
+/// The password manager's switch: always shown where a program is supported, with the line that
+/// says it is not here while it is not (the page shows it disabled, off, under that line).
+fn password_switch(app: &AppHandle) -> Option<Value> {
+    let on = crate::switch_item(app, Key::PasswordManager.menu_id())?
+        .is_checked()
+        .ok()?;
+    password_entry(
+        on,
+        crate::passwords_ui::program_here(app),
+        crate::passwords_ui::unavailable(crate::password_manager::supported()),
+    )
+}
+
+/// What the page is told of the switch: its real state always, so a setting left on when the
+/// program went away still shows on and can be turned off; the line only while no program is here.
+fn password_entry(on: bool, program: bool, note: Option<String>) -> Option<Value> {
+    let key = Key::PasswordManager.name();
+    if program {
+        return Some(json!({ "key": key, "on": on }));
+    }
+    note.map(|note| json!({ "key": key, "on": on, "note": note }))
+}
+
 fn state(app: &AppHandle) -> Value {
     let switches: Vec<Value> = Key::ALL
         .iter()
-        .filter_map(|key| switch_now(app, *key).map(|on| json!({ "key": key.name(), "on": on })))
+        .filter_map(|key| match key {
+            Key::PasswordManager => password_switch(app),
+            _ => switch_now(app, *key).map(|on| json!({ "key": key.name(), "on": on })),
+        })
         .collect();
     json!({
         "version": app.package_info().version.to_string(),
@@ -347,10 +373,21 @@ pub fn page_loading(app: &AppHandle, page: &Url) {
 /// The switches and the version, once they differ from `seen` (what the section shows now): the
 /// page asks again after each answer, and nothing is asked on a timer.
 #[tauri::command]
-pub async fn desktop_settings(app: AppHandle, webview: Webview, seen: Option<Value>) -> Value {
+pub async fn desktop_settings(
+    app: AppHandle,
+    webview: Webview,
+    seen: Option<Value>,
+    lang: Option<String>,
+) -> Value {
     if !allowed(&app, &webview) {
         return Value::Null;
     }
+    // The page's language is the app's language; a password manager installed since the last
+    // read is found now.
+    if let Some(lang) = lang {
+        crate::app_language(&app, &lang);
+    }
+    crate::passwords_ui::recheck(&app);
     let Some(mut read) = READS.start() else {
         return Value::Null;
     };
@@ -684,7 +721,7 @@ pub fn confirm_question(webview: Webview) -> Option<Value> {
     let questions = QUESTIONS.lock().unwrap();
     questions.open.as_ref().map(|open| {
         json!({
-            "lang": if crate::words::turkish() { "tr" } else { "en" },
+            "lang": crate::words::tag(),
             "question": open.words,
             "allow": text(if open.wanted { "Turn On" } else { "Turn Off" }),
             "cancel": text("Cancel"),
@@ -1009,6 +1046,25 @@ mod tests {
             assert_eq!(opens(true, Some(&wrong)), None, "{wrong}");
         }
         assert_eq!(opens(true, None), None);
+    }
+
+    #[test]
+    fn a_setting_left_on_without_its_program_still_shows_on() {
+        let note = Some("line".to_owned());
+        assert_eq!(
+            password_entry(true, false, note.clone()),
+            Some(json!({ "key": "passwordManager", "on": true, "note": "line" }))
+        );
+        assert_eq!(
+            password_entry(false, false, note),
+            Some(json!({ "key": "passwordManager", "on": false, "note": "line" }))
+        );
+        assert_eq!(
+            password_entry(true, true, None),
+            Some(json!({ "key": "passwordManager", "on": true }))
+        );
+        // Nothing is supported here: no switch.
+        assert_eq!(password_entry(false, false, None), None);
     }
 
     #[test]

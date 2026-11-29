@@ -194,6 +194,27 @@ describe("DozoDesktopAppRow with the app's bridge", () => {
     }
   });
 
+  it("shows the app's own line under a password manager switch that cannot be used", async () => {
+    withBridge({
+      ...SETTINGS,
+      switches: [{ key: "passwordManager", on: false, note: "Works with Example. Not found on this computer." }],
+    });
+    await show(<DozoDesktopAppRow />);
+    expect(toggle("passwordManager")?.disabled).toBe(true);
+    expect(toggle("passwordManager")?.checked).toBe(false);
+    expect(container.textContent).toContain("Works with Example. Not found on this computer.");
+  });
+
+  it("lets a password manager switch left on be turned off though its program is gone", async () => {
+    withBridge({
+      ...SETTINGS,
+      switches: [{ key: "passwordManager", on: true, note: "Works with Example. Not found on this computer." }],
+    });
+    await show(<DozoDesktopAppRow />);
+    expect(toggle("passwordManager")?.checked).toBe(true);
+    expect(toggle("passwordManager")?.disabled).toBe(false);
+  });
+
   it("shows nothing until the app answers", async () => {
     withBridge();
     await show(<DozoDesktopAppRow />);

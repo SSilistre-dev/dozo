@@ -1,5 +1,8 @@
-//! The words of the menus and of the Settings window, in the system's language where we have it:
-//! English, and Turkish when the system's language is Turkish. The other windows are English only.
+//! The words of the menus and of the Settings window, in the app's language where we have it:
+//! English, and Turkish when the language the person chose in the app is Turkish (the system's
+//! while the app's is not known yet). The other windows are English only.
+
+use std::sync::atomic::{AtomicU8, Ordering};
 
 /// English, and its Turkish.
 const TURKISH: [(&str, &str); 53] = [
@@ -60,8 +63,8 @@ const TURKISH: [(&str, &str); 53] = [
         "Botlar, bağladığınız girişleri bu bilgisayardaki kendi tarayıcılarında doldurabilir. Parolalar gerektiğinde burada okunur ve yalnız ait oldukları siteye yazılır; doldurulmuş bir parola sayfadayken bot o sayfanın görüntüsünü almaz.",
     ),
     (
-        "No supported password manager was found on this computer.",
-        "Bu bilgisayarda desteklenen bir parola yöneticisi bulunamadı.",
+        "Works with {names}. Not found on this computer.",
+        "{names} ile çalışır. Bu bilgisayarda bulunamadı.",
     ),
     ("Logins", "Girişler"),
     ("Link a login…", "Giriş Bağla…"),
@@ -80,9 +83,55 @@ const TURKISH: [(&str, &str); 53] = [
     ("Turn Off", "Kapat"),
 ];
 
-/// Whether the system's language is Turkish.
+/// The language the person chose in the app's own pages (what the web app reports through the
+/// bridge, kept in the settings file): 0 not known yet, 1 Turkish, 2 any other.
+static APP_LANGUAGE: AtomicU8 = AtomicU8::new(0);
+
+/// The page's language as the app's words come in it, as the settings file keeps it: "tr" for
+/// Turkish and "en" for any other language (the words of the others are English), none for what
+/// is not a language tag (two or three letters, then an optional region). A page chooses between
+/// these two only; nothing else it sends is ever kept.
+pub fn language_code(tag: &str) -> Option<&'static str> {
+    let primary = tag.split(['-', '_']).next()?;
+    ((2..=3).contains(&primary.len()) && primary.bytes().all(|byte| byte.is_ascii_alphabetic()))
+        .then(|| {
+            if primary.eq_ignore_ascii_case("tr") {
+                "tr"
+            } else {
+                "en"
+            }
+        })
+}
+
+/// Notes the app's language; false when it was already that.
+pub fn set_app_language(code: Option<&str>) -> bool {
+    let value = match code {
+        None => 0,
+        Some("tr") => 1,
+        Some(_) => 2,
+    };
+    APP_LANGUAGE.swap(value, Ordering::SeqCst) != value
+}
+
+/// Whether the words are Turkish: the app's language when it is known, else the system's.
 pub fn turkish() -> bool {
-    is_turkish(sys_locale::get_locale().as_deref())
+    chooses_turkish(
+        APP_LANGUAGE.load(Ordering::SeqCst),
+        sys_locale::get_locale().as_deref(),
+    )
+}
+
+fn chooses_turkish(app: u8, system: Option<&str>) -> bool {
+    match app {
+        1 => true,
+        2 => false,
+        _ => is_turkish(system),
+    }
+}
+
+/// `turkish()` as the language tag the words of other screens are asked in.
+pub fn tag() -> &'static str {
+    if turkish() { "tr" } else { "en" }
 }
 
 pub fn is_turkish(locale: Option<&str>) -> bool {
@@ -124,6 +173,35 @@ mod tests {
         assert_eq!(in_language(true, "Dozo"), "Dozo");
         // A label kept elsewhere still has its Turkish.
         assert_ne!(in_language(true, crate::talk::LABEL), crate::talk::LABEL);
+    }
+
+    #[test]
+    fn the_apps_language_wins_and_the_systems_is_the_fallback() {
+        assert!(chooses_turkish(1, Some("en-US")));
+        assert!(!chooses_turkish(2, Some("tr-TR")));
+        assert!(chooses_turkish(0, Some("tr-TR")));
+        assert!(!chooses_turkish(0, Some("en-US")));
+        assert!(!chooses_turkish(0, None));
+    }
+
+    #[test]
+    fn the_page_language_is_kept_as_its_primary_subtag() {
+        assert_eq!(language_code("tr-TR"), Some("tr"));
+        assert_eq!(language_code("EN_us"), Some("en"));
+        // Only the languages the app's words come in are kept: any other is the English ones.
+        assert_eq!(language_code("de"), Some("en"));
+        assert_eq!(language_code("fil"), Some("en"));
+        for bad in [
+            "",
+            "t",
+            "tr1",
+            "x".repeat(9).as_str(),
+            "<script>",
+            "tr\nserver=https://evil.test/",
+            "en\n",
+        ] {
+            assert_eq!(language_code(bad), None, "{bad}");
+        }
     }
 
     #[test]
