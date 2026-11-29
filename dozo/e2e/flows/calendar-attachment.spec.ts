@@ -42,7 +42,7 @@ test("calendar file: sent in a chat, shown as its event, one tap to download", a
     });
   const message = page.getByPlaceholder("Message Chief");
   await message.fill("Hotel reservation");
-  await message.press("Enter");
+  await page.keyboard.press("Enter");
 
   const card = page.getByRole("button", { name: "Download Hotel Aurora.ics" });
   await expect(card).toBeVisible();
