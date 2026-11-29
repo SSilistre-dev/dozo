@@ -1,6 +1,15 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, outDirFile, readWorld, rpc, test, UPSTREAM_AVATAR_ART } from "./fixtures";
-import { gotoStable, openAccountMenu, openBot, openBotSettings, openUserSettings } from "./ui";
+import {
+  dismiss,
+  gotoStable,
+  openAccountMenu,
+  openBot,
+  openBotSettings,
+  openCommandPalette,
+  openCreateMenu,
+  openUserSettings,
+} from "./ui";
 
 // The Dozo look on the screens the design mockups cover (dozo/design, the chat window from
 // chat-v2.html), in both themes. Each check
@@ -517,11 +526,10 @@ test("menus share one surface and a destructive item is a red word", async ({ pa
   const account = await openAccountMenu(page);
   await expect(account).toHaveCSS("border-radius", "16px");
   await expect(account).toHaveCSS("background-color", popover);
-  // The edge is an outline, drawn over the content; the separator is a half-pixel line.
+  // The edge is an outline, drawn over the content; the separator is a half-pixel line in a whole-pixel box.
   await expect(account).toHaveCSS("outline-style", "solid");
   const separator = account.locator("> .border-t").first();
-  await expect(separator).toHaveCSS(
-    "border-top-color",
+  expect(await separator.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain(
     await tokenColor(page, "--dozo-wash-strong"),
   );
   await page.keyboard.press("Escape");
@@ -577,6 +585,124 @@ test("menus share one surface and a destructive item is a red word", async ({ pa
       (bot) => bot.id === readWorld().chiefId,
     ),
   ).toBe(true);
+});
+
+/** What a floating surface's scrollbar does: whether the content fits and whether a bar takes room. */
+function scrollState(surface: Locator) {
+  return surface.evaluate((el) => {
+    const cs = getComputedStyle(el);
+    return {
+      fits: el.scrollHeight <= el.clientHeight,
+      barWidth: (el as HTMLElement).offsetWidth - el.clientWidth,
+      overflowY: cs.overflowY,
+      scrollbarWidth: cs.scrollbarWidth,
+      scrollbarColor: cs.scrollbarColor,
+      scrollHeight: el.scrollHeight,
+      clientHeight: el.clientHeight,
+      layoutHeight: Number.parseFloat(cs.height),
+    };
+  });
+}
+
+// A retina screen lays out in half pixels: the 0.5px separators then make a menu's content a
+// fraction taller than its box, which rounds up to a bar nobody needs.
+test.describe("on a 2x screen", () => {
+  test.use({ deviceScaleFactor: 2 });
+
+  test("a menu or picker whose content fits shows no scrollbar, and a short window gets a thin one", async ({
+    page,
+    theme,
+  }) => {
+    await openBot(page, readWorld().chiefId, "Chief");
+    const row = page.locator(`${ROW}[aria-current="page"]`);
+    const surfaces: Record<string, Locator> = {};
+  
+    // Each surface is opened, measured and closed in turn: context menu, its submenu, dropdown
+    // menu, popover, select list and command palette.
+    await row.click({ button: "right" });
+    surfaces.context = page.locator('[data-slot="context-menu-content"]').first();
+    await expect(surfaces.context).toBeVisible();
+    const state: Record<string, Awaited<ReturnType<typeof scrollState>>> = {};
+    state.context = await scrollState(surfaces.context);
+    await surfaces.context.screenshot({ path: outDirFile(`menu-scroll-context-${theme}.png`) });
+    const sub = surfaces.context.locator('[data-slot="context-menu-sub-trigger"]').first();
+    await sub.hover();
+    const subContent = page.locator('[data-slot="context-menu-sub-content"]').first();
+    await expect(subContent).toBeVisible();
+    state.submenu = await scrollState(subContent);
+    await dismiss(page);
+    await dismiss(page);
+  
+    await openCreateMenu(page);
+    const suggestions = page.getByRole("listbox", { name: "Suggestions" });
+    await expect(suggestions).toBeVisible();
+    state.create = await scrollState(suggestions);
+    await dismiss(page);
+  
+    const world = readWorld();
+    const { chat } = await rpc<{ chat: { id: string } }>(page, "dozoChats/create", {
+      botId: world.chiefId,
+      name: "Scroll",
+    });
+    try {
+      await gotoStable(page, `/app/${world.chiefId}?chat=${chat.id}`);
+      await page.getByTestId("dozo-chat-switcher").click();
+      const dropdown = page.locator('[data-slot="dropdown-menu-content"]').first();
+      await expect(dropdown).toBeVisible();
+      state.dropdown = await scrollState(dropdown);
+      await dropdown.screenshot({ path: outDirFile(`menu-scroll-dropdown-${theme}.png`) });
+      await dismiss(page);
+    } finally {
+      await rpc(page, "dozoChats/archive", { chatId: chat.id, archived: true });
+    }
+    await openBot(page, world.chiefId, "Chief");
+  
+    const account = await openAccountMenu(page);
+    state.popover = await scrollState(account);
+    await dismiss(page);
+  
+    const settings = await openUserSettings(page);
+    const select = settings.locator('[role="combobox"]:not(select)').first();
+    await select.click();
+    const list = page.locator('[data-slot="select-content"]').first();
+    await expect(list).toBeVisible();
+    state.select = await scrollState(list);
+    await dismiss(page);
+    await dismiss(page);
+  
+    const palette = await openCommandPalette(page);
+    state.palette = await scrollState(palette.locator("[cmdk-list]").first());
+    await dismiss(page);
+  
+    for (const [name, now] of Object.entries(state)) {
+      // A half-pixel line (separator, border) must not make the box a fraction of a pixel tall:
+      // engines round the box and its content differently, and a bar appears for the difference.
+      if (now.overflowY === "auto" && now.fits) {
+        expect(
+          Number.isInteger(now.layoutHeight),
+          `${name} is ${now.layoutHeight}px tall, a fraction of a pixel: ${JSON.stringify(now)}`,
+        ).toBe(true);
+      }
+      if (now.fits) {
+        expect(
+          now.barWidth,
+          `${name} reserves room for a bar it does not need: ${JSON.stringify(now)}`,
+        ).toBe(0);
+      }
+    }
+  
+    // A window too short for the menu: it scrolls, with a thin bar in one tone on no track.
+    await page.setViewportSize({ width: 1440, height: 300 });
+    await row.click({ button: "right" });
+    const short = page.locator('[data-slot="context-menu-content"]').first();
+    await expect(short).toBeVisible();
+    const cramped = await scrollState(short);
+    await short.screenshot({ path: outDirFile(`menu-scroll-short-${theme}.png`) });
+    expect(cramped.fits, JSON.stringify(cramped)).toBe(false);
+    expect(cramped.scrollbarWidth).toBe("thin");
+    expect(cramped.scrollbarColor).toContain(await tokenColor(page, "--scrollbar"));
+    expect(cramped.scrollbarColor).toContain(CLEAR);
+  });
 });
 
 /** Tabs until the focused element matches `selector`, at most 40 stops. */
