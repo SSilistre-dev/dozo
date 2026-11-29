@@ -91,6 +91,16 @@ export function dozoPortPreviewRoutes(ctx: RouterContext) {
   };
 }
 
+/** The request's JSON body, or null for one that is not JSON, which is refused like a bad grant. */
+async function jsonBody(c: Context): Promise<unknown> {
+  try {
+    return await c.req.json();
+  } catch (error) {
+    if (error instanceof SyntaxError) return null;
+    throw error;
+  }
+}
+
 function fromWebServer(c: Context, secret: string) {
   const supplied = Buffer.from(c.req.header("authorization") ?? "");
   const expected = Buffer.from(`Bearer ${secret}`);
@@ -120,7 +130,7 @@ export function mountDozoPortPreview(
   app.post(PORT_PREVIEW_ENTER_ENDPOINT, requestBodyLimit(8 * 1024), async (c) => {
     c.header("cache-control", "no-store");
     if (!fromWebServer(c, secret)) return c.body(null, 403);
-    const body = (await c.req.json().catch(() => null)) as { label?: unknown; grant?: unknown };
+    const body = (await jsonBody(c)) as { label?: unknown; grant?: unknown } | null;
     const grant = openPortPreviewGrant(secret, body?.grant);
     if (!grant || grant.label !== body?.label) return c.body(null, 403);
     const token = newPortPreviewToken();
@@ -133,7 +143,7 @@ export function mountDozoPortPreview(
   app.post(PORT_PREVIEW_TARGET_ENDPOINT, requestBodyLimit(8 * 1024), async (c) => {
     c.header("cache-control", "no-store");
     if (!fromWebServer(c, secret)) return c.body(null, 403);
-    const body = (await c.req.json().catch(() => null)) as { label?: unknown; token?: unknown };
+    const body = (await jsonBody(c)) as { label?: unknown; token?: unknown } | null;
     if (!isPortPreviewLabel(body?.label) || !isPortPreviewToken(body?.token))
       return c.body(null, 403);
     const { label, token } = body;

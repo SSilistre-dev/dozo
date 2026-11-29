@@ -216,6 +216,15 @@ export function sentByThisPreview(req: IncomingMessage, ownOrigin: string) {
   );
 }
 
+/** An API answer's JSON; one that cannot be read names nothing, so the request is not let through. */
+async function readJson(res: Response): Promise<unknown> {
+  try {
+    return await res.json();
+  } catch {
+    return undefined;
+  }
+}
+
 function writeRefusal(res: ServerResponse, status: number, body: string) {
   res.writeHead(status, {
     "content-type": "text/plain; charset=utf-8",
@@ -274,7 +283,7 @@ export function createPortPreviewProxy(options: PortPreviewProxyOptions) {
     if (res.status === 403) return { state: "refused" };
     if (res.status === 502) return { state: "unreachable" };
     if (!res.ok) return { state: res.status === 503 ? "asleep" : "unavailable" };
-    const target: unknown = await res.json().catch(() => null);
+    const target = await readJson(res);
     if (!isPortPreviewTarget(target)) return { state: "unavailable" };
     // Entries live seconds, so a full cache is simply dropped: each session asks again once.
     if (confirmed.size >= limits.cachedSessions) confirmed.clear();
@@ -332,7 +341,7 @@ export function createPortPreviewProxy(options: PortPreviewProxyOptions) {
     const grant = new URLSearchParams(query).get("g") ?? "";
     const answer = await ask(PORT_PREVIEW_ENTER_ENDPOINT, { label, grant });
     const token = answer?.ok
-      ? ((await answer.json().catch(() => null)) as { token?: unknown } | null)?.token
+      ? ((await readJson(answer)) as { token?: unknown } | undefined)?.token
       : undefined;
     if (!isPortPreviewToken(token))
       return writeRefusal(
