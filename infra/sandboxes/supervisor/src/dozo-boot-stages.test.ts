@@ -237,7 +237,9 @@ describe("the stage durations of a computer start", () => {
     const { holdComputerMemory } = await import("./dozo-memory-budget.js");
     const blocker = await holdComputerMemory(mocks.docker as never, 1);
     const pending = start();
-    await new Promise((resolve) => setTimeout(resolve, 60));
+    // The network is made just before the memory hold, so the start is waiting from here on.
+    await vi.waitFor(() => expect(mocks.docker.createNetwork).toHaveBeenCalled());
+    await new Promise((resolve) => setTimeout(resolve, 80));
     blocker();
     const body = await answer(await pending);
     expect(body.stagesMs.memoryWaitMs).toBeGreaterThanOrEqual(40);
