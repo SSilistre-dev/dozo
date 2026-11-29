@@ -87,12 +87,20 @@ const TURKISH: [(&str, &str); 53] = [
 /// bridge, kept in the settings file): 0 not known yet, 1 Turkish, 2 any other.
 static APP_LANGUAGE: AtomicU8 = AtomicU8::new(0);
 
-/// The page's language, as the settings file keeps it: the primary subtag in lower case ("tr"
-/// for "tr-TR"), none for anything that is not two or three letters.
-pub fn language_code(tag: &str) -> Option<String> {
-    let primary = tag.split(['-', '_']).next()?.to_ascii_lowercase();
-    ((2..=3).contains(&primary.len()) && primary.bytes().all(|byte| byte.is_ascii_lowercase()))
-        .then_some(primary)
+/// The page's language as the app's words come in it, as the settings file keeps it: "tr" for
+/// Turkish and "en" for any other language (the words of the others are English), none for what
+/// is not a language tag (two or three letters, then an optional region). A page chooses between
+/// these two only; nothing else it sends is ever kept.
+pub fn language_code(tag: &str) -> Option<&'static str> {
+    let primary = tag.split(['-', '_']).next()?;
+    ((2..=3).contains(&primary.len()) && primary.bytes().all(|byte| byte.is_ascii_alphabetic()))
+        .then(|| {
+            if primary.eq_ignore_ascii_case("tr") {
+                "tr"
+            } else {
+                "en"
+            }
+        })
 }
 
 /// Notes the app's language; false when it was already that.
@@ -178,10 +186,20 @@ mod tests {
 
     #[test]
     fn the_page_language_is_kept_as_its_primary_subtag() {
-        assert_eq!(language_code("tr-TR").as_deref(), Some("tr"));
-        assert_eq!(language_code("EN_us").as_deref(), Some("en"));
-        assert_eq!(language_code("fil").as_deref(), Some("fil"));
-        for bad in ["", "t", "tr1", "x".repeat(9).as_str(), "<script>"] {
+        assert_eq!(language_code("tr-TR"), Some("tr"));
+        assert_eq!(language_code("EN_us"), Some("en"));
+        // Only the languages the app's words come in are kept: any other is the English ones.
+        assert_eq!(language_code("de"), Some("en"));
+        assert_eq!(language_code("fil"), Some("en"));
+        for bad in [
+            "",
+            "t",
+            "tr1",
+            "x".repeat(9).as_str(),
+            "<script>",
+            "tr\nserver=https://evil.test/",
+            "en\n",
+        ] {
             assert_eq!(language_code(bad), None, "{bad}");
         }
     }

@@ -56,7 +56,7 @@ pub fn parse(text: &str) -> Settings {
         } else if let Some(value) = line.strip_prefix(PASSWORD_MANAGER) {
             settings.password_manager = value.trim() == "true";
         } else if let Some(value) = line.strip_prefix(LANGUAGE) {
-            settings.language = crate::words::language_code(value.trim());
+            settings.language = crate::words::language_code(value.trim()).map(str::to_owned);
         } else if let Some(value) = line.strip_prefix(RELAY) {
             // https, or http for this computer, as a server address is.
             settings.relay = parse_server(value)
