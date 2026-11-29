@@ -34,6 +34,7 @@ Dozo is source available: its own files are under the Elastic License 2.0, the c
 - Home (Turkish): https://dozo.bot/tr/
 - Source code and self-hosting guide: https://github.com/SSilistre-dev/dozo/tree/main/dozo#readme
 - Repository: https://github.com/SSilistre-dev/dozo
+- Comparisons: https://dozo.bot/vs/
 - Privacy policy: https://dozo.bot/privacy/
 - Terms of use: https://dozo.bot/terms/
 - Refund policy: https://dozo.bot/refunds/

@@ -246,6 +246,33 @@ test("every language shows the plans the code offers, and links sign-up only whe
   }
 });
 
+// Under the cards stay a line on the model connection, running Dozo yourself and the comparisons; when
+// computer time counts, the licence and the unsigned builds wait behind a closed Details.
+test("under the plan cards, two short lines show and the three notes are behind a closed Details", () => {
+  const selfHost = "https://github.com/SSilistre-dev/dozo/tree/main/dozo#readme";
+  for (const lang of ["en", ...languages]) {
+    const file = `${lang === "en" ? "" : `${lang}/`}index.html`;
+    const html = read(file);
+    const plans = html.slice(html.indexOf('id="plans"'), html.indexOf("</section>", html.indexOf('id="plans"')));
+    const under = plans.slice(plans.indexOf("</article>\n    </div>") + "</article>\n    </div>".length);
+    const details = under.match(/<details class="pdet"><summary>[^<]+<\/summary>((?:<p>[^<]+<\/p>)*)<\/details>/);
+    assert.ok(details, `${file}: a closed Details with a short summary`);
+    const notes = [...details[1].matchAll(/<p>([^<]+)<\/p>/g)].map(([, note]) => note);
+    assert.equal(notes.length, 3, `${file}: computer time, licence, unsigned builds`);
+    assert.match(notes[0], /\b10\b.*\b100\b/, `${file}: when computer time counts`);
+    assert.match(notes[1], /Elastic License 2\.0.*Apache-2\.0/, `${file}: the licence`);
+    assert.match(notes[2], /Windows.*Linux/, `${file}: the unsigned builds`);
+    const shown = under.replace(details[0], "").replace(/<!--[\s\S]*?-->/g, "");
+    assert.deepEqual(
+      [...shown.matchAll(/<p class="([^"]+)">/g)].map(([, cls]) => cls),
+      ["fine", "selfh", "cmp"],
+      `${file}: what shows under the cards`,
+    );
+    const own = shown.match(/<p class="selfh">.*?<\/p>/)[0];
+    assert.deepEqual([...own.matchAll(/href="([^"]+)"/g)].map(([, href]) => href), ["#get", selfHost], file);
+  }
+});
+
 // The home page is the scenes page: one hero window that opens on an ask, the capability panels,
 // the plans, one closing button. What the page it replaced had must not come back.
 test("every home page has one primary action, a readable hero scene and none of the old page", () => {

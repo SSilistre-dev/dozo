@@ -157,4 +157,5 @@ test("llms.txt states the plans the page shows and calls Dozo source available",
   assert.match(line("Premium"), /coming soon/);
   assert.equal(line("Premium Plus"), undefined);
   for (const url of llms.match(/https:\/\/[^\s)]+/g)) assert.doesNotMatch(url, /[.,]$/);
+  assert.match(llms.slice(llms.indexOf("## Links")), /^- Comparisons: https:\/\/dozo\.bot\/vs\/$/m, "the comparisons' index");
 });

@@ -137,9 +137,10 @@ head to tail, `landing.css`), only with the script and with motion allowed.
 Free shows its monthly price and the page's only hosted sign-up link. Premium says "Coming soon" in
 plain text beside an unstamped grey seal (近日, dashed, no red: the red seal means a real approval),
 its price muted with "Price may change before it opens.", and has no button or link; Premium Plus is
-not offered and has no card. Under the cards: when computer time counts, the model connection, running
-Dozo yourself (links to `#get` and the self-host guide), the licence and the unsigned Windows and Linux
-builds (edit that line when a package is signed). The prices, computer hours, file storage, the
+not offered and has no card. Under the cards show only the model connection, running Dozo yourself
+(links to `#get` and the self-host guide) and one link to the comparisons; a closed "Details" holds when
+computer time counts, the licence and the unsigned Windows and Linux builds (edit that line when a
+package is signed). The prices, computer hours, file storage, the
 computer's vCPUs and memory, the number of computers and whether Premium is on sale are read from the
 code by `dozo/e2e/landing-pages.test.mjs` (`BYOK_TIERS` in `packages/contracts/src/billing/billing.ts`,
 `dozo-plans.ts` with `DOZO_PLANS_OFFERED` and `DOZO_PLANS_ON_SALE`, and the default
@@ -149,10 +150,10 @@ enforces it.
 
 **Comparison pages**: `vs/<slug>/` and `tr/vs/<slug>/`, one per product, and their index `vs/` and
 `tr/vs/` (a plain list: each product's name, its one-sentence `summary` and a link; no cards or logos).
-The home page links them only from the one sentence under the plans ("Compare Dozo with … on where it
-runs, whose computer it uses and when it asks."); each comparison links the others and the index. They
+The home page links only the index, from one link under the plans ("Compare with other products"); each
+comparison links the others and the index. They
 are written from one file, `vs/data.json`, by `vs/build.mjs` (plain Node, no dependency), which also
-writes that sentence in both languages and the sitemap block (index first) between their marker
+writes that link in both languages and the sitemap block (index first) between their marker
 comments. The output is committed, so the deploy has no build step: edit the data, run
 `node dozo/landing/vs/build.mjs` in the Node image, commit both. Nginx serves `vs/index.html` for
 `/vs/` through its `index` directive; the config is unchanged.
