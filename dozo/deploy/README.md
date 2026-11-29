@@ -105,6 +105,8 @@ built). The host needs Docker Engine 26 or newer with Compose 2.24.4 or newer, `
 
 ## Environment in the panel
 
+The supervisor and the API must get the same `MAX_UPLOAD_SIZE_MB`: if the supervisor's is smaller, reading a large file from a computer fails there with an error.
+
 ```sh
 DOZO_IMAGE_TAG=                 # set by deploy.sh
 WEB_ORIGIN=https://dozo.example
