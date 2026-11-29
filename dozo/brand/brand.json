@@ -7465,6 +7465,45 @@
     },
     {
       "file": "packages/auth/src/index.ts",
+      "find": "from \"./dozo-email-link.js\";\nimport { dozoHostedLogin } from \"./dozo-hosted-login.js\";",
+      "replace": "from \"./dozo-email-link.js\";\nimport { expireLegacyCookies, hostCookies } from \"./dozo-host-cookies.js\";\nimport { dozoHostedLogin } from \"./dozo-hosted-login.js\";",
+      "requires": [
+        "packages/auth/src/dozo-host-cookies.ts"
+      ],
+      "reason": "host cookies: the import of the two rules below"
+    },
+    {
+      "file": "packages/auth/src/index.ts",
+      "find": "    advanced: { ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] } },\n    socialProviders: {",
+      "replace": "    advanced: {\n      ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] },\n      ...hostCookies(env.baseURL),\n    },\n    socialProviders: {",
+      "requires": [
+        "packages/auth/src/dozo-host-cookies.ts"
+      ],
+      "reason": "host cookies: over https every auth cookie (session, OAuth state, passkey challenge, hosted sign-in nonce) is a __Host- cookie, so a page on a subdomain of the product's own site cannot plant one with Domain=<parent>; the old __Secure- names are not read any more"
+    },
+    {
+      "file": "packages/auth/src/index.ts",
+      "find": "      ...dozoRelaySessionsWhenKeyed({ prisma }),\n      expo(),",
+      "replace": "      ...dozoRelaySessionsWhenKeyed({ prisma }),\n      expireLegacyCookies(),\n      expo(),",
+      "requires": [
+        "packages/auth/src/dozo-host-cookies.ts"
+      ],
+      "reason": "host cookies: a browser that still sends a cookie under an old __Secure- name gets it expired, so it stops riding along"
+    },
+    {
+      "file": "apps/mobile/lib/auth/passkey.ts",
+      "find": "?.match(/(?:^|,\\s*)((?:__Secure-)?better-auth\\.better-auth-passkey)=([^;,]*)/);",
+      "replace": "?.match(/(?:^|,\\s*)((?:__Secure-|__Host-)?better-auth\\.better-auth-passkey)=([^;,]*)/);",
+      "reason": "host cookies: the phone sends the passkey challenge cookie back by hand, under the name the server gave it, which is __Host- over https now"
+    },
+    {
+      "file": "packages/auth/src/identity-trust.test.ts",
+      "find": "  const match = cookie.match(/(?:__Secure-)?better-auth\\.better-auth-passkey=[^;]+/);",
+      "replace": "  const match = cookie.match(/(?:__Secure-|__Host-)?better-auth\\.better-auth-passkey=[^;]+/);",
+      "reason": "host cookies: upstream's passkey tests run over https, where the challenge cookie is a __Host- cookie now; the test sends it back under that name"
+    },
+    {
+      "file": "packages/auth/src/index.ts",
       "find": "export { hostedLoginCapabilities } from \"./dozo-hosted-login.js\";\nexport { createDirectory }",
       "replace": "export { hostedLoginCapabilities } from \"./dozo-hosted-login.js\";\nexport type { RelaySessionAuth, RelaySessionPrisma } from \"./dozo-relay-session.js\";\nexport {\n  agentProofMatches,\n  forgetRelayAgentKey,\n  issueRelaySession,\n  relayAgentKey,\n  revokeRelaySession,\n} from \"./dozo-relay-session.js\";\nexport { createDirectory }",
       "requires": [
