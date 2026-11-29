@@ -222,7 +222,7 @@ fn plan(key: Key, now: Option<bool>, wanted: bool) -> Plan {
 }
 
 /// True, and noted, unless the last time was less than `gap` ago.
-fn once_per(last: &mut Option<Instant>, now: Instant, gap: Duration) -> bool {
+pub(crate) fn once_per(last: &mut Option<Instant>, now: Instant, gap: Duration) -> bool {
     if last.is_some_and(|at| now.saturating_duration_since(at) < gap) {
         return false;
     }
@@ -351,12 +351,21 @@ fn password_switch(app: &AppHandle) -> Option<Value> {
     let on = crate::switch_item(app, Key::PasswordManager.menu_id())?
         .is_checked()
         .ok()?;
+    password_entry(
+        on,
+        crate::passwords_ui::program_here(app),
+        crate::passwords_ui::unavailable(crate::password_manager::supported()),
+    )
+}
+
+/// What the page is told of the switch: its real state always, so a setting left on when the
+/// program went away still shows on and can be turned off; the line only while no program is here.
+fn password_entry(on: bool, program: bool, note: Option<String>) -> Option<Value> {
     let key = Key::PasswordManager.name();
-    if crate::passwords_ui::program_here(app) {
+    if program {
         return Some(json!({ "key": key, "on": on }));
     }
-    let note = crate::passwords_ui::unavailable(crate::password_manager::supported())?;
-    Some(json!({ "key": key, "on": false, "note": note }))
+    note.map(|note| json!({ "key": key, "on": on, "note": note }))
 }
 
 /// The rows that do something, as the menu offers them now: the ones that ask first, then
@@ -1180,6 +1189,25 @@ mod tests {
             assert_eq!(opens(true, Some(&wrong)), None, "{wrong}");
         }
         assert_eq!(opens(true, None), None);
+    }
+
+    #[test]
+    fn a_setting_left_on_without_its_program_still_shows_on() {
+        let note = Some("line".to_owned());
+        assert_eq!(
+            password_entry(true, false, note.clone()),
+            Some(json!({ "key": "passwordManager", "on": true, "note": "line" }))
+        );
+        assert_eq!(
+            password_entry(false, false, note),
+            Some(json!({ "key": "passwordManager", "on": false, "note": "line" }))
+        );
+        assert_eq!(
+            password_entry(true, true, None),
+            Some(json!({ "key": "passwordManager", "on": true }))
+        );
+        // Nothing is supported here: no switch.
+        assert_eq!(password_entry(false, false, None), None);
     }
 
     #[test]

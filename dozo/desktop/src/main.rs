@@ -519,17 +519,28 @@ fn menu_in_app_language(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     menu(app)
 }
 
+/// The least time between two saves of the language the page reports.
+const LANGUAGE_SAVE_GAP: Duration = Duration::from_secs(60);
+
 /// The language the web app's page reports (`page_bridge.rs`). Windows and dialogs opened from
 /// now on use it, and the menus from the next start.
 fn app_language(app: &AppHandle, tag: &str) {
+    static SAVED: Mutex<Option<Instant>> = Mutex::new(None);
     let Some(code) = words::language_code(tag) else {
         return;
     };
-    if !words::set_app_language(Some(&code)) {
+    if !words::set_app_language(Some(code)) {
         return;
     }
-    app.state::<Config>().0.lock().unwrap().language = Some(code);
-    if let Err(error) = persist(app) {
+    app.state::<Config>().0.lock().unwrap().language = Some(code.to_owned());
+    // A page that flips its language back and forth does not make the file written each time: the
+    // next save of anything carries the current one.
+    if page_bridge::once_per(
+        &mut SAVED.lock().unwrap(),
+        Instant::now(),
+        LANGUAGE_SAVE_GAP,
+    ) && let Err(error) = persist(app)
+    {
         eprintln!("dozo: could not save the language: {error}");
     }
     prefs::changed(app);
