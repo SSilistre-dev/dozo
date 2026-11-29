@@ -163,10 +163,34 @@ impl Act {
         }
     }
 
+    /// The label as the web app's rows are written: only the first word capitalized.
+    fn page_label(self) -> String {
+        sentence_case(&self.label())
+    }
+
     fn parse(value: Option<&Value>) -> Option<Act> {
         let name = value?.as_str()?;
         Act::ALL.into_iter().find(|act| act.name() == name)
     }
+}
+
+/// `label` with every word after the first in lower case where it starts with an ASCII capital:
+/// the menu writes "Back Up…", the web app's rows "Back up…".
+fn sentence_case(label: &str) -> String {
+    label
+        .split(' ')
+        .enumerate()
+        .map(|(place, word)| {
+            let mut chars = word.chars();
+            match chars.next() {
+                Some(first) if place > 0 && first.is_ascii_uppercase() => {
+                    first.to_ascii_lowercase().to_string() + chars.as_str()
+                }
+                _ => word.to_owned(),
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
 }
 
 /// Whether the page may be asked about on behalf of an action: it is the chosen server's page,
@@ -402,7 +426,7 @@ fn actions(app: &AppHandle) -> Vec<Value> {
     let mut rows: Vec<Value> = Act::ALL
         .iter()
         .filter(|act| act_may_run(app, true, **act))
-        .map(|act| json!({ "key": act.name(), "label": act.label() }))
+        .map(|act| json!({ "key": act.name(), "label": act.page_label() }))
         .collect();
     if may_run(
         true,
@@ -1449,6 +1473,19 @@ mod tests {
             assert!(carried);
             at += QUESTION_GAP;
         }
+    }
+
+    #[test]
+    fn the_pages_rows_are_in_sentence_case() {
+        assert_eq!(sentence_case("Back Up…"), "Back up…");
+        assert_eq!(sentence_case("Telefonu Bağla…"), "Telefonu bağla…");
+        assert_eq!(sentence_case("Tanılamayı Kaydet…"), "Tanılamayı kaydet…");
+        assert_eq!(
+            sentence_case("Güncellemek için yeniden başlat"),
+            "Güncellemek için yeniden başlat"
+        );
+        assert_eq!(sentence_case("Lisanslar"), "Lisanslar");
+        assert_eq!(sentence_case(""), "");
     }
 
     #[test]
