@@ -7,7 +7,7 @@
 //! |--------------------|--------|-------------------------------|---------------------------|-----------|
 //! | `desktop_settings` | main   | the chosen server, exactly    | `seen`: what it shows now, `lang`: its language | `null`    |
 //! | `desktop_set`      | main   | the chosen server, exactly    | a [`Key`] name, a boolean | `null`    |
-//! | `desktop_open`     | main   | the chosen server, exactly    | `changeServer`, `appSettings` | `null` |
+//! | `desktop_open`     | main   | the chosen server, exactly    | `changeServer`, `appSettings`, `licenses`, an [`Act`] name | `null` |
 //!
 //! - Every call shares one [`Budget`]; a call over it is refused.
 //! - A refused call is answered as one that did nothing: a write always answers `null`, so a page
@@ -22,7 +22,10 @@
 //!   one question at a time, none within [`QUESTION_GAP`] of the last, none for a switch the person
 //!   refused in the last [`ASK_AGAIN_AFTER`], and an answer counts only while the server that
 //!   asked is still the chosen one. Allowed, it does what the menu item does, which for the
-//!   computer and for turning the password manager on asks the menu's own question too. The page
+//!   computer and for turning the password manager on asks the menu's own question too. The action
+//!   rows (Restart to Update, Connect Phone, Back Up, Restore, Reset Password, Save Diagnostics) are
+//!   asked the same way each time, and only while the menu offers them; Licenses only opens the
+//!   notices page of the server on this computer in the browser. The page
 //!   never gives an address, a path, a shortcut or any text.
 //!
 //! The server is chosen while the app runs, and a capability file is fixed when the app is built,
@@ -33,7 +36,7 @@
 //! refused here. A frame inside the page never has the bridge: Tauri gives its call key, and the
 //! app its bridge (`SHELL_MARK` in main.rs), to the window's own page only.
 
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::{LazyLock, Mutex};
 use std::time::{Duration, Instant};
 
@@ -100,6 +103,140 @@ impl Key {
     fn parse(value: Option<&Value>) -> Option<Key> {
         let name = value?.as_str()?;
         Key::ALL.into_iter().find(|key| key.name() == name)
+    }
+}
+
+/// An action row of the Desktop app section, by the name the page uses. Each is a menu item of the
+/// app, offered only while the menu offers it (Restart to Update while an update waits, the rest
+/// while the server on this computer runs).
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Act {
+    RestartToUpdate,
+    ConnectPhone,
+    BackUp,
+    Restore,
+    ResetPassword,
+    SaveDiagnostics,
+}
+
+impl Act {
+    const ALL: [Act; 6] = [
+        Act::RestartToUpdate,
+        Act::ConnectPhone,
+        Act::BackUp,
+        Act::Restore,
+        Act::ResetPassword,
+        Act::SaveDiagnostics,
+    ];
+
+    fn name(self) -> &'static str {
+        match self {
+            Act::RestartToUpdate => "restartToUpdate",
+            Act::ConnectPhone => "connectPhone",
+            Act::BackUp => "backUp",
+            Act::Restore => "restore",
+            Act::ResetPassword => "resetPassword",
+            Act::SaveDiagnostics => "saveDiagnostics",
+        }
+    }
+
+    fn menu_id(self) -> &'static str {
+        match self {
+            Act::RestartToUpdate => crate::update::MENU_ID,
+            Act::ConnectPhone => crate::phone::MENU_ID,
+            Act::BackUp => crate::backup::BACK_UP_ID,
+            Act::Restore => crate::backup::RESTORE_ID,
+            Act::ResetPassword => crate::backup::RESET_ID,
+            Act::SaveDiagnostics => crate::backup::DIAGNOSTICS_ID,
+        }
+    }
+
+    /// What the menu says, in the app's language now.
+    fn label(self) -> String {
+        match self {
+            Act::RestartToUpdate => crate::update::label(Some(crate::words::tag())).to_owned(),
+            Act::ConnectPhone => text("Connect Phone…").to_owned(),
+            Act::BackUp => text("Back Up…").to_owned(),
+            Act::Restore => text("Restore…").to_owned(),
+            Act::ResetPassword => text("Reset Password…").to_owned(),
+            Act::SaveDiagnostics => text("Save Diagnostics…").to_owned(),
+        }
+    }
+
+    /// The label as the web app's rows are written: only the first word capitalized.
+    fn page_label(self) -> String {
+        sentence_case(&self.label())
+    }
+
+    fn parse(value: Option<&Value>) -> Option<Act> {
+        let name = value?.as_str()?;
+        Act::ALL.into_iter().find(|act| act.name() == name)
+    }
+}
+
+/// `label` with every word after the first in lower case where it starts with an ASCII capital:
+/// the menu writes "Back Up…", the web app's rows "Back up…".
+fn sentence_case(label: &str) -> String {
+    label
+        .split(' ')
+        .enumerate()
+        .map(|(place, word)| {
+            let mut chars = word.chars();
+            match chars.next() {
+                Some(first) if place > 0 && first.is_ascii_uppercase() => {
+                    first.to_ascii_lowercase().to_string() + chars.as_str()
+                }
+                _ => word.to_owned(),
+            }
+        })
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// Whether the page may be asked about on behalf of an action: it is the chosen server's page,
+/// the menu offers the row now, and a row of the server on this computer comes only from that
+/// server's own page (a remote server's page cannot ask for them though that server runs too).
+fn may_run(
+    allowed: bool,
+    needs_local_server: bool,
+    offered: bool,
+    local_server_chosen: bool,
+) -> bool {
+    allowed && offered && (!needs_local_server || local_server_chosen)
+}
+
+impl Act {
+    fn needs_local_server(self) -> bool {
+        self != Act::RestartToUpdate
+    }
+}
+
+/// [`may_run`] for `act`, with what the app knows now.
+fn act_may_run(app: &AppHandle, allowed: bool, act: Act) -> bool {
+    may_run(
+        allowed,
+        act.needs_local_server(),
+        crate::prefs::offers(app, act.menu_id()),
+        crate::prefs::local_server_chosen(app),
+    )
+}
+
+/// What a question is about: a switch or an action.
+#[derive(Clone, Copy, Debug, PartialEq)]
+enum Subject {
+    Switch(Key),
+    Action(Act),
+}
+
+impl From<Key> for Subject {
+    fn from(key: Key) -> Self {
+        Subject::Switch(key)
+    }
+}
+
+impl PartialEq<Key> for Subject {
+    fn eq(&self, key: &Key) -> bool {
+        *self == Subject::Switch(*key)
     }
 }
 
@@ -283,6 +420,28 @@ fn password_entry(on: bool, program: bool, note: Option<String>) -> Option<Value
     note.map(|note| json!({ "key": key, "on": on, "note": note }))
 }
 
+/// The rows that do something, as the menu offers them now: the ones that ask first, then
+/// Licenses (it only opens the notices page of the server on this computer in the browser).
+fn actions(app: &AppHandle) -> Vec<Value> {
+    let mut rows: Vec<Value> = Act::ALL
+        .iter()
+        .filter(|act| act_may_run(app, true, **act))
+        .map(|act| json!({ "key": act.name(), "label": act.page_label() }))
+        .collect();
+    if may_run(
+        true,
+        true,
+        crate::prefs::offers(app, crate::prefs::LICENSES_ID),
+        crate::prefs::local_server_chosen(app),
+    ) {
+        rows.push(json!({ "key": LICENSES, "label": text("Licenses") }));
+    }
+    rows
+}
+
+/// The Licenses row's name for the page.
+const LICENSES: &str = "licenses";
+
 fn state(app: &AppHandle) -> Value {
     let switches: Vec<Value> = Key::ALL
         .iter()
@@ -295,6 +454,7 @@ fn state(app: &AppHandle) -> Value {
         "version": app.package_info().version.to_string(),
         "talkKeys": crate::talk::KEYS,
         "switches": switches,
+        "actions": actions(app),
     })
 }
 
@@ -361,10 +521,19 @@ impl Drop for Waiting<'_> {
     }
 }
 
+/// Whether the page now in the window has called the bridge since it started loading: the web
+/// app's Desktop app section is there (an older web app, or one without the section, never does).
+static BRIDGE_SEEN: AtomicBool = AtomicBool::new(false);
+
+pub fn page_has_bridge() -> bool {
+    BRIDGE_SEEN.load(Ordering::SeqCst)
+}
+
 /// The window's page started loading (any page): reads left waiting end, and when it is the chosen
 /// server's, its origin is admitted ([`admit`]).
 pub fn page_loading(app: &AppHandle, page: &Url) {
     READS.supersede();
+    BRIDGE_SEEN.store(false, Ordering::SeqCst);
     if crate::chosen(app).is_some_and(|server| server.origin() == page.origin()) {
         admit(app, page);
     }
@@ -382,6 +551,7 @@ pub async fn desktop_settings(
     if !allowed(&app, &webview) {
         return Value::Null;
     }
+    BRIDGE_SEEN.store(true, Ordering::SeqCst);
     // The page's language is the app's language; a password manager installed since the last
     // read is found now.
     if let Some(lang) = lang {
@@ -445,7 +615,7 @@ pub async fn desktop_set(app: AppHandle, webview: Webview, key: Option<Value>, o
         }
         (Plan::Ask, Some(key)) => {
             let wanted = on.as_ref().and_then(Value::as_bool) == Some(true);
-            ask(&app, key, wanted);
+            ask(&app, key.into(), wanted);
         }
         _ => {}
     }
@@ -456,7 +626,24 @@ pub async fn desktop_set(app: AppHandle, webview: Webview, key: Option<Value>, o
 #[tauri::command]
 pub async fn desktop_open(app: AppHandle, webview: Webview, what: Option<Value>) {
     static LAST: Mutex<Opened> = Mutex::new(Opened::new());
-    let id = opens(allowed(&app, &webview), what.as_ref());
+    let allowed = allowed(&app, &webview);
+    // An action of the app only asks: the person answers in the app's own window, and only a row
+    // the menu offers now is asked about.
+    if let Some(act) = Act::parse(what.as_ref()) {
+        if act_may_run(&app, allowed, act) {
+            ask(&app, Subject::Action(act), true);
+        }
+        return;
+    }
+    let id = opens(allowed, what.as_ref()).filter(|id| {
+        *id != crate::prefs::LICENSES_ID
+            || may_run(
+                true,
+                true,
+                crate::prefs::offers(&app, id),
+                crate::prefs::local_server_chosen(&app),
+            )
+    });
     if let Some(id) = id.filter(|id| LAST.lock().unwrap().once(id, Instant::now(), OPEN_GAP)) {
         let handle = app.clone();
         let _ = app.run_on_main_thread(move || crate::run(&handle, id));
@@ -492,7 +679,9 @@ impl Opened {
 fn opens(allowed: bool, what: Option<&Value>) -> Option<&'static str> {
     match what?.as_str()? {
         "changeServer" if allowed => Some("change-server"),
-        "appSettings" if allowed => Some(crate::prefs::MENU_ITEM_ID),
+        // The logins are managed in the app's own window (the pickers read them from the program).
+        "appSettings" if allowed => Some(crate::prefs::LOGINS_ID),
+        "licenses" if allowed => Some(crate::prefs::LICENSES_ID),
         _ => None,
     }
 }
@@ -525,11 +714,16 @@ const QUESTION_GAP: Duration = Duration::from_secs(10);
 /// again for this long; a request meanwhile is dropped.
 const ASK_AGAIN_AFTER: Duration = Duration::from_secs(5 * 60);
 const QUESTION_WINDOW: &str = "confirm";
+/// After this many questions the person turned down (or left unanswered) within [`QUIET_FOR`],
+/// whatever they were about, the page is asked nothing more until the oldest has aged out. What
+/// the person does from the menu or Settings never goes through a question.
+const DECLINES_BEFORE_QUIET: usize = 3;
+const QUIET_FOR: Duration = Duration::from_secs(5 * 60);
 
 /// The question on screen.
 struct Question {
     id: u64,
-    key: Key,
+    subject: Subject,
     wanted: bool,
     /// The chosen server when it was asked: the answer counts only while it still is.
     origin: Url,
@@ -540,7 +734,9 @@ struct Question {
 struct Questions {
     open: Option<Question>,
     last: Option<Instant>,
-    refused: Vec<(Key, Instant)>,
+    refused: Vec<(Subject, Instant)>,
+    /// When questions were turned down, newest last, kept for [`QUIET_FOR`].
+    declined: Vec<Instant>,
     count: u64,
 }
 
@@ -550,6 +746,7 @@ impl Questions {
             open: None,
             last: None,
             refused: Vec::new(),
+            declined: Vec::new(),
             count: 0,
         }
     }
@@ -558,19 +755,22 @@ impl Questions {
     /// switch refused within [`ASK_AGAIN_AFTER`].
     fn put(
         &mut self,
-        key: Key,
+        subject: impl Into<Subject>,
         wanted: bool,
         origin: Url,
         words: String,
         now: Instant,
     ) -> Option<u64> {
+        let subject = subject.into();
         let recently = |at: Instant, gap: Duration| now.saturating_duration_since(at) < gap;
-        if self.open.is_some()
+        self.declined.retain(|at| recently(*at, QUIET_FOR));
+        if self.declined.len() >= DECLINES_BEFORE_QUIET
+            || self.open.is_some()
             || self.last.is_some_and(|at| recently(at, QUESTION_GAP))
             || self
                 .refused
                 .iter()
-                .any(|(refused, at)| *refused == key && recently(*at, ASK_AGAIN_AFTER))
+                .any(|(refused, at)| *refused == subject && recently(*at, ASK_AGAIN_AFTER))
         {
             return None;
         }
@@ -579,7 +779,7 @@ impl Questions {
         self.last = Some(now);
         self.open = Some(Question {
             id,
-            key,
+            subject,
             wanted,
             origin,
             words,
@@ -605,7 +805,10 @@ impl Questions {
         if !carried {
             self.refused
                 .retain(|(_, at)| now.saturating_duration_since(*at) < ASK_AGAIN_AFTER);
-            self.refused.push((open.key, now));
+            self.refused.push((open.subject, now));
+            self.declined
+                .retain(|at| now.saturating_duration_since(*at) < QUIET_FOR);
+            self.declined.push(now);
         }
         Some((open, carried))
     }
@@ -614,17 +817,25 @@ impl Questions {
 static QUESTIONS: Mutex<Questions> = Mutex::new(Questions::new());
 
 /// The page asked to set a switch it may not set itself: the app asks the person in its own window.
-fn ask(app: &AppHandle, key: Key, wanted: bool) {
+fn ask(app: &AppHandle, subject: Subject, wanted: bool) {
     let Some(origin) = crate::chosen(app) else {
         return;
     };
-    let label = crate::switch_item(app, key.menu_id())
-        .and_then(|item| item.text().ok())
-        .unwrap_or_default();
-    let words = if wanted {
-        text("{host} asks to turn on “{label}”.")
-    } else {
-        text("{host} asks to turn off “{label}”.")
+    let (label, words) = match subject {
+        Subject::Switch(key) => (
+            crate::switch_item(app, key.menu_id())
+                .and_then(|item| item.text().ok())
+                .unwrap_or_default(),
+            if wanted {
+                text("{host} asks to turn on “{label}”.")
+            } else {
+                text("{host} asks to turn off “{label}”.")
+            },
+        ),
+        Subject::Action(act) => (
+            act.label().trim_end_matches('…').to_owned(),
+            text("{host} asks to run “{label}”."),
+        ),
     };
     let words = words
         .replace("{host}", &host(&origin))
@@ -632,7 +843,7 @@ fn ask(app: &AppHandle, key: Key, wanted: bool) {
     let asked = QUESTIONS
         .lock()
         .unwrap()
-        .put(key, wanted, origin, words, Instant::now());
+        .put(subject, wanted, origin, words, Instant::now());
     let Some(id) = asked else {
         return;
     };
@@ -673,7 +884,20 @@ fn answer(app: &AppHandle, id: Option<u64>, allow: bool) {
     });
     if carried {
         let app = app.clone();
-        tauri::async_runtime::spawn(async move { flip(&app, open.key, open.wanted).await });
+        match open.subject {
+            Subject::Switch(key) => {
+                tauri::async_runtime::spawn(async move { flip(&app, key, open.wanted).await });
+            }
+            Subject::Action(act) => {
+                let handle = app.clone();
+                // The answer may have taken a minute: the row is checked again before it runs.
+                let _ = app.run_on_main_thread(move || {
+                    if act_may_run(&handle, true, act) {
+                        crate::run(&handle, act.menu_id());
+                    }
+                });
+            }
+        }
     }
 }
 
@@ -723,7 +947,11 @@ pub fn confirm_question(webview: Webview) -> Option<Value> {
         json!({
             "lang": crate::words::tag(),
             "question": open.words,
-            "allow": text(if open.wanted { "Turn On" } else { "Turn Off" }),
+            "allow": text(match (open.subject, open.wanted) {
+                (Subject::Action(_), _) => "Allow",
+                (_, true) => "Turn On",
+                (_, false) => "Turn Off",
+            }),
             "cancel": text("Cancel"),
         })
     })
@@ -1031,8 +1259,16 @@ mod tests {
         );
         assert_eq!(
             opens(true, Some(&json!("appSettings"))),
-            Some(crate::prefs::MENU_ITEM_ID)
+            Some(crate::prefs::LOGINS_ID)
         );
+        assert_eq!(
+            opens(true, Some(&json!("licenses"))),
+            Some(crate::prefs::LICENSES_ID)
+        );
+        // The actions that ask are never opened directly.
+        for act in Act::ALL {
+            assert_eq!(opens(true, Some(&json!(act.name()))), None);
+        }
         assert_eq!(opens(false, Some(&json!("changeServer"))), None);
         for wrong in [
             json!("change-server"),
@@ -1086,8 +1322,8 @@ mod tests {
         assert!(first.is_some());
         let shown = questions.open.as_ref().unwrap();
         assert_eq!(
-            (shown.id, shown.key, shown.wanted),
-            (first.unwrap(), Key::ThisComputer, true)
+            (shown.id, shown.subject == Key::ThisComputer, shown.wanted),
+            (first.unwrap(), true, true)
         );
         assert_eq!(shown.words, "first");
         // Another while it is open is dropped.
@@ -1098,7 +1334,10 @@ mod tests {
         // Turn On: carried out, and nothing holds that switch back.
         let (allowed, carried) = questions.end(None, true, Some(&server()), start).unwrap();
         assert!(carried);
-        assert_eq!((allowed.key, allowed.wanted), (Key::ThisComputer, true));
+        assert_eq!(
+            (allowed.subject == Key::ThisComputer, allowed.wanted),
+            (true, true)
+        );
         assert!(questions.open.is_none());
         // Within the gap of the last question, nothing is asked, whatever it is.
         let soon = start + QUESTION_GAP / 2;
@@ -1112,6 +1351,156 @@ mod tests {
                 .put(Key::ThisComputer, true, server(), "x".into(), later)
                 .is_some()
         );
+    }
+
+    #[test]
+    fn an_action_is_asked_as_a_switch_is_and_refusing_it_blocks_only_itself() {
+        let start = Instant::now();
+        let later = start + QUESTION_GAP;
+        let mut questions = Questions::new();
+        let id = questions
+            .put(
+                Subject::Action(Act::BackUp),
+                true,
+                server(),
+                "q".into(),
+                start,
+            )
+            .unwrap();
+        // Refused: that action waits, another and a switch do not.
+        questions
+            .end(Some(id), false, Some(&server()), start)
+            .unwrap();
+        assert!(
+            questions
+                .put(
+                    Subject::Action(Act::BackUp),
+                    true,
+                    server(),
+                    "q".into(),
+                    later
+                )
+                .is_none()
+        );
+        assert!(
+            questions
+                .put(
+                    Subject::Action(Act::Restore),
+                    true,
+                    server(),
+                    "q".into(),
+                    later
+                )
+                .is_some()
+        );
+    }
+
+    #[test]
+    fn an_action_runs_only_for_the_right_caller_while_offered_and_for_the_right_server() {
+        // (allowed, needs the server on this computer, offered, that server is chosen)
+        assert!(may_run(true, false, true, false));
+        assert!(may_run(true, true, true, true));
+        // Not the chosen server's page: nothing is asked.
+        assert!(!may_run(false, false, true, true));
+        // The row is not in the menu now.
+        assert!(!may_run(true, false, false, true));
+        assert!(!may_run(true, true, false, true));
+        // A remote server's page asks for a row of the server on this computer.
+        assert!(!may_run(true, true, true, false));
+        assert!(!Act::RestartToUpdate.needs_local_server());
+        assert!(
+            Act::ALL
+                .iter()
+                .filter(|act| **act != Act::RestartToUpdate)
+                .all(|act| act.needs_local_server())
+        );
+    }
+
+    #[test]
+    fn three_questions_turned_down_quiet_every_question_for_a_while() {
+        let start = Instant::now();
+        let mut questions = Questions::new();
+        let mut at = start;
+        let subjects: [Subject; 3] = [
+            Key::KeepRunning.into(),
+            Key::OpenAtLogin.into(),
+            Subject::Action(Act::BackUp),
+        ];
+        for subject in subjects {
+            let id = questions
+                .put(subject, true, server(), "q".into(), at)
+                .unwrap();
+            questions.end(Some(id), false, Some(&server()), at).unwrap();
+            at += QUESTION_GAP;
+        }
+        // A fourth, about something never asked before, waits.
+        assert!(
+            questions
+                .put(
+                    Subject::Action(Act::Restore),
+                    true,
+                    server(),
+                    "q".into(),
+                    at
+                )
+                .is_none()
+        );
+        // It is asked once the first turn-down is five minutes old.
+        let later = start + QUIET_FOR + Duration::from_secs(1);
+        assert!(
+            questions
+                .put(
+                    Subject::Action(Act::Restore),
+                    true,
+                    server(),
+                    "q".into(),
+                    later
+                )
+                .is_some()
+        );
+    }
+
+    #[test]
+    fn answers_do_not_quiet_the_page() {
+        let start = Instant::now();
+        let mut questions = Questions::new();
+        let mut at = start;
+        for _ in 0..5 {
+            let id = questions
+                .put(Key::ThisComputer, true, server(), "q".into(), at)
+                .unwrap();
+            let (_, carried) = questions.end(Some(id), true, Some(&server()), at).unwrap();
+            assert!(carried);
+            at += QUESTION_GAP;
+        }
+    }
+
+    #[test]
+    fn the_pages_rows_are_in_sentence_case() {
+        assert_eq!(sentence_case("Back Up…"), "Back up…");
+        assert_eq!(sentence_case("Telefonu Bağla…"), "Telefonu bağla…");
+        assert_eq!(sentence_case("Tanılamayı Kaydet…"), "Tanılamayı kaydet…");
+        assert_eq!(
+            sentence_case("Güncellemek için yeniden başlat"),
+            "Güncellemek için yeniden başlat"
+        );
+        assert_eq!(sentence_case("Lisanslar"), "Lisanslar");
+        assert_eq!(sentence_case(""), "");
+    }
+
+    #[test]
+    fn each_action_has_its_own_name_and_menu_item() {
+        for act in Act::ALL {
+            assert_eq!(Act::parse(Some(&json!(act.name()))), Some(act));
+        }
+        let ids: Vec<_> = Act::ALL.iter().map(|act| act.menu_id()).collect();
+        let mut unique = ids.clone();
+        unique.sort_unstable();
+        unique.dedup();
+        assert_eq!(ids.len(), unique.len());
+        for wrong in [json!("back-up"), json!("quit"), json!(true), Value::Null] {
+            assert_eq!(Act::parse(Some(&wrong)), None, "{wrong}");
+        }
     }
 
     #[test]
@@ -1174,7 +1563,7 @@ mod tests {
                 .end(Some(first), false, Some(&server()), later)
                 .is_none()
         );
-        assert_eq!(questions.open.as_ref().unwrap().key, Key::OpenAtLogin);
+        assert_eq!(questions.open.as_ref().unwrap().subject, Key::OpenAtLogin);
     }
 
     #[test]
@@ -1187,7 +1576,7 @@ mod tests {
         let other = url("https://other.example.com/");
         let (question, carried) = questions.end(None, true, Some(&other), start).unwrap();
         assert!(!carried);
-        assert_eq!(question.key, Key::ThisComputer);
+        assert_eq!(question.subject, Key::ThisComputer);
         // No server chosen at all: Cancel too, and it holds that switch back like one.
         let later = start + ASK_AGAIN_AFTER + QUESTION_GAP;
         questions
