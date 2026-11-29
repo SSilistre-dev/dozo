@@ -28,28 +28,28 @@
   },
   "dozo": {
     "where": {
-      "en": "On a server: ours, your own, or the one the desktop app runs on your computer. On a server, bots keep working when your computer is off.",
-      "tr": "Bir sunucuda: bizim, sizin ya da masaüstü uygulamasının bilgisayarınızda çalıştırdığı sunucuda. Sunucudaki botlar bilgisayarınız kapalıyken de çalışmayı sürdürür."
+      "en": "Bots keep working when your computer is off, on your own server or with Premium. Dozo runs on a server: ours, your own, or one the desktop app runs on your computer. Use it on the web, macOS, Windows, Linux and iPhone.",
+      "tr": "Kendi sunucunuzda ya da Premium'da botlar bilgisayarınız kapalıyken de çalışmayı sürdürür. Dozo bir sunucuda çalışır: bizim, sizin ya da masaüstü uygulamasının bilgisayarınızda çalıştırdığı sunucuda. Web'de, macOS'ta, Windows'ta, Linux'ta ve iPhone'da kullanın."
     },
     "computer": {
-      "en": "On Premium or your own server, bots work on a sandboxed computer with a browser, files and a terminal. On the hosted Free plan, they work on your own computer through the desktop app.",
-      "tr": "Premium'da ya da kendi sunucunuzda botlar tarayıcısı, dosyaları ve terminali olan yalıtılmış bir bilgisayarda çalışır. Barındırılan Free planında masaüstü uygulamasıyla sizin bilgisayarınızda çalışırlar."
+      "en": "A sandboxed computer of its own on Premium or your own server, with a browser, files and a terminal; you can watch its screen. On Free, bots use yours through the desktop app.",
+      "tr": "Premium'da ya da kendi sunucunuzda tarayıcısı, dosyaları ve terminali olan, kendine ait yalıtılmış bir bilgisayar; ekranını izleyebilirsiniz. Free planda botlar masaüstü uygulamasıyla sizin bilgisayarınızı kullanır."
     },
     "asks": {
-      "en": "Asks before sending, paying or signing in with a saved login. You allow it once or deny it, and can edit a draft before it is sent.",
-      "tr": "Göndermeden, ödemeden ya da kayıtlı girişle oturum açmadan önce sorar. Bir kez izin verir ya da reddedersiniz; taslağı gönderilmeden önce düzenleyebilirsiniz."
+      "en": "Sending, paying and signing in with a saved login wait for you: allow it once or deny it, and edit a draft before it goes.",
+      "tr": "Göndermek, ödemek ve kayıtlı girişle oturum açmak sizi bekler: bir kez izin verin ya da reddedin; taslağı gitmeden düzenleyin."
     },
     "source": {
-      "en": "Source available (Elastic License 2.0 and Apache-2.0). Work use is allowed.",
-      "tr": "Kaynak kodu erişilebilir (Elastic License 2.0 ve Apache-2.0). İş için kullanmak serbesttir."
+      "en": "Source available under the Elastic License 2.0 and Apache-2.0; you may use it at work.",
+      "tr": "Kaynak kodu Elastic License 2.0 ve Apache-2.0 ile erişilebilir; iş için kullanabilirsiniz."
     },
     "selfHost": {
-      "en": "Free on your own server.",
-      "tr": "Kendi sunucunuzda ücretsiz."
+      "en": "Free on your own server, also for your company, or with the desktop app on your computer.",
+      "tr": "Kendi sunucunuzda, şirketiniz için de ücretsiz; ya da masaüstü uygulamasıyla bilgisayarınızda."
     },
     "price": {
-      "en": "Free. Premium at $49 a month is coming soon.",
-      "tr": "Ücretsiz. Aylık 49 $ olan Premium yakında geliyor."
+      "en": "Free to start, and free when you run it yourself. Premium, $49 a month, is coming soon. Every plan uses your own model key or subscription.",
+      "tr": "Başlamak ücretsiz; kendiniz çalıştırdığınızda da ücretsiz. Aylık 49 $ olan Premium yakında geliyor. Her plan kendi model anahtarınızı ya da aboneliğinizi kullanır."
     }
   },
   "products": [
@@ -62,38 +62,66 @@
         "en": "Turnstone is a Mac app that runs persistent AI agents, coordinated by a Chief of Staff agent, on your existing AI subscriptions or API keys.",
         "tr": "Turnstone, mevcut yapay zekâ aboneliklerinizle ya da API anahtarlarınızla kalıcı yapay zekâ ajanları çalıştıran ve bu ajanları bir Chief of Staff ajanıyla yöneten bir Mac uygulamasıdır."
       },
-      "short": [
+      "pitch": {
+        "en": "Dozo is not tied to one Mac: on your own server or with Premium, your bots keep working when your laptop is closed.",
+        "tr": "Dozo tek bir Mac'e bağlı değildir: kendi sunucunuzda ya da Premium'da botlarınız dizüstünüz kapalıyken de çalışmayı sürdürür."
+      },
+      "why": [
         {
-          "en": "Turnstone runs on your Mac, with agents, chats and memory kept in a folder there. Dozo runs on a server: ours, your own, or the one the desktop app runs on your computer.",
-          "tr": "Turnstone Mac'inizde çalışır; ajanlar, sohbetler ve bellek orada bir klasörde tutulur. Dozo ise bir sunucuda çalışır: bizim, sizin ya da masaüstü uygulamasının bilgisayarınızda çalıştırdığı sunucuda.",
+          "title": {
+            "en": "Works with your laptop closed",
+            "tr": "Dizüstünüz kapalıyken de çalışır"
+          },
+          "text": {
+            "en": "On your own server, free, or with Premium, bots keep working when your computer is off. Turnstone runs on your Mac; a cloud add-on that keeps agents running with the Mac closed is listed as coming soon.",
+            "tr": "Kendi sunucunuzda ücretsiz ya da Premium'da botlar bilgisayarınız kapalıyken de çalışmayı sürdürür. Turnstone Mac'inizde çalışır; Mac kapalıyken ajanları çalıştıran bir bulut eklentisi yakında olarak listelenir."
+          },
           "rows": [
             "where"
-          ]
+          ],
+          "dozo": {
+            "file": "landing/index.html",
+            "quote": "so they keep working when yours is off"
+          }
         },
         {
-          "en": "Each Turnstone agent works in its own tab of the Turnstone Browser on your Mac. Dozo bots work on a sandboxed computer with a browser, files and a terminal on Premium or your own server, and on your own computer through the desktop app on the hosted Free plan.",
-          "tr": "Her Turnstone ajanı, Mac'inizdeki Turnstone Browser içinde kendi sekmesinde çalışır. Dozo botları Premium'da ya da kendi sunucunuzda tarayıcısı, dosyaları ve terminali olan yalıtılmış bir bilgisayarda, barındırılan Free planında ise masaüstü uygulamasıyla sizin bilgisayarınızda çalışır.",
+          "title": {
+            "en": "A computer of its own",
+            "tr": "Kendine ait bir bilgisayar"
+          },
+          "text": {
+            "en": "On Premium or your own server, bots work on a sandboxed computer with a browser, files and a terminal, and you can watch its screen. Each Turnstone agent works in its own tab of the Turnstone Browser on your Mac.",
+            "tr": "Premium'da ya da kendi sunucunuzda botlar tarayıcısı, dosyaları ve terminali olan yalıtılmış bir bilgisayarda çalışır; ekranını izleyebilirsiniz. Her Turnstone ajanı Mac'inizdeki Turnstone Browser içinde kendi sekmesinde çalışır."
+          },
           "rows": [
             "computer"
-          ]
+          ],
+          "dozo": {
+            "file": "landing/index.html",
+            "quote": "you can watch its screen"
+          }
         },
         {
-          "en": "In Turnstone, drafted emails and messages are not sent until you send them. Dozo asks before sending, paying or signing in with a saved login, and you allow it once or deny it.",
-          "tr": "Turnstone'da taslak e-postalar ve mesajlar siz göndermeden gönderilmez. Dozo ise göndermeden, ödemeden ya da kayıtlı girişle oturum açmadan önce sorar; siz bir kez izin verir ya da reddedersiniz.",
-          "rows": [
-            "asks"
-          ]
+          "title": {
+            "en": "Desktop, phone and browser",
+            "tr": "Masaüstü, telefon ve tarayıcı"
+          },
+          "text": {
+            "en": "Dozo has apps for macOS, Windows, Linux and iPhone, works in the browser, and you can use your bots from scripts, a terminal or an MCP client.",
+            "tr": "Dozo'nun macOS, Windows, Linux ve iPhone uygulamaları var, tarayıcıda da çalışır; botlarınızı betiklerden, terminalden ya da bir MCP istemcisinden de kullanabilirsiniz."
+          },
+          "rows": [],
+          "dozo": {
+            "file": "landing/index.html",
+            "quote": "Use your bots from scripts, a terminal or an MCP client."
+          }
         }
       ],
-      "fits": [
-        {
-          "en": "If you want agents on your Mac that keep their chats and memory in a folder there, free with your own subscription or key.",
-          "tr": "Mac'inizde çalışan, sohbetlerini ve belleğini orada bir klasörde tutan ajanlar istiyorsanız; kendi aboneliğiniz ya da anahtarınızla ücretsiz.",
-          "rows": [
-            "where",
-            "price"
-          ]
-        }
+      "order": [
+        "where",
+        "computer",
+        "asks",
+        "price"
       ],
       "rows": [
         {
@@ -143,38 +171,71 @@
         "en": "OpenBot is a desktop app for running a persistent team of AI agents through many providers' agent command-line tools.",
         "tr": "OpenBot, birçok sağlayıcının ajan komut satırı araçları üzerinden kalıcı bir yapay zekâ ajanı ekibi çalıştırmaya yarayan bir masaüstü uygulamasıdır."
       },
-      "short": [
+      "pitch": {
+        "en": "Dozo asks before it sends, pays or signs in with a saved login, and it is free to use at work, on your own server too.",
+        "tr": "Dozo göndermeden, ödemeden ya da kayıtlı girişle oturum açmadan önce sorar; iş için de, kendi sunucunuzda da ücretsizdir."
+      },
+      "why": [
         {
-          "en": "OpenBot runs on your own computer, or as an always-on server you run on Ubuntu or Docker. Dozo runs on a server: ours, your own, or the one the desktop app runs on your computer.",
-          "tr": "OpenBot kendi bilgisayarınızda ya da Ubuntu veya Docker üzerinde sizin çalıştırdığınız sürekli açık bir sunucuda çalışır. Dozo ise bir sunucuda çalışır: bizim, sizin ya da masaüstü uygulamasının bilgisayarınızda çalıştırdığı sunucuda.",
-          "rows": [
-            "where"
-          ]
-        },
-        {
-          "en": "OpenBot's agents act on your own machine with full local access, and its built-in browser uses a separate sandboxed session. Dozo bots work on a sandboxed computer with a browser, files and a terminal on Premium or your own server, and on your own computer through the desktop app on the hosted Free plan.",
-          "tr": "OpenBot'un ajanları kendi makinenizde tam yerel erişimle çalışır; yerleşik tarayıcısı ayrı, yalıtılmış bir oturum kullanır. Dozo botları Premium'da ya da kendi sunucunuzda tarayıcısı, dosyaları ve terminali olan yalıtılmış bir bilgisayarda, barındırılan Free planında ise masaüstü uygulamasıyla sizin bilgisayarınızda çalışır.",
-          "rows": [
-            "computer"
-          ]
-        },
-        {
-          "en": "After consent at first launch, OpenBot's agents act without asking before each action, and workflows can add approval steps. Dozo asks before sending, paying or signing in with a saved login, and you allow it once or deny it.",
-          "tr": "OpenBot'un ajanları ilk açılıştaki onaydan sonra her işlemden önce sormadan çalışır; iş akışlarına onay adımları eklenebilir. Dozo ise göndermeden, ödemeden ya da kayıtlı girişle oturum açmadan önce sorar; siz bir kez izin verir ya da reddedersiniz.",
+          "title": {
+            "en": "It asks first",
+            "tr": "Önce sorar"
+          },
+          "text": {
+            "en": "Sending, paying and signing in with a saved login wait for you to allow once or deny. After consent at first launch, OpenBot's agents act without asking before each action; workflows can add approval steps.",
+            "tr": "Göndermek, ödemek ve kayıtlı girişle oturum açmak, bir kez izin vermenizi ya da reddetmenizi bekler. OpenBot'un ajanları ilk açılıştaki onaydan sonra her işlemden önce sormadan çalışır; iş akışlarına onay adımları eklenebilir."
+          },
           "rows": [
             "asks"
-          ]
+          ],
+          "dozo": {
+            "file": "landing/index.html",
+            "quote": "Sending, paying and signing in with a saved login wait for you."
+          }
+        },
+        {
+          "title": {
+            "en": "A computer of its own",
+            "tr": "Kendine ait bir bilgisayar"
+          },
+          "text": {
+            "en": "On Premium or your own server, bots work on a sandboxed computer with a browser, files and a terminal, and you can watch its screen. OpenBot's agents act on your own machine with full local access, which its docs say is not a security boundary; its built-in browser uses a separate sandboxed session.",
+            "tr": "Premium'da ya da kendi sunucunuzda botlar tarayıcısı, dosyaları ve terminali olan yalıtılmış bir bilgisayarda çalışır; ekranını izleyebilirsiniz. OpenBot'un ajanları kendi makinenizde tam yerel erişimle çalışır ve belgeleri bunun bir güvenlik sınırı olmadığını söyler; yerleşik tarayıcısı ayrı, yalıtılmış bir oturum kullanır."
+          },
+          "rows": [
+            "computer"
+          ],
+          "dozo": {
+            "file": "landing/index.html",
+            "quote": "you can watch its screen"
+          }
+        },
+        {
+          "title": {
+            "en": "Free for work too",
+            "tr": "İş için de ücretsiz"
+          },
+          "text": {
+            "en": "Dozo is source available and free on your own server, also for your company. OpenBot is source available under PolyForm Noncommercial 1.0.0, and commercial use needs a separate licence.",
+            "tr": "Dozo'nun kaynak kodu erişilebilir ve kendi sunucunuzda, şirketiniz için de ücretsizdir. OpenBot'un kaynak kodu PolyForm Noncommercial 1.0.0 lisansıyla erişilebilir; ticari kullanım ayrı bir lisans gerektirir."
+          },
+          "rows": [
+            "source",
+            "selfHost"
+          ],
+          "dozo": {
+            "file": "landing/index.html",
+            "quote": "Free on your own server, also for your company"
+          }
         }
       ],
-      "fits": [
-        {
-          "en": "If you want agents that act on your own machine with full local access, free for personal use with all features.",
-          "tr": "Kendi makinenizde tam yerel erişimle çalışan ajanlar istiyorsanız; kişisel kullanımda tüm özellikleriyle ücretsiz.",
-          "rows": [
-            "computer",
-            "price"
-          ]
-        }
+      "order": [
+        "asks",
+        "computer",
+        "source",
+        "selfHost",
+        "where",
+        "price"
       ],
       "rows": [
         {
@@ -241,38 +302,67 @@
         "en": "OpenClaw is a personal AI assistant that runs on your own machine through a local Gateway and is used from chat apps, a dashboard and apps.",
         "tr": "OpenClaw, yerel bir Gateway üzerinden kendi makinenizde çalışan ve sohbet uygulamaları, bir panel ve uygulamalar üzerinden kullanılan kişisel bir yapay zekâ asistanıdır."
       },
-      "short": [
+      "pitch": {
+        "en": "Use Dozo hosted or on your own server, with bots that ask before they send, pay or sign in with a saved login.",
+        "tr": "Dozo'yu barındırılan hizmet olarak ya da kendi sunucunuzda kullanın; botları göndermeden, ödemeden ya da kayıtlı girişle oturum açmadan önce sorar."
+      },
+      "why": [
         {
-          "en": "OpenClaw runs on your own computer or a server you run, and its site says there is no hosted version. Dozo runs on a server: ours, your own, or the one the desktop app runs on your computer.",
-          "tr": "OpenClaw kendi bilgisayarınızda ya da çalıştırdığınız bir sunucuda çalışır; sitesi barındırılan bir sürüm olmadığını söyler. Dozo ise bir sunucuda çalışır: bizim, sizin ya da masaüstü uygulamasının bilgisayarınızda çalıştırdığı sunucuda.",
+          "title": {
+            "en": "Hosted, or on your server",
+            "tr": "Barındırılan ya da kendi sunucunuzda"
+          },
+          "text": {
+            "en": "Sign up and use Dozo on our server, or run it on your own or with the desktop app on your computer. OpenClaw runs on your own computer or a server you run; its site says there is no hosted version.",
+            "tr": "Kaydolup Dozo'yu bizim sunucumuzda kullanın ya da kendi sunucunuzda veya masaüstü uygulamasıyla bilgisayarınızda çalıştırın. OpenClaw kendi bilgisayarınızda ya da çalıştırdığınız bir sunucuda çalışır; sitesi barındırılan bir sürüm olmadığını söyler."
+          },
           "rows": [
             "where"
-          ]
+          ],
+          "dozo": {
+            "file": "landing/index.html",
+            "quote": "Run Dozo on our server, on yours, or with the desktop app on your computer"
+          }
         },
         {
-          "en": "In OpenClaw's main session, tools run on the host machine by default, and sandboxing is available once configured. Dozo bots work on a sandboxed computer with a browser, files and a terminal on Premium or your own server, and on your own computer through the desktop app on the hosted Free plan.",
-          "tr": "OpenClaw'ın ana oturumunda araçlar varsayılan olarak ana makinede çalışır; yalıtım yapılandırıldığında kullanılabilir. Dozo botları Premium'da ya da kendi sunucunuzda tarayıcısı, dosyaları ve terminali olan yalıtılmış bir bilgisayarda, barındırılan Free planında ise masaüstü uygulamasıyla sizin bilgisayarınızda çalışır.",
+          "title": {
+            "en": "A computer of its own",
+            "tr": "Kendine ait bir bilgisayar"
+          },
+          "text": {
+            "en": "On Premium or your own server, bots work on a sandboxed computer with a browser, files and a terminal, and you can watch its screen. In OpenClaw's main session, tools run on the host machine by default; sandboxing is available once configured.",
+            "tr": "Premium'da ya da kendi sunucunuzda botlar tarayıcısı, dosyaları ve terminali olan yalıtılmış bir bilgisayarda çalışır; ekranını izleyebilirsiniz. OpenClaw'ın ana oturumunda araçlar varsayılan olarak ana makinede çalışır; yalıtım yapılandırıldığında kullanılabilir."
+          },
           "rows": [
             "computer"
-          ]
+          ],
+          "dozo": {
+            "file": "landing/index.html",
+            "quote": "you can watch its screen"
+          }
         },
         {
-          "en": "OpenClaw is published under the MIT licence. Dozo is source available under the Elastic License 2.0 and Apache-2.0.",
-          "tr": "OpenClaw MIT lisansıyla yayımlanır. Dozo'nun kaynak kodu ise Elastic License 2.0 ve Apache-2.0 ile erişilebilir.",
-          "rows": [
-            "source"
-          ]
+          "title": {
+            "en": "It asks first",
+            "tr": "Önce sorar"
+          },
+          "text": {
+            "en": "Sending, paying and signing in with a saved login wait for you: allow it once, deny it, or edit the draft before it goes.",
+            "tr": "Göndermek, ödemek ve kayıtlı girişle oturum açmak sizi bekler: bir kez izin verin, reddedin ya da taslağı gitmeden düzenleyin."
+          },
+          "rows": [],
+          "dozo": {
+            "file": "landing/index.html",
+            "quote": "Sending, paying and signing in with a saved login wait for you."
+          }
         }
       ],
-      "fits": [
-        {
-          "en": "If you want a project published under the MIT licence, with no subscription and no paid tier.",
-          "tr": "MIT lisansıyla yayımlanan, aboneliği ve ücretli katmanı olmayan bir proje istiyorsanız.",
-          "rows": [
-            "source",
-            "price"
-          ]
-        }
+      "order": [
+        "where",
+        "computer",
+        "selfHost",
+        "source",
+        "price"
       ],
       "rows": [
         {
@@ -330,38 +420,68 @@
         "en": "Hermes Agent is a self-improving AI agent that keeps a persistent memory and creates skills, used from a terminal, a desktop app and chat apps.",
         "tr": "Hermes Agent, kalıcı bir bellek tutan ve beceriler oluşturan, kendini geliştiren bir yapay zekâ ajanıdır; terminalden, bir masaüstü uygulamasından ve sohbet uygulamalarından kullanılır."
       },
-      "short": [
+      "pitch": {
+        "en": "Dozo leaves the decisions that matter to you: sending, paying and signing in with a saved login wait for your answer.",
+        "tr": "Dozo önemli kararları size bırakır: göndermek, ödemek ve kayıtlı girişle oturum açmak sizin yanıtınızı bekler."
+      },
+      "why": [
         {
-          "en": "Hermes Agent runs on your own computer or a server you run, or optionally as a hosted cloud agent on a paid Nous Portal plan. Dozo runs on a server: ours, your own, or the one the desktop app runs on your computer.",
-          "tr": "Hermes Agent kendi bilgisayarınızda ya da çalıştırdığınız bir sunucuda, isteğe bağlı olarak da ücretli bir Nous Portal planında barındırılan bir bulut ajanı olarak çalışır. Dozo ise bir sunucuda çalışır: bizim, sizin ya da masaüstü uygulamasının bilgisayarınızda çalıştırdığı sunucuda.",
-          "rows": [
-            "where"
-          ]
-        },
-        {
-          "en": "Hermes Agent offers a choice of terminal backends: your own machine, Docker, SSH or hosted sandboxes. Dozo bots work on a sandboxed computer with a browser, files and a terminal on Premium or your own server, and on your own computer through the desktop app on the hosted Free plan.",
-          "tr": "Hermes Agent'ta terminal altyapısı seçilebilir: kendi makineniz, Docker, SSH ya da barındırılan yalıtılmış ortamlar. Dozo botları Premium'da ya da kendi sunucunuzda tarayıcısı, dosyaları ve terminali olan yalıtılmış bir bilgisayarda, barındırılan Free planında ise masaüstü uygulamasıyla sizin bilgisayarınızda çalışır.",
-          "rows": [
-            "computer"
-          ]
-        },
-        {
-          "en": "Hermes Agent's approvals default to a smart mode, where a helper model approves low-risk commands, denies dangerous ones and asks you about the rest. Dozo asks before sending, paying or signing in with a saved login, and you allow it once or deny it.",
-          "tr": "Hermes Agent'ta onaylar varsayılan olarak akıllı kipte: yardımcı bir model düşük riskli komutları onaylar, tehlikelileri reddeder, kalanları size sorar. Dozo ise göndermeden, ödemeden ya da kayıtlı girişle oturum açmadan önce sorar; siz bir kez izin verir ya da reddedersiniz.",
+          "title": {
+            "en": "You decide",
+            "tr": "Karar sizin"
+          },
+          "text": {
+            "en": "Sending, paying and signing in with a saved login wait for you to allow once or deny. Hermes Agent's approvals default to a smart mode, where a helper model approves low-risk commands, denies dangerous ones and asks you about the rest.",
+            "tr": "Göndermek, ödemek ve kayıtlı girişle oturum açmak, bir kez izin vermenizi ya da reddetmenizi bekler. Hermes Agent'ta onaylar varsayılan olarak akıllı kipte: yardımcı bir model düşük riskli komutları onaylar, tehlikelileri reddeder, kalanları size sorar."
+          },
           "rows": [
             "asks"
-          ]
+          ],
+          "dozo": {
+            "file": "landing/index.html",
+            "quote": "Sending, paying and signing in with a saved login wait for you."
+          }
+        },
+        {
+          "title": {
+            "en": "A computer you can watch",
+            "tr": "İzleyebileceğiniz bir bilgisayar"
+          },
+          "text": {
+            "en": "On Premium or your own server, bots work on a sandboxed computer with a browser, files and a terminal, and you can watch its screen. Hermes Agent offers a choice of terminal backends: your own machine, Docker, SSH or hosted sandboxes.",
+            "tr": "Premium'da ya da kendi sunucunuzda botlar tarayıcısı, dosyaları ve terminali olan yalıtılmış bir bilgisayarda çalışır; ekranını izleyebilirsiniz. Hermes Agent'ta terminal altyapısı seçilebilir: kendi makineniz, Docker, SSH ya da barındırılan yalıtılmış ortamlar."
+          },
+          "rows": [
+            "computer"
+          ],
+          "dozo": {
+            "file": "landing/index.html",
+            "quote": "you can watch its screen"
+          }
+        },
+        {
+          "title": {
+            "en": "Desktop, phone and browser",
+            "tr": "Masaüstü, telefon ve tarayıcı"
+          },
+          "text": {
+            "en": "Dozo has apps for macOS, Windows, Linux and iPhone, works in the browser, and you can use your bots from scripts, a terminal or an MCP client.",
+            "tr": "Dozo'nun macOS, Windows, Linux ve iPhone uygulamaları var, tarayıcıda da çalışır; botlarınızı betiklerden, terminalden ya da bir MCP istemcisinden de kullanabilirsiniz."
+          },
+          "rows": [],
+          "dozo": {
+            "file": "landing/index.html",
+            "quote": "Use your bots from scripts, a terminal or an MCP client."
+          }
         }
       ],
-      "fits": [
-        {
-          "en": "If you want a project published under the MIT licence, with a choice of terminal backends.",
-          "tr": "MIT lisansıyla yayımlanan ve terminal altyapısı seçilebilen bir proje istiyorsanız.",
-          "rows": [
-            "source",
-            "computer"
-          ]
-        }
+      "order": [
+        "asks",
+        "computer",
+        "where",
+        "selfHost",
+        "source",
+        "price"
       ],
       "rows": [
         {
@@ -428,39 +548,65 @@
         "en": "MausBot is a desktop app where each chat contact is an AI bot, with its own model and connected apps, running on the agent command-line tools you have installed.",
         "tr": "MausBot, her sohbet kişisinin kendi modeli ve bağlı uygulamaları olan, kurduğunuz ajan komut satırı araçları üzerinde çalışan bir yapay zekâ botu olduğu bir masaüstü uygulamasıdır."
       },
-      "short": [
+      "pitch": {
+        "en": "Dozo asks before it sends, pays or signs in with a saved login, and keeps going when a model runs out.",
+        "tr": "Dozo göndermeden, ödemeden ya da kayıtlı girişle oturum açmadan önce sorar ve bir modelin hakkı bitince durmadan devam eder."
+      },
+      "why": [
         {
-          "en": "On MausBot's Free plan, bots run on your own computer while it is on, and paid plans run always-on bots in MausBot's cloud. Dozo runs on a server: ours, your own, or the one the desktop app runs on your computer.",
-          "tr": "MausBot'un Free planında botlar kendi bilgisayarınızda, bilgisayar açıkken çalışır; ücretli planlar sürekli açık botları MausBot bulutunda çalıştırır. Dozo ise bir sunucuda çalışır: bizim, sizin ya da masaüstü uygulamasının bilgisayarınızda çalıştırdığı sunucuda.",
-          "rows": [
-            "where"
-          ]
-        },
-        {
-          "en": "MausBot offers a cloud Linux desktop, an isolated local virtual machine or your own computer. Dozo bots work on a sandboxed computer with a browser, files and a terminal on Premium or your own server, and on your own computer through the desktop app on the hosted Free plan.",
-          "tr": "MausBot'ta bulutta bir Linux masaüstü, yalıtılmış yerel bir sanal makine ya da kendi bilgisayarınız seçilebilir. Dozo botları Premium'da ya da kendi sunucunuzda tarayıcısı, dosyaları ve terminali olan yalıtılmış bir bilgisayarda, barındırılan Free planında ise masaüstü uygulamasıyla sizin bilgisayarınızda çalışır.",
-          "rows": [
-            "computer"
-          ]
-        },
-        {
-          "en": "In MausBot, shell commands, file edits and questions can appear as cards to allow, deny or answer. Dozo asks before sending, paying or signing in with a saved login, and you allow it once or deny it.",
-          "tr": "MausBot'ta kabuk komutları, dosya düzenlemeleri ve sorular izin verme, reddetme ya da yanıtlama kartları olarak görünebilir. Dozo ise göndermeden, ödemeden ya da kayıtlı girişle oturum açmadan önce sorar; siz bir kez izin verir ya da reddedersiniz.",
+          "title": {
+            "en": "It asks before it pays",
+            "tr": "Ödemeden önce sorar"
+          },
+          "text": {
+            "en": "Sending, paying and signing in with a saved login wait for you, and you can edit a draft before it goes. In MausBot, shell commands, file edits and questions can appear as cards to allow, deny or answer.",
+            "tr": "Göndermek, ödemek ve kayıtlı girişle oturum açmak sizi bekler; taslağı gitmeden düzenleyebilirsiniz. MausBot'ta kabuk komutları, dosya düzenlemeleri ve sorular izin verme, reddetme ya da yanıtlama kartları olarak görünebilir."
+          },
           "rows": [
             "asks"
-          ]
+          ],
+          "dozo": {
+            "file": "landing/index.html",
+            "quote": "Sending, paying and signing in with a saved login wait for you."
+          }
+        },
+        {
+          "title": {
+            "en": "It keeps going",
+            "tr": "Durmadan devam eder"
+          },
+          "text": {
+            "en": "Give a bot backup models: when one runs out or its key is refused, the next one answers, and the reply names it.",
+            "tr": "Bota yedek modeller verin: birinin hakkı bitince ya da anahtarı reddedilince sıradaki yanıtlar ve yanıt hangisi olduğunu söyler."
+          },
+          "rows": [],
+          "dozo": {
+            "file": "landing/index.html",
+            "quote": "when a model runs out or its key is refused, the next one answers, and the reply names it"
+          }
+        },
+        {
+          "title": {
+            "en": "Desktop, phone and browser",
+            "tr": "Masaüstü, telefon ve tarayıcı"
+          },
+          "text": {
+            "en": "Dozo has apps for macOS, Windows, Linux and iPhone, works in the browser, and you can use your bots from scripts, a terminal or an MCP client.",
+            "tr": "Dozo'nun macOS, Windows, Linux ve iPhone uygulamaları var, tarayıcıda da çalışır; botlarınızı betiklerden, terminalden ya da bir MCP istemcisinden de kullanabilirsiniz."
+          },
+          "rows": [],
+          "dozo": {
+            "file": "landing/index.html",
+            "quote": "Use your bots from scripts, a terminal or an MCP client."
+          }
         }
       ],
-      "fits": [
-        {
-          "en": "If you want an Apache-2.0 edition that is free on your own server, or an isolated local virtual machine for your bots.",
-          "tr": "Kendi sunucunuzda ücretsiz bir Apache-2.0 sürümü ya da botlarınız için yalıtılmış yerel bir sanal makine istiyorsanız.",
-          "rows": [
-            "source",
-            "selfHost",
-            "computer"
-          ]
-        }
+      "order": [
+        "asks",
+        "where",
+        "computer",
+        "selfHost",
+        "source"
       ],
       "rows": [
         {
@@ -518,37 +664,66 @@
         "en": "Claude Cowork is a mode of Claude that completes tasks across your files and tools, producing documents, slides and similar work.",
         "tr": "Claude Cowork, dosyalarınız ve araçlarınız üzerinde görevleri tamamlayıp belgeler, sunular ve benzeri işler üreten bir Claude kipidir."
       },
-      "short": [
+      "pitch": {
+        "en": "Dozo is free to start, can run on your own server, and works with the model key or subscription you already have.",
+        "tr": "Dozo'ya ücretsiz başlarsınız; kendi sunucunuzda çalıştırabilir, elinizdeki model anahtarı ya da aboneliğiyle kullanabilirsiniz."
+      },
+      "why": [
         {
-          "en": "Claude Cowork sessions on Pro, Max and Ultra plans run on Anthropic's servers and continue after you close the laptop. Dozo runs on a server: ours, your own, or the one the desktop app runs on your computer.",
-          "tr": "Claude Cowork oturumları Pro, Max ve Ultra planlarında Anthropic sunucularında çalışır ve dizüstünüzü kapattıktan sonra da sürer. Dozo ise bir sunucuda çalışır: bizim, sizin ya da masaüstü uygulamasının bilgisayarınızda çalıştırdığı sunucuda.",
-          "rows": [
-            "where"
-          ]
-        },
-        {
-          "en": "Through its desktop app, Claude Cowork works in the folders you connect and in a built-in browser kept apart from your own. Dozo bots work on a sandboxed computer with a browser, files and a terminal on Premium or your own server, and on your own computer through the desktop app on the hosted Free plan.",
-          "tr": "Claude Cowork masaüstü uygulaması üzerinden bağladığınız klasörlerde ve kendi tarayıcınızdan ayrı, yerleşik bir tarayıcıda çalışır. Dozo botları Premium'da ya da kendi sunucunuzda tarayıcısı, dosyaları ve terminali olan yalıtılmış bir bilgisayarda, barındırılan Free planında ise masaüstü uygulamasıyla sizin bilgisayarınızda çalışır.",
-          "rows": [
-            "computer"
-          ]
-        },
-        {
-          "en": "Claude Cowork asks before acting by default, and you can allow fewer check-ins. Dozo asks before sending, paying or signing in with a saved login, and you allow it once or deny it.",
-          "tr": "Claude Cowork varsayılan olarak harekete geçmeden önce sorar; daha az sormasını seçebilirsiniz. Dozo ise göndermeden, ödemeden ya da kayıtlı girişle oturum açmadan önce sorar; siz bir kez izin verir ya da reddedersiniz.",
-          "rows": [
-            "asks"
-          ]
-        }
-      ],
-      "fits": [
-        {
-          "en": "If you already have a paid Claude plan: Cowork is part of it.",
-          "tr": "Zaten ücretli bir Claude planınız varsa: Cowork ona dahildir.",
+          "title": {
+            "en": "Free to start",
+            "tr": "Ücretsiz başlayın"
+          },
+          "text": {
+            "en": "The Free plan is $0 a month and uses your own model key or subscription. Claude Cowork is part of paid Claude plans: Pro is $20 a month, or $17 a month billed yearly.",
+            "tr": "Free plan aylık 0 $'dır ve kendi model anahtarınızı ya da aboneliğinizi kullanır. Claude Cowork ücretli Claude planlarına dahildir: Pro aylık 20 $ ya da yıllık ödemede aylık 17 $."
+          },
           "rows": [
             "price"
-          ]
+          ],
+          "dozo": {
+            "file": "landing/index.html",
+            "quote": "Every plan uses your own model key or subscription."
+          }
+        },
+        {
+          "title": {
+            "en": "Yours to run",
+            "tr": "Kendiniz çalıştırın"
+          },
+          "text": {
+            "en": "Dozo is source available, and you can run it free on your own server, also for your company, or with the desktop app on your computer.",
+            "tr": "Dozo'nun kaynak kodu erişilebilir; kendi sunucunuzda (şirketiniz için de) ya da masaüstü uygulamasıyla bilgisayarınızda ücretsiz çalıştırabilirsiniz."
+          },
+          "rows": [],
+          "dozo": {
+            "file": "landing/index.html",
+            "quote": "Free on your own server, also for your company"
+          }
+        },
+        {
+          "title": {
+            "en": "A computer of its own",
+            "tr": "Kendine ait bir bilgisayar"
+          },
+          "text": {
+            "en": "On Premium or your own server, bots work on a sandboxed computer with a browser, files and a terminal, and you can watch its screen. Through its desktop app, Claude Cowork works in the folders you connect and in a built-in browser kept apart from your own.",
+            "tr": "Premium'da ya da kendi sunucunuzda botlar tarayıcısı, dosyaları ve terminali olan yalıtılmış bir bilgisayarda çalışır; ekranını izleyebilirsiniz. Claude Cowork masaüstü uygulaması üzerinden bağladığınız klasörlerde ve kendi tarayıcınızdan ayrı, yerleşik bir tarayıcıda çalışır."
+          },
+          "rows": [
+            "computer"
+          ],
+          "dozo": {
+            "file": "landing/index.html",
+            "quote": "you can watch its screen"
+          }
         }
+      ],
+      "order": [
+        "price",
+        "computer",
+        "asks",
+        "where"
       ],
       "rows": [
         {
@@ -603,37 +778,64 @@
         "en": "Viktor is an AI coworker that teams talk to in Slack, Microsoft Teams, Discord or a web app, and that does work across connected tools on its own cloud computer.",
         "tr": "Viktor, ekiplerin Slack, Microsoft Teams, Discord ya da bir web uygulaması üzerinden konuştuğu ve bağlı araçlardaki işleri kendi bulut bilgisayarında yapan bir yapay zekâ çalışma arkadaşıdır."
       },
-      "short": [
+      "pitch": {
+        "en": "Run Dozo where you choose, on our server, your own or your computer, with your own model key or subscription.",
+        "tr": "Dozo'yu istediğiniz yerde çalıştırın: bizim sunucumuzda, kendi sunucunuzda ya da bilgisayarınızda; kendi model anahtarınız ya da aboneliğinizle."
+      },
+      "why": [
         {
-          "en": "Viktor runs in the cloud, and you reach it in Slack, Microsoft Teams, Discord or its web app. Dozo runs on a server: ours, your own, or the one the desktop app runs on your computer.",
-          "tr": "Viktor bulutta çalışır; Slack, Microsoft Teams, Discord ya da web uygulaması üzerinden erişilir. Dozo ise bir sunucuda çalışır: bizim, sizin ya da masaüstü uygulamasının bilgisayarınızda çalıştırdığı sunucuda.",
+          "title": {
+            "en": "Where you choose",
+            "tr": "İstediğiniz yerde"
+          },
+          "text": {
+            "en": "Use Dozo on our server, run it free on your own, or with the desktop app on your computer. Viktor runs in the cloud.",
+            "tr": "Dozo'yu bizim sunucumuzda kullanın, kendi sunucunuzda ücretsiz çalıştırın ya da masaüstü uygulamasıyla bilgisayarınızda. Viktor bulutta çalışır."
+          },
           "rows": [
             "where"
-          ]
+          ],
+          "dozo": {
+            "file": "landing/index.html",
+            "quote": "Run Dozo on our server, on yours, or with the desktop app on your computer"
+          }
         },
         {
-          "en": "Viktor has its own computer in the cloud, where it writes and runs code. Dozo bots work on a sandboxed computer with a browser, files and a terminal on Premium or your own server, and on your own computer through the desktop app on the hosted Free plan.",
-          "tr": "Viktor'un kod yazıp çalıştırdığı kendi bulut bilgisayarı vardır. Dozo botları Premium'da ya da kendi sunucunuzda tarayıcısı, dosyaları ve terminali olan yalıtılmış bir bilgisayarda, barındırılan Free planında ise masaüstü uygulamasıyla sizin bilgisayarınızda çalışır.",
-          "rows": [
-            "computer"
-          ]
+          "title": {
+            "en": "Your model, your key",
+            "tr": "Sizin modeliniz, sizin anahtarınız"
+          },
+          "text": {
+            "en": "Every plan uses your own model key or subscription, and you can give a bot backup models that answer when one runs out.",
+            "tr": "Her plan kendi model anahtarınızı ya da aboneliğinizi kullanır; bir bota, modelin hakkı bitince yanıt veren yedek modeller verebilirsiniz."
+          },
+          "rows": [],
+          "dozo": {
+            "file": "landing/index.html",
+            "quote": "Every plan uses your own model key or subscription."
+          }
         },
         {
-          "en": "Viktor asks for confirmation before high-stakes actions such as sending emails or deploying to production, and admins choose which tools need approval. Dozo asks before sending, paying or signing in with a saved login, and you allow it once or deny it.",
-          "tr": "Viktor e-posta göndermek ya da canlıya dağıtmak gibi riskli işlemlerden önce onay ister; hangi araçların onay gerektirdiğini yöneticiler seçer. Dozo ise göndermeden, ödemeden ya da kayıtlı girişle oturum açmadan önce sorar; siz bir kez izin verir ya da reddedersiniz.",
-          "rows": [
-            "asks"
-          ]
+          "title": {
+            "en": "Desktop, phone and browser",
+            "tr": "Masaüstü, telefon ve tarayıcı"
+          },
+          "text": {
+            "en": "Dozo has apps for macOS, Windows, Linux and iPhone, works in the browser, and you can use your bots from scripts, a terminal or an MCP client.",
+            "tr": "Dozo'nun macOS, Windows, Linux ve iPhone uygulamaları var, tarayıcıda da çalışır; botlarınızı betiklerden, terminalden ya da bir MCP istemcisinden de kullanabilirsiniz."
+          },
+          "rows": [],
+          "dozo": {
+            "file": "landing/index.html",
+            "quote": "Use your bots from scripts, a terminal or an MCP client."
+          }
         }
       ],
-      "fits": [
-        {
-          "en": "If your team wants to reach it in Slack, Microsoft Teams or Discord.",
-          "tr": "Ekibiniz ona Slack, Microsoft Teams ya da Discord üzerinden erişmek istiyorsa.",
-          "rows": [
-            "where"
-          ]
-        }
+      "order": [
+        "where",
+        "price",
+        "asks",
+        "computer"
       ],
       "rows": [
         {
