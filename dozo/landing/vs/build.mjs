@@ -45,8 +45,8 @@ const words = {
     sources: "Sources",
     wrong: "Something wrong?",
     trademark: (name) => `${name} is a trademark of its owner.`,
-    short: "Short answer",
-    fits: (name) => `When ${name} fits better`,
+    why: "Why Dozo",
+    selfHostFree: "Self-host for free",
     more: "Other comparisons",
     all: "All comparisons",
     indexTitle: "Compare Dozo",
@@ -76,8 +76,8 @@ const words = {
     sources: "Kaynaklar",
     wrong: "Yanlış bir bilgi mi var?",
     trademark: (name) => `${name}, sahibinin ticari markasıdır.`,
-    short: "Kısa cevap",
-    fits: (name) => `${name} ne zaman daha uygun`,
+    why: "Neden Dozo",
+    selfHostFree: "Kendi sunucunuza ücretsiz kurun",
     more: "Diğer karşılaştırmalar",
     all: "Tüm karşılaştırmalar",
     indexTitle: "Dozo'yu karşılaştırın",
@@ -221,17 +221,21 @@ ${main(home)}
 function page(product, lang) {
   const w = words[lang];
   const { slug, name } = product;
-  const paragraphs = (list) => list.map((sentence) => `<p>${text(sentence[lang])}</p>`).join("");
-  const rows = product.rows
+  // Why Dozo: three reasons, each a strength with this product's own row on the same point beside it.
+  const why = product.why
+    .map((reason) => `<li><h3>${text(reason.title[lang])}</h3><p>${text(reason.text[lang])}</p></li>`)
+    .join("");
+  // Every row stays; they come in the product's order, where Dozo is strongest first.
+  const rows = product.order
+    .map((key) => product.rows.find((row) => row.key === key))
     .map(
       (row) =>
-        `<tr><th scope="row">${text(data.labels[row.key][lang])}</th><td data-col="Dozo">${text(data.dozo[row.key][lang])}</td><td data-col="${attr(name)}">${text(row[lang])}</td></tr>`,
+        `<tr><th scope="row">${text(data.labels[row.key][lang])}</th><td class="vd" data-col="Dozo">${text(data.dozo[row.key][lang])}</td><td class="vo" data-col="${attr(name)}">${text(row[lang])}</td></tr>`,
     )
     .join("\n");
   const sources = product.sources
     .map((href) => `<li><a href="${attr(href)}" rel="noopener nofollow">${text(shown(href))}</a></li>`)
     .join("");
-  const fits = product.fits ?? [];
   const others = data.products
     .filter((other) => other !== product)
     .map((other) => `<li><a href="../${other.slug}/">${text(other.name)}</a></li>`)
@@ -244,21 +248,22 @@ function page(product, lang) {
     description: w.description(name),
     sprite,
     heading: `  <h1>Dozo vs ${text(name)}</h1>
-  <p class="lede">${text(product.summary[lang])}</p>`,
+  <p class="lede">${text(product.pitch[lang])}</p>
+  <p class="vsum">${text(product.summary[lang])}</p>`,
     main: (home) => `
-<section class="pn r vshort" aria-labelledby="short">
-<div class="ptx"><h2 id="short">${w.short}</h2>${paragraphs(product.short)}</div>
+<section class="pn r vwhy" aria-labelledby="why">
+<div class="ptx"><h2 id="why">${w.why}</h2><ul class="vwl">${why}</ul></div>
 ${cards}</section>
 
 <div class="wrap vtab">
 <table class="vt">
-<thead><tr><td></td><th scope="col">Dozo</th><th scope="col">${text(name)}</th></tr></thead>
+<thead><tr><td></td><th class="vd" scope="col">Dozo</th><th class="vo" scope="col">${text(name)}</th></tr></thead>
 <tbody>
 ${rows}
 </tbody>
 </table>
 </div>
-${fits.length ? `\n<section class="fits wrap" aria-labelledby="fits">\n<h2 id="fits">${text(w.fits(name))}</h2>${paragraphs(fits)}\n</section>\n` : ""}
+
 <div class="wrap vfine">
 <p>${w.checked(product.checked)}</p>
 <h2>${w.sources}</h2>
@@ -270,7 +275,7 @@ ${fits.length ? `\n<section class="fits wrap" aria-labelledby="fits">\n<h2 id="f
 <section class="wrap vmore" aria-labelledby="more">
 <h2 id="more">${w.more}</h2>
 <ul>${others}<li><a href="../">${w.all}</a></li></ul>
-<a class="pill lg ink" href="${home}#get">${w.download}</a>
+<div class="vgo"><a class="pill lg ink" href="${home}#get">${w.download}</a><a class="tx" href="${repo}/tree/main/dozo#readme" rel="noopener">${w.selfHostFree}</a></div>
 </section>`,
   });
 }
@@ -278,7 +283,7 @@ ${fits.length ? `\n<section class="fits wrap" aria-labelledby="fits">\n<h2 id="f
 function index(lang) {
   const w = words[lang];
   const items = data.products
-    .map((product) => `<li><a href="${product.slug}/">${text(product.name)}</a><p>${text(product.summary[lang])}</p></li>`)
+    .map((product) => `<li><a href="${product.slug}/">${text(product.name)}</a><p>${text(product.pitch[lang])}</p></li>`)
     .join("\n");
   return shell({
     lang,

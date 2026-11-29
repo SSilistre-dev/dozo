@@ -1,12 +1,15 @@
 // The home page's dragon is three images written by dozo/landing/dragon.mjs, plus its open eyes,
 // which the generator draws into the pages over the image; the output is committed. This holds the
 // committed files and pages to the generator and to what the site's CSP lets an image hold (no style
-// or script of its own), keeps its red the logo's, and keeps its eyes seen against the visor.
+// or script of its own), keeps its red the logo's, and keeps its eyes seen against its night-blue visor.
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 import { eyes, EYED_PAGES, render } from "../landing/dragon.mjs";
 
+const RED = "#C8372D";
+const BAND = "#1F2A44";
+const EYE = "#F4F3F0";
 const read = (path) => readFileSync(new URL(`../landing/${path}`, import.meta.url), "utf8");
 
 test("the committed dragon images are what the generator writes", () => {
@@ -28,18 +31,20 @@ test("each image is plain SVG in the logo's red, and the plans' dragon sleeps", 
       /<style|<script|\son\w+=|href=|url\(/i,
       `${path}: only shapes and attributes`,
     );
+    // The logo's red, the visor's night blue and, for the closed lids, the eyes' cream.
     assert.deepEqual(
-      [...new Set(svg.match(/#[0-9A-Fa-f]{6}\b/g))],
-      ["#C8372D"],
-      `${path}: one colour`,
+      [...new Set(svg.match(/#[0-9A-Fa-f]{6}\b/g))].sort(),
+      (path === "dragon-plans.svg" ? [EYE, RED, BAND] : [RED, BAND]).sort(),
+      `${path}: its colours`,
     );
+    assert.ok(svg.includes(`<path fill="${BAND}" stroke="${BAND}"`), `${path}: a night-blue visor`);
   }
   const out = render();
   // Open eyes are the page's, not the image's; closed ones are two lids, over a plan that is not on sale.
   assert.doesNotMatch(out.get("dragon-hero.svg"), /<circle/);
   assert.doesNotMatch(out.get("dragon-head.svg"), /<circle/);
   assert.doesNotMatch(out.get("dragon-plans.svg"), /<circle/);
-  assert.match(out.get("dragon-plans.svg"), /d="M22\.9 32\.9q/);
+  assert.match(out.get("dragon-plans.svg"), new RegExp(`stroke="${EYE}"[^>]*d="M22\\.9 32\\.9q`));
 });
 
 // Each awake head's eyes sit in the page right after its image, the same markup in every language.
@@ -85,21 +90,19 @@ test("the pages carry the generator's eyes over each awake head", () => {
   }
 });
 
-// The visor is a hole onto the page, so the eyes are its opposite: the logo's ink in each theme.
-test("the eyes are the logo's ink, at least 3:1 against the visor in both themes", () => {
+// The visor is the dragon's own night blue, the same in both themes (it is an agent, but a special
+// one), so the eyes on it are one cream in both themes too. The band is ringed by the red head, which
+// sets it apart; it still never matches either theme's page, so it never reads as a hole onto it.
+test("the eyes are cream, at least 4.5:1 against the night-blue visor, which stands out from head and page", () => {
   const css = read("landing.css");
-  assert.match(css, /\.deye\{fill:var\(--logo\)\}/);
+  assert.match(css, new RegExp(`\\.deye\\{fill:${EYE}\\}`));
+  assert.doesNotMatch(css, /\.deye\{--logo|:is\([^)]*\.deye/, "the eyes do not follow the theme");
   const theme = (sel) => {
     const at = css.indexOf(`${sel}{`);
     assert.ok(at >= 0, sel);
     return css.slice(at, css.indexOf("}", at));
   };
-  const hex = (block, name) => block.match(new RegExp(`--${name}:(#[0-9a-fA-F]{6})`))?.[1];
-  const ink = {
-    dark: css.match(/\.lock,\.deye\{--logo:(#[0-9a-fA-F]{6})\}/)?.[1],
-    light: css.match(/:root\[data-theme="light"\] :is\(\.lock,\.deye\)\{--logo:(#[0-9a-fA-F]{6})\}/)?.[1],
-  };
-  const visor = { dark: hex(theme(":root"), "bg"), light: hex(theme(':root[data-theme="light"]'), "bg") };
+  const page = [":root", ':root[data-theme="light"]'].map((sel) => theme(sel).match(/--bg:(#[0-9a-fA-F]{6})/)?.[1]);
   const lum = (h) => {
     const [r, g, b] = [1, 3, 5].map((i) => {
       const c = Number.parseInt(h.slice(i, i + 2), 16) / 255;
@@ -107,9 +110,14 @@ test("the eyes are the logo's ink, at least 3:1 against the visor in both themes
     });
     return 0.2126 * r + 0.7152 * g + 0.0722 * b;
   };
-  for (const t of ["dark", "light"]) {
-    assert.ok(ink[t] && visor[t], t);
-    const [a, b] = [lum(ink[t]), lum(visor[t])].sort((x, y) => y - x);
-    assert.ok((a + 0.05) / (b + 0.05) >= 3, `${t}: ${ink[t]} on ${visor[t]}`);
+  const ratio = (x, y) => {
+    const [a, b] = [lum(x), lum(y)].sort((p, q) => q - p);
+    return (a + 0.05) / (b + 0.05);
+  };
+  assert.ok(ratio(EYE, BAND) >= 4.5, `eyes ${EYE} on visor ${BAND}`);
+  assert.ok(ratio(BAND, RED) >= 2.5, `visor ${BAND} against head ${RED}`);
+  for (const bg of page) {
+    assert.ok(bg, "the page colour is found");
+    assert.ok(ratio(BAND, bg) >= 1.25, `visor ${BAND} against the page ${bg}`);
   }
 });

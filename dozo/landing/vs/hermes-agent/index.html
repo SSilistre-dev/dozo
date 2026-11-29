@@ -41,11 +41,12 @@
   <img class="vdrg" src="../../dragon-head.svg" alt="" aria-hidden="true" width="360" height="160">
   <svg class="vdrg deye" viewBox="0 -140 360 160" width="360" height="160" aria-hidden="true"><g transform="translate(268 -38) rotate(-6) scale(-1.25 1.25) translate(-14 -40)"><g class="eyes"><circle cx="25.95" cy="32.74" r="3.2"/><circle cx="38.05" cy="31.26" r="3.2"/></g></g></svg>
   <h1>Dozo vs Hermes Agent</h1>
-  <p class="lede">Hermes Agent is a self-improving AI agent that keeps a persistent memory and creates skills, used from a terminal, a desktop app and chat apps.</p>
+  <p class="lede">Dozo leaves the decisions that matter to you: sending, paying and signing in with a saved login wait for your answer.</p>
+  <p class="vsum">Hermes Agent is a self-improving AI agent that keeps a persistent memory and creates skills, used from a terminal, a desktop app and chat apps.</p>
 </div>
 
-<section class="pn r vshort" aria-labelledby="short">
-<div class="ptx"><h2 id="short">Short answer</h2><p>Hermes Agent runs on your own computer or a server you run, or optionally as a hosted cloud agent on a paid Nous Portal plan. Dozo runs on a server: ours, your own, or the one the desktop app runs on your computer.</p><p>Hermes Agent offers a choice of terminal backends: your own machine, Docker, SSH or hosted sandboxes. Dozo bots work on a sandboxed computer with a browser, files and a terminal on Premium or your own server, and on your own computer through the desktop app on the hosted Free plan.</p><p>Hermes Agent's approvals default to a smart mode, where a helper model approves low-risk commands, denies dangerous ones and asks you about the rest. Dozo asks before sending, paying or signing in with a saved login, and you allow it once or deny it.</p></div>
+<section class="pn r vwhy" aria-labelledby="why">
+<div class="ptx"><h2 id="why">Why Dozo</h2><ul class="vwl"><li><h3>You decide</h3><p>Sending, paying and signing in with a saved login wait for you to allow once or deny. Hermes Agent's approvals default to a smart mode, where a helper model approves low-risk commands, denies dangerous ones and asks you about the rest.</p></li><li><h3>A computer you can watch</h3><p>On Premium or your own server, bots work on a sandboxed computer with a browser, files and a terminal, and you can watch its screen. Hermes Agent offers a choice of terminal backends: your own machine, Docker, SSH or hosted sandboxes.</p></li><li><h3>Desktop, phone and browser</h3><p>Dozo has apps for macOS, Windows, Linux and iPhone, works in the browser, and you can use your bots from scripts, a terminal or an MCP client.</p></li></ul></div>
 <ul class="ui asks vscene">
   <li class="aq ok">
     <span class="bot" data-bot="hana"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#a-hana"/></svg></span>
@@ -62,21 +63,17 @@
 
 <div class="wrap vtab">
 <table class="vt">
-<thead><tr><td></td><th scope="col">Dozo</th><th scope="col">Hermes Agent</th></tr></thead>
+<thead><tr><td></td><th class="vd" scope="col">Dozo</th><th class="vo" scope="col">Hermes Agent</th></tr></thead>
 <tbody>
-<tr><th scope="row">Where it runs</th><td data-col="Dozo">On a server: ours, your own, or the one the desktop app runs on your computer. On a server, bots keep working when your computer is off.</td><td data-col="Hermes Agent">On your own computer or a server you run, or optionally as a hosted cloud agent on a paid Nous Portal plan.</td></tr>
-<tr><th scope="row">The bot's computer</th><td data-col="Dozo">On Premium or your own server, bots work on a sandboxed computer with a browser, files and a terminal. On the hosted Free plan, they work on your own computer through the desktop app.</td><td data-col="Hermes Agent">A choice of terminal backends: your own machine, Docker, SSH or hosted sandboxes.</td></tr>
-<tr><th scope="row">Asks before acting</th><td data-col="Dozo">Asks before sending, paying or signing in with a saved login. You allow it once or deny it, and can edit a draft before it is sent.</td><td data-col="Hermes Agent">Approvals default to a smart mode: a helper model approves low-risk commands, denies dangerous ones and asks you about the rest. A prompt left unanswered is denied after 300 seconds.</td></tr>
-<tr><th scope="row">Source code</th><td data-col="Dozo">Source available (Elastic License 2.0 and Apache-2.0). Work use is allowed.</td><td data-col="Hermes Agent">Published under the MIT licence.</td></tr>
-<tr><th scope="row">Self-hosting</th><td data-col="Dozo">Free on your own server.</td><td data-col="Hermes Agent">Yes, free on your own machine or server.</td></tr>
-<tr><th scope="row">Price</th><td data-col="Dozo">Free. Premium at $49 a month is coming soon.</td><td data-col="Hermes Agent">The software is free. Nous Portal plans: Free, Plus at $20, Super at $100 and Ultra at $200 a month.</td></tr>
+<tr><th scope="row">Asks before acting</th><td class="vd" data-col="Dozo">Sending, paying and signing in with a saved login wait for you: allow it once or deny it, and edit a draft before it goes.</td><td class="vo" data-col="Hermes Agent">Approvals default to a smart mode: a helper model approves low-risk commands, denies dangerous ones and asks you about the rest. A prompt left unanswered is denied after 300 seconds.</td></tr>
+<tr><th scope="row">The bot's computer</th><td class="vd" data-col="Dozo">A sandboxed computer of its own on Premium or your own server, with a browser, files and a terminal; you can watch its screen. On Free, bots use yours through the desktop app.</td><td class="vo" data-col="Hermes Agent">A choice of terminal backends: your own machine, Docker, SSH or hosted sandboxes.</td></tr>
+<tr><th scope="row">Where it runs</th><td class="vd" data-col="Dozo">Bots keep working when your computer is off, on your own server or with Premium. Dozo runs on a server: ours, your own, or one the desktop app runs on your computer. Use it on the web, macOS, Windows, Linux and iPhone.</td><td class="vo" data-col="Hermes Agent">On your own computer or a server you run, or optionally as a hosted cloud agent on a paid Nous Portal plan.</td></tr>
+<tr><th scope="row">Self-hosting</th><td class="vd" data-col="Dozo">Free on your own server, also for your company, or with the desktop app on your computer.</td><td class="vo" data-col="Hermes Agent">Yes, free on your own machine or server.</td></tr>
+<tr><th scope="row">Source code</th><td class="vd" data-col="Dozo">Source available under the Elastic License 2.0 and Apache-2.0; you may use it at work.</td><td class="vo" data-col="Hermes Agent">Published under the MIT licence.</td></tr>
+<tr><th scope="row">Price</th><td class="vd" data-col="Dozo">Free to start, and free when you run it yourself. Premium, $49 a month, is coming soon. Every plan uses your own model key or subscription.</td><td class="vo" data-col="Hermes Agent">The software is free. Nous Portal plans: Free, Plus at $20, Super at $100 and Ultra at $200 a month.</td></tr>
 </tbody>
 </table>
 </div>
-
-<section class="fits wrap" aria-labelledby="fits">
-<h2 id="fits">When Hermes Agent fits better</h2><p>If you want a project published under the MIT licence, with a choice of terminal backends.</p>
-</section>
 
 <div class="wrap vfine">
 <p>Checked on 28 November 2026</p>
@@ -89,7 +86,7 @@
 <section class="wrap vmore" aria-labelledby="more">
 <h2 id="more">Other comparisons</h2>
 <ul><li><a href="../turnstone/">Turnstone</a></li><li><a href="../openbot/">OpenBot</a></li><li><a href="../openclaw/">OpenClaw</a></li><li><a href="../mausbot/">MausBot</a></li><li><a href="../claude-cowork/">Claude Cowork</a></li><li><a href="../viktor/">Viktor</a></li><li><a href="../">All comparisons</a></li></ul>
-<a class="pill lg ink" href="../../#get">Download</a>
+<div class="vgo"><a class="pill lg ink" href="../../#get">Download</a><a class="tx" href="https://github.com/SSilistre-dev/dozo/tree/main/dozo#readme" rel="noopener">Self-host for free</a></div>
 </section>
 </main>
 

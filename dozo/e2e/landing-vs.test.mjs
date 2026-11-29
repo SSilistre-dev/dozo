@@ -1,8 +1,8 @@
 // The "Dozo vs X" pages (dozo/landing/vs/<slug>/ and dozo/landing/tr/vs/<slug>/) and their index
 // (vs/ and tr/vs/) are written by dozo/landing/vs/build.mjs from dozo/landing/vs/data.json, and the
 // output is committed. This holds the committed tree to the generator, every claim about another
-// product to a source on that product's own pages that is not too old to trust, and every summing-up
-// sentence (the short answer, when the other product fits better) to rows the product already has.
+// product to a source on that product's own pages that is not too old to trust, and every reason the
+// page gives for Dozo to rows the product already has and to words Dozo already publishes.
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -44,37 +44,54 @@ test("each home page links the comparisons with one link to their index", () => 
   }
 });
 
-// A summing-up sentence only says again what the product's own verified rows (and Dozo's column for
-// the same rows) say: it names the rows it rests on, and each must be one the product has.
-const derived = (product, field) => product[field] ?? [];
-test("each short answer and each 'fits better' sentence rests on rows the product has", () => {
+// A page leads with Dozo: one sentence of what Dozo offers against this product (`pitch`) and three
+// reasons (`why`). Each reason names in `rows` the product's verified rows its contrast rests on (none
+// when it says nothing about the product) and in `dozo` the published words its Dozo claim rests on.
+// The table keeps every row, in the product's own `order`. There is no "when X fits better" section.
+const visible = (path) =>
+  unescape(readFileSync(new URL(`../${path}`, import.meta.url), "utf8").replace(/<script[\s\S]*?<\/script>/g, " ").replace(/<[^>]+>/g, " "))
+    .replace(/\s+/g, " ");
+test("each product has a pitch and three reasons, each resting on rows it has and on Dozo's published words", () => {
+  const published = new Map();
   for (const product of data.products) {
-    const keys = new Set(product.rows.map((row) => row.key));
-    const short = derived(product, "short");
-    assert.ok(short.length >= 2 && short.length <= 3, `${product.slug}: ${short.length} short-answer sentences, want 2 or 3`);
-    const fits = derived(product, "fits");
-    assert.ok(fits.length <= 2, `${product.slug}: ${fits.length} 'fits better' sentences, at most 2`);
-    for (const [field, list] of [["short", short], ["fits", fits]])
-      for (const [at, sentence] of list.entries()) {
-        const where = `${product.slug} ${field}[${at}]`;
-        assert.ok(sentence.en?.trim() && sentence.tr?.trim(), `${where}: text in both languages`);
-        assert.ok(Array.isArray(sentence.rows) && sentence.rows.length > 0, `${where}: names no row`);
-        for (const key of sentence.rows)
-          assert.ok(keys.has(key), `${where}: rests on "${key}", a row ${product.name} does not have`);
-      }
+    const keys = product.rows.map((row) => row.key);
+    assert.equal(product.short, undefined, `${product.slug}: no short answer; the reasons say it`);
+    assert.equal(product.fits, undefined, `${product.slug}: no 'fits better' sentences`);
+    assert.ok(product.pitch?.en?.trim() && product.pitch?.tr?.trim(), `${product.slug}: pitch in both languages`);
+    assert.deepEqual([...(product.order ?? [])].sort(), [...keys].sort(), `${product.slug}: order lists each row once`);
+    const why = product.why ?? [];
+    assert.equal(why.length, 3, `${product.slug}: ${why.length} reasons, want 3`);
+    for (const [at, reason] of why.entries()) {
+      const where = `${product.slug} why[${at}]`;
+      for (const lang of ["en", "tr"])
+        assert.ok(reason.title?.[lang]?.trim() && reason.text?.[lang]?.trim(), `${where}: title and text in ${lang}`);
+      assert.ok(Array.isArray(reason.rows), `${where}: rows is a list (empty when it says nothing about ${product.name})`);
+      for (const key of reason.rows) assert.ok(keys.includes(key), `${where}: rests on "${key}", a row ${product.name} does not have`);
+      const { file, quote } = reason.dozo ?? {};
+      assert.ok(["landing/index.html", "README.md", "desktop/README.md"].includes(file), `${where}: dozo.file ${file}`);
+      if (!published.has(file)) published.set(file, visible(file));
+      assert.ok(quote?.trim() && published.get(file).includes(quote), `${where}: "${quote}" is not in ${file}`);
+    }
   }
 });
 
-test("each page shows its short answer, its 'fits better' sentences only when it has some, and the Dozo scene", () => {
+test("each page leads with the pitch and the reasons beside the Dozo scene, and has no 'fits better' or short answer", () => {
   for (const product of data.products)
     for (const lang of ["en", "tr"]) {
       const file = page(lang, product.slug);
       const html = read(file);
-      for (const sentence of derived(product, "short"))
-        assert.ok(unescape(html).includes(`<p>${sentence[lang]}</p>`), `${file}: short answer ${sentence[lang]}`);
-      const fits = derived(product, "fits");
-      assert.equal(/<section class="fits[ "]/.test(html), fits.length > 0, `${file}: the 'fits better' section`);
-      for (const sentence of fits) assert.ok(unescape(html).includes(`<p>${sentence[lang]}</p>`), `${file}: ${sentence[lang]}`);
+      const plain = unescape(html);
+      assert.ok(plain.includes(`<p class="lede">${product.pitch[lang]}</p>`), `${file}: the pitch under the heading`);
+      assert.ok(plain.includes(`<p class="vsum">${product.summary[lang]}</p>`), `${file}: the summary as a quiet line`);
+      assert.match(html, lang === "en" ? /<h2 id="why">Why Dozo<\/h2>/ : /<h2 id="why">Neden Dozo<\/h2>/, file);
+      for (const reason of product.why)
+        assert.ok(plain.includes(`<li><h3>${reason.title[lang]}</h3><p>${reason.text[lang]}</p></li>`), `${file}: ${reason.title[lang]}`);
+      assert.doesNotMatch(html, /fits better|daha uygun|Short answer|Kısa cevap|class="fits/, `${file}: no 'fits better' or short answer`);
+      // The table keeps every row, in the product's order, Dozo's column first.
+      const labels = [...html.matchAll(/<tr><th scope="row">([^<]+)<\/th><td class="vd"/g)].map(([, label]) => unescape(label));
+      assert.deepEqual(labels, product.order.map((key) => data.labels[key][lang]), `${file}: rows in the product's order`);
+      // The close: one Download button and the self-host link.
+      assert.match(html, /<a class="tx" href="https:\/\/github\.com\/SSilistre-dev\/dozo\/tree\/main\/dozo#readme" rel="noopener">[^<]+<\/a>/, `${file}: self-host link`);
       // The motif is decoration: the kanji and the dragon are hidden from screen readers.
       assert.match(html, /<span class="kj" aria-hidden="true" lang="ja">比較<\/span>/, file);
       assert.match(html, /<img class="vdrg" src="(\.\.\/)+dragon-head\.svg" alt="" aria-hidden="true"/, file);
@@ -191,13 +208,13 @@ test("the English and Turkish page of a product have the same structure", () => 
   }
 });
 
-test("the index lists every comparison with its one-sentence summary, in data order", () => {
+test("the index lists every comparison with Dozo's one-sentence pitch against it, in data order", () => {
   for (const lang of ["en", "tr"]) {
     const html = read(index(lang));
     const items = [...html.matchAll(/<li><a href="([^"]+)">([^<]+)<\/a><p>([^<]+)<\/p><\/li>/g)];
     assert.deepEqual(
-      items.map(([, href, name, summary]) => [href, unescape(name), unescape(summary)]),
-      data.products.map((product) => [`${product.slug}/`, product.name, product.summary[lang]]),
+      items.map(([, href, name, pitch]) => [href, unescape(name), unescape(pitch)]),
+      data.products.map((product) => [`${product.slug}/`, product.name, product.pitch[lang]]),
       index(lang),
     );
     assert.match(html, /<span class="kj" aria-hidden="true" lang="ja">比較<\/span>/, index(lang));

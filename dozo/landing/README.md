@@ -126,11 +126,13 @@ words are motif, the same in every language, and hidden from screen readers.
 wider), `dragon-head.svg` (its head over the window's corner on narrower screens) and
 `dragon-plans.svg` (asleep over the plan cards, eyes closed while Premium is not on sale). They are
 written by `dragon.mjs` (plain Node, no dependency): a scaled body along a spine, with the logo mark as
-its head, and no scales where the window or a card covers them. Being images, one cached copy serves
+its head, and no scales where the window or a card covers them. Its visor (the band the eyes sit on) is
+night blue, `#1F2A44`, with cream eyes, in both themes and nowhere else on the site: the dragon is an
+agent like the bots, but a special one. Being images, one cached copy serves
 both languages instead of about 60 kB of paths in each page; the site's CSP allows no `<style>` in
 them, so every colour is an attribute. An awake head's open eyes are not in its image: they are a
-few lines of SVG in the page right after the `<img>`, with its box and viewBox, so they wear the logo's
-ink against the visor (the page seen through the head) in either theme, and `landing.js` moves and
+few lines of SVG in the page right after the `<img>`, with its box and viewBox, cream on the visor,
+and `landing.js` moves and
 blinks them as it does the bots' eyes; without the script they look straight ahead. Edit the spine
 in `dragon.mjs`, run it in the Node image (`node dozo/landing/dragon.mjs`, which also rewrites the
 eyes in the two home pages; `vs/build.mjs` writes them in the comparison pages) and commit both;
@@ -153,7 +155,8 @@ sign-up. No discount, yearly price, tax line or other number until the owner has
 enforces it.
 
 **Comparison pages**: `vs/<slug>/` and `tr/vs/<slug>/`, one per product, and their index `vs/` and
-`tr/vs/` (a plain list: each product's name, its one-sentence `summary` and a link; no cards or logos).
+`tr/vs/` (a plain list: each product's name as a link and Dozo's one-sentence `pitch` against it; no
+cards or logos).
 The home page links only the index, from one link under the plans ("Compare with other products"); each
 comparison links the others and the index. They
 are written from one file, `vs/data.json`, by `vs/build.mjs` (plain Node, no dependency), which also
@@ -164,24 +167,34 @@ comments. The output is committed, so the deploy has no build step: edit the dat
 
 A page wears the home page's identity (`body.home`, its type scale, grid and scenes; its own rules are
 the `.vsp` block at the end of `landing.css`): "Dozo vs X" over a soft 比較 with the dragon's head
-(`dragon-head.svg`) beside it, the summary; "Short answer" beside the Dozo scene; the table; "When X
-fits better"; the date, sources, the report address and the trademark line; the other comparisons and
-one Download button. The scene is two of the home page's "It asks first" cards (Hana's, answered with
+(`dragon-head.svg`) beside it, Dozo's `pitch` against X and, under it as a quiet line, X's neutral
+`summary`; "Why Dozo" beside the Dozo scene; the table, Dozo's column brought forward (brighter text on
+a faint wash, the other column muted); the date, sources, the report address and the trademark line;
+the other comparisons, one Download button and the self-host link. There is no "when X fits better"
+section: a comparison page says why Dozo is the right choice, and stays honest through the table, which
+keeps every row, and the sources. The scene is two of the home page's "It asks first" cards (Hana's, answered with
 the seal and the card's own words for it, and Yuki's, still asking), read from the home page of the
 same language at build time, so its markup has one copy; it is a still frame, with no buttons and no
 `landing.js`. A change to those cards makes the comparison pages stale until they are rebuilt.
 
-Each product has `short` (two or three sentences) and `fits` (none to two) in both languages; each
-sentence names in `rows` the row keys it rests on. They only say again, side by side, what those rows
-of the product and Dozo's column for the same rows already say: no new fact, no judgement, no denial
-the row does not make. With no `fits` sentence the section is left out. `dozo/e2e/landing-vs.test.mjs`
-fails when the output is stale, when a summing-up sentence names a row the product does not have, when
+Each product has, in both languages, `pitch` (one sentence: what Dozo offers against this product),
+`why` (three reasons, each a `title` and a `text`) and `order` (its row keys, the one where Dozo is
+strongest first; the table follows it). A reason is a real Dozo strength and, beside it, the product's
+own verified row on the same point: it names those row keys in `rows` (empty when it says nothing about
+the product) and in `dozo` the file and the published words its Dozo claim rests on (the home page or a
+README). About the other product it only says again what those rows say: no new fact, no judgement, and
+where the product has no row on a point, nothing about it, not even "X lacks it"; only "Dozo has it".
+About Dozo it claims only what the home page or the READMEs publish (the cloud computer is "on Premium
+or your own server"), with no superlatives. The Dozo column leads with the strength and, where Dozo is
+the weaker side, says the true best framing. `dozo/e2e/landing-vs.test.mjs`
+fails when the output is stale, when a reason names a row the product does not have or quotes words Dozo
+does not publish, when a page has a "fits better" section or a short answer, when
 a row has no source on the product's own pages listed on its page, when a product has fewer than four
 such rows, and when `checked` is more than 180 days old: re-verify every row on the live pages or remove
 the product. A row says only what the product's own pages say, in our words, without judgement; a row
 that cannot be sourced there is left out, and a price row needs a published figure. The Dozo column is
-one copy in the data. Whether a summing-up sentence adds nothing to its rows is a reading, not a check:
-review it with the rows side by side. `deploy.sh site` publishes the whole directory, so `vs/data.json`, `vs/build.mjs`
+one copy in the data. Whether a reason adds nothing to its rows is a reading, not a check: review it
+with the rows side by side, and ask whether someone reading it would pick Dozo or the other product. `deploy.sh site` publishes the whole directory, so `vs/data.json`, `vs/build.mjs`
 and `dragon.mjs` are served too; none holds anything private. The local-model panel is gone because
 the catalog is empty (`dozo/README.md`, "Status and known limits"); bring it back when models are
 listed.

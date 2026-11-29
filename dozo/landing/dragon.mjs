@@ -3,8 +3,7 @@
 // and dragon-plans.svg (asleep over the plan cards, eyes closed). Each is a scaled body along a spine with the
 // logo mark as its head. The files are images, so one copy serves both languages and stays cached;
 // the site's CSP allows no <style> in them, so every colour is an attribute. An awake head's eyes are
-// not in its image: a few lines of SVG drawn into the page over it (eyes()), so they take the page's
-// theme and landing.js can move them; this script rewrites them in the home pages, vs/build.mjs in
+// not in its image: a few lines of SVG drawn into the page over it (eyes()), so landing.js can move them; this script rewrites them in the home pages, vs/build.mjs in
 // the comparison pages. The output is committed; dozo/e2e/landing-dragon.test.mjs fails when it
 // differs from what this script writes.
 // Run: docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/r" -w /r node:24.22-slim node dozo/landing/dragon.mjs
@@ -12,17 +11,23 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const RED = "#C8372D";
+// The visor is night blue, in both themes: the dragon is an agent too, but a special one. The eyes on
+// it are cream (the page's CSS gives open ones the same, .deye).
+const BAND = "#1F2A44";
+const EYE = "#F4F3F0";
 const f = (v) => (Math.round(v * 10) / 10).toString();
 
-// The logo mark (dozo/brand/assets) with horns and whiskers; the visor is the mark's own hole. Open
-// eyes are the mark's, without a fill (the page's CSS gives them the logo's ink); closed, two short
-// lids (the dragon over a plan that is not on sale sleeps).
+// The logo mark (dozo/brand/assets) with horns and whiskers; the visor fills the mark's hole, drawn
+// first and a little larger so the red covers its edge. Open eyes are the mark's, without a fill (the
+// page's CSS gives them the cream); closed, two short lids (the dragon over a plan not on sale sleeps).
 const OPEN_EYES = `<circle cx="25.95" cy="32.74" r="3.2"/><circle cx="38.05" cy="31.26" r="3.2"/>`;
-const CLOSED_EYES = `<path fill="none" stroke="${RED}" stroke-width="1.3" stroke-linecap="round" d="M22.9 32.9q3.1 2.3 6.1 0M35 31.4q3.1 2.3 6.1 0"/>`;
+const CLOSED_EYES = `<path fill="none" stroke="${EYE}" stroke-width="1.3" stroke-linecap="round" d="M22.9 32.9q3.1 2.3 6.1 0M35 31.4q3.1 2.3 6.1 0"/>`;
+const VISOR = "M21.6 25.22L42.04 22.71C45.93 22.23 48.7 24.39 49.17 28.28L49.37 29.87C49.97 34.73 47.27 38.19 42.4 38.78L21.96 41.29C18.07 41.77 15.3 39.61 14.83 35.72L14.63 34.13C14.03 29.27 16.73 25.81 21.6 25.22Z";
 const HEAD = (eyes) =>
+  `<path fill="${BAND}" stroke="${BAND}" stroke-width="1" d="${VISOR}"/>` +
   `<path fill="none" stroke="${RED}" stroke-width="2.6" stroke-linecap="round" d="M27 12q-6 -12 -21 -10M36 10q-3 -10 -15 -14"/>` +
   `<path fill="none" stroke="${RED}" stroke-width="1.5" stroke-linecap="round" d="M54 30c12 2 20 -5 23 -15M52 36c10 8 22 6 28 -2"/>` +
-  `<g fill="${RED}"><path fill-rule="evenodd" d="M35 10L45 10C52.35 10 57 14.65 57 22L57 26C57 44.82 47.82 54 29 54L19 54C11.65 54 7 49.35 7 42L7 38C7 19.18 16.18 10 35 10ZM21.6 25.22L42.04 22.71C45.93 22.23 48.7 24.39 49.17 28.28L49.37 29.87C49.97 34.73 47.27 38.19 42.4 38.78L21.96 41.29C18.07 41.77 15.3 39.61 14.83 35.72L14.63 34.13C14.03 29.27 16.73 25.81 21.6 25.22Z"/>` +
+  `<g fill="${RED}"><path fill-rule="evenodd" d="M35 10L45 10C52.35 10 57 14.65 57 22L57 26C57 44.82 47.82 54 29 54L19 54C11.65 54 7 49.35 7 42L7 38C7 19.18 16.18 10 35 10Z${VISOR}"/>` +
   `<path d="M6.94 22.82C6.89 23.09 6.71 23.9 6.6 24.44C6.5 24.97 6.39 25.51 6.29 26.05C6.19 26.59 6.09 27.13 6 27.68C5.91 28.22 5.82 28.76 5.74 29.3C5.65 29.85 5.57 30.39 5.5 30.94C5.42 31.48 5.35 32.03 5.28 32.57C5.21 33.12 5.15 33.66 5.09 34.21C5.03 34.76 4.95 35.58 4.92 35.86L6.22 34.74L7.2 36.14C7.24 35.88 7.37 35.08 7.46 34.55C7.55 34.01 7.65 33.48 7.75 32.96C7.85 32.43 7.95 31.9 8.06 31.37C8.16 30.85 8.28 30.32 8.39 29.8C8.51 29.27 8.62 28.75 8.75 28.23C8.87 27.71 8.99 27.19 9.12 26.67C9.25 26.15 9.39 25.63 9.53 25.12C9.66 24.6 9.88 23.83 9.95 23.57Z"/>` +
   `<path d="M7.24 22.39C7.13 22.57 6.8 23.11 6.58 23.47C6.37 23.84 6.15 24.2 5.94 24.57C5.73 24.94 5.52 25.31 5.31 25.68C5.1 26.05 4.9 26.42 4.7 26.79C4.5 27.16 4.3 27.54 4.1 27.91C3.91 28.29 3.72 28.67 3.53 29.05C3.34 29.43 3.15 29.81 2.96 30.19C2.78 30.57 2.51 31.15 2.42 31.34L3.88 30.8L4.29 32.3C4.39 32.12 4.7 31.58 4.91 31.22C5.11 30.87 5.33 30.51 5.54 30.16C5.75 29.81 5.97 29.45 6.19 29.1C6.41 28.75 6.63 28.41 6.85 28.06C7.07 27.72 7.3 27.37 7.53 27.03C7.76 26.69 7.99 26.35 8.22 26.01C8.45 25.67 8.69 25.34 8.93 25C9.17 24.67 9.53 24.17 9.65 24.01Z"/>` +
   `<path d="M10.82 21C25.73 17.96 40.65 16.19 55.57 15.71C55.67 15.62 56.38 17.23 56.73 19.08C40.84 19.52 24.94 21.42 9.05 24.77C7.78 28.03 8.96 24.17 10.82 21Z"/>` +
