@@ -80,7 +80,7 @@ export function DozoPortPreviewButton({ botId, running }: { botId: string; runni
       >
         {icon}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="end">
+      <DropdownMenuContent align="end" className="w-44">
         {ports.map((port) => (
           <DropdownMenuItem key={port} onClick={() => openPort(port)}>
             {label(port)}
