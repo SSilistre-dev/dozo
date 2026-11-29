@@ -179,3 +179,30 @@ describe("the extension decides", () => {
     expect(inferAttachmentMimeType("a.doc")).toBeNull();
   });
 });
+
+describe("a real file the sender reported as a neighbouring type", () => {
+  it("keeps an M4A an MP4 audio container whatever codec the browser reports", () => {
+    expect(inferAttachmentMimeType("clip.m4a", "audio/aac")).toBe("audio/mp4");
+    expect(inferAttachmentMimeType("clip.M4A", "audio/x-m4a")).toBe("audio/mp4");
+    expect(inferAttachmentMimeType("clip.aac", "audio/aac")).toBe("audio/aac");
+  });
+
+  it.each([
+    ["audio/opus", "rec.ogg", "audio/opus"],
+    ["application/x-yaml", "a.yaml", "application/x-yaml"],
+    ["application/yaml", "a.yml", "application/yaml"],
+    ["audio/webm", "recording.webm", "audio/webm"],
+    ["video/webm", "recording.weba", "video/webm"],
+  ] as const)("accepts %s named %s", (mimeType, name) => {
+    expect(() => validateAttachmentContent(mimeType, VALID[mimeType], name)).not.toThrow();
+  });
+
+  it("still refuses a name that belongs to another family", () => {
+    expect(() => validateAttachmentContent("audio/opus", VALID["audio/opus"], "a.flac")).toThrow(
+      "does not match its extension",
+    );
+    expect(() => validateAttachmentContent("audio/webm", VALID["audio/webm"], "a.mp4")).toThrow(
+      "does not match its extension",
+    );
+  });
+});

@@ -115,3 +115,12 @@ it("does nothing for a calendar row that has no stored file yet", async () => {
   expect(container.textContent).toContain("File");
   await unmount();
 });
+
+it("shows a name without bidirectional controls", async () => {
+  mocks.text.mockResolvedValue("");
+  const { container, unmount } = await render(
+    <AttachmentFile {...props("text/calendar", { name: "Re‮servation.ics" })} />,
+  );
+  expect(container.textContent).toContain("Reservation.ics");
+  await unmount();
+});

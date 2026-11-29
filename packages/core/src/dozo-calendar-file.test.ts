@@ -3,6 +3,7 @@ import {
   CALENDAR_MAX_BYTES,
   formatCalendarSummary,
   parseCalendarSummary,
+  stripBidiControls,
   validateCalendarContent,
 } from "./dozo-calendar-file.js";
 import { AttachmentValidationError, attachmentStoredName } from "./messages/attachments.js";
@@ -190,5 +191,17 @@ describe("attachmentStoredName", () => {
     expect(attachmentStoredName("Hotel.ICS", "text/calendar")).toBe("Hotel.ICS");
     expect(attachmentStoredName("booking.txt", "text/calendar")).toBe("booking.txt.ics");
     expect(attachmentStoredName("notes", "text/plain")).toBe("notes");
+  });
+});
+
+describe("bidirectional controls", () => {
+  const trick = "Hotel \u202Egnp.ics\u202C \u2066x\u2069\u200F\u061C";
+  it("are stripped from a title", () => {
+    expect(parseCalendarSummary(event(`SUMMARY:${trick}`))?.title).toBe("Hotel gnp.ics x");
+  });
+
+  it("are stripped from a name, and from a calendar's stored name", () => {
+    expect(stripBidiControls(trick)).toBe("Hotel gnp.ics x");
+    expect(attachmentStoredName("Re\u202Eservation", "text/calendar")).toBe("Reservation.ics");
   });
 });

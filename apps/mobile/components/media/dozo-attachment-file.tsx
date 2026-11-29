@@ -1,5 +1,10 @@
 import { useLingui } from "@lingui/react/macro";
-import { formatCalendarSummary, isCalendarMimeType, parseCalendarSummary } from "@rakazo/core";
+import {
+  formatCalendarSummary,
+  isCalendarMimeType,
+  parseCalendarSummary,
+  stripBidiControls,
+} from "@rakazo/core";
 import type { ComponentProps } from "react";
 import { useEffect, useState } from "react";
 import { Alert, Pressable, Text } from "react-native";
@@ -58,7 +63,7 @@ function CalendarAttachmentFile({
         );
       }}
     >
-      <Text style={{ color, fontSize: 15 }}>📅 {name}</Text>
+      <Text style={{ color, fontSize: 15 }}>📅 {stripBidiControls(name)}</Text>
       {summary ? (
         <Text style={{ color: secondaryColor, marginTop: 4, fontSize: 13 }}>{summary}</Text>
       ) : null}

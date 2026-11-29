@@ -1,5 +1,5 @@
 import type { DozoFileCheck } from "@rakazo/contracts";
-import { dozoFileCheck, dozoMimeTypeForName } from "@rakazo/contracts";
+import { dozoFileCheck, dozoMimeTypeForName, isSameFileFamily } from "@rakazo/contracts";
 import { hasControlCharacter, validateCalendarContent } from "./dozo-calendar-file.js";
 import { AttachmentValidationError, inferAttachmentMimeType } from "./messages/attachments.js";
 
@@ -101,7 +101,7 @@ export function validateAttachmentContent(mimeType: string, bytes: Uint8Array, n
   const check = dozoFileCheck(type);
   if (!check) return;
   const named = name ? (dozoMimeTypeForName(name) ?? inferAttachmentMimeType(name)) : null;
-  if (named && named !== type) {
+  if (named && !isSameFileFamily(named, type)) {
     throw new AttachmentValidationError("File type does not match its extension");
   }
   if (!matchesCheck(check, type, bytes)) {

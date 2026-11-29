@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
-import type { ReactNode } from "react";
+
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import type { ComponentProps, ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -10,6 +12,7 @@ vi.mock("../lib/pages/artifact-open", () => ({
   downloadArtifact: mocks.download,
   downloadArtifactBytes: vi.fn(),
 }));
+vi.mock("../lib/query/query", () => ({ useQueryUserId: () => "user-1" }));
 vi.mock("@lingui/react/macro", () => {
   const t = (strings: TemplateStringsArray, ...values: unknown[]) =>
     strings.reduce((text, part, index) => text + part + (values[index] ?? ""), "");
@@ -38,10 +41,12 @@ const calendar = new TextEncoder().encode(
 
 let root: ReturnType<typeof createRoot> | undefined;
 let container: HTMLDivElement;
+let client: QueryClient;
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   mocks.fetch.mockReset().mockResolvedValue(calendar);
   mocks.download.mockReset().mockResolvedValue(undefined);
+  client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -52,18 +57,25 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-it("shows a calendar file as its event and downloads it on tap", async () => {
-  await act(async () =>
+const show = (props: ComponentProps<typeof ArtifactFileCard>) =>
+  act(async () =>
     root?.render(
-      <ArtifactFileCard
-        target={{ botId: "bot-1" }}
-        artifactId="cal-1"
-        name="Hotel.ics"
-        mimeType="text/calendar"
-        size={120}
-      />,
+      <QueryClientProvider client={client}>
+        <ArtifactFileCard {...props} />
+      </QueryClientProvider>,
     ),
   );
+const card = (overrides: Partial<ComponentProps<typeof ArtifactFileCard>> = {}) => ({
+  target: { botId: "bot-1" },
+  artifactId: "cal-1",
+  name: "Hotel.ics",
+  mimeType: "text/calendar",
+  size: 120,
+  ...overrides,
+});
+
+it("shows a calendar file as its event and downloads it on tap", async () => {
+  await show(card());
   expect(container.textContent).toContain("Hotel.ics");
   expect(container.textContent).toContain("Hotel Aurora");
   expect(container.textContent).toContain("2026");
@@ -79,20 +91,24 @@ it("shows a calendar file as its event and downloads it on tap", async () => {
   );
 });
 
+it("reads the file once however often the card is shown again", async () => {
+  await show(card());
+  await act(async () => root?.render(<div />));
+  await show(card());
+  expect(container.textContent).toContain("Hotel Aurora");
+  expect(mocks.fetch).toHaveBeenCalledTimes(1);
+});
+
+it("shows a name without bidirectional controls", async () => {
+  await show(card({ artifactId: "cal-3", name: "Re\u202Eservation.ics" }));
+  expect(container.textContent).toContain("Reservation.ics");
+  expect(container.textContent).not.toContain("\u202E");
+});
+
 it("keeps the download when the event line cannot be read", async () => {
   mocks.fetch.mockRejectedValue(new Error("unavailable"));
   mocks.download.mockRejectedValue(new Error("offline"));
-  await act(async () =>
-    root?.render(
-      <ArtifactFileCard
-        target={{ groupId: "group-1" }}
-        artifactId="cal-2"
-        name="Trip.ics"
-        mimeType="text/calendar"
-        size={120}
-      />,
-    ),
-  );
+  await show(card({ target: { groupId: "group-1" }, artifactId: "cal-2", name: "Trip.ics" }));
   await act(async () =>
     container.querySelector<HTMLButtonElement>('button[aria-label="Download Trip.ics"]')?.click(),
   );
@@ -100,17 +116,7 @@ it("keeps the download when the event line cannot be read", async () => {
 });
 
 it("leaves every other type to the upstream card", async () => {
-  await act(async () =>
-    root?.render(
-      <ArtifactFileCard
-        target={{ botId: "bot-1" }}
-        artifactId="a"
-        name="notes.txt"
-        mimeType="text/plain"
-        size={3}
-      />,
-    ),
-  );
+  await show(card({ artifactId: "a", name: "notes.txt", mimeType: "text/plain", size: 3 }));
   expect(container.querySelector('[data-testid="upstream"]')).not.toBeNull();
   expect(mocks.fetch).not.toHaveBeenCalled();
 });

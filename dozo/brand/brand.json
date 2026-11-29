@@ -16906,7 +16906,7 @@
     {
       "file": "packages/core/src/messages/attachments.ts",
       "find": "import {\n  AGENT_IMPORT_ASK_ACTION_ID,",
-      "replace": "import {\n  DOZO_EXTENSION_MIME_TYPES,\n  DOZO_MIME_TYPE_EXTENSIONS,\n  AGENT_IMPORT_ASK_ACTION_ID,",
+      "replace": "import {\n  DOZO_EXTENSION_MIME_TYPES,\n  DOZO_MIME_TYPE_EXTENSIONS,\n  stripBidiControls,\n  AGENT_IMPORT_ASK_ACTION_ID,",
       "reason": "more file types: import of the fork's extension tables"
     },
     {
@@ -16930,7 +16930,7 @@
     {
       "file": "packages/core/src/messages/attachments.ts",
       "find": "export function attachmentStoredName(name: string, mimeType: string): string {\n  if (!OFFICE_MIME_TYPES.has(mimeType)) return name;",
-      "replace": "export function attachmentStoredName(name: string, mimeType: string): string {\n  if (mimeType === \"text/calendar\") return name.toLowerCase().endsWith(\".ics\") ? name : `${name}.ics`;\n  if (!OFFICE_MIME_TYPES.has(mimeType)) return name;",
+      "replace": "export function attachmentStoredName(name: string, mimeType: string): string {\n  if (mimeType === \"text/calendar\") {\n    const clean = stripBidiControls(name);\n    return clean.toLowerCase().endsWith(\".ics\") ? clean : `${clean}.ics`;\n  }\n  if (!OFFICE_MIME_TYPES.has(mimeType)) return name;",
       "reason": "more file types: a stored calendar's name always ends in .ics, so the saved file opens in a calendar app"
     },
     {
@@ -17238,6 +17238,51 @@
         "apps/web/server/dozo-port-preview-proxy.ts"
       ],
       "reason": "port previews: the import of the rule above"
+    },
+    {
+      "file": "packages/core/src/messages/attachments.ts",
+      "find": "  // Some browsers and native document pickers report Markdown as text/plain.\n",
+      "replace": "  // A browser reports an M4A by its AAC codec: the container is MP4 audio, as it always was.\n  if (extensionType === \"audio/mp4\" && reportedType === \"audio/aac\") return extensionType;\n  // Browsers and native document pickers report Markdown as text/plain.\n",
+      "reason": "more file types: an .m4a stays MP4 audio now that raw AAC is an attachment type too"
+    },
+    {
+      "file": "apps/api/src/account/account-import.ts",
+      "find": "import { organicAvatarFamily, STOPPED_HELPER_RESULT } from \"@rakazo/core\";",
+      "replace": "import { validateImportedArtifact } from \"../dozo-import-artifact.js\";\nimport { STOPPED_HELPER_RESULT, organicAvatarFamily } from \"@rakazo/core\";",
+      "requires": [
+        "apps/api/src/dozo-import-artifact.ts"
+      ],
+      "reason": "more file types: import of the artifact check"
+    },
+    {
+      "file": "apps/api/src/account/account-import.ts",
+      "find": "    const { record } = artifact;\n    const botId = space.optional(record.botId) ?? undefined;\n    const stored = await this.deps.artifacts.put(",
+      "replace": "    const { record } = artifact;\n    validateImportedArtifact(record.mimeType, record.name, bytes, invalidEntry);\n    const botId = space.optional(record.botId) ?? undefined;\n    const stored = await this.deps.artifacts.put(",
+      "reason": "more file types: an artifact in an account export is stored only when its bytes are its type, as an upload is"
+    },
+    {
+      "file": "packages/core/src/messages/attachments.test.ts",
+      "find": "    expect(inferAttachmentMimeType(\"clip.aac\", \"audio/aac\")).toBeNull();\n    expect(inferAttachmentMimeType(\"clip.flac\", \"audio/flac\")).toBeNull();\n    expect(attachmentExtensionForMimeType(\"audio/flac\")).toBe(\"\");",
+      "replace": "    expect(inferAttachmentMimeType(\"clip.wma\", \"audio/x-ms-wma\")).toBeNull();\n    expect(inferAttachmentMimeType(\"clip.amr\", \"audio/amr\")).toBeNull();\n    expect(attachmentExtensionForMimeType(\"audio/amr\")).toBe(\"\");",
+      "reason": "more file types: FLAC and raw AAC are attachment types, so the test's unsupported audio is WMA and AMR; the rest of the test (M4A, prototype keys) runs unchanged"
+    },
+    {
+      "file": "packages/contracts/src/threads/attachments.test.ts",
+      "find": "    expect(isAllowedAttachmentMimeType(\"audio/flac\")).toBe(false);\n    expect(isAttachmentAudioMimeType(\"audio/flac\")).toBe(false);",
+      "replace": "    expect(isAllowedAttachmentMimeType(\"audio/amr\")).toBe(false);\n    expect(isAttachmentAudioMimeType(\"audio/amr\")).toBe(false);",
+      "reason": "more file types: FLAC is an attachment type, so the test's unsupported audio is AMR"
+    },
+    {
+      "file": "packages/contracts/src/threads/attachments.test.ts",
+      "find": "    expect(isAllowedAttachmentMimeType(\"application/x-tar\")).toBe(false);\n    expect(isAttachmentArchiveMimeType(\"application/x-tar\")).toBe(false);",
+      "replace": "    expect(isAllowedAttachmentMimeType(\"application/x-lzh\")).toBe(false);\n    expect(isAttachmentArchiveMimeType(\"application/x-lzh\")).toBe(false);",
+      "reason": "more file types: tar is an attachment type, so the test's unknown archive is LZH"
+    },
+    {
+      "file": "apps/api/src/content/artifacts.test.ts",
+      "find": "        name: \"song.flac\",\n        mimeType: \"audio/flac\",",
+      "replace": "        name: \"song.amr\",\n        mimeType: \"audio/amr\",",
+      "reason": "more file types: FLAC is an attachment type, so the test's unsupported audio is AMR"
     }
   ],
   "assets": {

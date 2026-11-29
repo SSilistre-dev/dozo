@@ -1,9 +1,12 @@
+import { stripBidiControls } from "@rakazo/contracts";
 import { AttachmentValidationError } from "./messages/attachments.js";
 import { sliceWellFormed } from "./primitives/utf8.js";
 
 export const CALENDAR_MIME_TYPE = "text/calendar";
 /** A calendar file is text; a megabyte holds thousands of events. */
 export const CALENDAR_MAX_BYTES = 1024 * 1024;
+
+export { stripBidiControls };
 
 const TITLE_MAX_CHARS = 120;
 /** Longer lines are cut while unfolding, so one folded run cannot grow without bound. */
@@ -98,7 +101,7 @@ function unescapeText(value: string): string {
 }
 
 function cleanTitle(value: string): string {
-  const spaced = Array.from(unescapeText(value))
+  const spaced = Array.from(stripBidiControls(unescapeText(value)))
     .filter((char) => !isControlCode(char.codePointAt(0) ?? 0))
     .join("")
     .replace(/\s+/g, " ")

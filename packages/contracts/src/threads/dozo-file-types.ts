@@ -114,3 +114,22 @@ export function dozoMimeTypeForName(name: string): DozoFileMimeType | undefined 
   const type = DOZO_EXTENSION_MIME_TYPES[name.slice(dot).toLowerCase()];
   return type;
 }
+
+/** Types a sender may report for the same file: either one names it. */
+const EQUIVALENT_TYPES: ReadonlyArray<ReadonlySet<string>> = [
+  new Set(["application/yaml", "application/x-yaml"]),
+  new Set(["audio/opus", "audio/ogg"]),
+  new Set(["audio/webm", "video/webm"]),
+  new Set(["audio/aac", "audio/mp4"]),
+];
+
+export function isSameFileFamily(a: string, b: string): boolean {
+  return a === b || EQUIVALENT_TYPES.some((family) => family.has(a) && family.has(b));
+}
+
+/** Bidirectional overrides and marks, which can make a name or title read as another one. */
+const BIDI_CONTROLS = /[\u061C\u200E\u200F\u202A-\u202E\u2066-\u2069]/g;
+
+export function stripBidiControls(text: string): string {
+  return text.replace(BIDI_CONTROLS, "");
+}

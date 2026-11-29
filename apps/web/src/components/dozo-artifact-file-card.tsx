@@ -1,10 +1,17 @@
 import { i18n } from "@lingui/core";
 import { useLingui } from "@lingui/react/macro";
-import { formatCalendarSummary, isCalendarMimeType, parseCalendarSummary } from "@rakazo/core";
+import {
+  formatCalendarSummary,
+  isCalendarMimeType,
+  parseCalendarSummary,
+  stripBidiControls,
+} from "@rakazo/core";
+import { useQuery } from "@tanstack/react-query";
 import { CalendarDays } from "lucide-react";
 import type { ComponentProps } from "react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { downloadArtifact, fetchArtifactBytes } from "../lib/pages/artifact-open";
+import { useQueryUserId } from "../lib/query/query";
 import { ArtifactFileCard as UpstreamArtifactFileCard } from "./messages/ArtifactFileCard";
 
 type Props = ComponentProps<typeof UpstreamArtifactFileCard>;
@@ -20,33 +27,27 @@ export function ArtifactFileCard(props: Props) {
 
 function CalendarFileCard({ target, artifactId, name, mimeType }: Props) {
   const { t } = useLingui();
-  const [summary, setSummary] = useState("");
+  const userId = useQueryUserId();
   const [failed, setFailed] = useState(false);
-  const targetBotId = "botId" in target ? target.botId : undefined;
-  const targetGroupId = "groupId" in target ? target.groupId : undefined;
-
-  useEffect(() => {
-    let cancelled = false;
-    const artifactTarget =
-      targetBotId !== undefined ? { botId: targetBotId } : { groupId: targetGroupId! };
-    void fetchArtifactBytes(artifactTarget, artifactId)
-      .then((bytes) => {
-        const parsed = parseCalendarSummary(new TextDecoder().decode(bytes));
-        if (!cancelled && parsed) setSummary(formatCalendarSummary(parsed, i18n.locale || "en"));
-      })
-      .catch(() => {
-        // The card still downloads; only its event line is missing.
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [artifactId, targetBotId, targetGroupId]);
+  const shownName = stripBidiControls(name);
+  // A stored file never changes, so its event is read once and the query cache keeps the answer.
+  const event = useQuery({
+    queryKey: ["dozo-calendar-event", userId, target, artifactId],
+    staleTime: Number.POSITIVE_INFINITY,
+    retry: false,
+    queryFn: async () => {
+      const bytes = await fetchArtifactBytes(target, artifactId);
+      const parsed = parseCalendarSummary(new TextDecoder().decode(bytes));
+      return parsed ? formatCalendarSummary(parsed, i18n.locale || "en") : "";
+    },
+  });
+  const summary = event.data ?? "";
 
   return (
     <div>
       <button
         type="button"
-        aria-label={t`Download ${name}`}
+        aria-label={t`Download ${shownName}`}
         onClick={() => {
           setFailed(false);
           void downloadArtifact(target, artifactId, name, mimeType).catch(() => setFailed(true));
@@ -57,7 +58,7 @@ function CalendarFileCard({ target, artifactId, name, mimeType }: Props) {
           <CalendarDays size={21} strokeWidth={1.8} />
         </span>
         <span className="min-w-0">
-          <span className="block truncate text-body font-medium">{name}</span>
+          <span className="block truncate text-body font-medium">{shownName}</span>
           {summary ? (
             <span className="mt-0.5 block truncate text-body-sm text-muted-foreground">
               {summary}
@@ -67,7 +68,7 @@ function CalendarFileCard({ target, artifactId, name, mimeType }: Props) {
       </button>
       {failed ? (
         <div role="alert" className="mt-2 text-start text-body-sm text-destructive">
-          {t`Could not download ${name}. Try again.`}
+          {t`Could not download ${shownName}. Try again.`}
         </div>
       ) : null}
     </div>

@@ -9,6 +9,8 @@ import { isCalendarMimeType } from "@rakazo/core";
 export function dozoShareOptions(mimeType: string): { mimeType?: string; UTI?: string } {
   if (isCalendarMimeType(mimeType)) return { UTI: "public.calendar-event" };
   if (mimeType === "text/vcard") return { UTI: "public.vcard" };
+  // A vector image can carry script: other apps get an opaque file, as a web download does.
+  if (mimeType === "image/svg+xml") return { mimeType: "application/octet-stream" };
   const check = dozoFileCheck(mimeType);
   return check === "text" || check === "xml" ? { mimeType: "text/plain" } : {};
 }
