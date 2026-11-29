@@ -95,3 +95,40 @@ describe("a calendar from a chat channel", () => {
     expect(put).not.toHaveBeenCalled();
   });
 });
+
+describe("other added types", () => {
+  it("stores a script a browser reported as plain text under its own type", async () => {
+    const { put, deps } = setup();
+    await expect(
+      createOwnedArtifact(deps, actor, {
+        botId: "bot-1",
+        name: "run.py",
+        mimeType: "text/plain",
+        contentBase64: base64("print(1)\n"),
+      }),
+    ).rejects.toBe(reachedStorage);
+    expect(put).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "run.py", mimeType: "text/x-python" }),
+      expect.anything(),
+    );
+  });
+
+  it.each([
+    ["backup.gz", "application/gzip", png],
+    ["backup.gz", "text/plain", png],
+    ["photo.svg", "image/svg+xml", html],
+    ["data.xml", "application/xml", html],
+    ["song.flac", "audio/flac", "not audio"],
+  ])("refuses %s sent as %s when its bytes are something else", async (name, mimeType, content) => {
+    const { put, deps } = setup();
+    await expect(
+      createOwnedArtifact(deps, actor, {
+        botId: "bot-1",
+        name,
+        mimeType,
+        contentBase64: base64(content),
+      }),
+    ).rejects.toThrow(/does not match|not valid/);
+    expect(put).not.toHaveBeenCalled();
+  });
+});

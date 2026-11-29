@@ -40,6 +40,7 @@ test("calendar file: sent in a chat, shown as its event, one tap to download", a
       mimeType: "text/calendar",
       buffer: Buffer.from(EVENT),
     });
+  await page.getByTestId("composer-field").fill("Hotel reservation");
   await page.getByTestId("composer-field").press("Enter");
 
   const card = page.getByRole("button", { name: "Download Hotel Aurora.ics" });

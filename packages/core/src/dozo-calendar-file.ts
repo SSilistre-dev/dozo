@@ -10,11 +10,11 @@ const TITLE_MAX_CHARS = 120;
 const LINE_MAX_CHARS = 4096;
 
 /** C0 other than tab, newline and carriage return, DEL and C1. */
-function isControlCode(code: number): boolean {
+export function isControlCode(code: number): boolean {
   return (code < 32 && code !== 9 && code !== 10 && code !== 13) || (code >= 0x7f && code <= 0x9f);
 }
 
-function hasControlCharacter(text: string): boolean {
+export function hasControlCharacter(text: string): boolean {
   for (const char of text) if (isControlCode(char.codePointAt(0) ?? 0)) return true;
   return false;
 }
