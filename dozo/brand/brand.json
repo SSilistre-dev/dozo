@@ -7503,6 +7503,12 @@
       "reason": "host cookies: a browser sign-in hands the phone its session in the app link's cookie list, under the __Host- name over https now; an expiry line under another name (empty value) is never taken for the session"
     },
     {
+      "file": "apps/mobile/lib/auth/sso.ts",
+      "find": "      ?.match(/(?:^|,\\s*)(?:__Secure-)?better-auth\\.oauth_state=([^;,]*)/)?.[1];",
+      "replace": "      ?.match(/(?:^|,\\s*)(?:__Secure-|__Host-)?better-auth\\.oauth_state=([^;,]+)/)?.[1];",
+      "reason": "host cookies: the phone passes a cookie-kept OAuth state on to the sign-in browser by name, __Host- over https now (the state is kept in the database today, so this holds only if that changes)"
+    },
+    {
       "file": "packages/auth/src/identity-trust.test.ts",
       "find": "  const match = cookie.match(/(?:__Secure-)?better-auth\\.better-auth-passkey=[^;]+/);",
       "replace": "  const match = cookie.match(/(?:__Secure-|__Host-)?better-auth\\.better-auth-passkey=[^;]+/);",
