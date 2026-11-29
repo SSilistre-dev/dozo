@@ -71,7 +71,15 @@ shell. Upstream's Electron app in `apps/desktop` is separate and is neither edit
   Settings… stay in the menu only. The window reads the list again when something it shows
   changes, never on a timer.
 - The menu items all stay where they were; Cmd+, (Ctrl+,) now opens Settings instead of Change
-  Server. Change Server… also brings the app window forward, as it is picked from Settings too.
+  Server.
+- Settings… and Cmd+, (Ctrl+,) open the Desktop app section of the web app's settings while the
+  window shows the chosen server's page (`open_settings` in `src/main.rs`), and this window only
+  when it cannot: no server chosen, the server not reached, or a local screen. The section also
+  lists Restart to Update while an update waits, and Connect Phone, Back Up, Restore, Reset
+  Password, Save Diagnostics and Licenses while the server on this computer runs. Each of the
+  first five asks the person in the app's own window before it starts, as turning on a switch
+  does; Licenses only opens a page in the browser. The logins stay here: the Logins button of the
+  section opens this window, because the picker reads them from the password manager. Change Server… also brings the app window forward, as it is picked from Settings too.
 - In the app, the web app's settings show a "Desktop app" section (General): Open at Login, Keep
   Running in Background, Push to Talk, Let Bots Use This Computer, the password manager, Change
   Server and the version, read from the app through its bridge (`src/page_bridge.rs`, see

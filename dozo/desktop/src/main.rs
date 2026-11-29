@@ -408,6 +408,23 @@ const SHELL_MARK: &str = r#"Object.defineProperty(window, "dozoDesktopShell", { 
   Object.defineProperty(window, "dozoDesktop", { value: bridge, enumerable: false });
 })();"#;
 
+/// Settings… and its shortcut: the Desktop app section of the web app's settings while the window
+/// shows the chosen server's page, else (nothing chosen, the server not reached, a local screen)
+/// the app's own Settings window.
+fn open_settings(app: &AppHandle, window: &WebviewWindow) {
+    let server = chosen(app);
+    let page = window.url().ok();
+    let target = server
+        .as_ref()
+        .filter(|server| prefs::from_server(page.as_ref(), Some(server)))
+        .and_then(|server| server.join("/?settings=general").ok());
+    if target.is_some_and(|target| window.navigate(target).is_ok()) {
+        reveal(app);
+    } else {
+        prefs::open(app);
+    }
+}
+
 /// What picking a Dozo menu item does; the Settings window's rows do the same (`prefs.rs`).
 /// Runs on the main thread. A switch has already flipped when this runs.
 fn run(app: &AppHandle, id: &str) {
@@ -415,7 +432,9 @@ fn run(app: &AppHandle, id: &str) {
         return;
     };
     match id {
-        prefs::MENU_ITEM_ID => prefs::open(app),
+        prefs::MENU_ITEM_ID => open_settings(app, &window),
+        prefs::LOGINS_ID => prefs::open(app),
+        prefs::LICENSES_ID => prefs::open_licenses(app),
         "change-server" => {
             show_local(&window, "?change");
             reveal(app);

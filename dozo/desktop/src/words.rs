@@ -5,7 +5,7 @@
 use std::sync::atomic::{AtomicU8, Ordering};
 
 /// English, and its Turkish.
-const TURKISH: [(&str, &str); 53] = [
+const TURKISH: [(&str, &str); 54] = [
     ("Settings…", "Ayarlar…"),
     ("Settings", "Ayarlar"),
     ("Change Server…", "Sunucuyu Değiştir…"),
@@ -81,6 +81,10 @@ const TURKISH: [(&str, &str); 53] = [
         "{host}, “{label}” ayarını kapatmak istiyor.",
     ),
     ("Turn Off", "Kapat"),
+    (
+        "{host} asks to run “{label}”.",
+        "{host}, “{label}” işlemini başlatmak istiyor.",
+    ),
 ];
 
 /// The language the person chose in the app's own pages (what the web app reports through the

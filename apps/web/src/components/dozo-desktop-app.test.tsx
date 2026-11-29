@@ -205,6 +205,23 @@ describe("DozoDesktopAppRow with the app's bridge", () => {
     expect(container.textContent).toContain("Works with Example. Not found on this computer.");
   });
 
+  it("lists the actions the app offers, with its words, and asks the app to run one", async () => {
+    const { bridge } = withBridge({
+      ...SETTINGS,
+      actions: [
+        { key: "restartToUpdate", label: "Güncellemek için yeniden başlat" },
+        { key: "licenses", label: "Lisanslar" },
+      ],
+    });
+    await show(<DozoDesktopAppRow />);
+    expect(container.textContent).toContain("Güncellemek için yeniden başlat");
+    const row = container.querySelector<HTMLButtonElement>(
+      '[data-testid="dozo-desktop-action-restartToUpdate"]',
+    );
+    await act(async () => row?.click());
+    expect(bridge.open).toHaveBeenLastCalledWith("restartToUpdate");
+  });
+
   it("shows nothing until the app answers", async () => {
     withBridge();
     await show(<DozoDesktopAppRow />);

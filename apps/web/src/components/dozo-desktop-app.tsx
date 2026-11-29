@@ -1,6 +1,7 @@
 import { Trans } from "@lingui/react/macro";
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { Button, buttonVariants, Label, Switch } from "@rakazo/ui-web";
+import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useId, useState } from "react";
 import { useSave } from "../lib/query/query";
@@ -23,6 +24,8 @@ export type DesktopSettings = {
   talkKeys: string;
   /** `note` is the app's own line for a switch that cannot be used right now, in the app's language. */
   switches: { key: string; on: boolean; note?: string }[];
+  /** Rows that do something, as the app offers them now, with its own words. Older apps send none. */
+  actions?: { key: string; label: string }[];
 };
 
 /**
@@ -33,7 +36,7 @@ export type DesktopSettings = {
 export type DesktopBridge = {
   settings(seen?: DesktopSettings | null): Promise<DesktopSettings | null>;
   set(key: DesktopKey, on: boolean): Promise<unknown>;
-  open(what: "changeServer" | "appSettings"): Promise<unknown>;
+  open(what: "changeServer" | "appSettings" | (string & {})): Promise<unknown>;
 };
 
 declare global {
@@ -155,6 +158,23 @@ function DesktopAppSection({ bridge }: { bridge: DesktopBridge }) {
                 <Trans>Logins</Trans>
               </Button>
             ) : null
+          }
+        />
+      ))}
+      {(shown.actions ?? []).map(({ key, label }) => (
+        <SettingsRow
+          key={key}
+          label={label}
+          control={
+            <Button
+              variant="ghost"
+              size="icon"
+              aria-label={label}
+              data-testid={`dozo-desktop-action-${key}`}
+              onClick={() => void bridge.open(key)}
+            >
+              <ChevronRight aria-hidden />
+            </Button>
           }
         />
       ))}

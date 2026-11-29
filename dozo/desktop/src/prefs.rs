@@ -28,7 +28,9 @@ pub const MENU_ITEM_ID: &str = "settings";
 /// Menu items that are not settings: they stay in the menu only.
 const LEFT_OUT: [&str; 3] = [MENU_ITEM_ID, "reload", "quit"];
 /// The row for the licenses of the server on this computer.
-const LICENSES_ID: &str = "licenses";
+pub const LICENSES_ID: &str = "licenses";
+/// Opens this window for the logins (`prefs` has the pickers); never a menu item.
+pub const LOGINS_ID: &str = "logins";
 /// Where that server keeps them (`dozo/server-bundle/notices.mjs`).
 const NOTICES_PAGE: &str = "third-party-notices.html";
 
@@ -108,6 +110,18 @@ fn rows(app: &AppHandle) -> Vec<Row> {
     rows
 }
 
+/// Whether the menu offers the row `id` now.
+pub fn offers(app: &AppHandle, id: &str) -> bool {
+    rows(app).iter().any(|row| row.id == id)
+}
+
+/// The licenses page of the server on this computer, in the browser.
+pub fn open_licenses(app: &AppHandle) {
+    if let Some(page) = licenses(app) {
+        crate::open_outside(page);
+    }
+}
+
 /// The rows for the menu's items (id, words, on, checked), in the menu's order with the
 /// switches first: items that are off and those that are not settings are left out.
 fn listed(items: impl Iterator<Item = (String, String, bool, Option<bool>)>) -> Vec<Row> {
@@ -162,9 +176,7 @@ pub async fn prefs_pick(app: AppHandle, id: String) -> Result<(), String> {
         return Err("gone".into());
     }
     if id == LICENSES_ID {
-        if let Some(page) = licenses(&app) {
-            crate::open_outside(page);
-        }
+        open_licenses(&app);
         return Ok(());
     }
     let handle = app.clone();
