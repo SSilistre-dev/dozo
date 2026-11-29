@@ -126,11 +126,13 @@ words are motif, the same in every language, and hidden from screen readers.
 wider), `dragon-head.svg` (its head over the window's corner on narrower screens) and
 `dragon-plans.svg` (asleep over the plan cards, eyes closed while Premium is not on sale). They are
 written by `dragon.mjs` (plain Node, no dependency): a scaled body along a spine, with the logo mark as
-its head, and no scales where the window or a card covers them. Being images, one cached copy serves
+its head, and no scales where the window or a card covers them. Its visor (the band the eyes sit on) is
+night blue, `#1F2A44`, with cream eyes, in both themes and nowhere else on the site: the dragon is an
+agent like the bots, but a special one. Being images, one cached copy serves
 both languages instead of about 60 kB of paths in each page; the site's CSP allows no `<style>` in
 them, so every colour is an attribute. An awake head's open eyes are not in its image: they are a
-few lines of SVG in the page right after the `<img>`, with its box and viewBox, so they wear the logo's
-ink against the visor (the page seen through the head) in either theme, and `landing.js` moves and
+few lines of SVG in the page right after the `<img>`, with its box and viewBox, cream on the visor,
+and `landing.js` moves and
 blinks them as it does the bots' eyes; without the script they look straight ahead. Edit the spine
 in `dragon.mjs`, run it in the Node image (`node dozo/landing/dragon.mjs`, which also rewrites the
 eyes in the two home pages; `vs/build.mjs` writes them in the comparison pages) and commit both;
