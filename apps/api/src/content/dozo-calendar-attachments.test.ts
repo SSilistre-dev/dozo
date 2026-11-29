@@ -1,0 +1,97 @@
+import type { ArtifactStore } from "@rakazo/adapter-kit";
+import type { Actor } from "@rakazo/contracts";
+import type { PrismaClient } from "@rakazo/db";
+import { describe, expect, it, vi } from "vitest";
+import { createOwnedArtifact, storeInboundAttachment } from "./artifacts.js";
+
+const actor: Actor = {
+  userId: "user-1",
+  spaceId: "space-1",
+  email: "owner@example.com",
+  isDeploymentOwner: false,
+};
+const reachedStorage = new Error("reached storage");
+const calendar =
+  "BEGIN:VCALENDAR\r\nBEGIN:VEVENT\r\nSUMMARY:Hotel\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n";
+const html = "<!doctype html><script>alert(document.cookie)</script>";
+const png = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0xff]);
+const base64 = (text: string | Uint8Array) => Buffer.from(text).toString("base64");
+
+function setup() {
+  const put = vi.fn().mockRejectedValue(reachedStorage);
+  const deps = {
+    prisma: { artifact: { findFirst: vi.fn(async () => null) } } as unknown as PrismaClient,
+    artifacts: { put } as unknown as ArtifactStore,
+  };
+  return { put, deps };
+}
+
+describe("a person's calendar upload", () => {
+  it("is stored as text/calendar, named .ics", async () => {
+    const { put, deps } = setup();
+    await expect(
+      createOwnedArtifact(deps, actor, {
+        botId: "bot-1",
+        name: "Hotel",
+        mimeType: "text/calendar",
+        contentBase64: base64(calendar),
+      }),
+    ).rejects.toBe(reachedStorage);
+    expect(put).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "Hotel.ics", mimeType: "text/calendar" }),
+      expect.anything(),
+    );
+  });
+
+  it.each([
+    ["HTML", html],
+    ["a PNG", png],
+    ["plain text", "just words"],
+  ])("refuses %s sent as a calendar before storage", async (_label, content) => {
+    const { put, deps } = setup();
+    await expect(
+      createOwnedArtifact(deps, actor, {
+        botId: "bot-1",
+        name: "evil.ics",
+        mimeType: "text/calendar",
+        contentBase64: base64(content),
+      }),
+    ).rejects.toThrow(/not a calendar|not valid text/);
+    expect(put).not.toHaveBeenCalled();
+  });
+});
+
+describe("a calendar from a chat channel", () => {
+  const inbound = (name: string, mimeType: string, content: string | Uint8Array) => {
+    const { put, deps } = setup();
+    const store = storeInboundAttachment({ ...deps, maxUploadSizeBytes: 1024 * 1024 }, actor, {
+      botId: "bot-1",
+      clientNonce: "nonce-1",
+      attachment: {
+        name,
+        mimeType,
+        fetch: async () =>
+          typeof content === "string" ? new TextEncoder().encode(content) : content,
+      },
+    });
+    return { put, store };
+  };
+
+  it.each([
+    ["invite.ics", "text/calendar"],
+    ["invite.ics", "application/octet-stream"],
+  ])("accepts %s reported as %s", async (name, mimeType) => {
+    const { put, store } = inbound(name, mimeType, calendar);
+    await expect(store).rejects.toBe(reachedStorage);
+    expect(put).toHaveBeenCalledWith(
+      expect.objectContaining({ mimeType: "text/calendar" }),
+      expect.anything(),
+    );
+  });
+
+  it("refuses HTML renamed to .ics", async () => {
+    const { put, store } = inbound("invite.ics", "text/calendar", html);
+    await expect(store).rejects.toThrow("not a calendar");
+    expect(put).not.toHaveBeenCalled();
+  });
+});
