@@ -1443,6 +1443,11 @@ impl Session {
         paths: &[String],
         input: Option<&Value>,
     ) -> Decision {
+        // The turn was stopped for asking too much: nothing more is put to the person, though the
+        // agent may still have a question in flight that arrives before the turn is over.
+        if self.violated() {
+            return Decision::Cancelled;
+        }
         let decision = self.ask_once(kind, title, paths, input).await;
         if counts_as_refusal(&decision) {
             self.refused_one().await;
