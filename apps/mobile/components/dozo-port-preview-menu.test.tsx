@@ -59,7 +59,6 @@ vi.mock("@lingui/react/macro", () => ({
       strings.reduce((text, part, index) => `${text}${values[index - 1] ?? ""}${part}`),
   }),
 }));
-vi.mock("../lib/api/api", () => ({ rpc: ui.open }));
 vi.mock("../lib/platform/open-url", () => ({ openExternalUrl: ui.openUrl }));
 vi.mock("../lib/api/roster-signals", () => ({
   useRosterSignals: (read: () => unknown, enabled: boolean) => {
@@ -73,6 +72,15 @@ vi.mock("../lib/query/query", () => ({
   rpcQuery: (path: string, input: { botId: string }) => ({
     queryKey: [path, input],
     queryFn: () => ui.list(input),
+  }),
+  // A save that runs at once and reports what it did, as the real one does after its call.
+  useSave: (options: {
+    save: (input: number, send: unknown) => Promise<unknown>;
+    onFailed?: (error: Error, input: number) => void;
+  }) => ({
+    pending: false,
+    run: (input: number) =>
+      options.save(input, ui.open).then(undefined, (error) => options.onFailed?.(error, input)),
   }),
 }));
 

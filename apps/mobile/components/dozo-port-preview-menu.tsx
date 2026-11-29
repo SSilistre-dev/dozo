@@ -2,12 +2,11 @@ import { MenuView } from "@expo/ui/community/menu";
 import { useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { Alert, StyleSheet, View } from "react-native";
-import { rpc } from "../lib/api/api";
 import { useRosterSignals } from "../lib/api/roster-signals";
 import { useResolvedAppearance } from "../lib/native/native";
 import type { ScreenHeaderMenuProps } from "../lib/navigation/screen-header";
 import { openExternalUrl } from "../lib/platform/open-url";
-import { queryClient, rpcQuery } from "../lib/query/query";
+import { queryClient, rpcQuery, useSave } from "../lib/query/query";
 import { NativeSymbol } from "./native/native-symbol";
 
 /** The header's trigger where the system draws no menu of its own. */
@@ -21,7 +20,7 @@ function PortPreviewMenu({ label, items, onSelect }: ScreenHeaderMenuProps) {
       onPressAction={({ nativeEvent }) => onSelect(nativeEvent.event)}
     >
       <View accessible accessibilityRole="button" accessibilityLabel={label} style={styles.trigger}>
-        <NativeSymbol ios="arrow.up.right.square" android="open_in_new" size={20} />
+        <NativeSymbol ios="arrow.up.right.square" android="open-outline" size={20} />
       </View>
     </MenuView>
   );
@@ -40,6 +39,14 @@ export function useDozoPortPreviewMenu(botId: string | undefined, running: boole
   const enabled = Boolean(botId) && running;
   const list = useQuery({ ...read, enabled, staleTime: Infinity }, queryClient);
   useRosterSignals(() => queryClient.invalidateQueries({ queryKey: read.queryKey }), enabled);
+  const open = useSave({
+    save: async (port: number, send) => {
+      const { url } = await send("dozoPortPreview/open", { botId: botId!, port });
+      if (!url) throw new Error("The preview is not available");
+      await openExternalUrl(url);
+    },
+    onFailed: (_error, port) => Alert.alert(t`Could not open port ${port}`),
+  });
   const ports = enabled ? (list.data?.ports ?? []) : [];
   if (ports.length === 0) return null;
   return {
@@ -47,12 +54,7 @@ export function useDozoPortPreviewMenu(botId: string | undefined, running: boole
     label: t`Open a port`,
     symbol: "arrow.up.right.square" as const,
     items: ports.map((port) => ({ id: String(port), label: t`Open port ${port}` })),
-    onSelect: (id: string) => {
-      const port = Number(id);
-      void rpc("dozoPortPreview/open", { botId: botId!, port })
-        .then(({ url }) => (url ? openExternalUrl(url) : Promise.reject(new Error("unavailable"))))
-        .catch(() => Alert.alert(t`Could not open port ${port}`));
-    },
+    onSelect: (id: string) => open.run(Number(id)),
     Fallback: PortPreviewMenu,
   };
 }
