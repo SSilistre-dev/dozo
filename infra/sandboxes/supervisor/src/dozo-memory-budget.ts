@@ -1,6 +1,7 @@
 import { abortableDelay } from "@rakazo/core";
 import type Docker from "dockerode";
 import { COMPUTER_IMAGE, computerResourceLimits, parseMemoryBytes } from "./computer-spec.js";
+import { stageAdd } from "./dozo-boot-stages.js";
 import { sizeLimits } from "./dozo-computer-size.js";
 
 /** The refusal's exact text. The server's provider matches it, from its own copy of this line. */
@@ -84,6 +85,19 @@ let tail: Promise<void> = Promise.resolve();
  * budget, so one stuck start cannot hold every other behind it for ever.
  */
 export async function holdComputerMemory(
+  docker: Listing,
+  needBytes: number,
+  exceptId?: string,
+): Promise<() => void> {
+  const startedAt = performance.now();
+  try {
+    return await admitComputerMemory(docker, needBytes, exceptId);
+  } finally {
+    stageAdd("memoryWaitMs", performance.now() - startedAt);
+  }
+}
+
+async function admitComputerMemory(
   docker: Listing,
   needBytes: number,
   exceptId?: string,
