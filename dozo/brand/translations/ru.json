@@ -473,5 +473,8 @@
  "Screenshot": "Снимок экрана",
  "Anyone with the link can see what stays checked.": "Все, у кого есть ссылка, увидят то, что останется отмеченным.",
  "Can call me": "Может мне звонить",
- "Spoken briefing": "Голосовая сводка"
+ "Spoken briefing": "Голосовая сводка",
+ "Open a port": "Открыть порт",
+ "Open port {port}": "Открыть порт {port}",
+ "Could not open port {port}": "Не удалось открыть порт {port}"
 }
