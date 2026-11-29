@@ -16884,8 +16884,8 @@
     },
     {
       "file": "packages/contracts/src/threads/attachments.ts",
-      "find": "/** Default for deployments and clients connected to older servers. */\nexport const ATTACHMENT_MAX_BYTES",
-      "replace": "import { DOZO_FILE_MIME_TYPES } from \"./dozo-file-types.js\";\n\n/** Default for deployments and clients connected to older servers. */\nexport const ATTACHMENT_MAX_BYTES",
+      "find": "/** Default for deployments and clients connected to older servers. */",
+      "replace": "import { DOZO_FILE_MIME_TYPES } from \"./dozo-file-types.js\";\n\n/** Default for deployments and for clients connected to older servers. */",
       "requires": [
         "packages/contracts/src/threads/dozo-file-types.ts"
       ],
