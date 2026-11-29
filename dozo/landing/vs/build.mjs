@@ -1,6 +1,6 @@
 // Writes the "Dozo vs X" pages from data.json: vs/<slug>/index.html and tr/vs/<slug>/index.html, their
-// index (vs/index.html, tr/vs/index.html), the block of them in sitemap.xml and the home pages' sentence
-// that links them, under the plans (each between its marker comments). The Dozo scene on each page is
+// index (vs/index.html, tr/vs/index.html), the block of them in sitemap.xml and the home pages' one link
+// to the index, under the plans (each between its marker comments). The Dozo scene on each page is
 // read from the home page of the same language, so its markup has one copy. The output is committed;
 // dozo/e2e/landing-vs.test.mjs fails when it is stale.
 // Run: docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/r" -w /r node:24.22-slim node dozo/landing/vs/build.mjs
@@ -17,9 +17,6 @@ export const rowKeys = ["where", "computer", "asks", "source", "selfHost", "pric
 
 const text = (value) => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 const attr = (value) => text(value).replaceAll('"', "&quot;").replaceAll("'", "&#x27;");
-
-// "A, B and C": the last two joined by the language's "and".
-const list = (items, and) => `${items.slice(0, -1).join(", ")} ${and} ${items.at(-1)}`;
 
 const months = {
   en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
@@ -55,9 +52,8 @@ const words = {
     indexHeading: "Compare",
     indexDescription:
       "Dozo side by side with other AI agents: where each runs, whose computer it uses and when it asks, from each product's own official pages.",
-    // The home page's one sentence that links every comparison page.
-    compare: (links) =>
-      `Compare Dozo with ${list(links, "and")} on where it runs, whose computer it uses and when it asks.`,
+    // The home page's one link, to the index.
+    compare: "Compare with other products",
     skip: "Skip to content",
     menu: "Main",
     theme: "Switch theme",
@@ -87,8 +83,7 @@ const words = {
     indexHeading: "Karşılaştır",
     indexDescription:
       "Dozo, diğer yapay zekâ ajanlarıyla yan yana: her birinin nerede çalıştığı, kimin bilgisayarını kullandığı ve ne zaman sorduğu, ürünlerin kendi resmi sayfalarından.",
-    compare: (links) =>
-      `Dozo'yu ${list(links, "ve")} ile karşılaştırın: nerede çalıştığı, kimin bilgisayarını kullandığı ve ne zaman sorduğu.`,
+    compare: "Diğer ürünlerle karşılaştırın",
     skip: "İçeriğe geç",
     menu: "Ana menü",
     theme: "Temayı değiştir",
@@ -308,8 +303,7 @@ function between(file, start, end, body) {
 }
 
 function home(lang) {
-  const links = data.products.map((product) => `<a href="vs/${product.slug}/">${text(product.name)}</a>`);
-  return `\n    <p class="cmp">${words[lang].compare(links)}</p>\n`;
+  return `\n    <p class="cmp"><a href="vs/">${words[lang].compare}</a></p>\n`;
 }
 
 function sitemap() {

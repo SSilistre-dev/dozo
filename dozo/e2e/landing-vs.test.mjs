@@ -34,6 +34,16 @@ test("the committed pages, sitemap block and home links are what the generator w
   for (const lang of ["en", "tr"]) assert.ok(output.has(index(lang)), index(lang));
 });
 
+// The home page names no product: under the plans, one link to the index, which lists them all.
+test("each home page links the comparisons with one link to their index", () => {
+  for (const lang of ["en", "tr"]) {
+    const html = read(home(lang));
+    const block = html.slice(html.indexOf("<!-- compare: written by vs/build.mjs -->"), html.indexOf("<!-- /compare -->"));
+    assert.match(block, /^<!-- compare: written by vs\/build\.mjs -->\n {4}<p class="cmp"><a href="vs\/">[^<]+<\/a><\/p>\n$/, home(lang));
+    assert.equal(html.split('href="vs/').length - 1, 1, `${home(lang)}: a link to one comparison`);
+  }
+});
+
 // A summing-up sentence only says again what the product's own verified rows (and Dozo's column for
 // the same rows) say: it names the rows it rests on, and each must be one the product has.
 const derived = (product, field) => product[field] ?? [];
