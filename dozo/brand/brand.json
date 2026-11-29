@@ -16461,8 +16461,8 @@
     {
       "file": "infra/sandboxes/computer/Dockerfile",
       "find": "/usr/local/lib/libnss_wrapper.so\nARG TARGETARCH\n",
-      "replace": "/usr/local/lib/libnss_wrapper.so\n# Runtimes and converters bots ask for and cannot add later, since runtime has no sudo or apt:\n# Debian's own Node and npm (global installs go to the home), ffmpeg, OCR in English and\n# Turkish, compilers for packages that build natively, and headless LibreOffice converters.\nRUN apt-get update && apt-get install -y --no-install-recommends \\\n    nodejs \\\n    npm \\\n    ffmpeg \\\n    tesseract-ocr \\\n    tesseract-ocr-eng \\\n    tesseract-ocr-tur \\\n    gcc \\\n    g++ \\\n    make \\\n    python3-dev \\\n    libreoffice-writer-nogui \\\n    libreoffice-calc-nogui \\\n    libreoffice-impress-nogui \\\n  && rm -rf /var/lib/apt/lists/* \\\n  && node --version \\\n  && npm --version \\\n  && ffmpeg -version \\\n  && tesseract --list-langs | grep -qx tur \\\n  && gcc --version \\\n  && make --version \\\n  && soffice --version\nENV NPM_CONFIG_PREFIX=/home/rakazo/.local\nARG TARGETARCH\n",
-      "reason": "bot computer tools: the last stage installs Node and npm, ffmpeg, OCR, compilers and headless LibreOffice, which a bot cannot add at runtime (inserted between two lines, clear of the desktop background rules); npm's global prefix is the home, set here because docker exec does not inherit the startup script's exports"
+      "replace": "/usr/local/lib/libnss_wrapper.so\n# Runtimes and converters bots ask for and cannot add later, since runtime has no sudo or apt:\n# Debian's own Node and npm (global installs go to the home), ffmpeg, OCR in English and\n# Turkish, compilers for packages that build natively, and headless LibreOffice converters.\nRUN apt-get update && apt-get install -y --no-install-recommends \\\n    nodejs \\\n    npm \\\n    ffmpeg \\\n    tesseract-ocr \\\n    tesseract-ocr-eng \\\n    tesseract-ocr-tur \\\n    gcc \\\n    g++ \\\n    make \\\n    python3-dev \\\n    libreoffice-writer-nogui \\\n    libreoffice-calc-nogui \\\n    libreoffice-impress-nogui \\\n  && rm -rf /var/lib/apt/lists/* \\\n  && node --version \\\n  && npm --version \\\n  && ffmpeg -version \\\n  && tesseract --list-langs | grep -qx tur \\\n  && gcc --version \\\n  && make --version \\\n  && soffice --version\nARG TARGETARCH\n",
+      "reason": "bot computer tools: the last stage installs Node and npm, ffmpeg, OCR, compilers and headless LibreOffice, which a bot cannot add at runtime (inserted between two lines, clear of the desktop background rules); npm's global prefix is already the home, which the supervisor sets in the container's environment"
     },
     {
       "file": "packages/adapters/src/runs/assembly/run-instructions.prompt.ts",
@@ -16494,17 +16494,17 @@
     {
       "file": "packages/adapters/src/runs/assembly/run-assembly-capabilities.ts",
       "find": "? `${baseComputerInstruction} ${dockerToolInstruction}`",
-      "replace": "? `${baseComputerInstruction} ${dockerToolInstruction}${computerLimitsLine(computerKind, storedComputer.size)}`",
+      "replace": "? `${baseComputerInstruction} ${dockerToolInstruction}${computerLimitsLine(computerKind, storedComputer)}`",
       "requires": [
         "packages/adapters/src/dozo-computer-limits.ts"
       ],
-      "reason": "bot computer limits: the run is told the vCPUs and memory of its plan's size, only where the provider declares what a size gives; the capability decides, never the provider id"
+      "reason": "bot computer limits: the run is told the vCPUs and memory its computer runs with (the running stretch's size while it is up, else the plan's), only where the provider declares what a size gives; the capability decides, never the provider id"
     },
     {
       "file": "infra/sandboxes/supervisor/src/computer-spec.test.ts",
       "find": "expect(dockerfile).not.toMatch(/libreoffice/i);",
-      "replace": "expect(dockerfile).toMatch(/\\blibreoffice-writer-nogui\\b/);",
-      "reason": "bot computer tools: upstream's image has no office converter and its test says so; this image installs the three headless LibreOffice packages, so the test asks for one of them instead"
+      "replace": "for (const name of [\n      \"libreoffice-writer-nogui\",\n      \"libreoffice-calc-nogui\",\n      \"libreoffice-impress-nogui\",\n    ]) {\n      expect(dockerfile).toContain(name);\n    }\n    expect(dockerfile).not.toMatch(/\\blibreoffice(?!-(?:writer|calc|impress)-nogui\\b)[\\w-]*/);",
+      "reason": "bot computer tools: upstream's test forbids any libreoffice text in the image. The commit that added it installed only text extractors and wrote no reason, so its guard is read as keeping a heavy office suite out. This image installs the three headless converters (writer, calc and impress, `-nogui`) on purpose, so the test now asks for exactly those three and still rejects any other libreoffice package: the gui, gtk and java parts and the meta package"
     }
   ],
   "assets": {
