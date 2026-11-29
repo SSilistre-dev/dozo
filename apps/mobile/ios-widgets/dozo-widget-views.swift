@@ -127,10 +127,11 @@ struct DozoFace: View {
     switch shape.paint {
     case .line:
       path.stroke(Color.primary, style: StrokeStyle(lineWidth: shape.width * k, lineCap: .round))
+        .widgetAccentable(shape.eyes)
     case .accent:
       path.fill(accent ?? Color.primary, style: FillStyle(eoFill: shape.evenOdd)).widgetAccentable()
     default:
-      path.fill(Color.primary, style: FillStyle(eoFill: shape.evenOdd))
+      path.fill(Color.primary, style: FillStyle(eoFill: shape.evenOdd)).widgetAccentable(shape.eyes)
     }
   }
 }
@@ -212,6 +213,9 @@ struct DozoSeal: View {
 /// The dragon asleep on its coil: what the widget shows when no bot waits or works.
 struct DozoDragon: View {
   let width: CGFloat
+  /// Tinted and Lock Screen surfaces paint everything one colour: the visor turns to a faint
+  /// fill with an outline so the eyes, which take the tint, still read.
+  @Environment(\.widgetRenderingMode) private var mode
 
   var body: some View {
     let box = DozoArt.dragonSize
@@ -234,8 +238,13 @@ struct DozoDragon: View {
       path.stroke(Color.dozoRed, style: line).opacity(shape.opacity).widgetAccentable()
     case .red:
       path.fill(Color.dozoRed, style: FillStyle(eoFill: shape.evenOdd)).widgetAccentable()
+    case .band where mode != .fullColor:
+      path.fill(Color.primary.opacity(0.18), style: FillStyle(eoFill: shape.evenOdd))
+      path.stroke(Color.primary.opacity(0.6), style: StrokeStyle(lineWidth: 1.2 * k, lineJoin: .round))
     case .band:
       path.fill(Color.dozoBand)
+    case .lid where mode != .fullColor:
+      path.stroke(Color.primary, style: line).widgetAccentable()
     case .lid:
       path.stroke(Color.dozoLid, style: line)
     default:
