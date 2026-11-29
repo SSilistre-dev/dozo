@@ -126,6 +126,127 @@ verify() {
   exit 1
 }
 
+# What the host itself runs out of, all read-only: nothing here deletes, stops or restarts. Thresholds
+# are percentages and can be set in the unit's environment. Sets `fault` for the caller (health).
+disk_warn=${DOZO_DISK_WARN:-80}
+disk_fault=${DOZO_DISK_FAULT:-90}
+swap_fault=${DOZO_SWAP_FAULT:-90}
+mem_available_min=${DOZO_MEM_AVAILABLE_MIN:-10}
+meminfo=${DOZO_MEMINFO:-/proc/meminfo}
+last_check_file=${DOZO_HEALTH_STATE:-$root/.health-last}
+
+# gib <bytes>: one decimal, for the info lines.
+gib() { LC_ALL=C awk -v b="$1" 'BEGIN { printf "%.1f GiB", b / 1073741824 }'; }
+
+host_disk() {
+  local label path line source used where seen=" " kind
+  for label in "docker:$(docker info -f '{{.DockerRootDir}}' 2>/dev/null || true)" \
+    "data:$(docker volume inspect -f '{{.Mountpoint}}' dozo_data 2>/dev/null || true)" \
+    "backups:$backups"; do
+    path=${label#*:}
+    [ -n "$path" ] || continue
+    # The backup folder appears with the first backup; its filesystem is the deploy folder's until then.
+    [ -d "$path" ] || path=$root
+    where=${label%%:*}
+    for kind in blocks inodes; do
+      if [ "$kind" = blocks ]; then line=$(df -P "$path" | sed -n 2p); else line=$(df -Pi "$path" | sed -n 2p); fi
+      source=$(awk '{print $1}' <<<"$line")
+      used=$(awk '{gsub("%", "", $5); print $5}' <<<"$line")
+      case "$seen" in *" $kind:$source "*) continue ;; esac
+      seen="$seen$kind:$source "
+      if [ "$used" -ge "$disk_fault" ]; then
+        echo "host-jobs: FAULT: the filesystem of $where ($path) has $kind ${used}% used (limit $disk_fault%)" >&2
+        fault=1
+      elif [ "$used" -ge "$disk_warn" ]; then
+        echo "host-jobs: WARN: the filesystem of $where ($path) has $kind ${used}% used (warning at $disk_warn%)" >&2
+      fi
+    done
+    echo "host-jobs: disk $where: $(df -P "$path" | awk 'NR == 2 {print $5}') used"
+  done
+}
+
+host_oom() {
+  local last now ids name oom finished kernel
+  now=$(date +%s)
+  last=$(cat "$last_check_file" 2>/dev/null || true)
+  # The first run, or an unreadable state, looks back one timer period.
+  [[ "$last" =~ ^[0-9]+$ ]] || last=$((now - 300))
+  kernel=$( (journalctl -k --since "@$last" --no-pager -q 2>/dev/null || dmesg -T 2>/dev/null || true) |
+    grep -Ei 'out of memory|oom-kill|oom_reaper' | head -n 3 || true)
+  if [ -n "$kernel" ]; then
+    echo "host-jobs: FAULT: the kernel killed a process for memory since the last check: $(head -n 1 <<<"$kernel")" >&2
+    fault=1
+  fi
+  ids=$(docker ps -aq -f "label=com.docker.compose.project=$project"; docker ps -aq -f label=rakazo.botId)
+  if [ -n "$ids" ]; then
+    # shellcheck disable=SC2086 # one id per word
+    while read -r name oom finished; do
+      [ "$oom" = true ] || continue
+      finished=$(date -d "$finished" +%s 2>/dev/null || echo 0)
+      [ "$finished" -gt "$last" ] || continue
+      echo "host-jobs: FAULT: container $name exited out of memory" >&2
+      fault=1
+    done < <(docker inspect -f '{{.Name}} {{.State.OOMKilled}} {{.State.FinishedAt}}' $ids)
+  fi
+  mkdir -p "$(dirname "$last_check_file")"
+  echo "$now" >"$last_check_file"
+}
+
+host_swap() {
+  local total free avail size used_pct
+  total=$(awk '/^SwapTotal:/ {print $2}' "$meminfo")
+  free=$(awk '/^SwapFree:/ {print $2}' "$meminfo")
+  avail=$(awk '/^MemAvailable:/ {print $2}' "$meminfo")
+  size=$(awk '/^MemTotal:/ {print $2}' "$meminfo")
+  [ "${total:-0}" -gt 0 ] || return 0
+  used_pct=$(((total - free) * 100 / total))
+  if [ "$used_pct" -ge "$swap_fault" ] && [ $((avail * 100 / size)) -lt "$mem_available_min" ]; then
+    echo "host-jobs: FAULT: swap is ${used_pct}% used and only $((avail * 100 / size))% of memory is available" >&2
+    fault=1
+  fi
+}
+
+# Bot computers are the containers the supervisor labels rakazo.botId; stopped ones are normal.
+host_computers() {
+  local ids running=0 bytes=0 name status mem
+  ids=$(docker ps -aq -f label=rakazo.botId)
+  if [ -n "$ids" ]; then
+    # shellcheck disable=SC2086 # one id per word
+    while read -r name status mem; do
+      case "$status" in
+        running) running=$((running + 1)); bytes=$((bytes + mem)) ;;
+        restarting | dead)
+          echo "host-jobs: FAULT: computer $name is $status" >&2
+          fault=1
+          ;;
+      esac
+    done < <(docker inspect -f '{{.Name}} {{.State.Status}} {{.HostConfig.Memory}}' $ids)
+  fi
+  echo "host-jobs: computers: $running running, memory limits $(gib "$bytes") together"
+}
+
+# Computer images no container (running or stopped) uses: counted and sized, never removed.
+host_old_images() {
+  local images used id count=0 bytes=0 size
+  images=$(docker image ls rakazo/computer --format '{{.ID}}' | sort -u)
+  used=$(docker ps -aq | xargs -r docker inspect -f '{{.Image}}' | sed 's/^sha256://' | sort -u)
+  for id in $images; do
+    if grep -q "^$id" <<<"$used"; then continue; fi
+    size=$(docker image inspect -f '{{.Size}}' "$id")
+    count=$((count + 1))
+    bytes=$((bytes + size))
+  done
+  echo "host-jobs: unused computer images: $count, $(gib "$bytes")"
+}
+
+host_checks() {
+  host_disk
+  host_oom
+  host_swap
+  host_computers
+  host_old_images
+}
+
 health() {
   local pg project fault=0 service id state origin page
   pg=$(docker ps -aq --filter volume=dozo_postgres | sed -n 1p)
@@ -161,6 +282,7 @@ health() {
       fault=1
     }
   fi
+  host_checks
   [ "$fault" -eq 0 ] || exit 1
   echo "host-jobs: healthy"
 }
