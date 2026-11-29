@@ -77,7 +77,7 @@ const card = (overrides: Partial<ComponentProps<typeof ArtifactFileCard>> = {}) 
 it("shows a calendar file as its event and downloads it on tap", async () => {
   await show(card());
   expect(container.textContent).toContain("Hotel.ics");
-  expect(container.textContent).toContain("Hotel Aurora");
+  await vi.waitFor(() => expect(container.textContent).toContain("Hotel Aurora"));
   expect(container.textContent).toContain("2026");
   expect(container.querySelector('[data-testid="upstream"]')).toBeNull();
   await act(async () =>
@@ -93,9 +93,10 @@ it("shows a calendar file as its event and downloads it on tap", async () => {
 
 it("reads the file once however often the card is shown again", async () => {
   await show(card());
+  await vi.waitFor(() => expect(container.textContent).toContain("Hotel Aurora"));
   await act(async () => root?.render(<div />));
   await show(card());
-  expect(container.textContent).toContain("Hotel Aurora");
+  await vi.waitFor(() => expect(container.textContent).toContain("Hotel Aurora"));
   expect(mocks.fetch).toHaveBeenCalledTimes(1);
 });
 
