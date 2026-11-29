@@ -273,6 +273,7 @@
       { "file": "apps/mobile/modules/rakazo-voice-chat/ios/RakazoVoiceChatModule.swift", "text": "\"RakazoPendingVoiceChat\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
       { "file": "apps/mobile/modules/rakazo-voice-chat/ios/RakazoVoiceChatModule.swift", "text": "\"RakazoVoiceChat\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
       { "file": "apps/mobile/plugins/with-app-intents.js", "text": "\"RakazoWidgets\"", "reason": "widget target name in Xcode; never shown" },
+      { "file": "apps/mobile/plugins/dozo-widgets.js", "text": "\"RakazoWidgets\"", "reason": "widget target name in Xcode, the fork plugin's constant for the target upstream's plugin creates; never shown" },
       { "file": "apps/api/src/http/drain.ts", "text": "org.rakazo.run-drain-signal", "reason": "docker label key named in a developer comment; the label itself is a kept identifier, never shown" },
       { "file": "apps/mobile/app.json", "text": "\"RakazoWatch\"", "reason": "Xcode target name of the watch app; never shown" },
       { "file": "apps/mobile/app.json", "text": "\"RakazoWatchComplications\"", "reason": "Xcode target name of the watch complications; never shown" },
@@ -10372,6 +10373,42 @@
       "find": "\"blockedPermissions\": [\"android.permission.READ_MEDIA_VISUAL_USER_SELECTED\"],",
       "replace": "\"blockedPermissions\": [\n        \"android.permission.READ_MEDIA_VISUAL_USER_SELECTED\",\n        \"android.permission.WRITE_CONTACTS\",\n        \"android.permission.ACCESS_BACKGROUND_LOCATION\",\n        \"android.permission.FOREGROUND_SERVICE_LOCATION\"\n      ],",
       "reason": "phone calendar, contacts and location: the contacts plugin asks for writing as well, and nothing may add location in the background; Android gets READ_CALENDAR, READ_CONTACTS, the location while the app is in use and WRITE_CALENDAR, which only the Add to calendar switch asks for (an event the user approved)"
+    },
+    {
+      "file": "apps/mobile/app.json",
+      "find": "\"./plugins/with-agent-notifications\",\n      \"./plugins/with-app-intents\",",
+      "replace": "\"./plugins/with-agent-notifications\",\n      \"./plugins/dozo-widgets\",\n      \"./plugins/with-app-intents\",",
+      "reason": "home-screen widget: the plugin adds the fork's widget sources to upstream's widget target and gives it the App Group; listed before with-app-intents because Expo runs the project mods of later plugins first, so this one runs once the target exists"
+    },
+    {
+      "file": "apps/mobile/ios-widgets/RakazoWidgets.swift",
+      "find": "    WorkLiveActivity()\n  }\n}",
+      "replace": "    WorkLiveActivity()\n    DozoWaitingWidget()\n  }\n}",
+      "requires": [
+        "apps/mobile/ios-widgets/dozo-waiting-widget.swift",
+        "apps/mobile/ios-widgets/dozo-widget-views.swift",
+        "apps/mobile/ios-widgets/dozo-widget-snapshot.swift",
+        "apps/mobile/ios-widgets/dozo-widget-art.swift"
+      ],
+      "reason": "home-screen widget: the extension's one widget bundle also offers the Waiting on you widget beside the two Live Activities, which stay as they are"
+    },
+    {
+      "file": "apps/mobile/app/index.tsx",
+      "find": "import { mobileLogoAvatarActivity } from \"../lib/bots/logo-avatar-activity\";\nimport { useUiLocale }",
+      "replace": "import { mobileLogoAvatarActivity } from \"../lib/bots/logo-avatar-activity\";\nimport { useDozoWidgetSnapshot } from \"../lib/dozo-widget\";\nimport { useUiLocale }",
+      "requires": [
+        "apps/mobile/lib/dozo-widget.ts"
+      ],
+      "reason": "home-screen widget: the import of the rule below"
+    },
+    {
+      "file": "apps/mobile/app/index.tsx",
+      "find": "  }, [badgeCount, badgeLoad]);\n  const initials",
+      "replace": "  }, [badgeCount, badgeLoad]);\n  // The home-screen widget follows the same chats as the icon's count; cleared once signed out.\n  useDozoWidgetSnapshot(inboxSpaces, {\n    ready: hasSession && me !== null && !onShareSelect,\n    signedOut: sessionLoaded && !hasSession,\n  });\n  const initials",
+      "requires": [
+        "apps/mobile/lib/dozo-widget.ts"
+      ],
+      "reason": "home-screen widget: the inbox's chats (every Space, without the ones being archived) feed the widget's snapshot beside the app icon's count; the share picker never writes it, and a signed-out inbox clears it. No wrapper reaches the screen's own lists"
     },
     {
       "file": "apps/mobile/app/(settings)/account.tsx",

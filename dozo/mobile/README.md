@@ -60,7 +60,8 @@ One-time setup in the Apple Developer portal before the first archive, for the a
 
 - extension ids `dev.ssilistre.dozo.notifications`, `dev.ssilistre.dozo.widgets` and
   `dev.ssilistre.dozo.expo-sharing-extension`;
-- the App Group `group.dev.ssilistre.dozo`, assigned to the app and to the sharing extension;
+- the App Group `group.dev.ssilistre.dozo`, assigned to the app, to the sharing extension and to
+  the widget extension (the home-screen widget reads it; below);
 - Communication Notifications on `dev.ssilistre.dozo.notifications`.
 
 There is no CI job: an iOS build needs a macOS runner.
@@ -247,8 +248,8 @@ Each is upstream's own behaviour for a build without the piece, not new code.
 - Crash reports: the app reports only where the server it is signed in to tells it to; nothing is
   uploaded at build time.
 - The App Store update prompt: it looks the bundle id up in the store and finds nothing.
-- Sharing into the app, the widget, Siri actions and Live Activities are built but were not
-  exercised: phase 1 only opened the app in the simulator.
+- Sharing into the app, Siri actions and Live Activities are built but were not exercised: phase 1
+  only opened the app in the simulator. The home-screen widget is not compiled yet (below).
 
 Still upstream's on purpose: the `rakazo://` link scheme, which the server trusts as the app's
 origin (`dozo/brand/README.md`, Identifiers). An upstream app on the same phone claims it too, so
@@ -257,6 +258,70 @@ The App Store listing is https://apps.apple.com/app/dozo-bot/id6837702832: the u
 review prompt and Settings' rating row use it on iOS. Android has no Play listing, so it gets no
 review prompt or rating row and its update fallback opens the landing page. The privacy and terms
 links open the landing site's pages (`dozo/landing/README.md`).
+
+## Home-screen widget
+
+"Waiting on you" (Turkish "Seni bekleyenler"): the bots that need an answer first, then the ones
+at work, as the approved mockup draws them. Not compiled yet: it was written on Linux, where only a
+Swift syntax check (`swiftc -parse`), the generated drawings' type check and the unit tests run.
+
+What it shows. Small, medium and large on the Home Screen; circular, rectangular and inline on
+the Lock Screen. With a bot waiting: the count, the unstamped seal (dashed ink, never red: red is a
+given approval), the waiting bots' faces with a dot, names, the line their chat row shows and its
+time; the bots at work below with a ring and "Working…". Nobody waiting or working: the sleeping
+dragon (the large size adds the bots asleep). No snapshot (signed out, the app never opened): the
+app's mark alone. A tap opens the first waiting bot's chat (small, Lock Screen) or the row's chat
+(medium, large), with the link the bots-at-work Live Activity builds (`rakazo://thread?...`). It
+has no buttons and approves nothing.
+
+Who writes what, when. `apps/mobile/lib/dozo-widget-snapshot.ts` builds a small JSON from the
+inbox's own lists: at most six bots (waiting, longest waiting first; working; the rest, newest
+first), each with id, Space, name, character, colour, the chat row's preview cut to 80 characters
+and its time, plus the counts and the two labels from the app's catalog ("Needs an answer",
+"Working…") in the app's language. No message body beyond that preview, no secret, nothing a
+locked phone's chat list would not show. Archived, snoozed and group chats are left out.
+`lib/dozo-widget.ts` (called by an anchored rule in `app/index.tsx`, beside the app icon's count)
+writes it through the local module `modules/dozo-widget` when its content changes and again when
+the app comes back to the front; any session change (sign-out, another account or server) removes
+it at once. The module writes `dozo-widget.json` in the App Group container and reloads the
+widget's timeline. Android has no module: the calls do nothing.
+
+Going stale. Only the app updates the file. The widget's timeline has no reload of its own; it
+redraws when the app writes, after two hours stops calling anyone "Working…" (those bots join the
+rest), and at midnight so a time becomes a weekday. A question answered on another device stays
+until the app is opened.
+
+The pieces: `ios-widgets/dozo-*.swift` (the widget, its views, the snapshot reader, and
+`dozo-widget-art.swift`, which `dozo/mobile/widget-art.mjs` generates from
+`packages/core/src/dozo-avatar-art.ts` and the landing dragon: run it after the art changes;
+`widget-art.test.mjs` fails until then), `plugins/dozo-widgets.js` (adds those files to upstream's
+`RakazoWidgets` target and writes its App Group entitlement), one anchored rule adding the widget to
+the extension's bundle, and one registering the plugin. `check-config.mjs` holds the plugin's
+place, the App Group and the file list. The gallery's name and description are the widget's only
+words of its own, in English and Turkish in Swift (the extension has no catalog).
+
+On a Mac, before an archive:
+
+1. `DOZO_MOBILE_STORE_BUILD=1 dozo/mobile/build.sh sim`. First build errors to expect, if any:
+   `containerBackground`, `widgetRenderingMode`, `AccessoryWidgetBackground` and `widgetAccentable`
+   need iOS 17 or 18, which the widget target already sets (18.0); `Text(_:format:)` and
+   `.monospacedDigit()` need iOS 15; a "not found in scope" for `appMark` or `WorkActivityAttributes`
+   means `RakazoWidgets.swift` or `WorkActivityAttributes.swift` is not in the target (upstream's
+   plugin); one for a `Dozo...` type means `dozo-widgets.js` did not run after `with-app-intents`.
+2. In Xcode's project, the `RakazoWidgets` target lists the four `dozo-*.swift` files and has
+   `RakazoWidgets/DozoWidgets.entitlements` as its entitlements, with `group.dev.ssilistre.dozo`.
+3. On the simulator, add the widget from the Home Screen's gallery in each of the six sizes;
+   before signing in each shows only the mark.
+4. Sign in with a bot waiting on an answer, one at work and one idle: compare with the mockup's
+   three states. Sign out: every widget goes back to the mark.
+5. Tap a row and the small widget: the right chat opens.
+6. Dark, light and tinted Home Screen; the Lock Screen while locked shows names and lines redacted.
+7. `xcrun simctl spawn booted log stream --predicate 'process == "RakazoWidgets"'` while the
+   widgets redraw shows no sandbox or App Group container errors.
+
+Known limits: the snapshot holds the bots of every Space the inbox lists, at most six; a bot's own
+photo is drawn as its character; times show the hour today and the weekday before; the second
+widget ("one bot") is not part of this.
 
 ## Connection
 

@@ -147,8 +147,12 @@ account, never a real person's data.
 
 ## Other points a reviewer may raise
 
-- Placeholder or unfinished features: the widget, share extension, Siri actions and Live Activities
-  are built but were not exercised in phase 1 (`dozo/mobile/README.md`); test them on a device
-  before submitting, or the review will.
+- Placeholder or unfinished features: the share extension, Siri actions and Live Activities are
+  built but were not exercised in phase 1 (`dozo/mobile/README.md`); test them on a device before
+  submitting, or the review will. The "Waiting on you" home-screen and Lock Screen widget is new
+  and has not been compiled or run yet: it was written on Linux and passed only a Swift syntax
+  check and unit tests. Run the Mac checklist in `dozo/mobile/README.md` (Home-screen widget)
+  before an archive; it shows no plan, price or purchase, so it adds nothing to the store-build
+  risks above.
 - Not affiliated: the listing and review notes must not suggest any link to the project Dozo is
   forked from.
