@@ -281,10 +281,11 @@ test("every home page has one primary action, a readable hero scene and none of 
       assert.ok(html.includes(`<symbol id="a-${bot}" viewBox="0 0 64 64">`), `${file}: ${bot}`);
     // The big kanji are decoration.
     for (const [tag] of main.matchAll(/<span class="kj"[^>]*>/g)) assert.match(tag, /aria-hidden="true"/, file);
-    // The dragon is one shared image per place, never drawn into the page.
+    // The dragon is one shared image per place, never drawn into the page; only its open eyes are
+    // (landing-dragon.test.mjs holds them to the generator).
     for (const name of ["hero", "head", "plans"])
       assert.match(main, new RegExp(`<img class="drg drg-\\w" src="(\\.\\./)?dragon-${name}\\.svg" alt=""`), `${file}: ${name}`);
-    assert.doesNotMatch(main, /<path class="dbody|<svg class="drg/, `${file}: dragon drawn inline`);
+    assert.doesNotMatch(main.replace(/<svg class="drg drg-[dm] deye"[^>]*><g [^>]*><g class="eyes">(<circle [^>]*\/>){2}<\/g><\/g><\/svg>/g, ""), /<path class="dbody|<svg class="drg/, `${file}: dragon drawn inline`);
     // Not the old page: its feature grid, its row of OS pills, its framed self-pressing demo, the
     // "Compare." heading and pills, the boxed self-host card, the scripted symbols and the wave.
     for (const [old, what] of [

@@ -39,8 +39,9 @@ main,header,footer{position:relative;z-index:1}
 
 /* header */
 .top{height:68px;display:flex;align-items:center;justify-content:space-between}
-.lock{display:flex;align-items:center;min-height:44px;padding:0 8px;margin-left:-8px;text-decoration:none;--logo:#f4f3f0;border-radius:999px}
-:root[data-theme="light"] .lock{--logo:#0d0d0d}
+.lock{display:flex;align-items:center;min-height:44px;padding:0 8px;margin-left:-8px;text-decoration:none;border-radius:999px}
+.lock,.deye{--logo:#f4f3f0}
+:root[data-theme="light"] :is(.lock,.deye){--logo:#0d0d0d}
 .dlogo{display:block;overflow:visible;width:auto}
 .dlogo .ink{fill:var(--logo)}
 .foot{display:flex;align-items:center;gap:8px}
@@ -228,6 +229,10 @@ footer{border-top:1px solid var(--line);padding:20px 0 32px}
  .js .drg-d,.js .drg-m{mask-image:linear-gradient(to bottom left,#000 45%,transparent 55%);mask-size:400% 400%;mask-repeat:no-repeat;animation:reveal 2.4s cubic-bezier(.45,0,.2,1) .25s both}
 }
 .js .drg.drawn{mask-image:none;animation:none}
+/* the dragon's open eyes: drawn in the page over its image (dragon.mjs), so they are the logo's ink
+   against the visor, the page seen through the head, and landing.js moves them as it does a bot's */
+.deye{fill:var(--logo)}
+.deye .eyes{transform-box:fill-box;transform-origin:center}
 @keyframes reveal{from{mask-position:0 100%}to{mask-position:100% 0}}
 
 /* hero window: bots, the chat, the bot's computer */

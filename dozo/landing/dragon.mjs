@@ -2,17 +2,21 @@
 // dragon-head.svg (its head over the window's corner where the window is too narrow for the coil)
 // and dragon-plans.svg (asleep over the plan cards, eyes closed). Each is a scaled body along a spine with the
 // logo mark as its head. The files are images, so one copy serves both languages and stays cached;
-// the site's CSP allows no <style> in them, so every colour is an attribute. The output is committed;
-// dozo/e2e/landing-dragon.test.mjs fails when it differs from what this script writes.
+// the site's CSP allows no <style> in them, so every colour is an attribute. An awake head's eyes are
+// not in its image: a few lines of SVG drawn into the page over it (eyes()), so they take the page's
+// theme and landing.js can move them; this script rewrites them in the home pages, vs/build.mjs in
+// the comparison pages. The output is committed; dozo/e2e/landing-dragon.test.mjs fails when it
+// differs from what this script writes.
 // Run: docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/r" -w /r node:24.22-slim node dozo/landing/dragon.mjs
-import { writeFileSync } from "node:fs";
+import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 const RED = "#C8372D";
 const f = (v) => (Math.round(v * 10) / 10).toString();
 
 // The logo mark (dozo/brand/assets) with horns and whiskers; the visor is the mark's own hole. Open
-// eyes are the mark's; closed, two short lids (the dragon over a plan that is not on sale sleeps).
+// eyes are the mark's, without a fill (the page's CSS gives them the logo's ink); closed, two short
+// lids (the dragon over a plan that is not on sale sleeps).
 const OPEN_EYES = `<circle cx="25.95" cy="32.74" r="3.2"/><circle cx="38.05" cy="31.26" r="3.2"/>`;
 const CLOSED_EYES = `<path fill="none" stroke="${RED}" stroke-width="1.3" stroke-linecap="round" d="M22.9 32.9q3.1 2.3 6.1 0M35 31.4q3.1 2.3 6.1 0"/>`;
 const HEAD = (eyes) =>
@@ -121,8 +125,9 @@ function body({ segs, width, hidden = [], rows = 4, tailFin = true }) {
 }
 
 // The head's back (local 14,40) sits on the first spine point; mirrored, it faces left.
-const head = (p, k, rot, eyes = OPEN_EYES) =>
-  `<g transform="translate(${f(p[0])} ${f(p[1])}) rotate(${rot}) scale(${-k} ${k}) translate(-14 -40)">${HEAD(eyes)}</g>`;
+const place = ([p, k, rot]) =>
+  `translate(${f(p[0])} ${f(p[1])}) rotate(${rot}) scale(${-k} ${k}) translate(-14 -40)`;
+const head = (at, eyes = "") => `<g transform="${place(at)}">${HEAD(eyes)}</g>`;
 
 const taper = (neck, full, tailStart) => (s) =>
   s < 0.22
@@ -130,6 +135,21 @@ const taper = (neck, full, tailStart) => (s) =>
     : s < tailStart
       ? full
       : full * Math.max(0, 1 - (s - tailStart) / (1 - tailStart)) ** 0.75;
+
+// Where each awake head is: its image's viewBox and the head's spine point, scale and turn.
+const HERO = { viewBox: "-120 -200 1420 820", at: [[1062, -118], 2, -10] };
+const NECK = { viewBox: "0 -140 360 160", at: [[268, -38], 1.25, -6] };
+const EYED = { "dragon-hero.svg": HERO, "dragon-head.svg": NECK };
+
+// The open eyes over an image: the same viewBox and box as the <img> before it (its classes), so
+// they sit in its visor. The head is mirrored, so the script moves them with x reversed.
+export function eyes(file, cls) {
+  const { viewBox, at } = EYED[file];
+  const [, , w, h] = viewBox.split(" ");
+  return `<svg class="${cls} deye" viewBox="${viewBox}" width="${w}" height="${h}" aria-hidden="true"><g transform="${place(at)}"><g class="eyes">${OPEN_EYES}</g></g></svg>`;
+}
+// The home pages, whose hero shows both awake heads.
+export const EYED_PAGES = ["index.html", "tr/index.html"];
 
 const svg = (viewBox, inner) =>
   `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}">${inner}</svg>\n`;
@@ -236,22 +256,22 @@ export function render() {
     [
       "dragon-hero.svg",
       svg(
-        "-120 -200 1420 820",
+        HERO.viewBox,
         body({ segs: hero, width: taper(40, 66, 0.62), hidden: [[0, 0, 1160, 440]] }) +
-          head([1062, -118], 2, -10),
+          head(HERO.at),
       ),
     ],
     [
       "dragon-head.svg",
       svg(
-        "0 -140 360 160",
+        NECK.viewBox,
         body({
           segs: neck,
           width: taper(26, 34, 0.9),
           hidden: [[0, 0, 400, 400]],
           rows: 3,
           tailFin: false,
-        }) + head([268, -38], 1.25, -6),
+        }) + head(NECK.at),
       ),
     ],
     [
@@ -265,7 +285,7 @@ export function render() {
             [0, 0, 548, 310],
             [572, 0, 1120, 310],
           ],
-        }) + head([1060, -150], 1.7, -4, CLOSED_EYES),
+        }) + head([[1060, -150], 1.7, -4], CLOSED_EYES),
       ),
     ],
   ]);
@@ -273,4 +293,17 @@ export function render() {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const [path, content] of render()) writeFileSync(new URL(path, import.meta.url), content);
+  for (const page of EYED_PAGES) {
+    const url = new URL(page, import.meta.url);
+    let html = readFileSync(url, "utf8");
+    for (const [file, cls] of [
+      ["dragon-hero.svg", "drg drg-d"],
+      ["dragon-head.svg", "drg drg-m"],
+    ]) {
+      const old = new RegExp(`<svg class="${cls} deye"[^>]*>.*?</svg>`);
+      if (!old.test(html)) throw new Error(`${page}: no eyes over ${file}`);
+      html = html.replace(old, eyes(file, cls));
+    }
+    writeFileSync(url, html);
+  }
 }
