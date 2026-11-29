@@ -1,3 +1,4 @@
+import type { PortPreviewOrigin } from "@rakazo/core/node/dozo-port-preview";
 import {
   openPortPreviewGrant,
   PORT_PREVIEW_ENTER_ENDPOINT,
@@ -165,7 +166,7 @@ describe("opening a preview address", () => {
 
 describe("the web server's questions", () => {
   const prisma = {} as never;
-  function app(withOrigin = origin) {
+  function app(withOrigin: PortPreviewOrigin | null = origin) {
     const app = new Hono();
     mountDozoPortPreview(app, prisma, SECRET, withOrigin);
     return app;
@@ -277,7 +278,7 @@ describe("the web server's questions", () => {
 });
 
 describe("the app refuses what a preview sends", () => {
-  function app(withOrigin = origin) {
+  function app(withOrigin: PortPreviewOrigin | null = origin) {
     const app = new Hono();
     app.use("*", portPreviewOriginGuard(withOrigin));
     app.all("*", (c) => c.text("reached"));
@@ -309,11 +310,12 @@ describe("the app refuses what a preview sends", () => {
   });
 
   it("lets the app's own requests and requests without an origin through", async () => {
-    for (const headers of [
+    const requests: Record<string, string>[] = [
       { origin: "https://example.com" },
       {},
       { origin: "null", "sec-fetch-site": "cross-site" },
-    ])
+    ];
+    for (const headers of requests)
       expect((await app().request("/rpc/x", { method: "POST", headers })).status).toBe(200);
   });
 
