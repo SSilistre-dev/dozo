@@ -95,6 +95,11 @@ stage (`dozo/brand/README.md`, CLI). It is not part of any gate. Placeholder add
       answers), and whether push notifications and calls are wanted: they need the server's own
       APNs key and an Expo project of ours, and the server still names upstream's bundle id as its
       push topic and in its app-association file. What is off until then: `dozo/mobile/README.md`.
+- [ ] **iOS home-screen widget** (can follow, blocks an archive that ships it untested). The
+      "Waiting on you" widget was written without a Mac: compile it and run the checklist in
+      `dozo/mobile/README.md` (Home-screen widget). In the Apple Developer portal, assign the App
+      Group `group.dev.ssilistre.dozo` to `dev.ssilistre.dozo.widgets` as well (not known to be
+      done); without it the widget only ever shows the app's mark.
 - [ ] **Desktop and Android apps** (can follow). Store listings, the Electron and Android ids and
       signing are out of phase 1. The `apps/desktop` and `apps/mobile` release
       workflows must stay disabled until then. The fork's own macOS app (`dozo/desktop/`) is a
