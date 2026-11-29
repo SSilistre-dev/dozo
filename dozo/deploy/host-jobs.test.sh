@@ -35,6 +35,8 @@ case "\$a" in
   "inspect -f {{.Name}} {{.State.OOMKilled}}"*) [ ! -e "\$W/inspect-fail" ] || exit 1; rd oom.txt ;;
   "inspect -f {{.Name}} {{.State.Status}}"*) [ ! -e "\$W/inspect-fail" ] || exit 1; rd computers.txt ;;
   "inspect -f {{.Image}}"*) [ ! -e "\$W/inspect-fail" ] || exit 1; rd images.used ;;
+  "system df --format "*) [ ! -e "\$W/df-hang" ] || sleep 30; [ ! -e "\$W/df-fail" ] || exit 1; rd system.df ;;
+  "images "*" --format {{.Tag}}") r=\${a#images }; rd "tags.\$(echo \${r%% *} | tr / _)" ;;
   "image ls rakazo/computer"*) rd images.all ;;
   "image inspect -f {{.Size}} "*) echo 1073741824 ;;
   *) echo "unstubbed docker \$a" >&2; exit 99 ;;
@@ -66,7 +68,7 @@ STUB
 chmod +x "$BIN"/*
 
 reset() {
-  rm -rf "$WORK"/{stack.ids,computers.ids,oom.txt,computers.txt,images.used,images.all,journal,api-down,journal-fail,inspect-fail,deploy/.health-last,deploy/backups} "$WORK"/df.*
+  rm -rf "$WORK"/{stack.ids,computers.ids,oom.txt,computers.txt,images.used,images.all,system.df,df-hang,df-fail,tags.*,journal,api-down,journal-fail,inspect-fail,deploy/.health-last,deploy/backups} "$WORK"/df.*
   mkdir -p "$WORK/docker-root" "$WORK/data"
   printf 'MemTotal: 1000000 kB\nMemAvailable: 500000 kB\nSwapTotal: 1000000 kB\nSwapFree: 900000 kB\n' >"$WORK/meminfo"
 }
@@ -129,6 +131,18 @@ expect "prefixed image ids match" 0 "unused computer images: 0"
 reset; printf 'aaaaaaaaaaaa\nbbbbbbbbbbbb\ncccccccccccc\n' >"$WORK/images.all"
 printf 'sha256:aaaaaaaaaaaa0000\n' >"$WORK/images.used"; echo c1 >"$WORK/computers.ids"; printf '/a running 1\n' >"$WORK/computers.txt"; run
 expect "unused images" 0 "unused computer images: 2, 2.0 GiB"
+
+reset; printf 'Images|8.8GB (46%%)\nContainers|0B (0%%)\nLocal Volumes|1GB (10%%)\nBuild Cache|15.9GB\n' >"$WORK/system.df"
+printf 'a\nb\nc\n' >"$WORK/tags.dozo_app"
+run; expect "reclaimable space" 0 "host-jobs: reclaimable: images 8.8GB, build cache 15.9GB; tags: dozo/app 3, dozo/supervisor 0, rakazo/computer 0"
+refute "reclaimable space" FAULT
+reset; echo 85 >"$WORK/df.blocks.docker-root"; run; refute "reclaimable is only info" "could not run"
+# `docker system df` that hangs or fails is one info line: no FAULT, exit 0, and the job stays quick.
+reset; touch "$WORK/df-hang"; t0=$(date +%s); run DOZO_DF_TIMEOUT=1; t1=$(date +%s)
+expect "system df hangs" 0 "reclaimable: not measured"; refute "system df hangs" FAULT; refute "system df hangs" "could not run"
+[ $((t1 - t0)) -lt 10 ] || bad "system df hangs: the health job waited $((t1 - t0))s"
+reset; touch "$WORK/df-fail"; run
+expect "system df fails" 0 "reclaimable: not measured"; refute "system df fails" FAULT
 
 # An existing check still fails the job.
 reset; touch "$WORK/api-down"; run; expect "api down" 1 "does not answer /health"
