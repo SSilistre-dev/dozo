@@ -25,11 +25,11 @@ export function ArtifactFileCard(props: Props) {
   );
 }
 
-function CalendarFileCard({ target, artifactId, name, mimeType }: Props) {
+function CalendarFileCard({ target, artifactId, name: storedName, mimeType }: Props) {
   const { t } = useLingui();
   const userId = useQueryUserId();
   const [failed, setFailed] = useState(false);
-  const shownName = stripBidiControls(name);
+  const name = stripBidiControls(storedName);
   // A stored file never changes, so its event is read once and the query cache keeps the answer.
   const event = useQuery({
     queryKey: ["dozo-calendar-event", userId, target, artifactId],
@@ -47,10 +47,10 @@ function CalendarFileCard({ target, artifactId, name, mimeType }: Props) {
     <div>
       <button
         type="button"
-        aria-label={t`Download ${shownName}`}
+        aria-label={t`Download ${name}`}
         onClick={() => {
           setFailed(false);
-          void downloadArtifact(target, artifactId, name, mimeType).catch(() => setFailed(true));
+          void downloadArtifact(target, artifactId, storedName, mimeType).catch(() => setFailed(true));
         }}
         className="flex min-w-[280px] max-w-full items-center gap-3 rounded-2xl bg-card px-4 py-3 text-start text-foreground hover:bg-accent"
       >
@@ -58,7 +58,7 @@ function CalendarFileCard({ target, artifactId, name, mimeType }: Props) {
           <CalendarDays size={21} strokeWidth={1.8} />
         </span>
         <span className="min-w-0">
-          <span className="block truncate text-body font-medium">{shownName}</span>
+          <span className="block truncate text-body font-medium">{name}</span>
           {summary ? (
             <span className="mt-0.5 block truncate text-body-sm text-muted-foreground">
               {summary}
@@ -68,7 +68,7 @@ function CalendarFileCard({ target, artifactId, name, mimeType }: Props) {
       </button>
       {failed ? (
         <div role="alert" className="mt-2 text-start text-body-sm text-destructive">
-          {t`Could not download ${shownName}. Try again.`}
+          {t`Could not download ${name}. Try again.`}
         </div>
       ) : null}
     </div>
