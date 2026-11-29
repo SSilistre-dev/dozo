@@ -7,7 +7,7 @@ const env = {
   SANDBOX_SUPERVISOR_TOKEN: "t".repeat(32),
 };
 const answer = (status: number, body: unknown) =>
-  vi.fn(
+  vi.fn<typeof fetch>(
     async () => new Response(typeof body === "string" ? body : JSON.stringify(body), { status }),
   );
 
@@ -49,7 +49,7 @@ describe("reading a port through the supervisor", () => {
   });
 
   it("is unavailable when the supervisor cannot be reached or answers nonsense", async () => {
-    const down = vi.fn(async () => Promise.reject(new Error("ECONNREFUSED")));
+    const down = vi.fn<typeof fetch>(async () => Promise.reject(new Error("ECONNREFUSED")));
     await expect(supervisorPortTarget(computer, 3000, env, down)).resolves.toEqual({
       state: "unavailable",
     });
