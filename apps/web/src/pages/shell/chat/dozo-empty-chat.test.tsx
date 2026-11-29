@@ -52,7 +52,7 @@ const message = (id: string): ThreadMessage => ({
   blocks: [{ kind: "text", text: "Hello" }],
 });
 
-function Host({ messages }: { messages: ThreadMessage[] }) {
+function Host({ messages, loaded = true }: { messages: ThreadMessage[]; loaded?: boolean }) {
   const scrollRef = useRef<HTMLDivElement>(null);
   const artifactTarget = useMemo(() => ({ botId: "bot" }), []);
   const none = useMemo(() => new Set<string>(), []);
@@ -60,6 +60,7 @@ function Host({ messages }: { messages: ThreadMessage[] }) {
   const resolved = useCallback(async () => undefined, []);
   return (
     <Transcript
+      dozoLoaded={loaded}
       rpc={rpc}
       scrollRef={scrollRef}
       scrollRequest={null}
@@ -113,6 +114,23 @@ it("is gone once the chat has a message", async () => {
   await vi.waitFor(() => expect(dragon()).not.toBeNull());
   act(() => root.render(<Host messages={[message("first")]} />));
   expect(container.querySelector('[data-testid="message-first"]')).not.toBeNull();
+  expect(dragon()).toBeNull();
+});
+
+it("never shows while the chat's snapshot is on its way, though the list is empty", async () => {
+  act(() => root.render(<Host messages={[]} loaded={false} />));
+  await act(async () => undefined);
+  expect(dragon()).toBeNull();
+  // Once it has arrived with no messages, the chat is empty.
+  act(() => root.render(<Host messages={[]} />));
+  await vi.waitFor(() => expect(dragon()).not.toBeNull());
+});
+
+it("never shows for a chat whose history arrives with its snapshot", async () => {
+  act(() => root.render(<Host messages={[]} loaded={false} />));
+  await act(async () => undefined);
+  act(() => root.render(<Host messages={[message("first")]} />));
+  await act(async () => undefined);
   expect(dragon()).toBeNull();
 });
 

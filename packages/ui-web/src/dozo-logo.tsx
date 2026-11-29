@@ -64,7 +64,8 @@ export function DozoLoadingMark({ "aria-label": label }: { "aria-label"?: string
   );
   return (
     <svg
-      className="dozo-loading-mark"
+      // The spinner's own promise too: nothing turns for someone who asked for less motion.
+      className="dozo-loading-mark motion-reduce:animate-none"
       viewBox="0 -6 84 62"
       width={48}
       height={35}

@@ -46,6 +46,8 @@ describe("the whole-page wait's dragon head", () => {
     preferReducedMotion(true);
     const still = renderToString(<DozoLoadingMark />);
     expect(still).not.toContain("<animate");
+    // What upstream's PageLoading test asks of the spinner it replaces.
+    expect(still).toMatch(/<svg class="dozo-loading-mark motion-reduce:animate-none"[^>]*role="status"/);
   });
 
   it("moves where the preference cannot be read, and is still in a render without a window", () => {

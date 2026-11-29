@@ -14925,12 +14925,30 @@
     {
       "file": "apps/web/src/pages/shell/chat/transcript.tsx",
       "find": "    <div className=\"relative flex min-h-0 flex-1\">\n      <ImageGalleryProvider images={galleryImages}>",
-      "replace": "    <div className=\"relative flex min-h-0 flex-1\">\n      {messages.length === 0 ? <DozoEmptyDragon /> : null}\n      <ImageGalleryProvider images={galleryImages}>",
+      "replace": "    <div className=\"relative flex min-h-0 flex-1\">\n      <DozoEmptyDragon loaded={dozoLoaded === true} messages={messages.length} />\n      <ImageGalleryProvider images={galleryImages}>",
       "requires": [
         "apps/web/src/lib/dozo-lazy-surfaces.tsx",
         "apps/web/src/components/dozo-dragon-asleep.tsx"
       ],
-      "reason": "empty chat dragon: a chat with no messages yet shows the landing page's sleeping dragon, faint behind the transcript, gone with the first message. No hub reaches the transcript's body"
+      "reason": "empty chat dragon: a chat that has loaded with no messages yet shows the landing page's sleeping dragon, faint behind the transcript, gone with the first message; never while the chat is still loading (dozoLoaded, the rules below). No hub reaches the transcript's body"
+    },
+    {
+      "file": "apps/web/src/pages/shell/chat/transcript.tsx",
+      "find": "  rpc: ReturnType<typeof createSpaceRpc>;\n}) {",
+      "replace": "  rpc: ReturnType<typeof createSpaceRpc>; dozoLoaded?: boolean;\n}) {",
+      "reason": "empty chat dragon: the transcript is told whether the chat's snapshot has arrived, so an empty list that is only loading is not taken for an empty chat (no line added: the file is near its line limit)"
+    },
+    {
+      "file": "apps/web/src/pages/shell/chat/transcript.tsx",
+      "find": "  rpc,\n}: {",
+      "replace": "  rpc, dozoLoaded,\n}: {",
+      "reason": "empty chat dragon: the prop of the rule above"
+    },
+    {
+      "file": "apps/web/src/pages/Shell.tsx",
+      "find": "            key={activeSnapshot?.threadId}\n            meId={userId}",
+      "replace": "            dozoLoaded={activeSnapshot !== null} key={activeSnapshot?.threadId}\n            meId={userId}",
+      "reason": "empty chat dragon: the shell draws the transcript before the chat's snapshot arrives; it says when it has (no line added: the file is at its line limit)"
     },
     {
       "file": "apps/web/src/components/PageLoading.tsx",

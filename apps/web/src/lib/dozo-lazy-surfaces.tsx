@@ -292,8 +292,13 @@ export function DozoApprovalSeal(props: ComponentProps<typeof LoadedDozoApproval
   );
 }
 
-/** The sleeping dragon behind a chat with no messages yet; nothing while it loads or if it fails. */
-export function DozoEmptyDragon() {
+/**
+ * The sleeping dragon behind a chat that has loaded with no messages yet. Nothing while the chat's
+ * snapshot is on its way (an empty list then says nothing about the chat), once it has a message,
+ * while its code loads or if that fails; its code is not even fetched until it is needed.
+ */
+export function DozoEmptyDragon({ loaded, messages }: { loaded: boolean; messages: number }) {
+  if (!loaded || messages > 0) return null;
   return (
     <Held failed={null}>
       <LazyDragonAsleep />

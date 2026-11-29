@@ -185,12 +185,21 @@ it("keeps the approval seal's room while its code is on its way, then draws it w
 it("draws nothing for the empty chat's dragon until its code is there", async () => {
   const release = deferred();
   loading.gate = release.promise;
-  await act(async () => root.render(createElement(DozoEmptyDragon)));
+  await act(async () => root.render(createElement(DozoEmptyDragon, { loaded: true, messages: 0 })));
   expect(host.innerHTML).toBe("");
   release.resolve();
   await vi.waitFor(() =>
     expect(host.querySelector('[data-stub="DozoDragonAsleep"]')?.textContent).toBe("{}"),
   );
+});
+
+it.each([
+  ["a chat still loading", { loaded: false, messages: 0 }],
+  ["a chat with messages", { loaded: true, messages: 3 }],
+])("draws no dragon for %s", async (_name, props) => {
+  await act(async () => root.render(createElement(DozoEmptyDragon, props)));
+  await act(async () => undefined);
+  expect(host.innerHTML).toBe("");
 });
 
 it("is fetched ahead, all of them, for the idle moment after the page has drawn", async () => {

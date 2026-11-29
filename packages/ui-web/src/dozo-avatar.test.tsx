@@ -1114,6 +1114,17 @@ describe("trackDozoEyes, the same eyes for a drawing that is not an avatar", () 
     expect(eyeState(eyes).x).toBeCloseTo(3, 1);
   });
 
+  it("stops its frames, and its reads of the resting point, once the eyes rest on it", () => {
+    const rest = vi.fn(() => ({ x: -400, y: 400 }));
+    const { eyes } = drawing(rest);
+    advance(1000);
+    expect(eyeState(eyes)).toEqual({ x: 3, y: 2, open: 1 });
+    expect(vi.getTimerCount()).toBe(0);
+    const reads = rest.mock.calls.length;
+    advance(5000);
+    expect(rest.mock.calls.length).toBe(reads);
+  });
+
   it("looks ahead when the resting point gives nothing, or without one", () => {
     const empty = drawing(() => undefined);
     const plain = drawing();

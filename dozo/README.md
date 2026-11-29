@@ -300,7 +300,8 @@ the brand's one red (`--dozo-brand-red` in `dozo-shell.css`, the logo band's). T
 its own night-blue band (`--dozo-dragon-band`) with cream eyes (`--dozo-dragon-eye`), the same in every
 theme, so it stands apart from the bots:
 
-- An approval card allowed once, always or for this run shows a small 承認 seal in place of the tick
+- An approval card allowed once, always or for this run shows a small 承認 seal in place of the tick,
+  and so does an instruction change that was applied, on purpose: it is an approval too
   (`apps/web/src/components/dozo-answered-mark.tsx`, two anchored rules in `AskCard.tsx`). It is
   pressed once when the person allows the card there, and still in the history. A refusal, a
   question, an expired card and the phone keep upstream's mark. The card's words are unchanged; the
@@ -309,8 +310,9 @@ theme, so it stands apart from the bots:
   (`apps/web/src/pages/dozo-auth-dragon.tsx`): it comes in once per page load, looks at the first
   field, then follows the pointer through the avatars' eye loop, and blinks.
 - A chat with no messages yet shows the dragon asleep, faint behind the transcript
-  (`apps/web/src/components/dozo-dragon-asleep.tsx`, two anchored rules in `transcript.tsx`). It
-  fades in half a second after the chat shows, so a chat that is only loading does not flash it;
+  (`apps/web/src/components/dozo-dragon-asleep.tsx`, four anchored rules in `transcript.tsx` and one in `Shell.tsx`). It
+  is drawn only once the chat's snapshot has arrived with no messages (the shell tells the
+  transcript, `dozoLoaded`), never while a chat is still loading, and fades in half a second after;
   the first time per page load it opens its eyes, looks about and sleeps again. Left untouched for
   7 seconds it wakes and drifts one slow 24-second round about the chat, looking down at the
   composer half way, then sleeps; the next round comes 25 to 40 seconds after. Text in the

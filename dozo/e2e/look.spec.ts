@@ -352,6 +352,32 @@ test("a chat with no messages yet has the dragon asleep behind it, gone with the
   }
 });
 
+test("a chat whose history is still on its way never shows the empty chat's dragon", async ({
+  page,
+}) => {
+  const world = readWorld();
+  // Switching to a bot asks for its chat (threads.get); the first chat of a fresh page comes with
+  // the page's bootstrap instead, so the held chat is the second one opened. Scout has messages.
+  let held = 0;
+  await page.route("**/rpc/threads/get**", async (route) => {
+    held += 1;
+    await page.waitForTimeout(2_500);
+    await route.continue();
+  });
+  await openBot(page, world.chiefId, "Chief");
+  await page.locator(`[data-roster-bot-id="${world.scoutId}"]`).click();
+  await expect(page).toHaveURL(new RegExp(`/app/${world.scoutId}`));
+  const dragon = page.locator(".dozo-dragon-asleep");
+  await expect.poll(() => held, { timeout: 10_000 }).toBeGreaterThan(0);
+  for (let i = 0; i < 8; i++) {
+    expect(await dragon.count()).toBe(0);
+    await page.waitForTimeout(250);
+  }
+  await expect(page.getByTestId("message-bot-bubble").first()).toBeVisible({ timeout: 20_000 });
+  expect(await dragon.count()).toBe(0);
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});
+
 test("with reduced motion the empty chat's dragon stays asleep where it lies", async ({
   page,
   theme,
