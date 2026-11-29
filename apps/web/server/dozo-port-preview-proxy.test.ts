@@ -67,6 +67,7 @@ async function botServer() {
         "content-security-policy": "default-src 'self'",
         "cache-control": "no-cache",
         "service-worker-allowed": "/",
+        "clear-site-data": '"cookies"',
         "x-frame-options": "ALLOWALL",
         "set-cookie": [
           "app=1; Path=/; HttpOnly",
@@ -281,6 +282,7 @@ describe("a preview request", () => {
     expect(res.headers["x-frame-options"]).toBe("DENY");
     expect(res.headers["cache-control"]).toBe("no-cache, no-transform");
     expect(res.headers).not.toHaveProperty("service-worker-allowed");
+    expect(res.headers).not.toHaveProperty("clear-site-data");
   });
 
   it("cannot be pointed anywhere by the browser", async () => {
@@ -363,6 +365,15 @@ describe("a preview request", () => {
     expect((await post({ origin: OWN, "sec-fetch-site": "same-site" })).status).toBe(403);
     expect((await post({ origin: OWN, "sec-fetch-site": "same-origin" })).status).toBe(200);
     expect(bot.seen.map((seen) => seen.body)).toEqual(["x"]);
+  });
+
+  it("is opened from elsewhere on the site only as a page, never fetched or embedded from there", async () => {
+    const from = (mode: string) =>
+      request(web.port, { headers: { "sec-fetch-site": "same-site", "sec-fetch-mode": mode } });
+    expect((await from("cors")).status).toBe(403);
+    expect((await from("no-cors")).status).toBe(403);
+    expect((await from("navigate")).status).toBe(200);
+    expect(bot.seen).toHaveLength(1);
   });
 
   it("refuses a body over the limit, declared or streamed", async () => {

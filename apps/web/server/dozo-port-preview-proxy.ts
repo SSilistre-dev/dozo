@@ -149,6 +149,8 @@ export function previewResponseHeaders(
       named.has(name) ||
       name === "service-worker-allowed" ||
       name === "alt-svc" ||
+      // Its cookie clearing reaches the whole site, the app's sign-in included.
+      name === "clear-site-data" ||
       name === "x-frame-options"
     )
       continue;
@@ -200,13 +202,15 @@ export function filterHandshake(head: Buffer, ownOrigin: string, port: number): 
 }
 
 /**
- * Whether an unsafe request comes from the preview itself. Another preview or any other site on
- * the same site would otherwise send it with this preview's cookie attached.
+ * Whether the preview itself sent this, or a person opened it. Every other page on the same site
+ * (another preview, the app) would send it with this preview's Lax cookie attached: from there only
+ * a link or a typed address opens the preview, and only the preview's own pages may write to it.
  */
-export function sameOriginWrite(req: IncomingMessage, ownOrigin: string) {
+export function sentByThisPreview(req: IncomingMessage, ownOrigin: string) {
+  const site = req.headers["sec-fetch-site"];
+  if (site === "same-site" && req.headers["sec-fetch-mode"] !== "navigate") return false;
   if (SAFE_METHODS.has(req.method!)) return true;
   const origin = req.headers.origin;
-  const site = req.headers["sec-fetch-site"];
   return (
     (origin === undefined || origin === ownOrigin) && site !== "same-site" && site !== "cross-site"
   );
@@ -358,7 +362,7 @@ export function createPortPreviewProxy(options: PortPreviewProxyOptions) {
       return enter(req, res, label, queryAt < 0 ? "" : url.slice(queryAt + 1));
     // A service worker would outlive the session and answer for the preview without asking.
     if (req.headers["service-worker"] === "script") return writeRefusal(res, 403, "Forbidden");
-    if (!sameOriginWrite(req, ownOrigin)) return writeRefusal(res, 403, "Forbidden");
+    if (!sentByThisPreview(req, ownOrigin)) return writeRefusal(res, 403, "Forbidden");
     if (Number(req.headers["content-length"] ?? 0) > limits.maxBodyBytes)
       return writeRefusal(res, 413, "Too large");
     const token = previewToken(req.headers.cookie);
