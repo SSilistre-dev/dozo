@@ -178,8 +178,9 @@ export function mountDozoPortPreview(
     const label = c.req.query("label");
     const bindHash = c.req.query("h") ?? "";
     const path = c.req.query("p") ?? "/";
-    if (!isPortPreviewLabel(label) || !/^[0-9a-f]{64}$/.test(bindHash) || !isPortPreviewPath(path))
-      return toApp();
+    if (!isPortPreviewLabel(label) || !/^[0-9a-f]{64}$/.test(bindHash)) return toApp();
+    // A path that could not stand in the way back is said to be wrong, not dropped.
+    if (!isPortPreviewPath(path)) return c.text("This address cannot be opened in a preview.", 400);
     if (refusals.full(label)) return c.body(null, 429);
     const preview = await runAsSystem("find a port preview to enter", () =>
       portPreviewForGrant(prisma, label),

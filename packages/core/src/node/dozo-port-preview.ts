@@ -180,9 +180,18 @@ export interface PortPreviewGrant {
   expiresAt: number;
 }
 
-/** A path on the preview itself: one leading slash, no scheme or host, no control characters. */
+export const PORT_PREVIEW_MAX_PATH = 1024;
+
+/**
+ * A path on the preview itself, as it may stand in a Location header: one leading slash, then
+ * printable ASCII only (anything else percent-encoded), no backslash, and short enough for a grant.
+ */
 export function isPortPreviewPath(path: unknown): path is string {
-  return typeof path === "string" && path.length <= 2048 && /^\/(?![/\\])[^\s\\]*$/.test(path);
+  return (
+    typeof path === "string" &&
+    path.length <= PORT_PREVIEW_MAX_PATH &&
+    /^\/(?![/\\])[\x21-\x5b\x5d-\x7e]*$/.test(path)
+  );
 }
 
 /** The hash a grant is bound to. */
