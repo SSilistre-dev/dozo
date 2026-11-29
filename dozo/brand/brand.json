@@ -17115,6 +17115,15 @@
         "apps/mobile/components/dozo-port-preview-menu.tsx"
       ],
       "reason": "port previews (app): the Turkish copy of the button, its menu and its failure"
+    },
+    {
+      "file": "apps/web/src/pages/shell/computers/computer-overlay.test.tsx",
+      "find": "vi.mock(\"../dozo-computer-sleep\", () => ({ ComputerSleepButton: () => null }));\n\nvi.mock(\"@lingui/react/macro\", () => ({",
+      "replace": "vi.mock(\"../dozo-computer-sleep\", () => ({ ComputerSleepButton: () => null }));\nvi.mock(\"../../../components/computers/dozo-port-preview-button\", () => ({\n  DozoPortPreviewButton: () => null,\n}));\n\nvi.mock(\"@lingui/react/macro\", () => ({",
+      "requires": [
+        "apps/web/src/components/computers/dozo-port-preview-button.tsx"
+      ],
+      "reason": "port previews (app): upstream test fixture: the port button reads the server, which this test does not provide, so it is left out like the fork's other server-backed header controls"
     }
   ],
   "assets": {
