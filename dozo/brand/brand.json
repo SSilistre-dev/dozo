@@ -16505,6 +16505,295 @@
       "find": "expect(dockerfile).not.toMatch(/libreoffice/i);",
       "replace": "for (const name of [\n      \"libreoffice-writer-nogui\",\n      \"libreoffice-calc-nogui\",\n      \"libreoffice-impress-nogui\",\n    ]) {\n      expect(dockerfile).toContain(name);\n    }\n    expect(dockerfile).not.toMatch(/\\blibreoffice(?!-(?:writer|calc|impress)-nogui\\b)[\\w-]*/);",
       "reason": "bot computer tools: upstream's test forbids any libreoffice text in the image. The commit that added it installed only text extractors and wrote no reason, so its guard is read as keeping a heavy office suite out. This image installs the three headless converters (writer, calc and impress, `-nogui`) on purpose, so the test now asks for exactly those three and still rejects any other libreoffice package: the gui, gtk and java parts and the meta package"
+    },
+    {
+      "file": "infra/sandboxes/supervisor/src/routes.ts",
+      "find": "} from \"./exec.js\";\nimport { assertComputerHomeWritable } from \"./home-ownership.js\";",
+      "replace": "} from \"./exec.js\";\nimport { stageLap, stagePath, withBootStages } from \"./dozo-boot-stages.js\";\nimport { assertComputerHomeWritable } from \"./home-ownership.js\";",
+      "requires": [
+        "infra/sandboxes/supervisor/src/dozo-boot-stages.ts"
+      ],
+      "reason": "boot stages: the import of the rules below"
+    },
+    {
+      "file": "infra/sandboxes/supervisor/src/routes.ts",
+      "find": "app.post(\"/computers\", async (c) => {\n",
+      "replace": "app.post(\n  \"/computers\",\n  withBootStages(async (c) => {\n",
+      "requires": [
+        "infra/sandboxes/supervisor/src/dozo-boot-stages.ts"
+      ],
+      "reason": "boot stages: the start route is timed as a whole; its stage durations go to the supervisor log and back to the server"
+    },
+    {
+      "file": "infra/sandboxes/supervisor/src/routes.ts",
+      "find": "    return c.json({ error: message }, message === COMPUTER_MEMORY_BUDGET_FULL ? 429 : 500);\n  }\n});\n\napp.get(\"/computers/:id\", async (c) => {\n",
+      "replace": "    return c.json({ error: message }, message === COMPUTER_MEMORY_BUDGET_FULL ? 429 : 500);\n  }\n  }),\n);\n\napp.get(\"/computers/:id\", async (c) => {\n",
+      "requires": [
+        "infra/sandboxes/supervisor/src/dozo-boot-stages.ts"
+      ],
+      "reason": "boot stages: the close of the timed start route"
+    },
+    {
+      "file": "infra/sandboxes/supervisor/src/routes.ts",
+      "find": "    return await withBotLifecycleLock(body.botId, async () => {\n      await ensureComputerEgress();\n",
+      "replace": "    return await withBotLifecycleLock(body.botId, async () => {\n      stageLap(\"lockWaitMs\");\n      await ensureComputerEgress();\n      stageLap(\"egressMs\");\n",
+      "requires": [
+        "infra/sandboxes/supervisor/src/dozo-boot-stages.ts"
+      ],
+      "reason": "boot stages: the wait for the bot lock, and the egress check (the image's own time is counted apart by context.ts)"
+    },
+    {
+      "file": "infra/sandboxes/supervisor/src/routes.ts",
+      "find": "        ) {\n          const started = !info.State.Running;\n",
+      "replace": "        ) {\n          stageLap(\"inspectMs\");\n          const started = !info.State.Running;\n",
+      "requires": [
+        "infra/sandboxes/supervisor/src/dozo-boot-stages.ts"
+      ],
+      "reason": "boot stages: everything up to the resume, inspecting the computer and its network"
+    },
+    {
+      "file": "infra/sandboxes/supervisor/src/routes.ts",
+      "find": "          }\n          return c.json({\n            id: existing.id,\n            image: COMPUTER_IMAGE,\n            resumed: true,\n",
+      "replace": "          }\n          stageLap(\"startMs\");\n          stagePath(started ? \"resumed\" : \"reused\");\n          return c.json({\n            id: existing.id,\n            image: COMPUTER_IMAGE,\n            resumed: true,\n",
+      "requires": [
+        "infra/sandboxes/supervisor/src/dozo-boot-stages.ts"
+      ],
+      "reason": "boot stages: the resume's start and which way the start went"
+    },
+    {
+      "file": "infra/sandboxes/supervisor/src/routes.ts",
+      "find": "      };\n\n      if (spaceComputerLimit > 0) {\n        return await withSpaceComputerLock(body.spaceId, createComputer);\n",
+      "replace": "      };\n\n      stageLap(\"inspectMs\");\n      if (spaceComputerLimit > 0) {\n        return await withSpaceComputerLock(body.spaceId, createComputer);\n",
+      "requires": [
+        "infra/sandboxes/supervisor/src/dozo-boot-stages.ts"
+      ],
+      "reason": "boot stages: a replaced or new computer's inspection ends here, before the space lock"
+    },
+    {
+      "file": "infra/sandboxes/supervisor/src/routes.ts",
+      "find": "      const createComputer = async () => {\n        if (!existing && spaceComputerLimit > 0) {\n",
+      "replace": "      const createComputer = async () => {\n        stageLap(\"spaceLockMs\");\n        if (!existing && spaceComputerLimit > 0) {\n",
+      "requires": [
+        "infra/sandboxes/supervisor/src/dozo-boot-stages.ts"
+      ],
+      "reason": "boot stages: the wait for the space lock"
+    },
+    {
+      "file": "infra/sandboxes/supervisor/src/routes.ts",
+      "find": "        await assertComputerHomeWritable(serviceHomePath, effectiveUid, effectiveGid);\n        const name = containerNameFor(body.botId);\n",
+      "replace": "        await assertComputerHomeWritable(serviceHomePath, effectiveUid, effectiveGid);\n        stageLap(\"homeWritableMs\");\n        const name = containerNameFor(body.botId);\n",
+      "requires": [
+        "infra/sandboxes/supervisor/src/dozo-boot-stages.ts"
+      ],
+      "reason": "boot stages: the space count and the home's writability check"
+    },
+    {
+      "file": "infra/sandboxes/supervisor/src/routes.ts",
+      "find": "            : await ensureBotNetwork(body.botId, networkOwner);\n        const options = containerCreateOptions({\n",
+      "replace": "            : await ensureBotNetwork(body.botId, networkOwner);\n        stageLap(\"networkMs\");\n        const options = containerCreateOptions({\n",
+      "requires": [
+        "infra/sandboxes/supervisor/src/dozo-boot-stages.ts"
+      ],
+      "reason": "boot stages: the bot's network"
+    },
+    {
+      "file": "infra/sandboxes/supervisor/src/routes.ts",
+      "find": "          }\n          if (!existing)\n            releaseMemory = await holdComputerMemory(docker, options.HostConfig.Memory ?? 0);\n",
+      "replace": "          }\n          stageLap(\"removeMs\");\n          if (!existing)\n            releaseMemory = await holdComputerMemory(docker, options.HostConfig.Memory ?? 0);\n",
+      "requires": [
+        "infra/sandboxes/supervisor/src/dozo-boot-stages.ts"
+      ],
+      "reason": "boot stages: the removal of the computer a replacement leaves behind"
+    },
+    {
+      "file": "infra/sandboxes/supervisor/src/routes.ts",
+      "find": "            removeNamedComputer,\n          );\n          await container.start();\n",
+      "replace": "            removeNamedComputer,\n          );\n          stageLap(\"createMs\");\n          await container.start();\n          stageLap(\"startMs\");\n          stagePath(existing ? \"recreated\" : \"created\");\n",
+      "requires": [
+        "infra/sandboxes/supervisor/src/dozo-boot-stages.ts"
+      ],
+      "reason": "boot stages: creating and starting a computer, and which way the start went"
+    },
+    {
+      "file": "infra/sandboxes/supervisor/src/context.ts",
+      "find": "import { memoryBudgetBytes } from \"./dozo-memory-budget.js\";\nimport {\n  assertComputerMountSources,\n",
+      "replace": "import { memoryBudgetBytes } from \"./dozo-memory-budget.js\";\nimport { timedStage } from \"./dozo-boot-stages.js\";\nimport {\n  assertComputerMountSources,\n",
+      "requires": [
+        "infra/sandboxes/supervisor/src/dozo-boot-stages.ts"
+      ],
+      "reason": "boot stages: the import of the rule below"
+    },
+    {
+      "file": "infra/sandboxes/supervisor/src/context.ts",
+      "find": "export const ensureComputerImage = computerImageEnsurer(docker, COMPUTER_IMAGE, computerContext);\n",
+      "replace": "export const ensureComputerImage = timedStage(\n  \"imageMs\",\n  computerImageEnsurer(docker, COMPUTER_IMAGE, computerContext),\n);\n",
+      "requires": [
+        "infra/sandboxes/supervisor/src/dozo-boot-stages.ts"
+      ],
+      "reason": "boot stages: the time to make the image ready (pull or build) is counted for the start that waited for it"
+    },
+    {
+      "file": "infra/sandboxes/supervisor/src/exec.ts",
+      "find": "import { warnNearLimits } from \"./computer-limits.js\";\nimport type { computerActionSchema } from \"./supervisor-logic.js\";",
+      "replace": "import { warnNearLimits } from \"./computer-limits.js\";\nimport { commandOutputSink } from \"./dozo-command-output.js\";\nimport type { computerActionSchema } from \"./supervisor-logic.js\";",
+      "requires": [
+        "infra/sandboxes/supervisor/src/dozo-command-output.ts"
+      ],
+      "reason": "command output: the import of the rules below"
+    },
+    {
+      "file": "infra/sandboxes/supervisor/src/exec.ts",
+      "find": "  const chunks: Buffer[] = [];\n  const demuxer = options.onOutput",
+      "replace": "  const chunks = commandOutputSink(Boolean(options.onOutput));\n  const demuxer = options.onOutput",
+      "requires": [
+        "infra/sandboxes/supervisor/src/dozo-command-output.ts"
+      ],
+      "reason": "command output: a streamed command keeps nothing, and any other keeps its output up to the server's own limit, then fails"
+    },
+    {
+      "file": "infra/sandboxes/supervisor/src/exec.ts",
+      "find": "  const output = demuxDockerStream(Buffer.concat(chunks));\n  return {\n    stdout: output.stdout,\n    stderr: timedOut\n      ? `${output.stderr}${output.stderr.endsWith(\"\\n\") || output.stderr === \"\" ? \"\" : \"\\n\"}command timed out after ${timeoutMs} ms\\n`\n      : output.stderr,\n    code,\n  };\n",
+      "replace": "  return {\n    ...chunks.result(timedOut ? `command timed out after ${timeoutMs} ms\\n` : undefined),\n    code,\n  };\n",
+      "requires": [
+        "infra/sandboxes/supervisor/src/dozo-command-output.ts"
+      ],
+      "reason": "command output: the result, with the timeout note placed as before"
+    },
+    {
+      "file": "infra/sandboxes/supervisor/src/routes.ts",
+      "find": "        let streamedStderr = \"\";\n        const result = await runContainerCommand(\n",
+      "replace": "        const result = await runContainerCommand(\n",
+      "requires": [
+        "infra/sandboxes/supervisor/src/dozo-command-output.ts"
+      ],
+      "reason": "command output: a streamed command no longer returns its output, so the route keeps none of it either"
+    },
+    {
+      "file": "infra/sandboxes/supervisor/src/routes.ts",
+      "find": "              if (!chunk.data) return;\n              if (chunk.stream === \"stderr\") streamedStderr += chunk.data;\n",
+      "replace": "              if (!chunk.data) return;\n",
+      "requires": [
+        "infra/sandboxes/supervisor/src/dozo-command-output.ts"
+      ],
+      "reason": "command output: the route's own copy of the streamed stderr"
+    },
+    {
+      "file": "infra/sandboxes/supervisor/src/routes.ts",
+      "find": "        const timeoutNote = `command timed out after ${timeoutMs} ms\\n`;\n        if (result.stderr.startsWith(streamedStderr)) {\n          const extra = result.stderr.slice(streamedStderr.length);\n          if (extra) send({ type: \"stderr\", data: extra });\n        } else if (result.stderr.endsWith(timeoutNote) && !streamedStderr.endsWith(timeoutNote)) {\n          send({ type: \"stderr\", data: timeoutNote });\n        }\n",
+      "replace": "        // A streamed command returns only what it did not stream: the timeout note.\n        if (result.stderr) send({ type: \"stderr\", data: result.stderr });\n",
+      "requires": [
+        "infra/sandboxes/supervisor/src/dozo-command-output.ts"
+      ],
+      "reason": "command output: what the command did not stream is sent as it comes back"
+    },
+    {
+      "file": "packages/adapters/src/providers/computer/docker/docker-sandbox.ts",
+      "find": "import { throwIfComputersBusy } from \"../../../dozo-computer-budget.js\";\nimport { sandboxCommandArgv }",
+      "replace": "import { throwIfComputersBusy } from \"../../../dozo-computer-budget.js\";\nimport { MAX_SANDBOX_SUCCESS_RESPONSE_BYTES } from \"@rakazo/core/dozo-sandbox-output-limit\";\nimport { supervisorStages } from \"../../../dozo-computer-stages.js\";\nimport { sandboxCommandArgv }",
+      "requires": [
+        "packages/core/src/computers/dozo-sandbox-output-limit.ts",
+        "packages/adapters/src/dozo-computer-stages.ts"
+      ],
+      "reason": "command output and boot stages: the imports of the rules below"
+    },
+    {
+      "file": "packages/adapters/src/providers/computer/docker/docker-sandbox.ts",
+      "find": "export const MAX_SANDBOX_ERROR_RESPONSE_BYTES = 8 * 1024;\nexport const MAX_SANDBOX_SUCCESS_RESPONSE_BYTES = 16 * 1024 * 1024;\n",
+      "replace": "export const MAX_SANDBOX_ERROR_RESPONSE_BYTES = 8 * 1024;\nexport { MAX_SANDBOX_SUCCESS_RESPONSE_BYTES };\n",
+      "requires": [
+        "packages/core/src/computers/dozo-sandbox-output-limit.ts"
+      ],
+      "reason": "command output: the limit the server reads and the supervisor's buffered-output limit come from one definition"
+    },
+    {
+      "file": "packages/adapters/src/providers/computer/docker/docker-sandbox.ts",
+      "find": "    const body = await readSandboxJson<{ id: string; resumed?: boolean; started?: boolean }>(\n",
+      "replace": "    const body = await readSandboxJson<{\n      id: string;\n      resumed?: boolean;\n      started?: boolean;\n      stagesMs?: unknown;\n    }>(\n",
+      "requires": [
+        "packages/adapters/src/dozo-computer-stages.ts"
+      ],
+      "reason": "boot stages: the field a supervisor adds to its answer"
+    },
+    {
+      "file": "packages/adapters/src/providers/computer/docker/docker-sandbox.ts",
+      "find": "      ...(body.started === true ? { started: true } : {}),\n    };\n",
+      "replace": "      ...(body.started === true ? { started: true } : {}),\n      ...supervisorStages(body.stagesMs),\n    };\n",
+      "requires": [
+        "packages/adapters/src/dozo-computer-stages.ts"
+      ],
+      "reason": "boot stages: the supervisor's step durations ride on the computer reference to the lifecycle's log line"
+    },
+    {
+      "file": "packages/adapter-kit/src/types.ts",
+      "find": "  startSize?: ComputerSize;\n}\n\nexport type WorkspaceDirectoryRequest",
+      "replace": "  startSize?: ComputerSize;\n  /** Milliseconds the provider spent in each step of this call, when it reports them. */\n  stagesMs?: Record<string, number>;\n}\n\nexport type WorkspaceDirectoryRequest",
+      "requires": [
+        "packages/adapters/src/dozo-computer-stages.ts"
+      ],
+      "reason": "boot stages: the field a provider reports its steps in"
+    },
+    {
+      "file": "packages/adapters/src/computers/computer-lifecycle.ts",
+      "find": "import type { ComputerSize, ComputerUpdate } from \"@rakazo/contracts\";\nimport { COMPUTER_RECOVERY_REQUIRED_ERROR } from \"@rakazo/contracts\";",
+      "replace": "import type { ComputerSize, ComputerUpdate } from \"@rakazo/contracts\";\nimport { setupStages } from \"../dozo-computer-stages.js\";\nimport { COMPUTER_RECOVERY_REQUIRED_ERROR } from \"@rakazo/contracts\";",
+      "requires": [
+        "packages/adapters/src/dozo-computer-stages.ts"
+      ],
+      "reason": "boot stages: the import of the rules below"
+    },
+    {
+      "file": "packages/adapters/src/computers/computer-lifecycle.ts",
+      "find": "  let preparationMs = 0;\n  const prepare = async (ref: ComputerRef) => {",
+      "replace": "  let preparationMs = 0;\n  const stages = setupStages();\n  const prepare = async (ref: ComputerRef) => {",
+      "requires": [
+        "packages/adapters/src/dozo-computer-stages.ts"
+      ],
+      "reason": "boot stages: the server's own step timer"
+    },
+    {
+      "file": "packages/adapters/src/computers/computer-lifecycle.ts",
+      "find": "      preparationMs: Math.round(preparationMs),\n    });",
+      "replace": "      preparationMs: Math.round(preparationMs),\n      ...stages.fields(ref),\n    });",
+      "requires": [
+        "packages/adapters/src/dozo-computer-stages.ts"
+      ],
+      "reason": "boot stages: the steps join the one line a provisioned computer logs"
+    },
+    {
+      "file": "packages/adapters/src/computers/computer-lifecycle.ts",
+      "find": "      await prepare(current);\n      // Provision chooses its kind again",
+      "replace": "      stages.restart();\n      await prepare(current);\n      stages.lap(\"homeCheckMs\");\n      // Provision chooses its kind again",
+      "requires": [
+        "packages/adapters/src/dozo-computer-stages.ts"
+      ],
+      "reason": "boot stages: the home check"
+    },
+    {
+      "file": "packages/adapters/src/computers/computer-lifecycle.ts",
+      "find": "      }\n      await onProgress?.(\"reconnecting\");\n",
+      "replace": "      }\n      stages.lap(\"restoreMs\");\n      await onProgress?.(\"reconnecting\");\n",
+      "requires": [
+        "packages/adapters/src/dozo-computer-stages.ts"
+      ],
+      "reason": "boot stages: the workspace restore"
+    },
+    {
+      "file": "packages/adapters/src/computers/computer-lifecycle.ts",
+      "find": "        context,\n      );\n      return restores;\n",
+      "replace": "        context,\n      );\n      stages.lap(\"workspaceLayoutMs\");\n      return restores;\n",
+      "requires": [
+        "packages/adapters/src/dozo-computer-stages.ts"
+      ],
+      "reason": "boot stages: the workspace layout"
+    },
+    {
+      "file": "packages/core/package.json",
+      "find": "./src/dozo-sealed-file.ts\"\n    },\n    \"./message-quote\": {",
+      "replace": "./src/dozo-sealed-file.ts\"\n    },\n    \"./dozo-sandbox-output-limit\": {\n      \"types\": \"./src/computers/dozo-sandbox-output-limit.ts\",\n      \"development\": \"./src/computers/dozo-sandbox-output-limit.ts\",\n      \"default\": \"./src/computers/dozo-sandbox-output-limit.ts\"\n    },\n    \"./message-quote\": {",
+      "requires": [
+        "packages/core/src/computers/dozo-sandbox-output-limit.ts"
+      ],
+      "reason": "command output: the limit as a subpath of its own, so the supervisor reads it without the package index"
     }
   ],
   "assets": {
