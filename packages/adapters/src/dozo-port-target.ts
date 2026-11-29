@@ -47,7 +47,13 @@ export async function supervisorPortTarget(
     // An unreachable supervisor says nothing about the port: no preview until it answers.
     return { state: "unavailable" };
   }
-  const body = (await res.json().catch(() => null)) as { state?: unknown; hostname?: unknown };
+  let body: { state?: unknown; hostname?: unknown } | undefined;
+  try {
+    body = await res.json();
+  } catch {
+    // An answer that is not JSON says nothing about the port.
+    return { state: "unavailable" };
+  }
   if (body?.state === "open") {
     const target = { hostname: body.hostname, port };
     if (res.ok && isPortPreviewTarget(target)) return { state: "open", hostname: target.hostname };
