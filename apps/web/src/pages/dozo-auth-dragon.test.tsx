@@ -194,21 +194,21 @@ describe("the dragon's colours", () => {
   const css = read("../components/dozo-dragon.css");
   const shell = read("../../../../packages/ui-web/src/dozo-shell.css");
   const red = shell.match(/--dozo-brand-red: (#[0-9a-f]{6});/i)?.[1];
+  const band = shell.match(/--dozo-dragon-band: (#[0-9a-f]{6});/i)?.[1];
+  const eye = shell.match(/--dozo-dragon-eye: (#[0-9a-f]{6});/i)?.[1];
 
   it.each(["dozo-dragon-head.svg", "dozo-dragon-asleep.svg"])(
-    "%s is drawn in the brand's one red, with the visor a hole and no eyes of its own",
+    "%s is the site's drawing: the brand's red, the dragon's own band, and no open eyes of its own",
     (file) => {
       const art = read(`../../public/${file}`);
       expect(red).toBe("#c8372d");
       const colours = new Set((art.match(/#[0-9a-f]{3,8}\b/gi) ?? []).map((c) => c.toLowerCase()));
-      expect([...colours]).toEqual([red]);
+      // The sleeping one also carries its closed eyes, in the eye colour.
+      expect([...colours].filter((c) => c !== eye)).toEqual([red, band]);
       expect(art).toContain('fill-rule="evenodd"');
       expect(art).not.toContain("<circle");
     },
   );
-
-  const band = shell.match(/--dozo-dragon-band: (#[0-9a-f]{6});/i)?.[1];
-  const eye = shell.match(/--dozo-dragon-eye: (#[0-9a-f]{6});/i)?.[1];
 
   it("draws the visor as the dragon's own night-blue band with cream eyes, from the shell's two names", () => {
     expect([band, eye]).toEqual(["#1f2a44", "#f4f3f0"]);
