@@ -40,8 +40,8 @@ main,header,footer{position:relative;z-index:1}
 /* header */
 .top{height:68px;display:flex;align-items:center;justify-content:space-between}
 .lock{display:flex;align-items:center;min-height:44px;padding:0 8px;margin-left:-8px;text-decoration:none;border-radius:999px}
-.lock{--logo:#f4f3f0}
-:root[data-theme="light"] .lock{--logo:#0d0d0d}
+.lock,.deye{--logo:#f4f3f0}
+:root[data-theme="light"] :is(.lock,.deye){--logo:#0d0d0d}
 .dlogo{display:block;overflow:visible;width:auto}
 .dlogo .ink{fill:var(--logo)}
 .foot{display:flex;align-items:center;gap:8px}
@@ -229,9 +229,9 @@ footer{border-top:1px solid var(--line);padding:20px 0 32px}
  .js .drg-d,.js .drg-m{mask-image:linear-gradient(to bottom left,#000 45%,transparent 55%);mask-size:400% 400%;mask-repeat:no-repeat;animation:reveal 2.4s cubic-bezier(.45,0,.2,1) .25s both}
 }
 .js .drg.drawn{mask-image:none;animation:none}
-/* the dragon's open eyes: drawn in the page over its image (dragon.mjs), cream on its night-blue
-   visor in both themes, and landing.js moves them as it does a bot's */
-.deye{fill:#F4F3F0}
+/* the dragon's open eyes: drawn in the page over its image (dragon.mjs), so they are the logo's ink
+   against the visor, the page seen through the head, and landing.js moves them as it does a bot's */
+.deye{fill:var(--logo)}
 .deye .eyes{transform-box:fill-box;transform-origin:center}
 @keyframes reveal{from{mask-position:0 100%}to{mask-position:100% 0}}
 
@@ -432,7 +432,7 @@ footer{border-top:1px solid var(--line);padding:20px 0 32px}
 .phd h2{position:relative;z-index:1}
 .tiers{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 24px;margin-top:40px}
 .drg-p{left:-10.714%;top:0;width:128.571%;transform:translateY(-46.03%);opacity:.62}
-:root[data-theme="light"] .drg-p{opacity:.6}
+:root[data-theme="light"] .drg-p{opacity:.5}
 .tier{position:relative;z-index:1;display:flex;flex-direction:column;align-items:flex-start;padding:24px;border-radius:20px;background:var(--raise);box-shadow:inset 0 0 0 .5px var(--edge)}
 .tier h3{font-size:var(--fs-b);line-height:var(--lh-b);font-weight:600}
 .cs{margin-left:8px;font-size:var(--fs-s);font-weight:400;color:var(--muted)}
@@ -573,28 +573,22 @@ footer{border-top:1px solid var(--line);padding:20px 0 32px}
 
 /* ---------- the comparison pages and their index (vs/, written by vs/build.mjs) ----------
    The home page's body class, grid and scenes, plus what only a comparison has: the heading over a
-   soft 比較 with the dragon's head beside it, Dozo's pitch over the other product's quiet summary, the
-   reasons beside the scene, the table with Dozo's column brought forward, the fine print and the close. */
+   soft 比較 with the dragon's head beside it, the table, the fine print and the other comparisons. */
 .vsp main{overflow-x:clip}
 .vhd{position:relative;padding-top:56px}
 .vhd .kj{left:-16px;top:8px}
-.vhd h1,.vhd .lede,.vsum{position:relative;z-index:1}
-.vhd .lede{color:var(--text)}
-.vsum{margin-top:12px;max-width:620px;font-size:var(--fs-s);line-height:var(--lh-s);color:var(--quiet)}
+.vhd h1,.vhd .lede{position:relative;z-index:1}
 .vhd h1{max-width:820px}
 .vdrg{position:absolute;right:-40px;top:-8px;width:300px;height:auto;pointer-events:none;user-select:none}
-.vwhy,.vtab,.vfine,.vmore,.vlist{position:relative;z-index:1}
-.vwhy{margin-top:72px}
-.vwl{margin-top:24px}
-.vwl li+li{margin-top:20px}
-.vwl h3{font-size:var(--fs-b);line-height:var(--lh-b);font-weight:600}
-.ptx .vwl p{margin-top:4px}
+.vshort,.vtab,.fits,.vfine,.vmore,.vlist{position:relative;z-index:1}
+.vshort{margin-top:72px}
+.vshort .ptx p+p{margin-top:12px}
 .vscene{padding:8px 24px}
 .vscene .tb{display:inline-flex;align-items:center}
 @media (min-width:1024px){
- .vwhy .ptx{grid-column:1/span 5}
- .vwhy{align-items:start}
- .vwhy .ui{grid-column:7/span 6;margin-top:96px}
+ .vshort .ptx{grid-column:1/span 5}
+ .vshort{align-items:start}
+ .vshort .ui{grid-column:7/span 6;margin-top:96px}
 }
 .vtab{margin-top:96px}
 .vt{width:100%;border-collapse:collapse;table-layout:fixed;text-align:left}
@@ -603,10 +597,9 @@ footer{border-top:1px solid var(--line);padding:20px 0 32px}
 .vt tbody tr{border-top:.5px solid var(--edge)}
 .vt tbody th{padding:20px 32px 20px 0;vertical-align:top;font-size:var(--fs-s);line-height:var(--lh-b);font-weight:400;color:var(--quiet)}
 .vt td{padding:20px 32px 20px 0;vertical-align:top}
-.vt .vd{padding-left:20px;padding-right:20px;background:var(--wash)}
-.vt td.vd{font-weight:500}
-.vt .vo{padding-left:24px;color:var(--muted)}
-.vmore h2{font-size:var(--fs-h);line-height:var(--lh-h);letter-spacing:-.022em;font-weight:600}
+.fits{margin-top:96px}
+.fits h2,.vmore h2{font-size:var(--fs-h);line-height:var(--lh-h);letter-spacing:-.022em;font-weight:600}
+.fits p{max-width:720px;margin-top:16px;font-size:var(--fs-l);line-height:var(--lh-l);color:var(--muted)}
 .vfine{margin-top:96px;font-size:var(--fs-s);line-height:var(--lh-s);color:var(--muted)}
 .vfine h2{margin-top:16px;font-size:var(--fs-s);line-height:var(--lh-s);font-weight:600;color:var(--text)}
 .vfine ul{display:flex;flex-wrap:wrap;gap:0 24px}
@@ -617,7 +610,7 @@ footer{border-top:1px solid var(--line);padding:20px 0 32px}
 .vmore{padding:96px 0}
 .vmore ul{display:flex;flex-wrap:wrap;gap:0 24px;margin-top:16px}
 .vmore ul a{display:inline-flex;align-items:center;min-height:44px;font-weight:500}
-.vgo{display:flex;flex-wrap:wrap;align-items:center;gap:16px 24px;margin-top:40px}
+.vmore .pill{margin-top:40px}
 .vlist{margin:96px 0 96px}
 .vlist li{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);column-gap:24px;padding:20px 0;border-top:.5px solid var(--edge)}
 .vlist a{display:inline-flex;align-items:center;min-height:44px;align-self:start;font-size:20px;line-height:26px;font-weight:600;letter-spacing:-.01em}
@@ -631,20 +624,18 @@ footer{border-top:1px solid var(--line);padding:20px 0 32px}
  .vhd .kj{top:8px;left:-8px;font-size:120px}
  .vdrg{right:-8px;top:0;width:150px}
  .vhd h1{max-width:none}
- .vwhy{margin-top:40px}
+ .vshort{margin-top:40px}
  .vscene{padding:4px 16px}
  .vtab{margin-top:56px}
  .vt,.vt tbody,.vt tr,.vt th,.vt td{display:block}
  .vt thead{display:none}
  .vt tbody th{padding:16px 0 4px}
  .vt td{padding:4px 0 8px}
- .vt .vd{margin:4px 0;padding:8px 12px;border-radius:8px}
- .vt .vo{padding-left:0}
  .vt td::before{content:attr(data-col);display:block;font-size:var(--fs-m);line-height:var(--lh-m);font-weight:600;color:var(--text)}
  .vt td+td{padding-bottom:16px}
- .vfine{margin-top:56px}
+ .fits,.vfine{margin-top:56px}
  .vmore{padding:56px 0 64px}
- .vgo .pill{display:flex;width:100%}
+ .vmore .pill{display:flex;width:100%}
  .vlist{margin:40px 0 64px}
  .vlist li{grid-template-columns:minmax(0,1fr);padding:12px 0 16px}
  .vlist p{padding-top:0}
