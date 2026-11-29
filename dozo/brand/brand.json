@@ -16499,6 +16499,12 @@
         "packages/adapters/src/dozo-computer-limits.ts"
       ],
       "reason": "bot computer limits: the run is told the vCPUs and memory of its plan's size, only where the provider declares what a size gives; the capability decides, never the provider id"
+    },
+    {
+      "file": "infra/sandboxes/supervisor/src/computer-spec.test.ts",
+      "find": "expect(dockerfile).not.toMatch(/libreoffice/i);",
+      "replace": "expect(dockerfile).toMatch(/\\blibreoffice-writer-nogui\\b/);",
+      "reason": "bot computer tools: upstream's image has no office converter and its test says so; this image installs the three headless LibreOffice packages, so the test asks for one of them instead"
     }
   ],
   "assets": {
