@@ -16978,7 +16978,7 @@
     {
       "file": "apps/web/src/lib/pages/artifact-open.ts",
       "find": "import { rpc } from \"../query/rpc\";\n\nexport type ArtifactTarget",
-      "replace": "import { dozoDownloadMimeType } from \"@rakazo/contracts\";\nimport { rpc } from \"../query/rpc\";\n\nexport type ArtifactTarget",
+      "replace": "import { dozoDownloadMimeType } from \"@rakazo/contracts\";\nimport { rpc } from \"../query/rpc\";\nexport type ArtifactTarget",
       "reason": "more file types: import of the download type"
     },
     {
