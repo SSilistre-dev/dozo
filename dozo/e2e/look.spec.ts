@@ -476,10 +476,27 @@ test("a menu or picker whose content fits shows no scrollbar, and a short window
   await dismiss(page);
 
   await openCreateMenu(page);
-  const dropdown = page.locator('[data-slot="dropdown-menu-content"]').first();
-  await expect(dropdown).toBeVisible();
-  state.dropdown = await scrollState(dropdown);
+  const suggestions = page.getByRole("listbox", { name: "Suggestions" });
+  await expect(suggestions).toBeVisible();
+  state.create = await scrollState(suggestions);
   await dismiss(page);
+
+  const world = readWorld();
+  const { chat } = await rpc<{ chat: { id: string } }>(page, "dozoChats/create", {
+    botId: world.chiefId,
+    name: "Scroll",
+  });
+  try {
+    await gotoStable(page, `/app/${world.chiefId}?chat=${chat.id}`);
+    await page.getByTestId("dozo-chat-switcher").click();
+    const dropdown = page.locator('[data-slot="dropdown-menu-content"]').first();
+    await expect(dropdown).toBeVisible();
+    state.dropdown = await scrollState(dropdown);
+    await dropdown.screenshot({ path: outDirFile(`menu-scroll-dropdown-${theme}.png`) });
+    await dismiss(page);
+  } finally {
+    await rpc(page, "dozoChats/archive", { chatId: chat.id, archived: true });
+  }
 
   const account = await openAccountMenu(page);
   state.popover = await scrollState(account);
