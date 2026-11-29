@@ -1,3 +1,5 @@
+import { DOZO_SHARE_LINK_WEB_PREFIX } from "@rakazo/contracts";
+import { Spinner } from "./components/ui/spinner.js";
 import { cn } from "./lib/utils.js";
 
 const HEAD =
@@ -14,6 +16,87 @@ const WORDMARK_PATHS = [
   "M153.32 16.64L175.08 16.64A3.2 3.2 0 0 1 175.08 23.04L153.32 23.04A3.2 3.2 0 0 1 153.32 16.64ZM177.465 21.974L155.705 46.294A3.2 3.2 0 0 1 150.935 42.026L172.695 17.706A3.2 3.2 0 0 1 177.465 21.974ZM153.32 40.96L175.08 40.96A3.2 3.2 0 0 1 175.08 47.36L153.32 47.36A3.2 3.2 0 0 1 153.32 40.96Z",
   "M183.4 32A16 16 0 1 0 215.4 32A16 16 0 1 0 183.4 32ZM189.8 32A9.6 9.6 0 1 1 209 32A9.6 9.6 0 1 1 189.8 32Z",
 ];
+
+/** The visor: the hole in the mark's head, the second outline of HEAD. */
+export const DOZO_VISOR = HEAD.slice(HEAD.indexOf("ZM") + 1);
+/** The dragon's horns and whiskers on the mark (dozo/landing/dragon.mjs, HEAD). */
+const HORNS = "M27 12q-6 -12 -21 -10M36 10q-3 -10 -15 -14";
+const WHISKERS = "M54 30c12 2 20 -5 23 -15M52 36c10 8 22 6 28 -2";
+
+const RED = { fill: "var(--dozo-brand-red)" };
+const LINE = { fill: "none", stroke: "var(--dozo-brand-red)", strokeLinecap: "round" } as const;
+const EASE = ".45 0 .55 1;.45 0 .55 1";
+
+/**
+ * The dragon's head for a whole-page wait (upstream's PageLoading, through an anchored rule): the
+ * mark in the brand's red with horns and whiskers, its visor the dragon's night-blue band and its eyes
+ * cream, the same in every theme (dozo-shell.css names both). It reads as the wait it stands
+ * for, like the spinner it replaces; on a share link's page (`/s/<token>`) the spinner stays. It looks from side to side and blinks with the SVG's own
+ * animation, since the shell's stylesheet holds none, and is drawn still under reduced motion.
+ */
+export function DozoLoadingMark({ "aria-label": label }: { "aria-label"?: string }) {
+  // A share link's page is not the app: while its code arrives it keeps upstream's spinner.
+  if (
+    typeof window !== "undefined" &&
+    window.location.pathname.startsWith(DOZO_SHARE_LINK_WEB_PREFIX)
+  )
+    return (
+      <Spinner
+        className="size-5 text-muted-foreground motion-reduce:animate-none"
+        aria-label={label}
+      />
+    );
+  const moves =
+    typeof window !== "undefined" &&
+    !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+  const eye = (cx: number, cy: number) => (
+    <ellipse cx={cx} cy={cy} rx="3.2" ry="3.2">
+      {moves ? (
+        <animate
+          attributeName="ry"
+          values="3.2;3.2;0.3;3.2"
+          keyTimes="0;0.94;0.97;1"
+          dur="4.6s"
+          repeatCount="indefinite"
+        />
+      ) : null}
+    </ellipse>
+  );
+  return (
+    <svg
+      // The spinner's own promise too: nothing turns for someone who asked for less motion.
+      className="dozo-loading-mark motion-reduce:animate-none"
+      viewBox="0 -6 84 62"
+      width={48}
+      height={35}
+      role="status"
+      aria-label={label}
+    >
+      <path style={LINE} d={HORNS} strokeWidth={2.6} />
+      <path style={LINE} d={WHISKERS} strokeWidth={1.5} />
+      <path style={RED} fillRule="evenodd" d={HEAD} />
+      {BAND_PATHS.map((d) => (
+        <path key={d} style={RED} d={d} />
+      ))}
+      <path style={{ fill: "var(--dozo-dragon-band)" }} d={DOZO_VISOR} />
+      <g className="dozo-loading-eyes" style={{ fill: "var(--dozo-dragon-eye)" }}>
+        {moves ? (
+          <animateTransform
+            attributeName="transform"
+            type="translate"
+            values="-2 0;2 0;-2 0"
+            calcMode="spline"
+            keySplines={EASE}
+            dur="3.6s"
+            repeatCount="indefinite"
+          />
+        ) : null}
+        {eye(25.95, 32.74)}
+        {eye(38.05, 31.26)}
+      </g>
+    </svg>
+  );
+}
 
 /**
  * The approved Dozo lockup, the same drawing as `dozo/brand/assets/logo-dark.svg`: the mark and the

@@ -60,6 +60,9 @@ describe("appHasPainted", () => {
     expect(appHasPainted(page('<div data-rakazo-app-state="i18n-pending"></div>'))).toBe(false);
     expect(appHasPainted(page('<div data-rakazo-app-state="session-pending"></div>'))).toBe(false);
     expect(appHasPainted(page(loader))).toBe(false);
+    expect(
+      appHasPainted(page(loader.replace('data-slot="spinner"', 'class="dozo-loading-mark"'))),
+    ).toBe(false);
   });
 
   it("is done once a screen, an error or a spinner inside a screen shows", () => {

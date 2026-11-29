@@ -30,6 +30,7 @@ PNG/ICO are generated, do not edit by hand.
 | `apple-touch-icon.png` | `web/apple-touch-icon.png` | 180x180 | `app-icon-fullbleed.svg` |
 | `icon-192.png`, `icon-512.png` | `web/` | 192, 512 | `app-icon-fullbleed.svg` (any + maskable) |
 | (new) `favicon.svg` | `favicon.svg` | vector | linked by an anchored rule in `apps/web/index.html` |
+| (new) `dozo-dragon-head.svg`, `dozo-dragon-asleep.svg` | `web/` | vector | the landing page's `dragon-head.svg` and `dragon-plans.svg`, unchanged (sign-in and empty chat; `dozo/README.md`) |
 
 `og-image.png` maps to `apps/web/public/og-image.png` (nothing in a Dozo build links it: the page's share
 tags point at the landing site's card).

@@ -51,9 +51,10 @@ and public-repo hygiene. Where the two differ on how to change files, this one w
   `packages/core/src/dozo-avatar-art.ts` is the one reader, for the accessory, your own bubble and
   the notification portrait. Deviation: each character's own colour, used only to choose the
   character nearest a bot's hue, lives in `DOZO_BOT_PALETTE` there, not in `@rakazo/ui-tokens`,
-  because upstream's `botColors` has seven different hues. `packages/ui-web/src/dozo-shell.css` writes two colours no token
-  carries: the seal dot's red, and the logo band's red for `packages/ui-web/src/dozo-logo.tsx`, as
-  the brand file `dozo/brand/assets/logo-dark.svg` has it (a test holds drawing and file equal).
+  because upstream's `botColors` has seven different hues. `packages/ui-web/src/dozo-shell.css` writes the colours no token
+  carries: the seal dot's red, the logo band's red for `packages/ui-web/src/dozo-logo.tsx`, as the
+  brand file `dozo/brand/assets/logo-dark.svg` has it (a test holds drawing and file equal), and the
+  dragon's night-blue visor and cream eyes (`dozo/README.md`).
 - Closed registration: `SIGNUPS_ENABLED=false` reaches the client as `signupsOpen` in the public
   auth capabilities (anchored rules in `packages/contracts/src/account/auth.ts` and `apps/api/src/app.ts`).
   `apps/web/src/pages/dozo-auth.tsx` then shows sign-in at the sign-up address and

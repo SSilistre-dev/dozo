@@ -261,8 +261,12 @@ describe("dozo-shell.css", () => {
 
   it("writes the brand's two reds, the seal and the logo band, and takes every other colour from a token", () => {
     const hex = css.match(/#[0-9a-f]{3,8}\b/gi) ?? [];
-    expect(hex).toHaveLength(3);
-    expect(css).toMatch(/\.dozo-logo-band \{\s*fill: #c8372d;\s*\}/);
+    // Plus the dragon's own band and eye ink, the same in every theme.
+    expect(hex).toHaveLength(5);
+    expect(css).toMatch(/--dozo-dragon-band: #1f2a44;\s*--dozo-dragon-eye: #f4f3f0;/);
+    // The band's red is named once: the dragon and the approval seal read the same name.
+    expect(css).toMatch(/--dozo-brand-red: #c8372d;/);
+    expect(css).toMatch(/\.dozo-logo-band \{\s*fill: var\(--dozo-brand-red\);\s*\}/);
     expect(css).toMatch(/--dozo-seal: light-dark\(#[0-9a-f]{6}, #[0-9a-f]{6}\);/i);
   });
 
