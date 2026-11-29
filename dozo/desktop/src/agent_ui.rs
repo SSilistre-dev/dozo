@@ -134,7 +134,7 @@ fn show_question(app: &AppHandle) {
 fn question_words(id: u64, question: &str) -> Value {
     json!({
         "id": id,
-        "lang": if crate::words::turkish() { "tr" } else { "en" },
+        "lang": crate::words::tag(),
         "question": question,
         "allow": text("Allow"),
         "cancel": text("Cancel"),

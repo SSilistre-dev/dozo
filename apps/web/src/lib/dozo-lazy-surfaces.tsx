@@ -1,5 +1,6 @@
 import type { ComponentProps, ReactNode } from "react";
 import { Suspense } from "react";
+import type { DozoApprovalSeal as LoadedDozoApprovalSeal } from "../components/dozo-approval-seal";
 import { ErrorBoundary, SectionLoadFailed } from "../components/ErrorBoundary";
 import type { SkillDraftCard as LoadedSkillDraftCard } from "../components/teach/dozo-skill-draft-card";
 import type { TeachCaptureOverlay as LoadedTeachCaptureOverlay } from "../components/teach/dozo-teach-capture-overlay";
@@ -21,7 +22,8 @@ import { lazyComponent } from "./platform/preload-recovery";
 // Anchored rules in dozo/brand/brand.json import these names where upstream's screens place them.
 // Each one sits inside something the person opens (the bot panel, the computer window, the model
 // settings, the avatar studio), or shows only when the server or a recording asks for it (a draft
-// card, the capture overlay, the lines under the page, the pins). What the first page draws, and
+// card, the capture overlay, the lines under the page, the pins, the seal of an allowed approval
+// and the dragon of an empty chat). What the first page draws, and
 // the small helpers it reads from these screens (`dozo-stream-changed.ts`), stay plain imports.
 // Nothing shows while the code is on its way; `preloadDozoSurfaces` fetches them once the app is idle, so
 // opening the panel right after the page has drawn is the only time anything moves. A chunk that
@@ -39,6 +41,8 @@ const loadTeachCaptureOverlay = () => import("../components/teach/dozo-teach-cap
 const loadAnnouncementLines = () => import("../components/dozo-announcement-lines");
 const loadMessagePins = () => import("../pages/shell/dozo-message-pins");
 const loadMessageExtensions = () => import("../pages/shell/dozo-message-extensions");
+const loadApprovalSeal = () => import("../components/dozo-approval-seal");
+const loadDragonAsleep = () => import("../components/dozo-dragon-asleep");
 
 const LazyDozoAvatarGeneratePanel = lazyComponent(() =>
   loadAvatarPanel().then((module) => module.DozoAvatarGeneratePanel),
@@ -77,6 +81,12 @@ const LazyMessageMenuItems = lazyComponent(() =>
 const LazyPinnedMessages = lazyComponent(() =>
   loadMessagePins().then((module) => module.DozoPinnedMessages),
 );
+const LazyApprovalSeal = lazyComponent(() =>
+  loadApprovalSeal().then((module) => module.DozoApprovalSeal),
+);
+const LazyDragonAsleep = lazyComponent(() =>
+  loadDragonAsleep().then((module) => module.DozoDragonAsleep),
+);
 
 const LazyOrganizationLibrarySwitch = lazyComponent(() =>
   loadOrganizationLibrary().then((module) => module.DozoOrganizationLibrarySwitch),
@@ -103,6 +113,8 @@ export function preloadDozoSurfaces() {
     loadAnnouncementLines(),
     loadMessagePins(),
     loadMessageExtensions(),
+    loadApprovalSeal(),
+    loadDragonAsleep(),
   ]);
 }
 
@@ -264,6 +276,32 @@ export function DozoPinnedMessages(props: ComponentProps<typeof LoadedDozoPinned
   return (
     <Held failed={null}>
       <LazyPinnedMessages {...props} />
+    </Held>
+  );
+}
+
+/** The room the approval seal takes beside the answer, so the words do not move when it arrives. */
+const SEAL_ROOM = <span aria-hidden="true" style={{ width: 32, height: 20, flex: "none" }} />;
+
+/** The red seal on an allowed approval card (dozo-answered-mark.tsx); nothing if its code fails. */
+export function DozoApprovalSeal(props: ComponentProps<typeof LoadedDozoApprovalSeal>) {
+  return (
+    <Held failed={null} placeholder={SEAL_ROOM}>
+      <LazyApprovalSeal {...props} />
+    </Held>
+  );
+}
+
+/**
+ * The sleeping dragon behind a chat that has loaded with no messages yet. Nothing while the chat's
+ * snapshot is on its way (an empty list then says nothing about the chat), once it has a message,
+ * while its code loads or if that fails; its code is not even fetched until it is needed.
+ */
+export function DozoEmptyDragon({ loaded, messages }: { loaded: boolean; messages: number }) {
+  if (!loaded || messages > 0) return null;
+  return (
+    <Held failed={null}>
+      <LazyDragonAsleep />
     </Held>
   );
 }

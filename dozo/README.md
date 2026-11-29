@@ -293,6 +293,48 @@ as before and never moves to another connection of the pool, and a run stays on 
   add one from the models of your own connections, change, move up or down, remove. They are read
   again on each roster signal.
 
+## The landing page's dragon and seal in the app
+
+The web app (and the desktop app, which hosts it) carries four touches of the landing page's red,
+the brand's one red (`--dozo-brand-red` in `dozo-shell.css`, the logo band's). The dragon's visor is
+its own night-blue band (`--dozo-dragon-band`) with cream eyes (`--dozo-dragon-eye`), the same in every
+theme, so it stands apart from the bots:
+
+- An approval card allowed once, always or for this run shows a small 承認 seal in place of the tick,
+  and so does an instruction change that was applied, on purpose: it is an approval too
+  (`apps/web/src/components/dozo-answered-mark.tsx`, two anchored rules in `AskCard.tsx`). It is
+  pressed once when the person allows the card there, and still in the history. A refusal, a
+  question, an expired card and the phone keep upstream's mark. The card's words are unchanged; the
+  seal is hidden from assistive technology.
+- The sign-in, sign-up and password screens show the dragon's head beside the logo
+  (`apps/web/src/pages/dozo-auth-dragon.tsx`): it comes in once per page load, looks at the first
+  field, then follows the pointer through the avatars' eye loop, and blinks.
+- A chat with no messages yet shows the dragon asleep, faint behind the transcript
+  (`apps/web/src/components/dozo-dragon-asleep.tsx`, four anchored rules in `transcript.tsx` and one in `Shell.tsx`). It
+  is drawn only once the chat's snapshot has arrived with no messages (the shell tells the
+  transcript, `dozoLoaded`), never while a chat is still loading, and fades in half a second after;
+  the first time per page load it opens its eyes, looks about and sleeps again. Left untouched for
+  7 seconds it wakes and drifts one slow 24-second round about the chat, looking down at the
+  composer half way, then sleeps; the next round comes 25 to 40 seconds after. Text in the
+  composer puts it away, and a hidden tab stops a round. The first message removes it. A new bot
+  greets first, so in practice this is a bot's New chat, or the moment before the greeting.
+- A cold start's boot shell (the page before the app paints: the session check, the first
+  screen's code) shows the dragon's head in its middle after 0.4 s, looking from side to side,
+  drawn inline in `index.html` (the boot shell rule), so no script or stylesheet of the first
+  paint grows. The whole-page wait after that (upstream's `PageLoading`: a page's code arriving,
+  the chat list loading) shows the same head, looking from side to side and blinking with the drawing's own
+  animation, in place of the spinner; it still fades in after half a second, so a quick load shows
+  nothing. A share link's page (`/s/<token>`) keeps the spinner. One anchored rule in
+  `PageLoading.tsx`; `DozoLoadingMark` in `packages/ui-web/src/dozo-logo.tsx`.
+
+The drawings are the landing page's files, copied to `dozo/brand/assets/web/` and mapped to
+`apps/web/public/` (held equal to `dozo/landing/` by `brand.config.test.mjs`). The band and the
+eyes are drawn over them, as the image cannot know the page's colours; the
+contrast test is in `dozo-auth-dragon.test.tsx` (eyes on the band 12.9:1). Everything here loads with the sign-in page or
+lazily (`apps/web/src/lib/dozo-lazy-surfaces.tsx`), not before the first paint; the colour names
+and the whole-page wait's small head are in the first paint. Under reduced motion nothing moves: the head stands, the eyes look
+ahead, the seal is already pressed and the sleeper keeps its eyes shut.
+
 ## Editing and regenerating
 
 In a person's own chat with a bot, the More menu offers Edit on their last message and Regenerate

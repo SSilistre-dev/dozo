@@ -16,8 +16,9 @@ const BOOT_SHELL_ID = "dozo-boot";
 export function appHasPainted(root: ParentNode): boolean {
   if (!root.querySelector("*")) return false;
   if (root.querySelector('[data-rakazo-app-state$="-pending"]')) return false;
+  // The whole-page wait shows the dragon's head in place of upstream's spinner (PageLoading).
   return !root.querySelector(
-    '[data-rakazo-app-state="ready"] > .place-items-center [data-slot="spinner"]',
+    '[data-rakazo-app-state="ready"] > .place-items-center :is([data-slot="spinner"], .dozo-loading-mark)',
   );
 }
 

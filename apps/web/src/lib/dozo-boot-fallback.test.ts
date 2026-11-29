@@ -55,3 +55,32 @@ describe("boot fallback without any script", () => {
     expect(showing()).toBe(false);
   });
 });
+
+describe("the dragon's head in a long boot wait", () => {
+  beforeEach(() => {
+    document.body.innerHTML = body;
+  });
+
+  it("is drawn inside the boot shell, hidden from assistive technology, with its eyes on the band", () => {
+    const mark = document.querySelector("#dozo-boot > svg");
+    expect(mark?.closest("[aria-hidden]")?.id).toBe("dozo-boot");
+    expect(mark?.querySelectorAll("g > circle")).toHaveLength(2);
+    expect(style).toMatch(
+      /#dozo-boot>svg>path:nth-child\(3\)\{fill:var\(--dozo-dragon-band,#1f2a44\)\}/,
+    );
+    expect(style).toMatch(/#dozo-boot>svg>g\{fill:var\(--dozo-dragon-eye,#f4f3f0\);/);
+    // The fallback still follows the shell directly.
+    expect(document.getElementById("dozo-boot")?.nextElementSibling?.id).toBe("dozo-late");
+  });
+
+  it("shows only after 0.4 s, moves only without reduced motion, and leaves with an answer", () => {
+    expect(style).toMatch(/#dozo-boot>svg\{[^}]*opacity:0;/);
+    expect(style).toMatch(
+      /@media \(prefers-reduced-motion:no-preference\)\{#dozo-boot>svg\{animation:dozo-boot-in \.3s \.4s forwards\}#dozo-boot>svg>g\{animation:dozo-boot-look/,
+    );
+    expect(style).toMatch(
+      /@media \(prefers-reduced-motion:reduce\)\{#dozo-boot>svg\{animation:dozo-boot-in 0s \.4s forwards\}\}/,
+    );
+    expect(style).toMatch(/#dozo-boot\[data-state\]>svg\{display:none\}/);
+  });
+});

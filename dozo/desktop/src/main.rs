@@ -400,11 +400,56 @@ const SHELL_MARK: &str = r#"Object.defineProperty(window, "dozoDesktopShell", { 
 (() => {
   const call = (command, args) => window.__TAURI_INTERNALS__.invoke(command, args);
   const bridge = Object.freeze({
-    settings: (seen) => call("desktop_settings", { seen: seen ?? null }),
+    settings: (seen) =>
+      call("desktop_settings", { seen: seen ?? null, lang: document.documentElement.lang || null }),
     set: (key, on) => call("desktop_set", { key, on }),
     open: (what) => call("desktop_open", { what }),
   });
   Object.defineProperty(window, "dozoDesktop", { value: bridge, enumerable: false });
+})();"#;
+
+/// Settings… and its shortcut: the Desktop app section of the web app's settings while the window
+/// shows the chosen server's page, else (nothing chosen, the server not reached, a local screen)
+/// the app's own Settings window.
+fn open_settings(app: &AppHandle, window: &WebviewWindow) {
+    let page = window.url().ok();
+    if !prefs::from_server(page.as_ref(), chosen(app).as_ref()) {
+        prefs::open(app);
+        return;
+    }
+    // Without a reload, so what is typed in the page stays. The page is not told anything it could
+    // act on: it only sees its address change, as when a link inside it is followed.
+    if window.eval(OPEN_SETTINGS_IN_PAGE).is_err() {
+        prefs::open(app);
+        return;
+    }
+    reveal(app);
+    // A web app without the Desktop app section never calls the bridge: its window would show
+    // nothing of ours, so the app's own window opens after all.
+    let handle = app.clone();
+    tauri::async_runtime::spawn(async move {
+        for _ in 0..30 {
+            if page_bridge::page_has_bridge() {
+                return;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        let app = handle.clone();
+        let _ = handle.run_on_main_thread(move || prefs::open(&app));
+    });
+}
+
+/// Opens the web app's settings on the current page by changing its address in place. The overlay
+/// parameters are the web app's own (`apps/web/src/pages/shell/shell-overlay-url.ts`); a plain
+/// navigation to `/` would lose them, as that route redirects without its query.
+const OPEN_SETTINGS_IN_PAGE: &str = r#"(() => {
+  const url = new URL(location.href);
+  for (const key of ["settings", "space", "integrations", "skills", "templates", "import", "mcp", "messaging"]) {
+    url.searchParams.delete(key);
+  }
+  url.searchParams.set("settings", "general");
+  history.pushState(history.state, "", url);
+  dispatchEvent(new PopStateEvent("popstate", { state: history.state }));
 })();"#;
 
 /// What picking a Dozo menu item does; the Settings window's rows do the same (`prefs.rs`).
@@ -414,7 +459,9 @@ fn run(app: &AppHandle, id: &str) {
         return;
     };
     match id {
-        prefs::MENU_ITEM_ID => prefs::open(app),
+        prefs::MENU_ITEM_ID => open_settings(app, &window),
+        prefs::LOGINS_ID => prefs::open(app),
+        prefs::LICENSES_ID => prefs::open_licenses(app),
         "change-server" => {
             show_local(&window, "?change");
             reveal(app);
@@ -486,6 +533,44 @@ fn reload(window: WebviewWindow) {
         }
         _ => show_local(&window, ""),
     });
+}
+
+/// The menu, in the language the person last had in the app: the menu is built before anything
+/// else is read, and a page cannot say its language until it has loaded.
+fn menu_in_app_language(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
+    let saved = settings_file(app)
+        .ok()
+        .and_then(|file| fs::read_to_string(file).ok())
+        .map(|text| settings::parse(&text));
+    words::set_app_language(saved.and_then(|saved| saved.language).as_deref());
+    menu(app)
+}
+
+/// The least time between two saves of the language the page reports.
+const LANGUAGE_SAVE_GAP: Duration = Duration::from_secs(60);
+
+/// The language the web app's page reports (`page_bridge.rs`). Windows and dialogs opened from
+/// now on use it, and the menus from the next start.
+fn app_language(app: &AppHandle, tag: &str) {
+    static SAVED: Mutex<Option<Instant>> = Mutex::new(None);
+    let Some(code) = words::language_code(tag) else {
+        return;
+    };
+    if !words::set_app_language(Some(code)) {
+        return;
+    }
+    app.state::<Config>().0.lock().unwrap().language = Some(code.to_owned());
+    // A page that flips its language back and forth does not make the file written each time: the
+    // next save of anything carries the current one.
+    if page_bridge::once_per(
+        &mut SAVED.lock().unwrap(),
+        Instant::now(),
+        LANGUAGE_SAVE_GAP,
+    ) && let Err(error) = persist(app)
+    {
+        eprintln!("dozo: could not save the language: {error}");
+    }
+    prefs::changed(app);
 }
 
 #[cfg(target_os = "macos")]
@@ -606,7 +691,7 @@ const QUIT_ID: &str = "quit";
 
 /// "Let Bots Use This Computer", checked while this computer is allowed for the chosen server.
 fn device_item(app: &AppHandle) -> tauri::Result<CheckMenuItem<Wry>> {
-    let label = device::words(sys_locale::get_locale().as_deref()).menu;
+    let label = device::words(Some(words::tag())).menu;
     let item = switch(app, device::MENU_ID, label)?;
     app.manage(device::Item(item.clone()));
     Ok(item)
@@ -848,7 +933,7 @@ fn offer_update(app: &AppHandle) -> bool {
             let _ = shown.send(true);
             return;
         }
-        let label = update::label(sys_locale::get_locale().as_deref());
+        let label = update::label(Some(words::tag()));
         #[cfg(not(target_os = "macos"))]
         offer_update_in_tray(app, label);
         let added = MenuItem::with_id(app, update::MENU_ID, label, true, None::<&str>)
@@ -934,7 +1019,7 @@ fn main() {
             agent_ui::agent_question,
             agent_ui::agent_answer
         ])
-        .menu(menu)
+        .menu(menu_in_app_language)
         .on_menu_event(|app, event| run(app, event.id().as_ref()))
         .setup(|app| {
             let app = app.handle().clone();
@@ -971,6 +1056,7 @@ fn main() {
             start_local_if_chosen(&app);
             app.manage(device::Access::new(&app)?);
             passwords_ui::start(&app, settings.password_manager);
+            passwords_ui::recheck(&app);
             browser_clear::sync(&app);
             device::select(&app, chosen(&app));
             #[cfg(unix)]
@@ -1174,6 +1260,31 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
+    use super::OPEN_SETTINGS_IN_PAGE;
+
+    #[test]
+    fn settings_open_in_the_page_without_a_reload_and_without_losing_other_overlays_params() {
+        assert!(OPEN_SETTINGS_IN_PAGE.contains("history.pushState"));
+        assert!(!OPEN_SETTINGS_IN_PAGE.contains("location.assign"));
+        assert!(!OPEN_SETTINGS_IN_PAGE.contains("location.href ="));
+        // Every overlay the web app knows closes before settings opens.
+        for key in [
+            "settings",
+            "space",
+            "integrations",
+            "skills",
+            "templates",
+            "import",
+            "mcp",
+            "messaging",
+        ] {
+            assert!(
+                OPEN_SETTINGS_IN_PAGE.contains(&format!("\"{key}\"")),
+                "{key}"
+            );
+        }
+    }
+
     use super::download_folder;
 
     #[test]

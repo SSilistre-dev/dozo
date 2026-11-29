@@ -48,8 +48,15 @@ shell. Upstream's Electron app in `apps/desktop` is separate and is neither edit
 - Camera, location and similar requests from a page are denied. The microphone and notifications
   are allowed for the server's own origin only (below).
 - Links to the browser are limited to one a second, so a page cannot flood it.
-- The menus and the Settings window are in Turkish when the system's language is Turkish, and in
-  English otherwise (`src/words.rs`). The other local screens are English only.
+- The menus, the Settings window and the app's own dialogs are in Turkish when the language the
+  person chose in the web app is Turkish, and in English otherwise (`src/words.rs`). The page
+  reports its language with each read of `desktop_settings`; the app keeps it in the settings file
+  (`language=`), so the menus, which are built before any page loads, follow it from the next
+  start. Until a page has reported one, the system's language decides. The other local screens are
+  English only.
+- The password manager switch is disabled, with one line that names the supported programs, while
+  none is installed; the app looks again each time Settings is read, so one installed later works
+  without a restart.
 
 ## Settings
 
@@ -63,8 +70,21 @@ shell. Upstream's Electron app in `apps/desktop` is separate and is neither edit
   picking a row does exactly what picking the item does (`run` in `src/main.rs`). Reload, Quit and
   Settings… stay in the menu only. The window reads the list again when something it shows
   changes, never on a timer.
-- The menu items all stay where they were; Cmd+, (Ctrl+,) now opens Settings instead of Change
-  Server. Change Server… also brings the app window forward, as it is picked from Settings too.
+- The menu items all stay where they were. Change Server… also brings the app window forward, as
+  it is picked from Settings too.
+- Settings… and Cmd+, (Ctrl+,) open the Desktop app section of the web app's settings while the
+  window shows the chosen server's page (`open_settings` in `src/main.rs`): the page's address is
+  changed in place, with no reload, so nothing typed in it is lost. If the page never calls the
+  bridge within three seconds (a web app without the section), or the window shows something else
+  (no server chosen, the server not reached, a local screen), this window opens instead.
+- The section also lists Restart to Update while an update waits, and Connect Phone, Back Up,
+  Restore, Reset Password, Save Diagnostics and Licenses while the server on this computer is the
+  chosen one and runs (a remote server's page is never offered them). Each of the first five asks
+  the person in the app's own window before it starts, as turning on a switch does, and is checked
+  again when the person answers; Licenses only opens a page in the browser. After three questions
+  turned down or left unanswered within five minutes, the page is asked nothing more for a while;
+  the menu and this window are not affected. The logins stay here: the Logins button of the
+  section opens this window, because the picker reads them from the password manager.
 - In the app, the web app's settings show a "Desktop app" section (General): Open at Login, Keep
   Running in Background, Push to Talk, Let Bots Use This Computer, the password manager, Change
   Server and the version, read from the app through its bridge (`src/page_bridge.rs`, see

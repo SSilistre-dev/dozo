@@ -69,7 +69,7 @@ pub fn words(locale: Option<&str>) -> Words {
 }
 
 fn local_words() -> Words {
-    words(sys_locale::get_locale().as_deref())
+    words(Some(crate::words::tag()))
 }
 
 /// The menu's switch.

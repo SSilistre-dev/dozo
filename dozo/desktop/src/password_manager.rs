@@ -148,6 +148,19 @@ pub struct Cli {
     timeout: Duration,
 }
 
+/// The programs this app can read logins from, by the name a person knows them by: the one source
+/// of the names the screens say.
+#[cfg(not(windows))]
+pub fn supported() -> &'static [&'static str] {
+    &["1Password"]
+}
+
+/// Not offered on Windows yet.
+#[cfg(windows)]
+pub fn supported() -> &'static [&'static str] {
+    &[]
+}
+
 /// Where the system installs the program.
 #[cfg(target_os = "macos")]
 fn candidates() -> &'static [&'static str] {

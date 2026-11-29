@@ -6,7 +6,7 @@ import { act, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToString } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { DOZO_CHARACTERS, DozoAvatar, dozoCharacterForSeed } from "./dozo-avatar.js";
+import { DOZO_CHARACTERS, DozoAvatar, dozoCharacterForSeed, trackDozoEyes } from "./dozo-avatar.js";
 
 const MOCKUP_SEEDS = ["sora", "kumo", "hana", "taro", "yuki", "mochi"];
 
@@ -1072,5 +1072,82 @@ describe("dozo-avatar.css", () => {
     expect(css).toMatch(/\[data-motion="still"\] \.da-blink[^{]*\{\s*animation: none/);
     const breathe = css.match(/([^}]*)\{[^}]*dozo-breathe[^}]*\}/)?.[1] ?? "";
     expect(breathe).toContain("[data-awake]");
+  });
+});
+
+describe("trackDozoEyes, the same eyes for a drawing that is not an avatar", () => {
+  const SVG = "http://www.w3.org/2000/svg";
+
+  function drawing(rest?: () => { x: number; y: number } | undefined) {
+    const root = document.createElementNS(SVG, "rect");
+    root.getBoundingClientRect = () => ({ left: 0, top: 0, width: 0, height: 0 }) as DOMRect;
+    const eyes = document.createElementNS(SVG, "g");
+    document.body.append(root, eyes);
+    // A mirrored drawing passes a negative reach across: a shift right is a negative one inside it.
+    const stop = trackDozoEyes(root, eyes, [-3, 2], rest);
+    mounted.push(() => {
+      stop();
+      root.remove();
+      eyes.remove();
+    });
+    return { root, eyes, stop };
+  }
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    preferReducedMotion(false);
+  });
+
+  it("looks at its resting point while there is no pointer, awake", () => {
+    const { eyes } = drawing(() => ({ x: -400, y: 400 }));
+    advance(1000);
+    expect(eyeState(eyes)).toEqual({ x: 3, y: 2, open: 1 });
+  });
+
+  it("follows the pointer once there is one, and goes back to the resting point when it leaves", () => {
+    const { eyes } = drawing(() => ({ x: -400, y: 0 }));
+    pointerAt(400);
+    advance(1000);
+    expect(eyeState(eyes).x).toBeCloseTo(-3, 1);
+    act(() => document.documentElement.dispatchEvent(new Event("pointerleave")));
+    advance(1000);
+    expect(eyeState(eyes).x).toBeCloseTo(3, 1);
+  });
+
+  it("stops its frames, and its reads of the resting point, once the eyes rest on it", () => {
+    const rest = vi.fn(() => ({ x: -400, y: 400 }));
+    const { eyes } = drawing(rest);
+    advance(1000);
+    expect(eyeState(eyes)).toEqual({ x: 3, y: 2, open: 1 });
+    expect(vi.getTimerCount()).toBe(0);
+    const reads = rest.mock.calls.length;
+    advance(5000);
+    expect(rest.mock.calls.length).toBe(reads);
+  });
+
+  it("looks ahead when the resting point gives nothing, or without one", () => {
+    const empty = drawing(() => undefined);
+    const plain = drawing();
+    advance(1000);
+    expect(eyeState(empty.eyes)).toEqual({ x: 0, y: 0, open: 1 });
+    expect(eyeState(plain.eyes)).toEqual({ x: 0, y: 0, open: 1 });
+  });
+
+  it("keeps the eyes ahead with reduced motion, whatever the resting point", () => {
+    preferReducedMotion(true);
+    const { eyes } = drawing(() => ({ x: -400, y: 400 }));
+    advance(1000);
+    expect(eyeState(eyes)).toEqual({ x: 0, y: 0, open: 1 });
+  });
+
+  it("shares the avatars' one loop and leaves nothing behind when stopped", () => {
+    const { eyes, stop } = drawing(() => ({ x: -400, y: 0 }));
+    mount(<DozoAvatar seed="sora" size={72} state="waiting" />);
+    advance(1000);
+    stop();
+    expect(eyes.style.transform).toBe("");
+    pointerAt(400);
+    advance(1000);
+    expect(eyes.style.transform).toBe("");
   });
 });

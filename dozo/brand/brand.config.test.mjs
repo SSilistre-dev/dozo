@@ -599,7 +599,22 @@ describe("the logo above sign-in", () => {
       approved.map(([, d]) => d),
     );
     assert.ok(component.includes(`viewBox="${asset.match(/viewBox="([^"]+)"/)[1]}"`));
-    assert.equal(css.match(/\.dozo-logo-band \{\s*fill: (#[0-9a-f]{6});/)[1], band[0][0]);
+    assert.match(css, /\.dozo-logo-band \{\s*fill: var\(--dozo-brand-red\);/);
+    assert.equal(css.match(/--dozo-brand-red: (#[0-9a-f]{6});/)[1], band[0][0]);
     assert.equal(new Set(band.map(([fill]) => fill)).size, 1);
+  });
+});
+
+describe("the dragon in the app", () => {
+  const root = path.join(import.meta.dirname, "../..");
+  const source = (rel) => fs.readFileSync(path.join(root, rel), "utf8");
+
+  it("is the landing page's own drawing, never redrawn: the app's copies (mapped to apps/web/public) equal the site's files", () => {
+    for (const [app, site] of [
+      ["dozo/brand/assets/web/dozo-dragon-head.svg", "dozo/landing/dragon-head.svg"],
+      ["dozo/brand/assets/web/dozo-dragon-asleep.svg", "dozo/landing/dragon-plans.svg"],
+    ]) {
+      assert.equal(source(app), source(site), `${app} differs from ${site}`);
+    }
   });
 });
