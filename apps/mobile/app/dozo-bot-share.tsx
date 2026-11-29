@@ -4,6 +4,7 @@ import { cronLabels } from "@rakazo/i18n/cron";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { Alert, ScrollView, Share, StyleSheet, Text, View } from "react-native";
+import { SafeAreaView } from "react-native-safe-area-context";
 import { botShareStatusRead } from "../components/dozo-bot-share";
 import {
   SettingsFooter,
@@ -49,9 +50,14 @@ export default function DozoBotShare() {
   if (!preview) {
     // The server names the field holding hidden text; its message is the only copy that says which.
     return errorCode(previewRead.error) === "BOT_SHARE_HIDDEN_TEXT" ? (
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
-        <SettingsFooter>{previewRead.error?.message ?? ""}</SettingsFooter>
-      </ScrollView>
+      <SafeAreaView edges={["bottom"]} style={styles.screen}>
+        <ScrollView
+          contentInsetAdjustmentBehavior="automatic"
+          contentContainerStyle={styles.content}
+        >
+          <SettingsFooter>{previewRead.error?.message ?? ""}</SettingsFooter>
+        </ScrollView>
+      </SafeAreaView>
     ) : null;
   }
   const { definition } = preview;
@@ -70,62 +76,65 @@ export default function DozoBotShare() {
   const busy = publish.pending || revoke.pending;
   const date = link ? i18n.date(new Date(link.expiresAt), { dateStyle: "medium" }) : "";
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
-      {sections.map((section) => (
-        <SettingsGroup key={section.label ?? "name"} label={section.label}>
-          {section.items.map((parts, index) => (
-            // Two routines may read alike; the list never reorders while shown.
-            <View key={index} style={styles.text}>
-              {parts.filter(Boolean).map((text, part) => (
-                // Each part takes its own direction, so one cannot reorder the next.
-                <Text key={part} selectable style={styles.value}>
-                  {text}
-                </Text>
-              ))}
-            </View>
-          ))}
-        </SettingsGroup>
-      ))}
-      {preview.hasPicture ? (
+    <SafeAreaView edges={["bottom"]} style={styles.screen}>
+      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
+        {sections.map((section) => (
+          <SettingsGroup key={section.label ?? "name"} label={section.label}>
+            {section.items.map((parts, index) => (
+              // Two routines may read alike; the list never reorders while shown.
+              <View key={index} style={styles.text}>
+                {parts.filter(Boolean).map((text, part) => (
+                  // Each part takes its own direction, so one cannot reorder the next.
+                  <Text key={part} selectable style={styles.value}>
+                    {text}
+                  </Text>
+                ))}
+              </View>
+            ))}
+          </SettingsGroup>
+        ))}
+        {preview.hasPicture ? (
+          <SettingsGroup>
+            <SettingsSwitch
+              label={t`Include picture`}
+              value={includePicture}
+              disabled={busy}
+              onChange={setIncludePicture}
+            />
+          </SettingsGroup>
+        ) : null}
+        <SettingsFooter>{t`Anyone with the link can see this and make their own copy.`}</SettingsFooter>
         <SettingsGroup>
-          <SettingsSwitch
-            label={t`Include picture`}
-            value={includePicture}
-            disabled={busy}
-            onChange={setIncludePicture}
-          />
-        </SettingsGroup>
-      ) : null}
-      <SettingsFooter>{t`Anyone with the link can see this and make their own copy.`}</SettingsFooter>
-      <SettingsGroup>
-        <SettingsRow
-          accessibilityRole="button"
-          title={link ? t`Create new link` : t`Create link`}
-          disabled={busy}
-          onPress={() => publish.run(preview.fingerprint)}
-        />
-        {link ? <SettingsRow title={t`Link expires ${date}`} /> : null}
-        {link ? (
           <SettingsRow
             accessibilityRole="button"
-            destructive
-            title={t`Revoke link`}
+            title={link ? t`Create new link` : t`Create link`}
             disabled={busy}
-            onPress={() =>
-              Alert.alert(t`Revoke link?`, undefined, [
-                { text: t`Cancel`, style: "cancel" },
-                { text: t`Revoke`, style: "destructive", onPress: () => revoke.run(undefined) },
-              ])
-            }
+            onPress={() => publish.run(preview.fingerprint)}
           />
-        ) : null}
-      </SettingsGroup>
-    </ScrollView>
+          {link ? <SettingsRow title={t`Link expires ${date}`} /> : null}
+          {link ? (
+            <SettingsRow
+              accessibilityRole="button"
+              destructive
+              title={t`Revoke link`}
+              disabled={busy}
+              onPress={() =>
+                Alert.alert(t`Revoke link?`, undefined, [
+                  { text: t`Cancel`, style: "cancel" },
+                  { text: t`Remove`, style: "destructive", onPress: () => revoke.run(undefined) },
+                ])
+              }
+            />
+          ) : null}
+        </SettingsGroup>
+      </ScrollView>
+    </SafeAreaView>
   );
 }
 
 function createStyles() {
   return StyleSheet.create({
+    screen: { flex: 1 },
     content: { padding: 20, paddingBottom: 40, gap: 16 },
     text: { paddingHorizontal: 16, paddingVertical: 12, gap: 4 },
     value: { color: native.label, fontSize: 17, writingDirection: "auto" },
