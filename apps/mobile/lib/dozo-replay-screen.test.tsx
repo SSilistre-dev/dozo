@@ -203,6 +203,22 @@ it("revokes one of the reply's live links", async () => {
     [...container.querySelectorAll("button")].find((b) => b.textContent?.includes("Expires"));
   await vi.waitFor(() => expect(row()?.textContent).toBe("Expires 2026-11-27 Revoke"));
   await click(row());
+  expect(ui.rpc).not.toHaveBeenCalledWith(
+    "dozoShareLinks/revoke",
+    expect.anything(),
+    expect.anything(),
+  );
+  const [title, , actions] = vi.mocked(Alert.alert).mock.calls.at(-1) as [
+    string,
+    unknown,
+    { text: string; style?: string; onPress?: () => void }[],
+  ];
+  expect(title).toBe("Revoke link?");
+  expect(actions.map((a) => [a.text, a.style])).toEqual([
+    ["Cancel", "cancel"],
+    ["Remove", "destructive"],
+  ]);
+  await act(async () => actions[1]?.onPress?.());
   await vi.waitFor(() =>
     expect(ui.rpc).toHaveBeenCalledWith("dozoShareLinks/revoke", { id: "l-1" }, expect.anything()),
   );
@@ -229,6 +245,8 @@ it("says so when a revoke fails, and why a publish failed", async () => {
     [...container.querySelectorAll("button")].find((b) => b.textContent?.includes("Expires"));
   await vi.waitFor(() => expect(row()).toBeDefined());
   await click(row());
+  const confirm = vi.mocked(Alert.alert).mock.calls.at(-1)?.[2]?.[1];
+  await act(async () => confirm?.onPress?.());
   await vi.waitFor(() => expect(Alert.alert).toHaveBeenCalledWith("No"));
   await act(async () => ui.header!.action!.onPress());
   await vi.waitFor(() => expect(container.textContent).toContain("Too many links"));
