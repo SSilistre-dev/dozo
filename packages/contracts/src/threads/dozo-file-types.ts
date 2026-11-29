@@ -116,15 +116,19 @@ export function dozoMimeTypeForName(name: string): DozoFileMimeType | undefined 
 }
 
 /** Types a sender may report for the same file: either one names it. */
-const EQUIVALENT_TYPES: ReadonlyArray<ReadonlySet<string>> = [
-  new Set(["application/yaml", "application/x-yaml"]),
-  new Set(["audio/opus", "audio/ogg"]),
-  new Set(["audio/webm", "video/webm"]),
-  new Set(["audio/aac", "audio/mp4"]),
-];
+const EQUIVALENT_TYPES = [
+  ["application/yaml", "application/x-yaml"],
+  ["audio/opus", "audio/ogg"],
+  ["audio/webm", "video/webm"],
+  ["audio/aac", "audio/mp4"],
+] as const;
 
 export function isSameFileFamily(a: string, b: string): boolean {
-  return a === b || EQUIVALENT_TYPES.some((family) => family.has(a) && family.has(b));
+  if (a === b) return true;
+  return EQUIVALENT_TYPES.some((family) => {
+    const types: readonly string[] = family;
+    return types.includes(a) && types.includes(b);
+  });
 }
 
 /** Bidirectional overrides and marks, which can make a name or title read as another one. */
