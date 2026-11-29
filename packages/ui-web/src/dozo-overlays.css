@@ -27,6 +27,10 @@
      content fills it edge to edge (the model picker) keeps its edge. */
   outline: 1px solid var(--dozo-menu-edge);
   outline-offset: -1px;
+  /* Only a menu too tall for the window scrolls, with a thin bar in the scrollbar token and no
+     track, so it never reads as a heavy grey strip down the edge of a dark surface. */
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar) transparent;
 }
 :is(
   [data-slot="dropdown-menu-content"],
@@ -111,9 +115,12 @@
   [data-slot="context-menu-separator"],
   [data-slot="select-separator"]
 ) {
-  height: 0.5px;
+  height: 1px;
   margin: 4px 8px;
-  background: var(--dozo-wash-strong);
+  /* The line is half a pixel, drawn inside a whole-pixel box: a fractional box makes a menu's
+     content round differently from its frame, and a scrollbar appears for the difference. */
+  background: linear-gradient(var(--dozo-wash-strong), var(--dozo-wash-strong)) center / 100% 0.5px
+    no-repeat;
 }
 :is(
   [data-slot="dropdown-menu-label"],
@@ -156,9 +163,11 @@
   display: none;
 }
 [data-slot="popover-content"]:has(> [data-testid="account-menu-header"]) > .border-t {
+  height: 1px;
   margin: 4px 8px;
-  border-color: var(--dozo-wash-strong);
-  border-top-width: 0.5px;
+  border-top-width: 0;
+  background: linear-gradient(var(--dozo-wash-strong), var(--dozo-wash-strong)) center / 100% 0.5px
+    no-repeat;
 }
 
 /* ---- Dialogs ---------------------------------------------------------------------------- */
