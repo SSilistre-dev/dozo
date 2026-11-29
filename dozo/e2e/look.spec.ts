@@ -1,6 +1,15 @@
 import type { Locator, Page } from "@playwright/test";
 import { expect, outDirFile, readWorld, rpc, test, UPSTREAM_AVATAR_ART } from "./fixtures";
-import { gotoStable, openAccountMenu, openBot, openBotSettings, openUserSettings } from "./ui";
+import {
+  dismiss,
+  gotoStable,
+  openAccountMenu,
+  openBot,
+  openBotSettings,
+  openCommandPalette,
+  openCreateMenu,
+  openUserSettings,
+} from "./ui";
 
 // The Dozo look on the screens the design mockups cover (dozo/design, the chat window from
 // chat-v2.html), in both themes. Each check
@@ -424,6 +433,88 @@ test("menus share one surface and a destructive item is a red word", async ({ pa
       (bot) => bot.id === readWorld().chiefId,
     ),
   ).toBe(true);
+});
+
+/** What a floating surface's scrollbar does: whether the content fits and whether a bar takes room. */
+function scrollState(surface: Locator) {
+  return surface.evaluate((el) => {
+    const cs = getComputedStyle(el);
+    return {
+      fits: el.scrollHeight <= el.clientHeight,
+      barWidth: (el as HTMLElement).offsetWidth - el.clientWidth,
+      overflowY: cs.overflowY,
+      scrollbarWidth: cs.scrollbarWidth,
+      scrollbarColor: cs.scrollbarColor,
+      scrollHeight: el.scrollHeight,
+      clientHeight: el.clientHeight,
+    };
+  });
+}
+
+test("a menu or picker whose content fits shows no scrollbar, and a short window gets a thin one", async ({
+  page,
+  theme,
+}) => {
+  await openBot(page, readWorld().chiefId, "Chief");
+  const row = page.locator(`${ROW}[aria-current="page"]`);
+  const surfaces: Record<string, Locator> = {};
+
+  // Each surface is opened, measured and closed in turn: context menu, its submenu, dropdown
+  // menu, popover, select list and command palette.
+  await row.click({ button: "right" });
+  surfaces.context = page.locator('[data-slot="context-menu-content"]').first();
+  await expect(surfaces.context).toBeVisible();
+  const state: Record<string, Awaited<ReturnType<typeof scrollState>>> = {};
+  state.context = await scrollState(surfaces.context);
+  await surfaces.context.screenshot({ path: outDirFile(`menu-scroll-context-${theme}.png`) });
+  const sub = surfaces.context.locator('[data-slot="context-menu-sub-trigger"]').first();
+  await sub.hover();
+  const subContent = page.locator('[data-slot="context-menu-sub-content"]').first();
+  await expect(subContent).toBeVisible();
+  state.submenu = await scrollState(subContent);
+  await dismiss(page);
+  await dismiss(page);
+
+  await openCreateMenu(page);
+  const dropdown = page.locator('[data-slot="dropdown-menu-content"]').first();
+  await expect(dropdown).toBeVisible();
+  state.dropdown = await scrollState(dropdown);
+  await dismiss(page);
+
+  const account = await openAccountMenu(page);
+  state.popover = await scrollState(account);
+  await dismiss(page);
+
+  const settings = await openUserSettings(page);
+  const select = settings.locator('[role="combobox"]:not(select)').first();
+  await select.click();
+  const list = page.locator('[data-slot="select-content"]').first();
+  await expect(list).toBeVisible();
+  state.select = await scrollState(list);
+  await dismiss(page);
+  await dismiss(page);
+
+  const palette = await openCommandPalette(page);
+  state.palette = await scrollState(palette.locator("[cmdk-list]").first());
+  await dismiss(page);
+
+  for (const [name, now] of Object.entries(state)) {
+    if (now.fits) {
+      expect(now.barWidth, `${name} reserves room for a bar it does not need: ${JSON.stringify(now)}`).toBe(0);
+    }
+  }
+
+  // A window too short for the menu: it scrolls, with a thin bar in one tone on no track.
+  await page.setViewportSize({ width: 1440, height: 300 });
+  await row.click({ button: "right" });
+  const short = page.locator('[data-slot="context-menu-content"]').first();
+  await expect(short).toBeVisible();
+  const cramped = await scrollState(short);
+  await short.screenshot({ path: outDirFile(`menu-scroll-short-${theme}.png`) });
+  expect(cramped.fits, JSON.stringify(cramped)).toBe(false);
+  expect(cramped.scrollbarWidth).toBe("thin");
+  expect(cramped.scrollbarColor).toContain(await tokenColor(page, "--scrollbar"));
+  expect(cramped.scrollbarColor).toContain(CLEAR);
 });
 
 /** Tabs until the focused element matches `selector`, at most 40 stops. */
