@@ -1,4 +1,4 @@
-import { AttachmentValidationError, validateAttachmentContent } from "@rakazo/core";
+import { validateAttachmentContent } from "@rakazo/core";
 
 /**
  * An artifact in an account export is stored only when its bytes are its type, as an upload is:
@@ -12,8 +12,7 @@ export function validateImportedArtifact(
 ): void {
   try {
     validateAttachmentContent(mimeType, bytes, name);
-  } catch (error) {
-    if (error instanceof AttachmentValidationError) throw refuse();
-    throw error;
+  } catch {
+    throw refuse();
   }
 }
