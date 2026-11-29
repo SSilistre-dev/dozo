@@ -6,9 +6,11 @@
  *
  * <expo-config.json> is `expo config --json` of the branded staged tree, or upstream's app.json
  * after the brand rules (`{ "expo": { ... } }`, as check-config.test.mjs passes it). Exit 0 when it
- * carries the Dozo values and nothing of upstream's accounts, 2 with one line per problem.
+ * carries the Dozo values and nothing of upstream's accounts, 2 with one line per problem. It also
+ * checks that the home-screen widget's Swift files in this checkout match its plugin's list.
  */
 import fs from "node:fs";
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 /** The old name stays only in these identifiers (dozo/brand/README.md, "Identifiers"). */
@@ -44,6 +46,33 @@ const FOREIGN = [
   /rakazo\.(?:com|ai|app)/i,
   /apps\.apple\.com/i,
 ];
+
+/** The config plugin that builds the home-screen widget into upstream's widget extension. */
+export const WIDGET_PLUGIN = "./plugins/dozo-widgets";
+
+/**
+ * The widget's Swift files under `root` (a checkout or staged tree): each one the plugin lists
+ * exists, and each `ios-widgets/dozo-*.swift` is listed, so none is copied but left uncompiled.
+ */
+export function widgetFileProblems(root) {
+  const out = [];
+  let plugin;
+  try {
+    plugin = fs.readFileSync(path.join(root, "apps/mobile/plugins/dozo-widgets.js"), "utf8");
+  } catch (error) {
+    return [`cannot read the widget plugin: ${error.message}`];
+  }
+  const listed = [...plugin.matchAll(/"(dozo-[\w-]+\.swift)"/g)].map((match) => match[1]);
+  const dir = path.join(root, "apps/mobile/ios-widgets");
+  const present = fs.existsSync(dir) ? fs.readdirSync(dir) : [];
+  for (const file of listed)
+    if (!present.includes(file)) out.push(`widget source ios-widgets/${file} is missing`);
+  for (const file of present.filter((name) => /^dozo-.*\.swift$/.test(name)))
+    if (!listed.includes(file))
+      out.push(`widget source ios-widgets/${file} is not in the plugin's list (dozo-widgets.js)`);
+  if (!listed.length) out.push("the widget plugin lists no Swift file");
+  return out;
+}
 
 /** The problems of one config object; `apiUrl` is the server a build was made for, when known. */
 export function problems(input, apiUrl) {
@@ -111,6 +140,21 @@ export function problems(input, apiUrl) {
     Array.isArray(secureStore) && secureStore[1]?.faceIDPermission === false,
     "expo-secure-store would add a Face ID purpose string the app never uses",
   );
+  // The home-screen widget reads what the app writes in group.<id>, which expo-sharing gives the
+  // app and dozo-widgets gives the widget extension (README, Home-screen widget).
+  const names = (config.plugins ?? []).map((plugin) => [plugin].flat()[0]);
+  const widget = names.indexOf(WIDGET_PLUGIN);
+  want(widget >= 0, `${WIDGET_PLUGIN} is not registered: the home-screen widget is not built`);
+  want(
+    widget < 0 || widget < names.indexOf("./plugins/with-app-intents"),
+    `${WIDGET_PLUGIN} runs before with-app-intents creates the widget target: list it before that plugin`,
+  );
+  const sharing = (config.plugins ?? []).find((plugin) => [plugin].flat()[0] === "expo-sharing");
+  const appGroup = [sharing].flat()[1]?.ios?.appGroupId;
+  want(
+    appGroup === `group.${id}`,
+    `expo-sharing's App Group ${appGroup} is not group.${id}: the widget would read nothing`,
+  );
   const reasons = (config.ios?.privacyManifests?.NSPrivacyAccessedAPITypes ?? []).flatMap(
     (entry) => entry.NSPrivacyAccessedAPITypeReasons ?? [],
   );
@@ -152,6 +196,8 @@ if (isMain()) {
   let found;
   try {
     found = problems(JSON.parse(fs.readFileSync(file, "utf8")), apiUrl);
+    // The checkout this script lives in: the widget sources the config's plugin will compile.
+    found.push(...widgetFileProblems(fileURLToPath(new URL("../..", import.meta.url))));
   } catch (error) {
     found = [`cannot read ${file}: ${error.message}`];
   }

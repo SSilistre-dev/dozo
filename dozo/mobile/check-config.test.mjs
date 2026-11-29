@@ -5,7 +5,7 @@ import os from "node:os";
 import path from "node:path";
 import { after, describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { problems } from "./check-config.mjs";
+import { problems, WIDGET_PLUGIN, widgetFileProblems } from "./check-config.mjs";
 
 // Upstream's real app.json and share-group constant, branded with the shipped rules: what
 // `make olc` knows about the iOS app without building it. The full check on the resolved Expo
@@ -193,6 +193,41 @@ describe("the ids and release fields a store build relies on", () => {
     assert.equal(texts.length, 3);
     assert.equal(new Set(texts).size, 1);
     assert.match(texts[0], /^Dozo .*dictate/);
+  });
+
+  it("the home-screen widget: its plugin runs after the widget target exists, in the id family's App Group", () => {
+    const plugins = (config) => config.plugins.map((plugin) => [plugin].flat()[0]);
+    const at = plugins(expo());
+    assert.ok(at.indexOf(WIDGET_PLUGIN) >= 0, "registered");
+    // Expo runs the project mods of later plugins first: before in the list is after in time.
+    assert.ok(at.indexOf(WIDGET_PLUGIN) < at.indexOf("./plugins/with-app-intents"));
+    const missing = expo();
+    missing.plugins = missing.plugins.filter((plugin) => plugin !== WIDGET_PLUGIN);
+    assert.match(problems({ expo: missing }).join("\n"), /dozo-widgets is not registered/);
+    const late = expo();
+    late.plugins = [...late.plugins.filter((plugin) => plugin !== WIDGET_PLUGIN), WIDGET_PLUGIN];
+    assert.match(problems({ expo: late }).join("\n"), /dozo-widgets runs before with-app-intents/);
+    const group = expo();
+    const sharing = group.plugins.find((plugin) => [plugin].flat()[0] === "expo-sharing");
+    sharing[1].ios.appGroupId = "group.dev.example";
+    assert.match(
+      problems({ expo: group }).join("\n"),
+      /expo-sharing's App Group group\.dev\.example is not group\.dev\.ssilistre\.dozo/,
+    );
+  });
+
+  it("the widget's Swift files the plugin lists are all in the tree", () => {
+    assert.deepEqual(widgetFileProblems(repo), []);
+    const root = path.join(temp, "widget-tree");
+    const plugin = "apps/mobile/plugins/dozo-widgets.js";
+    fs.mkdirSync(path.join(root, "apps/mobile/plugins"), { recursive: true });
+    fs.mkdirSync(path.join(root, "apps/mobile/ios-widgets"), { recursive: true });
+    fs.copyFileSync(path.join(repo, plugin), path.join(root, plugin));
+    fs.writeFileSync(path.join(root, "apps/mobile/ios-widgets/dozo-stray.swift"), "");
+    const found = widgetFileProblems(root).join("\n");
+    assert.match(found, /dozo-waiting-widget\.swift is missing/);
+    assert.match(found, /dozo-stray\.swift is not in the plugin's list/);
+    assert.match(widgetFileProblems(path.join(temp, "none")).join("\n"), /cannot read/);
   });
 
   it("a missing or malformed version, versionCode or scheme fails", () => {
