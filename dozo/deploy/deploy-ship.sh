@@ -28,6 +28,7 @@ ship_skip=""
 # failure line before the caller's own.
 
 ship_validate() {
+  ship_prune_validate
   ship_mode=${DOZO_DEPLOY_BUILD:-local}
   case $ship_mode in
     local | host) ;;
@@ -272,4 +273,42 @@ ship_send() {
   done <<<"$expected"
   say "host: the ids of the three images match the ones built here"
   rm -rf "$dir" "$list" "$archive"
+}
+
+# After a verified release the host drops old release tags of the images above (image-prune.sh has
+# the rules). DOZO_DEPLOY_PRUNE: 1 removes (default), dry only prints, 0 is off.
+prune_mode=run
+prune_keep=2
+ship_prune_validate() {
+  case ${DOZO_DEPLOY_PRUNE:-1} in
+    1) prune_mode=run ;;
+    dry) prune_mode=dry ;;
+    0) prune_mode=off ;;
+    *)
+      printf '[deploy] FAIL: DOZO_DEPLOY_PRUNE must be 1, dry or 0, got "%s"\n' "$DOZO_DEPLOY_PRUNE" >&2
+      exit 64
+      ;;
+  esac
+  prune_keep=${DOZO_DEPLOY_PRUNE_KEEP:-2}
+  case $prune_keep in
+    '' | *[!0-9]*)
+      printf '[deploy] FAIL: DOZO_DEPLOY_PRUNE_KEEP must be a number, got "%s"\n' "$prune_keep" >&2
+      exit 64
+      ;;
+  esac
+}
+
+# ship_prune_host <running tag> <previous tag>: under the lock, once the release is healthy. The
+# release is already live, so nothing here fails it: a problem is one WARNING line.
+ship_prune_host() {
+  local tag=$1 previous=$2 out="" rc=0 line
+  if [ "$prune_mode" = off ]; then
+    say "host: old images are kept (DOZO_DEPLOY_PRUNE=0)"
+    return 0
+  fi
+  # shellcheck disable=SC2086 # the repositories, one word each
+  out=$(trap - ERR; remote bash -s -- "$prune_mode" "$prune_keep" "$tag" "${previous:-$tag}" $ship_repos <"$here/image-prune.sh" 2>&1) || rc=$?
+  while IFS= read -r line; do [ -z "$line" ] || say "host: $line"; done <<<"$out"
+  [ "$rc" -eq 0 ] || say "WARNING: cleaning old images on the host did not finish (exit $rc); the release is live and unaffected"
+  return 0
 }

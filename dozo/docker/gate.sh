@@ -249,6 +249,12 @@ olc() {
   if out=$(bash dozo/deploy/deploy-ship.test.sh 2>&1); then echo "[olc] deploy ship ok (dozo/deploy/deploy-ship.test.sh)"
   else printf '%s\n' "$out"; fail "deploy ship (dozo/deploy/deploy-ship.test.sh)"; fi
     olc_job_end deployship) > "$OLC_TMP/deployship.out" 2>&1 &
+  # The host's old-image cleanup after a release: newest N kept, containers' images (stopped too)
+  # kept, other projects untouched, never forced, a failure never fails the release (stub docker).
+  ( FAILS=()
+  if out=$(bash dozo/deploy/image-prune.test.sh 2>&1); then echo "[olc] image prune ok (dozo/deploy/image-prune.test.sh)"
+  else printf '%s\n' "$out"; fail "image prune (dozo/deploy/image-prune.test.sh)"; fi
+    olc_job_end imageprune) > "$OLC_TMP/imageprune.out" 2>&1 &
   # The opt-in Cloudflare Tunnel step of the installer: its refusals, .env writes, no token in any
   # output, and the overlay against upstream's compose file (offline, docker stub, about a second).
   ( FAILS=()

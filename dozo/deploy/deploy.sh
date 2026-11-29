@@ -381,16 +381,8 @@ fi
 
 run_tag "$tag" "$merged"
 
-# Keep this tag, the one it replaced and the newest other one. Tags of one image list in no
-# order, so the two in use are named, never counted. A repeat of the same tag removes nothing:
-# the tag it first replaced is no longer known.
-[ "${previous:-}" = "$tag" ] || remote bash -s -- "$tag" "${previous:-$tag}" <<'EOF' || true
-for image in dozo/app dozo/supervisor rakazo/computer; do
-  docker images "$image" --format '{{.Tag}}' | grep -vxF -e "$1" -e "$2" | tail -n +2 |
-    while read -r old; do
-      docker image rm "$image:$old" >/dev/null 2>&1 || true
-    done
-done
-EOF
+# The release is healthy: drop old image tags on the host (image-prune.sh), still under the lock.
+# Reached only when run_tag succeeded; a failed release exits before this line.
+ship_prune_host "$tag" "${previous:-$tag}"
 
 say "DEPLOY: PASS ($tag at https://$DOZO_DEPLOY_DOMAIN/)"

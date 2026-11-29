@@ -551,10 +551,48 @@ The limit bounds the build's own memory and lowers its priority; it does not bou
 reads from disk or the network. It has been checked offline only (stub `systemctl` and `docker`,
 `dozo/deploy/deploy-build-limit.test.sh`) until the first real deploy.
 
+## Old images on the host
+
+After a release is verified healthy (still under the deploy lock), `deploy.sh` runs
+`image-prune.sh` on the host for the repositories it ships (`dozo/app`, `dozo/supervisor`,
+`rakazo/computer`, taken from `ship_repos`). It prints one `host: [prune]` line per decision.
+
+- Removed: release tags (twelve hex digits) of those repositories beyond the running tag, the
+  previous tag and the `DOZO_DEPLOY_PRUNE_KEEP` (default 2) newest others.
+- Never removed: the running and previous tag; any image a container uses, running or stopped;
+  tags that are not twelve hex digits (`latest`, custom builds); other projects' images; volumes,
+  networks and the build cache. `docker image rm` is never forced, so Docker's own refusal applies.
+- `DOZO_DEPLOY_PRUNE=0` turns it off, `dry` only prints what it would remove, `1` is the default.
+  A failure (Docker refusing, ssh dropping) is one `WARNING` line and never fails the release. A
+  failed release never reaches it, and `rollback` does not run it.
+- Rollback: the running, previous and newest tags stay, so `deploy.sh rollback <previous>` keeps
+  working; going back further than the kept tags needs a deploy of that commit again (a rebuild, or
+  a send of the missing layers).
+- Bot computers: a sleeping computer is a stopped container and keeps its image, so that image
+  stays. On the next wake the supervisor compares the container's image with the current
+  `rakazo/computer` and, when they differ, replaces the container whether or not the old image
+  still exists. What is lost is the old container's own writable layer (files written outside the
+  mounted home); the home volume stays. Cleanup therefore changes nothing for a computer.
+
+Build cache: not pruned automatically, because `docker builder prune` on the host affects every
+project there (their next build is slower). Since builds happen on the deploying machine, the host's
+cache is left over from the old path. To reclaim it by hand, preferring the narrower form:
+
+```sh
+ssh <host> docker builder prune -f --filter until=72h   # only cache not used for 3 days
+ssh <host> docker builder prune -f                      # all of it
+ssh <host> <dir>/host-jobs.sh health                    # the reclaimable line before and after
+```
+
+To clean the images today without waiting for a deploy, preview then run it against the running tag
+(`docker inspect -f '{{.Config.Image}}' <api container>` shows it):
+`ssh <host> bash -s -- dry 2 <tag> <previous tag> dozo/supervisor rakazo/computer dozo/app < dozo/deploy/image-prune.sh`
+(use `run` instead of `dry` to remove).
+
 ## Roll back
 
 A deploy ends with the tag it replaced. `dozo/deploy/deploy.sh rollback <tag>` points the panel at
-that tag again and checks health; three tags stay on the host
+that tag again and checks health; the running, previous and newest tags stay on the host (Old images on the host)
 (`ssh <host> docker images dozo/app`). It restores the code and the theme, not the data: migrations
 that ran stay applied, which upstream keeps compatible with the previous release. The compose file
 in the panel stays the newest one.
@@ -632,7 +670,10 @@ out of:
   The supervisor gives computers no restart policy, so a crashed computer is just stopped: only a
   memory kill (above) is told apart from a normal stop.
 - Computer images: one line with how many `rakazo/computer` images no container uses and the space
-  they hold. Nothing is removed: after a deploy, clean them up by hand when the line says so.
+  they hold. Nothing is removed by the check.
+- Reclaimable space: one line, `reclaimable: images <size>, build cache <size>; tags: <repo> <count>, ...`,
+  Docker's own figures and how many release tags each of the stack's three images has. Information
+  only, never a fault; the build cache is shared with every project on the host.
 
 A check whose Docker objects vanish while it looks (a container the supervisor just removed)
 prints `check ... could not run` and does not fail the job; the next run covers it.
@@ -744,7 +785,7 @@ team computer outside the compose project. What bounds them:
   before it is replaced, so a deploy can outlast `DOZO_DEPLOY_TIMEOUT`; the panel still finishes it,
   and the copies of the api and web keep serving until the next deploy retires them.
 - The build cache (on the deploying machine, or on the host with `DOZO_DEPLOY_BUILD=host`) grows
-  with each deploy and is shared with other builds there, so the script does not prune it.
+  with each deploy and is shared with other builds there, so the script does not prune it (Old images on the host).
 - The api's `/health` is not routed from outside; the deploy and the health check ask it inside
   the container.
 - A host restart has not been rehearsed. The services restart with Docker (`unless-stopped`), and

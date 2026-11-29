@@ -254,6 +254,21 @@ host_old_images() {
   echo "host-jobs: unused computer images: $count, $(gib "$bytes")"
 }
 
+# What a clean-up could give back, as Docker counts it: images and build cache, and how many release
+# tags each of this stack's images has (deploy.sh keeps the running one and a few). The build cache
+# is shared with every project on the host, so it is only reported here; a number, never a fault.
+image_repos="dozo/app dozo/supervisor rakazo/computer"
+host_reclaimable() {
+  local df images cache repo tags=""
+  df=$(docker system df --format '{{.Type}}|{{.Reclaimable}}')
+  images=$(sed -n 's/^Images|\([^ ]*\).*/\1/p' <<<"$df")
+  cache=$(sed -n 's/^Build Cache|\([^ ]*\).*/\1/p' <<<"$df")
+  for repo in $image_repos; do
+    tags="$tags $repo ${repo:+$(docker images "$repo" --format '{{.Tag}}' | grep -c . || true)},"
+  done
+  echo "host-jobs: reclaimable: images ${images:-?}, build cache ${cache:-?}; tags:${tags%,}"
+}
+
 # run_check <function>: runs one check in its own shell so that an object Docker removes while it
 # looks (a container or image the supervisor just deleted) cannot fail the job. A check that cannot
 # run says so on one line; 77 is its own code for "found a fault".
@@ -274,6 +289,7 @@ host_checks() {
   run_check host_swap
   run_check host_computers
   run_check host_old_images
+  run_check host_reclaimable
 }
 
 health() {
