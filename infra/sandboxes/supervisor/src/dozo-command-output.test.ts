@@ -112,6 +112,21 @@ describe("commandOutputSink", () => {
     expect(commandOutputSink(false).result(note).stderr).toBe(note);
   });
 
+  it("does not read the upload size for a streamed command, and falls back to the floor for a bad one", () => {
+    vi.stubEnv("MAX_UPLOAD_SIZE_MB", "10.5");
+    try {
+      expect(() => commandOutputSink(true)).not.toThrow();
+      const sink = commandOutputSink(false);
+      sink.push(frame("stdout", "ok"));
+      expect(sink.result().stdout).toBe("ok");
+      const over = commandOutputSink(false);
+      over.push(frame("stdout", "x".repeat(bufferedCommandOutputLimit(0) + 1)));
+      expect(() => over.result()).toThrow(CommandOutputTooLargeError);
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("holds nothing of a streamed command", () => {
     const sink = commandOutputSink(true, 10);
     for (let part = 0; part < 50; part += 1) sink.push(frame("stdout", "x".repeat(1000)));
