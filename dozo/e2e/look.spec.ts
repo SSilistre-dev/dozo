@@ -373,11 +373,10 @@ test("menus share one surface and a destructive item is a red word", async ({ pa
   const account = await openAccountMenu(page);
   await expect(account).toHaveCSS("border-radius", "16px");
   await expect(account).toHaveCSS("background-color", popover);
-  // The edge is an outline, drawn over the content; the separator is a half-pixel line.
+  // The edge is an outline, drawn over the content; the separator is a half-pixel line in a whole-pixel box.
   await expect(account).toHaveCSS("outline-style", "solid");
   const separator = account.locator("> .border-t").first();
-  await expect(separator).toHaveCSS(
-    "border-top-color",
+  expect(await separator.evaluate((el) => getComputedStyle(el).backgroundImage)).toContain(
     await tokenColor(page, "--dozo-wash-strong"),
   );
   await page.keyboard.press("Escape");
