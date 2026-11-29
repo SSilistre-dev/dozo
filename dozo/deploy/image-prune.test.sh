@@ -18,17 +18,22 @@ mkdir -p "$BIN" "$WORK/images"
 
 # Images are files images/<repo with / as _>~<tag> holding the id and a creation counter; containers
 # are lines "<container id> <image id>" in containers. Knobs: FAKE_RM_REFUSE=<ref> (Docker refuses
-# that removal), FAKE_PS_FAIL (the container list fails).
+# that removal), FAKE_PS_FAIL (the container list fails), FAKE_PS_HANG (it hangs), FAKE_IMAGES_FAIL=<repo>
+# (listing it fails), FAKE_INSPECT_FAIL=<ref> (inspecting it fails).
 cat >"$BIN/docker" <<'STUB'
 #!/usr/bin/env bash
 W=@WORK@
 echo "$*" >>"$W/docker.calls"
 f() { printf '%s/images/%s' "$W" "$(printf '%s' "$1" | tr '/:' '_~')"; }
 case $1 in
-  ps) [ -z "${FAKE_PS_FAIL:-}" ] || exit 1; { cut -d" " -f1 "$W/containers" 2>/dev/null || true; } ;;
-  inspect) shift 3; for c in "$@"; do awk -v c="$c" '$1 == c { print "sha256:" $2 }' "$W/containers"; done ;;
+  ps) [ "$*" = "ps -aq" ] || { echo "stub: ps without -aq lists only running containers" >&2; exit 1; }
+    [ -z "${FAKE_PS_HANG:-}" ] || sleep 30
+    [ -z "${FAKE_PS_FAIL:-}" ] || exit 1; { cut -d" " -f1 "$W/containers" 2>/dev/null || true; } ;;
+  inspect) [ "$2 $3" = "-f {{.Image}}" ] || exit 1; shift 3; for c in "$@"; do awk -v c="$c" '$1 == c { print "sha256:" $2 }' "$W/containers"; done ;;
   images)
+    [ "$3" = --format ] || exit 1
     repo=$2
+    [ "$repo" != "${FAKE_IMAGES_FAIL:-}" ] || exit 1
     for x in "$W/images/"*; do
       [ -e "$x" ] || continue
       ref=$(basename "$x" | tr '_~' '/:')
@@ -37,7 +42,7 @@ case $1 in
     done ;;
   image)
     case $2 in
-      inspect) x=$(f "$5"); [ -f "$x" ] || exit 1; echo "sha256:$(sed -n 1p "$x")" ;;
+      inspect) [ "$5" != "${FAKE_INSPECT_FAIL:-}" ] || exit 1; x=$(f "$5"); [ -f "$x" ] || exit 1; echo "sha256:$(sed -n 1p "$x")" ;;
       rm)
         case " $* " in *" -f "* | *" --force "*) echo "force used" >>"$W/forced"; exit 1 ;; esac
         [ "$3" != "${FAKE_RM_REFUSE:-}" ] || exit 1
@@ -58,10 +63,10 @@ reset() { rm -rf "$WORK/images" "$WORK/containers" "$WORK/docker.calls" "$WORK/f
 T1=111111111111 T2=222222222222 T3=333333333333 T4=444444444444 T5=555555555555 T6=666666666666
 REPOS="dozo/supervisor rakazo/computer dozo/app"
 every() { for t in "$@"; do for r in $REPOS; do img "$r:$t"; done; done; }
-prune() { # prune <mode> <keep> <tag> <previous> [repos...]
+prune() { # prune <mode> <keep> <tag> <previous> [repos...]; the order repository is dozo/app
   local m=$1 k=$2 t=$3 p=$4; shift 4
   [ $# -gt 0 ] || set -- $REPOS
-  OUT=$(env PATH="$BIN:$PATH" bash "$PRUNE" "$m" "$k" "$t" "$p" "$@" 2>&1 | tr -s ' ')
+  OUT=$(env PATH="$BIN:$PATH" bash "$PRUNE" "$m" "$k" "$t" "$p" dozo/app "$@" 2>&1 | tr -s ' ')
   RC=${PIPESTATUS[0]}
 }
 
@@ -108,9 +113,9 @@ done
 
 # The running version is never removed, whatever its age or the other settings.
 reset; every $T1 $T2 $T3
-prune run 0 $T1 $T1
-for r in $REPOS; do has "$r:$T1" || bad "keep 0: running $r:$T1 was removed"; done
-! has "dozo/app:$T3" || bad "keep 0: the newest other was kept"
+prune run 1 $T1 $T1
+for r in $REPOS; do has "$r:$T1" || bad "running oldest, keep 1: $r:$T1 was removed"; has "$r:$T3" || bad "$r:$T3 newest other removed"; done
+! has "dozo/app:$T2" || bad "running oldest, keep 1: the older other was kept"
 
 # Dry run: it says what it would remove and removes nothing.
 reset; every $T1 $T2 $T3 $T4
@@ -121,7 +126,7 @@ case $OUT in *"would remove dozo/app:$T1"*) ;; *) bad "dry: no would-remove line
 
 # Docker refusing a removal is reported and the rest goes on; exit 1.
 reset; every $T1 $T2 $T3 $T4
-export FAKE_RM_REFUSE="dozo/app:$T1"; prune run 0 $T4 $T3; unset FAKE_RM_REFUSE
+export FAKE_RM_REFUSE="dozo/app:$T1"; prune run 1 $T5 $T4; unset FAKE_RM_REFUSE
 [ "$RC" = 1 ] || bad "refused: want exit 1, got $RC"
 has "dozo/app:$T1" || bad "refused: the stub should have kept it"
 ! has "dozo/app:$T2" && ! has "rakazo/computer:$T1" || bad "refused: the others were not removed"
@@ -135,6 +140,10 @@ export FAKE_PS_FAIL=1; prune run 1 $T4 $T3; unset FAKE_PS_FAIL
 # Bad arguments.
 reset; every $T1
 prune run x $T1 $T1; [ "$RC" = 64 ] || bad "bad keep: want 64, got $RC"
+prune run 0 $T1 $T1; [ "$RC" = 64 ] || bad "keep 0: want 64, got $RC"
+prune run 2 "" $T1; [ "$RC" = 64 ] || bad "empty running tag: want 64, got $RC"
+prune run 2 $T1 "x y"; [ "$RC" = 64 ] || bad "bad previous tag: want 64, got $RC"
+prune run 2 latest $T1; [ "$RC" = 64 ] || bad "running tag that is not a release tag: want 64, got $RC"
 prune wipe 2 $T1 $T1; [ "$RC" = 64 ] || bad "bad mode: want 64, got $RC"
 
 # deploy.sh side: the settings, a failed cleanup that does not fail the release, the switch.
@@ -156,9 +165,9 @@ drive "ship_prune_host $T6 $T5"
 [ "$RC" = 0 ] || bad "default: want exit 0, got $RC: $OUT"
 ! has "dozo/app:$T1" && ! has "dozo/app:$T2" && has "dozo/app:$T3" && has "dozo/app:$T4" || bad "default: keep is not 2 newest others plus previous: $OUT"
 case $OUT in *"[deploy] host: [prune] removed dozo/app:$T1"*) ;; *) bad "default: removals are not in the deploy log: $OUT" ;; esac
-reset; every $T1 $T2 $T3 $T4
-drive "ship_prune_host $T4 $T3" DOZO_DEPLOY_PRUNE_KEEP=0
-! has "dozo/app:$T2" && has "dozo/app:$T3" && has "dozo/app:$T4" || bad "keep from the environment: $OUT"
+reset; every $T1 $T2 $T3 $T4 $T5 $T6
+drive "ship_prune_host $T6 $T5" DOZO_DEPLOY_PRUNE_KEEP=1
+! has "dozo/app:$T3" && has "dozo/app:$T4" && has "dozo/app:$T5" || bad "keep from the environment: $OUT"
 reset; every $T1 $T2
 drive "ship_prune_host $T2 $T1" DOZO_DEPLOY_PRUNE=0
 [ "$RC" = 0 ] && has "dozo/app:$T1" && [ ! -e "$WORK/docker.calls" ] || bad "DOZO_DEPLOY_PRUNE=0: docker was called or exit $RC"
@@ -168,6 +177,7 @@ drive "ship_prune_host $T6 $T5" DOZO_DEPLOY_PRUNE=dry
 has "dozo/app:$T1" && case $OUT in *"would remove dozo/app:$T1"*) true ;; *) false ;; esac || bad "dry setting: $OUT"
 drive "true" DOZO_DEPLOY_PRUNE=maybe; [ "$RC" = 64 ] || bad "bad DOZO_DEPLOY_PRUNE: want 64, got $RC"
 drive "true" DOZO_DEPLOY_PRUNE_KEEP=-1; [ "$RC" = 64 ] || bad "bad DOZO_DEPLOY_PRUNE_KEEP: want 64, got $RC"
+drive "true" DOZO_DEPLOY_PRUNE_KEEP=0; [ "$RC" = 64 ] || bad "DOZO_DEPLOY_PRUNE_KEEP=0: want 64, got $RC"
 # A cleanup that breaks (the host's Docker refuses the list, or ssh drops) is one WARNING, exit 0.
 reset; every $T1 $T2 $T3 $T4
 drive "ship_prune_host $T4 $T3" FAKE_PS_FAIL=1
@@ -176,6 +186,47 @@ case $OUT in *"WARNING: cleaning old images on the host did not finish"*) ;; *) 
 case $OUT in *"FAIL: line"*) bad "cleanup fails: the ERR trap fired: $OUT" ;; esac
 drive "remote() { return 255; }; ship_prune_host $T4 $T3"
 [ "$RC" = 0 ] && case $OUT in *"WARNING"*) true ;; *) false ;; esac || bad "ssh drops: want a warning and exit 0, got $RC: $OUT"
+
+# A previous tag from the panel that is not twelve hex digits never reaches the host's command.
+reset; every $T1 $T2 $T3 $T4 $T5 $T6
+drive "ship_prune_host $T6 '\$(touch $WORK/injected)'"
+[ ! -e "$WORK/injected" ] && [ "$RC" = 0 ] || bad "previous tag: a command in it ran or the run failed (rc $RC): $OUT"
+has "dozo/app:$T5" || bad "previous tag not valid: the newest other should still stay"
+# A host command that hangs is cut off and is a warning; the lock is not held for ever.
+reset; every $T1 $T2 $T3 $T4
+drive "ship_prune_host $T4 $T3" FAKE_PS_HANG=1 DOZO_DEPLOY_PRUNE_TIMEOUT=1
+[ "$RC" = 0 ] || bad "hang: the release would fail (exit $RC): $OUT"
+case $OUT in *"WARNING: cleaning old images on the host timed out"*) ;; *) bad "hang: no timeout warning: $OUT" ;; esac
+
+# One image under two tags: only the old tag goes.
+reset; every $T1 $T3 $T4
+img dozo/app:$T1 shared; img dozo/app:$T3 shared
+prune run 1 $T4 $T3
+has "dozo/app:$T3" || bad "two tags: the kept tag of the shared image was removed"
+# The same older tags go in every repository, whatever each one's own newest are: the order comes
+# from dozo/app, so a repository with a different newest tag still has the three kept ones.
+reset; every $T1 $T2 $T3 $T4 $T5
+img rakazo/computer:$T6; img rakazo/computer:$T6
+prune run 1 $T5 $T4
+for r in $REPOS; do ! has "$r:$T1" && ! has "$r:$T2" && has "$r:$T3" && has "$r:$T4" && has "$r:$T5" || bad "same tags in every repository: $r differs"; done
+has "rakazo/computer:$T6" || bad "a tag only one repository has was touched"
+
+# Docker failing to list or inspect: nothing is removed there, and the exit code says so.
+reset; every $T1 $T2 $T3 $T4
+export FAKE_IMAGES_FAIL=rakazo/computer; prune run 1 $T4 $T3; unset FAKE_IMAGES_FAIL
+[ "$RC" = 1 ] && has "rakazo/computer:$T1" && ! has "dozo/app:$T1" || bad "list of one repository fails: want exit 1, only that repository kept (rc $RC)"
+case $OUT in *"skipped rakazo/computer"*) ;; *) bad "list fails: no line: $OUT" ;; esac
+reset; every $T1 $T2 $T3 $T4
+export FAKE_IMAGES_FAIL=dozo/app; prune run 1 $T4 $T3; unset FAKE_IMAGES_FAIL
+[ "$RC" = 1 ] && has "dozo/app:$T1" && has "rakazo/computer:$T1" || bad "order list fails: want exit 1 and nothing removed (rc $RC)"
+reset; every $T1 $T2 $T3 $T4
+export FAKE_INSPECT_FAIL="dozo/app:$T1"; prune run 1 $T4 $T3; unset FAKE_INSPECT_FAIL
+[ "$RC" = 1 ] && has "dozo/app:$T1" && ! has "rakazo/computer:$T1" || bad "image inspect fails: want that tag kept and exit 1 (rc $RC)"
+case $OUT in *"keep dozo/app:$T1 (could not check"*) ;; *) bad "inspect fails: no line: $OUT" ;; esac
+reset; every $T1 $T2 $T3 $T4
+printf 'c1 id-dozo-app-%s\n' $T1 >"$WORK/containers"
+prune run 1 $T4 $T3 # `docker ps` without -aq would list nothing here: the stub refuses it
+has "dozo/app:$T1" || bad "ps -aq: a stopped container's image was removed"
 
 # The repositories come from ship_repos, and the health job counts the same ones.
 for r in $(sed -n 's/^ship_repos="\(.*\)"$/\1/p' "$LIB"); do
@@ -190,8 +241,8 @@ r=$(line '^run_tag "\$tag" "\$merged"') p=$(line '^ship_prune_host ') ok=$(line 
 [ -n "$r" ] && [ -n "$p" ] && [ -n "$ok" ] && [ "$r" -lt "$p" ] && [ "$p" -lt "$ok" ] ||
   bad "deploy.sh: want run_tag < ship_prune_host < PASS, got ${r:-?} ${p:-?} ${ok:-?}"
 [ "$(grep -c 'ship_prune_host' "$DEPLOY")" = 1 ] || bad "deploy.sh: ship_prune_host must be called once, after a deploy only"
-rb=$(line '^if \[ "\$action" = rollback \]') site=$(line '^if \[ "\$action" = site \]')
-[ "$p" -gt "$site" ] || bad "deploy.sh: the cleanup is above the rollback or site path"
+rb=$(line 'say "DEPLOY: PASS (rollback') site=$(line 'say "DEPLOY: PASS (site')
+[ -n "$rb" ] && [ -n "$site" ] && [ "$p" -gt "$rb" ] && [ "$p" -gt "$site" ] || bad "deploy.sh: the cleanup is not after the rollback and site paths (which exit before it)"
 ! grep -qE 'docker (system|image|builder|volume|network) prune|image rm.* -f' "$PRUNE" "$LIB" "$DEPLOY" || bad "a prune command or a forced removal is in the scripts"
 
 [ "$FAILED" -eq 0 ] && echo "[prune.test] all pass"

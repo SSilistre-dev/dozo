@@ -558,12 +558,12 @@ After a release is verified healthy (still under the deploy lock), `deploy.sh` r
 `rakazo/computer`, taken from `ship_repos`). It prints one `host: [prune]` line per decision.
 
 - Removed: release tags (twelve hex digits) of those repositories beyond the running tag, the
-  previous tag and the `DOZO_DEPLOY_PRUNE_KEEP` (default 2) newest others.
+  previous tag and the `DOZO_DEPLOY_PRUNE_KEEP` (default 2, at least 1) newest others. The newest are read from `dozo/app` alone and the same older tags go from all three repositories, so a rollback finds all three images. The previous tag comes from the panel's environment and counts only when it is twelve hex digits. Because the previous tag can be a release that failed, the last healthy one is only certain to stay among the newest others, which is why 0 is refused.
 - Never removed: the running and previous tag; any image a container uses, running or stopped;
   tags that are not twelve hex digits (`latest`, custom builds); other projects' images; volumes,
   networks and the build cache. `docker image rm` is never forced, so Docker's own refusal applies.
 - `DOZO_DEPLOY_PRUNE=0` turns it off, `dry` only prints what it would remove, `1` is the default.
-  A failure (Docker refusing, ssh dropping) is one `WARNING` line and never fails the release. A
+  A failure (Docker refusing or not answering, ssh dropping, the host side taking longer than `DOZO_DEPLOY_PRUNE_TIMEOUT`, 300 seconds) is one `WARNING` line and never fails the release. An image that cannot be listed or checked is kept. A
   failed release never reaches it, and `rollback` does not run it.
 - Rollback: the running, previous and newest tags stay, so `deploy.sh rollback <previous>` keeps
   working; going back further than the kept tags needs a deploy of that commit again (a rebuild, or
@@ -584,10 +584,13 @@ ssh <host> docker builder prune -f                      # all of it
 ssh <host> <dir>/host-jobs.sh health                    # the reclaimable line before and after
 ```
 
-To clean the images today without waiting for a deploy, preview then run it against the running tag
-(`docker inspect -f '{{.Config.Image}}' <api container>` shows it):
-`ssh <host> bash -s -- dry 2 <tag> <previous tag> dozo/supervisor rakazo/computer dozo/app < dozo/deploy/image-prune.sh`
-(use `run` instead of `dry` to remove).
+To clean the images today without waiting for a deploy, preview then run it against the running
+tag. `ssh <host> "docker inspect -f '{{.Config.Image}}' <api container> | cut -d: -f2"` prints the tag; the
+previous tag is on the `to go back` line of the last deploy's log (use the running tag for both if
+unknown). Then:
+`ssh <host> bash -s -- dry 2 <tag> <previous tag> dozo/app dozo/supervisor rakazo/computer dozo/app < dozo/deploy/image-prune.sh`
+(`dozo/app` twice is right: the first one gives the order, the rest are the repositories; use `run`
+instead of `dry` to remove).
 
 ## Roll back
 
@@ -671,7 +674,7 @@ out of:
   memory kill (above) is told apart from a normal stop.
 - Computer images: one line with how many `rakazo/computer` images no container uses and the space
   they hold. Nothing is removed by the check.
-- Reclaimable space: one line, `reclaimable: images <size>, build cache <size>; tags: <repo> <count>, ...`,
+- Reclaimable space: one line, `reclaimable: images <size>, build cache <size>; tags: <repo> <count>, ...` (`not measured` when `docker system df`, which sizes every project's volumes, fails or takes longer than 20 seconds),
   Docker's own figures and how many release tags each of the stack's three images has. Information
   only, never a fault; the build cache is shared with every project on the host.
 

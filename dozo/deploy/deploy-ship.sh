@@ -291,24 +291,32 @@ ship_prune_validate() {
   esac
   prune_keep=${DOZO_DEPLOY_PRUNE_KEEP:-2}
   case $prune_keep in
-    '' | *[!0-9]*)
-      printf '[deploy] FAIL: DOZO_DEPLOY_PRUNE_KEEP must be a number, got "%s"\n' "$prune_keep" >&2
+    '' | *[!0-9]* | 0)
+      printf '[deploy] FAIL: DOZO_DEPLOY_PRUNE_KEEP must be a number, 1 or more, got "%s"\n' "$prune_keep" >&2
       exit 64
       ;;
   esac
 }
 
 # ship_prune_host <running tag> <previous tag>: under the lock, once the release is healthy. The
-# release is already live, so nothing here fails it: a problem is one WARNING line.
+# release is already live, so nothing here fails it: a problem is one WARNING line. The previous tag
+# comes from the panel's environment, so only twelve hex digits pass (anything else counts as none,
+# and so as the running tag); the host side is bounded by `timeout`, so a stuck Docker cannot hold
+# the lock.
 ship_prune_host() {
   local tag=$1 previous=$2 out="" rc=0 line
   if [ "$prune_mode" = off ]; then
     say "host: old images are kept (DOZO_DEPLOY_PRUNE=0)"
     return 0
   fi
+  [[ $previous =~ ^[0-9a-f]{12}$ ]] || previous=$tag
   # shellcheck disable=SC2086 # the repositories, one word each
-  out=$(trap - ERR; remote bash -s -- "$prune_mode" "$prune_keep" "$tag" "${previous:-$tag}" $ship_repos <"$here/image-prune.sh" 2>&1) || rc=$?
+  out=$(trap - ERR; remote timeout "${DOZO_DEPLOY_PRUNE_TIMEOUT:-300}" bash -s -- "$prune_mode" "$prune_keep" "$tag" "$previous" "${ship_repos##* }" $ship_repos <"$here/image-prune.sh" 2>&1) || rc=$?
   while IFS= read -r line; do [ -z "$line" ] || say "host: $line"; done <<<"$out"
-  [ "$rc" -eq 0 ] || say "WARNING: cleaning old images on the host did not finish (exit $rc); the release is live and unaffected"
+  case $rc in
+    0) ;;
+    124) say "WARNING: cleaning old images on the host timed out; the release is live and unaffected" ;;
+    *) say "WARNING: cleaning old images on the host did not finish (exit $rc); the release is live and unaffected" ;;
+  esac
   return 0
 }
