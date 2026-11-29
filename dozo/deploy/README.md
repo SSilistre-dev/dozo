@@ -615,7 +615,28 @@ If the database step fails nothing has changed: start the services again. Delete
 
 The same `install` enables `dozo-health.timer`: every five minutes it checks that postgres,
 supervisor, web, api and worker run and are healthy, that the api answers `/health`, and that the
-public address answers with the app's page. A fault is written to the journal as a `FAULT` line
+public address answers with the app's page. It also reads, and never changes, what the host runs
+out of:
+
+- Disk: the filesystems of Docker's data root, `dozo_data` and the backups, by blocks and by
+  inodes. `WARN` at `DOZO_DISK_WARN` (default 80) percent, `FAULT` at `DOZO_DISK_FAULT` (default 90).
+- Memory kills: the kernel's out-of-memory messages from the journal (when the journal cannot be read, one info line says so) and any stack or computer container that exited
+  `OOMKilled`, both since the previous check (the time of the last run is kept in `.health-last`
+  in this folder).
+- Swap: `FAULT` when swap is `DOZO_SWAP_FAULT` percent used (default 90) and less than
+  `DOZO_MEM_AVAILABLE_MIN` percent of memory (default 10) is available.
+- Bot computers, the containers labelled `rakazo.botId`: one line with how many run and their
+  memory ceilings together, and how many have none; a computer in the `dead` state is a `FAULT`.
+  The supervisor gives computers no restart policy, so a crashed computer is just stopped: only a
+  memory kill (above) is told apart from a normal stop.
+- Computer images: one line with how many `rakazo/computer` images no container uses and the space
+  they hold. Nothing is removed: after a deploy, clean them up by hand when the line says so.
+
+A check whose Docker objects vanish while it looks (a container the supervisor just removed)
+prints `check ... could not run` and does not fail the job; the next run covers it.
+
+Set a threshold in the unit's environment (`systemctl edit dozo-health.service`).
+A fault is written to the journal as a `FAULT` line
 and leaves the unit failed until the next good run. Nobody is notified: look, or point your own alerting at the unit.
 
 ```sh

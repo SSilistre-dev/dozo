@@ -177,7 +177,7 @@ syntax_check() { # $1 = script
 # `olc` runs its independent steps side by side (each in a subshell with its output in a file) and
 # prints them in the order they started, so the gate takes as long as its slowest step, not the sum.
 # A step's failures travel back in a file, since a subshell cannot add to FAILS. No check is dropped.
-OLC_STEPS=(syntax compose deploylock buildlimit deployship tunnel nodecheck brandtests e2ehelpers mobilecfg deps cli verdict threadsowner bundle rules leak)
+OLC_STEPS=(syntax compose deploylock hosthealth buildlimit deployship tunnel nodecheck brandtests e2ehelpers mobilecfg deps cli verdict threadsowner bundle rules leak)
 OLC_NODE_STEPS=(nodecheck brandtests e2ehelpers mobilecfg deps cli verdict threadsowner bundle rules leak)
 olc_job_end() { # $1 = step name, last line of its subshell: hands its failures to the parent
   # Written whole to a temporary file and moved into place: a failed write (full disk) leaves no
@@ -231,6 +231,12 @@ olc() {
   if out=$(bash dozo/deploy/deploy-lock.test.sh 2>&1); then echo "[olc] deploy lock ok (dozo/deploy/deploy-lock.test.sh)"
   else printf '%s\n' "$out"; fail "deploy lock (dozo/deploy/deploy-lock.test.sh)"; fi
     olc_job_end deploylock) > "$OLC_TMP/deploylock.out" 2>&1 &
+  # The host health job's disk, memory-kill, swap, computer and image checks, with stub docker, df and
+  # journalctl and a fake meminfo (a few seconds).
+  ( FAILS=()
+  if out=$(bash dozo/deploy/host-jobs.test.sh 2>&1); then echo "[olc] host health ok (dozo/deploy/host-jobs.test.sh)"
+  else printf '%s\n' "$out"; fail "host health (dozo/deploy/host-jobs.test.sh)"; fi
+    olc_job_end hosthealth) > "$OLC_TMP/hosthealth.out" 2>&1 &
   # The image build's resource limit on the host (slice, read-back, not-limited lines, flag on every
   # build, refused settings), with stub systemctl, docker and id and a temporary cgroup tree.
   ( FAILS=()
