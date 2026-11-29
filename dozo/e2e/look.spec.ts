@@ -497,6 +497,7 @@ test("a menu or picker whose content fits shows no scrollbar, and a short window
   } finally {
     await rpc(page, "dozoChats/archive", { chatId: chat.id, archived: true });
   }
+  await openBot(page, world.chiefId, "Chief");
 
   const account = await openAccountMenu(page);
   state.popover = await scrollState(account);
