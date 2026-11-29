@@ -433,8 +433,10 @@ export function createPortPreviewProxy(options: PortPreviewProxyOptions) {
    */
   function toApp(req: IncomingMessage, res: ServerResponse, label: string) {
     if (!topLevelPage(req)) return writeRefusal(res, 403, "Forbidden");
+    // The way back must fit a grant and a Location header; one that cannot is said so.
+    if (!isPortPreviewPath(req.url)) return writeRefusal(res, 414, "Address too long or not plain");
     const bind = newPortPreviewToken();
-    const path = isPortPreviewPath(req.url) ? req.url : "/";
+    const path = req.url;
     const target = new URL(PORT_PREVIEW_APP_ENTER_PATH, appOrigin);
     target.search = new URLSearchParams({
       label,
@@ -526,10 +528,17 @@ export function createPortPreviewProxy(options: PortPreviewProxyOptions) {
     });
     upstream.setTimeout(limits.httpIdleMs, () => upstream.destroy(new Error("idle")));
     upstream.on("response", (incoming) => {
-      res.writeHead(
-        incoming.statusCode!,
-        previewResponseHeaders(incoming.headers, ownOrigin, target.port),
-      );
+      try {
+        res.writeHead(
+          incoming.statusCode!,
+          previewResponseHeaders(incoming.headers, ownOrigin, target.port),
+        );
+      } catch (error) {
+        // A header Node will not send (a bad character the bot wrote) fails this response only.
+        failed(res, error);
+        incoming.destroy();
+        return;
+      }
       incoming.pipe(res);
     });
     upstream.on("error", (error) => {
@@ -614,17 +623,20 @@ export function createPortPreviewProxy(options: PortPreviewProxyOptions) {
     upstream.on("error", () => socket.destroy());
     // Anything else is answered once, the connection closed, and nothing else crosses it.
     upstream.on("response", (incoming) => {
+      incoming.destroy();
+      // Closed once the answer has gone out, never before.
       socket.end(
         responseHead(incoming.statusCode!, incoming.headers, ownOrigin, target.port, false),
+        () => socket.destroy(),
       );
-      incoming.destroy();
-      socket.destroy();
     });
     upstream.on("upgrade", (incoming, tunnel: net.Socket, early: Buffer) => {
       if (!upgradedFor(req.headers["sec-websocket-key"], incoming.headers)) {
         tunnel.destroy();
-        socket.end(`HTTP/1.1 502 Bad Gateway\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
-        socket.destroy();
+        socket.end(
+          `HTTP/1.1 502 Bad Gateway\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`,
+          () => socket.destroy(),
+        );
         return;
       }
       tunnelled = tunnel;
@@ -650,7 +662,32 @@ export function createPortPreviewProxy(options: PortPreviewProxyOptions) {
     upstream.end();
   }
 
-  return { claims, handle, upgrade };
+  /** A request that fails in any way fails alone: answered 502 if it can be, closed if not. */
+  function failed(res: ServerResponse, error: unknown) {
+    log.warn("preview.port_proxy.request_failed", {
+      "error.code": (error as NodeJS.ErrnoException | null)?.code ?? "UNKNOWN",
+    });
+    if (res.headersSent || res.destroyed) return res.destroy();
+    try {
+      writeRefusal(res, 502, "Preview unavailable");
+    } catch {
+      // Even the refusal could not be written: the connection goes, the server stays.
+      res.destroy();
+    }
+  }
+
+  return {
+    claims,
+    handle: (req: IncomingMessage, res: ServerResponse) =>
+      handle(req, res).catch((error: unknown) => failed(res, error)),
+    upgrade: (req: IncomingMessage, socket: Duplex, head: Buffer) =>
+      upgrade(req, socket, head).catch((error: unknown) => {
+        log.warn("preview.port_proxy.upgrade_failed", {
+          "error.code": (error as NodeJS.ErrnoException | null)?.code ?? "UNKNOWN",
+        });
+        socket.destroy();
+      }),
+  };
 }
 
 /** Whether a request belongs to a preview host, by this process's own setting. */

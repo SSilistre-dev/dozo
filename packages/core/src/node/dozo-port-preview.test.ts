@@ -220,7 +220,13 @@ describe("grants", () => {
     ["evil.test", false],
     ["/a b", false],
     ["/\nx", false],
-    [`/${"a".repeat(2048)}`, false],
+    [`/${"a".repeat(1023)}`, true],
+    [`/${"a".repeat(1024)}`, false],
+    ["/%01%7F%E2%82%AC", true],
+    ["/\u0001", false],
+    ["/\u007f", false],
+    ["/\u20ac", false],
+    ["/\u00e9", false],
     [7, false],
   ])("takes %j as a return path: %s", (path, ok) => {
     expect(isPortPreviewPath(path)).toBe(ok);

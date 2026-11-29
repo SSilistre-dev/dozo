@@ -217,6 +217,26 @@ describe("the web server's questions", () => {
     expect(adapters.enterPortPreview.mock.calls[0]?.[2]).toBe(portPreviewTokenHash(token));
   });
 
+  it("lets exactly one of two redemptions of the same grant at once through", async () => {
+    // Single use as the database keeps it: the first session made from a nonce, and no other.
+    const used = new Set<string>();
+    adapters.enterPortPreview.mockImplementation(
+      async (_db: unknown, opened: { nonce: string }) => {
+        await Promise.resolve();
+        if (used.has(opened.nonce)) return "used";
+        used.add(opened.nonce);
+        return "created";
+      },
+    );
+    const a = app();
+    const one = grant();
+    const answers = await Promise.all([
+      post(a, PORT_PREVIEW_ENTER_ENDPOINT, { label, grant: one, bind: BIND }),
+      post(a, PORT_PREVIEW_ENTER_ENDPOINT, { label, grant: one, bind: BIND }),
+    ]);
+    expect(answers.map((res) => res.status).sort()).toEqual([200, 403]);
+  });
+
   it("refuses a grant in a browser other than the one that went to the app for it", async () => {
     adapters.enterPortPreview.mockResolvedValue("created");
     for (const bind of ["c".repeat(43), undefined, "short"])
@@ -308,9 +328,6 @@ describe("the web server's questions", () => {
     it.each([
       ["a label that is not one", { label: "evil.test" }],
       ["a label nobody opened", {}],
-      ["a path to another site", { p: "//evil.test/" }],
-      ["a full address", { p: "https://evil.test/" }],
-      ["a backslash path", { p: "/\\evil.test" }],
       ["a bind that is not a hash", { h: "x" }],
     ])("goes nowhere but the app's start for %s", async (_case, extra) => {
       adapters.portPreviewForGrant.mockResolvedValue(null);
@@ -318,6 +335,23 @@ describe("the web server's questions", () => {
       const res = await visit(query(extra));
       expect(res.status).toBe(302);
       expect(res.headers.get("location")).toBe("/");
+    });
+
+    it.each([
+      ["a path to another site", "//evil.test/"],
+      ["a full address", "https://evil.test/"],
+      ["a backslash path", "/\\evil.test"],
+      ["a control character", "/\u0001"],
+      ["a delete character", "/\u007f"],
+      ["a character past ASCII", "/\u20ac"],
+      ["a path too long for a grant", `/${"a".repeat(1024)}`],
+    ])("says plainly it cannot open %s, and makes no grant", async (_case, p) => {
+      adapters.portPreviewForGrant.mockResolvedValue(preview);
+      sessionActor.mockResolvedValue({ userId: "visitor", spaceId: "space" });
+      const res = await visit(query({ p }));
+      expect(res.status).toBe(400);
+      expect(res.headers.get("location")).toBeNull();
+      expect(sessionActor).not.toHaveBeenCalled();
     });
 
     it("makes no grant for an image, a frame or a fetch", async () => {

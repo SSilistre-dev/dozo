@@ -3,6 +3,7 @@ import http from "node:http";
 import type { AddressInfo, Socket } from "node:net";
 import net from "node:net";
 import { parsePortPreviewOrigin, portPreviewBindHash } from "@rakazo/core/node/dozo-port-preview";
+import { flush } from "@rakazo/core/test-async";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const HOLDER = "a".repeat(32);
@@ -176,6 +177,13 @@ async function webServer(apiUrl: string, limits = {}) {
   const server = http.createServer((req, res) => {
     const handler = chain[0];
     if (!handler) return res.end();
+    // A response Node refuses to write, as a header with a character it will not send makes it.
+    if (req.headers["x-test-unwritable"])
+      res.writeHead = () => {
+        throw Object.assign(new TypeError("Invalid character in header content"), {
+          code: "ERR_INVALID_CHAR",
+        });
+      };
     handler(req, res, () => {
       res.writeHead(200).end("app");
     });
@@ -311,6 +319,49 @@ describe("entering a preview", () => {
       headers: { cookie: `__Host-dozo-preview-bind=${BIND}` },
     });
     expect(res.headers.location).toBe("/");
+  });
+
+  it("never sends the person to a way back that is not a plain path", async () => {
+    authority.state.body = JSON.stringify({ token: TOKEN, path: "/\u0001" });
+    const res = await request(web.port, {
+      path: "/__dozo/enter?g=grant",
+      headers: { cookie: `__Host-dozo-preview-bind=${BIND}` },
+    });
+    expect(res.headers.location).toBe("/");
+  });
+
+  it("says plainly it cannot send a page with too long an address to the app", async () => {
+    const res = await request(web.port, {
+      path: `/${"a".repeat(1100)}`,
+      headers: { cookie: "", ...page },
+    });
+    expect(res.status).toBe(414);
+    expect(res.headers.location).toBeUndefined();
+  });
+
+  it("keeps serving when one request cannot be written, and lets nothing escape", async () => {
+    const escaped = vi.fn();
+    process.on("unhandledRejection", escaped);
+    try {
+      for (const path of ["/__dozo/enter?g=grant", "/page"])
+        await request(web.port, {
+          path,
+          headers: {
+            cookie: `__Host-dozo-preview-bind=${BIND}`,
+            "x-test-unwritable": "1",
+            ...page,
+          },
+        }).catch((error: Error) => error);
+      await flush();
+      expect(escaped).not.toHaveBeenCalled();
+      expect((await request(web.port)).status).toBe(200);
+      expect(web.log.warn).toHaveBeenCalledWith(
+        "preview.port_proxy.request_failed",
+        expect.objectContaining({ "error.code": "ERR_INVALID_CHAR" }),
+      );
+    } finally {
+      process.off("unhandledRejection", escaped);
+    }
   });
 
   it("refuses a used, expired or forged grant, and says when the computer sleeps", async () => {
