@@ -187,13 +187,14 @@ describe("a real file the sender reported as a neighbouring type", () => {
     expect(inferAttachmentMimeType("clip.aac", "audio/aac")).toBe("audio/aac");
   });
 
-  it.each([
-    ["audio/opus", "rec.ogg", "audio/opus"],
-    ["application/x-yaml", "a.yaml", "application/x-yaml"],
-    ["application/yaml", "a.yml", "application/yaml"],
-    ["audio/webm", "recording.webm", "audio/webm"],
-    ["video/webm", "recording.weba", "video/webm"],
-  ] as const)("accepts %s named %s", (mimeType, name) => {
+  const FAMILY_CASES: Array<[DozoFileMimeType, string]> = [
+    ["audio/opus", "rec.ogg"],
+    ["application/x-yaml", "a.yaml"],
+    ["application/yaml", "a.yml"],
+    ["audio/webm", "recording.webm"],
+    ["video/webm", "recording.weba"],
+  ];
+  it.each(FAMILY_CASES)("accepts %s named %s", (mimeType, name) => {
     expect(() => validateAttachmentContent(mimeType, VALID[mimeType], name)).not.toThrow();
   });
 
