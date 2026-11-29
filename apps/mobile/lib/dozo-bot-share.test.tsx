@@ -48,6 +48,11 @@ vi.mock("react-native", () => ({
     <p dir={style?.writingDirection}>{children}</p>
   ),
 }));
+vi.mock("react-native-safe-area-context", () => ({
+  SafeAreaView: ({ children, edges }: { children?: ReactNode; edges?: string[] }) => (
+    <div data-edges={edges?.join()}>{children}</div>
+  ),
+}));
 vi.mock("./api/user-error", () => ({
   errorText: (error: Error, fallback: string) => error.message || fallback,
 }));
@@ -230,6 +235,15 @@ describe("bot share screen", () => {
     expect(container.textContent).not.toContain("Routines");
   });
 
+  it("keeps the screen's bottom above the system navigation bar", async () => {
+    await render();
+    expect(container.querySelector("[data-edges=bottom]")).not.toBeNull();
+    api.preview = undefined;
+    api.previewError = Object.assign(new Error("Hidden"), { code: "BOT_SHARE_HIDDEN_TEXT" });
+    await render();
+    expect(container.querySelector("[data-edges=bottom]")).not.toBeNull();
+  });
+
   it("shows each part apart, in its own text direction, the routine prompt included", async () => {
     await render();
     const parts = [...container.querySelectorAll("p[dir=auto]")].map((node) => node.textContent);
@@ -334,7 +348,7 @@ describe("bot share screen", () => {
     expect(title).toBe("Revoke link?");
     expect(actions.map((a) => [a.text, a.style])).toEqual([
       ["Cancel", "cancel"],
-      ["Revoke", "destructive"],
+      ["Remove", "destructive"],
     ]);
     await act(async () => actions[1]?.onPress?.());
     expect(api.send).toHaveBeenCalledWith("dozoBotShares/revoke", { botId: "bot-1" });
