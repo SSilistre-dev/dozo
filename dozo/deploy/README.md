@@ -788,8 +788,8 @@ the pattern without a valid label answers 404): a page opened there without a se
 host-only bind cookie and goes to the app's own origin, where the browser's own app session gets a
 single-use, one-minute grant only if it may see that bot, bound to that cookie; anyone else lands on
 the app's start. Back on the preview, the grant with its bind cookie becomes a host-only `__Host-`
-cookie (`SameSite=Lax`) for an hour; a grant from any other browser, or from a page of another
-site, is refused. Every
+cookie (`SameSite=Lax`) for an hour; a grant made in any other
+browser is refused. Every
 request asks the api again: a yes is reused for at most 5 seconds, and the open WebSockets and
 streams of one session share one check every 5 seconds, closing on a no or a change of computer.
 The address comes from the api, never from the browser; Host becomes `localhost:<port>`; the

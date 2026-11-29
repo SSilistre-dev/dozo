@@ -451,11 +451,8 @@ export function createPortPreviewProxy(options: PortPreviewProxyOptions) {
 
   async function enter(req: IncomingMessage, res: ServerResponse, label: string, query: string) {
     if (req.method !== "GET") return writeRefusal(res, 405, "Method not allowed");
-    // Only the app (or another page of the site) and a link the system opened lead here; a page
-    // of another site cannot hand someone a grant.
-    const site = req.headers["sec-fetch-site"];
-    if (site !== undefined && !["same-site", "same-origin", "none"].includes(String(site)))
-      return writeRefusal(res, 403, "Forbidden");
+    // The bind cookie, not where the request came from, decides: a grant works only in the
+    // browser that went to the app for it, wherever the app itself is served.
     const bind = previewToken(req.headers.cookie, PORT_PREVIEW_BIND_COOKIE);
     if (!bind) return writeRefusal(res, 403, "Forbidden");
     const grant = new URLSearchParams(query).get("g") ?? "";
