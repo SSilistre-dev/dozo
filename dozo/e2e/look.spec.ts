@@ -447,7 +447,7 @@ function scrollState(surface: Locator) {
       scrollbarColor: cs.scrollbarColor,
       scrollHeight: el.scrollHeight,
       clientHeight: el.clientHeight,
-      boxHeight: el.getBoundingClientRect().height,
+      layoutHeight: Number.parseFloat(cs.height),
     };
   });
 }
@@ -522,8 +522,15 @@ test.describe("on a 2x screen", () => {
     state.palette = await scrollState(palette.locator("[cmdk-list]").first());
     await dismiss(page);
   
-    console.log(`scroll-state ${theme} ${JSON.stringify(state)}`);
     for (const [name, now] of Object.entries(state)) {
+      // A half-pixel line (separator, border) must not make the box a fraction of a pixel tall:
+      // engines round the box and its content differently, and a bar appears for the difference.
+      if (now.overflowY === "auto" && now.fits) {
+        expect(
+          Number.isInteger(now.layoutHeight),
+          `${name} is ${now.layoutHeight}px tall, a fraction of a pixel: ${JSON.stringify(now)}`,
+        ).toBe(true);
+      }
       if (now.fits) {
         expect(
           now.barWidth,
