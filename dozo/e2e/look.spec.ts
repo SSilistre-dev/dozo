@@ -447,6 +447,7 @@ function scrollState(surface: Locator) {
       scrollbarColor: cs.scrollbarColor,
       scrollHeight: el.scrollHeight,
       clientHeight: el.clientHeight,
+      boxHeight: el.getBoundingClientRect().height,
     };
   });
 }
@@ -521,6 +522,7 @@ test.describe("on a 2x screen", () => {
     state.palette = await scrollState(palette.locator("[cmdk-list]").first());
     await dismiss(page);
   
+    console.log(`scroll-state ${theme} ${JSON.stringify(state)}`);
     for (const [name, now] of Object.entries(state)) {
       if (now.fits) {
         expect(
