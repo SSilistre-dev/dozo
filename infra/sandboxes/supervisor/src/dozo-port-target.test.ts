@@ -1,7 +1,7 @@
 import { resolveSupervisorToken } from "@rakazo/core/node/secrets-guard";
 import type Docker from "dockerode";
 import { Hono } from "hono";
-import { describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { computerNetworkNameFor } from "./computer-spec.js";
 import type { PortTargetDeps } from "./dozo-port-target.js";
 import { listening, portTarget, portTargetRoute, reservedPorts } from "./dozo-port-target.js";
@@ -170,9 +170,10 @@ const mocks = vi.hoisted(() => ({
   getNetwork: vi.fn(),
   listContainers: vi.fn(),
 }));
-vi.mock("./exec.js", () => ({
-  runContainerCommand: vi.fn(async () => ({ stdout: "", stderr: "", code: 0 })),
+const exec = vi.hoisted(() => ({
+  run: vi.fn(async () => ({ stdout: "", stderr: "", code: 0 })),
 }));
+vi.mock("./exec.js", () => ({ runContainerCommand: exec.run }));
 vi.mock("dockerode", () => ({
   default: class {
     getContainer = mocks.getContainer;
@@ -183,7 +184,8 @@ vi.mock("dockerode", () => ({
 }));
 
 describe("the supervisor's own route", () => {
-  it("asks for the service token and reads the bot's own container", async () => {
+  beforeEach(() => {
+    exec.run.mockResolvedValue({ stdout: "", stderr: "", code: 0 });
     mocks.getContainer.mockReturnValue({
       inspect: vi.fn(async () => ({
         Id: "computer",
@@ -195,6 +197,9 @@ describe("the supervisor's own route", () => {
         NetworkSettings: { Networks: { [network]: { IPAddress: "10.214.0.2" } } },
       })),
     });
+  });
+
+  it("asks for the service token and reads the bot's own container", async () => {
     const { supervisorApp } = await import("./index.js");
     const path = "/computers/computer/dozo-port-target?port=3000";
     expect((await supervisorApp.request(path)).status).toBe(401);
@@ -209,5 +214,26 @@ describe("the supervisor's own route", () => {
       status: 200,
       body: JSON.stringify({ state: "closed" }),
     });
+  });
+
+  it("reads the socket tables by absolute path, with what the computer prints capped", async () => {
+    const { MAX_PROC_NET_BYTES, PROC_NET_COMMAND } = await import("./dozo-port-target.js");
+    expect(PROC_NET_COMMAND[0]).toBe("/usr/bin/head");
+    expect(PROC_NET_COMMAND).toContain(String(MAX_PROC_NET_BYTES));
+    exec.run.mockResolvedValue({
+      stdout: "x".repeat(MAX_PROC_NET_BYTES + 10),
+      stderr: "",
+      code: 0,
+    });
+    const { supervisorApp } = await import("./index.js");
+    const res = await supervisorApp.request("/computers/computer/dozo-port-target?port=3000", {
+      headers: {
+        authorization: `Bearer ${resolveSupervisorToken(process.env)}`,
+        "x-rakazo-bot-id": "bot",
+        "x-rakazo-space-id": "space",
+      },
+    });
+    expect(await res.json()).toEqual({ state: "closed" });
+    expect(exec.run).toHaveBeenCalledWith(expect.anything(), PROC_NET_COMMAND, expect.anything());
   });
 });

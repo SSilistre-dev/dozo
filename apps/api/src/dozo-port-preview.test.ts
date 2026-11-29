@@ -25,7 +25,10 @@ const {
   listPortPreviewPorts,
   mountDozoPortPreview,
   openPortPreviewAddress,
+  PORT_PREVIEW_OPENS_PER_MINUTE,
+  PORT_PREVIEW_REFUSALS_PER_MINUTE,
   portPreviewOriginGuard,
+  refusalWindow,
 } = await import("./dozo-port-preview.js");
 
 const SECRET = "s".repeat(32);
@@ -162,6 +165,25 @@ describe("opening a preview address", () => {
       ),
     });
   });
+
+  it("lets one person open only so many previews a minute", async () => {
+    vi.stubEnv("DOZO_PORT_PREVIEW_ORIGIN", "https://*.preview.example.com");
+    adapters.openPortPreviewLabel.mockResolvedValue(label);
+    const handler = () => ({ handler: (fn: unknown) => ({ fn }) });
+    const ctx = {
+      ...(routerContext(runningBot) as object),
+      authed: { dozoPortPreview: { list: handler(), open: handler() } },
+    } as never;
+    const open = (
+      dozoPortPreviewRoutes(ctx).dozoPortPreview as unknown as Record<
+        string,
+        { fn: (options: unknown) => Promise<unknown> }
+      >
+    ).open!;
+    const call = () => open.fn({ context: { actor }, input: { botId: "bot", port: 3000 } });
+    for (let i = 0; i < PORT_PREVIEW_OPENS_PER_MINUTE; i++) await call();
+    await expect(call()).rejects.toMatchObject({ kind: "TOO_MANY_REQUESTS" });
+  });
 });
 
 describe("the web server's questions", () => {
@@ -256,6 +278,33 @@ describe("the web server's questions", () => {
     expect(adapters.resolvePortPreview).not.toHaveBeenCalled();
   });
 
+  it("stops looking up a label that keeps drawing refusals, and no other", async () => {
+    adapters.resolvePortPreview.mockResolvedValue({ state: "refused" });
+    const a = app();
+    const token = "t".repeat(43);
+    for (let i = 0; i < PORT_PREVIEW_REFUSALS_PER_MINUTE; i++)
+      expect((await post(a, PORT_PREVIEW_TARGET_ENDPOINT, { label, token })).status).toBe(403);
+    expect((await post(a, PORT_PREVIEW_TARGET_ENDPOINT, { label, token })).status).toBe(429);
+    expect((await post(a, PORT_PREVIEW_ENTER_ENDPOINT, { label, grant: grant() })).status).toBe(
+      429,
+    );
+    expect(adapters.resolvePortPreview).toHaveBeenCalledTimes(PORT_PREVIEW_REFUSALS_PER_MINUTE);
+    const other = "bcdefghijklmnopqrstuvwxyza";
+    expect((await post(a, PORT_PREVIEW_TARGET_ENDPOINT, { label: other, token })).status).toBe(403);
+  });
+
+  it("starts the refusal count over after its window", () => {
+    let now = 0;
+    const window = refusalWindow(2, 1_000, () => now);
+    window.note("l");
+    window.note("l");
+    expect(window.full("l")).toBe(true);
+    now = 1_000;
+    expect(window.full("l")).toBe(false);
+    window.note("l");
+    expect(window.full("l")).toBe(false);
+  });
+
   it("asks nothing for a malformed label or token, or from anyone but the web server", async () => {
     const token = "t".repeat(43);
     for (const body of [{ label: "x", token }, { label, token: "short" }, null])
@@ -309,11 +358,43 @@ describe("the app refuses what a preview sends", () => {
     expect(res.status).toBe(403);
   });
 
-  it("lets the app's own requests and requests without an origin through", async () => {
+  it.each([
+    [
+      "an image",
+      { "sec-fetch-site": "same-site", "sec-fetch-mode": "no-cors", "sec-fetch-dest": "image" },
+    ],
+    [
+      "a script",
+      { "sec-fetch-site": "same-site", "sec-fetch-mode": "no-cors", "sec-fetch-dest": "script" },
+    ],
+    [
+      "a frame",
+      { "sec-fetch-site": "same-site", "sec-fetch-mode": "navigate", "sec-fetch-dest": "iframe" },
+    ],
+    [
+      "a fetch",
+      { "sec-fetch-site": "same-site", "sec-fetch-mode": "cors", "sec-fetch-dest": "empty" },
+    ],
+  ])(
+    "refuses %s another page of the site loads without naming its origin",
+    async (_kind, headers) => {
+      for (const path of ["/api/auth/callback/x?code=1&state=2", "/api/billing/return", "/rpc/x"])
+        expect((await app().request(path, { headers })).status, path).toBe(403);
+    },
+  );
+
+  it("lets the app's own requests, top-level pages and requests that name no site through", async () => {
     const requests: Record<string, string>[] = [
       { origin: "https://example.com" },
       {},
       { origin: "null", "sec-fetch-site": "cross-site" },
+      { "sec-fetch-site": "same-origin", "sec-fetch-mode": "cors", "sec-fetch-dest": "empty" },
+      { "sec-fetch-site": "same-site", "sec-fetch-mode": "navigate", "sec-fetch-dest": "document" },
+      {
+        "sec-fetch-site": "cross-site",
+        "sec-fetch-mode": "navigate",
+        "sec-fetch-dest": "document",
+      },
     ];
     for (const headers of requests)
       expect((await app().request("/rpc/x", { method: "POST", headers })).status).toBe(200);

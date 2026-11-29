@@ -110,6 +110,16 @@ export function portPreviewUrl(origin: PortPreviewOrigin, label: string, path = 
  * pattern's own, so the app's host never reads as a preview.
  */
 export function portPreviewLabel(origin: PortPreviewOrigin | null, host: string | undefined) {
+  const label = portPreviewHostLabel(origin, host);
+  return isPortPreviewLabel(label) ? label : null;
+}
+
+/**
+ * The text where a label goes when a request's Host is on the preview pattern, valid or not, or
+ * null for any other host. A host on the pattern without a valid label is the proxy's to refuse,
+ * never the app's to serve.
+ */
+export function portPreviewHostLabel(origin: PortPreviewOrigin | null, host: string | undefined) {
   if (!origin || !host) return null;
   const lower = host.trim().toLowerCase();
   const colon = lower.lastIndexOf(":");
@@ -118,8 +128,8 @@ export function portPreviewLabel(origin: PortPreviewOrigin | null, host: string 
   const defaultPort = origin.protocol === "https:" ? "443" : "80";
   if ((port === defaultPort ? "" : port) !== origin.port) return null;
   if (!name.startsWith(origin.before) || !name.endsWith(origin.after)) return null;
-  const label = name.slice(origin.before.length, name.length - origin.after.length);
-  return isPortPreviewLabel(label) ? label : null;
+  if (name.length < origin.before.length + origin.after.length) return null;
+  return name.slice(origin.before.length, name.length - origin.after.length);
 }
 
 /** Whether an Origin header names any preview: the app refuses what one of them sends. */
@@ -225,9 +235,14 @@ export function isPortPreviewToken(token: unknown): token is string {
 export interface PortPreviewTarget {
   hostname: string;
   port: number;
+  /** The computer that holds the address, so a stream never outlives a change of computer. */
+  container: string;
+  /** An opaque name of the person, which the proxy counts connections by. */
+  holder: string;
 }
 
-export function isPortPreviewTarget(value: unknown): value is PortPreviewTarget {
+/** A private address and a previewable port. */
+export function isPortPreviewAddress(value: unknown): value is { hostname: string; port: number } {
   if (!value || typeof value !== "object") return false;
   const target = value as Record<string, unknown>;
   return (
@@ -236,4 +251,23 @@ export function isPortPreviewTarget(value: unknown): value is PortPreviewTarget 
     isPrivateNetworkAddress(target.hostname) &&
     isPreviewablePort(target.port)
   );
+}
+
+export function isPortPreviewTarget(value: unknown): value is PortPreviewTarget {
+  const target = value as Record<string, unknown> | null;
+  return (
+    isPortPreviewAddress(value) &&
+    typeof target?.container === "string" &&
+    target.container.length > 0 &&
+    typeof target.holder === "string" &&
+    /^[0-9a-f]{16,64}$/.test(target.holder)
+  );
+}
+
+/** The name the proxy counts one person's connections under; never the person's id itself. */
+export function portPreviewHolder(userId: string) {
+  return createHash("sha256")
+    .update(`dozo-port-preview-holder:${userId}`)
+    .digest("hex")
+    .slice(0, 32);
 }

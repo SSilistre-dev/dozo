@@ -1,4 +1,5 @@
 import type { PortPreviewGrant } from "@rakazo/core/node/dozo-port-preview";
+import { portPreviewHolder } from "@rakazo/core/node/dozo-port-preview";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { RunContext } from "./runs/assembly/run-context.js";
 import type { ToolCall } from "./runs/tools/run-tool-gate.js";
@@ -236,6 +237,10 @@ describe("entering a preview", () => {
       ["INSERT INTO dozo_port_preview_sessions", [{ tokenHash: "hash" }]],
     ]);
     await expect(enterPortPreview(asDb(db), grant, "hash")).resolves.toBe("created");
+    // Spent sessions of the preview go first, their nonces with them.
+    expect(db.sql.some((text) => text.includes(`DELETE FROM dozo_port_preview_sessions`))).toBe(
+      true,
+    );
     const used = fakeDb([["FROM dozo_port_previews p", preview("running", true)]]);
     await expect(enterPortPreview(asDb(used), grant, "hash")).resolves.toBe("used");
   });
@@ -259,6 +264,7 @@ describe("resolving a preview request", () => {
       providerRef: "container",
       homeKey: "bot",
       spaceId: "space",
+      userId: "user",
       current: true,
       ...overrides,
     },
@@ -274,7 +280,12 @@ describe("resolving a preview request", () => {
       ),
     ).resolves.toEqual({
       state: "open",
-      target: { hostname: "10.214.0.2", port: 3000 },
+      target: {
+        hostname: "10.214.0.2",
+        port: 3000,
+        container: "container",
+        holder: portPreviewHolder("user"),
+      },
     });
   });
 

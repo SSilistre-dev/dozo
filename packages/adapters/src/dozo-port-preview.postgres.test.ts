@@ -237,6 +237,14 @@ describePostgres("port previews (PostgreSQL)", () => {
     );
   });
 
+  it("lets exactly one of two redemptions of the same grant at once through", async () => {
+    const s = await setup();
+    const { label } = (await open(s)) as { label: string };
+    const grant = grantFor(s, label);
+    const results = await Promise.all([enter(grant, randomUUID()), enter(grant, randomUUID())]);
+    expect(results.sort()).toEqual(["created", "used"]);
+  });
+
   it("uses no grant on a sleeping computer", async () => {
     const s = await setup();
     const { label } = (await open(s)) as { label: string };
@@ -264,9 +272,9 @@ describePostgres("port previews (PostgreSQL)", () => {
       return hash;
     };
     const hash = await session();
-    expect(await resolve(label, hash)).toEqual({
+    expect(await resolve(label, hash)).toMatchObject({
       state: "open",
-      target: { hostname: "10.214.0.2", port: 3000 },
+      target: { hostname: "10.214.0.2", port: 3000, container: `container-${s.botId}` },
     });
     expect(await resolve("bcdefghijklmnopqrstuvwxyza", hash)).toEqual({ state: "refused" });
 

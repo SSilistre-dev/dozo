@@ -778,15 +778,24 @@ The owner's steps outside this repository, in order:
    (`curl -s -o /dev/null -w '%{http_code}' https://abcdefghijklmnopqrstuvwxyz.preview.dozo.example/`),
    and the app at `RAKAZO_HOST` is unchanged.
 
-What the web container does on a preview host, and nothing else (no app page, no `/api`): the
-entry turns a single-use, one-minute grant into a host-only `__Host-` cookie for an hour; every
-request asks the api again (a yes is reused for at most 5 seconds; open WebSockets and streams ask
-every 5 seconds and close on a no); the address comes from the api, never from the browser; Host
-becomes `localhost:<port>`; the preview cookie and the CDN's visitor headers are dropped; the bot's
-own cookies pass except one with a `Domain` or a `__Secure-`/`__Host-dozo` name; service workers,
-framing and writes from another origin are refused. Limits: 10 MB request body, 60 seconds idle
-over HTTP, 10 minutes on a WebSocket, 64 connections per preview, 5 ports per bot. The api refuses
-every request whose `Origin` is a preview host.
+What the web container does on a preview host, and nothing else (no app page, no `/api`; a host on
+the pattern without a valid label answers 404): the entry turns a single-use, one-minute grant into
+a host-only `__Host-` cookie (`SameSite=Strict`) for an hour, and takes the grant only from the app,
+another page of the site or a link the system opened, never from a page of another site. Every
+request asks the api again: a yes is reused for at most 5 seconds, and the open WebSockets and
+streams of one session share one check every 5 seconds, closing on a no or a change of computer.
+The address comes from the api, never from the browser; Host becomes `localhost:<port>`; the
+site's own cookies (ours, the app's sign-in, a CDN's or analytics' on the parent domain) and the
+CDN's visitor headers are dropped; the bot's own cookies pass except one with a `Domain` or a
+`__Secure-`/`__Host-dozo` name, and `Clear-Site-Data` never passes. Every response says
+`Cache-Control: private, no-store, no-transform`. A WebSocket is tunnelled only after the bot's
+server answers a real 101 with the right accept value; any other answer goes back once with
+`Connection: close` and the connection ends. Service workers, framing, writes from another origin
+and fetches from other pages of the site are refused. Limits: 10 MB request body, 60 seconds idle
+over HTTP, 10 minutes on a WebSocket, 64 connections per preview and per person, 5 ports per bot,
+30 opens a minute per person, and a label that draws 120 refusals in a minute is not looked up for
+the rest of it. The api refuses every request whose `Origin` is a preview host, and every same-site
+request that is not a top-level page (an image, a script, a frame or a fetch from a preview).
 
 ## Known limits
 

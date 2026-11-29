@@ -1,6 +1,8 @@
 // Port previews: on a preview host (DOZO_PORT_PREVIEW_ORIGIN) the web server is only this proxy.
 // No app page, no /api, no screen: every request is either the entry that turns a grant into the
 // preview cookie, or a request to the bot's server at the address the API names.
+
+import { createHash } from "node:crypto";
 import type {
   IncomingHttpHeaders,
   IncomingMessage,
@@ -8,7 +10,7 @@ import type {
   ServerResponse,
 } from "node:http";
 import http from "node:http";
-import net from "node:net";
+import type net from "node:net";
 import type { Duplex } from "node:stream";
 import { Transform } from "node:stream";
 import type { PortPreviewOrigin, PortPreviewTarget } from "@rakazo/core/node/dozo-port-preview";
@@ -20,6 +22,7 @@ import {
   PORT_PREVIEW_ENTER_PATH,
   PORT_PREVIEW_SESSION_TTL_MS,
   PORT_PREVIEW_TARGET_ENDPOINT,
+  portPreviewHostLabel,
   portPreviewLabel,
   portPreviewOrigin,
   portPreviewUrl,
@@ -32,11 +35,13 @@ export const PREVIEW_LIMITS = {
   httpIdleMs: 60_000,
   socketIdleMs: 10 * 60_000,
   maxConnections: 64,
+  /** Connections one person holds across all previews. */
+  maxConnectionsPerPerson: 64,
   recheckMs: 5_000,
   unconfirmedMs: 15_000,
   cachedSessions: 5_000,
 };
-const MAX_HANDSHAKE_BYTES = 64 * 1024;
+const WEBSOCKET_GUID = "258EAFA5-E914-47DA-95CA-C5AB0DC85B11";
 
 const HOP_BY_HOP = new Set([
   "connection",
@@ -80,6 +85,18 @@ function isOurCookieName(name: string) {
   return name.toLowerCase().startsWith("__host-dozo");
 }
 
+/**
+ * Cookies the browser sends a preview that belong to the site, not to it: ours, the app's sign-in
+ * and its other cookies, and what a CDN or analytics put on the parent domain. The browser does not
+ * say which cookies are the preview's own host-only ones, so these are dropped by name.
+ */
+const SITE_COOKIE =
+  /^(?:__host-dozo|__secure-|[^=]*\.(?:session_token|session_data|dont_remember)$|rakazo_|dozo_|__cf|_cf|cf_|_ga|_gid|_gcl)/i;
+
+export function isSiteCookieName(name: string) {
+  return SITE_COOKIE.test(name);
+}
+
 /** The request headers the bot's server sees: no proxy or visitor headers, and never our cookie. */
 export function forwardedRequestHeaders(
   headers: IncomingHttpHeaders,
@@ -105,7 +122,7 @@ export function forwardedRequestHeaders(
   const cookies = (headers.cookie ?? "")
     .split(";")
     .map((pair) => pair.trim())
-    .filter((pair) => pair && !isOurCookieName(pair.split("=", 1)[0]!.trim()));
+    .filter((pair) => pair && !isSiteCookieName(pair.split("=", 1)[0]!.trim()));
   if (cookies.length > 0) forwarded.cookie = cookies.join("; ");
   // Development servers check that a request comes from where they listen.
   if (forwarded.origin === ownOrigin) forwarded.origin = local;
@@ -172,33 +189,49 @@ export function previewResponseHeaders(
     "frame-ancestors 'none'",
   ];
   safe["x-frame-options"] = "DENY";
-  // A CDN in front must not rewrite or inject into what the bot serves.
-  safe["cache-control"] = [headers["cache-control"], "no-transform"].filter(Boolean).join(", ");
+  // Signed-in content: no shared cache may keep it, whatever the bot or a CDN rule says, and a CDN
+  // must not rewrite or inject into it.
+  safe["cache-control"] = "private, no-store, no-transform";
   return safe;
 }
 
-/** The same rules for a WebSocket handshake's raw response head. */
-export function filterHandshake(head: Buffer, ownOrigin: string, port: number): Buffer | null {
-  const end = head.indexOf("\r\n\r\n");
-  if (end < 0) return null;
-  const [status = "", ...lines] = head.subarray(0, end).toString("latin1").split("\r\n");
-  const headers: IncomingHttpHeaders = {};
-  for (const line of lines) {
-    const separator = line.indexOf(":");
-    if (separator <= 0) return null;
-    const name = line.slice(0, separator).trim().toLowerCase();
-    const value = line.slice(separator + 1).trim();
-    if (name === "set-cookie") headers["set-cookie"] = [...(headers["set-cookie"] ?? []), value];
-    else headers[name] = headers[name] ? `${headers[name]}, ${value}` : value;
+/** The value a WebSocket server must answer a handshake key with. */
+export function websocketAccept(key: string) {
+  return createHash("sha1")
+    .update(key + WEBSOCKET_GUID)
+    .digest("base64");
+}
+
+/**
+ * Whether the bot's server really switched to a WebSocket for this key: one Upgrade, one accept
+ * value, and that value right. Anything else is never tunnelled.
+ */
+export function upgradedFor(key: string | undefined, headers: IncomingHttpHeaders) {
+  return (
+    typeof key === "string" &&
+    key.length > 0 &&
+    String(headers.upgrade).toLowerCase() === "websocket" &&
+    headers["sec-websocket-accept"] === websocketAccept(key)
+  );
+}
+
+/** A response head as raw text, with the preview's header rules. */
+export function responseHead(
+  status: number,
+  headers: IncomingHttpHeaders,
+  ownOrigin: string,
+  port: number,
+  upgrade: boolean,
+) {
+  const safe = previewResponseHeaders(headers, ownOrigin, port, upgrade);
+  if (!upgrade) {
+    safe.connection = "close";
+    delete safe["content-length"];
   }
-  const safe = previewResponseHeaders(headers, ownOrigin, port, true);
-  const out = [status];
+  const out = [`HTTP/1.1 ${status} ${http.STATUS_CODES[status] ?? ""}`.trimEnd()];
   for (const [name, value] of Object.entries(safe))
     for (const item of [value].flat()) out.push(`${name}: ${item}`);
-  return Buffer.concat([
-    Buffer.from(`${out.join("\r\n")}\r\n\r\n`, "latin1"),
-    head.subarray(end + 4),
-  ]);
+  return `${out.join("\r\n")}\r\n\r\n`;
 }
 
 /**
@@ -291,44 +324,67 @@ export function createPortPreviewProxy(options: PortPreviewProxyOptions) {
     return { state: "open", target };
   }
 
-  /** Ask again while a response or socket stays open; end it on a no or a changed target. */
+  const sameTarget = (a: PortPreviewTarget, b: PortPreviewTarget) =>
+    a.hostname === b.hostname && a.port === b.port && a.container === b.container;
+  const watched = new Map<
+    string,
+    { ends: Set<() => void>; timer: ReturnType<typeof setTimeout> }
+  >();
+
+  /**
+   * Ask again while responses or sockets stay open, once per session and target however many are
+   * open; end them all on a no, a changed target or computer, or an API gone quiet too long.
+   */
   function watch(label: string, token: string, target: PortPreviewTarget, end: () => void) {
-    let lastYes = performance.now();
-    let stopped = false;
-    let timer: ReturnType<typeof setTimeout>;
-    const tick = async () => {
-      const result = await authorize(label, token, true);
-      if (stopped) return;
-      if (result.state === "open") {
-        if (result.target.hostname !== target.hostname || result.target.port !== target.port)
-          return end();
-        lastYes = performance.now();
-      } else if (
-        result.state !== "unavailable" ||
-        performance.now() - lastYes > limits.unconfirmedMs
-      ) {
-        return end();
-      }
-      timer = setTimeout(tick, limits.recheckMs);
-      timer.unref?.();
-    };
-    timer = setTimeout(tick, limits.recheckMs);
-    timer.unref?.();
+    const key = `${token}\0${label}\0${target.hostname}\0${target.port}\0${target.container}`;
+    let entry = watched.get(key);
+    if (!entry) {
+      let lastYes = performance.now();
+      const ends = new Set<() => void>();
+      const endAll = () => {
+        watched.delete(key);
+        for (const ended of ends) ended();
+      };
+      const tick = async () => {
+        const result = await authorize(label, token, true);
+        if (watched.get(key) !== created) return;
+        if (result.state === "open") {
+          if (!sameTarget(result.target, target)) return endAll();
+          lastYes = performance.now();
+        } else if (
+          result.state !== "unavailable" ||
+          performance.now() - lastYes > limits.unconfirmedMs
+        ) {
+          return endAll();
+        }
+        created.timer = setTimeout(tick, limits.recheckMs);
+        created.timer.unref?.();
+      };
+      const created = { ends, timer: setTimeout(tick, limits.recheckMs) };
+      created.timer.unref?.();
+      watched.set(key, created);
+      entry = created;
+    }
+    const current = entry;
+    current.ends.add(end);
     return () => {
-      stopped = true;
-      clearTimeout(timer);
+      current.ends.delete(end);
+      if (current.ends.size === 0 && watched.get(key) === current) {
+        clearTimeout(current.timer);
+        watched.delete(key);
+      }
     };
   }
 
-  /** Hold one of the preview's connections, or false when all of them are in use. */
-  function hold(label: string): (() => void) | false {
-    const count = open.get(label) ?? 0;
-    if (count >= limits.maxConnections) return false;
-    open.set(label, count + 1);
+  /** Hold one of the connections a preview or a person may have, or false when all are in use. */
+  function hold(key: string, max: number): (() => void) | false {
+    const count = open.get(key) ?? 0;
+    if (count >= max) return false;
+    open.set(key, count + 1);
     return () => {
-      const left = open.get(label)! - 1;
-      if (left <= 0) open.delete(label);
-      else open.set(label, left);
+      const left = open.get(key)! - 1;
+      if (left <= 0) open.delete(key);
+      else open.set(key, left);
     };
   }
 
@@ -336,8 +392,18 @@ export function createPortPreviewProxy(options: PortPreviewProxyOptions) {
     return portPreviewLabel(origin, req.headers.host);
   }
 
+  /** Whether the Host is on the preview pattern at all; one without a valid label is refused. */
+  function claims(req: IncomingMessage) {
+    return portPreviewHostLabel(origin, req.headers.host) !== null;
+  }
+
   async function enter(req: IncomingMessage, res: ServerResponse, label: string, query: string) {
     if (req.method !== "GET") return writeRefusal(res, 405, "Method not allowed");
+    // Only the app (or another page of the site) and a link the system opened lead here; a page
+    // of another site cannot hand someone a grant it made for its own preview.
+    const site = req.headers["sec-fetch-site"];
+    if (site !== undefined && !["same-site", "same-origin", "none"].includes(String(site)))
+      return writeRefusal(res, 403, "Forbidden");
     const grant = new URLSearchParams(query).get("g") ?? "";
     const answer = await ask(PORT_PREVIEW_ENTER_ENDPOINT, { label, grant });
     const token = answer?.ok
@@ -351,7 +417,7 @@ export function createPortPreviewProxy(options: PortPreviewProxyOptions) {
       );
     res.writeHead(303, {
       location: "/",
-      "set-cookie": `${PORT_PREVIEW_COOKIE}=${token}; Path=/; Max-Age=${PORT_PREVIEW_SESSION_TTL_MS / 1000}; Secure; HttpOnly; SameSite=Lax`,
+      "set-cookie": `${PORT_PREVIEW_COOKIE}=${token}; Path=/; Max-Age=${PORT_PREVIEW_SESSION_TTL_MS / 1000}; Secure; HttpOnly; SameSite=Strict`,
       "cache-control": "no-store",
       "referrer-policy": "no-referrer",
       "content-security-policy": "frame-ancestors 'none'",
@@ -361,7 +427,8 @@ export function createPortPreviewProxy(options: PortPreviewProxyOptions) {
   }
 
   async function handle(req: IncomingMessage, res: ServerResponse) {
-    const label = labelOf(req)!;
+    const label = labelOf(req);
+    if (!label) return writeRefusal(res, 404, "Not found");
     const ownOrigin = portPreviewUrl(origin, label, "");
     const url = req.url!;
     if (!url.startsWith("/")) return writeRefusal(res, 400, "Bad request");
@@ -376,7 +443,7 @@ export function createPortPreviewProxy(options: PortPreviewProxyOptions) {
       return writeRefusal(res, 413, "Too large");
     const token = previewToken(req.headers.cookie);
     if (!token) return writeRefusal(res, 403, "Forbidden");
-    const release = hold(label);
+    const release = hold(`label:${label}`, limits.maxConnections);
     if (!release) return writeRefusal(res, 429, "Too many connections");
     res.once("close", release);
     const authorized = await authorize(label, token);
@@ -388,6 +455,9 @@ export function createPortPreviewProxy(options: PortPreviewProxyOptions) {
         authorized.state === "refused" ? "Forbidden" : "Preview unavailable",
       );
     const { target } = authorized;
+    const releasePerson = hold(`holder:${target.holder}`, limits.maxConnectionsPerPerson);
+    if (!releasePerson) return writeRefusal(res, 429, "Too many connections");
+    res.once("close", releasePerson);
     const upstream = http.request({
       host: target.hostname,
       port: target.port,
@@ -438,80 +508,104 @@ export function createPortPreviewProxy(options: PortPreviewProxyOptions) {
     // A browser that hangs up (or resets) is gone; nothing is opened for it.
     socket.on("error", () => socket.destroy());
     socket.once("end", () => socket.destroy());
-    const label = labelOf(req)!;
-    const ownOrigin = portPreviewUrl(origin, label, "");
     const refuse = (status: number) => {
       socket.end(
         `HTTP/1.1 ${status} ${http.STATUS_CODES[status]}\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`,
       );
     };
+    const label = labelOf(req);
+    if (!label) return refuse(404);
+    const ownOrigin = portPreviewUrl(origin, label, "");
     const url = req.url!;
     // A socket from any other page on the site would carry this preview's cookie.
     if (
       !url.startsWith("/") ||
       url.split("?", 1)[0] === PORT_PREVIEW_ENTER_PATH ||
-      req.headers.origin !== ownOrigin
+      req.headers.origin !== ownOrigin ||
+      String(req.headers.upgrade).toLowerCase() !== "websocket"
     )
       return refuse(403);
     const token = previewToken(req.headers.cookie);
     if (!token) return refuse(403);
-    const release = hold(label);
+    const release = hold(`label:${label}`, limits.maxConnections);
     if (!release) return refuse(429);
     socket.once("close", release);
     const authorized = await authorize(label, token);
     if (socket.destroyed) return;
     if (authorized.state !== "open") return refuse(refusalStatus(authorized.state));
     const { target } = authorized;
-    const upstream = net.connect({ host: target.hostname, port: target.port });
-    const close = () => {
-      socket.destroy();
+    const releasePerson = hold(`holder:${target.holder}`, limits.maxConnectionsPerPerson);
+    if (!releasePerson) return refuse(429);
+    socket.once("close", releasePerson);
+    const headers = forwardedRequestHeaders(req.headers, ownOrigin, target.port);
+    headers.connection = "Upgrade";
+    headers.upgrade = "websocket";
+    // Node's own HTTP client reads the bot's answer: only a real 101 comes out as an upgrade.
+    const upstream = http.request({
+      host: target.hostname,
+      port: target.port,
+      method: "GET",
+      path: url,
+      headers,
+      setHost: false,
+    });
+    let tunnelled: net.Socket | undefined;
+    const stop = watch(label, token, target, () => {
       upstream.destroy();
-    };
-    const stop = watch(label, token, target, close);
+      tunnelled?.destroy();
+      socket.destroy();
+    });
     socket.once("close", () => {
       stop();
       upstream.destroy();
+      tunnelled?.destroy();
     });
-    upstream.once("close", () => {
-      stop();
+    upstream.setTimeout(limits.httpIdleMs, () => upstream.destroy(new Error("idle")));
+    upstream.on("error", () => socket.destroy());
+    // Anything else is answered once, the connection closed, and nothing else crosses it.
+    upstream.on("response", (incoming) => {
+      socket.end(
+        responseHead(incoming.statusCode!, incoming.headers, ownOrigin, target.port, false),
+      );
+      incoming.destroy();
       socket.destroy();
     });
-    upstream.on("error", () => socket.destroy());
-    for (const side of [socket as net.Socket, upstream]) {
-      side.setTimeout(limits.socketIdleMs);
-      side.on("timeout", close);
-    }
-    upstream.once("connect", () => {
-      const lines = [`GET ${url} HTTP/1.1`];
-      const headers = forwardedRequestHeaders(req.headers, ownOrigin, target.port);
-      headers.connection = "Upgrade";
-      headers.upgrade = req.headers.upgrade!;
-      for (const [name, value] of Object.entries(headers))
-        for (const item of [value!].flat()) lines.push(`${name}: ${item}`);
-      upstream.write(`${lines.join("\r\n")}\r\n\r\n`);
-      if (head.length) upstream.write(head);
-      socket.pipe(upstream);
-      let response = Buffer.alloc(0);
-      const forward = (chunk: Buffer) => {
-        response = Buffer.concat([response, chunk]);
-        if (response.length > MAX_HANDSHAKE_BYTES) return close();
-        if (response.indexOf("\r\n\r\n") < 0) return;
-        upstream.off("data", forward);
-        const safe = filterHandshake(response, ownOrigin, target.port);
-        if (!safe) return close();
-        socket.write(safe);
-        upstream.pipe(socket);
+    upstream.on("upgrade", (incoming, tunnel: net.Socket, early: Buffer) => {
+      if (!upgradedFor(req.headers["sec-websocket-key"], incoming.headers)) {
+        tunnel.destroy();
+        socket.end(`HTTP/1.1 502 Bad Gateway\r\nConnection: close\r\nContent-Length: 0\r\n\r\n`);
+        socket.destroy();
+        return;
+      }
+      tunnelled = tunnel;
+      const close = () => {
+        socket.destroy();
+        tunnel.destroy();
       };
-      upstream.on("data", forward);
+      tunnel.once("close", () => {
+        stop();
+        socket.destroy();
+      });
+      tunnel.on("error", close);
+      for (const side of [socket as net.Socket, tunnel]) {
+        side.setTimeout(limits.socketIdleMs);
+        side.on("timeout", close);
+      }
+      socket.write(responseHead(101, incoming.headers, ownOrigin, target.port, true));
+      if (early.length) socket.write(early);
+      if (head.length) tunnel.write(head);
+      socket.pipe(tunnel);
+      tunnel.pipe(socket);
     });
+    upstream.end();
   }
 
-  return { labelOf, handle, upgrade };
+  return { claims, handle, upgrade };
 }
 
 /** Whether a request belongs to a preview host, by this process's own setting. */
 export function portPreviewOwns(req: Pick<IncomingMessage, "headers">, env = process.env) {
-  return portPreviewLabel(portPreviewOrigin(env), req.headers.host) !== null;
+  return portPreviewHostLabel(portPreviewOrigin(env), req.headers.host) !== null;
 }
 
 /**
@@ -543,10 +637,10 @@ export function attachPortPreviewProxy(
     limits,
   });
   server.middlewares.use((req, res, next) => {
-    if (proxy.labelOf(req) === null) return next();
+    if (!proxy.claims(req)) return next();
     void proxy.handle(req, res);
   });
   server.httpServer?.on("upgrade", (req, socket, head) => {
-    if (proxy.labelOf(req) !== null) void proxy.upgrade(req, socket, head);
+    if (proxy.claims(req)) void proxy.upgrade(req, socket, head);
   });
 }

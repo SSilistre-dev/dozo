@@ -5,6 +5,7 @@ import {
   newPortPreviewLabel,
   PORT_PREVIEW_MAX_PORTS_PER_BOT,
   PORT_PREVIEW_SESSION_TTL_MS,
+  portPreviewHolder,
   portPreviewOrigin,
 } from "@rakazo/core/node/dozo-port-preview";
 import type { PrismaClient } from "@rakazo/db";
@@ -97,6 +98,10 @@ export async function openPortPreview(
         WHERE c.id = ${computerId} AND c.id = p."computerId" AND c.state = 'running'
           AND c."runningSince" = p."runningSince"
       )`;
+    // Closed previews of the bot are kept a week for nothing but their label's uniqueness.
+    await tx.$executeRaw`
+      DELETE FROM dozo_port_previews
+      WHERE "botId" = ${botId} AND "closedAt" < CURRENT_TIMESTAMP - interval '7 days'`;
     const open = await tx.$queryRaw<Array<{ label: string; port: number }>>`
       SELECT label, port FROM dozo_port_previews WHERE "botId" = ${botId} AND "closedAt" IS NULL`;
     const same = open.find((row) => row.port === port);
@@ -172,6 +177,11 @@ export async function enterPortPreview(
   if (!row) return "refused";
   if (row.state !== "running") return "asleep";
   if (!row.current) return "refused";
+  // Sessions past their hour are spent; their grants expired long before, so the nonces go too.
+  await prisma.$queryRaw`
+    DELETE FROM dozo_port_preview_sessions
+    WHERE "previewId" = ${row.id} AND "expiresAt" < CURRENT_TIMESTAMP
+    RETURNING "tokenHash"`;
   const created = await prisma.$queryRaw<Array<{ tokenHash: string }>>`
     INSERT INTO dozo_port_preview_sessions
       ("tokenHash", "grantNonce", "previewId", "userId", "spaceId", "botGeneration", "computerGeneration", "expiresAt")
@@ -207,10 +217,11 @@ export async function resolvePortPreview(
       providerRef: string | null;
       homeKey: string;
       spaceId: string;
+      userId: string;
       current: boolean;
     }>
   >`
-    SELECT p.port, c.kind, c.state, c."providerRef", c."homeKey", c."spaceId",
+    SELECT p.port, c.kind, c.state, c."providerRef", c."homeKey", c."spaceId", s."userId",
       (c."runningSince" IS NOT DISTINCT FROM p."runningSince"
         AND b."screenGeneration" = s."botGeneration"
         AND c."screenGeneration" = s."computerGeneration") AS "current"
@@ -232,7 +243,15 @@ export async function resolvePortPreview(
     row.port,
   );
   if (target.state === "open")
-    return { state: "open", target: { hostname: target.hostname, port: row.port } };
+    return {
+      state: "open",
+      target: {
+        hostname: target.hostname,
+        port: row.port,
+        container: row.providerRef,
+        holder: portPreviewHolder(row.userId),
+      },
+    };
   return {
     state: target.state === "stopped" || target.state === "unavailable" ? "asleep" : "unreachable",
   };
