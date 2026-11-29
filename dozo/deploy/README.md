@@ -129,6 +129,8 @@ TRUSTED_PROXIES=dokploy-traefik   # with CLIENT_IP_HEADER: the panel's proxy onl
 DOZO_ORIGIN_SOURCE_RANGE=       # optional: the CDN's ranges, comma-separated (Origin behind a CDN)
 DOZO_PLUGIN_SUBMISSIONS=closed  # optional, the default; open lets anyone submit a plugin
 DOZO_FEEDBACK_EMAIL=           # optional: the inbox in-app feedback is mailed to (needs email)
+DOZO_PORT_PREVIEW_ORIGIN=       # optional: port previews, with the next one (Port previews)
+DOZO_PORT_PREVIEW_HOST_REGEXP=  # optional: the same hosts as the proxy's pattern
 POSTGRES_PASSWORD=...           # the six secrets from step 2
 POSTGRES_APP_PASSWORD=...
 BETTER_AUTH_SECRET=...
@@ -778,6 +780,74 @@ team computer outside the compose project. What bounds them:
 - The supervisor's control port is reachable only on the stack's network and each computer's own
   bridge, behind `SANDBOX_SUPERVISOR_TOKEN`. That token is what stands between a computer and the
   Docker socket: never reuse or expose it.
+
+## Port previews
+
+A bot can let the members of its Space open a web server it runs on its computer (a development
+server on port 3000, say) in their own browser, at an address of its own under this domain:
+`<label>.preview.dozo.example`. The browser's requests go CDN, proxy, web container, computer; they
+never pass through the api or the supervisor. Opening a preview never starts or wakes a computer:
+a sleeping one answers 503. Off until both variables below are set; unset, runs are not offered the
+tool, the app shows no button and the preview hosts route nowhere.
+
+```sh
+DOZO_PORT_PREVIEW_ORIGIN=https://*.preview.dozo.example          # api, worker and web
+DOZO_PORT_PREVIEW_HOST_REGEXP=^[a-z2-7]{26}\.preview\.dozo\.example$   # the proxy's router
+DOZO_SITE_ORIGIN=https://site.example   # optional: the marketing site, whose links into the app stay allowed
+```
+
+The web container also needs `WEB_ORIGIN` (already in the panel for the api) to send a visitor
+without a session to the app, and refuses to start without it once previews are on. Previews stay
+off on the live site until the sign-in cookies have moved to the `__Host-` prefix.
+
+The `*` is where each preview's random label goes; it may also share the first label with a
+prefix, one level below the domain: `https://p-*.dozo.example` with
+`^p-[a-z2-7]{26}\.dozo\.example$`. Plain `http` is accepted only under `localhost`. A mistyped
+pattern stops the api and web from starting. The grant that lets a member in is sealed with a key
+derived from `SCREEN_PROXY_SECRET`, which is already set.
+
+The owner's steps outside this repository, in order:
+
+1. DNS: a wildcard record for the preview hosts (`*.preview` for the nested pattern, or nothing
+   new for `p-*`, which the apex wildcard covers), pointing where the app's record points and
+   proxied by the CDN like it.
+2. The CDN's edge certificate must cover the preview hosts. A universal certificate usually covers
+   `*.dozo.example` only, so the nested pattern needs an advanced or uploaded certificate for
+   `*.preview.dozo.example`; the one-level `p-*` pattern is covered as is.
+3. The proxy's own certificate for those hosts (`compose.deploy.yml` gives the router `tls` and no
+   resolver, because the panel's HTTP challenge cannot issue a wildcard): either the CDN's origin
+   certificate for the preview hosts in the proxy's file provider as its default certificate, or a
+   DNS-challenge resolver added to the router in the panel
+   (`traefik.http.routers.dozo-preview.tls.certresolver=<name>` with
+   `tls.domains[0].main=preview.dozo.example` and `tls.domains[0].sans=*.preview.dozo.example`).
+4. CDN settings for the preview hosts only: caching off (bypass), script injection, minification
+   and script loaders off (responses also say `no-transform`), WebSockets on. Keep
+   `DOZO_ORIGIN_SOURCE_RANGE` covering the CDN's ranges: the preview router uses it too.
+5. Set the two variables and deploy. Check: a preview host without a session answers 403
+   (`curl -s -o /dev/null -w '%{http_code}' https://abcdefghijklmnopqrstuvwxyz.preview.dozo.example/`),
+   and the app at `RAKAZO_HOST` is unchanged.
+
+What the web container does on a preview host, and nothing else (no app page, no `/api`; a host on
+the pattern without a valid label answers 404): a page opened there without a session sets a
+host-only bind cookie and goes to the app's own origin, where the browser's own app session gets a
+single-use, one-minute grant only if it may see that bot, bound to that cookie; anyone else lands on
+the app's start. Back on the preview, the grant with its bind cookie becomes a host-only `__Host-`
+cookie (`SameSite=Lax`) for an hour; a grant made in any other
+browser is refused. Every
+request asks the api again: a yes is reused for at most 5 seconds, and the open WebSockets and
+streams of one session share one check every 5 seconds, closing on a no or a change of computer.
+The address comes from the api, never from the browser; Host becomes `localhost:<port>`; the
+site's own cookies (ours, the app's sign-in, a CDN's or analytics' on the parent domain) and the
+CDN's visitor headers are dropped; the bot's own cookies pass except one with a `Domain` or a
+`__Secure-`/`__Host-dozo` name, and `Clear-Site-Data` never passes. Every response says
+`Cache-Control: private, no-store, no-transform`. A WebSocket is tunnelled only after the bot's
+server answers a real 101 with the right accept value; any other answer goes back once with
+`Connection: close` and the connection ends. Service workers, framing, writes from another origin
+and fetches from other pages of the site are refused. Limits: 10 MB request body, 60 seconds idle
+over HTTP, 10 minutes on a WebSocket, 64 connections per preview and per person, 5 ports per bot,
+30 opens a minute per person, and a label that draws 120 refusals in a minute is not looked up for
+the rest of it. The api refuses every request whose `Origin` is a preview host, and every same-site
+request that is not a top-level page (an image, a script, a frame or a fetch from a preview).
 
 ## Known limits
 

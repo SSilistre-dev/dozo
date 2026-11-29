@@ -1,10 +1,15 @@
 import { bestEffort } from "@rakazo/logging";
+import {
+  sandboxAllowance,
+  sandboxHourlyCostMicros,
+} from "./computers/sandbox/sandbox-allowance.js";
 import { BROWSER_SIGN_IN_TOOL } from "./dozo-browser-sign-in.tool-definition.js";
 import { noComputerFilesInstruction } from "./dozo-no-computer.prompt.js";
 import { PHONE_TOOL_NAMES } from "./dozo-phone.tool-definition.js";
+import { portPreviewOffered } from "./dozo-port-preview.js";
+import { PREVIEW_PORT_TOOL } from "./dozo-port-preview.tool-definition.js";
 import type { ExecutorDeps } from "./runs/executor/executor-deps.js";
 import { modelCreditBillingEnabled } from "./runs/turn/run-model.js";
-import { sandboxAllowance, sandboxHourlyCostMicros } from "./computers/sandbox/sandbox-allowance.js";
 import { restoreTurnCheckpoint } from "./runs/turn/turn-checkpoint.js";
 
 /**
@@ -93,13 +98,16 @@ function checkpointUsedComputer(
  * The run's turned-off built-ins, with the computer's when it has none. The sign-in in the bot's
  * browser on the user's computer is off too: only a run offered that browser turns it on
  * (`offerUserBrowser`). So are the user's phone tools: only a run that reaches the phone turns
- * each on (`offerPhoneTools`).
+ * each on (`offerPhoneTools`). Port previews are offered only on a computer the run has, of a kind
+ * whose provider can serve them, on a server configured for them.
  */
 export function withoutCloudComputerTools(
   disabled: Set<string>,
   withheld: NoComputerReason | false | undefined,
+  computerKind?: string,
 ): Set<string> {
   const off = withheld ? new Set([...disabled, ...CLOUD_COMPUTER_TOOL_NAMES]) : disabled;
+  if (withheld || !portPreviewOffered(computerKind)) off.add(PREVIEW_PORT_TOOL);
   off.add(BROWSER_SIGN_IN_TOOL);
   for (const name of PHONE_TOOL_NAMES) off.add(name);
   return off;
