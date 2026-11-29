@@ -3791,8 +3791,8 @@
     },
     {
       "file": "packages/contracts/src/index.ts",
-      "find": "export * from \"./account/user-devices.js\";\nexport * from \"./artifacts/artifacts.js\";",
-      "replace": "export * from \"./account/user-devices.js\";\nexport * from \"./dozo-relay.js\";\nexport * from \"./artifacts/artifacts.js\";",
+      "find": "export * from \"./account/space-availability.js\";\nexport * from \"./artifacts/artifacts.js\";",
+      "replace": "export * from \"./account/space-availability.js\";\nexport * from \"./dozo-relay.js\";\nexport * from \"./artifacts/artifacts.js\";",
       "requires": [
         "packages/contracts/src/dozo-relay.ts"
       ],
@@ -3800,8 +3800,8 @@
     },
     {
       "file": "packages/core/src/index.ts",
-      "find": "export * from \"./account/user-device-client.js\";\nexport * from \"./agent-import/index.js\";",
-      "replace": "export * from \"./account/user-device-client.js\";\nexport * from \"./dozo-relay-channel.js\";\nexport * from \"./dozo-relay-mux.js\";\nexport * from \"./dozo-relay-ws.js\";\nexport * from \"./dozo-relay-host.js\";\nexport * from \"./agent-import/index.js\";",
+      "find": "export * from \"./account/space-availability.js\";\nexport * from \"./agent-import/index.js\";",
+      "replace": "export * from \"./account/space-availability.js\";\nexport * from \"./dozo-relay-channel.js\";\nexport * from \"./dozo-relay-mux.js\";\nexport * from \"./dozo-relay-ws.js\";\nexport * from \"./dozo-relay-host.js\";\nexport * from \"./agent-import/index.js\";",
       "requires": [
         "packages/core/src/dozo-relay-channel.ts",
         "packages/core/src/dozo-relay-mux.ts",
@@ -6469,8 +6469,8 @@
     },
     {
       "file": "apps/api/src/auth/user-devices.ts",
-      "find": "import { readBoundedBody } from \"../http/http-body.js\";\n\nconst FORWARD_BODY_MAX_BYTES = 13 * 1024 * 1024;\n",
-      "replace": "import { readBoundedBody } from \"../http/http-body.js\";\nimport { mountDeviceLoginRoutes } from \"../dozo-device-logins.js\";\nimport type { SecretStore } from \"@rakazo/adapter-kit\";\n\nconst FORWARD_BODY_MAX_BYTES = 13 * 1024 * 1024;\n",
+      "find": "import { parseJson, readBoundedBody } from \"../http/http-body.js\";\n\nexport interface UserDeviceRouteDeps {",
+      "replace": "import { parseJson, readBoundedBody } from \"../http/http-body.js\";\nimport { mountDeviceLoginRoutes } from \"../dozo-device-logins.js\";\nimport type { SecretStore } from \"@rakazo/adapter-kit\";\n\nexport interface UserDeviceRouteDeps {",
       "requires": [
         "apps/api/src/dozo-device-logins.ts"
       ],
@@ -6590,8 +6590,8 @@
     },
     {
       "file": "packages/contracts/src/index.ts",
-      "find": "export * from \"./computers/terminal.js\";\nexport * from \"./experiments.js\";",
-      "replace": "export * from \"./computers/terminal.js\";\nexport * from \"./dozo-without-links.js\";\nexport * from \"./dozo-approximate-location.js\";\nexport * from \"./dozo-phone-tools.js\";\nexport * from \"./dozo-phone-write.js\";\nexport * from \"./experiments.js\";",
+      "find": "export * from \"./devices/user-devices.js\";\nexport * from \"./experiments.js\";",
+      "replace": "export * from \"./devices/user-devices.js\";\nexport * from \"./dozo-without-links.js\";\nexport * from \"./dozo-approximate-location.js\";\nexport * from \"./dozo-phone-tools.js\";\nexport * from \"./dozo-phone-write.js\";\nexport * from \"./experiments.js\";",
       "requires": [
         "packages/contracts/src/dozo-without-links.ts",
         "packages/contracts/src/dozo-approximate-location.ts",
@@ -6661,7 +6661,7 @@
       "reason": "phone: the bot reads the calendar on the user's phone (phone_calendar_read), looks one person up in its contacts (phone_contacts_search), reads its location once (phone_location) and its reminders (phone_reminders_read), and adds one event (phone_calendar_create) or reminder (phone_reminder_create) there, built-ins a bot may turn off like the user's computer tools"
     },
     {
-      "file": "packages/contracts/src/account/user-devices.ts",
+      "file": "packages/contracts/src/devices/user-devices.ts",
       "find": "  platform: z.enum([\"darwin\", \"win32\", \"linux\"]),\n",
       "replace": "  platform: z.enum([\"darwin\", \"win32\", \"linux\", \"ios\", \"android\"]),\n",
       "reason": "phone: the phone app pairs as a user device of its own platform; the server keeps it apart from the computers (dozo-user-device-gateway.ts)"
@@ -6719,8 +6719,8 @@
     },
     {
       "file": "apps/api/src/auth/user-devices.ts",
-      "find": "import type { Hono } from \"hono\";\nimport { readBoundedBody } from \"../http/http-body.js\";",
-      "replace": "import type { Hono } from \"hono\";\nimport {\n  disconnectPhones,\n  overComputerLimit,\n  pairedPhones,\n  replacePhones,\n} from \"../dozo-user-device-phones.js\";\nimport { readBoundedBody } from \"../http/http-body.js\";",
+      "find": "import type { Hono } from \"hono\";\nimport { mountUserDeviceForwardingRoutes } from \"../devices/desktop-forwarding.js\";",
+      "replace": "import type { Hono } from \"hono\";\nimport {\n  disconnectPhones,\n  overComputerLimit,\n  pairedPhones,\n  replacePhones,\n} from \"../dozo-user-device-phones.js\";\nimport { mountUserDeviceForwardingRoutes } from \"../devices/desktop-forwarding.js\";",
       "requires": [
         "apps/api/src/dozo-user-device-phones.ts"
       ],

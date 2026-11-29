@@ -301,6 +301,7 @@ describePostgres("a bot's extra chats through the bot API and chat apps (Postgre
       cancelIn: vi.fn(async () => undefined),
       pendingUntil: vi.fn(async () => ({ until: null, own: false })),
       releaseFollowersIn: vi.fn(async () => undefined),
+      lockQueueIn: vi.fn(async () => undefined),
     };
     const recorder = new MessagingDelivery({
       prisma: system,
