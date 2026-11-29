@@ -66,8 +66,12 @@ persisted ones are renamed on purpose. The list of both is in `dozo/brand/README
 The auth cookies are the exception, for security: over https every cookie the auth library writes
 (session, OAuth state, passkey challenge, hosted sign-in nonce) is named `__Host-better-auth.<name>`
 instead of `__Secure-better-auth.<name>`, so a page on a subdomain of the same site cannot plant one
-with `Domain=<parent>`. The old names are never read, and a browser that sends one gets it expired.
-Plain http keeps the library's names. `packages/auth/src/dozo-host-cookies.ts`, held by its test.
+with `Domain=<parent>`. The old names are never read, and a browser that sends one gets it expired
+(only the auth cookies' own old names). That host-only expiry cannot remove a copy a subdomain
+planted with `Domain=`; it is harmless, since the server reads only the `__Host-` name. A browser
+sign-in finished in the phone app also hands the session under `better-auth.session_token` inside the
+app link (never as a cookie), for phone builds from before (`compat-shim`). Plain http keeps the
+library's names. `packages/auth/src/dozo-host-cookies.ts`, held by its test.
 
 ## Hosted plans
 

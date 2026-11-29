@@ -7483,18 +7483,24 @@
     },
     {
       "file": "packages/auth/src/index.ts",
-      "find": "      ...dozoRelaySessionsWhenKeyed({ prisma }),\n      expo(),",
-      "replace": "      ...dozoRelaySessionsWhenKeyed({ prisma }),\n      expireLegacyCookies(),\n      expo(),",
+      "find": "      expo(),\n      accountSecurity(",
+      "replace": "      expo(),\n      expireLegacyCookies(),\n      accountSecurity(",
       "requires": [
         "packages/auth/src/dozo-host-cookies.ts"
       ],
-      "reason": "host cookies: a browser that still sends a cookie under an old __Secure- name gets it expired, so it stops riding along"
+      "reason": "host cookies: a browser that still sends a cookie under an old __Secure- name gets it expired, so it stops riding along; after the phone plugin, so the app link it writes carries no expiry and gains the session under the old name for phone builds from before"
     },
     {
       "file": "apps/mobile/lib/auth/passkey.ts",
       "find": "?.match(/(?:^|,\\s*)((?:__Secure-)?better-auth\\.better-auth-passkey)=([^;,]*)/);",
       "replace": "?.match(/(?:^|,\\s*)((?:__Secure-|__Host-)?better-auth\\.better-auth-passkey)=([^;,]*)/);",
       "reason": "host cookies: the phone sends the passkey challenge cookie back by hand, under the name the server gave it, which is __Host- over https now"
+    },
+    {
+      "file": "apps/mobile/lib/api/session.ts",
+      "find": "    cookies.match(/(?:^|,\\s*)(?:__Secure-)?better-auth\\.session_token=([^;,]*)/)?.[1];",
+      "replace": "    cookies.match(/(?:^|,\\s*)(?:__Secure-|__Host-)?better-auth\\.session_token=([^;,]+)/)?.[1];",
+      "reason": "host cookies: a browser sign-in hands the phone its session in the app link's cookie list, under the __Host- name over https now; an expiry line under another name (empty value) is never taken for the session"
     },
     {
       "file": "packages/auth/src/identity-trust.test.ts",

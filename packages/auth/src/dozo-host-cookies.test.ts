@@ -186,3 +186,55 @@ describe("auth cookies over plain http (local development)", () => {
     expect(cookies.has(SESSION)).toBe(false);
   });
 });
+
+describe("a browser sign-in finished in the phone app", () => {
+  const app = "rakazo://sign-in";
+  // What phone builds from before the __Host- name read from the app link's cookie list.
+  const olderPhone = /(?:^|,\s*)(?:__Secure-)?better-auth\.session_token=([^;,]*)/;
+
+  async function phoneSignIn(cookie = "") {
+    const f = fixture({ ...https, oidc: true, signups: "true" });
+    const started = await f.startProvider("oidc", providerClaims(), { callbackURL: app });
+    const jar = [started.cookie, cookie].filter(Boolean).join("; ");
+    const response = await f.call(started.callback, undefined, jar);
+    const link = new URL(response.headers.get("location") as string);
+    expect(`${link.protocol}//${link.host}`).toBe(app);
+    const session = /__Host-better-auth\.session_token=([^;]+)/.exec(
+      setCookies(response).get(SESSION) as string,
+    )?.[1];
+    return { f, list: link.searchParams.get("cookie") as string, session, response };
+  }
+
+  it("hands the session under the old name too, for phone builds from before", async () => {
+    const { f, list, session } = await phoneSignIn();
+
+    expect(session).toBeTruthy();
+    expect(list).toContain(`${SESSION}=${session}`);
+    const older = olderPhone.exec(list)?.[1] as string;
+    expect(older).toBe(session);
+    expect(await f.user(`${SESSION}=${older}`)).toMatchObject({ email });
+  });
+
+  it("keeps the old cookie's expiry out of the app link", async () => {
+    const { list, response } = await phoneSignIn(`${LEGACY_SESSION}=stale`);
+
+    expect(setCookies(response).get(LEGACY_SESSION)).toMatch(/Max-Age=0/);
+    expect(list).not.toContain("__Secure-");
+  });
+});
+
+describe("old cookie names", () => {
+  it("are expired only when they are the auth cookies' own", async () => {
+    const f = fixture(https);
+    const planted = Array.from({ length: 50 }, (_, i) => `__Secure-better-auth.x${i}=1`);
+
+    const response = await f.call(
+      "/get-session",
+      undefined,
+      [...planted, "__Secure-better-auth.state=1"].join("; "),
+    );
+
+    const expired = [...setCookies(response).keys()];
+    expect(expired).toEqual(["__Secure-better-auth.state"]);
+  });
+});
