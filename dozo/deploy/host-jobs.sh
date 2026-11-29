@@ -152,6 +152,10 @@ host_disk() {
       if [ "$kind" = blocks ]; then line=$(df -P "$path" | sed -n 2p); else line=$(df -Pi "$path" | sed -n 2p); fi
       source=$(awk '{print $1}' <<<"$line")
       used=$(awk '{gsub("%", "", $5); print $5}' <<<"$line")
+      if ! [[ "$used" =~ ^[0-9]+$ ]]; then
+        echo "host-jobs: disk $where: $kind not reported by the filesystem"
+        continue
+      fi
       case "$seen" in *" $kind:$source "*) continue ;; esac
       seen="$seen$kind:$source "
       if [ "$used" -ge "$disk_fault" ]; then
@@ -171,8 +175,13 @@ host_oom() {
   last=$(cat "$last_check_file" 2>/dev/null || true)
   # The first run, or an unreadable state, looks back one timer period.
   [[ "$last" =~ ^[0-9]+$ ]] || last=$((now - 300))
-  kernel=$( (journalctl -k --since "@$last" --no-pager -q 2>/dev/null || dmesg -T 2>/dev/null || true) |
-    grep -Ei 'out of memory|oom-kill|oom_reaper' | head -n 3 || true)
+  # Only the journal can be cut at the last check; the kernel ring buffer keeps boot-time lines.
+  if kernel=$(journalctl -k --since "@$last" --no-pager -q 2>/dev/null); then
+    kernel=$(grep -Ei 'out of memory|oom-kill|oom_reaper' <<<"$kernel" | head -n 3 || true)
+  else
+    kernel=
+    echo "host-jobs: kernel log could not be read; memory kills of the kernel are not checked"
+  fi
   if [ -n "$kernel" ]; then
     echo "host-jobs: FAULT: the kernel killed a process for memory since the last check: $(head -n 1 <<<"$kernel")" >&2
     fault=1
@@ -206,29 +215,35 @@ host_swap() {
   fi
 }
 
-# Bot computers are the containers the supervisor labels rakazo.botId; stopped ones are normal.
+# Bot computers are the containers the supervisor labels rakazo.botId; stopped ones are normal. The
+# supervisor sets no restart policy, so a computer cannot be `restarting`; one that crashes shows as
+# exited (memory kills are caught by host_oom) and only `dead` is a fault.
 host_computers() {
-  local ids running=0 bytes=0 name status mem
+  local ids running=0 bytes=0 unlimited=0 name status mem
   ids=$(docker ps -aq -f label=rakazo.botId)
   if [ -n "$ids" ]; then
     # shellcheck disable=SC2086 # one id per word
     while read -r name status mem; do
       case "$status" in
-        running) running=$((running + 1)); bytes=$((bytes + mem)) ;;
-        restarting | dead)
+        running)
+          running=$((running + 1))
+          bytes=$((bytes + mem))
+          [ "$mem" -gt 0 ] || unlimited=$((unlimited + 1))
+          ;;
+        dead)
           echo "host-jobs: FAULT: computer $name is $status" >&2
           fault=1
           ;;
       esac
     done < <(docker inspect -f '{{.Name}} {{.State.Status}} {{.HostConfig.Memory}}' $ids)
   fi
-  echo "host-jobs: computers: $running running, memory limits $(gib "$bytes") together"
+  echo "host-jobs: computers: $running running, memory limits $(gib "$bytes") together, $unlimited without a memory limit"
 }
 
 # Computer images no container (running or stopped) uses: counted and sized, never removed.
 host_old_images() {
   local images used id count=0 bytes=0 size
-  images=$(docker image ls rakazo/computer --format '{{.ID}}' | sort -u)
+  images=$(docker image ls rakazo/computer --format '{{.ID}}' | sed 's/^sha256://' | sort -u)
   used=$(docker ps -aq | xargs -r docker inspect -f '{{.Image}}' | sed 's/^sha256://' | sort -u)
   for id in $images; do
     if grep -q "^$id" <<<"$used"; then continue; fi
@@ -239,12 +254,26 @@ host_old_images() {
   echo "host-jobs: unused computer images: $count, $(gib "$bytes")"
 }
 
+# run_check <function>: runs one check in its own shell so that an object Docker removes while it
+# looks (a container or image the supervisor just deleted) cannot fail the job. A check that cannot
+# run says so on one line; 77 is its own code for "found a fault".
+run_check() {
+  local rc=0
+  ( trap - ERR; fault=0; "$1"; [ "$fault" -eq 0 ] || exit 77 ) &
+  wait $! || rc=$?
+  case $rc in
+    0) ;;
+    77) fault=1 ;;
+    *) echo "host-jobs: check $1 could not run (exit $rc)" ;;
+  esac
+}
+
 host_checks() {
-  host_disk
-  host_oom
-  host_swap
-  host_computers
-  host_old_images
+  run_check host_disk
+  run_check host_oom
+  run_check host_swap
+  run_check host_computers
+  run_check host_old_images
 }
 
 health() {

@@ -32,9 +32,9 @@ case "\$a" in
   "ps -aq -f label=com.docker.compose.project=dozo") rd stack.ids ;;
   "ps -aq -f label=rakazo.botId") rd computers.ids ;;
   "ps -aq") rd stack.ids; rd computers.ids ;;
-  "inspect -f {{.Name}} {{.State.OOMKilled}}"*) rd oom.txt ;;
-  "inspect -f {{.Name}} {{.State.Status}}"*) rd computers.txt ;;
-  "inspect -f {{.Image}}"*) rd images.used ;;
+  "inspect -f {{.Name}} {{.State.OOMKilled}}"*) [ ! -e "\$W/inspect-fail" ] || exit 1; rd oom.txt ;;
+  "inspect -f {{.Name}} {{.State.Status}}"*) [ ! -e "\$W/inspect-fail" ] || exit 1; rd computers.txt ;;
+  "inspect -f {{.Image}}"*) [ ! -e "\$W/inspect-fail" ] || exit 1; rd images.used ;;
   "image ls rakazo/computer"*) rd images.all ;;
   "image inspect -f {{.Size}} "*) echo 1073741824 ;;
   *) echo "unstubbed docker \$a" >&2; exit 99 ;;
@@ -50,17 +50,23 @@ cat >"$BIN/df" <<STUB
 kind=blocks; [ "\$1" = -Pi ] && kind=inodes
 p=\$(cat "$WORK/df.\$kind.\$(basename "\$2")" 2>/dev/null || echo 10)
 echo "Filesystem 1K-blocks Used Available Use% Mounted"
+[ "\$p" != - ] || { echo "dev-x - - - - /"; exit 0; }
 echo "dev-\$(basename "\$2") 100 \$p \$((100 - p)) \$p% /"
+STUB
+cat >"$BIN/dmesg" <<'STUB'
+#!/bin/sh
+echo "[Sat Nov 28 01:00:00 2026] Out of memory: Killed process 1 (old, from boot)"
 STUB
 cat >"$BIN/journalctl" <<STUB
 #!/bin/sh
+[ ! -e "$WORK/journal-fail" ] || exit 1
 cat "$WORK/journal" 2>/dev/null
 exit 0
 STUB
 chmod +x "$BIN"/*
 
 reset() {
-  rm -rf "$WORK"/{stack.ids,computers.ids,oom.txt,computers.txt,images.used,images.all,journal,api-down,deploy/.health-last,deploy/backups} "$WORK"/df.*
+  rm -rf "$WORK"/{stack.ids,computers.ids,oom.txt,computers.txt,images.used,images.all,journal,api-down,journal-fail,inspect-fail,deploy/.health-last,deploy/backups} "$WORK"/df.*
   mkdir -p "$WORK/docker-root" "$WORK/data"
   printf 'MemTotal: 1000000 kB\nMemAvailable: 500000 kB\nSwapTotal: 1000000 kB\nSwapFree: 900000 kB\n' >"$WORK/meminfo"
 }
@@ -103,10 +109,22 @@ run; expect "no swap" 0 "healthy"
 reset; printf 'c1\nc2\nc3\n' >"$WORK/computers.ids"
 printf '/a running 2147483648\n/b running 1073741824\n/c exited 0\n' >"$WORK/computers.txt"; run
 expect "computers counted" 0 "computers: 2 running, memory limits 3.0 GiB together"
-reset; printf 'c1\n' >"$WORK/computers.ids"; printf '/a restarting 1\n' >"$WORK/computers.txt"; run
-expect "restarting computer" 1 "FAULT: computer /a is restarting"
 reset; printf 'c1\n' >"$WORK/computers.ids"; printf '/a dead 1\n' >"$WORK/computers.txt"; run
 expect "dead computer" 1 "FAULT: computer /a is dead"
+reset; printf 'c1\nc2\n' >"$WORK/computers.ids"; printf '/a running 1073741824\n/b running 0\n' >"$WORK/computers.txt"; run
+expect "computer without a limit" 0 "1 without a memory limit"
+
+# A check that cannot run (an object gone while it looks) is reported, not a crash; real faults stay exit 1.
+reset; echo "Nov 29 kernel: Out of memory: Killed process 42" >"$WORK/journal-fail"; touch "$WORK/journal-fail"; run
+expect "journal unreadable: no fake fault from dmesg" 0 "kernel log could not be read"
+refute "journal unreadable" "FAULT"
+reset; echo c1 >"$WORK/computers.ids"; touch "$WORK/inspect-fail"; run
+expect "container gone mid-check" 0 "could not run"
+reset; echo c1 >"$WORK/computers.ids"; touch "$WORK/inspect-fail"; echo 95 >"$WORK/df.blocks.data"; run
+expect "container gone and a real fault" 1 "FAULT: the filesystem of data"
+reset; echo "-" >"$WORK/df.inodes.docker-root"; run; expect "inodes not reported" 0 "inodes not reported"
+reset; printf 'sha256:aaaaaaaaaaaa\n' >"$WORK/images.all"; printf 'sha256:aaaaaaaaaaaa0000\n' >"$WORK/images.used"; echo c1 >"$WORK/computers.ids"; printf '/a running 1\n' >"$WORK/computers.txt"; run
+expect "prefixed image ids match" 0 "unused computer images: 0"
 
 reset; printf 'aaaaaaaaaaaa\nbbbbbbbbbbbb\ncccccccccccc\n' >"$WORK/images.all"
 printf 'sha256:aaaaaaaaaaaa0000\n' >"$WORK/images.used"; echo c1 >"$WORK/computers.ids"; printf '/a running 1\n' >"$WORK/computers.txt"; run
