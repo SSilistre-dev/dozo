@@ -150,6 +150,10 @@ describe("the answered approval card", () => {
     expect(read("dozo-approval-seal.tsx")).toContain('import "./dozo-approval-seal.css";');
     const css = read("dozo-approval-seal.css");
     expect(css).toContain("var(--dozo-brand-red)");
+    // A vertical writing mode inside the grid frame gave the line no length (the characters
+    // spilled out as a smudge in a real browser); they wrap a one-character-wide line instead.
+    expect(css).not.toContain("writing-mode");
+    expect(css).toMatch(/\.dozo-hanko > span \{[^}]*width: 1em;[^}]*word-break: break-all;/);
     expect(css).not.toMatch(/#[0-9a-f]{3,8}\b/i);
     const quiet = css.indexOf("@media (prefers-reduced-motion: no-preference)");
     expect(quiet).toBeGreaterThan(0);

@@ -93,14 +93,29 @@ describe("the sign-in dragon", () => {
     expect(document.querySelector(".dozo-dragon-signin")).toBeNull();
   });
 
-  it("follows the form when the page draws another one", async () => {
+  it("follows the form when the page draws another one, with nothing else rendering", async () => {
     const DozoAuthDragon = await load();
     const first = authPage();
-    const { rerender } = mount(<DozoAuthDragon />);
+    mount(<DozoAuthDragon />);
     first.parentElement?.remove();
     const second = authPage();
-    rerender(<DozoAuthDragon />);
-    expect(second.querySelector(".dozo-dragon-signin")).not.toBeNull();
+    await vi.waitFor(() => expect(second.querySelector(".dozo-dragon-signin")).not.toBeNull());
+  });
+
+  it("appears when the page draws its form after it, as upstream's password page does", async () => {
+    const DozoAuthDragon = await load();
+    const { container } = mount(<DozoAuthDragon />);
+    expect(container.innerHTML).toBe("");
+    const form = authPage();
+    await vi.waitFor(() => expect(form.querySelector(".dozo-dragon-signin")).not.toBeNull());
+  });
+
+  it("stops watching the page once it is gone", async () => {
+    const DozoAuthDragon = await load();
+    const disconnect = vi.spyOn(MutationObserver.prototype, "disconnect");
+    const { unmount } = mount(<DozoAuthDragon />);
+    unmount();
+    expect(disconnect).toHaveBeenCalled();
   });
 
   it("arrives once per page load: a later sign-in screen shows it in place", async () => {

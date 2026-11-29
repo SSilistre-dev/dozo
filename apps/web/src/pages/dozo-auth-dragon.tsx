@@ -26,11 +26,16 @@ function centre(element: Element | null) {
 
 export function DozoAuthDragon() {
   const [form, setForm] = useState<HTMLFormElement | null>(null);
-  // Each render of the page may have drawn another form (another address, another step).
+  // The auth pages draw their form on their own schedule (upstream's password page after its own
+  // reads, another step, another address), so the page is watched rather than read once.
   useLayoutEffect(() => {
-    const current = document.querySelector<HTMLFormElement>('[data-rakazo-surface="auth"] form');
-    if (current !== form) setForm(current);
-  });
+    const find = () =>
+      setForm(document.querySelector<HTMLFormElement>('[data-rakazo-surface="auth"] form'));
+    find();
+    const observer = new MutationObserver(find);
+    observer.observe(document.body, { childList: true, subtree: true });
+    return () => observer.disconnect();
+  }, []);
   return form ? createPortal(<Head form={form} />, form) : null;
 }
 

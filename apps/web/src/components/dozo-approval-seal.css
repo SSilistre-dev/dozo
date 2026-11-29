@@ -21,9 +21,15 @@
   rotate: -8deg;
   user-select: none;
 }
+/* The two characters stand one above the other by wrapping a one-character-wide line, not by a
+   vertical writing mode: as a grid item, a vertical line was given no length and the characters
+   spilled out of the frame. */
 .dozo-hanko > span {
-  writing-mode: vertical-rl;
-  letter-spacing: 0.02em;
+  display: block;
+  width: 1em;
+  line-height: 1.05;
+  text-align: center;
+  word-break: break-all;
 }
 .dozo-hanko::after {
   content: "";

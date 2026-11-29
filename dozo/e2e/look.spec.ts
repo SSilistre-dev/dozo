@@ -264,7 +264,9 @@ test("the colour picked for a new bot is the one its preview, its row and its ch
     for (const reload of [false, true]) {
       if (reload) await openBot(page, botId, name);
       await expect
-        .poll(() => tile(page.locator(`${ROW}[data-roster-bot-id="${botId}"] .dozo-avatar`).first()))
+        .poll(() =>
+          tile(page.locator(`${ROW}[data-roster-bot-id="${botId}"] .dozo-avatar`).first()),
+        )
         .toBe(wanted(picked));
       await expect
         .poll(() => tile(page.getByTestId("bot-settings-trigger").locator(".dozo-avatar")))
@@ -278,6 +280,53 @@ test("the colour picked for a new bot is the one its preview, its row and its ch
     await draft.fill("");
   } finally {
     await rpc(page, "bots/remove", { botId, deleteMemories: true });
+  }
+});
+
+test("a chat with no messages yet has the dragon asleep behind it, gone with the first message", async ({
+  page,
+  theme,
+}) => {
+  const name = `Quiet ${Math.random().toString(36).slice(2, 7)}`;
+  const bot = await rpc<{ id: string }>(page, "bots/create", {
+    name,
+    title: "",
+    description: "",
+    notifyOnFinish: true,
+    computerMode: "team",
+  });
+  try {
+    await openBot(page, bot.id, name);
+    // A new bot greets first, so its main chat has a message; a new chat beside it has none.
+    await expect(page.getByTestId("message-bot-bubble").first()).toBeVisible({ timeout: 60_000 });
+    const dragon = page.locator(".dozo-dragon-asleep");
+    await expect(dragon).toHaveCount(0);
+    await page.locator(`[data-roster-bot-id="${bot.id}"]`).click({ button: "right" });
+    const menu = page.locator('[data-slot="context-menu-content"]').first();
+    await menu.getByRole("menuitem", { name: "New chat" }).click();
+    await expect(page).toHaveURL(/\?chat=/);
+    await expect(dragon).toBeVisible();
+    await expect(dragon).toHaveAttribute("aria-hidden", "true");
+    const art = dragon.locator("img");
+    await expect
+      .poll(() => art.evaluate((img: HTMLImageElement) => (img.complete ? img.naturalWidth : 0)))
+      .toBeGreaterThan(0);
+    // Faint once it has faded in, half a second after the chat shows.
+    await expect
+      .poll(() => dragon.evaluate((node) => Number(getComputedStyle(node).opacity)))
+      .toBeGreaterThan(0.1);
+    expect(await dragon.evaluate((node) => Number(getComputedStyle(node).opacity))).toBeLessThan(
+      0.2,
+    );
+    const box = await art.boundingBox();
+    expect(box?.width).toBeGreaterThan(400);
+    await page.screenshot({ path: outDirFile(`empty-chat-${theme}.png`) });
+    const composer = page.getByRole("combobox", { name: `Message ${name}` });
+    await composer.fill("Hello");
+    await composer.press("Enter");
+    await expect(dragon).toHaveCount(0);
+  } finally {
+    await rpc(page, "bots/remove", { botId: bot.id, deleteMemories: true });
   }
 });
 

@@ -1,4 +1,4 @@
-import { readWorld } from "../fixtures";
+import { outDirFile, readWorld } from "../fixtures";
 import { openBot, openBotPanel, openUserSettings } from "../ui";
 import { newAccount, rpcAs } from "./accounts";
 import { expect, test } from "./flow";
@@ -59,8 +59,25 @@ test("chat: a message gets the model's reply; a tool call waits for approval and
     await expect(allow).toBeVisible({ timeout: 60_000 });
     await expect(page.getByText("The offline test model saw the tool finish.")).toHaveCount(0);
     await allow.click();
-    // The allowed card carries the red seal, decoration beside its own words.
-    await expect(page.locator(".dozo-hanko[aria-hidden='true']").last()).toBeVisible();
+    // The allowed card carries the red seal, decoration beside its own words: its two characters
+    // legible inside the frame, not spilled out of it.
+    const seal = page.locator(".dozo-hanko[aria-hidden='true']").last();
+    await expect(seal).toBeVisible();
+    await expect(seal).toHaveText("承認");
+    const frame = await seal.boundingBox();
+    const ink = await seal.locator("span").boundingBox();
+    expect(frame && ink).toBeTruthy();
+    if (frame && ink) {
+      expect(ink.height).toBeGreaterThan(8);
+      expect(ink.width).toBeGreaterThan(4);
+      expect(ink.x).toBeGreaterThanOrEqual(frame.x);
+      expect(ink.y).toBeGreaterThanOrEqual(frame.y);
+      expect(ink.x + ink.width).toBeLessThanOrEqual(frame.x + frame.width);
+      expect(ink.y + ink.height).toBeLessThanOrEqual(frame.y + frame.height);
+    }
+    await seal
+      .locator("xpath=ancestor::div[contains(@class,'max-w-xl')][1]")
+      .screenshot({ path: outDirFile("approval-seal-card.png") });
     // The tool ran (and could not reach the address); the model saw its result.
     await expect(page.getByText("The offline test model saw the tool finish.").last()).toBeVisible({
       timeout: 60_000,
