@@ -34,7 +34,7 @@ vi.mock("./runtime/pi/models/pi-openai-compatible-provider.js", () => ({
   registerOpenAiCompatibleRuntime: (models: unknown) => models,
 }));
 
-import { accountOutsOf } from "./dozo-account-outs.js";
+import { accountOutsOf, callEndOf } from "./dozo-account-outs.js";
 import type { RunModelPool } from "./dozo-model-pool.js";
 import { withRunModelPool } from "./dozo-model-pool.js";
 import { markUsageLimit } from "./dozo-usage-limit.js";
@@ -339,6 +339,7 @@ describe("a usage limit the provider reports in a structured form", () => {
       { reason: "exhausted", resetsAt: 4_102_444_800_000 },
       { reason: "exhausted" },
     ]);
+    expect(callEndOf(hold)?.reason).toBe("exhausted");
   });
 
   it("keeps the failure the run ended on when it was not a usage limit", async () => {
@@ -349,6 +350,6 @@ describe("a usage limit the provider reports in a structured form", () => {
     });
     await expect(run(withRunModelPool(request(), pool(), hold))).rejects.toThrow();
     expect(accountOutsOf(hold)[0]).toEqual({ reason: "exhausted" });
-    expect(accountOutsOf(hold).at(-1)).toEqual({ reason: "other" });
+    expect(callEndOf(hold)?.reason).toBe("other");
   });
 });

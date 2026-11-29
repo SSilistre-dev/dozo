@@ -2,7 +2,7 @@ import { ModelAccountError, TransientModelError } from "@rakazo/adapter-kit";
 import { accountWaitUntil } from "@rakazo/core";
 import { queueRunForAccount } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
-import { accountOutsOf } from "./dozo-account-outs.js";
+import { accountOutsOf, callEndOf } from "./dozo-account-outs.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
 import type { RunHold } from "./runs/lifecycle/run-attempt.js";
 import { wakeRun } from "./runs/wakeups/wake-run.js";
@@ -33,9 +33,11 @@ export async function waitForAccount(
   const { deps, run, runId, workerId, fence } = hold;
   if (!(error instanceof ModelAccountError || error instanceof TransientModelError)) return false;
   if (FAILS_AS_BEFORE.has(run.trigger)) return false;
-  const outs = accountOutsOf(hold);
-  if (outs.at(-1)?.reason !== "exhausted") return false;
-  const spent = outs.filter((out) => out.reason === "exhausted");
+  // The call the turn ended on, not merely the last one that moved on to a backup.
+  const ended = callEndOf(hold);
+  if (ended?.reason !== "exhausted") return false;
+  const spent = accountOutsOf(hold).filter((out) => out.reason === "exhausted");
+  if (!spent.length) spent.push(ended);
   try {
     ctx.computer.lazy.throwIfFailed();
   } catch {
@@ -47,7 +49,13 @@ export async function waitForAccount(
     "account wait",
     queueRunForAccount(
       deps.prisma,
-      { id: runId, spaceId: run.spaceId, userId: run.userId, threadId: run.threadId },
+      {
+        id: runId,
+        spaceId: run.spaceId,
+        userId: run.userId,
+        threadId: run.threadId,
+        botId: run.botId,
+      },
       { workerId, fence },
       now,
       (since) => {

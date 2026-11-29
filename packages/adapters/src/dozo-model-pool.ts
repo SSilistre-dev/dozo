@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { AssistantMessage } from "@earendil-works/pi-ai";
+import type { AssistantMessage, AssistantMessageEventStream } from "@earendil-works/pi-ai";
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import {
   isModelCredentialRejected,
@@ -22,10 +22,10 @@ import {
   recordModelRest,
 } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
-import { holdRequest, noteAccountOut } from "./dozo-account-outs.js";
+import { holdRequest, noteAccountOut, noteCallEnd } from "./dozo-account-outs.js";
 import { POOLABLE_CONNECTION_KINDS } from "./dozo-model-pool-capabilities.js";
 import { recordRest } from "./dozo-model-rests.js";
-import { usageLimitOf } from "./dozo-usage-limit.js";
+import { relayModelStream, usageLimitOf } from "./dozo-usage-limit.js";
 import { parseModelSecret } from "./models/model-secret.js";
 import type { ModelCredential } from "./models/model-selection.js";
 import { loadStoredModelSecret } from "./models/model-selection.js";
@@ -381,4 +381,21 @@ export function skipsPoolMember(state: FallbackState, choice: { connectionId?: s
   const index = state.nextIndex - 1;
   passedOver.set(state, Math.min(passedOver.get(state) ?? index, index));
   return true;
+}
+
+/**
+ * The run's model stream as the turn reads it, noting how each call ended (dozo-account-outs.ts):
+ * the failure a turn ends on is the last one noted, whether or not it moved the call on.
+ */
+export function notingCallEnds(
+  request: AgentRunRequest,
+  stream: AssistantMessageEventStream,
+): AssistantMessageEventStream {
+  return relayModelStream(stream, (event) => {
+    if (event.type === "done") noteCallEnd(request, "answered");
+    else if (event.type === "error") {
+      const reason = connectionOutReason(event.error) ?? "other";
+      noteCallEnd(request, reason, reason === "exhausted" ? outResetAt(event.error) : undefined);
+    }
+  });
 }

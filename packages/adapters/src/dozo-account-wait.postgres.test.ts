@@ -4,8 +4,9 @@ import { ACCOUNT_WAIT_FIRST_MS, ACCOUNT_WAIT_MARGIN_MS } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { asSystem, createDb, endAccountWaits, readAccountWaits } from "@rakazo/db";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
-import { holdRequest, noteAccountOut } from "./dozo-account-outs.js";
+import { holdRequest, noteAccountOut, noteCallEnd } from "./dozo-account-outs.js";
 import { waitForAccount } from "./dozo-account-wait.js";
+import { CHAT_WAIT_MS } from "./runs/lifecycle/chat-wait.js";
 import { claimRun } from "./runs/lifecycle/run-lifecycle.js";
 
 // Runs on the branded tree only, against a migrated database, in each of the gate's database time
@@ -104,7 +105,10 @@ describePostgres("a run waiting for an account (PostgreSQL)", () => {
     return {
       value: value as never,
       jobs,
-      out: (resetsAt?: number) => noteAccountOut(request, "exhausted", resetsAt),
+      out: (resetsAt?: number) => {
+        noteAccountOut(request, "exhausted", resetsAt);
+        noteCallEnd(request, "exhausted");
+      },
     };
   }
 
@@ -239,6 +243,95 @@ describePostgres("a run waiting for an account (PostgreSQL)", () => {
         trigger: "bot_message",
       },
     });
-    expect(await claimRun({ prisma: system } as never, asked, "worker-2")).toBeDefined();
+    expect(await claimRun({ prisma: system } as never, asked, "worker-2")).toMatchObject({
+      current: { id: asked.id, status: "leased" },
+    });
+    expect((await system.run.findUniqueOrThrow({ where: { id: asked.id } })).status).toBe(
+      "running",
+    );
+  });
+
+  /** Another run of the bot in the chat, as a routine or another bot's message makes it. */
+  async function another(
+    home: Awaited<ReturnType<typeof working>>,
+    data: { status: string; trigger: string; startedAt?: Date; wakeAt?: Date },
+  ) {
+    const task = await system.task.create({
+      data: {
+        spaceId: home.spaceId,
+        botId: home.botId,
+        threadId: home.threadId,
+        userId: home.userId,
+        prompt: "Other work",
+        status: data.status,
+      },
+    });
+    return system.run.create({
+      data: {
+        spaceId: home.spaceId,
+        botId: home.botId,
+        threadId: home.threadId,
+        taskId: task.id,
+        userId: home.userId,
+        ...data,
+      },
+    });
+  }
+
+  it("does not queue a run while the chat holds a message nobody has read, whoever sent it", async () => {
+    const home = await working();
+    const message = await system.message.create({
+      data: {
+        threadId: home.threadId,
+        seq: 1,
+        role: "user",
+        blocks: [{ kind: "text", text: "Hi" }],
+      },
+    });
+    // Held for no run yet: it waits for the run working in the chat to end.
+    await system.steeringMessage.create({
+      data: { messageId: message.id, botId: home.botId, userId: home.userId, runId: null },
+    });
+    const held = hold(system, home.run, 2);
+    held.out(Date.now() + HOUR);
+    expect(await waitForAccount(held.value, ctx, spent, new Date())).toBe(false);
+    expect((await system.run.findUniqueOrThrow({ where: { id: home.run.id } })).status).toBe(
+      "running",
+    );
+  });
+
+  it("keeps a woken run from starting while another run works in its chat, and looks again later", async () => {
+    const home = await working();
+    const now = new Date(Date.now() - 1_000);
+    const held = hold(system, home.run, 2);
+    held.out(now.getTime() + HOUR);
+    expect(await waitForAccount(held.value, ctx, spent, now)).toBe(true);
+    // A routine that started in the chat while the run waited is still working.
+    await another(home, { status: "running", trigger: "routine", startedAt: new Date() });
+    const queued = await system.run.findUniqueOrThrow({ where: { id: home.run.id } });
+    const due = new Date(now.getTime() + HOUR + ACCOUNT_WAIT_MARGIN_MS + 1_000);
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(due);
+    const jobs = { enqueue: vi.fn(async () => undefined) };
+    expect(await claimRun({ prisma: system, jobs } as never, queued, "worker-2")).toBeUndefined();
+    const later = new Date(due.getTime() + CHAT_WAIT_MS);
+    expect(await system.run.findUniqueOrThrow({ where: { id: home.run.id } })).toMatchObject({
+      status: "queued",
+      wakeAt: later,
+    });
+    expect(await readAccountWaits(system, [home.run.id], due)).toEqual(
+      new Map([[home.run.id, later]]),
+    );
+    expect(jobs.enqueue).toHaveBeenCalledWith(expect.objectContaining({ availableAt: later }));
+  });
+
+  it("still holds the chat for a run that waits long for anything but an account", async () => {
+    const home = await working();
+    await system.run.update({
+      where: { id: home.run.id },
+      data: { status: "queued", leaseOwner: null, wakeAt: new Date(Date.now() + HOUR) },
+    });
+    const asked = await another(home, { status: "queued", trigger: "bot_message" });
+    expect(await claimRun({ prisma: system } as never, asked, "worker-2")).toBeUndefined();
   });
 });

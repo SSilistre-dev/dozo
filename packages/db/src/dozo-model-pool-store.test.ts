@@ -145,7 +145,13 @@ describe("account waits", () => {
     const db = { $transaction: vi.fn(async (work: (client: typeof tx) => unknown) => work(tx)) };
     return { tx, db };
   }
-  const run = { id: "run-1", spaceId: "space-1", userId: "user-1", threadId: "thread-1" };
+  const run = {
+    id: "run-1",
+    spaceId: "space-1",
+    userId: "user-1",
+    threadId: "thread-1",
+    botId: "bot-1",
+  };
   const plan = () => ({ wakeAt: new Date("2026-11-20T13:00:00.000Z"), known: true });
 
   it("changes nothing when the plan gives no time", async () => {
@@ -157,7 +163,7 @@ describe("account waits", () => {
     expect(tx.$executeRaw).not.toHaveBeenCalled();
   });
 
-  it("does not queue a run a message was sent to that it has not read, under the chat's lock", async () => {
+  it("does not queue a run while its chat holds a message for the bot nobody has read, under the chat's lock", async () => {
     const { tx, db } = waitDb(true);
     expect(
       await queueRunForAccount(db as never, run, { workerId: "w", fence: 1 }, now, plan),
@@ -165,7 +171,9 @@ describe("account waits", () => {
     expect(tx.$queryRaw.mock.calls[0]?.[0].join("?")).toContain("FOR UPDATE");
     expect(tx.$queryRaw.mock.calls[0]?.slice(1)).toEqual(["thread-1"]);
     expect(tx.steeringMessage.findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { runId: "run-1", claimedAt: null } }),
+      expect.objectContaining({
+        where: { botId: "bot-1", claimedAt: null, message: { threadId: "thread-1" } },
+      }),
     );
     expect(tx.run.updateMany).not.toHaveBeenCalled();
   });

@@ -231,10 +231,16 @@ export async function setModelPoolTurnedOff(
 
 type WaitDb = Pick<PrismaClient, "$transaction">;
 
-/** Messages sent to the run while it worked that it has not read yet. */
-async function unreadSteering(tx: Prisma.TransactionClient, runId: string): Promise<boolean> {
+/**
+ * A message for the bot in the chat that no run has read yet: sent to this run while it worked,
+ * or held for the next run, whoever sent it.
+ */
+async function unreadSteering(
+  tx: Prisma.TransactionClient,
+  run: { botId: string; threadId: string },
+): Promise<boolean> {
   const found = await tx.steeringMessage.findFirst({
-    where: { runId, claimedAt: null },
+    where: { botId: run.botId, claimedAt: null, message: { threadId: run.threadId } },
     select: { id: true },
   });
   return found !== null;
@@ -249,21 +255,21 @@ const WAIT_CUT_SHORT_MS = 60_000;
  * on time from an earlier wait, when that one began. A run woken early (a new message, a changed
  * model) begins a new wait. Nothing changes when `plan` gives no time or the lease is gone; the
  * answer is then undefined. The run row's wake time is what starts it again: the claim that takes
- * it is the fenced one every queued run goes through, so two processes start it once. A run with a
- * message sent to it that it has not read is not queued: it fails as before, and that message gets
- * a run of its own at once. The chat's lock is held, so a message sent meanwhile either is seen
+ * it is the fenced one every queued run goes through, so two processes start it once. A run whose
+ * chat holds a message for the bot that no run has read is not queued: it fails as before, and
+ * that message gets a run at once. The chat's lock is held, so a message sent meanwhile either is seen
  * here or finds the run queued, which starts it at once.
  */
 export async function queueRunForAccount(
   db: WaitDb,
-  run: { id: string; spaceId: string; userId: string; threadId: string },
+  run: { id: string; spaceId: string; userId: string; threadId: string; botId: string },
   lease: { workerId: string; fence: number },
   now: Date,
   plan: (since: Date) => { wakeAt: Date; known: boolean } | undefined,
 ): Promise<{ wakeAt: Date; since: Date } | undefined> {
   return db.$transaction(async (tx) => {
     await tx.$queryRaw`SELECT id FROM threads WHERE id = ${run.threadId} FOR UPDATE`;
-    if (await unreadSteering(tx, run.id)) return undefined;
+    if (await unreadSteering(tx, run)) return undefined;
     const [earlier] = await tx.$queryRaw<Array<{ since: Date; opensAt: Date }>>`
       SELECT "since" AT TIME ZONE 'UTC' AS "since", "opensAt" AT TIME ZONE 'UTC' AS "opensAt"
       FROM "dozo_run_account_waits" WHERE "runId" = ${run.id} FOR UPDATE`;
@@ -332,4 +338,48 @@ export async function endAccountWaits(
     WHERE w."runId" = r."id" AND w."userId" = ${userId} AND r."status" = 'queued'
       AND r."wakeAt" = w."opensAt" AT TIME ZONE 'UTC' AND r."wakeAt" > ${at}
     RETURNING r."id", r."spaceId"`;
+}
+
+/** A run of `botId` that waits for an account: queued with the wake time its wait row names. */
+const PARKED = Prisma.sql`r."status" = 'queued' AND r."wakeAt" = w."opensAt" AT TIME ZONE 'UTC'`;
+
+/** The bot's runs that wait for an account, which hold no chat while they wait. */
+export async function readParkedRunIds(db: Db, botId: string): Promise<string[]> {
+  const rows = await db.$queryRaw<Array<{ runId: string }>>`
+    SELECT w."runId" FROM "dozo_run_account_waits" w JOIN "runs" r ON r."id" = w."runId"
+    WHERE r."botId" = ${botId} AND ${PARKED}`;
+  return rows.map((row) => row.runId);
+}
+
+/**
+ * When the run waited for an account and another run of its bot is working in its chat (a routine
+ * or another bot's message that started meanwhile), moves its wait to `until` so the two never
+ * answer at once. Its Space when it moved; nothing otherwise.
+ */
+export async function holdParkedRunForChat(
+  db: Db,
+  runId: string,
+  until: Date,
+): Promise<{ spaceId: string } | undefined> {
+  const at = until.toISOString();
+  const [moved] = await db.$queryRaw<Array<{ spaceId: string }>>`
+    WITH parked AS (
+      SELECT r."id", r."spaceId" FROM "runs" r JOIN "dozo_run_account_waits" w ON w."runId" = r."id"
+      WHERE r."id" = ${runId} AND ${PARKED}
+        AND EXISTS (
+          SELECT 1 FROM "runs" o
+          WHERE o."threadId" = r."threadId" AND o."botId" = r."botId" AND o."id" <> r."id"
+            AND o."status" IN ('leased', 'running')
+        )
+    ), moved AS (
+      UPDATE "runs" SET "wakeAt" = ${at}::timestamptz AT TIME ZONE 'UTC',
+        "updatedAt" = CURRENT_TIMESTAMP AT TIME ZONE 'UTC'
+      WHERE "id" IN (SELECT "id" FROM parked)
+      RETURNING "id", "spaceId"
+    ), waits AS (
+      UPDATE "dozo_run_account_waits" SET "opensAt" = ${at}::timestamptz
+      WHERE "runId" IN (SELECT "id" FROM moved)
+    )
+    SELECT "spaceId" FROM moved`;
+  return moved;
 }

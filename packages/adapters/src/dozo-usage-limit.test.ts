@@ -1,6 +1,7 @@
 import type { AssistantMessageEventStream } from "@earendil-works/pi-ai";
-import { describe, expect, it } from "vitest";
-import { usageLimitCall, usageLimitFromHeaders } from "./dozo-usage-limit.js";
+import { createAssistantMessageEventStream } from "@earendil-works/pi-ai";
+import { describe, expect, it, vi } from "vitest";
+import { usageLimitCall, usageLimitFromHeaders, usageLimitOf } from "./dozo-usage-limit.js";
 
 const now = Date.UTC(2026, 10, 20, 12);
 const HOUR = 60 * 60_000;
@@ -41,15 +42,64 @@ describe("usageLimitFromHeaders", () => {
 });
 
 describe("usageLimitCall", () => {
-  it("ends its stream when the call's own stream breaks", async () => {
+  it("ends with an error the caller can read when the call's own stream breaks", async () => {
     const broken = {
       // biome-ignore lint/correctness/useYield: a stream that breaks before its first event
       async *[Symbol.asyncIterator]() {
         throw new Error("socket closed");
       },
     } as unknown as AssistantMessageEventStream;
-    const events: unknown[] = [];
-    for await (const event of usageLimitCall().stream(broken)) events.push(event);
-    expect(events).toEqual([]);
+    const relayed = usageLimitCall().stream(broken);
+    const events: Array<{ type: string }> = [];
+    for await (const event of relayed) events.push(event);
+    expect(events.map((event) => event.type)).toEqual(["error"]);
+    expect(await relayed.result()).toMatchObject({
+      role: "assistant",
+      stopReason: "error",
+      errorMessage: expect.stringContaining("socket closed"),
+    });
+  });
+
+  it("names the call's model when its stream breaks mid-reply, and a thrown value that is no error", async () => {
+    const partial = {
+      role: "assistant",
+      content: [],
+      api: "openai-completions",
+      provider: "provider-a",
+      model: "model-1",
+    };
+    const midway = {
+      async *[Symbol.asyncIterator]() {
+        yield { type: "start", partial };
+        throw "closed";
+      },
+    } as unknown as AssistantMessageEventStream;
+    const relayed = usageLimitCall().stream(midway);
+    for await (const _ of relayed);
+    expect(await relayed.result()).toMatchObject({
+      provider: "provider-a",
+      model: "model-1",
+      errorMessage: "closed",
+    });
+  });
+
+  it("keeps with the call's error the limit a refused response's headers named, and nothing else", async () => {
+    const respond = (status: number, headers: Record<string, string> = {}) =>
+      vi.fn(async () => new Response("{}", { status, headers }));
+    const failed = async (fetch: typeof globalThis.fetch) => {
+      const call = usageLimitCall();
+      await call.observe(fetch)("https://models.invalid/v1");
+      const inner = createAssistantMessageEventStream();
+      const error = { role: "assistant", stopReason: "error", errorMessage: "429" } as never;
+      inner.push({ type: "error", reason: "error", error });
+      inner.end();
+      for await (const _ of call.stream(inner));
+      return usageLimitOf(error);
+    };
+    expect(await failed(respond(429, { "retry-after": "7200" }))).toMatchObject({
+      resetsAt: expect.any(Number),
+    });
+    expect(await failed(respond(429))).toBeUndefined();
+    expect(await failed(respond(200))).toBeUndefined();
   });
 });

@@ -1,7 +1,7 @@
 import { ModelAccountError, TransientModelError } from "@rakazo/adapter-kit";
 import { ACCOUNT_WAIT_FIRST_MS, ACCOUNT_WAIT_MARGIN_MS } from "@rakazo/core";
 import { describe, expect, it, vi } from "vitest";
-import { holdRequest, noteAccountOut } from "./dozo-account-outs.js";
+import { holdRequest, noteAccountOut, noteCallEnd } from "./dozo-account-outs.js";
 import { waitForAccount } from "./dozo-account-wait.js";
 
 const now = new Date(Date.UTC(2026, 10, 20, 12));
@@ -56,8 +56,13 @@ function held(options: { trigger?: string; earlier?: Earlier; leaseGone?: boolea
   return {
     hold: hold as never,
     ctx: ctx as never,
-    out: (reason: "exhausted" | "rejected" | "other", resetsAt?: number) =>
-      noteAccountOut(request, reason, resetsAt),
+    /** A model call that failed this way, and the one the turn ended on so far. */
+    out: (reason: "exhausted" | "rejected" | "other", resetsAt?: number) => {
+      noteAccountOut(request, reason, resetsAt);
+      noteCallEnd(request, reason);
+    },
+    /** How the turn's last model call ended, when that failure went to no backup. */
+    ended: (reason: "exhausted" | "other") => noteCallEnd(request, reason),
     deps: hold.deps,
     computer: ctx.computer,
     updates,
@@ -164,6 +169,22 @@ describe("a run that fails as before", () => {
       expect(await waitForAccount(run.hold, run.ctx, spent, now)).toBe(false);
       expect(run.deps.prisma.$transaction).not.toHaveBeenCalled();
     }
+  });
+
+  it("waits on the limit the turn's last call ended on, though it went to no backup", async () => {
+    const run = held();
+    run.ended("exhausted");
+    expect(await waitForAccount(run.hold, run.ctx, spent, now)).toBe(true);
+    expect(wakeAtOf(run.updates)).toEqual(new Date(now.getTime() + ACCOUNT_WAIT_FIRST_MS));
+  });
+
+  it("shows the failure the turn's last call ended on, though it went to no backup", async () => {
+    const run = held();
+    run.out("exhausted", now.getTime() + HOUR);
+    // An empty reply after the limit, which never moved the call on.
+    run.ended("other");
+    expect(await waitForAccount(run.hold, run.ctx, spent, now)).toBe(false);
+    expect(run.deps.prisma.$transaction).not.toHaveBeenCalled();
   });
 
   it("does not wait on an error that is not the model's, or a computer that failed", async () => {

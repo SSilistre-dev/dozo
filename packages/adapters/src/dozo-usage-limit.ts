@@ -1,4 +1,8 @@
-import type { AssistantMessageEvent, AssistantMessageEventStream } from "@earendil-works/pi-ai";
+import type {
+  AssistantMessage,
+  AssistantMessageEvent,
+  AssistantMessageEventStream,
+} from "@earendil-works/pi-ai";
 import { createAssistantMessageEventStream } from "@earendil-works/pi-ai";
 import { providerQuotaResetAt } from "@rakazo/contracts";
 import { getLogger } from "@rakazo/logging";
@@ -84,7 +88,7 @@ export function usageLimitCall(): {
 
 /**
  * A model call's events passed on, each seen by `see` first. The stream it returns always ends:
- * when the call's own stream breaks it ends there, without a final event, as a dropped call does.
+ * when the call's own stream breaks, with a failed call's error event, as a dropped call does.
  */
 export function relayModelStream(
   inner: AssistantMessageEventStream,
@@ -92,16 +96,50 @@ export function relayModelStream(
 ): AssistantMessageEventStream {
   const outer = createAssistantMessageEventStream();
   void (async () => {
+    let last: AssistantMessageEvent | undefined;
     try {
       for await (const event of inner) {
+        last = event;
         see(event);
         outer.push(event);
       }
     } catch (error) {
       getLogger().warn("model.stream.broken", { error });
+      // The caller waits for the call's result: it ends as a failed call, which it can read.
+      const failure = brokenCall(last, error);
+      see(failure);
+      outer.push(failure);
     } finally {
       outer.end();
     }
   })();
   return outer;
+}
+
+/** The error event a call ends with when its stream broke after `last`, or before any event. */
+function brokenCall(
+  last: AssistantMessageEvent | undefined,
+  error: unknown,
+): AssistantMessageEvent {
+  // A stream breaks mid-reply, after its start and deltas, which carry the call's model.
+  const seen = last && "partial" in last ? last.partial : undefined;
+  const failed: AssistantMessage = {
+    role: "assistant",
+    content: [],
+    api: seen?.api ?? "unknown",
+    provider: seen?.provider ?? "unknown",
+    model: seen?.model ?? "unknown",
+    usage: {
+      input: 0,
+      output: 0,
+      cacheRead: 0,
+      cacheWrite: 0,
+      totalTokens: 0,
+      cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
+    },
+    stopReason: "error",
+    errorMessage: error instanceof Error ? error.message : String(error),
+    timestamp: Date.now(),
+  };
+  return { type: "error", reason: "error", error: failed };
 }

@@ -17135,21 +17135,84 @@
     },
     {
       "file": "packages/adapters/src/runs/lifecycle/chat-wait.ts",
-      "find": "import type { ExecutorDeps } from \"../executor/executor-deps.js\";\nimport { wakeRun }",
-      "replace": "import type { ExecutorDeps } from \"../executor/executor-deps.js\";\nimport { startedRunHoldsChat } from \"../../dozo-chat-hold.js\";\nimport { wakeRun }",
+      "find": "function busyRunWhere(\n  run: Pick<ChatWaitingRun, \"id\" | \"botId\" | \"createdAt\">,\n  now: Date,\n): Prisma.RunWhereInput {\n  return {\n    id: { not: run.id },",
+      "replace": "function busyRunWhere(\n  run: Pick<ChatWaitingRun, \"id\" | \"botId\" | \"createdAt\">,\n  now: Date,\n  parked: readonly string[] = [],\n): Prisma.RunWhereInput {\n  return {\n    id: { notIn: [run.id, ...parked] },",
       "requires": [
         "packages/adapters/src/dozo-chat-hold.ts"
       ],
-      "reason": "account waits: the import of the rule below"
+      "reason": "account waits: a run waiting for a model account (`parked`, read by dozoParkedRunIds) does not hold its chat, so the chat's scheduled tasks and other bots' messages do not wait hours for it; any other run waiting between attempts holds it as before"
     },
     {
       "file": "packages/adapters/src/runs/lifecycle/chat-wait.ts",
-      "find": "      { startedAt: { not: null } },\n      { status: { not: \"queued\" } },",
-      "replace": "      { startedAt: { not: null }, ...startedRunHoldsChat(now, CHAT_WAIT_MS) },\n      { status: { not: \"queued\" } },",
+      "find": "  now: Date,\n): Prisma.RunWhereInput {\n  if (!waitsForChat(run) || run.startedAt) return {};\n  const chatFree: Prisma.RunWhereInput = { thread: { runs: { none: busyRunWhere(run, now) } } };",
+      "replace": "  now: Date,\n  parked: readonly string[] = [],\n): Prisma.RunWhereInput {\n  if (!waitsForChat(run) || run.startedAt) return {};\n  const chatFree: Prisma.RunWhereInput = {\n    thread: { runs: { none: busyRunWhere(run, now, parked) } },\n  };",
       "requires": [
         "packages/adapters/src/dozo-chat-hold.ts"
       ],
-      "reason": "account waits: a run queued to go on much later, as one waiting for a model account is, does not hold its chat, so the chat's scheduled tasks and other bots' messages do not wait hours for it"
+      "reason": "account waits: a claim's chat check leaves out the bot's runs that wait for a model account"
+    },
+    {
+      "file": "packages/adapters/src/runs/lifecycle/chat-wait.ts",
+      "find": "      where: { threadId: run.threadId, ...busyRunWhere(run, new Date()) },",
+      "replace": "      where: {\n        threadId: run.threadId,\n        ...busyRunWhere(run, new Date(), await parkedRunIds(deps.prisma, run.botId)),\n      },",
+      "requires": [
+        "packages/adapters/src/dozo-chat-hold.ts"
+      ],
+      "reason": "account waits: a held run's look at its chat leaves out the bot's runs that wait for a model account"
+    },
+    {
+      "file": "packages/adapters/src/runs/lifecycle/chat-wait.ts",
+      "find": "import type { ExecutorDeps } from \"../executor/executor-deps.js\";\nimport { wakeRun }",
+      "replace": "import type { ExecutorDeps } from \"../executor/executor-deps.js\";\nimport { parkedRunIds } from \"../../dozo-chat-hold.js\";\nimport { wakeRun }",
+      "requires": [
+        "packages/adapters/src/dozo-chat-hold.ts"
+      ],
+      "reason": "account waits: the import of the rule above"
+    },
+    {
+      "file": "packages/adapters/src/runs/lifecycle/run-lifecycle.ts",
+      "find": "import { claimWaitsForChat, startRunsWaitingOnChat } from \"./chat-wait.js\";\nimport { notifyRun }",
+      "replace": "import { CHAT_WAIT_MS, claimWaitsForChat, startRunsWaitingOnChat } from \"./chat-wait.js\";\nimport { holdParkedRun, parkedRunIds } from \"../../dozo-chat-hold.js\";\nimport { notifyRun }",
+      "requires": [
+        "packages/adapters/src/dozo-chat-hold.ts"
+      ],
+      "reason": "account waits: the import of the two rules below"
+    },
+    {
+      "file": "packages/adapters/src/runs/lifecycle/run-lifecycle.ts",
+      "find": "  const fence = nextFence(run.leaseFence);\n  const now = new Date();\n  // A Space",
+      "replace": "  const fence = nextFence(run.leaseFence);\n  const now = new Date();\n  // A run that waited for a model account and wakes while another run works in its chat waits\n  // for that one, so the two never answer at once.\n  if (await holdParkedRun(deps, run.id, now, CHAT_WAIT_MS)) return undefined;\n  const parked = await parkedRunIds(deps.prisma, run.botId);\n  // A Space",
+      "requires": [
+        "packages/adapters/src/dozo-chat-hold.ts"
+      ],
+      "reason": "account waits: a run waking from a wait for a model account does not start beside another run working in its chat"
+    },
+    {
+      "file": "packages/adapters/src/runs/lifecycle/run-lifecycle.ts",
+      "find": "              claimWaitsForChat(run, now),",
+      "replace": "              claimWaitsForChat(run, now, parked),",
+      "requires": [
+        "packages/adapters/src/dozo-chat-hold.ts"
+      ],
+      "reason": "account waits: a claim's chat check leaves out the bot's runs that wait for a model account"
+    },
+    {
+      "file": "packages/adapters/src/runtime/pi/pi-runtime-fallback.ts",
+      "find": "  return output;\n}",
+      "replace": "  return notingCallEnds(state.request, output);\n}",
+      "requires": [
+        "packages/adapters/src/dozo-model-pool.ts"
+      ],
+      "reason": "account waits: how each model call of the run ended is noted, so a run waits for an account only when the call it ended on hit a usage limit"
+    },
+    {
+      "file": "packages/adapters/src/runtime/pi/pi-runtime-fallback.ts",
+      "find": "import { skipsPoolMember, switchAfterFailure } from \"../../dozo-model-pool.js\";\nimport { reportedContextWindow }",
+      "replace": "import { notingCallEnds, skipsPoolMember, switchAfterFailure } from \"../../dozo-model-pool.js\";\nimport { reportedContextWindow }",
+      "requires": [
+        "packages/adapters/src/dozo-model-pool.ts"
+      ],
+      "reason": "account waits: the import of the rule above"
     }
   ],
   "assets": {

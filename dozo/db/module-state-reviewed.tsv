@@ -278,3 +278,5 @@ packages/adapters/src/dozo-computer-stages.ts	fn setupStages	let last = now();	r
 packages/adapters/src/dozo-usage-limit.ts	module	const signals = new WeakMap<object, UsageLimitSignal>();	run	usage limit keyed by one model call's own error message object identity
 packages/adapters/src/dozo-usage-limit.ts	fn usageLimitCall	let seen: UsageLimitSignal | undefined;	run	one model call's refused response headers, held by that call's own closure
 packages/adapters/src/dozo-usage-limit.ts	fn relayModelStream	const outer = createAssistantMessageEventStream();	local	per-call local, dies with the call
+packages/adapters/src/dozo-account-outs.ts	module	const ends = new WeakMap<AgentRunRequest, AccountOut | { reason: "answered" }>();	run	how the run's last model call ended, keyed by the run's own request object identity
+packages/adapters/src/dozo-account-wait.ts	fn waitForAccount	const spent = accountOutsOf(hold).filter((out) => out.reason === "exhausted");	local	per-call local, dies with the call
