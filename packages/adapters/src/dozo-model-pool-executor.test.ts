@@ -120,6 +120,7 @@ async function runTurn() {
         }),
       },
       chatGroup: { findMany: vi.fn(async () => []) },
+      steeringMessage: { findMany: vi.fn(async () => []) },
       bot: {
         findUniqueOrThrow: vi.fn(async () => ({
           id: "bot-1",
