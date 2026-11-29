@@ -573,22 +573,28 @@ footer{border-top:1px solid var(--line);padding:20px 0 32px}
 
 /* ---------- the comparison pages and their index (vs/, written by vs/build.mjs) ----------
    The home page's body class, grid and scenes, plus what only a comparison has: the heading over a
-   soft 比較 with the dragon's head beside it, the table, the fine print and the other comparisons. */
+   soft 比較 with the dragon's head beside it, Dozo's pitch over the other product's quiet summary, the
+   reasons beside the scene, the table with Dozo's column brought forward, the fine print and the close. */
 .vsp main{overflow-x:clip}
 .vhd{position:relative;padding-top:56px}
 .vhd .kj{left:-16px;top:8px}
-.vhd h1,.vhd .lede{position:relative;z-index:1}
+.vhd h1,.vhd .lede,.vsum{position:relative;z-index:1}
+.vhd .lede{color:var(--text)}
+.vsum{margin-top:12px;max-width:620px;font-size:var(--fs-s);line-height:var(--lh-s);color:var(--quiet)}
 .vhd h1{max-width:820px}
 .vdrg{position:absolute;right:-40px;top:-8px;width:300px;height:auto;pointer-events:none;user-select:none}
-.vshort,.vtab,.fits,.vfine,.vmore,.vlist{position:relative;z-index:1}
-.vshort{margin-top:72px}
-.vshort .ptx p+p{margin-top:12px}
+.vwhy,.vtab,.vfine,.vmore,.vlist{position:relative;z-index:1}
+.vwhy{margin-top:72px}
+.vwl{margin-top:24px}
+.vwl li+li{margin-top:20px}
+.vwl h3{font-size:var(--fs-b);line-height:var(--lh-b);font-weight:600}
+.ptx .vwl p{margin-top:4px}
 .vscene{padding:8px 24px}
 .vscene .tb{display:inline-flex;align-items:center}
 @media (min-width:1024px){
- .vshort .ptx{grid-column:1/span 5}
- .vshort{align-items:start}
- .vshort .ui{grid-column:7/span 6;margin-top:96px}
+ .vwhy .ptx{grid-column:1/span 5}
+ .vwhy{align-items:start}
+ .vwhy .ui{grid-column:7/span 6;margin-top:96px}
 }
 .vtab{margin-top:96px}
 .vt{width:100%;border-collapse:collapse;table-layout:fixed;text-align:left}
@@ -597,9 +603,10 @@ footer{border-top:1px solid var(--line);padding:20px 0 32px}
 .vt tbody tr{border-top:.5px solid var(--edge)}
 .vt tbody th{padding:20px 32px 20px 0;vertical-align:top;font-size:var(--fs-s);line-height:var(--lh-b);font-weight:400;color:var(--quiet)}
 .vt td{padding:20px 32px 20px 0;vertical-align:top}
-.fits{margin-top:96px}
-.fits h2,.vmore h2{font-size:var(--fs-h);line-height:var(--lh-h);letter-spacing:-.022em;font-weight:600}
-.fits p{max-width:720px;margin-top:16px;font-size:var(--fs-l);line-height:var(--lh-l);color:var(--muted)}
+.vt .vd{padding-left:20px;padding-right:20px;background:var(--wash)}
+.vt td.vd{font-weight:500}
+.vt .vo{padding-left:24px;color:var(--muted)}
+.vmore h2{font-size:var(--fs-h);line-height:var(--lh-h);letter-spacing:-.022em;font-weight:600}
 .vfine{margin-top:96px;font-size:var(--fs-s);line-height:var(--lh-s);color:var(--muted)}
 .vfine h2{margin-top:16px;font-size:var(--fs-s);line-height:var(--lh-s);font-weight:600;color:var(--text)}
 .vfine ul{display:flex;flex-wrap:wrap;gap:0 24px}
@@ -610,7 +617,7 @@ footer{border-top:1px solid var(--line);padding:20px 0 32px}
 .vmore{padding:96px 0}
 .vmore ul{display:flex;flex-wrap:wrap;gap:0 24px;margin-top:16px}
 .vmore ul a{display:inline-flex;align-items:center;min-height:44px;font-weight:500}
-.vmore .pill{margin-top:40px}
+.vgo{display:flex;flex-wrap:wrap;align-items:center;gap:16px 24px;margin-top:40px}
 .vlist{margin:96px 0 96px}
 .vlist li{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,8fr);column-gap:24px;padding:20px 0;border-top:.5px solid var(--edge)}
 .vlist a{display:inline-flex;align-items:center;min-height:44px;align-self:start;font-size:20px;line-height:26px;font-weight:600;letter-spacing:-.01em}
@@ -624,18 +631,20 @@ footer{border-top:1px solid var(--line);padding:20px 0 32px}
  .vhd .kj{top:8px;left:-8px;font-size:120px}
  .vdrg{right:-8px;top:0;width:150px}
  .vhd h1{max-width:none}
- .vshort{margin-top:40px}
+ .vwhy{margin-top:40px}
  .vscene{padding:4px 16px}
  .vtab{margin-top:56px}
  .vt,.vt tbody,.vt tr,.vt th,.vt td{display:block}
  .vt thead{display:none}
  .vt tbody th{padding:16px 0 4px}
  .vt td{padding:4px 0 8px}
+ .vt .vd{margin:4px 0;padding:8px 12px;border-radius:8px}
+ .vt .vo{padding-left:0}
  .vt td::before{content:attr(data-col);display:block;font-size:var(--fs-m);line-height:var(--lh-m);font-weight:600;color:var(--text)}
  .vt td+td{padding-bottom:16px}
- .fits,.vfine{margin-top:56px}
+ .vfine{margin-top:56px}
  .vmore{padding:56px 0 64px}
- .vmore .pill{display:flex;width:100%}
+ .vgo .pill{display:flex;width:100%}
  .vlist{margin:40px 0 64px}
  .vlist li{grid-template-columns:minmax(0,1fr);padding:12px 0 16px}
  .vlist p{padding-top:0}
