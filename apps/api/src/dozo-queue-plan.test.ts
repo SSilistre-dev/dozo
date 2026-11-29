@@ -362,3 +362,19 @@ describe("queueLabel", () => {
     expect(queueLabel(" \n ")).toBeNull();
   });
 });
+
+describe("a run waiting for an account", () => {
+  it("is in line with when it goes on, while nothing else stops it", () => {
+    const opensAt = new Date(NOW.getTime() + 3 * 60 * 60_000);
+    const waiting = run("waiting", { wakeAt: opensAt, accountOpensAt: opensAt });
+    expect(planQueue(snapshot({ runs: [waiting] }))).toEqual([
+      expect.objectContaining({ id: "waiting", reason: "account", opensAt: opensAt.toISOString() }),
+    ]);
+  });
+
+  it("is not once its wake time came, as a new message brings it", () => {
+    const opensAt = new Date(NOW.getTime() + 3 * 60 * 60_000);
+    const woken = run("woken", { wakeAt: NOW, accountOpensAt: opensAt });
+    expect(planQueue(snapshot({ runs: [woken] }))).toEqual([]);
+  });
+});

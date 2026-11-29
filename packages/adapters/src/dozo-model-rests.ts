@@ -4,7 +4,7 @@ import { storedPiProviderIds } from "@rakazo/contracts";
 import type { PoolCooldownReason } from "@rakazo/core";
 import { poolCooldownUntil } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
-import { endModelRests, readActiveModelRests, recordModelRest } from "@rakazo/db";
+import { endAccountWaits, endModelRests, readActiveModelRests, recordModelRest } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { findConnectedModelCredential } from "./models/model-selection.js";
 
@@ -155,14 +155,17 @@ export function recordRest(
   );
 }
 
-/** Ends the rests of a model the person picked again, on every connection of its provider. */
-export function modelPicked(
+/**
+ * Ends the rests of a model the person picked, on every connection of its provider, and starts at
+ * once their runs that wait for an account (dozo-account-wait.ts): a changed model is a new try.
+ */
+export async function modelPicked(
   prisma: Pick<PrismaClient, "$queryRaw" | "$executeRaw">,
   userId: string,
   picked: { provider: string; modelId: string } | null | undefined,
 ) {
-  if (!picked?.provider || !picked.modelId) return Promise.resolve(undefined);
-  return bestEffort(
+  if (!picked?.provider || !picked.modelId) return undefined;
+  const ended = await bestEffort(
     "model rests end",
     endModelRests(prisma, {
       userId,
@@ -170,4 +173,6 @@ export function modelPicked(
       modelId: picked.modelId,
     }),
   );
+  await bestEffort("account waits end", endAccountWaits(prisma, userId, new Date()));
+  return ended;
 }

@@ -68,3 +68,37 @@ export function poolCooldownUntil(
     return now + (reason === "rejected" ? POOL_REFUSED_COOLDOWN_MS : POOL_COOLDOWN_DEFAULT_MS);
   return Math.min(providerResetAt, now + POOL_COOLDOWN_MAX_MS);
 }
+
+/** The first wait for an account whose provider named no reset; each later one waits longer. */
+export const ACCOUNT_WAIT_FIRST_MS = 15 * 60_000;
+/** The longest single wait for an account whose provider named no reset. */
+export const ACCOUNT_WAIT_LONGEST_MS = 4 * 60 * 60_000;
+/** Past its reset, so the provider has opened the account when the run tries again. */
+export const ACCOUNT_WAIT_MARGIN_MS = 60_000;
+
+/**
+ * When a run every one of whose accounts ran out tries again: a minute after the first reset a
+ * provider named, or, when one named none, after a wait that starts at a quarter of an hour and
+ * grows with the time already waited (15, 15, 30, 60 minutes and so on, at most four hours).
+ * Nothing when that would be more than seven days after `since`, when the run began waiting: it
+ * then fails as before. `resets` holds one entry per account that ran out, its reset if named.
+ */
+export function accountWaitUntil(input: {
+  now: number;
+  since: number;
+  resets: readonly (number | undefined)[];
+}): { wakeAt: number; known: boolean } | undefined {
+  const { now, since, resets } = input;
+  if (!resets.length) return undefined;
+  const known = resets.filter((reset): reset is number => reset !== undefined && reset > now);
+  const guess =
+    known.length < resets.length
+      ? now + Math.min(ACCOUNT_WAIT_LONGEST_MS, Math.max(ACCOUNT_WAIT_FIRST_MS, now - since))
+      : Number.POSITIVE_INFINITY;
+  const firstReset = known.length
+    ? Math.min(...known) + ACCOUNT_WAIT_MARGIN_MS
+    : Number.POSITIVE_INFINITY;
+  const wakeAt = Math.min(guess, firstReset);
+  if (wakeAt > since + POOL_COOLDOWN_MAX_MS) return undefined;
+  return { wakeAt, known: wakeAt === firstReset };
+}

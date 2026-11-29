@@ -17069,6 +17069,87 @@
         "apps/web/server/dozo-port-preview-proxy.ts"
       ],
       "reason": "port previews: the import of the rule above"
+    },
+    {
+      "file": "packages/adapters/src/runs/turn/run-model-turn.ts",
+      "find": "requeueRunAfterDatabaseOutage } from \"../lifecycle/run-fail.js\";\nimport { searchRunTools }",
+      "replace": "requeueRunAfterDatabaseOutage } from \"../lifecycle/run-fail.js\";\nimport { waitForAccount } from \"../../dozo-account-wait.js\";\nimport { searchRunTools }",
+      "requires": [
+        "packages/adapters/src/dozo-account-wait.ts"
+      ],
+      "reason": "account waits: the import of the rule below"
+    },
+    {
+      "file": "packages/adapters/src/runs/turn/run-model-turn.ts",
+      "find": "      return;\n    }\n    await failRun(ctx, caughtError, {",
+      "replace": "      return;\n    }\n    if (await waitForAccount(hold, ctx, caughtError)) return;\n    await failRun(ctx, caughtError, {",
+      "requires": [
+        "packages/adapters/src/dozo-account-wait.ts"
+      ],
+      "reason": "account waits: a run that would fail because every account it may use ran out of its usage is queued until the first opens again, and goes on then, instead of failing"
+    },
+    {
+      "file": "packages/adapters/src/runtime/pi/stream/pi-runtime-stream.ts",
+      "find": "network/undici-fetch.js\";\nimport { codexComputeResidency }",
+      "replace": "network/undici-fetch.js\";\nimport { usageLimitCall } from \"../../../dozo-usage-limit.js\";\nimport { codexComputeResidency }",
+      "requires": [
+        "packages/adapters/src/dozo-usage-limit.ts"
+      ],
+      "reason": "usage limits from headers: the import of the three rules below"
+    },
+    {
+      "file": "packages/adapters/src/runtime/pi/stream/pi-runtime-stream.ts",
+      "find": "  const watchdog = modelStreamIdleWatchdog(options?.signal);\n  try {\n",
+      "replace": "  const watchdog = modelStreamIdleWatchdog(options?.signal);\n  const limits = usageLimitCall();\n  try {\n",
+      "requires": [
+        "packages/adapters/src/dozo-usage-limit.ts"
+      ],
+      "reason": "usage limits from headers: each model call notes the reset a refused response's standard headers name"
+    },
+    {
+      "file": "packages/adapters/src/runtime/pi/stream/pi-runtime-stream.ts",
+      "find": "          : modelRequestFetch(options?.fetch, modelStreamIdleTimeoutMs(), watchdog.signal),\n",
+      "replace": "          : limits.observe(\n              modelRequestFetch(options?.fetch, modelStreamIdleTimeoutMs(), watchdog.signal),\n            ),\n",
+      "requires": [
+        "packages/adapters/src/dozo-usage-limit.ts"
+      ],
+      "reason": "usage limits from headers: the call's fetch is observed for a refused response's reset headers"
+    },
+    {
+      "file": "packages/adapters/src/runtime/pi/stream/pi-runtime-stream.ts",
+      "find": "    return watchdog.wrap(stream);\n",
+      "replace": "    return limits.stream(watchdog.wrap(stream));\n",
+      "requires": [
+        "packages/adapters/src/dozo-usage-limit.ts"
+      ],
+      "reason": "usage limits from headers: the error a call ends with carries the limit its headers named, which the model pool reads before the error's words"
+    },
+    {
+      "file": "packages/i18n/locales/tr/messages.po",
+      "find": "msgstr \"Bot rengi\"\n\n#: apps/web/src/components/dozo-appearance.tsx\nmsgid \"Neutral\"",
+      "replace": "msgstr \"Bot rengi\"\n\n#: apps/web/src/pages/shell/dozo-waiting-glyph.tsx\n#: apps/mobile/lib/dozo-queue.ts\nmsgid \"Resumes at {time}, when the account opens\"\nmsgstr \"Hesap açılınca devam edecek: {time}\"\n\n#: apps/web/src/components/dozo-appearance.tsx\nmsgid \"Neutral\"",
+      "requires": [
+        "apps/web/src/pages/shell/dozo-waiting-glyph.tsx"
+      ],
+      "reason": "account waits: the Turkish copy of the chat's line while a run waits for an account to open"
+    },
+    {
+      "file": "packages/adapters/src/runtime/pi/pi-runtime-fallback.ts",
+      "find": "context/context-selection.js\";\nimport { skipsPoolMember",
+      "replace": "context/context-selection.js\";\nimport { backupToolsIncompatibility } from \"../../dozo-backup-tools.js\";\nimport { skipsPoolMember",
+      "requires": [
+        "packages/adapters/src/dozo-backup-tools.ts"
+      ],
+      "reason": "backup tools: the import of the rule below"
+    },
+    {
+      "file": "packages/adapters/src/runtime/pi/pi-runtime-fallback.ts",
+      "find": "        const incompatibility = fallbackIncompatibility(\n          candidate,\n",
+      "replace": "        const incompatibility =\n          backupToolsIncompatibility(candidate, state.request.tools) ??\n          fallbackIncompatibility(\n          candidate,\n",
+      "requires": [
+        "packages/adapters/src/dozo-backup-tools.ts"
+      ],
+      "reason": "backup tools: a request that offers tools never moves to a backup whose model declares it calls none"
     }
   ],
   "assets": {

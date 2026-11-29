@@ -6,7 +6,11 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({
   pooled: new Map<string, Date | null>(),
+  /** Providers whose pool the person turned off. */
+  off: new Set<string>(),
   readModelPool: vi.fn(),
+  modelPoolTurnedOff: vi.fn(),
+  joinDefaultModelPool: vi.fn(),
   findModelCredentialById: vi.fn(),
   recordModelConnectionCooldown: vi.fn(),
 }));
@@ -14,6 +18,8 @@ const db = vi.hoisted(() => ({
 vi.mock("@rakazo/db", async (importOriginal) => ({
   ...(await importOriginal<typeof Db>()),
   readModelPool: db.readModelPool,
+  modelPoolTurnedOff: db.modelPoolTurnedOff,
+  joinDefaultModelPool: db.joinDefaultModelPool,
   findModelCredentialById: db.findModelCredentialById,
   recordModelConnectionCooldown: db.recordModelConnectionCooldown,
 }));
@@ -103,6 +109,17 @@ beforeEach(() => {
         .filter((id: string) => db.pooled.has(id))
         .map((id: string) => ({ credentialId: id, resetsAt: db.pooled.get(id) })),
     );
+  db.off = new Set(["provider-a"]);
+  db.modelPoolTurnedOff
+    .mockReset()
+    .mockImplementation(async (_prisma, owner: { provider: string }) => db.off.has(owner.provider));
+  db.joinDefaultModelPool
+    .mockReset()
+    .mockImplementation(async (_prisma, owner: { provider: string; credentialIds: string[] }) => {
+      if (db.off.has(owner.provider)) return 0;
+      for (const id of owner.credentialIds) db.pooled.set(id, db.pooled.get(id) ?? null);
+      return owner.credentialIds.length;
+    });
   db.findModelCredentialById
     .mockReset()
     .mockImplementation(async (_prisma, _scope, id: string) => credential(id));
@@ -120,6 +137,31 @@ describe("loadRunModelPool", () => {
     expect(
       await loadRunModelPool(deps(), run, { ...selected(), credential: null }, now),
     ).toBeUndefined();
+  });
+
+  it("pools the connections of a provider the person never turned off, the first time a run reads it", async () => {
+    db.pooled = new Map();
+    db.off = new Set();
+    const pool = await loadRunModelPool(deps(), run, selected(), now);
+    expect(pool).toMatchObject({ credential: { id: "a" }, members: ["b", "c"] });
+    expect(db.joinDefaultModelPool).toHaveBeenCalledWith(expect.anything(), {
+      userId: USER,
+      provider: "provider-a",
+      credentialIds: ["a", "b", "c"],
+    });
+  });
+
+  it("keeps the pool of a provider the person turned off, and leaves a pooled one as it is", async () => {
+    db.pooled = new Map();
+    expect(await loadRunModelPool(deps(), run, selected(), now)).toBeUndefined();
+    expect(db.joinDefaultModelPool).not.toHaveBeenCalled();
+    db.pooled = new Map([
+      ["a", null],
+      ["b", null],
+    ]);
+    db.off = new Set();
+    expect((await loadRunModelPool(deps(), run, selected(), now))?.members).toEqual(["b"]);
+    expect(db.joinDefaultModelPool).not.toHaveBeenCalled();
   });
 
   it("starts on the chosen connection with the other open connections after it", async () => {

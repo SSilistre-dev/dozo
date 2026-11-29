@@ -1,9 +1,15 @@
 import { describe, expect, it, vi } from "vitest";
 import {
+  endAccountWaits,
+  joinDefaultModelPool,
+  modelPoolTurnedOff,
+  queueRunForAccount,
+  readAccountWaits,
   readModelPool,
   readModelPoolMembers,
   recordModelConnectionCooldown,
   setModelPoolMember,
+  setModelPoolTurnedOff,
 } from "./dozo-model-pool-store.js";
 
 // The SQL itself runs in dozo-model-pool-store.postgres.test.ts; this holds what each call sends
@@ -170,5 +176,68 @@ describe("recordModelConnectionCooldown", () => {
       "account:abc",
       "exhausted",
     ]);
+  });
+});
+
+describe("a pool turned off", () => {
+  const provider = { userId: "user-1", provider: "provider-a" };
+
+  it("is read, kept and forgotten for the person and provider", async () => {
+    expect(await modelPoolTurnedOff(fakeDb({ query: [{ off: true }] }) as never, provider)).toBe(
+      true,
+    );
+    expect(await modelPoolTurnedOff(fakeDb({ query: [] }) as never, provider)).toBe(false);
+    const db = fakeDb();
+    await setModelPoolTurnedOff(db as never, provider, true);
+    await setModelPoolTurnedOff(db as never, provider, false);
+    expect(db.$executeRaw.mock.calls.map((call) => call[0].join("?"))).toEqual([
+      expect.stringContaining("INSERT INTO"),
+      expect.stringContaining("DELETE FROM"),
+    ]);
+    expect(db.$executeRaw.mock.calls[1]?.slice(1)).toEqual(["user-1", "provider-a"]);
+  });
+
+  it("is left alone when there is no second connection to join", async () => {
+    const db = fakeDb({ execute: 2 });
+    expect(await joinDefaultModelPool(db as never, { ...provider, credentialIds: ["a"] })).toBe(0);
+    expect(db.$executeRaw).not.toHaveBeenCalled();
+    expect(
+      await joinDefaultModelPool(db as never, { ...provider, credentialIds: ["a", "b"] }),
+    ).toBe(2);
+  });
+});
+
+describe("account waits", () => {
+  const now = new Date("2026-11-20T12:00:00.000Z");
+
+  it("asks nothing for no runs, and reads each waiting run's time", async () => {
+    const none = fakeDb();
+    expect(await readAccountWaits(none as never, [], now)).toEqual(new Map());
+    expect(none.$queryRaw).not.toHaveBeenCalled();
+    const opensAt = new Date("2026-11-20T14:00:00.000Z");
+    expect(
+      await readAccountWaits(
+        fakeDb({ query: [{ runId: "run-1", opensAt }] }) as never,
+        ["run-1"],
+        now,
+      ),
+    ).toEqual(new Map([["run-1", opensAt]]));
+  });
+
+  it("names the runs a changed model started", async () => {
+    expect(
+      await endAccountWaits(fakeDb({ query: [{ id: "run-1" }] }) as never, "user-1", now),
+    ).toEqual(["run-1"]);
+  });
+
+  it("changes nothing when the plan gives no time", async () => {
+    const tx = { ...fakeDb(), run: { updateMany: vi.fn() } };
+    const db = { $transaction: vi.fn(async (work: (client: typeof tx) => unknown) => work(tx)) };
+    const run = { id: "run-1", spaceId: "space-1", userId: "user-1" };
+    expect(
+      await queueRunForAccount(db as never, run, { workerId: "w", fence: 1 }, now, () => undefined),
+    ).toBeUndefined();
+    expect(tx.run.updateMany).not.toHaveBeenCalled();
+    expect(tx.$executeRaw).not.toHaveBeenCalled();
   });
 });

@@ -25,15 +25,19 @@ vi.mock("@earendil-works/pi-ai/providers/all", () => ({
   }),
 }));
 
-vi.mock("./runtime/pi/models/pi-local-provider.js", () => ({ registerLocalProvider: (models: unknown) => models }));
+vi.mock("./runtime/pi/models/pi-local-provider.js", () => ({
+  registerLocalProvider: (models: unknown) => models,
+}));
 vi.mock("./runtime/pi/models/pi-openai-compatible-provider.js", () => ({
   OPENAI_COMPATIBLE_PROVIDER_ID: "openai-compatible",
   registerOpenAiCompatibleCatalog: (models: unknown) => models,
   registerOpenAiCompatibleRuntime: (models: unknown) => models,
 }));
 
+import { accountOutsOf } from "./dozo-account-outs.js";
 import type { RunModelPool } from "./dozo-model-pool.js";
 import { withRunModelPool } from "./dozo-model-pool.js";
+import { markUsageLimit } from "./dozo-usage-limit.js";
 import { OAUTH_RECONNECT_REQUIRED_ERROR } from "./runtime/pi/models/pi-oauth.js";
 import { PiAgentRuntime } from "./runtime/pi/pi-runtime.js";
 
@@ -268,5 +272,97 @@ describe("a run without a pool", () => {
     answer({ "key-a": "429 Rate limit reached: 60 requests per minute. Please retry." });
     expect(text(await run(request()))).toBe("answered with key-b");
     expect(keysUsed()).toEqual(["key-a", "key-b"]);
+  });
+});
+
+describe("a usage limit the provider reports in a structured form", () => {
+  const tooMany = "429 Too many requests";
+
+  it("rests a connection whose tool reported a limit with no reset, which the words alone take for short", async () => {
+    const runPool = pool();
+    providerState.stream.mockImplementation(
+      (_target: unknown, _context: unknown, options: { apiKey?: string }) => {
+        if (options.apiKey !== "key-a")
+          return stream(reply([{ type: "text", text: `answered with ${options.apiKey}` }]));
+        const failed = reply([], tooMany);
+        markUsageLimit(failed, {});
+        return stream(failed);
+      },
+    );
+    expect(text(await run(withRunModelPool(request(), runPool)))).toBe("answered with key-b");
+    expect(keysUsed()).toEqual(["key-a", "key-b"]);
+    expect(runPool.recordOut).toHaveBeenCalledWith("a", pooled.id, "exhausted", undefined);
+  });
+
+  it("rests it until the reset a refused response's headers named", async () => {
+    const runPool = pool();
+    const resetsAt = Date.now() + 5 * 60 * 60_000;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(
+        async () =>
+          new Response("{}", {
+            status: 429,
+            headers: { "retry-after": String(Math.round((resetsAt - Date.now()) / 1000)) },
+          }),
+      ),
+    );
+    providerState.stream.mockImplementation(
+      (_target: unknown, _context: unknown, options: { apiKey?: string; fetch: typeof fetch }) => {
+        if (options.apiKey !== "key-a")
+          return stream(reply([{ type: "text", text: `answered with ${options.apiKey}` }]));
+        const result = new AssistantMessageEventStream();
+        const failed = reply([], tooMany);
+        void options.fetch("https://models.invalid/v1/chat/completions").then(() => {
+          result.push({ type: "error", reason: "error", error: failed });
+          result.end(failed);
+        });
+        return result;
+      },
+    );
+    try {
+      expect(text(await run(withRunModelPool(request(), runPool)))).toBe("answered with key-b");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    const rested = vi.mocked(runPool.recordOut).mock.calls[0];
+    expect(rested?.slice(0, 3)).toEqual(["a", pooled.id, "exhausted"]);
+    expect(Math.abs((rested?.[3] ?? 0) - resetsAt)).toBeLessThan(5_000);
+  });
+
+  it("keeps every account that ran out, with its reset, for the run's hold", async () => {
+    const hold = { deps: { prisma: {} as never }, run: { userId: "user" } };
+    const spent = '429 You exceeded your current quota {"x-ratelimit-reset":"4102444800"}';
+    answer({ "key-a": spent, "key-b": "402 Insufficient credits. Add more credits to continue." });
+    await expect(run(withRunModelPool(request(), pool(), hold))).rejects.toThrow();
+    expect(accountOutsOf(hold)).toEqual([
+      { reason: "exhausted", resetsAt: 4_102_444_800_000 },
+      { reason: "exhausted" },
+    ]);
+  });
+});
+
+describe("a backup whose model calls no tools", () => {
+  it("is passed over by a run that offers tools, and taken by one that offers none", async () => {
+    providerState.models.set(`${other.provider}/${other.id}`, {
+      ...other,
+      toolCalls: false,
+    } as never);
+    const withTools = (tools: unknown[]) =>
+      ({
+        ...request(),
+        tools,
+        fallbackModels: [{ provider: other.provider, id: other.id, apiKey: "key-z" }],
+      }) as unknown as AgentRunRequest;
+    const tool = {
+      name: "read_file",
+      description: "Reads a file",
+      inputSchema: { type: "object" },
+    };
+    answer({ "key-a": "402 Insufficient credits. Add more credits to continue." });
+    await expect(run(withTools([tool]))).rejects.toThrow(/credits/i);
+    expect(keysUsed()).toEqual(["key-a"]);
+    providerState.stream.mockClear();
+    expect(text(await run(withTools([])))).toBe("answered with key-z");
   });
 });

@@ -1,11 +1,11 @@
 import { t } from "@lingui/core/macro";
 import type { DozoQueueItem } from "@rakazo/contracts";
-import { queueLine as queueLineOf, queueRows } from "@rakazo/core";
+import { opensAtTime, queueLine as queueLineOf, queueRows } from "@rakazo/core";
 import { Alert } from "react-native";
-import { queryClient, rpcQuery, useSave } from "./query/query";
 import { useSpaceChanges } from "./api/roster-signals";
-import { useScreenQuery } from "./query/screen-query";
 import { errorText } from "./api/user-error";
+import { queryClient, rpcQuery, useSave } from "./query/query";
+import { useScreenQuery } from "./query/screen-query";
 
 type QueueTarget = { botId: string } | { groupId: string };
 
@@ -14,6 +14,10 @@ export function queueLine(items: readonly DozoQueueItem[]): string | null {
   return queueLineOf(items, {
     waiting: t`Waiting in line…`,
     after: (name) => t`After ${name}`,
+    account: (opensAt) => {
+      const time = opensAtTime(opensAt);
+      return t`Resumes at ${time}, when the account opens`;
+    },
   });
 }
 

@@ -39,9 +39,9 @@ async function openConnection(page: Page, name: string) {
 }
 
 /**
- * Two connections to one provider, the main model on the second, whose quota has run out. Turned
- * on from either connection's page, the pool hands the run to the first connection, and the one
- * that ran out shows when it opens again. Its own account: the main model changes.
+ * Two connections to one provider, the main model on the second, whose quota has run out. On by
+ * default, the pool hands the run to the first connection, and the one that ran out shows when it
+ * opens again. Its own account: the main model changes.
  */
 test("model pool: a run moves to the next connection when one runs out", async ({
   browser,
@@ -66,10 +66,9 @@ test("model pool: a run moves to the next connection when one runs out", async (
       makeDefault: true,
     });
 
+    // On by default for two connections of one provider.
     const settings = await openConnection(page, "Second key");
     const toggle = settings.getByRole("switch", { name: SWITCH });
-    await expect(toggle).not.toBeChecked();
-    await toggle.click();
     await expect(toggle).toBeChecked();
 
     await openBot(page, botId, "Chief");

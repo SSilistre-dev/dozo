@@ -7,22 +7,30 @@ import {
   isTransientModelError,
 } from "@rakazo/adapter-kit";
 import type { ModelRoleChoice } from "@rakazo/contracts";
-import { providerQuotaResetAt } from "@rakazo/contracts";
+import {
+  canonicalPiProviderId,
+  DOZO_MODEL_POOL_MAX,
+  providerQuotaResetAt,
+} from "@rakazo/contracts";
 import type { PoolCooldownReason } from "@rakazo/core";
 import { poolCooldownUntil, poolOrder } from "@rakazo/core";
 import {
   findModelCredentialById,
+  joinDefaultModelPool,
   modelCredentialProviderFilter,
+  modelPoolTurnedOff,
   readModelPool,
   recordModelConnectionCooldown,
 } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
+import { holdRequest, noteAccountOut } from "./dozo-account-outs.js";
 import { POOLABLE_CONNECTION_KINDS } from "./dozo-model-pool-capabilities.js";
 import { recordRest } from "./dozo-model-rests.js";
-import type { ExecutorDeps } from "./runs/executor/executor-deps.js";
+import { usageLimitOf } from "./dozo-usage-limit.js";
 import { parseModelSecret } from "./models/model-secret.js";
 import type { ModelCredential } from "./models/model-selection.js";
 import { loadStoredModelSecret } from "./models/model-selection.js";
+import type { ExecutorDeps } from "./runs/executor/executor-deps.js";
 import { modelCredentialAuthKindFromPlaintext } from "./runtime/pi/models/pi-catalog-availability.js";
 import { oauthCredentialAccountId } from "./runtime/pi/models/pi-oauth.js";
 
@@ -85,13 +93,32 @@ async function readRunModelPool(
   const { credential, provider, modelId } = selected;
   const { prisma } = deps;
   const scope = { userId: run.userId, modelId };
-  if (!(await readModelPool(prisma, { ...scope, credentialIds: [credential.id] })).length)
+  const chosenPooled = async () =>
+    (await readModelPool(prisma, { ...scope, credentialIds: [credential.id] })).length > 0;
+  const poolProvider = canonicalPiProviderId(provider);
+  const pooledBefore = await chosenPooled();
+  if (
+    !pooledBefore &&
+    (await modelPoolTurnedOff(prisma, { userId: run.userId, provider: poolProvider }))
+  )
     return undefined;
   const connections = await prisma.userModelCredential.findMany({
     where: { userId: run.userId, provider: modelCredentialProviderFilter(provider) },
     select: { id: true, secretId: true },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });
+  if (!pooledBefore) {
+    if (connections.length < 2) return undefined;
+    // A pool is on by default: the person's connections of the provider a pool may hold join
+    // it, unless they turned it off (dozo-model-pool-settings.ts).
+    const offered = (await livePoolConnections(deps, run.userId, connections)).live;
+    await joinDefaultModelPool(prisma, {
+      userId: run.userId,
+      provider: poolProvider,
+      credentialIds: offered.slice(0, DOZO_MODEL_POOL_MAX),
+    });
+    if (!(await chosenPooled())) return undefined;
+  }
   const pooled = new Set(
     (
       await readModelPool(prisma, {
@@ -259,12 +286,14 @@ export function withRunModelPool(
   },
 ): AgentRunRequest {
   if (pool) runPools.set(request, pool);
-  if (owner)
+  if (owner) {
+    holdRequest(owner, request);
     runOwners.set(request, {
       prisma: owner.deps.prisma,
       userId: owner.run.userId,
       events: owner.deps.events,
     });
+  }
   return request;
 }
 
@@ -275,12 +304,15 @@ const SPENT =
 /**
  * Whether a failure means the connection ran out: its quota or credit is spent, or its key was
  * refused. A short rate limit, an overload or a dropped connection is not: those retry as before.
- * A limit that does not say it is spent, and gives no reset hours away, counts as short.
+ * A limit that does not say it is spent, and gives no reset hours away, counts as short, unless the
+ * provider reported it as a usage limit in a structured form (dozo-usage-limit.ts).
  */
 export function connectionOutReason(error: {
   errorMessage?: string;
 }): PoolCooldownReason | undefined {
   if (isModelCredentialRejected(error)) return "rejected";
+  // The provider said so in its structured form: a limit, whatever the words or the status.
+  if (usageLimitOf(error)) return "exhausted";
   if (!isRetryableProviderUnavailable(error) || isTransientModelError(error)) return undefined;
   const text = error.errorMessage ?? "";
   return providerQuotaResetAt(text) !== undefined || SPENT.test(text) ? "exhausted" : undefined;
@@ -302,6 +334,11 @@ export function poolResetAt(text: string, now = Date.now()): number | undefined 
   return now + Number(match[1]) * (UNIT_MS[(match[2] ?? "m").charAt(0).toLowerCase()] ?? 0);
 }
 
+/** When a connection that ran out opens again: its structured limit's reset, else its words'. */
+export function outResetAt(error: { errorMessage?: string }, now = Date.now()): number | undefined {
+  return usageLimitOf(error)?.resetsAt ?? poolResetAt(error.errorMessage ?? "", now);
+}
+
 /**
  * Moves a failed call to the next backup. When the connection ran out, it rests first and the
  * pool's other connections may take the call, those passed over after an earlier failure of this
@@ -316,6 +353,7 @@ export async function switchAfterFailure(
   const pool = runPools.get(state.request);
   const reason = connectionOutReason(error);
   const owner = runOwners.get(state.request);
+  if (reason && failed.connectionId) noteAccountOut(state.request, reason, outResetAt(error));
   const pooled =
     pool &&
     failed.connectionId &&
@@ -328,13 +366,13 @@ export async function switchAfterFailure(
       owner.userId,
       { connectionId: failed.connectionId, modelId: failed.id },
       reason,
-      poolResetAt(error.errorMessage ?? ""),
+      outResetAt(error),
     ).then(() => owner.events?.publishRosterChange?.({ userIds: [owner.userId] }));
   if (!pool || !reason) return switchToNext();
   if (failed.connectionId)
     await bestEffort(
       "model pool cooldown",
-      pool.recordOut(failed.connectionId, failed.id, reason, poolResetAt(error.errorMessage ?? "")),
+      pool.recordOut(failed.connectionId, failed.id, reason, outResetAt(error)),
     );
   // Everything before that place was tried or ruled out, so the chain can go back to it.
   const from = passedOver.get(state);

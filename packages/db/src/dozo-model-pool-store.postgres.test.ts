@@ -1,13 +1,16 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { PrismaClient } from "./database/client.js";
 import { createDb } from "./database/client.js";
+import { asSystem, runAsTenant } from "./database/row-security.js";
 import {
+  joinDefaultModelPool,
+  modelPoolTurnedOff,
   readModelPool,
   readModelPoolMembers,
   recordModelConnectionCooldown,
   setModelPoolMember,
+  setModelPoolTurnedOff,
 } from "./dozo-model-pool-store.js";
-import { asSystem, runAsTenant } from "./database/row-security.js";
 
 // Runs against a migrated database only: DATABASE_URL is the runtime login, which row security
 // applies to. The fork's unit gate has no database and skips it.
@@ -76,6 +79,31 @@ describePostgres("the model pool store (PostgreSQL)", () => {
 
   afterAll(async () => {
     await close();
+  });
+
+  it("pools a provider's connections by default and keeps one the person turned off out", async () => {
+    const first = await connection();
+    const second = await connection();
+    const theirs = await connection(otherId);
+    const pool = { userId, provider: "provider-a", credentialIds: [first, second, theirs] };
+    expect(await me(() => modelPoolTurnedOff(prisma, pool))).toBe(false);
+    expect(await me(() => joinDefaultModelPool(prisma, pool))).toBe(2);
+    // Joining again changes nothing.
+    expect(await me(() => joinDefaultModelPool(prisma, pool))).toBe(0);
+    for (const id of [first, second])
+      await me(() => setModelPoolMember(prisma, { userId, credentialId: id }, false));
+    await me(() => setModelPoolTurnedOff(prisma, pool, true));
+    await me(() => setModelPoolTurnedOff(prisma, pool, true));
+    expect(await me(() => modelPoolTurnedOff(prisma, pool))).toBe(true);
+    expect(await asUser(otherId)(() => modelPoolTurnedOff(prisma, pool))).toBe(false);
+    expect(await me(() => joinDefaultModelPool(prisma, pool))).toBe(0);
+    expect(
+      await me(() =>
+        readModelPool(prisma, { userId, credentialIds: [first, second], modelId: model }),
+      ),
+    ).toEqual([]);
+    await me(() => setModelPoolTurnedOff(prisma, pool, false));
+    expect(await me(() => joinDefaultModelPool(prisma, pool))).toBe(2);
   });
 
   it("pools only the owner's own connections and reads only the pooled ones", async () => {

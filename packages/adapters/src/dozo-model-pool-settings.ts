@@ -1,13 +1,19 @@
 import type { DozoModelPool } from "@rakazo/contracts";
 import { canonicalPiProviderId, DOZO_MODEL_POOL_MAX } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
-import { readModelPoolMembers, setModelPoolMember } from "@rakazo/db";
+import {
+  joinDefaultModelPool,
+  readModelPoolMembers,
+  setModelPoolMember,
+  setModelPoolTurnedOff,
+} from "@rakazo/db";
 import type { PoolDeps } from "./dozo-model-pool.js";
 import { livePoolConnections } from "./dozo-model-pool.js";
 
 /**
  * The model pool as settings show and change it: one switch per provider, offered where two or
- * more of the person's connections of that provider may join a pool, the first five added.
+ * more of the person's connections of that provider may join a pool, the first five added. It is
+ * on until the person turns it off, which is kept.
  */
 
 type Offer = {
@@ -44,6 +50,13 @@ async function poolOffers(deps: PoolDeps, userId: string): Promise<Offer[]> {
 
 async function readPool(deps: PoolDeps, userId: string, offers: Offer[], now: number) {
   const shown = offers.filter((offer) => offer.offered.length >= 2);
+  // On by default: an offer the person never turned off is pooled when read.
+  for (const offer of shown)
+    await joinDefaultModelPool(deps.prisma, {
+      userId,
+      provider: offer.provider,
+      credentialIds: offer.offered,
+    });
   const members = await readModelPoolMembers(deps.prisma, {
     userId,
     credentialIds: shown.flatMap((offer) => offer.offered),
@@ -103,6 +116,7 @@ export async function setDozoModelPool(
       await setModelPoolMember(tx, { userId, credentialId }, input.pooled);
     for (const credentialId of offer.others)
       await setModelPoolMember(tx, { userId, credentialId }, false);
+    await setModelPoolTurnedOff(tx, { userId, provider: offer.provider }, !input.pooled);
   });
   return { pool: await readPool(deps, userId, offers, now), provider: offer.provider };
 }

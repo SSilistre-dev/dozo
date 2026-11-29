@@ -1,13 +1,13 @@
 import { useLingui } from "@lingui/react/macro";
 import type { DozoQueueItem } from "@rakazo/contracts";
-import { queueLine, queueRows } from "@rakazo/core";
+import { opensAtTime, queueLine, queueRows } from "@rakazo/core";
 import { Button, Popover, PopoverContent, PopoverTrigger } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import type { ComponentProps } from "react";
 import { ActiveBotGlyph } from "../../components/ai/CollaborationMarker";
-import type { ArtifactTarget } from "../../lib/pages/artifact-open";
 import { errorText, toastError } from "../../lib/dozo-error-text";
+import type { ArtifactTarget } from "../../lib/pages/artifact-open";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 
 type GlyphProps = ComponentProps<typeof ActiveBotGlyph>;
@@ -18,7 +18,7 @@ const onceEach = (bots: GlyphProps["bots"]) =>
 
 /**
  * The chat's working line. While the caller's own work waits for the bot it says so, what it waits
- * for and, when several wait, its place; tapping it lists what waits and stops the caller's own.
+ * for and, when several wait, its place, or for a run waiting for an account when it goes on; tapping it lists what waits and stops the caller's own.
  * Nothing waits for the caller, nothing changes. The queue is read once and read again when the
  * Space signals a runs change (`spaceChanged`), never on a timer.
  */
@@ -39,6 +39,10 @@ export function DozoWaitingGlyph({ bots, label, target }: GlyphProps & { target:
   const line = queueLine(items, {
     waiting: t`Waiting in line…`,
     after: (name) => t`After ${name}`,
+    account: (opensAt) => {
+      const time = opensAtTime(opensAt);
+      return t`Resumes at ${time}, when the account opens`;
+    },
   });
   if (!line) return <ActiveBotGlyph bots={bots} label={label} />;
   const { shown, hidden } = queueRows(items, t`Queued`);

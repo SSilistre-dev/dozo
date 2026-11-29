@@ -263,6 +263,9 @@ packages/adapters/src/dozo-page-submit.ts	fn submitsIn	const parents = new Map<D
 packages/adapters/src/dozo-page-submit.ts	fn submitsIn	const byId = new Map<string, DomNode>();	local	per-call local, dies with the call
 packages/adapters/src/runs/tools/run-tool-gate.ts	fn gateToolCall	let gateDecision: "ask" | "allow" = plan === "ask" || plan === "judge" ? "ask" : "allow";	request	one tool call's decision, set by its own review closure inside the call; nothing outlives the call
 packages/db/src/billing/billing.ts	module	const ACCESS_STATUSES = new Set(["trialing", "active", "past_due"]);	global-safe	constant set of fixed words, never changed after load
+packages/adapters/src/dozo-account-outs.ts	module	const outs = new WeakMap<AgentRunRequest, AccountOut[]>();	run	accounts that ran out keyed by the run's own request object identity; read only through that run's hold
+packages/adapters/src/dozo-account-outs.ts	module	const requests = new WeakMap<object, AgentRunRequest>();	run	the run's request keyed by the run's own hold object identity
+packages/adapters/src/dozo-account-wait.ts	module	const FAILS_AS_BEFORE = new Set(["routine", "helper", "helper_result"]);	global-safe	constant list of run triggers, never written
 packages/adapters/src/dozo-approval-cut.ts	module	let cuts = 0;	global-safe	a count of cuts, read only as the change across one synchronous card build; holds no person data
 packages/adapters/src/runtime/acp/acp-runtime.ts	module	const agentFolder = privateFolder("dozo-agent-cli", false);	global-safe	upstream's per-process private temp folder, memoized path only; a brand rule only renames it to Dozo's name, what it holds is upstream's
 packages/adapters/src/providers/agent-cli/antigravity/antigravity-agent.ts	module	const botHome = privateFolder("dozo-antigravity-home", false);	global-safe	upstream's per-process private temp folder, memoized path only; a brand rule only renames it to Dozo's name, what it holds is upstream's
@@ -273,3 +276,5 @@ apps/api/src/dozo-bot-stats.ts	module	const NOT_OWN_SQL = Prisma.join(["tickets"
 apps/api/src/dozo-bot-stats.ts	module	export const dozoStatsShareKind = createStatsShareKind();	bot	the stats card kind holding its per-process cache of public payloads, keyed by owner, Space and bot
 packages/adapters/src/dozo-computer-stages.ts	fn setupStages	const totals: Record<string, number> = {};	request	step timer made once per computer start and dropped with it; holds durations only
 packages/adapters/src/dozo-computer-stages.ts	fn setupStages	let last = now();	request	step timer made once per computer start and dropped with it; holds a clock reading only
+packages/adapters/src/dozo-usage-limit.ts	module	const signals = new WeakMap<object, UsageLimitSignal>();	run	usage limit keyed by one model call's own error message object identity
+packages/adapters/src/dozo-usage-limit.ts	fn usageLimitCall	let seen: UsageLimitSignal | undefined;	run	one model call's refused response headers, held by that call's own closure

@@ -255,3 +255,145 @@ export async function endModelRests(
       AND c."userId" = ${scope.userId} AND c."provider" = ANY(${[...scope.providers]}::text[])
       AND cd."modelId" IN ('', ${scope.modelId})`;
 }
+
+/**
+ * Whether the person turned the pool off for `provider` (a canonical provider id). A pool is on by
+ * default where they have two or more connections of a provider.
+ */
+export async function modelPoolTurnedOff(
+  db: Db,
+  owner: { userId: string; provider: string },
+): Promise<boolean> {
+  const [row] = await db.$queryRaw<Array<{ off: boolean }>>`
+    SELECT EXISTS (
+      SELECT 1 FROM "dozo_model_pool_off"
+      WHERE "userId" = ${owner.userId} AND "provider" = ${owner.provider}
+    ) AS off`;
+  return Boolean(row?.off);
+}
+
+/** Keeps the pool of `provider` off for the person, or forgets that they turned it off. */
+export async function setModelPoolTurnedOff(
+  db: Db,
+  owner: { userId: string; provider: string },
+  off: boolean,
+): Promise<void> {
+  if (off)
+    await db.$executeRaw`
+      INSERT INTO "dozo_model_pool_off" ("userId", "provider")
+      VALUES (${owner.userId}, ${owner.provider})
+      ON CONFLICT ("userId", "provider") DO NOTHING`;
+  else
+    await db.$executeRaw`
+      DELETE FROM "dozo_model_pool_off"
+      WHERE "userId" = ${owner.userId} AND "provider" = ${owner.provider}`;
+}
+
+/**
+ * Pools `credentialIds` (the person's connections of `provider` a pool may hold), unless the person
+ * turned that provider's pool off. Those already pooled stay as they are. How many it pooled.
+ */
+export async function joinDefaultModelPool(
+  db: Db,
+  owner: { userId: string; provider: string; credentialIds: readonly string[] },
+): Promise<number> {
+  if (owner.credentialIds.length < 2) return 0;
+  return db.$executeRaw`
+    INSERT INTO "dozo_model_pool_members" ("credentialId", "userId")
+    SELECT c."id", c."userId" FROM "user_model_credentials" c
+    WHERE c."id" = ANY(${[...owner.credentialIds]}::text[]) AND c."userId" = ${owner.userId}
+      AND NOT EXISTS (
+        SELECT 1 FROM "dozo_model_pool_off" o
+        WHERE o."userId" = ${owner.userId} AND o."provider" = ${owner.provider}
+      )
+    ON CONFLICT ("credentialId") DO NOTHING`;
+}
+
+type WaitDb = Pick<PrismaClient, "$transaction">;
+
+/** A wait that began this long before its planned end was cut short: a new one starts. */
+const WAIT_CUT_SHORT_MS = 60_000;
+
+/**
+ * Queues a running run, held by `lease`, to start again at the time `plan` gives, and records that
+ * it waits for an account. `plan` receives when the run began waiting: now, or for a run that woke
+ * on time from an earlier wait, when that one began. A run woken early (a new message, a changed
+ * model) begins a new wait. Nothing changes when `plan` gives no time or the lease is gone; the
+ * answer is then undefined. The run row's wake time is what starts it again: the claim that takes
+ * it is the fenced one every queued run goes through, so two processes start it once.
+ */
+export async function queueRunForAccount(
+  db: WaitDb,
+  run: { id: string; spaceId: string; userId: string },
+  lease: { workerId: string; fence: number },
+  now: Date,
+  plan: (since: Date) => { wakeAt: Date; known: boolean } | undefined,
+): Promise<{ wakeAt: Date; since: Date } | undefined> {
+  return db.$transaction(async (tx) => {
+    const [earlier] = await tx.$queryRaw<Array<{ since: Date; opensAt: Date }>>`
+      SELECT "since" AT TIME ZONE 'UTC' AS "since", "opensAt" AT TIME ZONE 'UTC' AS "opensAt"
+      FROM "dozo_run_account_waits" WHERE "runId" = ${run.id} FOR UPDATE`;
+    const since =
+      earlier && new Date(earlier.opensAt).getTime() <= now.getTime() + WAIT_CUT_SHORT_MS
+        ? new Date(earlier.since)
+        : now;
+    const planned = plan(since);
+    if (!planned) return undefined;
+    const queued = await tx.run.updateMany({
+      where: { id: run.id, status: "running", leaseOwner: lease.workerId, leaseFence: lease.fence },
+      data: {
+        status: "queued",
+        error: null,
+        leaseOwner: null,
+        leaseExpiresAt: null,
+        wakeAt: planned.wakeAt,
+      },
+    });
+    if (queued.count !== 1) return undefined;
+    await tx.$executeRaw`
+      INSERT INTO "dozo_run_account_waits"
+        ("runId", "spaceId", "userId", "since", "opensAt", "resetKnown")
+      VALUES (${run.id}, ${run.spaceId}, ${run.userId}, ${since.toISOString()}::timestamptz,
+        ${planned.wakeAt.toISOString()}::timestamptz, ${planned.known})
+      ON CONFLICT ("runId") DO UPDATE SET "since" = EXCLUDED."since",
+        "opensAt" = EXCLUDED."opensAt", "resetKnown" = EXCLUDED."resetKnown"`;
+    return { wakeAt: planned.wakeAt, since };
+  });
+}
+
+/**
+ * Of `runIds`, those queued to wait for an account at `now`, with when they start again. A run
+ * that already started again, or whose wake time was moved to now, waits for nothing.
+ */
+export async function readAccountWaits(
+  db: Db,
+  runIds: readonly string[],
+  now: Date,
+): Promise<Map<string, Date>> {
+  if (!runIds.length) return new Map();
+  const rows = await db.$queryRaw<Array<{ runId: string; opensAt: Date }>>`
+    SELECT w."runId", w."opensAt" AT TIME ZONE 'UTC' AS "opensAt"
+    FROM "dozo_run_account_waits" w
+    JOIN "runs" r ON r."id" = w."runId"
+    WHERE w."runId" = ANY(${[...runIds]}::text[]) AND r."status" = 'queued'
+      AND r."wakeAt" = w."opensAt" AT TIME ZONE 'UTC'
+      AND r."wakeAt" > ${now.toISOString()}::timestamptz AT TIME ZONE 'UTC'`;
+  return new Map(rows.map((row) => [row.runId, new Date(row.opensAt)]));
+}
+
+/**
+ * Moves the wake time of the person's runs that wait for an account to `now`, so they start again
+ * at once (they changed their model). The runs' own sweep starts a queued run whose time has come.
+ * Their ids.
+ */
+export async function endAccountWaits(db: Db, userId: string, now: Date): Promise<string[]> {
+  // runs."wakeAt" and "updatedAt" are timestamps without a zone, in UTC.
+  const at = Prisma.sql`${now.toISOString()}::timestamptz AT TIME ZONE 'UTC'`;
+  const rows = await db.$queryRaw<Array<{ id: string }>>`
+    UPDATE "runs" r SET "wakeAt" = ${at}, "updatedAt" = ${at}
+    FROM "dozo_run_account_waits" w
+    WHERE w."runId" = r."id" AND w."userId" = ${userId} AND r."status" = 'queued'
+      AND r."wakeAt" = w."opensAt" AT TIME ZONE 'UTC' AND r."wakeAt" > ${at}
+    RETURNING r."id"`;
+  return rows.map((row) => row.id);
+}
