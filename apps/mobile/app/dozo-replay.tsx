@@ -127,7 +127,16 @@ export default function DozoReplay() {
                       title={t`Expires ${date}`}
                       value={t`Revoke`}
                       disabled={revoke.pending}
-                      onPress={() => revoke.run(link.id)}
+                      onPress={() =>
+                        Alert.alert(t`Revoke link?`, undefined, [
+                          { text: t`Cancel`, style: "cancel" },
+                          {
+                            text: t`Remove`,
+                            style: "destructive",
+                            onPress: () => revoke.run(link.id),
+                          },
+                        ])
+                      }
                     />
                   );
                 })}
