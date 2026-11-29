@@ -1,9 +1,11 @@
 import type { PortPreviewOrigin } from "@rakazo/core/node/dozo-port-preview";
 import {
   openPortPreviewGrant,
+  PORT_PREVIEW_APP_ENTER_PATH,
   PORT_PREVIEW_ENTER_ENDPOINT,
   PORT_PREVIEW_TARGET_ENDPOINT,
   parsePortPreviewOrigin,
+  portPreviewBindHash,
   portPreviewTokenHash,
   sealPortPreviewGrant,
 } from "@rakazo/core/node/dozo-port-preview";
@@ -15,6 +17,7 @@ const adapters = vi.hoisted(() => ({
   enterPortPreview: vi.fn(),
   listPortPreviews: vi.fn(),
   openPortPreviewLabel: vi.fn(),
+  portPreviewForGrant: vi.fn(),
   portTargetReader: vi.fn(),
   resolvePortPreview: vi.fn(),
 }));
@@ -68,7 +71,7 @@ beforeEach(() => {
 afterEach(() => vi.unstubAllEnvs());
 
 describe("opening a preview address", () => {
-  it("seals a single-use grant naming the caller, the bot, its port and its computer", async () => {
+  it("gives the preview's own address, which carries no grant", async () => {
     adapters.openPortPreviewLabel.mockResolvedValue(label);
     const url = await openPortPreviewAddress(
       routerContext(runningBot),
@@ -76,20 +79,7 @@ describe("opening a preview address", () => {
       { botId: "bot", port: 3000 },
       origin,
     );
-    const parsed = new URL(url!);
-    expect(`${parsed.origin}${parsed.pathname}`).toBe(
-      `https://${label}.preview.example.com/__dozo/enter`,
-    );
-    expect(openPortPreviewGrant(SECRET, parsed.searchParams.get("g"))).toMatchObject({
-      userId: "user",
-      spaceId: "space",
-      botId: "bot",
-      label,
-      port: 3000,
-      computerId: "computer",
-      botGeneration: 4,
-      computerGeneration: 7,
-    });
+    expect(url).toBe(`https://${label}.preview.example.com/`);
     expect(adapters.openPortPreviewLabel).toHaveBeenCalledWith(
       {},
       { spaceId: "space", botId: "bot", computerId: "computer", port: 3000 },
@@ -160,9 +150,7 @@ describe("opening a preview address", () => {
     await expect(
       routes.open!.fn({ context: { actor }, input: { botId: "bot", port: 5173 } }),
     ).resolves.toEqual({
-      url: expect.stringMatching(
-        /^https:\/\/abcdefghijklmnopqrstuvwxyz\.preview\.example\.com\/__dozo\/enter\?g=/,
-      ),
+      url: `https://${label}.preview.example.com/`,
     });
   });
 
@@ -188,9 +176,11 @@ describe("opening a preview address", () => {
 
 describe("the web server's questions", () => {
   const prisma = {} as never;
+  const BIND = "b".repeat(43);
+  const sessionActor = vi.fn();
   function app(withOrigin: PortPreviewOrigin | null = origin) {
     const app = new Hono();
-    mountDozoPortPreview(app, prisma, SECRET, withOrigin);
+    mountDozoPortPreview(app, prisma, SECRET, sessionActor, withOrigin);
     return app;
   }
   const post = (a: Hono, path: string, body: unknown, secret = SECRET) =>
@@ -209,38 +199,151 @@ describe("the web server's questions", () => {
       computerId: "computer",
       botGeneration: 1,
       computerGeneration: 2,
+      bindHash: portPreviewBindHash(BIND),
+      path: "/page",
     });
 
-  it("turns a grant into a session token whose hash alone is stored", async () => {
+  it("turns a grant into a session token whose hash alone is stored, and its way back", async () => {
     adapters.enterPortPreview.mockResolvedValue("created");
-    const res = await post(app(), PORT_PREVIEW_ENTER_ENDPOINT, { label, grant: grant() });
+    const res = await post(app(), PORT_PREVIEW_ENTER_ENDPOINT, {
+      label,
+      grant: grant(),
+      bind: BIND,
+    });
     expect(res.status).toBe(200);
     expect(res.headers.get("cache-control")).toBe("no-store");
-    const { token } = (await res.json()) as { token: string };
+    const { token, path } = (await res.json()) as { token: string; path: string };
+    expect(path).toBe("/page");
     expect(adapters.enterPortPreview.mock.calls[0]?.[2]).toBe(portPreviewTokenHash(token));
+  });
+
+  it("refuses a grant in a browser other than the one that went to the app for it", async () => {
+    adapters.enterPortPreview.mockResolvedValue("created");
+    for (const bind of ["c".repeat(43), undefined, "short"])
+      expect(
+        (await post(app(), PORT_PREVIEW_ENTER_ENDPOINT, { label, grant: grant(), bind })).status,
+      ).toBe(403);
+    expect(adapters.enterPortPreview).not.toHaveBeenCalled();
   });
 
   it("refuses a grant used before, for another label, forged, or from anyone but the web server", async () => {
     adapters.enterPortPreview.mockResolvedValue("used");
-    expect((await post(app(), PORT_PREVIEW_ENTER_ENDPOINT, { label, grant: grant() })).status).toBe(
-      403,
-    );
-    const other = { label: "bcdefghijklmnopqrstuvwxyza", grant: grant() };
+    expect(
+      (await post(app(), PORT_PREVIEW_ENTER_ENDPOINT, { label, grant: grant(), bind: BIND }))
+        .status,
+    ).toBe(403);
+    const other = { label: "bcdefghijklmnopqrstuvwxyza", grant: grant(), bind: BIND };
     expect((await post(app(), PORT_PREVIEW_ENTER_ENDPOINT, other)).status).toBe(403);
     expect(
       (await post(app(), PORT_PREVIEW_ENTER_ENDPOINT, { label, grant: "forged" })).status,
     ).toBe(403);
     expect(
-      (await post(app(), PORT_PREVIEW_ENTER_ENDPOINT, { label, grant: grant() }, "wrong")).status,
+      (
+        await post(
+          app(),
+          PORT_PREVIEW_ENTER_ENDPOINT,
+          { label, grant: grant(), bind: BIND },
+          "wrong",
+        )
+      ).status,
     ).toBe(403);
     expect(adapters.enterPortPreview).toHaveBeenCalledOnce();
   });
 
   it("answers 503 for a sleeping computer", async () => {
     adapters.enterPortPreview.mockResolvedValue("asleep");
-    expect((await post(app(), PORT_PREVIEW_ENTER_ENDPOINT, { label, grant: grant() })).status).toBe(
-      503,
-    );
+    expect(
+      (await post(app(), PORT_PREVIEW_ENTER_ENDPOINT, { label, grant: grant(), bind: BIND }))
+        .status,
+    ).toBe(503);
+  });
+
+  describe("the app's own entry", () => {
+    const H = portPreviewBindHash(BIND);
+    const preview = {
+      spaceId: "space",
+      botId: "bot",
+      computerId: "computer",
+      port: 3000,
+      botGeneration: 4,
+      computerGeneration: 7,
+    };
+    const visit = (query: string, headers: Record<string, string> = {}) =>
+      app().request(`${PORT_PREVIEW_APP_ENTER_PATH}?${query}`, { headers });
+    const query = (extra: Record<string, string> = {}) =>
+      new URLSearchParams({ label, h: H, p: "/page", ...extra }).toString();
+
+    it("makes a grant with the visitor's own session and sends them back to that preview only", async () => {
+      adapters.portPreviewForGrant.mockResolvedValue(preview);
+      sessionActor.mockResolvedValue({ userId: "visitor", spaceId: "space" });
+      const res = await visit(query(), { "sec-fetch-dest": "document" });
+      expect(res.status).toBe(302);
+      const location = new URL(res.headers.get("location")!);
+      expect(`${location.origin}${location.pathname}`).toBe(
+        `https://${label}.preview.example.com/__dozo/enter`,
+      );
+      expect(openPortPreviewGrant(SECRET, location.searchParams.get("g"))).toMatchObject({
+        userId: "visitor",
+        spaceId: "space",
+        botId: "bot",
+        label,
+        port: 3000,
+        botGeneration: 4,
+        computerGeneration: 7,
+        bindHash: H,
+        path: "/page",
+      });
+      expect(sessionActor.mock.calls[0]?.[1]).toBe("space");
+      expect(res.headers.get("cache-control")).toBe("no-store");
+    });
+
+    it("sends someone signed out, or not a member of the bot's Space, to the app's start", async () => {
+      adapters.portPreviewForGrant.mockResolvedValue(preview);
+      sessionActor.mockResolvedValue(null);
+      const res = await visit(query());
+      expect(res.status).toBe(302);
+      expect(res.headers.get("location")).toBe("/");
+    });
+
+    it.each([
+      ["a label that is not one", { label: "evil.test" }],
+      ["a label nobody opened", {}],
+      ["a path to another site", { p: "//evil.test/" }],
+      ["a full address", { p: "https://evil.test/" }],
+      ["a backslash path", { p: "/\\evil.test" }],
+      ["a bind that is not a hash", { h: "x" }],
+    ])("goes nowhere but the app's start for %s", async (_case, extra) => {
+      adapters.portPreviewForGrant.mockResolvedValue(null);
+      sessionActor.mockResolvedValue({ userId: "visitor", spaceId: "space" });
+      const res = await visit(query(extra));
+      expect(res.status).toBe(302);
+      expect(res.headers.get("location")).toBe("/");
+    });
+
+    it("makes no grant for an image, a frame or a fetch", async () => {
+      adapters.portPreviewForGrant.mockResolvedValue(preview);
+      sessionActor.mockResolvedValue({ userId: "visitor", spaceId: "space" });
+      for (const dest of ["image", "iframe", "empty"])
+        expect((await visit(query(), { "sec-fetch-dest": dest })).status).toBe(403);
+      expect(sessionActor).not.toHaveBeenCalled();
+    });
+
+    it("limits how many grants one person is made a minute", async () => {
+      adapters.portPreviewForGrant.mockResolvedValue(preview);
+      sessionActor.mockResolvedValue({ userId: "visitor", spaceId: "space" });
+      const a = app();
+      for (let i = 0; i < PORT_PREVIEW_OPENS_PER_MINUTE; i++)
+        expect((await a.request(`${PORT_PREVIEW_APP_ENTER_PATH}?${query()}`)).status).toBe(302);
+      expect((await a.request(`${PORT_PREVIEW_APP_ENTER_PATH}?${query()}`)).status).toBe(429);
+    });
+
+    it("stops looking up a label that keeps naming nothing", async () => {
+      adapters.portPreviewForGrant.mockResolvedValue(null);
+      const a = app();
+      for (let i = 0; i < PORT_PREVIEW_REFUSALS_PER_MINUTE; i++)
+        await a.request(`${PORT_PREVIEW_APP_ENTER_PATH}?${query()}`);
+      expect((await a.request(`${PORT_PREVIEW_APP_ENTER_PATH}?${query()}`)).status).toBe(429);
+    });
   });
 
   it("names where a session's request goes, and what stops it", async () => {
@@ -285,9 +388,9 @@ describe("the web server's questions", () => {
     for (let i = 0; i < PORT_PREVIEW_REFUSALS_PER_MINUTE; i++)
       expect((await post(a, PORT_PREVIEW_TARGET_ENDPOINT, { label, token })).status).toBe(403);
     expect((await post(a, PORT_PREVIEW_TARGET_ENDPOINT, { label, token })).status).toBe(429);
-    expect((await post(a, PORT_PREVIEW_ENTER_ENDPOINT, { label, grant: grant() })).status).toBe(
-      429,
-    );
+    expect(
+      (await post(a, PORT_PREVIEW_ENTER_ENDPOINT, { label, grant: grant(), bind: BIND })).status,
+    ).toBe(429);
     expect(adapters.resolvePortPreview).toHaveBeenCalledTimes(PORT_PREVIEW_REFUSALS_PER_MINUTE);
     const other = "bcdefghijklmnopqrstuvwxyza";
     expect((await post(a, PORT_PREVIEW_TARGET_ENDPOINT, { label: other, token })).status).toBe(403);
@@ -321,7 +424,8 @@ describe("the web server's questions", () => {
         .status,
     ).toBe(404);
     expect(
-      (await post(app(null), PORT_PREVIEW_ENTER_ENDPOINT, { label, grant: grant() })).status,
+      (await post(app(null), PORT_PREVIEW_ENTER_ENDPOINT, { label, grant: grant(), bind: BIND }))
+        .status,
     ).toBe(404);
   });
 });
@@ -329,7 +433,7 @@ describe("the web server's questions", () => {
 describe("the app refuses what a preview sends", () => {
   function app(withOrigin: PortPreviewOrigin | null = origin) {
     const app = new Hono();
-    app.use("*", portPreviewOriginGuard(withOrigin));
+    app.use("*", portPreviewOriginGuard("https://example.com", withOrigin, "https://site.example"));
     app.all("*", (c) => c.text("reached"));
     return app;
   }
@@ -389,7 +493,18 @@ describe("the app refuses what a preview sends", () => {
       {},
       { origin: "null", "sec-fetch-site": "cross-site" },
       { "sec-fetch-site": "same-origin", "sec-fetch-mode": "cors", "sec-fetch-dest": "empty" },
-      { "sec-fetch-site": "same-site", "sec-fetch-mode": "navigate", "sec-fetch-dest": "document" },
+      {
+        "sec-fetch-site": "same-site",
+        "sec-fetch-mode": "navigate",
+        "sec-fetch-dest": "document",
+        referer: "https://site.example/pricing",
+      },
+      {
+        "sec-fetch-site": "same-site",
+        "sec-fetch-mode": "navigate",
+        "sec-fetch-dest": "document",
+        referer: "https://example.com/app",
+      },
       {
         "sec-fetch-site": "cross-site",
         "sec-fetch-mode": "navigate",
@@ -398,6 +513,55 @@ describe("the app refuses what a preview sends", () => {
     ];
     for (const headers of requests)
       expect((await app().request("/rpc/x", { method: "POST", headers })).status).toBe(200);
+  });
+
+  const page = (site: string, referer?: string) => ({
+    "sec-fetch-site": site,
+    "sec-fetch-mode": "navigate",
+    "sec-fetch-dest": "document",
+    ...(referer ? { referer } : {}),
+  });
+  const SIGN_IN_AND_STATE_PAGES = [
+    "/api/auth/callback/x?code=c&state=s",
+    "/api/auth/verify-email?token=t",
+    "/api/auth/sign-in/social?provider=x",
+    "/api/v1/billing/return?session=s",
+    "/api/v1/messaging/install/slack/callback?code=c&state=s",
+    "/api/meetings/calendar/oauth/callback?code=c&state=s",
+    "/api/meetings/calendar/oauth/desktop?state=s",
+    "/api/v1/integration-claims/confirm?token=t",
+    "/api/v1/email/unsubscribe?token=t",
+  ];
+
+  it.each(SIGN_IN_AND_STATE_PAGES)(
+    "refuses %s opened at the top by another page of the site that cannot be shown to be the app or its site",
+    async (path) => {
+      for (const referer of [undefined, `${preview}/x`, "https://other.example.com/", "not a url"])
+        expect((await app().request(path, { headers: page("same-site", referer) })).status).toBe(
+          403,
+        );
+    },
+  );
+
+  it.each(SIGN_IN_AND_STATE_PAGES)(
+    "lets %s through from a provider, an email, a payment page or the marketing site",
+    async (path) => {
+      for (const headers of [
+        page("cross-site", "https://provider.example/"),
+        page("cross-site"),
+        page("none"),
+        page("same-site", "https://site.example/"),
+        page("same-site", "https://example.com/settings"),
+      ])
+        expect((await app().request(path, { headers })).status).toBe(200);
+    },
+  );
+
+  it("lets a preview send a visitor to the app's own entry, whose grant only that browser can use", async () => {
+    const res = await app().request(`${PORT_PREVIEW_APP_ENTER_PATH}?label=x`, {
+      headers: page("same-site", `${preview}/`),
+    });
+    expect(res.status).toBe(200);
   });
 
   it("adds nothing while previews are off", async () => {

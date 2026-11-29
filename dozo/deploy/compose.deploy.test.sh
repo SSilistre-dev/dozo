@@ -51,6 +51,8 @@ for svc in api worker web; do
 done
 [ "$(label "$preview" web traefik.http.routers.dozo-preview.rule)" = 'HostRegexp(`^[a-z2-7]{26}\.preview\.dozo\.example$$`)' ] || bad "preview router: the pattern does not reach its rule, got '$(label "$preview" web traefik.http.routers.dozo-preview.rule)'"
 [ "$(label "$preview" web traefik.http.routers.dozo-preview.service)" = dozo-app ] || bad "preview router: want the web container"
+[ "$(envv "$(config WEB_ORIGIN=https://dozo.example)" web WEB_ORIGIN)" = https://dozo.example ] || bad "WEB_ORIGIN does not reach web, whose preview proxy sends visitors to the app"
+[ "$(envv "$(config DOZO_SITE_ORIGIN=https://site.example)" api DOZO_SITE_ORIGIN)" = https://site.example ] || bad "DOZO_SITE_ORIGIN does not reach the api"
 
 # Plugin submissions are closed in the api unless the panel opens them.
 [ "$(envv "$base" api DOZO_PLUGIN_SUBMISSIONS)" = "closed" ] || bad "DOZO_PLUGIN_SUBMISSIONS: want closed by default, got '$(envv "$base" api DOZO_PLUGIN_SUBMISSIONS)'"

@@ -99,6 +99,8 @@ services:
       DOZO_FEEDBACK_EMAIL: ${DOZO_FEEDBACK_EMAIL:-}
       # Port previews' address pattern (README, Port previews). Empty: off, no tool and no route.
       DOZO_PORT_PREVIEW_ORIGIN: ${DOZO_PORT_PREVIEW_ORIGIN:-}
+      # The marketing site's origin, whose links into the app the preview guard lets through.
+      DOZO_SITE_ORIGIN: ${DOZO_SITE_ORIGIN:-}
       # Connections the api may hold to Postgres (upstream's default of 4 queues requests: every
       # call reads a session, a user and a membership first). Postgres here runs stock, 100
       # connections with 3 kept for the owner, so 97 are usable. Each api process holds this
@@ -165,8 +167,10 @@ services:
     ports: !reset []
     environment:
       RAKAZO_THEME: /theme/theme.json
-      # On a preview host the web container is only the preview proxy (README, Port previews).
+      # On a preview host the web container is only the preview proxy (README, Port previews),
+      # which sends a visitor without a session to the app's own origin to get a grant.
       DOZO_PORT_PREVIEW_ORIGIN: ${DOZO_PORT_PREVIEW_ORIGIN:-}
+      WEB_ORIGIN: ${WEB_ORIGIN:-}
     # Upstream's production check (without one the proxy routes to web before it listens), with
     # the api's marker and cadence.
     healthcheck:

@@ -13,6 +13,7 @@ const {
   listPortPreviews,
   openPortPreview,
   openPortPreviewLabel,
+  portPreviewForGrant,
   portPreviewOffered,
   previewPort,
   resolvePortPreview,
@@ -224,9 +225,28 @@ const grant: PortPreviewGrant = {
   computerId: "computer",
   botGeneration: 1,
   computerGeneration: 2,
+  bindHash: "b".repeat(64),
+  path: "/",
   nonce: "nonce",
   expiresAt: Date.now() + 60_000,
 };
+
+describe("finding what a grant names", () => {
+  it("reads the open preview on the current boot, or nothing", async () => {
+    const row = {
+      spaceId: "space",
+      botId: "bot",
+      computerId: "computer",
+      port: 3000,
+      botGeneration: 1,
+      computerGeneration: 2,
+    };
+    await expect(
+      portPreviewForGrant(asDb(fakeDb([["FROM dozo_port_previews p", [row]]])), label),
+    ).resolves.toEqual(row);
+    await expect(portPreviewForGrant(asDb(fakeDb([])), label)).resolves.toBeNull();
+  });
+});
 
 describe("entering a preview", () => {
   const preview = (state: string, current: boolean) => [{ id: "preview", state, current }];

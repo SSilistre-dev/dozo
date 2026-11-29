@@ -16,6 +16,14 @@ export const PORT_PREVIEW_COOKIE = "__Host-dozo-preview";
 export const PORT_PREVIEW_ENTER_PATH = "/__dozo/enter";
 export const PORT_PREVIEW_ENTER_ENDPOINT = "/api/internal/dozo-port-preview/enter";
 export const PORT_PREVIEW_TARGET_ENDPOINT = "/api/internal/dozo-port-preview/target";
+/**
+ * On the app's own origin: where a visitor with no preview session is sent, as a top-level page, so
+ * the app makes a grant only with that browser's own app session.
+ */
+export const PORT_PREVIEW_APP_ENTER_PATH = "/api/v1/dozo/port-preview/enter";
+/** Host-only on the preview origin, set with the trip to the app; the grant is bound to it. */
+export const PORT_PREVIEW_BIND_COOKIE = "__Host-dozo-preview-bind";
+export const PORT_PREVIEW_BIND_TTL_MS = 5 * 60_000;
 export const PORT_PREVIEW_GRANT_TTL_MS = 60_000;
 export const PORT_PREVIEW_SESSION_TTL_MS = 60 * 60_000;
 export const PORT_PREVIEW_MIN_PORT = 1024;
@@ -160,9 +168,26 @@ export interface PortPreviewGrant {
   computerId: string;
   botGeneration: number;
   computerGeneration: number;
+  /**
+   * SHA-256 of the bind cookie the preview origin set in the browser that went to the app: only
+   * that browser can use the grant.
+   */
+  bindHash: string;
+  /** Where on the preview the visitor was going, a path of its own. */
+  path: string;
   /** Single use: the session made from it records this. */
   nonce: string;
   expiresAt: number;
+}
+
+/** A path on the preview itself: one leading slash, no scheme or host, no control characters. */
+export function isPortPreviewPath(path: unknown): path is string {
+  return typeof path === "string" && path.length <= 2048 && /^\/(?![/\\])[^\s\\]*$/.test(path);
+}
+
+/** The hash a grant is bound to. */
+export function portPreviewBindHash(bind: string) {
+  return createHash("sha256").update(`dozo-port-preview-bind:${bind}`).digest("hex");
 }
 
 /** A key for preview grants alone, derived from the screen proxy secret. */
@@ -209,6 +234,9 @@ export function openPortPreviewGrant(
     !Number.isSafeInteger(grant.botGeneration) ||
     !Number.isSafeInteger(grant.computerGeneration) ||
     !Number.isSafeInteger(grant.expiresAt) ||
+    typeof grant.bindHash !== "string" ||
+    !/^[0-9a-f]{64}$/.test(grant.bindHash) ||
+    !isPortPreviewPath(grant.path) ||
     (grant.expiresAt as number) <= now
   )
     return null;

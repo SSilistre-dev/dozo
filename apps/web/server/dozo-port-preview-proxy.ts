@@ -15,13 +15,19 @@ import type { Duplex } from "node:stream";
 import { Transform } from "node:stream";
 import type { PortPreviewOrigin, PortPreviewTarget } from "@rakazo/core/node/dozo-port-preview";
 import {
+  isPortPreviewPath,
   isPortPreviewTarget,
   isPortPreviewToken,
+  newPortPreviewToken,
+  PORT_PREVIEW_APP_ENTER_PATH,
+  PORT_PREVIEW_BIND_COOKIE,
+  PORT_PREVIEW_BIND_TTL_MS,
   PORT_PREVIEW_COOKIE,
   PORT_PREVIEW_ENTER_ENDPOINT,
   PORT_PREVIEW_ENTER_PATH,
   PORT_PREVIEW_SESSION_TTL_MS,
   PORT_PREVIEW_TARGET_ENDPOINT,
+  portPreviewBindHash,
   portPreviewHostLabel,
   portPreviewLabel,
   portPreviewOrigin,
@@ -69,11 +75,14 @@ function connectionNamed(headers: IncomingHttpHeaders) {
   return named;
 }
 
-/** The preview cookie's value, or null. */
-export function previewToken(cookie: string | undefined): string | null {
+/** The preview cookie's value (or another of ours, by name), or null. */
+export function previewToken(
+  cookie: string | undefined,
+  name = PORT_PREVIEW_COOKIE,
+): string | null {
   for (const pair of cookie?.split(";") ?? []) {
     const separator = pair.indexOf("=");
-    if (separator > 0 && pair.slice(0, separator).trim() === PORT_PREVIEW_COOKIE) {
+    if (separator > 0 && pair.slice(0, separator).trim() === name) {
       const value = pair.slice(separator + 1).trim();
       return isPortPreviewToken(value) ? value : null;
     }
@@ -273,8 +282,28 @@ function refusalStatus(state: Exclude<Authorization["state"], "open">) {
   return state === "refused" ? 403 : state === "unreachable" ? 502 : 503;
 }
 
+/** A page the person opens at the top, which alone may be sent to the app to sign in. */
+function topLevelPage(req: IncomingMessage) {
+  const mode = req.headers["sec-fetch-mode"];
+  const dest = req.headers["sec-fetch-dest"];
+  return (
+    (req.method === "GET" || req.method === "HEAD") &&
+    (mode === undefined || mode === "navigate") &&
+    (dest === undefined || dest === "document")
+  );
+}
+
+const OWN_HEADERS = {
+  "cache-control": "no-store",
+  "referrer-policy": "no-referrer",
+  "content-security-policy": "frame-ancestors 'none'",
+  "x-frame-options": "DENY",
+};
+
 export interface PortPreviewProxyOptions {
   origin: PortPreviewOrigin;
+  /** The app's own origin, where a visitor without a session gets a grant made. */
+  appOrigin: string;
   api: string;
   secret: string;
   log: Pick<Logger, "warn">;
@@ -286,7 +315,7 @@ export interface PortPreviewProxyOptions {
 }
 
 export function createPortPreviewProxy(options: PortPreviewProxyOptions) {
-  const { origin, api, secret, log } = options;
+  const { origin, api, secret, log, appOrigin } = options;
   const limits = { ...PREVIEW_LIMITS, ...options.limits };
   const confirmed = new Map<string, { label: string; target: PortPreviewTarget; until: number }>();
   const open = new Map<string, number>();
@@ -397,31 +426,58 @@ export function createPortPreviewProxy(options: PortPreviewProxyOptions) {
     return portPreviewHostLabel(origin, req.headers.host) !== null;
   }
 
+  /**
+   * A visitor with no session here goes to the app as a top-level page, with a fresh bind cookie
+   * set in this browser first: the app makes a grant only with this browser's own app session, and
+   * the grant only works beside this cookie, which no page can write or guess.
+   */
+  function toApp(req: IncomingMessage, res: ServerResponse, label: string) {
+    if (!topLevelPage(req)) return writeRefusal(res, 403, "Forbidden");
+    const bind = newPortPreviewToken();
+    const path = isPortPreviewPath(req.url) ? req.url : "/";
+    const target = new URL(PORT_PREVIEW_APP_ENTER_PATH, appOrigin);
+    target.search = new URLSearchParams({
+      label,
+      h: portPreviewBindHash(bind),
+      p: path,
+    }).toString();
+    res.writeHead(302, {
+      ...OWN_HEADERS,
+      location: target.toString(),
+      "set-cookie": `${PORT_PREVIEW_BIND_COOKIE}=${bind}; Path=/; Max-Age=${PORT_PREVIEW_BIND_TTL_MS / 1000}; Secure; HttpOnly; SameSite=Lax`,
+    });
+    res.end();
+  }
+
   async function enter(req: IncomingMessage, res: ServerResponse, label: string, query: string) {
     if (req.method !== "GET") return writeRefusal(res, 405, "Method not allowed");
     // Only the app (or another page of the site) and a link the system opened lead here; a page
-    // of another site cannot hand someone a grant it made for its own preview.
+    // of another site cannot hand someone a grant.
     const site = req.headers["sec-fetch-site"];
     if (site !== undefined && !["same-site", "same-origin", "none"].includes(String(site)))
       return writeRefusal(res, 403, "Forbidden");
+    const bind = previewToken(req.headers.cookie, PORT_PREVIEW_BIND_COOKIE);
+    if (!bind) return writeRefusal(res, 403, "Forbidden");
     const grant = new URLSearchParams(query).get("g") ?? "";
-    const answer = await ask(PORT_PREVIEW_ENTER_ENDPOINT, { label, grant });
-    const token = answer?.ok
-      ? ((await readJson(answer)) as { token?: unknown } | undefined)?.token
+    const answer = await ask(PORT_PREVIEW_ENTER_ENDPOINT, { label, grant, bind });
+    const entered = answer?.ok
+      ? ((await readJson(answer)) as { token?: unknown; path?: unknown } | undefined)
       : undefined;
-    if (!isPortPreviewToken(token))
+    if (!isPortPreviewToken(entered?.token))
       return writeRefusal(
         res,
         answer?.status === 503 ? 503 : 403,
         answer?.status === 503 ? "Preview unavailable" : "Forbidden",
       );
+    // Lax, not Strict: a page opened from another site, a bookmark followed from one, would
+    // otherwise arrive without it and be sent round to the app again and again.
     res.writeHead(303, {
-      location: "/",
-      "set-cookie": `${PORT_PREVIEW_COOKIE}=${token}; Path=/; Max-Age=${PORT_PREVIEW_SESSION_TTL_MS / 1000}; Secure; HttpOnly; SameSite=Strict`,
-      "cache-control": "no-store",
-      "referrer-policy": "no-referrer",
-      "content-security-policy": "frame-ancestors 'none'",
-      "x-frame-options": "DENY",
+      ...OWN_HEADERS,
+      location: isPortPreviewPath(entered.path) ? entered.path : "/",
+      "set-cookie": [
+        `${PORT_PREVIEW_COOKIE}=${entered.token}; Path=/; Max-Age=${PORT_PREVIEW_SESSION_TTL_MS / 1000}; Secure; HttpOnly; SameSite=Lax`,
+        `${PORT_PREVIEW_BIND_COOKIE}=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax`,
+      ],
     });
     res.end();
   }
@@ -442,18 +498,15 @@ export function createPortPreviewProxy(options: PortPreviewProxyOptions) {
     if (Number(req.headers["content-length"] ?? 0) > limits.maxBodyBytes)
       return writeRefusal(res, 413, "Too large");
     const token = previewToken(req.headers.cookie);
-    if (!token) return writeRefusal(res, 403, "Forbidden");
+    if (!token) return toApp(req, res, label);
     const release = hold(`label:${label}`, limits.maxConnections);
     if (!release) return writeRefusal(res, 429, "Too many connections");
     res.once("close", release);
     const authorized = await authorize(label, token);
     if (res.destroyed) return;
+    if (authorized.state === "refused") return toApp(req, res, label);
     if (authorized.state !== "open")
-      return writeRefusal(
-        res,
-        refusalStatus(authorized.state),
-        authorized.state === "refused" ? "Forbidden" : "Preview unavailable",
-      );
+      return writeRefusal(res, refusalStatus(authorized.state), "Preview unavailable");
     const { target } = authorized;
     const releasePerson = hold(`holder:${target.holder}`, limits.maxConnectionsPerPerson);
     if (!releasePerson) return writeRefusal(res, 429, "Too many connections");
@@ -627,10 +680,14 @@ export function attachPortPreviewProxy(
   settings: { api: string; log: Pick<Logger, "warn">; screenProxySecret: () => string },
   origin = portPreviewOrigin(),
   limits?: Partial<typeof PREVIEW_LIMITS>,
+  appOrigin = process.env.WEB_ORIGIN,
 ) {
   if (!origin) return;
+  if (!appOrigin)
+    throw new Error("Port previews need WEB_ORIGIN, the app's own origin, on the web server");
   const proxy = createPortPreviewProxy({
     origin,
+    appOrigin: new URL(appOrigin).origin,
     api: settings.api,
     secret: settings.screenProxySecret(),
     log: settings.log,

@@ -749,7 +749,12 @@ tool, the app shows no button and the preview hosts route nowhere.
 ```sh
 DOZO_PORT_PREVIEW_ORIGIN=https://*.preview.dozo.example          # api, worker and web
 DOZO_PORT_PREVIEW_HOST_REGEXP=^[a-z2-7]{26}\.preview\.dozo\.example$   # the proxy's router
+DOZO_SITE_ORIGIN=https://site.example   # optional: the marketing site, whose links into the app stay allowed
 ```
+
+The web container also needs `WEB_ORIGIN` (already in the panel for the api) to send a visitor
+without a session to the app, and refuses to start without it once previews are on. Previews stay
+off on the live site until the sign-in cookies have moved to the `__Host-` prefix.
 
 The `*` is where each preview's random label goes; it may also share the first label with a
 prefix, one level below the domain: `https://p-*.dozo.example` with
@@ -779,9 +784,12 @@ The owner's steps outside this repository, in order:
    and the app at `RAKAZO_HOST` is unchanged.
 
 What the web container does on a preview host, and nothing else (no app page, no `/api`; a host on
-the pattern without a valid label answers 404): the entry turns a single-use, one-minute grant into
-a host-only `__Host-` cookie (`SameSite=Strict`) for an hour, and takes the grant only from the app,
-another page of the site or a link the system opened, never from a page of another site. Every
+the pattern without a valid label answers 404): a page opened there without a session sets a
+host-only bind cookie and goes to the app's own origin, where the browser's own app session gets a
+single-use, one-minute grant only if it may see that bot, bound to that cookie; anyone else lands on
+the app's start. Back on the preview, the grant with its bind cookie becomes a host-only `__Host-`
+cookie (`SameSite=Lax`) for an hour; a grant from any other browser, or from a page of another
+site, is refused. Every
 request asks the api again: a yes is reused for at most 5 seconds, and the open WebSockets and
 streams of one session share one check every 5 seconds, closing on a no or a change of computer.
 The address comes from the api, never from the browser; Host becomes `localhost:<port>`; the

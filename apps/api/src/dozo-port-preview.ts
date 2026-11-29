@@ -3,6 +3,7 @@ import {
   enterPortPreview,
   listPortPreviews,
   openPortPreviewLabel,
+  portPreviewForGrant,
   portTargetReader,
   resolvePortPreview,
 } from "@rakazo/adapters";
@@ -12,12 +13,15 @@ import type { PortPreviewOrigin } from "@rakazo/core/node/dozo-port-preview";
 import {
   isPortPreviewLabel,
   isPortPreviewOriginHeader,
+  isPortPreviewPath,
   isPortPreviewToken,
   newPortPreviewToken,
   openPortPreviewGrant,
+  PORT_PREVIEW_APP_ENTER_PATH,
   PORT_PREVIEW_ENTER_ENDPOINT,
   PORT_PREVIEW_ENTER_PATH,
   PORT_PREVIEW_TARGET_ENDPOINT,
+  portPreviewBindHash,
   portPreviewOrigin,
   portPreviewTokenHash,
   portPreviewUrl,
@@ -30,10 +34,14 @@ import { requestBodyLimit } from "./http/request-body-limit.js";
 import { windowCounter } from "./http/window-counter.js";
 import type { RouterContext } from "./routes/context.js";
 
+/** The signed-in member of a Space a request's own session is, or null. */
+type SessionActor = (request: Request, spaceId?: string | null) => Promise<Actor | null>;
+
 /**
- * A single-use address into one port preview for the caller, under the same rule as watching the
+ * The address of one port preview, for a caller who may see it under the same rule as watching the
  * bot's screen: a member of the bot's Space. Only a port the bot opened on the computer's current
- * boot, while it runs; the database alone decides, so asking never wakes the computer.
+ * boot, while it runs; the database alone decides, so asking never wakes the computer. It carries
+ * no grant: the preview sends the browser to the app, which makes one with that browser's session.
  */
 export async function openPortPreviewAddress(
   ctx: Pick<RouterContext, "deps" | "repos">,
@@ -41,8 +49,7 @@ export async function openPortPreviewAddress(
   input: { botId: string; port: number },
   origin = portPreviewOrigin(),
 ): Promise<string | null> {
-  const secret = ctx.deps.env.screenProxySecret;
-  if (!origin || !secret) return null;
+  if (!origin) return null;
   const bot = await ctx.repos.getBot(actor, input.botId);
   const computer = bot.computer;
   if (!computer?.providerRef || computer.state !== "running" || !portTargetReader(computer.kind))
@@ -53,18 +60,7 @@ export async function openPortPreviewAddress(
     computerId: computer.id,
     port: input.port,
   });
-  if (!label) return null;
-  const grant = sealPortPreviewGrant(secret, {
-    userId: actor.userId,
-    spaceId: actor.spaceId,
-    botId: bot.id,
-    label,
-    port: input.port,
-    computerId: computer.id,
-    botGeneration: bot.screenGeneration,
-    computerGeneration: computer.screenGeneration,
-  });
-  return portPreviewUrl(origin, label, `${PORT_PREVIEW_ENTER_PATH}?g=${grant}`);
+  return label ? portPreviewUrl(origin, label, "/") : null;
 }
 
 export async function listPortPreviewPorts(
@@ -157,6 +153,7 @@ export function mountDozoPortPreview(
   app: Hono,
   prisma: PrismaClient,
   secret: string,
+  sessionActor: SessionActor,
   origin: PortPreviewOrigin | null = portPreviewOrigin(),
 ) {
   if (!origin) return;
@@ -167,18 +164,70 @@ export function mountDozoPortPreview(
     if (typeof label === "string") refusals.note(label);
     return c.body(null, 403);
   };
+  const opens = windowCounter(MINUTE_MS);
+  // On the app's own origin, as a top-level page: the browser's own app session asks for a grant
+  // to one registered label, bound to the cookie the preview set in this same browser. It sends the
+  // browser back to that preview only; anything else goes to the app's start, where a person who
+  // is not signed in signs in.
+  app.get(PORT_PREVIEW_APP_ENTER_PATH, async (c) => {
+    c.header("cache-control", "no-store");
+    c.header("referrer-policy", "no-referrer");
+    const toApp = () => c.redirect("/", 302);
+    const dest = c.req.header("sec-fetch-dest");
+    if (dest !== undefined && dest !== "document") return c.body(null, 403);
+    const label = c.req.query("label");
+    const bindHash = c.req.query("h") ?? "";
+    const path = c.req.query("p") ?? "/";
+    if (!isPortPreviewLabel(label) || !/^[0-9a-f]{64}$/.test(bindHash) || !isPortPreviewPath(path))
+      return toApp();
+    if (refusals.full(label)) return c.body(null, 429);
+    const preview = await runAsSystem("find a port preview to enter", () =>
+      portPreviewForGrant(prisma, label),
+    );
+    if (!preview) {
+      refusals.note(label);
+      return toApp();
+    }
+    const actor = await sessionActor(c.req.raw, preview.spaceId);
+    if (!actor) return toApp();
+    if (opens(`user:${actor.userId}`) > PORT_PREVIEW_OPENS_PER_MINUTE) return c.body(null, 429);
+    const grant = sealPortPreviewGrant(secret, {
+      userId: actor.userId,
+      spaceId: preview.spaceId,
+      botId: preview.botId,
+      label,
+      port: preview.port,
+      computerId: preview.computerId,
+      botGeneration: preview.botGeneration,
+      computerGeneration: preview.computerGeneration,
+      bindHash,
+      path,
+    });
+    return c.redirect(portPreviewUrl(origin, label, `${PORT_PREVIEW_ENTER_PATH}?g=${grant}`), 302);
+  });
   app.post(PORT_PREVIEW_ENTER_ENDPOINT, requestBodyLimit(8 * 1024), async (c) => {
     c.header("cache-control", "no-store");
     if (!fromWebServer(c, secret)) return c.body(null, 403);
-    const body = (await jsonBody(c)) as { label?: unknown; grant?: unknown } | null;
+    const body = (await jsonBody(c)) as {
+      label?: unknown;
+      grant?: unknown;
+      bind?: unknown;
+    } | null;
     if (typeof body?.label === "string" && refusals.full(body.label)) return c.body(null, 429);
     const grant = openPortPreviewGrant(secret, body?.grant);
-    if (!grant || grant.label !== body?.label) return refuse(c, body?.label);
+    // A grant made for another browser, or carried here without its bind cookie, is refused.
+    if (
+      !grant ||
+      grant.label !== body?.label ||
+      !isPortPreviewToken(body?.bind) ||
+      portPreviewBindHash(body.bind) !== grant.bindHash
+    )
+      return refuse(c, body?.label);
     const token = newPortPreviewToken();
     const entry = await runAsSystem("enter a port preview", () =>
       enterPortPreview(prisma, grant, portPreviewTokenHash(token)),
     );
-    if (entry === "created") return c.json({ token });
+    if (entry === "created") return c.json({ token, path: grant.path });
     return entry === "asleep" ? c.body(null, 503) : refuse(c, grant.label);
   });
   app.post(PORT_PREVIEW_TARGET_ENDPOINT, requestBodyLimit(8 * 1024), async (c) => {
@@ -200,26 +249,50 @@ export function mountDozoPortPreview(
 
 /**
  * Previews share the app's site, so the browser sends the app's SameSite=Lax cookies with what a
- * preview page sends it. The app refuses every request a preview origin sends, and a same-site
- * request whose origin a redirect hid, before CORS, sessions or any route reads it. A same-site
- * request that names no origin (an image, a script, a frame) is refused too unless it opens a page
- * at the top: the app's own pages are same-origin, and a top-level page carries the same Lax
- * cookies from any site, so only that one adds nothing a preview could not do from elsewhere.
+ * preview page sends it. Before CORS, sessions or any route read it, the app refuses every request
+ * a preview origin sends, and every same-site request that names no origin unless it is a top-level
+ * page whose referrer shows the app itself or the marketing site sent it. A referrer a page can
+ * withhold, so its absence is a refusal. The one exception is the app's own entry to a preview,
+ * which a preview sends a visitor to and which is safe from anyone: its grant only works in the
+ * browser that asked.
  */
 export function portPreviewOriginGuard(
+  webOrigin?: string,
   origin: PortPreviewOrigin | null = portPreviewOrigin(),
+  siteOrigin = process.env.DOZO_SITE_ORIGIN,
 ): MiddlewareHandler {
+  const trusted = new Set(
+    [webOrigin, siteOrigin].flatMap((value) => {
+      try {
+        return value ? [new URL(value).origin] : [];
+      } catch {
+        return [];
+      }
+    }),
+  );
   return async (c, next) => {
+    if (!origin) return next();
     const header = c.req.header("origin");
+    if (isPortPreviewOriginHeader(origin, header)) return c.text("Forbidden", 403);
     if (
-      origin &&
-      (isPortPreviewOriginHeader(origin, header) ||
-        (c.req.header("sec-fetch-site") === "same-site" &&
-          (header === "null" ||
-            c.req.header("sec-fetch-mode") !== "navigate" ||
-            c.req.header("sec-fetch-dest") !== "document")))
+      c.req.header("sec-fetch-site") === "same-site" &&
+      (header === undefined || header === "null") &&
+      c.req.path !== PORT_PREVIEW_APP_ENTER_PATH &&
+      !(
+        c.req.header("sec-fetch-mode") === "navigate" &&
+        c.req.header("sec-fetch-dest") === "document" &&
+        trusted.has(refererOrigin(c.req.header("referer")))
+      )
     )
       return c.text("Forbidden", 403);
     await next();
   };
+}
+
+function refererOrigin(referer: string | undefined) {
+  try {
+    return referer ? new URL(referer).origin : "";
+  } catch {
+    return "";
+  }
 }

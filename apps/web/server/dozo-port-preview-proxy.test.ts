@@ -2,7 +2,7 @@ import type { IncomingHttpHeaders, IncomingMessage, ServerResponse } from "node:
 import http from "node:http";
 import type { AddressInfo, Socket } from "node:net";
 import net from "node:net";
-import { parsePortPreviewOrigin } from "@rakazo/core/node/dozo-port-preview";
+import { parsePortPreviewOrigin, portPreviewBindHash } from "@rakazo/core/node/dozo-port-preview";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const HOLDER = "a".repeat(32);
@@ -154,7 +154,7 @@ async function api(botPort: number) {
           state.body ??
             JSON.stringify(
               req.url?.endsWith("/enter")
-                ? { token: TOKEN }
+                ? { token: TOKEN, path: "/page?x=1" }
                 : {
                     hostname: "127.0.0.1",
                     port: state.targetPort,
@@ -186,6 +186,7 @@ async function webServer(apiUrl: string, limits = {}) {
     { api: apiUrl, log, screenProxySecret: () => SECRET },
     origin,
     { recheckMs: 50, unconfirmedMs: 200, ...limits },
+    "https://example.com",
   );
   const port = await listen(server);
   return { port, log };
@@ -203,7 +204,14 @@ function request(
           port,
           path: options.path ?? "/",
           method: options.method ?? "GET",
-          headers: { host: HOST, cookie: `__Host-dozo-preview=${TOKEN}`, ...options.headers },
+          // A script's request unless a case says otherwise: only a page opened at the top is
+          // ever sent to the app to sign in.
+          headers: {
+            host: HOST,
+            cookie: `__Host-dozo-preview=${TOKEN}`,
+            "sec-fetch-mode": "cors",
+            ...options.headers,
+          },
         },
         (res) => {
           let body = "";
@@ -228,31 +236,91 @@ beforeEach(async () => {
   web = await webServer(authority.url);
 });
 
+const BIND = "b".repeat(43);
+const page = { "sec-fetch-mode": "navigate", "sec-fetch-dest": "document" };
+
 describe("entering a preview", () => {
-  it("trades the grant for a host-only, HttpOnly cookie and sends the person to the page with no referrer", async () => {
-    const res = await request(web.port, { path: "/__dozo/enter?g=grant", headers: { cookie: "" } });
+  it("sends a visitor without a session to the app, with a bind cookie set in this browser first", async () => {
+    const res = await request(web.port, { path: "/page?x=1", headers: { cookie: "", ...page } });
+    expect(res.status).toBe(302);
+    const location = new URL(String(res.headers.location));
+    expect(`${location.origin}${location.pathname}`).toBe(
+      "https://example.com/api/v1/dozo/port-preview/enter",
+    );
+    expect(location.searchParams.get("label")).toBe(LABEL);
+    expect(location.searchParams.get("p")).toBe("/page?x=1");
+    const [cookie] = [res.headers["set-cookie"]].flat();
+    const bind = String(cookie).match(
+      /^__Host-dozo-preview-bind=([A-Za-z0-9_-]{43}); Path=\/; Max-Age=300; Secure; HttpOnly; SameSite=Lax$/,
+    )?.[1];
+    expect(bind).toBeDefined();
+    expect(location.searchParams.get("h")).toBe(portPreviewBindHash(bind!));
+    expect(res.headers["referrer-policy"]).toBe("no-referrer");
+    expect(authority.asked).toEqual([]);
+    expect(bot.seen).toEqual([]);
+  });
+
+  it("sends nothing but a page there: a script's request without a session is refused", async () => {
+    expect((await request(web.port, { headers: { cookie: "" } })).status).toBe(403);
+    const frame = { "sec-fetch-mode": "navigate", "sec-fetch-dest": "iframe", cookie: "" };
+    expect((await request(web.port, { headers: frame })).status).toBe(403);
+  });
+
+  it("sends a visitor whose session was refused round to the app again", async () => {
+    authority.state.target = 403;
+    const res = await request(web.port, { headers: page });
+    expect(res.status).toBe(302);
+    expect(String(res.headers.location)).toMatch(
+      /^https:\/\/example\.com\/api\/v1\/dozo\/port-preview\/enter\?/,
+    );
+  });
+
+  it("trades the grant, beside its bind cookie, for the session cookie and sends the person on with no referrer", async () => {
+    const res = await request(web.port, {
+      path: "/__dozo/enter?g=grant",
+      headers: { cookie: `__Host-dozo-preview-bind=${BIND}`, ...page },
+    });
     expect(res.status).toBe(303);
-    expect(res.headers.location).toBe("/");
+    expect(res.headers.location).toBe("/page?x=1");
     expect(res.headers["set-cookie"]).toEqual([
-      `__Host-dozo-preview=${TOKEN}; Path=/; Max-Age=3600; Secure; HttpOnly; SameSite=Strict`,
+      `__Host-dozo-preview=${TOKEN}; Path=/; Max-Age=3600; Secure; HttpOnly; SameSite=Lax`,
+      "__Host-dozo-preview-bind=; Path=/; Max-Age=0; Secure; HttpOnly; SameSite=Lax",
     ]);
     expect(res.headers["referrer-policy"]).toBe("no-referrer");
     expect(res.headers["cache-control"]).toBe("no-store");
     expect(authority.asked).toEqual([
       {
         path: "/api/internal/dozo-port-preview/enter",
-        body: { label: LABEL, grant: "grant" },
+        body: { label: LABEL, grant: "grant", bind: BIND },
         authorization: `Bearer ${SECRET}`,
       },
     ]);
     expect(bot.seen).toEqual([]);
   });
 
+  it("refuses a grant without its bind cookie, which another browser's grant always is", async () => {
+    const res = await request(web.port, { path: "/__dozo/enter?g=grant", headers: { cookie: "" } });
+    expect(res.status).toBe(403);
+    expect(authority.asked).toEqual([]);
+  });
+
+  it("sends the person only to a path of the preview, whatever the API names", async () => {
+    authority.state.body = JSON.stringify({ token: TOKEN, path: "//evil.test/" });
+    const res = await request(web.port, {
+      path: "/__dozo/enter?g=grant",
+      headers: { cookie: `__Host-dozo-preview-bind=${BIND}` },
+    });
+    expect(res.headers.location).toBe("/");
+  });
+
   it("refuses a used, expired or forged grant, and says when the computer sleeps", async () => {
+    const bound = { cookie: `__Host-dozo-preview-bind=${BIND}` };
     authority.state.enter = 403;
-    expect((await request(web.port, { path: "/__dozo/enter?g=used" })).status).toBe(403);
+    expect((await request(web.port, { path: "/__dozo/enter?g=used", headers: bound })).status).toBe(
+      403,
+    );
     authority.state.enter = 503;
-    expect((await request(web.port, { path: "/__dozo/enter" })).status).toBe(503);
+    expect((await request(web.port, { path: "/__dozo/enter", headers: bound })).status).toBe(503);
     expect((await request(web.port, { path: "/__dozo/enter", method: "POST" })).status).toBe(405);
   });
 });
@@ -262,7 +330,7 @@ describe("entering from elsewhere", () => {
     const enter = (site: string) =>
       request(web.port, {
         path: "/__dozo/enter?g=grant",
-        headers: { cookie: "", "sec-fetch-site": site },
+        headers: { cookie: `__Host-dozo-preview-bind=${BIND}`, "sec-fetch-site": site },
       });
     expect((await enter("cross-site")).status).toBe(403);
     expect(authority.asked).toEqual([]);
@@ -881,6 +949,21 @@ describe("header rules", () => {
         { DOZO_PORT_PREVIEW_ORIGIN: "https://*.preview.example.com" },
       ),
     ).toBe(true);
+  });
+});
+
+describe("without the app's origin", () => {
+  it("refuses to start, since a visitor could not be sent anywhere to sign in", () => {
+    const use = vi.fn();
+    expect(() =>
+      attachPortPreviewProxy(
+        { middlewares: { use }, httpServer: null },
+        { api: "http://api", log: { warn: vi.fn() }, screenProxySecret: () => SECRET },
+        origin,
+        undefined,
+        "",
+      ),
+    ).toThrow(/WEB_ORIGIN/);
   });
 });
 

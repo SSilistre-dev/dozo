@@ -148,6 +148,38 @@ export async function openPortPreviewLabel(
   return row?.label ?? null;
 }
 
+/** What a grant for one preview names, read when the app is asked for one; null when there is none to give. */
+export async function portPreviewForGrant(
+  prisma: Pick<PrismaClient, "$queryRaw">,
+  label: string,
+): Promise<{
+  spaceId: string;
+  botId: string;
+  computerId: string;
+  port: number;
+  botGeneration: number;
+  computerGeneration: number;
+} | null> {
+  const [row] = await prisma.$queryRaw<
+    Array<{
+      spaceId: string;
+      botId: string;
+      computerId: string;
+      port: number;
+      botGeneration: number;
+      computerGeneration: number;
+    }>
+  >`
+    SELECT p."spaceId", p."botId", p."computerId", p.port,
+      b."screenGeneration" AS "botGeneration", c."screenGeneration" AS "computerGeneration"
+    FROM dozo_port_previews p
+    JOIN bots b ON b.id = p."botId" AND b."computerId" = p."computerId" AND b."archivedAt" IS NULL
+    JOIN computers c ON c.id = p."computerId"
+    WHERE p.label = ${label} AND p."closedAt" IS NULL AND b."spaceId" = p."spaceId"
+      AND c.state = 'running' AND c."runningSince" = p."runningSince"`;
+  return row ?? null;
+}
+
 export type PortPreviewEntry = "created" | "used" | "refused" | "asleep";
 
 /**

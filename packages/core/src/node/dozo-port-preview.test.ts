@@ -3,6 +3,7 @@ import {
   isPortPreviewAddress,
   isPortPreviewLabel,
   isPortPreviewOriginHeader,
+  isPortPreviewPath,
   isPortPreviewTarget,
   isPortPreviewToken,
   isPreviewablePort,
@@ -11,6 +12,7 @@ import {
   openPortPreviewGrant,
   PORT_PREVIEW_GRANT_TTL_MS,
   parsePortPreviewOrigin,
+  portPreviewBindHash,
   portPreviewHolder,
   portPreviewHostLabel,
   portPreviewLabel,
@@ -32,6 +34,8 @@ const grant = {
   computerId: "computer",
   botGeneration: 1,
   computerGeneration: 2,
+  bindHash: "b".repeat(64),
+  path: "/app?x=1",
 };
 
 describe("the preview address pattern", () => {
@@ -190,6 +194,36 @@ describe("grants", () => {
     expect(openPortPreviewGrant("secret", flipped.toString("base64url"))).toBeNull();
     expect(openPortPreviewGrant("secret", "not a token")).toBeNull();
     expect(openPortPreviewGrant("secret", 7)).toBeNull();
+  });
+
+  it("are bound to a browser and lead back to a path of the preview only", () => {
+    const later = Date.now();
+    const sealed = (extra: Record<string, unknown>) =>
+      openPortPreviewGrant(
+        "secret",
+        sealPortPreviewGrant("secret", { ...grant, ...extra } as never),
+        later,
+      );
+    expect(sealed({})).toMatchObject({ bindHash: "b".repeat(64), path: "/app?x=1" });
+    expect(sealed({ bindHash: "short" })).toBeNull();
+    expect(sealed({ path: "//evil.test/" })).toBeNull();
+    expect(portPreviewBindHash("x")).toMatch(/^[0-9a-f]{64}$/);
+    expect(portPreviewBindHash("x")).not.toBe(portPreviewBindHash("y"));
+  });
+
+  it.each([
+    ["/", true],
+    ["/app/page?x=1#y", true],
+    ["//evil.test/", false],
+    ["/\\evil.test", false],
+    ["https://evil.test/", false],
+    ["evil.test", false],
+    ["/a b", false],
+    ["/\nx", false],
+    [`/${"a".repeat(2048)}`, false],
+    [7, false],
+  ])("takes %j as a return path: %s", (path, ok) => {
+    expect(isPortPreviewPath(path)).toBe(ok);
   });
 
   it("refuse to seal without a secret", () => {

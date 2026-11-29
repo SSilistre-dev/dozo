@@ -9,6 +9,7 @@ import {
   listPortPreviews,
   openPortPreview,
   openPortPreviewLabel,
+  portPreviewForGrant,
   resolvePortPreview,
 } from "./dozo-port-preview.js";
 
@@ -143,6 +144,8 @@ describePostgres("port previews (PostgreSQL)", () => {
       computerId: s.computerId,
       botGeneration: s.botGeneration,
       computerGeneration: 0,
+      bindHash: "b".repeat(64),
+      path: "/",
       nonce: randomUUID(),
       expiresAt: Date.now() + 60_000,
       ...overrides,
@@ -235,6 +238,23 @@ describePostgres("port previews (PostgreSQL)", () => {
     expect(await enter(grantFor(s, label, { computerGeneration: 1 }), randomUUID())).toBe(
       "refused",
     );
+  });
+
+  it("names a grant only for an open preview on the current boot", async () => {
+    const s = await setup();
+    const { label } = (await open(s)) as { label: string };
+    const found = await runAsSystem("test", () => portPreviewForGrant(db.prisma, label));
+    expect(found).toMatchObject({
+      spaceId: s.spaceId,
+      botId: s.botId,
+      port: 3000,
+      botGeneration: s.botGeneration,
+    });
+    await system.computer.update({
+      where: { id: s.computerId },
+      data: { runningSince: new Date(Date.now() + 1_000) },
+    });
+    expect(await runAsSystem("test", () => portPreviewForGrant(db.prisma, label))).toBeNull();
   });
 
   it("lets exactly one of two redemptions of the same grant at once through", async () => {
