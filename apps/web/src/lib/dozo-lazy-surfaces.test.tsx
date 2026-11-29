@@ -172,7 +172,7 @@ it("keeps the approval seal's room while its code is on its way, then draws it w
   await act(async () => root.render(createElement(DozoApprovalSeal, { stamp: true })));
   expect(host.querySelector("[data-stub]")).toBeNull();
   const room = host.querySelector<HTMLElement>('span[aria-hidden="true"]');
-  expect([room?.style.width, room?.style.height]).toEqual(["26px", "22px"]);
+  expect([room?.style.width, room?.style.height]).toEqual(["32px", "20px"]);
   release.resolve();
   await vi.waitFor(() =>
     expect(host.querySelector('[data-stub="DozoApprovalSeal"]')?.textContent).toBe(

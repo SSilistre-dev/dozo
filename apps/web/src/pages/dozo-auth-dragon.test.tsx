@@ -2,7 +2,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { dozoContrast } from "@rakazo/core";
-import { DOZO_DEFAULT_PALETTES, DOZO_THEMES } from "@rakazo/ui-tokens/dozo-themes";
 import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -208,40 +207,33 @@ describe("the dragon's colours", () => {
     },
   );
 
-  it("paints the eyes in the theme's text colour, never the head's red", () => {
-    expect(css).toMatch(/\.dd-eyes \{\s*fill: var\(--foreground\);/);
+  const band = shell.match(/--dozo-dragon-band: (#[0-9a-f]{6});/i)?.[1];
+  const eye = shell.match(/--dozo-dragon-eye: (#[0-9a-f]{6});/i)?.[1];
+
+  it("draws the visor as the dragon's own night-blue band with cream eyes, from the shell's two names", () => {
+    expect([band, eye]).toEqual(["#1f2a44", "#f4f3f0"]);
+    expect(css).toMatch(/\.dd-band \{\s*fill: var\(--dozo-dragon-band\);/);
+    expect(css).toMatch(/\.dd-eyes \{\s*fill: var\(--dozo-dragon-eye\);/);
+    expect(css).toMatch(/\.dd-lids \{[^}]*stroke: var\(--dozo-dragon-eye\);/);
     expect(css).not.toMatch(/#[0-9a-f]{3,8}\b/i);
+    expect(css).not.toContain("var(--foreground)");
   });
 
-  // The visor is a hole in the head, so it shows the page: the background, and on the sign-in
-  // page the faint waves over it (dozo-shell.css, --dozo-signin-waves: foreground at 7%).
-  const mix = (ink: string, share: number, base: string) =>
-    `#${[1, 3, 5]
-      .map((i) =>
-        Math.round(
-          Number.parseInt(ink.slice(i, i + 2), 16) * share +
-            Number.parseInt(base.slice(i, i + 2), 16) * (1 - share),
-        )
-          .toString(16)
-          .padStart(2, "0"),
-      )
-      .join("")}`;
-  const themes = [
-    ["Dark", DOZO_DEFAULT_PALETTES.dark],
-    ["Light", DOZO_DEFAULT_PALETTES.light],
-    ...DOZO_THEMES.map((theme) => [theme.label, theme.palette] as const),
-  ] as const;
-
-  it.each(themes)("the eyes stand out of the visor at 3:1 or more in %s", (_name, palette) => {
-    expect(shell).toMatch(/--dozo-signin-waves: color-mix\(in srgb, var\(--foreground\) 7%/);
-    expect(shell).toMatch(/--dozo-surface-1: var\(--background\);/);
-    for (const visor of [palette.background, mix(palette.foreground, 0.07, palette.background)]) {
-      expect(dozoContrast(palette.foreground, visor)).toBeGreaterThanOrEqual(3);
-    }
+  // The band and the eyes carry their own colours, so they read the same on every theme.
+  it("keeps the eyes at 4.5:1 or more on the band, and the band apart from the red head", () => {
+    expect(dozoContrast(eye ?? "", band ?? "")).toBeGreaterThanOrEqual(4.5);
+    expect(dozoContrast(band ?? "", red ?? "")).toBeGreaterThanOrEqual(2);
   });
 
-  it("measures every theme of Settings > Appearance", () => {
-    expect(themes).toHaveLength(8);
+  it("puts the band under the eyes, inside the head, on the sign-in drawing", async () => {
+    const DozoAuthDragon = await load();
+    const form = authPage();
+    mount(<DozoAuthDragon />);
+    const head = form.querySelector(".dozo-dragon-signin svg > g");
+    const parts = [...(head?.children ?? [])].map((node) => node.getAttribute("class"));
+    expect(parts.indexOf("dd-band")).toBe(0);
+    expect(parts.indexOf("dd-eyes")).toBeGreaterThan(0);
+    expect(head?.querySelector(".dd-band")?.getAttribute("d")).toMatch(/^M21\.6 25\.22.*Z$/);
   });
 
   it("moves only without reduced motion, and then only to arrive, blink and peek", () => {

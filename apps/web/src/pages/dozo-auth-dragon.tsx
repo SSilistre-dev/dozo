@@ -1,4 +1,5 @@
 import { trackDozoEyes } from "@rakazo/ui-web/dozo-avatar";
+import { DOZO_VISOR } from "@rakazo/ui-web/dozo-logo";
 import type { CSSProperties } from "react";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -7,8 +8,9 @@ import "../components/dozo-dragon.css";
 /**
  * The landing page's dragon beside the sign-in logo (dozo/design/README.md, Decisions). The art is
  * the landing page's `dragon-head.svg` (apps/web/public/dozo-dragon-head.svg); its open eyes are
- * drawn over it here, where the landing page's `eyes()` puts them (dozo/landing/dragon.mjs), so
- * the theme paints them and the avatars' loop moves them: at the first field until the pointer
+ * drawn over it here, where the landing page's `eyes()` puts them (dozo/landing/dragon.mjs), on
+ * the dragon's own night-blue band in cream, the same in every theme, and the avatars' loop moves
+ * them: at the first field until the pointer
  * moves, then after the pointer. It comes in once per page load. It stands in the auth form, which
  * upstream's AuthFrame draws, so it keeps its place beside the logo on every step.
  */
@@ -66,6 +68,7 @@ function Head({ form }: { form: HTMLFormElement }) {
         <img src="/dozo-dragon-head.svg" alt="" width={360} height={160} draggable={false} />
         <svg viewBox="0 -140 360 160">
           <g transform={HEAD}>
+            <path className="dd-band" d={DOZO_VISOR} />
             <rect
               ref={visor}
               className="dd-visor"

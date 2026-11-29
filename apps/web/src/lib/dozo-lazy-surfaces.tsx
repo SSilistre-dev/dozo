@@ -281,7 +281,7 @@ export function DozoPinnedMessages(props: ComponentProps<typeof LoadedDozoPinned
 }
 
 /** The room the approval seal takes beside the answer, so the words do not move when it arrives. */
-const SEAL_ROOM = <span aria-hidden="true" style={{ width: 26, height: 22, flex: "none" }} />;
+const SEAL_ROOM = <span aria-hidden="true" style={{ width: 32, height: 20, flex: "none" }} />;
 
 /** The red seal on an allowed approval card (dozo-answered-mark.tsx); nothing if its code fails. */
 export function DozoApprovalSeal(props: ComponentProps<typeof LoadedDozoApprovalSeal>) {

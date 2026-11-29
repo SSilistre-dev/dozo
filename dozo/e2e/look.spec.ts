@@ -311,23 +311,101 @@ test("a chat with no messages yet has the dragon asleep behind it, gone with the
     await expect
       .poll(() => art.evaluate((img: HTMLImageElement) => (img.complete ? img.naturalWidth : 0)))
       .toBeGreaterThan(0);
-    // Faint once it has faded in, half a second after the chat shows.
+    // Seen at a glance once it has faded in, half a second after the chat shows, yet quieter than text.
     await expect
       .poll(() => dragon.evaluate((node) => Number(getComputedStyle(node).opacity)))
-      .toBeGreaterThan(0.1);
+      .toBeGreaterThan(0.18);
     expect(await dragon.evaluate((node) => Number(getComputedStyle(node).opacity))).toBeLessThan(
-      0.2,
+      0.45,
+    );
+    // Its visor is the dragon's own night-blue band, whatever the theme.
+    expect(await dragon.locator(".dd-band").evaluate((band) => getComputedStyle(band).fill)).toBe(
+      "rgb(31, 42, 68)",
     );
     const box = await art.boundingBox();
     expect(box?.width).toBeGreaterThan(400);
     await page.screenshot({ path: outDirFile(`empty-chat-${theme}.png`) });
+    // Left alone, it wakes and drifts about for a round.
+    await expect(dragon).toHaveAttribute("data-roam", "true", { timeout: 15_000 });
+    const where = async () => {
+      const at = await dragon.locator(".dd-art").boundingBox();
+      return at ? `${Math.round(at.x)},${Math.round(at.y)}` : "";
+    };
+    const before = await where();
+    for (const frame of [1, 2, 3]) {
+      await page.waitForTimeout(3_000);
+      if (theme === "dark")
+        await page.screenshot({ path: outDirFile(`roam-${theme}-${frame}.png`) });
+    }
+    expect(await where()).not.toBe(before);
+    // Typing puts it away at once; an emptied composer brings it back.
     const composer = page.getByRole("combobox", { name: `Message ${name}` });
+    await composer.fill("H");
+    await expect(dragon).toHaveCount(0);
+    await composer.fill("");
+    await expect(dragon).toHaveCount(1);
     await composer.fill("Hello");
     await composer.press("Enter");
     await expect(dragon).toHaveCount(0);
   } finally {
     await rpc(page, "bots/remove", { botId: bot.id, deleteMemories: true });
   }
+});
+
+test("with reduced motion the empty chat's dragon stays asleep where it lies", async ({
+  page,
+  theme,
+}) => {
+  test.skip(theme !== "dark", "one theme is enough for where it lies");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  const name = `Still ${Math.random().toString(36).slice(2, 7)}`;
+  const bot = await rpc<{ id: string }>(page, "bots/create", {
+    name,
+    title: "",
+    description: "",
+    notifyOnFinish: true,
+    computerMode: "team",
+  });
+  try {
+    await openBot(page, bot.id, name);
+    await expect(page.getByTestId("message-bot-bubble").first()).toBeVisible({ timeout: 60_000 });
+    await page.locator(`[data-roster-bot-id="${bot.id}"]`).click({ button: "right" });
+    const menu = page.locator('[data-slot="context-menu-content"]').first();
+    await menu.getByRole("menuitem", { name: "New chat" }).click();
+    const art = page.locator(".dozo-dragon-asleep .dd-art");
+    await expect(art).toBeVisible();
+    const before = await art.boundingBox();
+    await page.waitForTimeout(10_000);
+    await expect(page.locator(".dozo-dragon-asleep[data-roam]")).toHaveCount(0);
+    expect(await art.boundingBox()).toEqual(before);
+  } finally {
+    await rpc(page, "bots/remove", { botId: bot.id, deleteMemories: true });
+  }
+});
+
+test("the whole-page wait shows the dragon's head, its eyes cream on its night-blue band", async ({
+  page,
+  theme,
+}) => {
+  // The session check held back, so the app's own wait stays on screen.
+  await page.route("**/api/auth/get-session**", async (route) => {
+    await page.waitForTimeout(4_000);
+    await route.continue();
+  });
+  await page.goto("/app", { waitUntil: "commit" });
+  // Until the app paints, the boot shell is the wait; after 0.4 s the head shows in its middle.
+  const mark = page.locator("#dozo-boot > svg");
+  await expect(mark).toBeVisible();
+  await expect.poll(() => mark.evaluate((node) => Number(getComputedStyle(node).opacity))).toBe(1);
+  const fill = (selector: string) =>
+    mark
+      .locator(selector)
+      .first()
+      .evaluate((node) => getComputedStyle(node).fill);
+  expect(await fill("g > circle")).toBe("rgb(244, 243, 240)");
+  expect(await fill("path:nth-child(3)")).toBe("rgb(31, 42, 68)");
+  await page.screenshot({ path: outDirFile(`loading-${theme}.png`) });
+  await page.unrouteAll({ behavior: "ignoreErrors" });
 });
 
 test("tables, files and questions in the thread share the card surface", async ({ page }) => {
@@ -593,8 +671,9 @@ test.describe("signed out", () => {
     await expect(page.locator('[data-slot="button"]').first()).toHaveCSS("border-radius", "999px");
   });
 
-  test("the landing page's dragon stands beside the sign-in logo, its eyes in the text colour", async ({
+  test("the landing page's dragon stands beside the sign-in logo, its eyes cream on its night-blue band", async ({
     page,
+    theme,
   }) => {
     await gotoStable(page, "/sign-in");
     const dragon = page.locator('[data-rakazo-surface="auth"] form > .dozo-dragon-signin');
@@ -605,13 +684,17 @@ test.describe("signed out", () => {
     await expect
       .poll(() => art.evaluate((img: HTMLImageElement) => (img.complete ? img.naturalWidth : 0)))
       .toBeGreaterThan(0);
-    // The visor is a hole in the red head, so it shows the page; the eyes take the text colour.
-    const eyes = await dragon
-      .locator(".dd-eyes circle")
-      .first()
-      .evaluate((circle) => getComputedStyle(circle).fill);
-    expect(eyes).toBe(await tokenColor(page, "--foreground"));
-    expect(eyes).not.toBe(await tokenColor(page, "--background"));
+    // The visor is the dragon's own night-blue band and its eyes cream, the same in every theme.
+    const fill = (selector: string) =>
+      dragon
+        .locator(selector)
+        .first()
+        .evaluate((node) => getComputedStyle(node).fill);
+    expect(await fill(".dd-band")).toBe("rgb(31, 42, 68)");
+    expect(await fill(".dd-eyes circle")).toBe("rgb(244, 243, 240)");
+    // Once it has come in (a 1.2 s reveal), for the picture.
+    await page.waitForTimeout(1_600);
+    await page.screenshot({ path: outDirFile(`signin-${theme}.png`) });
   });
 
   test("the sign-in page is a narrow column of borderless fields and the one ink button", async ({

@@ -51,12 +51,14 @@ and open a page. The pages are fixed at 1440x900.
   only for a real approval and for the dragon, the brand's one red. The 承認 seal replaces the tick
   on an approval card allowed once, always or for this run, pressed once when allowed; never on a
   refusal, a question or an expired card. The dragon is in two places only: its head beside the
-  sign-in logo (comes in once per page load, eyes on the first field, then on the pointer) and
-  asleep, faint, behind a chat with no messages yet. Nowhere else: not in a chat with messages,
+  sign-in logo (comes in once per page load, eyes on the first field, then on the pointer),
+  asleep behind a chat with no messages yet, and its head alone in the whole-page wait. Nowhere else: not in a chat with messages,
   the bot list, a computer, the computers wall, share pages, settings or billing, and not on the
-  phone. The mockups' 設定 in settings is left out. The eyes are always the theme's text colour
-  inside the visor hole, so they stand out of it on every theme (3:1 or more, measured for all
-  eight in `apps/web/src/pages/dozo-auth-dragon.test.tsx`).
+  phone. The mockups' 設定 in settings is left out. The dragon's visor is its own night-blue band
+  (#1F2A44) with cream eyes (#F4F3F0), the same in every theme, as on the landing page: a special
+  agent, apart from the bots (eyes on the band 12.9:1, `dozo-auth-dragon.test.tsx`). Approved
+  additions (2026-11-29): left alone, the empty chat's sleeper drifts one calm round now and then;
+  the whole-page wait shows the dragon's head instead of the spinner, except on share pages.
 
 The React port of the avatars is `packages/ui-web/src/dozo-avatar.tsx`; the art and palette it
 draws are data in `packages/core/src/dozo-avatar-art.ts`. `dozo-bot-avatar.tsx` puts it in place of

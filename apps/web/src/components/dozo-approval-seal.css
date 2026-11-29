@@ -1,21 +1,23 @@
-/* The approval seal (dozo-approval-seal.tsx), the landing page's hanko at the size of the card's
-   answer line: the brand's red, slightly turned, in place of the tick. Every animation sits in the
+/* The approval seal (dozo-approval-seal.tsx), the landing page's hanko, large enough to read at
+   1x (two 11.5px characters in a 28px frame): the brand's red, slightly turned, in place of the tick. Every animation sits in the
    motion block below: the press, once, and the ink spreading from it. */
 .dozo-hanko {
   position: relative;
   display: inline-grid;
   flex: none;
   place-items: center;
-  width: 22px;
-  height: 22px;
+  width: 28px;
+  height: 28px;
+  /* Taller than the answer's line: it hangs over the line's edges instead of growing the card. */
+  margin-block: -4px;
   margin-inline-end: 4px;
   border: 1.5px solid var(--dozo-brand-red);
-  border-radius: 5px;
+  border-radius: 6px;
   color: var(--dozo-brand-red);
   font-family:
     "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", "Noto Sans CJK JP",
     sans-serif;
-  font-size: 8.5px;
+  font-size: 11.5px;
   font-weight: 700;
   line-height: 1;
   rotate: -8deg;
@@ -36,7 +38,7 @@
   position: absolute;
   inset: -2px;
   border: 1.5px solid var(--dozo-brand-red);
-  border-radius: 6px;
+  border-radius: 7px;
   opacity: 0;
 }
 

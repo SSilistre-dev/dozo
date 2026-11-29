@@ -68,8 +68,10 @@ test("chat: a message gets the model's reply; a tool call waits for approval and
     const ink = await seal.locator("span").boundingBox();
     expect(frame && ink).toBeTruthy();
     if (frame && ink) {
-      expect(ink.height).toBeGreaterThan(8);
-      expect(ink.width).toBeGreaterThan(4);
+      // Two characters of at least 11px each, in a frame of about 28px: readable at 1x.
+      expect(frame.width).toBeGreaterThanOrEqual(26);
+      expect(ink.height).toBeGreaterThanOrEqual(20);
+      expect(ink.width).toBeGreaterThanOrEqual(10);
       expect(ink.x).toBeGreaterThanOrEqual(frame.x);
       expect(ink.y).toBeGreaterThanOrEqual(frame.y);
       expect(ink.x + ink.width).toBeLessThanOrEqual(frame.x + frame.width);
