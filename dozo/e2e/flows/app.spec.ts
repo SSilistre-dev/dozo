@@ -59,6 +59,8 @@ test("chat: a message gets the model's reply; a tool call waits for approval and
     await expect(allow).toBeVisible({ timeout: 60_000 });
     await expect(page.getByText("The offline test model saw the tool finish.")).toHaveCount(0);
     await allow.click();
+    // The allowed card carries the red seal, decoration beside its own words.
+    await expect(page.locator(".dozo-hanko[aria-hidden='true']").last()).toBeVisible();
     // The tool ran (and could not reach the address); the model saw its result.
     await expect(page.getByText("The offline test model saw the tool finish.").last()).toBeVisible({
       timeout: 60_000,

@@ -8495,13 +8495,14 @@
     {
       "file": "packages/ui-web/package.json",
       "find": "    \"./styles.css\": \"./src/styles.css\",\n    \"./lib/utils\"",
-      "replace": "    \"./styles.css\": \"./src/styles.css\",\n    \"./dozo-shell.css\": \"./src/dozo-shell.css\",\n    \"./dozo-auth.css\": \"./src/dozo-auth.css\",\n    \"./dozo-overlays.css\": \"./src/dozo-overlays.css\",\n    \"./lib/utils\"",
+      "replace": "    \"./styles.css\": \"./src/styles.css\",\n    \"./dozo-shell.css\": \"./src/dozo-shell.css\",\n    \"./dozo-auth.css\": \"./src/dozo-auth.css\",\n    \"./dozo-overlays.css\": \"./src/dozo-overlays.css\",\n    \"./dozo-avatar\": \"./src/dozo-avatar.tsx\",\n    \"./lib/utils\"",
       "requires": [
         "packages/ui-web/src/dozo-shell.css",
         "packages/ui-web/src/dozo-auth.css",
-        "packages/ui-web/src/dozo-overlays.css"
+        "packages/ui-web/src/dozo-overlays.css",
+        "packages/ui-web/src/dozo-avatar.tsx"
       ],
-      "reason": "startup size: the sign-in pages' stylesheet and the menus' and windows' one are not in the shell's, so they load with the sign-in code and right after the app starts instead of before the first paint; the web app imports them by these names, and the shell's by its own so the app stylesheet holds its one copy"
+      "reason": "startup size: the sign-in pages' stylesheet and the menus' and windows' one are not in the shell's, so they load with the sign-in code and right after the app starts instead of before the first paint; the web app imports them by these names, and the shell's by its own so the app stylesheet holds its one copy. The avatars' module by name too: the sign-in dragon (apps/web/src/pages/dozo-auth-dragon.tsx) moves its eyes with the avatars' one loop"
     },
     {
       "file": "packages/contracts/src/rpc/app-contract.ts",
@@ -14892,6 +14893,45 @@
       "reason": "screen input for this run: an answered card shows the answer as its button said it"
     },
     {
+      "file": "apps/web/src/components/messages/AskCard.tsx",
+      "find": "import { Check, MoreHorizontal } from \"lucide-react\";",
+      "replace": "import { MoreHorizontal } from \"lucide-react\";\nimport { DozoAnsweredMark } from \"../dozo-answered-mark\";",
+      "requires": [
+        "apps/web/src/components/dozo-answered-mark.tsx"
+      ],
+      "reason": "approval seal: the import of the rule below (the tick moves into the fork's mark)"
+    },
+    {
+      "file": "apps/web/src/components/messages/AskCard.tsx",
+      "find": "            <Check aria-hidden className=\"size-4\" />",
+      "replace": "            <DozoAnsweredMark block={block} answer={displayedAnswer} fresh={acceptedAnswer !== undefined} />",
+      "requires": [
+        "apps/web/src/components/dozo-answered-mark.tsx",
+        "apps/web/src/components/dozo-approval-seal.tsx"
+      ],
+      "reason": "approval seal: an approval allowed once, always or for this run carries the landing page's red seal in place of the tick, pressed once when the person allows it in this card; a refusal, a question and an expired card keep upstream's mark. No hub reaches a card's answer line"
+    },
+    {
+      "file": "apps/web/src/pages/shell/chat/transcript.tsx",
+      "find": "import { useEventListener } from \"../../../lib/use-event-listener\";\nimport type { ImportSetupTarget }",
+      "replace": "import { useEventListener } from \"../../../lib/use-event-listener\";\nimport { DozoEmptyDragon } from \"../../../lib/dozo-lazy-surfaces\";\nimport type { ImportSetupTarget }",
+      "requires": [
+        "apps/web/src/lib/dozo-lazy-surfaces.tsx",
+        "apps/web/src/components/dozo-dragon-asleep.tsx"
+      ],
+      "reason": "empty chat dragon: the import of the rule below, through the lazy surfaces so the dragon is not in the first paint"
+    },
+    {
+      "file": "apps/web/src/pages/shell/chat/transcript.tsx",
+      "find": "    <div className=\"relative flex min-h-0 flex-1\">\n      <ImageGalleryProvider images={galleryImages}>",
+      "replace": "    <div className=\"relative flex min-h-0 flex-1\">\n      {messages.length === 0 ? <DozoEmptyDragon /> : null}\n      <ImageGalleryProvider images={galleryImages}>",
+      "requires": [
+        "apps/web/src/lib/dozo-lazy-surfaces.tsx",
+        "apps/web/src/components/dozo-dragon-asleep.tsx"
+      ],
+      "reason": "empty chat dragon: a chat with no messages yet shows the landing page's sleeping dragon, faint behind the transcript, gone with the first message. No hub reaches the transcript's body"
+    },
+    {
       "file": "apps/mobile/lib/cards/ask-action-label.ts",
       "find": "import { dozoAlwaysAllowLabel } from \"../dozo-ask-label\";",
       "replace": "import { dozoAlwaysAllowLabel, dozoRunAllowLabel } from \"../dozo-ask-label\";",
@@ -16465,6 +16505,8 @@
     "apps/web/public/favicon.ico": "web/favicon.ico",
     "apps/web/public/favicon.png": "web/favicon.png",
     "apps/web/public/favicon.svg": "favicon.svg",
+    "apps/web/public/dozo-dragon-head.svg": "web/dozo-dragon-head.svg",
+    "apps/web/public/dozo-dragon-asleep.svg": "web/dozo-dragon-asleep.svg",
     "apps/web/public/favicon-16x16.png": "web/favicon-16x16.png",
     "apps/web/public/favicon-32x32.png": "web/favicon-32x32.png",
     "apps/web/public/apple-touch-icon.png": "web/apple-touch-icon.png",

@@ -1,0 +1,142 @@
+/* The landing page's red dragon in the app (dozo/design/README.md, Decisions): its head beside the
+   sign-in logo (pages/dozo-auth-dragon.tsx) and asleep behind a chat with no messages yet
+   (dozo-dragon-asleep.tsx). The drawings are the landing page's own files, copied to
+   apps/web/public in the brand's red; the open eyes are drawn over them in the theme's text colour,
+   inside the visor hole, so they read on every theme (dozo-auth-dragon.test.tsx). Imported by those
+   two files only, so it loads with the sign-in page or an empty chat, never before the first paint.
+   Every animation sits in the motion block at the end. */
+
+.dozo-dragon-signin,
+.dozo-dragon-asleep {
+  pointer-events: none;
+  user-select: none;
+}
+.dozo-dragon-signin .dd-art > *,
+.dozo-dragon-asleep .dd-art > * {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+}
+.dd-eyes {
+  fill: var(--foreground);
+}
+.dd-eyes,
+.dd-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+/* Sign-in: the head and a little of the neck to the right of the logo, fading out downward. */
+form:has(> .dozo-dragon-signin) {
+  position: relative;
+}
+.dozo-dragon-signin {
+  position: absolute;
+  top: -40px;
+  left: calc(50% + 116px);
+  width: 110px;
+  height: 120px;
+  overflow: hidden;
+}
+.dozo-dragon-signin .dd-art {
+  position: absolute;
+  top: 0;
+  left: -137px;
+  width: 270px;
+  height: 120px;
+  mask-image: linear-gradient(black 55%, transparent 100%);
+}
+/* Where the column fills a narrow window there is no room beside the logo. */
+@media (max-width: 559px) {
+  .dozo-dragon-signin {
+    display: none;
+  }
+}
+
+/* An empty chat: the sleeper, faint and behind the transcript, its eyes shut (the lids are in the
+   image). The light themes take a little less, as the red stands out more on a light page. */
+.dozo-dragon-asleep {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  opacity: 0.16;
+}
+html[data-theme="light"] .dozo-dragon-asleep {
+  opacity: 0.12;
+}
+.dozo-dragon-asleep .dd-art {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(980px, 110%);
+  aspect-ratio: 1440 / 630;
+  translate: -50% calc(-50% - 46px);
+  mask-image: radial-gradient(ellipse 60% 70% at 50% 45%, black 40%, transparent 100%);
+}
+.dozo-dragon-asleep .dd-eyes {
+  transform: scaleY(0);
+}
+
+/* The sign-in head comes in once per page load, drawn from its head to its neck, then blinks like
+   the avatars (their dozo-blink); the sleeper fades in a moment after an empty chat shows, so a
+   chat that is only loading never flashes it, and the first time it opens its eyes, looks about
+   and sleeps again. */
+@media (prefers-reduced-motion: no-preference) {
+  .dozo-dragon-signin .dd-blink {
+    animation: dozo-blink var(--dozo-dragon-blink, 5s) ease-in-out infinite;
+  }
+  .dozo-dragon-signin[data-arriving] {
+    mask-image: linear-gradient(to right, black 45%, transparent 55%);
+    mask-size: 400% 100%;
+    mask-repeat: no-repeat;
+    animation: dozo-dragon-reveal 1.2s cubic-bezier(0.45, 0, 0.2, 1) 0.15s both;
+  }
+  .dozo-dragon-asleep {
+    animation: dozo-dragon-appear 0.6s ease 0.5s both;
+  }
+  .dozo-dragon-asleep[data-peek] .dd-eyes {
+    animation: dozo-dragon-peek 3.4s ease-in-out 1.4s both;
+  }
+}
+/* Without motion the sleeper still waits that moment, then simply shows. */
+@media (prefers-reduced-motion: reduce) {
+  .dozo-dragon-asleep {
+    animation: dozo-dragon-appear 0s 0.5s both;
+  }
+}
+
+@keyframes dozo-dragon-reveal {
+  from {
+    mask-position: 70% 0;
+  }
+  to {
+    mask-position: 30% 0;
+  }
+}
+@keyframes dozo-dragon-appear {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes dozo-dragon-peek {
+  0%,
+  100% {
+    transform: scaleY(0);
+  }
+  10%,
+  85% {
+    transform: scaleY(1);
+  }
+  35% {
+    transform: translateX(1.2px) scaleY(1);
+  }
+  60% {
+    transform: translateX(-0.8px) scaleY(1);
+  }
+  94% {
+    transform: scaleY(0);
+  }
+}

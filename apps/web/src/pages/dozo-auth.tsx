@@ -12,6 +12,7 @@ import { getActiveUiLocale, setUiLocale } from "../lib/locale/i18n";
 import type { UiLocale } from "../lib/locale/ui-locale";
 import { UI_LOCALES } from "../lib/locale/ui-locale";
 import { AuthFrame, submitClass, AuthPage as UpstreamAuthPage } from "./auth/Auth";
+import { DozoAuthDragon } from "./dozo-auth-dragon";
 import { AuthLocaleSelect } from "./dozo-auth-locale";
 import { DozoCodeSignIn } from "./dozo-code-sign-in";
 import { dozoCodeSignInAvailable } from "./dozo-email-code-link";
@@ -46,6 +47,7 @@ import { HostedSignIn } from "./dozo-hosted-login";
  * `/sign-in/email`. Sign-up (and `/sign-up/email`, which redirects to it) is the same two steps with a name and no password
  * (dozo-code-sign-in.tsx, at `/sign-up`), since a verification link opened in another browser
  * cannot finish a password account. A server without codes keeps upstream's page at every address.
+ * Every form here has the landing page's dragon beside its logo (dozo-auth-dragon.tsx).
  */
 /** A server on the person's own computer: the desktop app and the server bundle serve it here. */
 const ownComputer = () => ["127.0.0.1", "[::1]"].includes(window.location.hostname);
@@ -179,6 +181,7 @@ export function AuthPage(props: ComponentProps<typeof UpstreamAuthPage>) {
         <UpstreamAuthPage {...props} />
       )}
       <AuthLocaleSelect locale={locale} onChange={setLocale} />
+      <DozoAuthDragon />
     </div>
   );
 }

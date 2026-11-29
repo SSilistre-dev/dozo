@@ -59,7 +59,8 @@ the open sidebar row in light (4.7:1).
 
 - `--dozo-seigaiha` (on `:root`) switches the sidebar pattern: `1` shows it, `0` hides it, a value
   between fades it.
-- `--dozo-seal` is the seal dot's red, the one colour the stylesheet writes itself.
+- `--dozo-seal` is the seal dot's red, and `--dozo-brand-red` the logo band's (also the dragon's
+  and the approval seal's, `dozo/README.md`): the two colours the stylesheet writes itself.
 
 ## Activation
 

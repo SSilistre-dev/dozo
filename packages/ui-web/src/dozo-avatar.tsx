@@ -57,7 +57,8 @@ interface Live {
 
 interface Tracker {
   live: Live;
-  root: HTMLElement;
+  /** Measured for the eyes' centre: the avatar, or the part of a drawing around its eyes. */
+  root: Element;
   eyes: SVGGElement;
   /** Largest eye shift in SVG units that stays inside the visor. */
   limit: readonly [number, number];
@@ -71,6 +72,8 @@ interface Tracker {
   awake: boolean;
   /** Off-screen avatars are neither measured nor moved. */
   visible: boolean;
+  /** Where the eyes look while no pointer is on the page; ahead when it gives nothing. */
+  rest?: () => { x: number; y: number } | undefined;
 }
 
 const EYE_LIMIT: Record<DozoCharacter, readonly [number, number]> = {
@@ -90,7 +93,7 @@ const WAKE_HOLD_MS = 900;
 const SETTLED_SHIFT = 0.005;
 const SETTLED_OPEN = 0.0005;
 
-const trackers = new Map<HTMLElement, Tracker>();
+const trackers = new Map<Element, Tracker>();
 /** One object mutated in place, so a pointer move allocates nothing. */
 const pointer = { x: 0, y: 0, active: false };
 let frame = 0;
@@ -137,7 +140,7 @@ function onVisibilityChange(entries: IntersectionObserverEntry[]) {
     target.toggleAttribute("data-offscreen", !isIntersecting);
     // A paused hop never reaches animationend, which would leave it set and block the next hover.
     if (!isIntersecting) target.querySelector(".da-svg")?.classList.remove("is-hop");
-    const tracker = trackers.get(target as HTMLElement);
+    const tracker = trackers.get(target);
     if (!tracker) continue;
     tracker.visible = isIntersecting;
     if (isIntersecting) markStale();
@@ -220,8 +223,12 @@ function tick(now: number) {
       t.root.toggleAttribute("data-awake", t.awake);
     }
     const gain = sleeping ? SLEEP_GAIN : GAIN[t.live.state];
-    const tx = pointer.active ? clamp((pointer.x - t.cx) / RANGE, 1) * t.limit[0] * gain : 0;
-    const ty = pointer.active ? clamp((pointer.y - t.cy) / RANGE, 1) * t.limit[1] * gain : 0;
+    // A resting point can move with the layout, so a tracker that has one is measured as it looks.
+    const rest = pointer.active || reduced ? undefined : t.rest?.();
+    if (rest) measureOne(t);
+    const aim = pointer.active ? pointer : rest;
+    const tx = aim ? clamp((aim.x - t.cx) / RANGE, 1) * t.limit[0] * gain : 0;
+    const ty = aim ? clamp((aim.y - t.cy) / RANGE, 1) * t.limit[1] * gain : 0;
     const open = sleeping ? SLEEP_OPEN : 1;
     t.x += (tx - t.x) * follow;
     t.y += (ty - t.y) * follow;
@@ -274,6 +281,35 @@ function track(tracker: Tracker): () => void {
     disconnectSources?.();
     disconnectSources = undefined;
   };
+}
+
+/**
+ * The avatars' eyes for a drawing that is not an avatar (the sign-in dragon), in the same loop:
+ * always awake, they follow the pointer and, while there is none, look at `rest()`. `root` is
+ * measured for their centre; `limit` is the reach in the drawing's units (negative across for a
+ * mirrored drawing). Under reduced motion they stay ahead. Returns the cleanup.
+ */
+export function trackDozoEyes(
+  root: Element,
+  eyes: SVGGElement,
+  limit: readonly [number, number],
+  rest?: () => { x: number; y: number } | undefined,
+): () => void {
+  return track({
+    live: { state: "waiting", awakeUntil: 0 },
+    root,
+    eyes,
+    limit,
+    x: 0,
+    y: 0,
+    open: 1,
+    cx: 0,
+    cy: 0,
+    applied: "",
+    awake: false,
+    visible: true,
+    rest,
+  });
 }
 
 export interface DozoAvatarProps {

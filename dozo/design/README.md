@@ -47,6 +47,16 @@ and open a page. The pages are fixed at 1440x900.
   a small hop on hover; all of it off under `prefers-reduced-motion`.
 - Seigaiha sidebar pattern: faint concentric-wave scales behind the wordmark, fading out
   downward (`.wag` in `dozo.js` and `dozo.css`).
+- The landing page's red dragon and seal, level B of the Ryu mockups (approved 2026-11-29): red
+  only for a real approval and for the dragon, the brand's one red. The 承認 seal replaces the tick
+  on an approval card allowed once, always or for this run, pressed once when allowed; never on a
+  refusal, a question or an expired card. The dragon is in two places only: its head beside the
+  sign-in logo (comes in once per page load, eyes on the first field, then on the pointer) and
+  asleep, faint, behind a chat with no messages yet. Nowhere else: not in a chat with messages,
+  the bot list, a computer, the computers wall, share pages, settings or billing, and not on the
+  phone. The mockups' 設定 in settings is left out. The eyes are always the theme's text colour
+  inside the visor hole, so they stand out of it on every theme (3:1 or more, measured for all
+  eight in `apps/web/src/pages/dozo-auth-dragon.test.tsx`).
 
 The React port of the avatars is `packages/ui-web/src/dozo-avatar.tsx`; the art and palette it
 draws are data in `packages/core/src/dozo-avatar-art.ts`. `dozo-bot-avatar.tsx` puts it in place of

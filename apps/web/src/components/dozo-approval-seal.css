@@ -1,0 +1,68 @@
+/* The approval seal (dozo-approval-seal.tsx), the landing page's hanko at the size of the card's
+   answer line: the brand's red, slightly turned, in place of the tick. Every animation sits in the
+   motion block below: the press, once, and the ink spreading from it. */
+.dozo-hanko {
+  position: relative;
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  margin-inline-end: 4px;
+  border: 1.5px solid var(--dozo-brand-red);
+  border-radius: 5px;
+  color: var(--dozo-brand-red);
+  font-family:
+    "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Yu Gothic", "Noto Sans JP", "Noto Sans CJK JP",
+    sans-serif;
+  font-size: 8.5px;
+  font-weight: 700;
+  line-height: 1;
+  rotate: -8deg;
+  user-select: none;
+}
+.dozo-hanko > span {
+  writing-mode: vertical-rl;
+  letter-spacing: 0.02em;
+}
+.dozo-hanko::after {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border: 1.5px solid var(--dozo-brand-red);
+  border-radius: 6px;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .dozo-hanko[data-stamp] {
+    animation: dozo-hanko-press 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  .dozo-hanko[data-stamp]::after {
+    animation: dozo-hanko-ink 0.6s cubic-bezier(0.22, 1, 0.36, 1) 0.1s both;
+  }
+}
+
+@keyframes dozo-hanko-press {
+  0% {
+    scale: 1.15;
+    opacity: 0;
+  }
+  35% {
+    opacity: 1;
+  }
+  100% {
+    scale: 1;
+    opacity: 1;
+  }
+}
+@keyframes dozo-hanko-ink {
+  0% {
+    opacity: 0.4;
+    scale: 1;
+  }
+  100% {
+    opacity: 0;
+    scale: 1.28;
+  }
+}

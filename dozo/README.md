@@ -293,6 +293,33 @@ as before and never moves to another connection of the pool, and a run stays on 
   add one from the models of your own connections, change, move up or down, remove. They are read
   again on each roster signal.
 
+## The landing page's dragon and seal in the app
+
+The web app (and the desktop app, which hosts it) carries three touches of the landing page's red,
+the brand's one red (`--dozo-brand-red` in `dozo-shell.css`, the logo band's):
+
+- An approval card allowed once, always or for this run shows a small 承認 seal in place of the tick
+  (`apps/web/src/components/dozo-answered-mark.tsx`, two anchored rules in `AskCard.tsx`). It is
+  pressed once when the person allows the card there, and still in the history. A refusal, a
+  question, an expired card and the phone keep upstream's mark. The card's words are unchanged; the
+  seal is hidden from assistive technology.
+- The sign-in, sign-up and password screens show the dragon's head beside the logo
+  (`apps/web/src/pages/dozo-auth-dragon.tsx`): it comes in once per page load, looks at the first
+  field, then follows the pointer through the avatars' eye loop, and blinks.
+- A chat with no messages yet shows the dragon asleep, faint behind the transcript
+  (`apps/web/src/components/dozo-dragon-asleep.tsx`, two anchored rules in `transcript.tsx`). It
+  fades in half a second after the chat shows, so a chat that is only loading does not flash it;
+  the first time per page load it opens its eyes, looks about and sleeps again. The first message
+  removes it.
+
+The drawings are the landing page's files, copied to `dozo/brand/assets/web/` and mapped to
+`apps/web/public/` (held equal to `dozo/landing/` by `brand.config.test.mjs`). The eyes are drawn
+over them in the theme's text colour inside the visor hole, so they read on every theme; the
+contrast test is in `dozo-auth-dragon.test.tsx`. Everything here loads with the sign-in page or
+lazily (`apps/web/src/lib/dozo-lazy-surfaces.tsx`), not before the first paint; only the colour name
+is in the shell's stylesheet. Under reduced motion nothing moves: the head stands, the eyes look
+ahead, the seal is already pressed and the sleeper keeps its eyes shut.
+
 ## Editing and regenerating
 
 In a person's own chat with a bot, the More menu offers Edit on their last message and Regenerate

@@ -15,6 +15,8 @@
 :root {
   /* The one red of the brand, the seal dot. No semantic token carries it, so it is written here. */
   --dozo-seal: light-dark(#d93f3f, #e5484d);
+  /* The logo band's red (dozo/brand/assets), also the dragon's and the approval seal's. */
+  --dozo-brand-red: #c8372d;
   /* The sidebar wave pattern: 1 shows it, 0 hides it, a value between fades it. */
   --dozo-seigaiha: 1;
   --dozo-seigaiha-ink: color-mix(in srgb, var(--sidebar-foreground) 15%, transparent);
@@ -635,7 +637,7 @@
 
 /* The logo's band keeps the red of the brand files (dozo/brand/assets) in both themes. */
 .dozo-logo-band {
-  fill: #c8372d;
+  fill: var(--dozo-brand-red);
 }
 
 /* Sign-in offers sign-up only once the server has said registration is open (dozo-auth.tsx). */

@@ -544,6 +544,27 @@ test.describe("signed out", () => {
     await expect(page.locator('[data-slot="button"]').first()).toHaveCSS("border-radius", "999px");
   });
 
+  test("the landing page's dragon stands beside the sign-in logo, its eyes in the text colour", async ({
+    page,
+  }) => {
+    await gotoStable(page, "/sign-in");
+    const dragon = page.locator('[data-rakazo-surface="auth"] form > .dozo-dragon-signin');
+    await expect(dragon).toBeVisible();
+    await expect(dragon).toHaveAttribute("aria-hidden", "true");
+    const art = dragon.locator("img");
+    // The drawing loaded (a missing file has no size).
+    await expect
+      .poll(() => art.evaluate((img: HTMLImageElement) => (img.complete ? img.naturalWidth : 0)))
+      .toBeGreaterThan(0);
+    // The visor is a hole in the red head, so it shows the page; the eyes take the text colour.
+    const eyes = await dragon
+      .locator(".dd-eyes circle")
+      .first()
+      .evaluate((circle) => getComputedStyle(circle).fill);
+    expect(eyes).toBe(await tokenColor(page, "--foreground"));
+    expect(eyes).not.toBe(await tokenColor(page, "--background"));
+  });
+
   test("the sign-in page is a narrow column of borderless fields and the one ink button", async ({
     page,
   }) => {

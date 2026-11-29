@@ -39,6 +39,8 @@ vi.mock(
   loading.module("DozoPinMenuItem", "DozoPinnedMessages"),
 );
 vi.mock("../pages/shell/dozo-message-extensions", loading.module("DozoMessageMenuItems"));
+vi.mock("../components/dozo-approval-seal", loading.module("DozoApprovalSeal"));
+vi.mock("../components/dozo-dragon-asleep", loading.module("DozoDragonAsleep"));
 
 vi.mock("@lingui/react/macro", () => ({
   Trans: ({ children }: { children: ReactNode }) => children,
@@ -46,10 +48,12 @@ vi.mock("@lingui/react/macro", () => ({
 
 import {
   DozoAnnouncementLines,
+  DozoApprovalSeal,
   DozoAvatarGeneratePanel,
   DozoBotBackups,
   DozoBotSkillsSection,
   DozoCliAccounts,
+  DozoEmptyDragon,
   DozoHiddenLibrarySkills,
   DozoLibraryBadge,
   DozoOrganizationLibrarySwitch,
@@ -162,6 +166,33 @@ describe("the teaching capture overlay", () => {
   });
 });
 
+it("keeps the approval seal's room while its code is on its way, then draws it with its props", async () => {
+  const release = deferred();
+  loading.gate = release.promise;
+  await act(async () => root.render(createElement(DozoApprovalSeal, { stamp: true })));
+  expect(host.querySelector("[data-stub]")).toBeNull();
+  const room = host.querySelector<HTMLElement>('span[aria-hidden="true"]');
+  expect([room?.style.width, room?.style.height]).toEqual(["26px", "22px"]);
+  release.resolve();
+  await vi.waitFor(() =>
+    expect(host.querySelector('[data-stub="DozoApprovalSeal"]')?.textContent).toBe(
+      '{"stamp":true}',
+    ),
+  );
+  expect(host.querySelector('span[aria-hidden="true"]')).toBeNull();
+});
+
+it("draws nothing for the empty chat's dragon until its code is there", async () => {
+  const release = deferred();
+  loading.gate = release.promise;
+  await act(async () => root.render(createElement(DozoEmptyDragon)));
+  expect(host.innerHTML).toBe("");
+  release.resolve();
+  await vi.waitFor(() =>
+    expect(host.querySelector('[data-stub="DozoDragonAsleep"]')?.textContent).toBe("{}"),
+  );
+});
+
 it("is fetched ahead, all of them, for the idle moment after the page has drawn", async () => {
-  await expect(preloadDozoSurfaces()).resolves.toHaveLength(12);
+  await expect(preloadDozoSurfaces()).resolves.toHaveLength(14);
 });
