@@ -326,15 +326,14 @@ describe("entering a preview", () => {
 });
 
 describe("entering from elsewhere", () => {
-  it("takes a grant only from the app, another page of the site, or a link the system opened", async () => {
-    const enter = (site: string) =>
-      request(web.port, {
+  it("takes a bound grant however the browser came back, an app on another site included", async () => {
+    for (const site of ["cross-site", "same-site", "none"]) {
+      const res = await request(web.port, {
         path: "/__dozo/enter?g=grant",
         headers: { cookie: `__Host-dozo-preview-bind=${BIND}`, "sec-fetch-site": site },
       });
-    expect((await enter("cross-site")).status).toBe(403);
-    expect(authority.asked).toEqual([]);
-    for (const site of ["same-site", "none"]) expect((await enter(site)).status).toBe(303);
+      expect(res.status, site).toBe(303);
+    }
   });
 });
 
