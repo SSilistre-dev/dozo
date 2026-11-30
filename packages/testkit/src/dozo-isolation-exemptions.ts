@@ -470,33 +470,6 @@ export const ISOLATION_EXEMPTIONS: readonly IsolationExemption[] = [
       "The handler found the organization's connection for its admin; no integration provider is configured in tests, so the owner is refused after that (400).",
   },
   {
-    path: "routines/mcpEventTypes",
-    kind: "unreached",
-    variant: "all ids",
-    verifiedByCode:
-      'apps/api/src/routes/routines.ts:162 "mcpEvents.types({ ...context.actor, botId: input.botId }, input.serverId)" \u2014 the bot is looked up for the caller\'s actor first, and the server is read for that actor and bot',
-    reason:
-      "The world's tool server has no assignment to its bot, so its owner is told the server is unavailable to the bot (400).",
-  },
-  {
-    path: "mcp/assignments/approve",
-    kind: "unreached",
-    variant: "all ids",
-    verifiedByCode:
-      'apps/api/src/integrations/mcp-approval.ts:237 "const threads = await threadsForDecision(deps, actor, input); const committed = await withTransactionRetry" \u2014 the server must be the caller\'s own or its organization\'s, and the card one of the caller\'s own threads',
-    reason:
-      "The world has no open tool-server card in the bot's chat, so its owner is told it is not found (404).",
-  },
-  {
-    path: "mcp/assignments/dismiss",
-    kind: "unreached",
-    variant: "all ids",
-    verifiedByCode:
-      'apps/api/src/integrations/mcp-approval.ts:237 "const threads = await threadsForDecision(deps, actor, input); const committed = await withTransactionRetry" \u2014 the server must be the caller\'s own or its organization\'s, and the card one of the caller\'s own threads',
-    reason:
-      "The world has no open tool-server card in the bot's chat, so its owner is told it is not found (404).",
-  },
-  {
     path: "organizations/vault/signIn",
     kind: "unreached",
     verifiedByCode:
