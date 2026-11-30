@@ -6,12 +6,7 @@ import { PageLoading } from "../components/PageLoading";
 import { authClient } from "../lib/auth/auth";
 import { reportEvent, reportSignupStarted } from "../lib/dozo-events";
 import type { PlanIntent } from "../lib/dozo-plan-intent";
-import {
-  bindPlanIntent,
-  clearPlanIntent,
-  planIntentFromParams,
-  savePlanIntent,
-} from "../lib/dozo-plan-intent";
+import { bindPlanIntent, clearPlanIntent } from "../lib/dozo-plan-intent";
 import { rpc } from "../lib/query/rpc";
 import { DozoSurfaceHost } from "./dozo-surfaces";
 import { ShellPage as UpstreamShellPage } from "./Shell";
@@ -149,18 +144,4 @@ export function useBillingOffer(): { ready: boolean; redirect?: string } {
   return { ready: true };
 }
 
-/**
- * Where a signed-in account lands from the sign-in or sign-up address: a plan the link names is
- * kept first, so a member already signed in who picks a plan on the landing page is offered it.
- */
-export function NavigateKeepingPlan({ to }: { to: string }) {
-  const [params] = useSearchParams();
-  const intent = planIntentFromParams(params.get("plan"), params.get("period"));
-  const tier = intent?.tier;
-  const period = intent?.period;
-  // Before the redirect lands: this runs in the same commit as the redirect's own effect.
-  useEffect(() => {
-    if (tier && period) savePlanIntent({ tier, period });
-  }, [tier, period]);
-  return <Navigate to={to} replace />;
-}
+export { NavigateKeepingPlan } from "./dozo-navigate-keeping-plan";

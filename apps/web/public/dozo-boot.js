@@ -31,6 +31,20 @@
   if (!chat) return;
   const root = document.documentElement;
   root.dataset.dozoBoot = "chat";
+  // Someone who has signed in here before opens the signed-in app next: its files download beside
+  // the entry script. The names are in a meta tag the build adds (server/dozo-shell-preload.ts).
+  try {
+    if (localStorage.getItem("rakazo.signed-in-before") === "1") {
+      const names = document.querySelector('meta[name="dozo-shell-preload"]')?.content ?? "";
+      for (const href of names.split(" ").filter(Boolean)) {
+        const link = document.createElement("link");
+        link.rel = "modulepreload";
+        link.crossOrigin = "";
+        link.href = href;
+        document.head.append(link);
+      }
+    }
+  } catch {}
   const [DEFAULT, MIN, MAX, MINI, CHAT] = [288, 240, 480, 72, 320];
   // Saved per user, and the user is not known yet: only a browser with one saved value is read.
   const saved = (prefix) => {
