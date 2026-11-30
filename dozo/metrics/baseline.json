@@ -1,41 +1,41 @@
 {
-  "commit": "f8e1235ec",
+  "commit": "8d087a065",
   "bundle": {
-    "kb": 834,
-    "budgetKb": 880
+    "kb": 584.6,
+    "budgetKb": 600
   },
   "sets": {
     "fork": {
-      "quality": 94.5,
-      "readability": 98.2,
+      "quality": 94.6,
+      "readability": 99,
       "measures": {
         "types": {
           "score": 100,
-          "files": 1335,
+          "files": 1474,
           "dirty": 0,
           "findings": 0
         },
         "lint": {
           "score": 99.9,
-          "files": 1508,
+          "files": 1647,
           "dirty": 2,
-          "findings": 5
+          "findings": 4
         },
         "tests": {
           "score": 100,
-          "passed": 8524,
+          "passed": 8590,
           "failed": 0,
           "skipped": 481
         },
         "lineCoverage": {
-          "score": 98.7,
-          "covered": 25964,
-          "total": 26316
+          "score": 98.8,
+          "covered": 26073,
+          "total": 26403
         },
         "branchCoverage": {
-          "score": 97,
-          "covered": 17522,
-          "total": 18065
+          "score": 97.3,
+          "covered": 17581,
+          "total": 18076
         },
         "security": {
           "score": 50,
@@ -47,10 +47,10 @@
           "rating": "C"
         },
         "shell": {
-          "score": 98.3,
+          "score": 100,
           "files": 59,
-          "dirty": 1,
-          "findings": 1
+          "dirty": 0,
+          "findings": 0
         },
         "checks": {
           "score": 100,
@@ -60,105 +60,105 @@
         },
         "complexity": {
           "score": 99,
-          "functions": 7684,
-          "over": 73,
+          "functions": 7735,
+          "over": 74,
           "max": 72,
           "distribution": {
-            "0": 4616,
-            "1-5": 2609,
-            "6-10": 302,
-            "11-15": 84,
-            "16-25": 47,
-            ">25": 26
+            "0": 4654,
+            "1-5": 2619,
+            "6-10": 305,
+            "11-15": 83,
+            "16-25": 49,
+            ">25": 25
           }
         },
         "functionLength": {
-          "score": 96.7,
-          "functions": 7684,
-          "over": 251,
-          "max": 482
+          "score": 96.6,
+          "functions": 7735,
+          "over": 265,
+          "max": 329
         },
         "fileLength": {
-          "score": 90.5,
-          "files": 725,
-          "dirty": 69,
-          "findings": 32763
+          "score": 97.8,
+          "files": 859,
+          "dirty": 19,
+          "findings": 9029
         },
         "duplication": {
           "score": 100,
-          "lines": 94012,
-          "duplicated": 1186,
-          "percent": 1.2615410798621454,
+          "lines": 96121,
+          "duplicated": 1196,
+          "percent": 1.2442650409379845,
           "rating": "A"
         },
         "deadCode": {
-          "score": 99.6,
-          "files": 725,
-          "dirty": 3,
-          "findings": 3
+          "score": 100,
+          "files": 859,
+          "dirty": 0,
+          "findings": 0
         },
         "format": {
-          "score": 99.8,
-          "files": 1508,
-          "dirty": 3,
-          "findings": 3
+          "score": 100,
+          "files": 1647,
+          "dirty": 0,
+          "findings": 0
         }
       },
       "jobs": {
         "types": [],
         "lint": [
           {
-            "target": "dozo/metrics/hiz/measure.mjs (3)",
-            "gain": 0.06631299734748011
+            "target": "packages/adapters/src/dozo-phone-protocol-calendar.ts (2)",
+            "gain": 0.06071645415907711
           },
           {
-            "target": "dozo/metrics/hiz/report.mjs (2)",
-            "gain": 0.06631299734748011
+            "target": "packages/adapters/src/dozo-phone-protocol-reminders.ts (2)",
+            "gain": 0.06071645415907711
           }
         ],
         "tests": [],
         "lineCoverage": [
           {
             "target": "apps/api/src/dozo-admin-account.ts (1 of 18 uncovered)",
-            "gain": 0.003799969600243198
-          },
-          {
-            "target": "apps/api/src/dozo-admin.ts (1 of 172 uncovered)",
-            "gain": 0.003799969600243198
+            "gain": 0.003787448396015604
           },
           {
             "target": "apps/api/src/dozo-mcp.ts (2 of 109 uncovered)",
-            "gain": 0.007599939200486396
+            "gain": 0.007574896792031208
           },
           {
             "target": "apps/api/src/dozo-port-preview.ts (2 of 108 uncovered)",
-            "gain": 0.007599939200486396
+            "gain": 0.007574896792031208
           },
           {
             "target": "apps/api/src/dozo-replay-kind.ts (1 of 46 uncovered)",
-            "gain": 0.003799969600243198
+            "gain": 0.003787448396015604
+          },
+          {
+            "target": "apps/api/src/dozo-taught-skills.ts (1 of 64 uncovered)",
+            "gain": 0.003787448396015604
           }
         ],
         "branchCoverage": [
           {
             "target": "apps/api/src/dozo-admin-account.ts (2 of 22 uncovered)",
-            "gain": 0.011071132023249377
+            "gain": 0.011064394777605666
+          },
+          {
+            "target": "apps/api/src/dozo-admin-bans.ts (1 of 16 uncovered)",
+            "gain": 0.005532197388802833
+          },
+          {
+            "target": "apps/api/src/dozo-admin-computers.ts (1 of 16 uncovered)",
+            "gain": 0.005532197388802833
           },
           {
             "target": "apps/api/src/dozo-admin-plans.ts (2 of 28 uncovered)",
-            "gain": 0.011071132023249377
-          },
-          {
-            "target": "apps/api/src/dozo-admin.ts (3 of 107 uncovered)",
-            "gain": 0.016606698034874065
+            "gain": 0.011064394777605666
           },
           {
             "target": "apps/api/src/dozo-avatar-generate.ts (1 of 32 uncovered)",
-            "gain": 0.005535566011624689
-          },
-          {
-            "target": "apps/api/src/dozo-billing-lifecycle.ts (4 of 91 uncovered)",
-            "gain": 0.022142264046498755
+            "gain": 0.005532197388802833
           }
         ],
         "security": [
@@ -179,86 +179,81 @@
             "gain": 4.166666666666667
           },
           {
-            "target": "glob (moderate)",
+            "target": "minimatch (moderate)",
             "gain": 4.166666666666667
           }
         ],
-        "shell": [
-          {
-            "target": "dozo/metrics/hiz/run.sh (1)",
-            "gain": 1.694915254237288
-          }
-        ],
+        "shell": [],
         "checks": [],
         "complexity": [
           {
             "target": "dozo/brand/lib.mjs (4 over, max 41)",
-            "gain": 0.052056220718375845
+            "gain": 0.051712992889463474
           },
           {
             "target": "dozo/brand/catalog-translations.mjs (3 over, max 25)",
-            "gain": 0.039042165538781884
-          },
-          {
-            "target": "packages/adapters/src/dozo-device-browser.ts (2 over, max 49)",
-            "gain": 0.026028110359187923
+            "gain": 0.03878474466709761
           },
           {
             "target": "dozo/db/module-state-guard.mjs (2 over, max 44)",
-            "gain": 0.026028110359187923
+            "gain": 0.025856496444731737
           },
           {
             "target": "dozo/cli/dozo.mjs (2 over, max 41)",
-            "gain": 0.026028110359187923
+            "gain": 0.025856496444731737
+          },
+          {
+            "target": "dozo/metrics/hiz/measure.mjs (2 over, max 23)",
+            "gain": 0.025856496444731737
           }
         ],
         "functionLength": [
           {
-            "target": "packages/adapters/src/dozo-daily-digest.ts (5 over, max 76)",
-            "gain": 0.0650702758979698
-          },
-          {
-            "target": "apps/api/src/dozo-admin.ts (4 over, max 482)",
-            "gain": 0.052056220718375845
-          },
-          {
             "target": "packages/adapters/src/dozo-plugin-catalog.ts (4 over, max 283)",
-            "gain": 0.052056220718375845
+            "gain": 0.051712992889463474
           },
           {
-            "target": "apps/web/src/pages/dozo-local-models.tsx (4 over, max 110)",
-            "gain": 0.052056220718375845
+            "target": "packages/adapters/src/dozo-daily-digest.ts (4 over, max 76)",
+            "gain": 0.051712992889463474
           },
           {
-            "target": "packages/adapters/src/dozo-direct-handoff.ts (4 over, max 105)",
-            "gain": 0.052056220718375845
+            "target": "dozo/db/module-state-guard.mjs (3 over, max 302)",
+            "gain": 0.03878474466709761
+          },
+          {
+            "target": "apps/web/server/dozo-port-preview-proxy-server.ts (3 over, max 223)",
+            "gain": 0.03878474466709761
+          },
+          {
+            "target": "apps/api/src/dozo-admin.ts (3 over, max 218)",
+            "gain": 0.03878474466709761
           }
         ],
         "fileLength": [
           {
             "target": "dozo/brand/lib.mjs (988)",
-            "gain": 0.13793103448275862
+            "gain": 0.11641443538998836
           },
           {
-            "target": "packages/auth/src/dozo-hosted-login.ts (813)",
-            "gain": 0.13793103448275862
+            "target": "packages/adapters/src/dozo-plugin-catalog.ts (654)",
+            "gain": 0.11641443538998836
           },
           {
-            "target": "packages/core/src/dozo-relay-host.ts (792)",
-            "gain": 0.13793103448275862
+            "target": "dozo/db/module-state-guard.mjs (641)",
+            "gain": 0.11641443538998836
           },
           {
-            "target": "packages/core/src/dozo-teach-playbook.ts (759)",
-            "gain": 0.13793103448275862
+            "target": "dozo/landing/landing.js (639)",
+            "gain": 0.11641443538998836
           },
           {
-            "target": "apps/mobile/lib/dozo-phone-device.ts (740)",
-            "gain": 0.13793103448275862
+            "target": "packages/testkit/src/dozo-isolation-unreached-exemptions.ts (520)",
+            "gain": 0.11641443538998836
           }
         ],
         "duplication": [
           {
-            "target": "apps/mobile/components/dozo-general-rows.tsx (37 lines)",
+            "target": "apps/web/src/components/dozo-quiet-hours-row.tsx (36 lines)",
             "gain": 0
           },
           {
@@ -274,71 +269,45 @@
             "gain": 0
           },
           {
-            "target": "apps/web/src/components/teach/dozo-skill-draft-card.tsx (30 lines)",
+            "target": "apps/mobile/components/dozo-general-rows-quiet-hours.tsx (30 lines)",
             "gain": 0
           }
         ],
-        "deadCode": [
-          {
-            "target": "dozo/metrics/hiz/measure.mjs (1)",
-            "gain": 0.13793103448275862
-          },
-          {
-            "target": "dozo/metrics/hiz/report.mjs (1)",
-            "gain": 0.13793103448275862
-          },
-          {
-            "target": "dozo/metrics/hiz/stats.mjs (1)",
-            "gain": 0.13793103448275862
-          }
-        ],
-        "format": [
-          {
-            "target": "dozo/metrics/hiz/measure.mjs (1)",
-            "gain": 0.06631299734748011
-          },
-          {
-            "target": "dozo/metrics/hiz/report.mjs (1)",
-            "gain": 0.06631299734748011
-          },
-          {
-            "target": "dozo/metrics/hiz/stats.mjs (1)",
-            "gain": 0.06631299734748011
-          }
-        ]
+        "deadCode": [],
+        "format": []
       }
     },
     "all": {
       "quality": 90.5,
-      "readability": 96.1,
+      "readability": 96.3,
       "measures": {
         "types": {
           "score": 99.9,
-          "files": 6861,
+          "files": 7000,
           "dirty": 7,
           "findings": 9
         },
         "lint": {
           "score": 99.7,
-          "files": 7026,
+          "files": 7165,
           "dirty": 18,
-          "findings": 43
+          "findings": 42
         },
         "tests": {
           "score": 99.9,
-          "passed": 42601,
+          "passed": 42668,
           "failed": 30,
-          "skipped": 2223
+          "skipped": 2221
         },
         "lineCoverage": {
           "score": 84,
-          "covered": 135778,
-          "total": 161649
+          "covered": 135887,
+          "total": 161736
         },
         "branchCoverage": {
           "score": 78.8,
-          "covered": 116365,
-          "total": 147671
+          "covered": 116424,
+          "total": 147682
         },
         "security": {
           "score": 50,
@@ -350,10 +319,10 @@
           "rating": "C"
         },
         "shell": {
-          "score": 85,
+          "score": 85.8,
           "files": 120,
-          "dirty": 18,
-          "findings": 42
+          "dirty": 17,
+          "findings": 41
         },
         "checks": {
           "score": 100,
@@ -363,159 +332,159 @@
         },
         "complexity": {
           "score": 98,
-          "functions": 47174,
-          "over": 940,
+          "functions": 47225,
+          "over": 941,
           "max": 386,
           "distribution": {
-            "0": 26591,
-            "1-5": 16803,
-            "6-10": 2078,
-            "11-15": 762,
-            "16-25": 519,
-            ">25": 421
+            "0": 26629,
+            "1-5": 16813,
+            "6-10": 2081,
+            "11-15": 761,
+            "16-25": 521,
+            ">25": 420
           }
         },
         "functionLength": {
           "score": 95,
-          "functions": 47174,
-          "over": 2369,
+          "functions": 47225,
+          "over": 2383,
           "max": 1435
         },
         "fileLength": {
-          "score": 83.9,
-          "files": 3796,
-          "dirty": 610,
-          "findings": 347961
+          "score": 85.8,
+          "files": 3930,
+          "dirty": 560,
+          "findings": 324227
         },
         "duplication": {
           "score": 100,
-          "lines": 656141,
+          "lines": 658250,
           "duplicated": 8479,
-          "percent": 1.2922527322633397,
+          "percent": 1.2881124192935816,
           "rating": "A"
         },
         "deadCode": {
-          "score": 90.9,
-          "files": 3796,
-          "dirty": 346,
-          "findings": 474
+          "score": 91.3,
+          "files": 3930,
+          "dirty": 342,
+          "findings": 470
         },
         "format": {
-          "score": 99.9,
-          "files": 7026,
-          "dirty": 5,
-          "findings": 5
+          "score": 100,
+          "files": 7165,
+          "dirty": 2,
+          "findings": 2
         }
       },
       "jobs": {
         "types": [
           {
             "target": "apps/web/e2e/account/billing-paywall.spec.ts (2)",
-            "gain": 0.014575134819997084
+            "gain": 0.014285714285714285
           },
           {
             "target": "packages/testkit/src/computers/desktop-forwarding.postgres.test.ts (2)",
-            "gain": 0.014575134819997084
+            "gain": 0.014285714285714285
           },
           {
             "target": "apps/desktop/src/main/this-computer/mac-runtime.test.ts (1)",
-            "gain": 0.014575134819997084
+            "gain": 0.014285714285714285
           },
           {
             "target": "apps/desktop/src/main/windows/app-window.ts (1)",
-            "gain": 0.014575134819997084
+            "gain": 0.014285714285714285
           },
           {
             "target": "packages/adapter-kit/src/background-jobs.test.ts (1)",
-            "gain": 0.014575134819997084
+            "gain": 0.014285714285714285
           }
         ],
         "lint": [
           {
             "target": "infra/updater/src/compose-dev-proxy.test.ts (12)",
-            "gain": 0.014232849416453175
+            "gain": 0.013956734124214934
           },
           {
             "target": "infra/updater/src/compose-images.test.ts (8)",
-            "gain": 0.014232849416453175
+            "gain": 0.013956734124214934
           },
           {
             "target": "apps/web/e2e/computers/screen-proxy-isolation.spec.ts (3)",
-            "gain": 0.014232849416453175
+            "gain": 0.013956734124214934
           },
           {
             "target": "apps/web/e2e/settings/model-settings.spec.ts (3)",
-            "gain": 0.014232849416453175
+            "gain": 0.013956734124214934
           },
           {
-            "target": "dozo/metrics/hiz/measure.mjs (3)",
-            "gain": 0.014232849416453175
+            "target": "packages/adapters/src/dozo-phone-protocol-calendar.ts (2)",
+            "gain": 0.013956734124214934
           }
         ],
         "tests": [
           {
             "target": "infra/sandboxes/supervisor/src/focus-or-launch.test.ts (1 failed)",
-            "gain": 0.00234571086767845
+            "gain": 0.0023420300716661202
           },
           {
             "target": "packages/testkit/src/infra/compose-installer-smoke.test.ts (1 failed)",
-            "gain": 0.00234571086767845
+            "gain": 0.0023420300716661202
           },
           {
             "target": "packages/core/src/node/desktop-runtime.test.ts (5 failed)",
-            "gain": 0.01172855433839225
+            "gain": 0.0117101503583306
           },
           {
             "target": "apps/mobile/lib/settings/settings-sheet.test.ts (1 failed)",
-            "gain": 0.00234571086767845
+            "gain": 0.0023420300716661202
           },
           {
             "target": "apps/web/src/type-scale.test.ts (1 failed)",
-            "gain": 0.00234571086767845
+            "gain": 0.0023420300716661202
           }
         ],
         "lineCoverage": [
           {
             "target": "apps/api/src/app.ts (198 of 199 uncovered)",
-            "gain": 0.12248761204832694
+            "gain": 0.1224217242914379
           },
           {
             "target": "apps/api/src/env.ts (6 of 94 uncovered)",
-            "gain": 0.003711745819646271
+            "gain": 0.0037097492209526638
           },
           {
             "target": "apps/api/src/index.ts (36 of 36 uncovered)",
-            "gain": 0.022270474917877623
+            "gain": 0.02225849532571598
           },
           {
             "target": "apps/api/src/router.ts (2 of 5 uncovered)",
-            "gain": 0.0012372486065487568
+            "gain": 0.0012365830736508878
           },
           {
             "target": "apps/api/src/rpc-errors.ts (3 of 71 uncovered)",
-            "gain": 0.0018558729098231354
+            "gain": 0.0018548746104763319
           }
         ],
         "branchCoverage": [
           {
             "target": "apps/api/src/app.ts (168 of 168 uncovered)",
-            "gain": 0.11376641317523413
+            "gain": 0.11375793935618424
           },
           {
             "target": "apps/api/src/env.ts (15 of 135 uncovered)",
-            "gain": 0.010157715462074477
+            "gain": 0.010156958871087878
           },
           {
             "target": "apps/api/src/index.ts (10 of 10 uncovered)",
-            "gain": 0.0067718103080496505
+            "gain": 0.006771305914058585
           },
           {
             "target": "apps/api/src/router-test-support.ts (1 of 2 uncovered)",
-            "gain": 0.0006771810308049651
+            "gain": 0.0006771305914058585
           },
           {
             "target": "apps/api/src/router.ts (2 of 2 uncovered)",
-            "gain": 0.0013543620616099303
+            "gain": 0.001354261182811717
           }
         ],
         "security": [
@@ -536,7 +505,7 @@
             "gain": 4.166666666666667
           },
           {
-            "target": "glob (moderate)",
+            "target": "minimatch (moderate)",
             "gain": 4.166666666666667
           }
         ],
@@ -566,67 +535,67 @@
         "complexity": [
           {
             "target": "packages/adapters/src/mcp/mcp-connector.ts (6 over, max 84)",
-            "gain": 0.012718870564293891
+            "gain": 0.01270513499205929
           },
           {
             "target": "packages/adapters/src/integrations/plugin-connectors.ts (6 over, max 64)",
-            "gain": 0.012718870564293891
+            "gain": 0.01270513499205929
           },
           {
             "target": "packages/adapters/src/runtime/context/context-selection.ts (6 over, max 61)",
-            "gain": 0.012718870564293891
+            "gain": 0.01270513499205929
           },
           {
             "target": "packages/adapters/src/tools/fleet-tools.ts (6 over, max 40)",
-            "gain": 0.012718870564293891
+            "gain": 0.01270513499205929
           },
           {
             "target": "packages/adapters/src/providers/computer/wuying/wuying-sandbox.ts (6 over, max 31)",
-            "gain": 0.012718870564293891
+            "gain": 0.01270513499205929
           }
         ],
         "functionLength": [
           {
             "target": "infra/sandboxes/supervisor/src/routes.ts (11 over, max 241)",
-            "gain": 0.023317929367872133
+            "gain": 0.023292747485442033
           },
           {
             "target": "packages/db/src/spaces/space-members.ts (10 over, max 242)",
-            "gain": 0.021198117607156484
+            "gain": 0.021175224986765485
           },
           {
             "target": "packages/adapters/src/computers/computer-lifecycle.ts (9 over, max 575)",
-            "gain": 0.019078305846440834
+            "gain": 0.019057702488088937
           },
           {
             "target": "packages/adapters/src/tools/schedule-tools.ts (9 over, max 351)",
-            "gain": 0.019078305846440834
+            "gain": 0.019057702488088937
           },
           {
             "target": "packages/adapters/src/meetings/calendar/calendar-service.ts (9 over, max 250)",
-            "gain": 0.019078305846440834
+            "gain": 0.019057702488088937
           }
         ],
         "fileLength": [
           {
             "target": "packages/adapters/src/mcp/mcp-oauth.ts (2088)",
-            "gain": 0.026343519494204427
+            "gain": 0.02544529262086514
           },
           {
             "target": "packages/adapter-kit/src/types.ts (2043)",
-            "gain": 0.026343519494204427
+            "gain": 0.02544529262086514
           },
           {
             "target": "packages/adapters/src/providers/computer/boat/boat-sandbox.ts (1915)",
-            "gain": 0.026343519494204427
+            "gain": 0.02544529262086514
           },
           {
             "target": "packages/testkit/src/evals/suites/recall.ts (1865)",
-            "gain": 0.026343519494204427
+            "gain": 0.02544529262086514
           },
           {
             "target": "packages/testkit/src/evals/runner.ts (1838)",
-            "gain": 0.026343519494204427
+            "gain": 0.02544529262086514
           }
         ],
         "duplication": [
@@ -654,45 +623,33 @@
         "deadCode": [
           {
             "target": "apps/mobile/lib/vault/vault.ts (11)",
-            "gain": 0.026343519494204427
+            "gain": 0.02544529262086514
           },
           {
             "target": "packages/adapters/src/runs/assembly/run-context.ts (8)",
-            "gain": 0.026343519494204427
+            "gain": 0.02544529262086514
           },
           {
             "target": "apps/desktop/src/main/windows/app-window.ts (6)",
-            "gain": 0.026343519494204427
+            "gain": 0.02544529262086514
           },
           {
             "target": "packages/testkit/src/page-browser-bench/tasks.ts (6)",
-            "gain": 0.026343519494204427
+            "gain": 0.02544529262086514
           },
           {
             "target": "apps/desktop/src/main/page-apps/app/page-app-window.ts (4)",
-            "gain": 0.026343519494204427
+            "gain": 0.02544529262086514
           }
         ],
         "format": [
           {
-            "target": "dozo/metrics/hiz/measure.mjs (1)",
-            "gain": 0.014232849416453175
-          },
-          {
-            "target": "dozo/metrics/hiz/report.mjs (1)",
-            "gain": 0.014232849416453175
-          },
-          {
-            "target": "dozo/metrics/hiz/stats.mjs (1)",
-            "gain": 0.014232849416453175
-          },
-          {
             "target": "packages/db/src/artifacts/artifact-versions.test.ts (1)",
-            "gain": 0.014232849416453175
+            "gain": 0.013956734124214934
           },
           {
             "target": "packages/db/src/artifacts/board.postgres.test.ts (1)",
-            "gain": 0.014232849416453175
+            "gain": 0.013956734124214934
           }
         ]
       }
