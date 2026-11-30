@@ -19,6 +19,7 @@ const FORK_SCRIPTS = [
   "dozo/metrics/collect.mjs", // dozo/metrics/collect.sh
   "dozo/metrics/report.mjs", // dozo/metrics/olcum.sh
   "dozo/metrics/tr-server-messages.mjs", // run by hand (dozo/metrics/README.md)
+  "dozo/metrics/hiz/measure.mjs", // dozo/metrics/hiz/run.sh (imports report.mjs and stats.mjs)
   "dozo/e2e/playwright.config.ts", // dozo/e2e/run.sh (npx playwright test)
   "dozo/e2e/auth.setup.ts", // the setup project of playwright.config.ts
   "dozo/e2e/coverage-reporter.ts", // a reporter of playwright.config.ts
