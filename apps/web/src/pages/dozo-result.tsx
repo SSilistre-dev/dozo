@@ -50,10 +50,10 @@ export function PageUnavailable() {
   );
 }
 
-/** Slack's install page when the connection did not complete: back to the messaging settings. */
-export function SlackInstallFailed() {
+/** A provider's callback page when the connection did not complete: back to the settings it belongs to. */
+export function ConnectionFailed({ settings }: { settings: string }) {
   return (
-    <ResultPage title={<Trans>Could not connect</Trans>} to="/app?settings=messaging">
+    <ResultPage title={<Trans>Could not connect</Trans>} to={`/app?settings=${settings}`}>
       <Trans>Return to Dozo</Trans>
     </ResultPage>
   );

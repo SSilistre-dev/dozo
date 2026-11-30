@@ -314,7 +314,35 @@
       { "file": "packages/i18n/locales/zh-TW/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
       { "file": "packages/adapters/src/runtime/pi/pi-runtime-transcript.ts", "text": "void rakazoHistory;", "reason": "property names of the stored message tags, discarded before the provider sees the message; never shown" },
       { "file": "packages/adapters/src/runtime/pi/pi-runtime-transcript.ts", "text": "void rakazoMessageId;", "reason": "property names of the stored message tags, discarded before the provider sees the message; never shown" },
-      { "file": "packages/adapters/src/runtime/pi/pi-runtime-transcript.ts", "text": "void rakazoCreatedAt;", "reason": "property names of the stored message tags, discarded before the provider sees the message; never shown" }
+      { "file": "packages/adapters/src/runtime/pi/pi-runtime-transcript.ts", "text": "void rakazoCreatedAt;", "reason": "property names of the stored message tags, discarded before the provider sees the message; never shown" },
+      { "file": "apps/api/src/bots/agent-import.ts", "text": "if (base.source === \"grok_bot\" || base.source === \"rakazo\") {", "reason": "stored import-source value of an exported bot (\"rakazo\", beside \"grok_bot\"), never displayed" },
+      { "file": "apps/api/src/bots/agent-import.ts", "text": "const file = [\"grok_bot\", \"rakazo\"].includes(base.source) ? \"routines\" : \"cron/jobs.json\";", "reason": "stored import-source value of an exported bot (\"rakazo\", beside \"grok_bot\"), never displayed" },
+      { "file": "apps/web/src/pages/shell/bots/agent-import.tsx", "text": "type Origin = AgentImportAssistant[\"id\"] | \"rakazo\" | \"another\";", "reason": "the import-source id and test ids of the bot-export source card; the card's own label is the translated product name" },
+      { "file": "apps/web/src/pages/shell/bots/agent-import.tsx", "text": "origin === \"rakazo\" &&", "reason": "the import-source id and test ids of the bot-export source card; the card's own label is the translated product name" },
+      { "file": "apps/web/src/pages/shell/bots/agent-import.tsx", "text": "onClick={() => setOrigin(\"rakazo\")}", "reason": "the import-source id and test ids of the bot-export source card; the card's own label is the translated product name" },
+      { "file": "apps/web/src/pages/shell/bots/agent-import.tsx", "text": "if (origin === \"rakazo\")", "reason": "the import-source id and test ids of the bot-export source card; the card's own label is the translated product name" },
+      { "file": "apps/web/src/pages/shell/bots/agent-import.tsx", "text": "<section data-testid=\"agent-import-rakazo\">", "reason": "the import-source id and test ids of the bot-export source card; the card's own label is the translated product name" },
+      { "file": "apps/web/src/pages/shell/bots/agent-import.tsx", "text": "data-testid=\"agent-import-rakazo-file\"", "reason": "the import-source id and test ids of the bot-export source card; the card's own label is the translated product name" },
+      { "file": "apps/web/src/pages/shell/bots/agent-import.tsx", "text": ") : origin === \"rakazo\" ? (", "reason": "the import-source id and test ids of the bot-export source card; the card's own label is the translated product name" },
+      { "file": "apps/web/src/pages/shell/bots/bot-export-picker.tsx", "text": "const rakazo = path === RAKAZO_BOT_EXPORT_PATH;", "reason": "local variable and error-text helper names of the bot-export branch of the picker, never displayed" },
+      { "file": "apps/web/src/pages/shell/bots/bot-export-picker.tsx", "text": "return (rakazo ? rakazoExportErrorText : grokBotErrorText)(\"not_export\");", "reason": "local variable and error-text helper names of the bot-export branch of the picker, never displayed" },
+      { "file": "apps/web/src/pages/shell/bots/bot-export-picker.tsx", "text": "return (rakazo ? rakazoImportErrorText : agentImportErrorText)(result) ?? result.error;", "reason": "local variable and error-text helper names of the bot-export branch of the picker, never displayed" },
+      { "file": "apps/web/src/pages/shell/bots/bot-export-picker.tsx", "text": "if (made && reasons.size === 0 && (!rakazo || !left)) onImported(made);", "reason": "local variable and error-text helper names of the bot-export branch of the picker, never displayed" },
+      { "file": "apps/web/src/pages/shell/bots/bot-export-picker.tsx", "text": "rakazo &&", "reason": "local variable and error-text helper names of the bot-export branch of the picker, never displayed" },
+      { "file": "apps/web/src/pages/shell/bots/bot-export-picker.tsx", "text": "{first && (rakazo || picked.length === 0) ? (", "reason": "local variable and error-text helper names of the bot-export branch of the picker, never displayed" },
+      { "file": "apps/web/src/pages/shell/bots/bot-export-picker.tsx", "text": ") : rakazo ? (", "reason": "local variable and error-text helper names of the bot-export branch of the picker, never displayed" },
+      { "file": "packages/contracts/src/clients/network-host.ts", "text": "* Accepts what a person would actually type (\"localhost:5173\", \"rakazo.example.com\")", "reason": "example hostname in a doc comment, never shown" },
+      { "file": "packages/contracts/src/integrations/agent-import.ts", "text": "export const RAKAZO_BOT_EXPORT_PATH = \"rakazo-bot-export.json\";", "reason": "file name of a bot export and the stored import-source value, read from files other servers made" },
+      { "file": "packages/contracts/src/integrations/agent-import.ts", "text": "\"rakazo\",", "reason": "file name of a bot export and the stored import-source value, read from files other servers made" },
+      { "file": "packages/core/src/agent-import/index.ts", "text": "import { parseRakazoBot, readRakazoBotImportJson } from \"./rakazo-bot.js\";", "reason": "stored import-source value and the names of the bot-export reader" },
+      { "file": "packages/core/src/agent-import/index.ts", "text": "} from \"./rakazo-bot.js\";", "count": 2, "reason": "stored import-source value and the names of the bot-export reader" },
+      { "file": "packages/core/src/agent-import/index.ts", "text": "source: Exclude<AgentImportSource, \"document\" | \"template\" | \"grok_bot\" | \"rakazo\">;", "reason": "stored import-source value and the names of the bot-export reader" },
+      { "file": "packages/core/src/agent-import/index.ts", "text": "return exported ? plan(\"rakazo\", parseRakazoBot(exported)) : { error: AGENT_IMPORT_NOT_FOUND };", "reason": "stored import-source value and the names of the bot-export reader" },
+      { "file": "packages/core/src/agent-import/index.ts", "text": "): Exclude<AgentImportSource, \"document\" | \"template\" | \"grok_bot\" | \"rakazo\"> | null {", "reason": "stored import-source value and the names of the bot-export reader" },
+      { "file": "packages/core/src/agent-import/index.ts", "text": "return source === \"rakazo\"", "reason": "stored import-source value and the names of the bot-export reader" },
+      { "file": "packages/core/src/agent-import/rakazo-bot.ts", "text": "type RakazoRoutine = RakazoBotImport[\"routines\"][number];", "reason": "type and function names of the bot-export reader (the module is named after its type)" },
+      { "file": "packages/core/src/agent-import/rakazo-bot.ts", "text": "export function readRakazoBotExport(source: string): RakazoBotImport {", "reason": "type and function names of the bot-export reader (the module is named after its type)" },
+      { "file": "packages/core/src/node/desktop-stack-identity.ts", "text": "\"rakazo-desktop-stack-identity-v2\",", "reason": "key-derivation context of the stack identity; never shown, and changing it changes every derived identity" }
     ],
     "paths": [
       {
@@ -493,6 +521,10 @@
       {
         "glob": "apps/mobile/modules/rakazo-composer-keyboard/ios/RakazoComposerKeyboardModule.swift",
         "reason": "Swift source file named after its type; file names are never renamed"
+      },
+      {
+        "glob": "packages/core/src/agent-import/rakazo-bot.ts",
+        "reason": "module of the bot-export reader, named after its type; file names are never renamed"
       }
     ],
     "binary": []
@@ -1128,8 +1160,8 @@
     },
     {
       "file": "packages/auth/src/index.ts",
-      "find": "    plugins: [\n      socialCallbackProtection(),\n      signedBearer,\n",
-      "replace": "    plugins: [\n      socialCallbackProtection(),\n      dozoEmailLink(),\n      signedBearer,\n",
+      "find": "    plugins: [\n      ...(env.mcpOAuthPlugins ?? []),\n      socialCallbackProtection(),\n      signedBearer,\n",
+      "replace": "    plugins: [\n      ...(env.mcpOAuthPlugins ?? []),\n      socialCallbackProtection(),\n      dozoEmailLink(),\n      signedBearer,\n",
       "requires": [
         "packages/auth/src/dozo-email-link.ts"
       ],
@@ -2425,8 +2457,8 @@
     },
     {
       "file": "packages/adapters/src/computers/sandbox/sandbox-allowance.ts",
-      "find": "  sandbox: SandboxProvider,\n  computer: Pick<ComputerRef, \"kind\"> & { size?: string | null },\n): number {\n  if (sandboxKindCapabilities(computer.kind).runsOnUserMachine) return 0;\n  if (!sandbox.billsWhileRunning?.(computer)) return 0;",
-      "replace": "  _sandbox: SandboxProvider,\n  computer: Pick<ComputerRef, \"kind\"> & { size?: string | null },\n): number {\n  if (sandboxKindCapabilities(computer.kind).runsOnUserMachine) return 0;",
+      "find": "  sandbox: SandboxProvider,\n  computer: Pick<ComputerRef, \"kind\" | \"ownConnection\"> & { size?: string | null },\n): number {\n  if (computer.ownConnection || sandboxKindCapabilities(computer.kind).runsOnUserMachine) return 0;\n  if (!sandbox.billsWhileRunning?.(computer)) return 0;",
+      "replace": "  _sandbox: SandboxProvider,\n  computer: Pick<ComputerRef, \"kind\" | \"ownConnection\"> & { size?: string | null },\n): number {\n  if (computer.ownConnection || sandboxKindCapabilities(computer.kind).runsOnUserMachine) return 0;",
       "reason": "plans: a computer on the operator's own host counts against the allowance like a metered one, so Free gets none and a paid plan's hours are real whatever provider the server runs"
     },
     {
@@ -2621,8 +2653,8 @@
     },
     {
       "file": "packages/db/prisma/schema.prisma",
-      "find": "model User {\n  meetingSessions MeetingSession[]",
-      "replace": "model User {\n  dozoPlanGrants DozoPlanGrant[]\n  meetingSessions MeetingSession[]",
+      "find": "model User {\n  oauthClients OauthClient[]",
+      "replace": "model User {\n  dozoPlanGrants DozoPlanGrant[]\n  oauthClients OauthClient[]",
       "requires": [
         "packages/db/src/dozo-plan-grant.ts"
       ],
@@ -3540,8 +3572,8 @@
     },
     {
       "file": "apps/web/src/pages/integrations/McpServersOverlay.tsx",
-      "find": "import { rpc } from \"../../lib/query/rpc\";\nimport type { ErrorDetails }",
-      "replace": "import { rpc } from \"../../lib/query/rpc\";\nimport { toastError } from \"../../lib/dozo-error-text\";\nimport type { ErrorDetails }",
+      "find": "import { useBoundSpaceId, useSpaceRpc } from \"../../lib/query/space-rpc\";\nimport type { ErrorDetails }",
+      "replace": "import { useBoundSpaceId, useSpaceRpc } from \"../../lib/query/space-rpc\";\nimport { toastError } from \"../../lib/dozo-error-text\";\nimport type { ErrorDetails }",
       "requires": [
         "apps/web/src/lib/dozo-error-text.ts"
       ],
@@ -4702,8 +4734,8 @@
     },
     {
       "file": "apps/web/src/components/billing/CreditChoice.tsx",
-      "find": "  const [chosenInterval, setByokInterval] = useState<ByokInterval>(\"year\");",
-      "replace": "  // The plans start on the period picked on the landing page, when there is one.\n  const [chosenInterval, setByokInterval] = useState<ByokInterval>(\n    () => readPlanIntent()?.period ?? \"year\",\n  );",
+      "find": "  const [chosenInterval, setByokInterval] = useState(initialInterval);",
+      "replace": "  // The plans start on the period picked on the landing page, when there is one.\n  const [chosenInterval, setByokInterval] = useState<ByokInterval>(\n    () => readPlanIntent()?.period ?? initialInterval,\n  );",
       "requires": [
         "apps/web/src/lib/dozo-plan-intent.ts"
       ],
@@ -5419,8 +5451,8 @@
     },
     {
       "file": "packages/auth/src/index.ts",
-      "find": "from \"./identity-confirmation.js\";\nimport type { OidcConfig } from \"./oidc.js\";",
-      "replace": "from \"./identity-confirmation.js\";\nimport {\n  finishPendingVerification,\n  proveHeldVerification,\n  verifyEmailAdapter,\n} from \"./dozo-verify-email.js\";\nimport type { OidcConfig } from \"./oidc.js\";",
+      "find": "from \"./identity-confirmation.js\";\nimport type { mcpOAuthPlugins }",
+      "replace": "from \"./identity-confirmation.js\";\nimport {\n  finishPendingVerification,\n  proveHeldVerification,\n  verifyEmailAdapter,\n} from \"./dozo-verify-email.js\";\nimport type { mcpOAuthPlugins }",
       "requires": [
         "packages/auth/src/dozo-verify-email.ts"
       ],
@@ -6774,14 +6806,14 @@
     },
     {
       "file": "apps/web/src/lib/auth/sign-in-next.ts",
-      "find": "    next.startsWith(`${SLACK_INSTALL_CALLBACK_PATH}?`) ||\n    INVITE_PATH.test(next)",
-      "replace": "    next.startsWith(`${SLACK_INSTALL_CALLBACK_PATH}?`) ||\n    next.startsWith(\"/dozo/hosted-login?\") ||\n    INVITE_PATH.test(next)",
+      "find": "    next.startsWith(`${COMPUTER_SIGN_IN_CALLBACK_PATH}?`) ||\n    INVITE_PATH.test(next)",
+      "replace": "    next.startsWith(`${COMPUTER_SIGN_IN_CALLBACK_PATH}?`) ||\n    next.startsWith(\"/dozo/hosted-login?\") ||\n    INVITE_PATH.test(next)",
       "reason": "hosted account sign-in on a local server: sign-in returns to the page that asks the user to agree; an in-app path, so no open redirect"
     },
     {
       "file": "apps/web/src/lib/auth/sign-in-next.ts",
-      "find": "  return next && INVITE_PATH.test(next) ? next : \"/onboarding\";",
-      "replace": "  return next && (INVITE_PATH.test(next) || next.startsWith(\"/dozo/hosted-login?\"))\n    ? next\n    : \"/onboarding\";",
+      "find": "  if (next && (INVITE_PATH.test(next) || isMcpConsentDestination(next))) return next;",
+      "replace": "  if (\n    next &&\n    (INVITE_PATH.test(next) ||\n      isMcpConsentDestination(next) ||\n      next.startsWith(\"/dozo/hosted-login?\"))\n  )\n    return next;",
       "reason": "hosted account sign-in on a local server: an account made to sign in on a computer goes back to that request, not to onboarding"
     },
     {
@@ -7021,8 +7053,8 @@
     },
     {
       "file": "packages/adapters/src/runs/assembly/run-routines.ts",
-      "find": "  const thread = targetThreadId ? { id: targetThreadId } : bot.thread;\n  // A change trigger checks first",
-      "replace": "  const thread = targetThreadId ? { id: targetThreadId } : bot.thread;\n  if (await dozoSendDailyDigest(deps, routine, bot, thread, scheduledAt)) return;\n  // A change trigger checks first",
+      "find": "  const thread = targetThreadId ? { id: targetThreadId } : bot.thread;\n  const mcpEvent",
+      "replace": "  const thread = targetThreadId ? { id: targetThreadId } : bot.thread;\n  if (await dozoSendDailyDigest(deps, routine, bot, thread, scheduledAt)) return;\n  const mcpEvent",
       "requires": [
         "packages/adapters/src/dozo-daily-digest.ts"
       ],
@@ -7589,8 +7621,8 @@
     },
     {
       "file": "packages/db/src/threads/thread-ask.ts",
-      "find": "    if (input.answer === \"always\" && (site || approvalEffect!.kind !== \"web_fetch\")) {",
-      "replace": "    const dozoComputer = dozoCommandComputer(approvalEffect!.kind);\n    if (input.answer === \"always\" && dozoComputer) {\n      await saveDozoCommandRule(tx, approvalEffect!, {\n        userId: approvalUserId!,\n        spaceId: input.spaceId,\n        botId: run.botId,\n        computer: dozoComputer,\n      });\n    } else if (input.answer === \"always\" && (site || approvalEffect!.kind !== \"web_fetch\")) {",
+      "find": "    if (standingApproval) {\n      const { site, tools } = standingApproval;\n",
+      "replace": "    const dozoComputer = dozoCommandComputer(approvalEffect!.kind);\n    if (input.answer === \"always\" && dozoComputer) {\n      await saveDozoCommandRule(tx, approvalEffect!, {\n        userId: input.answeredByUserId,\n        spaceId: input.spaceId,\n        botId: run.botId,\n        computer: dozoComputer,\n      });\n    } else if (standingApproval) {\n      const { site, tools } = standingApproval;\n",
       "requires": [
         "packages/db/src/dozo-command-rules.ts"
       ],
@@ -8317,8 +8349,8 @@
     },
     {
       "file": "packages/adapters/src/computers/computer-lifecycle.test.ts",
-      "find": "      space: { findUnique: vi.fn().mockResolvedValue({ organizationId: \"organization-1\" }) },\n      deploymentSettings: { findUnique: vi.fn().mockResolvedValue({ modelCreditsEnabled: true }) },\n",
-      "replace": "      space: { findUnique: vi.fn().mockResolvedValue({ organizationId: \"organization-1\" }) },\n      dozoPlanQuota: { findMany: vi.fn(async () => []) },\n      deploymentSettings: { findUnique: vi.fn().mockResolvedValue({ modelCreditsEnabled: true }) },\n",
+      "find": "    const harness = wakeHarness(\"stopped\");\n    Object.assign(harness.sandbox, { billsWhileRunning: () => true });\n    Object.assign(harness.prisma, {\n      space: { findUnique: vi.fn().mockResolvedValue({ organizationId: \"organization-1\" }) },\n      deploymentSettings",
+      "replace": "    const harness = wakeHarness(\"stopped\");\n    Object.assign(harness.sandbox, { billsWhileRunning: () => true });\n    Object.assign(harness.prisma, {\n      space: { findUnique: vi.fn().mockResolvedValue({ organizationId: \"organization-1\" }) },\n      dozoPlanQuota: { findMany: vi.fn(async () => []) },\n      deploymentSettings",
       "reason": "upstream test fixture: the fork's computer allowance reads the plan quotas an admin set (dozo_plan_quotas); this fake database has none, so each plan keeps its terms"
     },
     {
@@ -8785,15 +8817,6 @@
         "apps/api/src/dozo-mcp.ts"
       ],
       "reason": "MCP endpoint: its RFC 9728 metadata answers without credentials, as the protocol requires"
-    },
-    {
-      "file": "apps/web/server/api-proxy.ts",
-      "find": "  \"/.well-known/assetlinks.json\": false,\n};",
-      "replace": "  \"/.well-known/assetlinks.json\": false,\n  // The MCP endpoint's OAuth metadata (RFC 9728), served by the API.\n  \"/.well-known/oauth-protected-resource\": false,\n};",
-      "requires": [
-        "apps/web/src/dozo-api-proxy.test.ts"
-      ],
-      "reason": "MCP endpoint: a self-hosted or own-computer server's web server forwards the endpoint's OAuth metadata to the API, as it does the passkey association files; any other /.well-known/ path stays with the web app"
     },
     {
       "file": "apps/api/src/auth/security-audit.ts",
@@ -9986,8 +10009,8 @@
     },
     {
       "file": "packages/core/package.json",
-      "find": "      \"default\": \"./src/primitives/user-error.ts\"\n    },\n    \"./message-quote\": {",
-      "replace": "      \"default\": \"./src/primitives/user-error.ts\"\n    },\n    \"./dozo-sealed-file\": {\n      \"types\": \"./src/dozo-sealed-file.ts\",\n      \"development\": \"./src/dozo-sealed-file.ts\",\n      \"default\": \"./src/dozo-sealed-file.ts\"\n    },\n    \"./message-quote\": {",
+      "find": "      \"default\": \"./src/primitives/user-error.ts\"\n    },\n    \"./app-catalog\": {",
+      "replace": "      \"default\": \"./src/primitives/user-error.ts\"\n    },\n    \"./dozo-sealed-file\": {\n      \"types\": \"./src/dozo-sealed-file.ts\",\n      \"development\": \"./src/dozo-sealed-file.ts\",\n      \"default\": \"./src/dozo-sealed-file.ts\"\n    },\n    \"./app-catalog\": {",
       "requires": [
         "packages/core/src/dozo-sealed-file.ts"
       ],
@@ -9995,8 +10018,8 @@
     },
     {
       "file": "apps/web/src/pages/settings/AccountSettingsOverlay.tsx",
-      "find": "import { ApiKeysSettings } from \"../../components/settings/ApiKeysSettings\";\nimport { SettingsGroup",
-      "replace": "import { ApiKeysSettings } from \"../../components/settings/ApiKeysSettings\";\nimport { DozoSealedBackupRow } from \"../../components/dozo-sealed-backup-row\";\nimport { SettingsGroup",
+      "find": "import { ApiKeysSettings } from \"../../components/settings/ApiKeysSettings\";\nimport { McpClientsSettings }",
+      "replace": "import { ApiKeysSettings } from \"../../components/settings/ApiKeysSettings\";\nimport { DozoSealedBackupRow } from \"../../components/dozo-sealed-backup-row\";\nimport { McpClientsSettings }",
       "requires": [
         "apps/web/src/components/dozo-sealed-backup-row.tsx"
       ],
@@ -10098,8 +10121,8 @@
     },
     {
       "file": "packages/adapters/src/runs/tools/run-tool-gate.ts",
-      "find": "    onceOnly: asksEveryTime,\n",
-      "replace": "    onceOnly: asksEveryTime || dozoHeldInputOnceOnly(name, args, dozoHostedHold),\n",
+      "find": "    onceOnly: asksEveryTime || explicitApproval,\n",
+      "replace": "    onceOnly: asksEveryTime || explicitApproval || dozoHeldInputOnceOnly(name, args, dozoHostedHold),\n",
       "requires": [
         "packages/adapters/src/dozo-command-gate.ts"
       ],
@@ -12722,8 +12745,8 @@
     },
     {
       "file": "apps/mobile/app/index.tsx",
-      "find": "  const headerTitle = useMemo(\n    () => (hasOrganizationMenu ? () => <OrganizationTitleMenu list={organizations} /> : undefined),\n    [hasOrganizationMenu, organizations],\n  );\n",
-      "replace": "  const dozoMark = useDozoOrganizationMark(hasSession && !onShareSelect);\n  const headerTitle = useMemo(\n    () =>\n      dozoHomeTitle(\n        dozoMark,\n        hasOrganizationMenu ? () => <OrganizationTitleMenu list={organizations} /> : undefined,\n      ),\n    [dozoMark, hasOrganizationMenu, organizations],\n  );\n",
+      "find": "  const headerTitle = useMemo(() => {\n    if (hasServerMenu) {\n      return () => (\n        <ServerTitleMenu current={currentServer} servers={servers} organizations={organizations} />\n      );\n    }\n    if (hasOrganizationMenu) return () => <OrganizationTitleMenu list={organizations} />;\n  }, [hasServerMenu, currentServer, servers, hasOrganizationMenu, organizations]);\n",
+      "replace": "  const dozoMark = useDozoOrganizationMark(hasSession && !onShareSelect);\n  const upstreamHeaderTitle = useMemo(() => {\n    if (hasServerMenu) {\n      return () => (\n        <ServerTitleMenu current={currentServer} servers={servers} organizations={organizations} />\n      );\n    }\n    if (hasOrganizationMenu) return () => <OrganizationTitleMenu list={organizations} />;\n  }, [hasServerMenu, currentServer, servers, hasOrganizationMenu, organizations]);\n  const headerTitle = useMemo(\n    () => dozoHomeTitle(dozoMark, upstreamHeaderTitle),\n    [dozoMark, upstreamHeaderTitle],\n  );\n",
       "requires": [
         "apps/mobile/lib/dozo-organization-mark.tsx"
       ],
@@ -13699,8 +13722,8 @@
     },
     {
       "file": "packages/adapters/src/runs/tools/run-tool-gate.ts",
-      "find": "  const mandatoryInAnyRun = paying || unattendedWatch || toolRequiresExplicitApproval(name);",
-      "replace": "  const mandatoryInAnyRun =\n    paying || unattendedWatch || lastingWriteGated || toolRequiresExplicitApproval(name);",
+      "find": "  const mandatoryInAnyRun = paying || unattendedWatch || explicitApproval;",
+      "replace": "  const mandatoryInAnyRun =\n    paying || unattendedWatch || lastingWriteGated || explicitApproval;",
       "reason": "lasting writes from outside the owner: mandatory in every mode: no allow rule or approval model passes it"
     },
     {
@@ -13738,8 +13761,8 @@
     },
     {
       "file": "packages/adapters/src/runs/tools/run-tool-gate.ts",
-      "find": "    onceOnly: asksEveryTime || dozoHeldInputOnceOnly(name, args, dozoHostedHold),",
-      "replace": "    onceOnly: asksEveryTime || lastingWriteGated || dozoHeldInputOnceOnly(name, args, dozoHostedHold),",
+      "find": "    onceOnly: asksEveryTime || explicitApproval || dozoHeldInputOnceOnly(name, args, dozoHostedHold),",
+      "replace": "    onceOnly:\n      asksEveryTime || explicitApproval || lastingWriteGated || dozoHeldInputOnceOnly(name, args, dozoHostedHold),",
       "reason": "lasting writes from outside the owner: the card of a held write offers no Always allow also for skill_delete, which upstream now asks about by default (asksEveryTime only covers tools that need no approval), so one tap never saves a rule that would let later clean runs delete skills unasked"
     },
     {
@@ -16061,7 +16084,7 @@
       "reason": "OAuth return: the state, the provider's reason and one way back in the sign-in column's frame"
     },
     {
-      "file": "apps/web/src/pages/integrations/SlackInstallCallback.tsx",
+      "file": "apps/web/src/pages/integrations/ConnectionCallback.tsx",
       "find": "import { Trans } from \"@lingui/react/macro\";\nimport { Button } from \"@rakazo/ui-web\";\nimport { useEffect",
       "replace": "import { useEffect",
       "requires": [
@@ -16071,9 +16094,9 @@
       "reason": "outside-flow results: unused imports of the rule below"
     },
     {
-      "file": "apps/web/src/pages/integrations/SlackInstallCallback.tsx",
-      "find": "import { PageLoading } from \"../../components/PageLoading\";\nimport { rpc }",
-      "replace": "import { PageLoading } from \"../../components/PageLoading\";\nimport { DozoSlackInstallFailed } from \"../dozo-result-lazy\";\nimport { rpc }",
+      "file": "apps/web/src/pages/integrations/ConnectionCallback.tsx",
+      "find": "import { PageLoading } from \"../../components/PageLoading\";\n\n/**",
+      "replace": "import { PageLoading } from \"../../components/PageLoading\";\nimport { DozoConnectionFailed } from \"../dozo-result-lazy\";\n\n/**",
       "requires": [
         "apps/web/src/pages/dozo-result-lazy.tsx",
         "apps/web/src/pages/dozo-result.tsx"
@@ -16081,14 +16104,14 @@
       "reason": "outside-flow results: the import of the rule below"
     },
     {
-      "file": "apps/web/src/pages/integrations/SlackInstallCallback.tsx",
-      "find": "  return (\n    <div className=\"grid min-h-screen place-items-center bg-background p-6 text-center\">\n      <div>\n        <div className=\"text-heading3 text-foreground\">\n          <Trans>Could not connect</Trans>\n        </div>\n        <Button type=\"button\" className=\"mt-5\" onClick={() => navigate(\"/app?settings=messaging\")}>\n          <Trans>Return to Rakazo</Trans>\n        </Button>\n      </div>\n    </div>\n  );\n",
-      "replace": "  return <DozoSlackInstallFailed />;\n",
+      "file": "apps/web/src/pages/integrations/ConnectionCallback.tsx",
+      "find": "  return (\n    <div className=\"grid min-h-screen place-items-center bg-background p-6 text-center\">\n      <div>\n        <div className=\"text-heading3 text-foreground\">\n          <Trans>Could not connect</Trans>\n        </div>\n        <Button type=\"button\" className=\"mt-5\" onClick={() => navigate(settingsPath)}>\n          <Trans>Return to Rakazo</Trans>\n        </Button>\n      </div>\n    </div>\n  );\n",
+      "replace": "  return <DozoConnectionFailed settings={settings} />;\n",
       "requires": [
         "apps/web/src/pages/dozo-result-lazy.tsx",
         "apps/web/src/pages/dozo-result.tsx"
       ],
-      "reason": "Slack install failure: the sign-in column's frame and one way back"
+      "reason": "connection failure: the sign-in column's frame and one way back to the settings the connection belongs to (Slack, a computer account)"
     },
     {
       "file": "apps/web/src/pages/SharedPage.tsx",
@@ -16122,7 +16145,7 @@
     {
       "file": "apps/web/src/pages/integrations/SlackInstallCallback.test.tsx",
       "find": "vi.mock(\"../../components/PageLoading\", () => ({ PageLoading: () => <div>Loading</div> }));\nvi.mock(\"@lingui",
-      "replace": "vi.mock(\"../../components/PageLoading\", () => ({ PageLoading: () => <div>Loading</div> }));\nvi.mock(\"../dozo-result-lazy\", () => ({\n  DozoSlackInstallFailed: () => <p>Could not connect</p>,\n}));\nvi.mock(\"@lingui",
+      "replace": "vi.mock(\"../../components/PageLoading\", () => ({ PageLoading: () => <div>Loading</div> }));\nvi.mock(\"../dozo-result-lazy\", () => ({\n  DozoConnectionFailed: () => <p>Could not connect</p>,\n}));\nvi.mock(\"@lingui",
       "requires": [
         "apps/web/src/pages/dozo-result-lazy.tsx"
       ],
@@ -16844,8 +16867,8 @@
     },
     {
       "file": "packages/adapter-kit/src/types.ts",
-      "find": "  startSize?: ComputerSize;\n}\n\nexport type WorkspaceDirectoryRequest",
-      "replace": "  startSize?: ComputerSize;\n  /** Milliseconds the provider spent in each step of this call, when it reports them. */\n  stagesMs?: Record<string, number>;\n}\n\nexport type WorkspaceDirectoryRequest",
+      "find": "  ownConnection?: boolean;\n}\n\nexport type WorkspaceDirectoryRequest",
+      "replace": "  ownConnection?: boolean;\n  /** Milliseconds the provider spent in each step of this call, when it reports them. */\n  stagesMs?: Record<string, number>;\n}\n\nexport type WorkspaceDirectoryRequest",
       "requires": [
         "packages/adapters/src/dozo-computer-stages.ts"
       ],
@@ -16907,8 +16930,8 @@
     },
     {
       "file": "packages/core/package.json",
-      "find": "./src/dozo-sealed-file.ts\"\n    },\n    \"./message-quote\": {",
-      "replace": "./src/dozo-sealed-file.ts\"\n    },\n    \"./dozo-sandbox-output-limit\": {\n      \"types\": \"./src/computers/dozo-sandbox-output-limit.ts\",\n      \"development\": \"./src/computers/dozo-sandbox-output-limit.ts\",\n      \"default\": \"./src/computers/dozo-sandbox-output-limit.ts\"\n    },\n    \"./message-quote\": {",
+      "find": "./src/dozo-sealed-file.ts\"\n    },\n    \"./app-catalog\": {",
+      "replace": "./src/dozo-sealed-file.ts\"\n    },\n    \"./dozo-sandbox-output-limit\": {\n      \"types\": \"./src/computers/dozo-sandbox-output-limit.ts\",\n      \"development\": \"./src/computers/dozo-sandbox-output-limit.ts\",\n      \"default\": \"./src/computers/dozo-sandbox-output-limit.ts\"\n    },\n    \"./app-catalog\": {",
       "requires": [
         "packages/core/src/computers/dozo-sandbox-output-limit.ts"
       ],

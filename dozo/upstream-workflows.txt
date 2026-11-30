@@ -19,11 +19,13 @@ preview-build.yml
 preview-cleanup.yml
 preview-deploy.yml
 protected-browser.yml
+publish-cli.yml
 publish-playwright-history.yml
 publish-playwright-report.yml
 publish-server-image.yml
 release-android-apk.yml
 release-desktop.yml
+release-exact.yml
 release-google-play.yml
 release-mobile.yml
 review-bot.yml

@@ -31,7 +31,7 @@ vi.mock("./dozo-email-link", () => ({
   ),
 }));
 
-import { CallbackResult, McpOAuthResult, PageUnavailable, SlackInstallFailed } from "./dozo-result";
+import { CallbackResult, ConnectionFailed, McpOAuthResult, PageUnavailable } from "./dozo-result";
 
 let root: ReturnType<typeof createRoot>;
 let container: HTMLDivElement;
@@ -72,10 +72,12 @@ it("the OAuth page names its other two states without a reason line", () => {
   expect(container.querySelector("h1")?.textContent).toBe("Finishing MCP connection…");
 });
 
-it("a failed Slack install returns to the messaging settings", () => {
-  show(<SlackInstallFailed />);
+it("a failed connection returns to the settings it belongs to", () => {
+  show(<ConnectionFailed settings="messaging" />);
   expect(container.querySelector("h1")?.textContent).toBe("Could not connect");
   expect(link()?.getAttribute("href")).toBe("/app?settings=messaging");
+  show(<ConnectionFailed settings="computer" />);
+  expect(link()?.getAttribute("href")).toBe("/app?settings=computer");
 });
 
 it("an unavailable shared page says why and opens the app", () => {
