@@ -15146,9 +15146,27 @@
     },
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
-      "find": "ios-screenshot-seed.ts\": 1\n}",
-      "replace": "ios-screenshot-seed.ts\": 1,\n  \"apps/api/src/billing/billing.ts\": 1,\n  \"apps/mobile/app/index.tsx\": 1,\n  \"apps/mobile/components/thread/message-bubble.tsx\": 1,\n  \"packages/adapters/src/runs/assembly/run-assembly-capabilities.ts\": 1,\n  \"packages/core/src/runs/action-approval.ts\": 1\n}",
-      "reason": "repository checks on the branded tree: these five upstream files are 939 to 999 lines, and the anchored rules on them (wiring of the fork's billing, home header, message bubble, run capabilities and approval gate) take them a few lines past the 1000-line limit; upstream's own growth closed the gap the rules used to fit in, and the rules are unchanged"
+      "find": "app.ts\": 1,\n  \"apps/api/src/messaging/",
+      "replace": "app.ts\": 1,\n  \"apps/api/src/billing/billing.ts\": 1,\n  \"apps/api/src/messaging/",
+      "reason": "repository checks on the branded tree: upstream's billing.ts is 992 lines, and the anchored rules on it (the fork's billing wiring) take it a few lines past the 1000-line limit; upstream's own growth closed the gap the rules used to fit in, and the rules are unchanged"
+    },
+    {
+      "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
+      "find": "native-stack.ts\": 1,\n  \"apps/mobile/modules",
+      "replace": "native-stack.ts\": 1,\n  \"apps/mobile/app/index.tsx\": 1,\n  \"apps/mobile/components/thread/message-bubble.tsx\": 1,\n  \"apps/mobile/modules",
+      "reason": "repository checks on the branded tree: upstream's mobile index.tsx and message-bubble.tsx is 980 and 990 lines, and the anchored rules on it (the fork's home header, announcement lines and message bubble wiring) take it a few lines past the 1000-line limit; upstream's own growth closed the gap the rules used to fit in, and the rules are unchanged"
+    },
+    {
+      "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
+      "find": "composio-connector.ts\": 1,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts",
+      "replace": "composio-connector.ts\": 1,\n  \"packages/adapters/src/runs/assembly/run-assembly-capabilities.ts\": 1,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts",
+      "reason": "repository checks on the branded tree: upstream's run-assembly-capabilities.ts is 939 lines, and the anchored rules on it (the fork's run capability wiring) take it a few lines past the 1000-line limit; upstream's own growth closed the gap the rules used to fit in, and the rules are unchanged"
+    },
+    {
+      "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
+      "find": "desktop-runtime.ts\": 1,\n  \"packages/db/src/threads/events.ts",
+      "replace": "desktop-runtime.ts\": 1,\n  \"packages/core/src/runs/action-approval.ts\": 1,\n  \"packages/db/src/threads/events.ts",
+      "reason": "repository checks on the branded tree: upstream's action-approval.ts is 999 lines, and the anchored rules on it (the fork's approval gate wiring) take it a few lines past the 1000-line limit; upstream's own growth closed the gap the rules used to fit in, and the rules are unchanged"
     },
     {
       "file": "scripts/feature-map/feature-map.mjs",
