@@ -23,7 +23,7 @@ const SUGGEST_TIMEOUT_MS = 8_000;
 type UsageEvent = Extract<AgentRuntimeEvent, { type: "usage" }>;
 
 /** What the model is told about a skill: no character of any typed value is in it. */
-export type TeachSuggestionContext = {
+type TeachSuggestionContext = {
   botId: string;
   goal: string;
   /** The steps as recorded, with placeholders where values were typed. */

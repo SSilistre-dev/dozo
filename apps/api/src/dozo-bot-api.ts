@@ -1,130 +1,41 @@
 import { randomUUID } from "node:crypto";
-import type { RouterClient } from "@orpc/server";
-import { createRouterClient, ORPCError, onError } from "@orpc/server";
-import type { Actor, ThreadMessage } from "@rakazo/contracts";
+import type { ThreadMessage } from "@rakazo/contracts";
 import { IsoDate, THREAD_MESSAGE_TEXT_MAX_LENGTH } from "@rakazo/contracts";
-import { ClientError, dozoTokenNonce } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { runAsSystem, runAsTenant, takeDozoApiMinute, touchDozoAccessToken } from "@rakazo/db";
-import { bestEffort, enrichLogContext } from "@rakazo/logging";
-import type { Context, Hono } from "hono";
+import { dozoTokenNonce } from "@rakazo/core";
+import type { Hono } from "hono";
 import * as z from "zod";
-import { clientErrorStatus } from "./client-error-status.js";
-import type { DozoTokenCaller } from "./dozo-access-tokens.js";
-import { dozoTokenAuthenticator } from "./dozo-access-tokens.js";
-import type { DozoApiChatTarget } from "./dozo-api-chats.js";
-import { dozoApiChats, dozoApiChatTarget } from "./dozo-api-chats.js";
-import type { DozoSettledRun, DozoStreamFrame } from "./dozo-bot-api-stream.js";
-import { DOZO_SETTLED_RUN_STATUSES, dozoRunStream, sseFrame } from "./dozo-bot-api-stream.js";
+import { dozoApiChats } from "./dozo-api-chats.js";
+import {
+  ApiError,
+  dozoBotApiHelpers,
+  EVENT_STREAM_HEADERS,
+  IdParam,
+} from "./dozo-bot-api-request.js";
+import type { DozoBotApiClient, DozoBotApiDeps } from "./dozo-bot-api-setup.js";
+import {
+  DOZO_BOT_API_SENDS_PER_MINUTE,
+  DOZO_BOT_API_TOKEN_SENDS_PER_MINUTE,
+} from "./dozo-bot-api-setup.js";
+import { DOZO_SETTLED_RUN_STATUSES, sseFrame } from "./dozo-bot-api-stream.js";
 import { messageBody } from "./dozo-chat-markdown.js";
-import { dozoTokenBotIds, dozoTokenReachesBot } from "./dozo-token-bots.js";
 import { readBoundedBody } from "./http/http-body.js";
-import { throttleKey, windowCounter } from "./http/window-counter.js";
-import type { createRouter } from "./router.js";
-import { handleRpcError } from "./rpc-errors.js";
 import { isStopMessage } from "./threads/thread-stop.js";
+
+export type { DozoBotApiClient, DozoBotApiContext, DozoBotApiDeps } from "./dozo-bot-api-setup.js";
+export {
+  DOZO_BOT_API_ADDRESS_PER_MINUTE,
+  DOZO_BOT_API_REQUESTS_PER_MINUTE,
+  DOZO_BOT_API_SENDS_PER_MINUTE,
+  DOZO_BOT_API_STREAMS_PER_TOKEN,
+  DOZO_BOT_API_TOKEN_SENDS_PER_MINUTE,
+  dozoBotApiDeps,
+  dozoRouterConnector,
+} from "./dozo-bot-api-setup.js";
 
 export const DOZO_BOT_API_PREFIX = "/api/v1/dozo";
 
-/** Requests one token may make a minute, across every API instance. */
-export const DOZO_BOT_API_REQUESTS_PER_MINUTE = 60;
-/** Messages one account may send a minute with all its tokens together, across every instance. */
-export const DOZO_BOT_API_SENDS_PER_MINUTE = 20;
-/** Messages one token may send a minute, so one busy token leaves room for the account's others. */
-export const DOZO_BOT_API_TOKEN_SENDS_PER_MINUTE = 10;
-/** Requests one address may make a minute before its token is even looked up, in each process. */
-export const DOZO_BOT_API_ADDRESS_PER_MINUTE = 120;
-/** Streams one token may hold open at once, in each API process. */
-export const DOZO_BOT_API_STREAMS_PER_TOKEN = 3;
-/** A stream ends after this with `status: running`; the client resumes from the last id it saw. */
-export const DOZO_BOT_API_STREAM_MAX_MS = 10 * 60_000;
 const MAX_BODY_BYTES = 256 * 1024;
-const EVENT_STREAM_HEADERS = {
-  "content-type": "text/event-stream; charset=utf-8",
-  "cache-control": "no-store",
-  // Proxies pass each frame on at once instead of collecting the answer.
-  "x-accel-buffering": "no",
-};
 
-type AppClient = RouterClient<ReturnType<typeof createRouter>>;
-
-/** The only procedures a token reaches. Settings, billing, members and tokens are not among them. */
-export type DozoBotApiClient = {
-  bots: Pick<AppClient["bots"], "list">;
-  threads: Pick<AppClient["threads"], "head" | "send" | "messages" | "subscribe">;
-  dozoChatExport: Pick<AppClient["dozoChatExport"], "markdown">;
-  dozoChats: Pick<AppClient["dozoChats"], "list">;
-};
-
-export type DozoBotApiContext = {
-  actor: Actor;
-  signal: AbortSignal;
-  /** Asked again while a stream is open, so a revoked token ends it. */
-  stillAuthorized: () => Promise<boolean>;
-  /** The token the call came with, which an open chat stream checks before anything new. */
-  dozoAccessTokenId: string;
-};
-
-export type DozoBotApiDeps = {
-  authenticate: (authorization: string | undefined) => Promise<DozoTokenCaller | null>;
-  /** The app's own procedures, called in process as the token's member. */
-  connect: (context: DozoBotApiContext) => DozoBotApiClient;
-  /** A run's status, if the run is in the thread; read as the member. */
-  runStatus: (actor: Actor, threadId: string, runId: string) => Promise<string | null>;
-  /** The bots the token reaches: its member's own (dozo-token-bots.ts), read as the member. */
-  ownBots: (caller: DozoTokenCaller) => Promise<ReadonlySet<string>>;
-  /** Whether the token reaches this one bot, by the same rule. */
-  ownsBot: (caller: DozoTokenCaller, botId: string) => Promise<boolean>;
-  touch: (tokenId: string) => Promise<void>;
-  /** Counts one for `key` this minute, shared by every instance; false past `limit`. */
-  take: (key: string, limit: number) => Promise<boolean>;
-  clientIp: (c: Context) => string | undefined;
-  now?: () => number;
-  streamMaxMs?: number;
-};
-
-/** The app's router as the bot API's client: errors are translated as the RPC handler does. */
-export function dozoRouterConnector(router: ReturnType<typeof createRouter>) {
-  return (context: DozoBotApiContext): DozoBotApiClient =>
-    createRouterClient(router, {
-      context,
-      interceptors: [onError((error, { path, signal }) => handleRpcError(error, path, signal))],
-    });
-}
-
-/** The production dependencies: tokens and runs in Postgres. */
-export function dozoBotApiDeps(
-  prisma: PrismaClient,
-  router: ReturnType<typeof createRouter>,
-  clientIp: DozoBotApiDeps["clientIp"],
-): DozoBotApiDeps {
-  return {
-    authenticate: dozoTokenAuthenticator(prisma),
-    connect: dozoRouterConnector(router),
-    runStatus: async (actor, threadId, runId) =>
-      (
-        await runAsTenant(actor, () =>
-          prisma.run.findFirst({
-            where: { id: runId, threadId, spaceId: actor.spaceId },
-            select: { status: true },
-          }),
-        )
-      )?.status ?? null,
-    ownBots: (caller) =>
-      runAsTenant(caller.actor, () => dozoTokenBotIds(prisma, caller.actor, caller.botId)),
-    ownsBot: (caller, botId) =>
-      runAsTenant(caller.actor, () =>
-        dozoTokenReachesBot(prisma, caller.actor, caller.botId, botId),
-      ),
-    touch: (tokenId) =>
-      runAsSystem("mark an access token used", () => touchDozoAccessToken(prisma, tokenId)),
-    take: (key, limit) =>
-      runAsSystem("count bot API requests", () => takeDozoApiMinute(prisma, key, limit)),
-    clientIp,
-  };
-}
-
-const IdParam = z.string().min(1).max(200);
 const Cursor = z.coerce.number().int().min(-1);
 const SendBody = z.object({ text: z.string().trim().min(1).max(THREAD_MESSAGE_TEXT_MAX_LENGTH) });
 /** Fields a client might take for the chat: it is named in the query, never in the body. */
@@ -133,15 +44,6 @@ const ExportQuery = z.object({
   since: IsoDate.optional(),
   timeZone: z.string().max(64).optional(),
 });
-
-class ApiError extends Error {
-  constructor(
-    readonly status: 400 | 401 | 404 | 413 | 415 | 429,
-    message: string,
-  ) {
-    super(message);
-  }
-}
 
 /** A message as the API shows it: its Markdown text, never the cards that carry secrets. */
 function apiMessage(message: ThreadMessage) {
@@ -169,129 +71,7 @@ function apiMessage(message: ThreadMessage) {
  * dozo/api/openapi.yaml.
  */
 export function mountDozoBotApi(app: Hono, deps: DozoBotApiDeps) {
-  const addresses = windowCounter(60_000, deps.now);
-  const openStreams = new Map<string, number>();
-  const streamMaxMs = deps.streamMaxMs ?? DOZO_BOT_API_STREAM_MAX_MS;
-
-  type Caller = DozoTokenCaller & {
-    client: DozoBotApiClient;
-    context: Omit<DozoBotApiContext, "signal">;
-  };
-
-  const caller = async (c: Context): Promise<Caller> => {
-    // Guessing tokens costs a lookup each: an address is held back before any is made.
-    // By its IPv6 /64 or IPv4 address, as other per-address limits count, so a flood of addresses
-    // from one network shares a coarser window instead of filling the table for everyone. A request
-    // whose address the server cannot tell would share one window with every other: refused.
-    const ip = deps.clientIp(c);
-    if (!ip) throw new ApiError(400, "Cannot tell where this request came from");
-    if (addresses(throttleKey(ip)) > DOZO_BOT_API_ADDRESS_PER_MINUTE)
-      throw new ApiError(429, "Too many requests");
-    const authorization = c.req.header("authorization");
-    const found = await deps.authenticate(authorization);
-    if (!found) throw new ApiError(401, "Unauthorized");
-    if (!(await deps.take(`token:${found.tokenId}`, DOZO_BOT_API_REQUESTS_PER_MINUTE)))
-      throw new ApiError(429, "Too many requests");
-    enrichLogContext({ "user.id": found.actor.userId, "space.id": found.actor.spaceId });
-    void bestEffort("bot api token last used", deps.touch(found.tokenId));
-    const context = {
-      actor: found.actor,
-      dozoAccessTokenId: found.tokenId,
-      stillAuthorized: async () =>
-        (await deps.authenticate(authorization))?.tokenId === found.tokenId,
-    };
-    return { ...found, context, client: deps.connect({ ...context, signal: c.req.raw.signal }) };
-  };
-
-  /** The bot in the path, when the token may reach it; any other answers as a missing bot. */
-  const botFor = async (found: Caller, c: Context) => {
-    const botId = IdParam.safeParse(c.req.param("botId"));
-    if (
-      !botId.success ||
-      (found.botId && found.botId !== botId.data) ||
-      !(await deps.ownsBot(found, botId.data))
-    )
-      throw new ApiError(404, "Bot not found");
-    return botId.data;
-  };
-
-  /** The chat the call names with `?chat=`; without it the bot's main chat, as before. */
-  const chatFor = (found: Caller, c: Context, botId: string) =>
-    dozoApiChatTarget(found.client, botId, c.req.query("chat"));
-
-  /** Holds one of the token's stream places until the stream closes. */
-  const holdStream = (tokenId: string) => {
-    const open = openStreams.get(tokenId) ?? 0;
-    if (open >= DOZO_BOT_API_STREAMS_PER_TOKEN) throw new ApiError(429, "Too many open streams");
-    openStreams.set(tokenId, open + 1);
-    return () => {
-      const left = (openStreams.get(tokenId) ?? 1) - 1;
-      if (left > 0) openStreams.set(tokenId, left);
-      else openStreams.delete(tokenId);
-    };
-  };
-
-  const stream = (
-    c: Context,
-    found: Caller,
-    input: {
-      target: DozoApiChatTarget;
-      runId: string;
-      cursor: number;
-      first?: DozoStreamFrame[];
-      settled?: DozoSettledRun;
-      /** A place already held for this stream; otherwise one is taken now. */
-      release?: () => void;
-    },
-  ) => {
-    const release = input.release ?? holdStream(found.tokenId);
-    const body = dozoRunStream({
-      runId: input.runId,
-      first: input.first,
-      settled: input.settled,
-      signal: c.req.raw.signal,
-      maxMs: streamMaxMs,
-      onClose: release,
-      // Its own client, so the stream's end (its time, or the reader leaving) ends the follow too.
-      events: (signal) => ({
-        async *[Symbol.asyncIterator]() {
-          yield* await deps
-            .connect({ ...found.context, signal })
-            .threads.subscribe({ ...input.target, cursor: input.cursor }, { signal });
-        },
-      }),
-    });
-    return new Response(body, { headers: EVENT_STREAM_HEADERS });
-  };
-
-  const route =
-    (handler: (c: Context, found: Caller) => Promise<Response>) => async (c: Context) => {
-      try {
-        return await handler(c, await caller(c));
-      } catch (error) {
-        if (error instanceof ApiError) {
-          const headers: Record<string, string> = { "cache-control": "no-store" };
-          if (error.status === 401) headers["www-authenticate"] = "Bearer";
-          if (error.status === 429) headers["retry-after"] = "60";
-          return c.json({ error: error.message }, error.status, headers);
-        }
-        // A refusal of the bot API's own, as the app would answer it (a chat it cannot reach).
-        if (error instanceof ClientError) {
-          return c.json({ error: error.message }, clientErrorStatus(error.kind) as 404, {
-            "cache-control": "no-store",
-          });
-        }
-        // The app's own answer: its message for the caller's mistakes, a plain one for outages.
-        if (error instanceof ORPCError && error.status !== 500) {
-          const message = error.status < 500 ? error.message : "Try again later";
-          return c.json({ error: message }, error.status as 400, { "cache-control": "no-store" });
-        }
-        throw error;
-      }
-    };
-
-  const json = (c: Context, value: unknown, status: 200 | 202 = 200) =>
-    c.json(value, status, { "cache-control": "no-store" });
+  const { holdStream, botFor, chatFor, stream, route, json } = dozoBotApiHelpers(deps);
 
   app.get(
     `${DOZO_BOT_API_PREFIX}/bots`,

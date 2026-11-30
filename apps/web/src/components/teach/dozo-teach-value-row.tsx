@@ -2,7 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { DozoTeachValue, DozoTeachValueDecision } from "@rakazo/contracts";
 import { Input, ToggleGroup, ToggleGroupItem } from "@rakazo/ui-web";
 
-export type TeachValueAction = DozoTeachValueDecision["action"];
+type TeachValueAction = DozoTeachValueDecision["action"];
 export type TeachValueChoice = { action: TeachValueAction; name: string };
 
 /** `{{value 3}}` names its input `value_3` until someone names it. */

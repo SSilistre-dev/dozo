@@ -11,6 +11,7 @@ const jobsFile = path.resolve(process.argv[2]);
 const dir = path.dirname(jobsFile);
 const jobs = JSON.parse(fs.readFileSync(jobsFile, "utf8"));
 const brave =
+  // biome-ignore lint/suspicious/noUndeclaredEnvVars: a script reading its own variable, outside turbo's task graph
   process.env.E2E_BROWSER_PATH ?? "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser";
 const port = 9300 + Math.floor(Math.random() * 600);
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), "dozo-render-"));

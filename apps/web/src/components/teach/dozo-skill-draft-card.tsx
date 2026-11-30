@@ -1,72 +1,27 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { DozoTeachValue, DozoTeachValueDecision, SkillPlaybook } from "@rakazo/contracts";
+import type { DozoTeachValue } from "@rakazo/contracts";
 import { errorCode, formatSkillRunPrompt, TEACH_NAME_TAKEN, TEACH_SKILL_GONE } from "@rakazo/core";
 import { errorText } from "@rakazo/i18n/user-error";
 import { bestEffort } from "@rakazo/logging/best-effort";
-import { Button, Input, Label, Switch, Textarea } from "@rakazo/ui-web";
+import { Button } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
-import { XIcon } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 import { BuiCard } from "../ai/primitives";
 import { DeleteSkill } from "./dozo-delete-skill";
-import type { TeachValueChoice } from "./dozo-teach-value-row";
-import { defaultValueName, TeachValueRow, valueDecisionOf } from "./dozo-teach-value-row";
-
-type SkillDraftBlock = {
-  kind: "skill_draft";
-  skillId: string;
-  name: string;
-  goal: string;
-  playbook: SkillPlaybook;
-  status: "draft" | "saved";
-};
-
-type Choice = TeachValueChoice;
-
-/** What a draft is saved or tested with: its fields, a decision for each typed value, the
- * clicked pictures the teacher took away, and the labels they kept. */
-type Sent = {
-  fields: string;
-  name: string;
-  playbook: SkillPlaybook;
-  decisions: Record<string, DozoTeachValueDecision>;
-  removedTargets: string[];
-  labels: Record<string, string>;
-};
-
-/** What a step may quote of a label: one line, no input braces or quotes, 60 characters. */
-const LABEL_MAX = 60;
-const plainLabel = (text: string) => text.replace(/[{}"\p{Cc}]/gu, "").slice(0, LABEL_MAX);
+import { SkillDraftFields, SkillDraftNotes } from "./dozo-skill-draft-card-fields";
+import type { Choice, Sent, SkillDraftBlock } from "./dozo-skill-draft-card-support";
+import {
+  defaultChoice,
+  fieldsOf,
+  plainLabel,
+  savedSnapshot,
+} from "./dozo-skill-draft-card-support";
+import { SkillDraftTargets } from "./dozo-skill-draft-card-targets";
+import { valueDecisionOf } from "./dozo-teach-value-row";
 
 /** Skills this page learned are deleted, so their cards stop asking whenever they mount. */
 const goneSkills = new Set<string>();
-
-function fieldsOf(block: SkillDraftBlock): string {
-  return JSON.stringify({ name: block.name, playbook: block.playbook });
-}
-
-function savedSnapshot(block: SkillDraftBlock): string | null {
-  return block.status === "saved" ? fieldsOf(block) : null;
-}
-
-function fieldLabel(id: string, title: React.ReactNode) {
-  return (
-    <Label htmlFor={id} className="mt-3 mb-1 text-body-sm font-normal text-muted-foreground">
-      {title}
-    </Label>
-  );
-}
-
-/**
- * Every value is an input by default, hidden when it was typed as protected input: nothing typed
- * is kept in the skill unless the teacher picks Fixed, since a password typed into an unprotected
- * field cannot be told apart.
- */
-function defaultChoice(value: DozoTeachValue): Choice {
-  const name = value.suggestion?.name || defaultValueName(value.placeholder);
-  return { action: value.secret ? "hidden" : "variable", name };
-}
 
 /**
  * Upstream's draft card, with the values typed while teaching shown to the teacher one by one:
@@ -263,151 +218,29 @@ export function SkillDraftCard({
         <Trans>Draft skill</Trans>
       </div>
       <div className="mt-1 text-body text-muted-foreground">{block.goal}</div>
-      {fieldLabel(`${id}-name`, <Trans>Name</Trans>)}
-      <Input
-        id={`${id}-name`}
-        disabled={busy}
-        value={name}
-        onChange={(event) => setName(event.target.value)}
+      <SkillDraftFields
+        id={id}
+        busy={busy}
+        name={name}
+        setName={setName}
+        playbook={playbook}
+        setPlaybook={setPlaybook}
+        values={values}
+        choiceOf={choiceOf}
+        setChoice={setChoice}
       />
-      {fieldLabel(`${id}-when`, <Trans>When to use</Trans>)}
-      <Textarea
-        disabled={busy}
-        id={`${id}-when`}
-        value={playbook.whenToUse}
-        onChange={(event) => setPlaybook({ ...playbook, whenToUse: event.target.value })}
-        rows={2}
+      <SkillDraftTargets
+        targets={targets}
+        playbook={playbook}
+        busy={busy}
+        nameSteps={nameSteps}
+        naming={nameTargets.pending}
+        labels={labels}
+        setLabels={setLabels}
+        onRemove={(target) => removeTarget.run(target)}
+        turnNameSteps={turnNameSteps}
       />
-      {fieldLabel(`${id}-inputs`, <Trans>Inputs</Trans>)}
-      {values.length ? (
-        <div id={`${id}-inputs`} className="flex flex-col gap-2">
-          {values.map((value) => (
-            <TeachValueRow
-              key={value.placeholder}
-              value={value}
-              choice={choiceOf(value)}
-              busy={busy}
-              onChange={(choice) => setChoice(value.placeholder, choice)}
-            />
-          ))}
-        </div>
-      ) : (
-        <Textarea
-          disabled={busy}
-          id={`${id}-inputs`}
-          value={playbook.inputs.join("\n")}
-          onChange={(event) =>
-            setPlaybook({
-              ...playbook,
-              inputs: event.target.value.split("\n"),
-            })
-          }
-          rows={2}
-        />
-      )}
-      {fieldLabel(`${id}-steps`, <Trans>Steps</Trans>)}
-      <Textarea
-        disabled={busy}
-        id={`${id}-steps`}
-        value={playbook.steps.join("\n")}
-        onChange={(event) =>
-          setPlaybook({
-            ...playbook,
-            steps: event.target.value.split("\n"),
-          })
-        }
-        rows={5}
-      />
-      {targets.length ? (
-        <>
-          <div className="mt-3 flex flex-wrap gap-3">
-            {targets.map((target) => {
-              // What the button removes: the step the picture belongs to.
-              const label = playbook.steps[target.step] ?? "";
-              return (
-                <figure
-                  key={target.id}
-                  data-testid="skill-draft-target"
-                  className="relative m-0 flex w-40 flex-col gap-1"
-                >
-                  <img
-                    src={target.image}
-                    alt=""
-                    className="block h-auto max-h-24 w-auto max-w-40 rounded-md border border-border object-contain"
-                  />
-                  <Button
-                    variant="secondary"
-                    size="icon-xs"
-                    aria-label={t`Remove ${label}`}
-                    disabled={busy}
-                    className="absolute -top-2 -right-2 rounded-full border border-border"
-                    onClick={() => removeTarget.run(target.id)}
-                  >
-                    <XIcon className="size-3" />
-                  </Button>
-                  {nameSteps && !nameTargets.pending ? (
-                    <Input
-                      aria-label={label}
-                      disabled={busy}
-                      value={labels[target.id] ?? ""}
-                      maxLength={LABEL_MAX}
-                      size="sm"
-                      className="text-body-sm"
-                      onChange={(event) =>
-                        setLabels((current) => ({
-                          ...current,
-                          [target.id]: plainLabel(event.target.value),
-                        }))
-                      }
-                    />
-                  ) : null}
-                </figure>
-              );
-            })}
-          </div>
-          <Label className="mt-2 flex items-center gap-2 text-body-sm font-normal text-muted-foreground">
-            <Switch
-              size="sm"
-              checked={nameSteps}
-              disabled={busy || nameTargets.pending}
-              onCheckedChange={turnNameSteps}
-            />
-            <Trans>Send these images to the model to name the steps</Trans>
-          </Label>
-        </>
-      ) : null}
-      {fieldLabel(`${id}-check`, <Trans>How to check</Trans>)}
-      <Textarea
-        disabled={busy}
-        id={`${id}-check`}
-        value={playbook.howToCheck}
-        onChange={(event) => setPlaybook({ ...playbook, howToCheck: event.target.value })}
-        rows={2}
-      />
-      {fieldLabel(`${id}-return`, <Trans>What to return</Trans>)}
-      <Textarea
-        disabled={busy}
-        id={`${id}-return`}
-        value={playbook.whatToReturn}
-        onChange={(event) => setPlaybook({ ...playbook, whatToReturn: event.target.value })}
-        rows={2}
-      />
-      {fieldLabel(`${id}-approval`, <Trans>Approval boundaries</Trans>)}
-      <Textarea
-        disabled={busy}
-        id={`${id}-approval`}
-        value={playbook.approvalBoundaries}
-        onChange={(event) => setPlaybook({ ...playbook, approvalBoundaries: event.target.value })}
-        rows={2}
-      />
-      {fieldLabel(`${id}-failure`, <Trans>Failure handling</Trans>)}
-      <Textarea
-        disabled={busy}
-        id={`${id}-failure`}
-        value={playbook.failureHandling}
-        onChange={(event) => setPlaybook({ ...playbook, failureHandling: event.target.value })}
-        rows={2}
-      />
+      <SkillDraftNotes id={id} busy={busy} playbook={playbook} setPlaybook={setPlaybook} />
       <div className="mt-4 flex flex-wrap gap-2">
         <Button disabled={busy || reviewBlocked} onClick={() => save.run(sent())}>
           {saved ? <Trans>Saved</Trans> : busy ? <Trans>Saving…</Trans> : <Trans>Save</Trans>}

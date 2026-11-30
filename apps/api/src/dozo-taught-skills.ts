@@ -3,246 +3,44 @@ import type { TeachKeyOrder } from "@rakazo/adapters";
 import {
   emptyRecording,
   parsePlaybook,
-  parseRecording,
   recordTeachingKeys,
   rejectSkillSuggestion,
   sandboxAllowanceUsedUp,
 } from "@rakazo/adapters";
-import type { Actor, DozoTeachValueDecision, SkillPlaybook } from "@rakazo/contracts";
-import { TeachRecordingSchema } from "@rakazo/contracts";
-import type { TeachClickTarget, TeachRecordingEvent } from "@rakazo/core";
+import type { Actor, DozoTeachValueDecision } from "@rakazo/contracts";
 import {
   applyValueDecisions,
   ClientError,
-  clicksBeforeSecrets,
   forgetTeachTyping,
   savedSkillLiterals,
   teachTypingForgotten,
   withClickTargets,
 } from "@rakazo/core";
-import type { Prisma, PrismaClient } from "@rakazo/db";
-import {
-  IsolationError,
-  JsonColumnMismatchError,
-  readJsonColumn,
-  reportJsonColumnOnce,
-  storedMessageBlocks,
-  storedTeachTargets,
-  takeTeachValues,
-} from "@rakazo/db";
-import { bestEffort } from "@rakazo/logging";
-import * as z from "zod";
+import type { PrismaClient } from "@rakazo/db";
+import { IsolationError, takeTeachValues } from "@rakazo/db";
 import type { TaughtSkillsDeps } from "./bots/taught-skills.js";
 import { createTaughtSkillsService as createUpstreamTaughtSkillsService } from "./bots/taught-skills.js";
+import { rewriteCardEvents } from "./dozo-taught-skills-card.js";
+import { forgetBeforeReading } from "./dozo-taught-skills-forget.js";
+import type { TeachSaveEdit } from "./dozo-taught-skills-recording.js";
+import {
+  checkTeachLabels,
+  keptTeachClicks,
+  SKILL_CHANGED,
+  SKILL_NOT_DRAFT,
+  teachRecordingOf,
+} from "./dozo-taught-skills-recording.js";
 
-/** How many of a thread's latest bot messages are looked through for a skill's card. */
-const CARD_MESSAGES = 100;
-
-const CardEventPayload = z
-  .object({ messageId: z.string(), blocks: z.array(z.unknown()) })
-  .passthrough()
-  .nullable();
-
-/**
- * The thread's earlier updates of a skill's card hold the steps as they were. Once its steps no
- * longer type text verbatim, those copies are brought to the new steps too, in the caller's
- * transaction, so the text is left nowhere in the thread's history. A payload in another shape
- * is left as it is.
- */
-async function rewriteCardEvents(
-  tx: Prisma.TransactionClient,
-  skill: { id: string; botId: string },
-  playbook: SkillPlaybook,
-) {
-  const bot = await tx.bot.findUnique({ where: { id: skill.botId }, include: { thread: true } });
-  if (!bot?.thread) return;
-  const threadId = bot.thread.id;
-  const messages = await tx.message.findMany({
-    where: { threadId, role: "bot" },
-    orderBy: { seq: "desc" },
-    take: CARD_MESSAGES,
-  });
-  const cards = messages.flatMap((message) =>
-    storedMessageBlocks(message).some(
-      (block) => block.kind === "skill_draft" && block.skillId === skill.id,
-    )
-      ? [message.id]
-      : [],
-  );
-  if (!cards.length) return;
-  // The message id stays plain in a sealed payload, so it can be looked up.
-  const rows = await tx.$queryRaw<Array<{ id: string }>>`
-    SELECT id FROM events WHERE "threadId" = ${threadId} AND payload->>'messageId' = ANY(${cards})`;
-  const events = await tx.event.findMany({ where: { id: { in: rows.map((row) => row.id) } } });
-  for (const event of events) {
-    const payload = readJsonColumn(
-      CardEventPayload,
-      event.payload,
-      { table: "events", column: "payload", id: event.id },
-      { fallback: null },
-    );
-    if (!payload) continue;
-    const blocks = payload.blocks.map((block) => {
-      const card = SkillCard.safeParse(block);
-      return card.success && card.data.skillId === skill.id ? { ...card.data, playbook } : block;
-    });
-    await tx.event.update({
-      where: { id: event.id },
-      data: { payload: { ...payload, blocks } as never },
-    });
-  }
-}
-
-const SkillCard = z.object({ kind: z.literal("skill_draft"), skillId: z.string() }).passthrough();
-
-/** A save or test of a skill whose stored recording is not in its shape. */
-export const TEACH_RECORDING_UNREADABLE = "teach_recording_unreadable";
-
-/**
- * A skill's recording, checked against its schema before anything walks its events: one in
- * another shape is a refusal the person can act on (teach the skill again), not a server error.
- */
-export function teachRecordingOf(skill: { id: string; recording: unknown }) {
-  const row = { table: "taught_skills", column: "recording", id: skill.id };
-  try {
-    // Checked item by item; the parse below keeps what the schema would strip (`typed`).
-    readJsonColumn(TeachRecordingSchema, skill.recording, row, "reject");
-  } catch (error) {
-    if (!(error instanceof JsonColumnMismatchError)) throw error;
-    throw new ClientError(
-      "CONFLICT",
-      "This skill's recording cannot be read. Teach it again.",
-      TEACH_RECORDING_UNREADABLE,
-    );
-  }
-  return parseRecording(skill.recording);
-}
-
-/** A decision about a saved skill's values made on steps that changed since they were read. */
-export const SKILL_CHANGED = "skill_changed";
-
-/** A save or test that decides about values of a skill no longer a draft. */
-export const SKILL_NOT_DRAFT = "skill_not_draft";
-
-/** The draft as the card sends it, and the teacher's decision for each value typed. */
-export type TeachSaveEdit = {
-  playbook: SkillPlaybook;
-  decisions: Record<string, DozoTeachValueDecision>;
-  /** Ids of the clicks whose picture the teacher removed: their steps keep the coordinate. */
-  removedTargets?: string[];
-  /** What each kept click hit, by click id, as the teacher saw and kept it. */
-  labels?: Record<string, string>;
-};
-
-/**
- * Refuses labels for a click with no picture kept for the teacher (removed, never taken, or
- * values gone): a label is only ever the teacher's edit of what the model said about a picture
- * they saw. Their text the contract already holds to plain, short, one-line text.
- */
-export function checkTeachLabels(
-  labels: Record<string, string> | undefined,
-  images: ReadonlyArray<{ eventIndex: number }>,
-) {
-  const pictured = new Set(images.map((image) => teachTargetId(image.eventIndex)));
-  if (Object.keys(labels ?? {}).some((id) => !pictured.has(id))) {
-    throw new ClientError("BAD_REQUEST", "A label is for a picture that is no longer kept");
-  }
-}
-
-/** A recorded click's id: the index of its event in the drafted recording. */
-export const teachTargetId = (eventIndex: number) => String(eventIndex);
-
-/**
- * The clicks whose step may say what they hit: not removed by the teacher, and not followed by
- * a hidden value (protected input, or one the teacher chose Hidden for), whose picture, label
- * and window are never kept. Each with its window and, when given, its label.
- */
-export function keptTeachClicks(
-  skillId: string,
-  recording: unknown,
-  events: TeachRecordingEvent[],
-  edit: Pick<TeachSaveEdit, "decisions" | "removedTargets" | "labels">,
-): TeachClickTarget[] {
-  const hidden = Object.entries(edit.decisions).flatMap(([placeholder, decision]) =>
-    decision.action === "hidden" ? [placeholder] : [],
-  );
-  const secret = clicksBeforeSecrets(events, hidden);
-  const removed = new Set(edit.removedTargets ?? []);
-  return storedTeachTargets(skillId, recording).flatMap((target) => {
-    const id = teachTargetId(target.eventIndex);
-    if (removed.has(id) || secret.has(target.eventIndex)) return [];
-    const label = edit.labels?.[id];
-    return [
-      {
-        eventIndex: target.eventIndex,
-        ...(target.window ? { window: target.window } : {}),
-        ...(label ? { label } : {}),
-      },
-    ];
-  });
-}
-
-/** Skills one pass of `forgetOldTeachTyping` looks at. */
-export const FORGET_PAGE = 100;
-
-/**
- * Forgets what was typed in skills whose recording still holds it: ones the previous release
- * drafted or saved while this one was being deployed (and any the migration did not reach). As a
- * draft does, each typed run becomes one event and each window title its application; their
- * values are gone for good, so their review shows none. A live recording is left alone. Called
- * where skills are read and by the API's slow sweep, which pages on with `after`: skills are
- * looked at in id order, `FORGET_PAGE` at a time. A recording not in its stored shape is reported
- * and left as it is, so it holds back neither the read nor the skills after it. Returns how many
- * skills it looked at and the last one's id.
- */
-export async function forgetOldTeachTyping(
-  prisma: PrismaClient,
-  scope: { spaceId?: string; botId?: string; skillId?: string; after?: string },
-): Promise<{ looked: number; last: string | null }> {
-  const { spaceId = null, botId = null, skillId = null, after = null } = scope;
-  const rows = await prisma.$queryRaw<Array<{ id: string }>>`
-    SELECT id FROM taught_skills
-    WHERE status <> 'recording'
-      AND (${skillId}::text IS NULL OR id = ${skillId}::text)
-      AND (${spaceId}::text IS NULL OR "spaceId" = ${spaceId}::text)
-      AND (${botId}::text IS NULL OR "botId" = ${botId}::text)
-      AND (${after}::text IS NULL OR id > ${after}::text)
-      AND COALESCE(recording->'dozoScrubbed', 'false'::jsonb) <> 'true'::jsonb
-      AND ((jsonb_typeof(recording->'events') = 'array'
-          AND jsonb_array_length(recording->'events') > 0)
-        OR (jsonb_typeof(recording->'snapshots') = 'array'
-          AND jsonb_array_length(recording->'snapshots') > 0))
-    ORDER BY id
-    LIMIT ${FORGET_PAGE}`;
-  for (const { id } of rows) {
-    const row = { table: "taught_skills", column: "recording", id };
-    try {
-      await prisma.$transaction(async (tx) => {
-        await tx.$executeRaw`SELECT id FROM taught_skills WHERE id = ${id} FOR UPDATE`;
-        const skill = await tx.taughtSkill.findUnique({ where: { id } });
-        if (!skill || skill.status === "recording" || teachTypingForgotten(skill.recording)) return;
-        // Checked item by item; the parse below keeps what the schema would strip (`typed`).
-        readJsonColumn(TeachRecordingSchema, skill.recording, row, "reject");
-        const recording = forgetTeachTyping(parseRecording(skill.recording), false);
-        // In SQL, so the skill keeps its place in the list (ordered by its last edit).
-        await tx.$executeRaw`
-          UPDATE taught_skills SET recording = ${JSON.stringify(recording)}::jsonb WHERE id = ${id}`;
-      });
-    } catch (error) {
-      if (!(error instanceof JsonColumnMismatchError)) throw error;
-      reportJsonColumnOnce("A taught skill's recording cannot have its typing forgotten", row);
-    }
-  }
-  return { looked: rows.length, last: rows.at(-1)?.id ?? null };
-}
-
-/** Reading skills forgets old typing first, and still reads when that fails. */
-function forgetBeforeReading(
-  prisma: PrismaClient,
-  scope: Parameters<typeof forgetOldTeachTyping>[1],
-) {
-  return bestEffort("forget old typing before reading skills", forgetOldTeachTyping(prisma, scope));
-}
+export { FORGET_PAGE, forgetOldTeachTyping } from "./dozo-taught-skills-forget.js";
+export {
+  checkTeachLabels,
+  keptTeachClicks,
+  SKILL_CHANGED,
+  SKILL_NOT_DRAFT,
+  TEACH_RECORDING_UNREADABLE,
+  teachRecordingOf,
+  teachTargetId,
+} from "./dozo-taught-skills-recording.js";
 
 /**
  * Upstream's taught-skills service under the same name, with three changes: reading skills first

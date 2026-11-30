@@ -28,14 +28,14 @@ import { windowCounter } from "./http/window-counter.js";
 import type { RouterContext } from "./routes/context.js";
 
 /** A field of the bot is over the limit a shared bot has. */
-export class BotShareTooLargeError extends ClientError {
+class BotShareTooLargeError extends ClientError {
   constructor(field: string) {
     super("BAD_REQUEST", `Over the limit for sharing: the bot's ${field}`, "BOT_SHARE_TOO_LARGE");
   }
 }
 
 /** A field holds characters a reader cannot see but a model reads. */
-export class BotShareHiddenTextError extends ClientError {
+class BotShareHiddenTextError extends ClientError {
   constructor(field: string) {
     super(
       "BAD_REQUEST",
@@ -46,7 +46,7 @@ export class BotShareHiddenTextError extends ClientError {
 }
 
 /** What would be published, or copied, is no longer what the person was shown. */
-export class BotShareChangedError extends ClientError {
+class BotShareChangedError extends ClientError {
   constructor() {
     super("CONFLICT", "This bot changed. Look at it again first", "BOT_SHARE_CHANGED");
   }
@@ -211,7 +211,7 @@ function tokenHash(token: string): string {
 const OPENS_PER_USER_PER_MINUTE = 60;
 
 /** Someone opened or copied more links in a minute than anyone reading them would. */
-export class BotShareOpenLimitError extends ClientError {
+class BotShareOpenLimitError extends ClientError {
   constructor() {
     super(
       "TOO_MANY_REQUESTS",

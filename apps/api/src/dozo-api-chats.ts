@@ -23,7 +23,7 @@ const ChatId = z.string().min(1).max(200);
  * A chat id the token cannot use: not the bot's, not in its Space, archived, or no chat at all.
  * One answer for every case, so a token learns nothing about chats it cannot reach.
  */
-export class DozoApiChatNotFoundError extends ClientError {
+class DozoApiChatNotFoundError extends ClientError {
   constructor() {
     super("NOT_FOUND", "Chat not found", "dozo_chat_not_found");
   }

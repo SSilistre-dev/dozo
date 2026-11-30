@@ -49,6 +49,7 @@ fi
 
 OUT="$REPO/dozo/.stage/hiz/$(date -u +%Y%m%dT%H%M%SZ)"
 mkdir -p "$OUT"
+# shellcheck disable=SC2329 # runs through the EXIT trap below
 cleanup() { docker rm -f "$NAME" >/dev/null 2>&1 || true; }
 trap cleanup EXIT
 trap 'exit 2' INT TERM

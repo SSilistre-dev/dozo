@@ -2,7 +2,7 @@ import type { MessageBlock, ThreadMessage, ThreadMessagePage } from "@rakazo/con
 import { isPeerReceiptBlocks } from "@rakazo/core";
 
 /** Where the export stops taking earlier messages, so one answer stays a sensible size. */
-export const CHAT_EXPORT_MAX_CHARS = 2_000_000;
+const CHAT_EXPORT_MAX_CHARS = 2_000_000;
 
 export type ChatMarkdownNames = {
   /** The bot's name for a bot message. */
@@ -41,7 +41,7 @@ export function chatTimeFormatter(timeZone: string | undefined): (iso: string) =
  * link; tool activity keeps only its step labels. Cards that ask for secrets, connect accounts or
  * approve tools, raw tool output and progress lines are left out.
  */
-export function blockMarkdown(block: MessageBlock): string | undefined {
+function blockMarkdown(block: MessageBlock): string | undefined {
   switch (block.kind) {
     case "text":
       return block.text.trim() || undefined;

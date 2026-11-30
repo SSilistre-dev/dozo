@@ -47,7 +47,7 @@ import { AGENT_DRIVERS, accountError } from "./dozo-cli-providers.js";
  */
 
 export const DEVICE_OFFLINE_ERROR = "Your computer is offline.";
-export const DEVICE_TOO_LARGE_ERROR = "This conversation is too large to send to your computer.";
+const DEVICE_TOO_LARGE_ERROR = "This conversation is too large to send to your computer.";
 /** Shown in the chat when the person did not answer on the computer in time. */
 export const DEVICE_APPROVAL_EXPIRED_TEXT = "Approval was pending on your computer.";
 const STOP_WAIT_MS = 10_000;

@@ -31,6 +31,7 @@ const RELAY = `http://127.0.0.1:${RELAY_PORT}`;
 const EMAIL = "owner@example.test";
 const BOT = "Scout";
 
+// biome-ignore lint/suspicious/noUndeclaredEnvVars: a script reading its own variable, outside turbo's task graph
 const workspace = path.resolve(process.env.DOZO_WORKSPACE ?? "");
 const out = path.resolve(process.argv[2] ?? "android-e2e");
 const flows = path.join(path.dirname(fileURLToPath(import.meta.url)), "flows");
@@ -111,6 +112,7 @@ function waitForLine<T>(
 async function signUpWithBot() {
   const signedUp = await fetch(`${API}/api/auth/sign-up/email`, {
     method: "POST",
+    // biome-ignore lint/suspicious/noUndeclaredEnvVars: a script reading its own variable, outside turbo's task graph
     headers: { "content-type": "application/json", origin: process.env.WEB_ORIGIN ?? "" },
     body: JSON.stringify({ email: EMAIL, password: "owner-password-123", name: "Owner" }),
   });
@@ -121,6 +123,7 @@ async function signUpWithBot() {
     .join("; ");
   const created = await fetch(`${API}/rpc/bots/create`, {
     method: "POST",
+    // biome-ignore lint/suspicious/noUndeclaredEnvVars: a script reading its own variable, outside turbo's task graph
     headers: { "content-type": "application/json", cookie, origin: process.env.WEB_ORIGIN ?? "" },
     body: JSON.stringify({ json: { name: BOT, instructions: "Answer briefly." } }),
   });
@@ -141,6 +144,7 @@ async function main() {
   const key = randomBytes(32).toString("hex");
   configureEnvironment();
   Object.assign(process.env, { DOZO_RELAY_AGENT_KEY: key, SIGNUPS_ENABLED: "true" });
+  // biome-ignore lint/suspicious/noUndeclaredEnvVars: a script reading its own variable, outside turbo's task graph
   await mkdir(process.env.DATA_DIR ?? "", { recursive: true });
   execFileSync("pnpm", ["exec", "prisma", "migrate", "deploy"], {
     cwd: path.join(workspace, "packages/db"),
@@ -150,6 +154,7 @@ async function main() {
   const { createApp } = await import(from("apps/api/src/app.ts"));
   const handles = await createApp({
     databaseUrl: process.env.DATABASE_URL,
+    // biome-ignore lint/suspicious/noUndeclaredEnvVars: a script reading its own variable, outside turbo's task graph
     dataDir: process.env.DATA_DIR,
     apiHost: "0.0.0.0",
     apiUrl: API,

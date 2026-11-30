@@ -18,7 +18,7 @@ export function matchesRoute(pattern: string, url: string): boolean {
   const want = split(pattern);
   const have = split(path);
   const last = want[want.length - 1];
-  const optionalLast = last !== undefined && last.startsWith(":") && last.endsWith("?");
+  const optionalLast = last?.startsWith(":") && last.endsWith("?");
   if (have.length !== want.length && !(optionalLast && have.length === want.length - 1)) {
     return false;
   }

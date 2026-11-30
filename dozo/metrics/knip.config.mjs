@@ -23,11 +23,32 @@ const FORK_SCRIPTS = [
   "dozo/e2e/auth.setup.ts", // the setup project of playwright.config.ts
   "dozo/e2e/coverage-reporter.ts", // a reporter of playwright.config.ts
   "dozo/landing/landing.js", // <script> of dozo/landing/*.html
+  "dozo/landing/theme.js", // <script> of dozo/landing/*.html
+  "dozo/docker/web-budget.mjs", // dozo/docker/gate.sh
+  "dozo/server-bundle/fake-model.mjs", // dozo/server-bundle/smoke.sh
+  "dozo/server-bundle/smoke-client.mjs", // dozo/server-bundle/smoke.sh
+  "dozo/desktop/tests/fake_issuer.mjs", // dozo/desktop/tests/stack_e2e*.sh
+  "dozo/desktop/tests/relay_phone.mts", // dozo/desktop/tests/stack_e2e*.sh
+  "dozo/desktop/ui/agent.js", // <script> of the page with the same name
+  "dozo/desktop/ui/backup.js", // <script> of the page with the same name
+  "dozo/desktop/ui/confirm.js", // <script> of the page with the same name
+  "dozo/desktop/ui/fill.js", // <script> of the page with the same name
+  "dozo/desktop/ui/phone.js", // <script> of the page with the same name
+  "dozo/desktop/ui/prefs.js", // <script> of the page with the same name
+  "dozo/e2e/canli/playwright.config.ts", // dozo/e2e/canli.sh (npx playwright test)
+  "dozo/e2e/canli/cleanup.ts", // globalTeardown of that config
+  "dozo/e2e/canli/report.ts", // a reporter of that config
+  "dozo/e2e/hosted-login/e2e.mjs", // dozo/e2e/hosted-login/run.sh
+  "dozo/mobile/android/pair-e2e.mts", // dozo/mobile/android/e2e.sh
+  "dozo/mobile/android/release-gradle.mjs", // .github/workflows/dozo-mobile-android.yml
+  "dozo/relay/worker/vitest.config.ts", // `npm test` of dozo/relay/worker/package.json
+  "scripts/checks/ratchets/dozo-*.mjs", // loaded by name by scripts/checks/ratchets.mjs, which reads their exports
   "dozo/desktop/ui/local.js", // <script> of dozo/desktop/ui/index.html
 ];
 
 // Fork files inside a workspace that a script starts, by workspace.
 const FORK_WORKSPACE_SCRIPTS = {
+  "apps/mobile": ["plugins/dozo-without-location-services.js"], // an Expo config plugin the brand rules list; its test requires the export
   "packages/testkit": ["src/cli/dozo-token-kiyas.ts"], // dozo/metrics/token-kiyas.sh
 };
 

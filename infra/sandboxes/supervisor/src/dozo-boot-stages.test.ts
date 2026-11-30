@@ -1,7 +1,6 @@
 import type * as NodeFsPromises from "node:fs/promises";
 import path from "node:path";
 import { resolveSupervisorToken } from "@rakazo/core/node/secrets-guard";
-import { deferred } from "@rakazo/core/test-async";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { computerNetworkNameFor, hostComputerUser } from "./computer-spec.js";
 import { stageAdd, stageLap, stagePath, timedStage } from "./dozo-boot-stages.js";
@@ -70,10 +69,6 @@ const IMAGE_ID = "current-image";
 
 /** What the supervisor lists as running: one other bot's computer holding 4 GB. */
 let running: { Id: string; Labels: Record<string, string> }[];
-
-function otherComputer() {
-  return { Id: "other", Labels: { "rakazo.botId": "other-bot" } };
-}
 
 /** The 4 GB computer every request below asks for, against a 6 GB total. */
 const size = { vcpus: 1, memoryGb: 4 };

@@ -16,7 +16,7 @@ import { fileURLToPath } from "node:url";
 const DEFAULT_LIST = path.join(path.dirname(fileURLToPath(import.meta.url)), "mobile.json");
 
 /** "name@version" to its parts; the name may be scoped. */
-export function splitSpec(spec) {
+function splitSpec(spec) {
   const at = spec.lastIndexOf("@");
   if (at <= 0 || at === spec.length - 1) throw new Error(`not name@version: ${spec}`);
   return { name: spec.slice(0, at), version: spec.slice(at + 1) };
@@ -66,13 +66,13 @@ export function editManifest(text, add) {
 
 const unquote = (key) => key.replace(/^'(.*)'$/, "$1").replace(/^"(.*)"$/, "$1");
 /** A packages or snapshots key ("'@a/b@1.2.3(peer@4)'") to "@a/b@1.2.3". */
-export const packageId = (key) => unquote(key).replace(/\(.*$/, "");
+const packageId = (key) => unquote(key).replace(/\(.*$/, "");
 
 /**
  * A pnpm lockfile as blocks: every top-level key of every YAML document, and inside importers,
  * packages and snapshots every entry, keyed "doc|top|entry". Blank lines are not part of a block.
  */
-export function lockBlocks(text) {
+function lockBlocks(text) {
   const blocks = new Map();
   let doc = 0;
   let top = null;
@@ -102,7 +102,7 @@ const parts = (key) => {
 };
 
 /** An importer block as "group/name" -> "specifier -> version", the version without its peer context. */
-export function importerDeps(text) {
+function importerDeps(text) {
   const deps = new Map();
   let group = null;
   let name = null;

@@ -8,7 +8,7 @@ import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 
-export const DEFAULT_SERVER = "https://app.dozo.bot";
+const DEFAULT_SERVER = "https://app.dozo.bot";
 const KEYCHAIN_SERVICE = "dozo-cli";
 const TOKEN_SHAPE = /^dozo_pat_[A-Za-z0-9_-]{43}$/;
 /** Reconnects in a row without a new event before a follow gives up. */

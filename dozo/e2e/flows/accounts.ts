@@ -5,7 +5,7 @@ import { outDir } from "../scan";
 import { PASSWORD, verificationLinkAfter } from "../support";
 
 /** The stack's admin, signed up and verified by run.sh (RAKAZO_ADMIN_EMAILS, first address). */
-export const ADMIN = {
+const ADMIN = {
   email: process.env.DOZO_E2E_ADMIN_EMAIL ?? "",
   password: process.env.DOZO_E2E_ADMIN_PASSWORD ?? "",
 };
@@ -47,7 +47,7 @@ export async function emailFormTr(page: Page, path: string) {
 }
 
 /** A browser of its own, signed in through the auth API (one credential call). */
-export async function signedInAs(
+async function signedInAs(
   browser: Browser,
   email: string,
   password: string,

@@ -26,15 +26,22 @@ export function rpcStats(calls) {
   const group = (items) => ({
     n: items.length,
     durationP50: median(items.map((c) => c.durationMs)),
-    durationP95: percentile(items.map((c) => c.durationMs), 95),
+    durationP95: percentile(
+      items.map((c) => c.durationMs),
+      95,
+    ),
     ttfbP50: median(items.map((c) => c.ttfbMs)),
-    ttfbP95: percentile(items.map((c) => c.ttfbMs), 95),
+    ttfbP95: percentile(
+      items.map((c) => c.ttfbMs),
+      95,
+    ),
   });
-  const byProcedure = {};
-  for (const call of calls) (byProcedure[call.procedure] ??= []).push(call);
+  const byProcedure = Object.groupBy(calls, (call) => call.procedure);
   return {
     overall: group(calls),
-    procedures: Object.fromEntries(Object.entries(byProcedure).map(([name, items]) => [name, group(items)])),
+    procedures: Object.fromEntries(
+      Object.entries(byProcedure).map(([name, items]) => [name, group(items)]),
+    ),
   };
 }
 
@@ -74,8 +81,14 @@ export function markdown(results) {
       );
     }
   }
-  const slowLoads = results.pages.flatMap((p) => Object.values(p.presets ?? {}).flat()).filter((r) => r.warnings?.some((w) => /too slowly/.test(w))).length;
-  if (slowLoads) out.push("", `${slowLoads} koşuda Lighthouse yük zaman sınırına (20 s) ulaştı: uygulamanın açık akışı ağı hiç sakinleştirmez, ölçümler sınıra kadarki izden alınır.`);
+  const slowLoads = results.pages
+    .flatMap((p) => Object.values(p.presets ?? {}).flat())
+    .filter((r) => r.warnings?.some((w) => /too slowly/.test(w))).length;
+  if (slowLoads)
+    out.push(
+      "",
+      `${slowLoads} koşuda Lighthouse yük zaman sınırına (20 s) ulaştı: uygulamanın açık akışı ağı hiç sakinleştirmez, ölçümler sınıra kadarki izden alınır.`,
+    );
   const failures = results.failures;
   if (failures.length) out.push("", "## Sayılmayan koşular", "", ...failures.map((f) => `- ${f}`));
 
@@ -89,15 +102,22 @@ export function markdown(results) {
     out.push(
       `### ${rpc.label} (${rpc.loads} yükleme)`,
       "",
-      `Belge TTFB medyan ${num(median(rpc.documents.map((d) => d.ttfbMs)))} ms, p95 ${num(percentile(rpc.documents.map((d) => d.ttfbMs), 95))} ms. Süreler ms.`,
+      `Belge TTFB medyan ${num(median(rpc.documents.map((d) => d.ttfbMs)))} ms, p95 ${num(
+        percentile(
+          rpc.documents.map((d) => d.ttfbMs),
+          95,
+        ),
+      )} ms. Süreler ms.`,
       "",
       "| Çağrı | n | süre p50 | süre p95 | TTFB p50 | TTFB p95 |",
       "|---|---|---|---|---|---|",
       ...rpcRows(stats),
       "",
     );
-    for (const [name, streams] of Object.entries(groupBy(rpc.streams, (s) => s.procedure))) {
-      out.push(`Akış ${name}: ilk bayt medyan ${num(median(streams.map((s) => s.ttfbMs)))} ms (${streams.length} bağlantı)`);
+    for (const [name, streams] of Object.entries(Object.groupBy(rpc.streams, (s) => s.procedure))) {
+      out.push(
+        `Akış ${name}: ilk bayt medyan ${num(median(streams.map((s) => s.ttfbMs)))} ms (${streams.length} bağlantı)`,
+      );
     }
     out.push("");
   }
@@ -110,16 +130,12 @@ export function markdown(results) {
       out.push(`### ${page.label} ${preset} (skor ${num(s.score)})`, "");
       for (const d of topDiagnostics(s.medianRun.diagnostics, 5)) {
         const items = d.items.map((i) => i.url ?? i.element).join(", ");
-        out.push(`- ${d.title}${d.displayValue ? ` (${d.displayValue})` : ""}: kazanç ${num(d.savingsMs)} ms, ${num(d.savingsBytes / 1024)} KB. ${items}`);
+        out.push(
+          `- ${d.title}${d.displayValue ? ` (${d.displayValue})` : ""}: kazanç ${num(d.savingsMs)} ms, ${num(d.savingsBytes / 1024)} KB. ${items}`,
+        );
       }
       out.push("");
     }
   }
   return `${out.join("\n")}\n`;
-}
-
-function groupBy(items, key) {
-  const groups = {};
-  for (const item of items) (groups[key(item)] ??= []).push(item);
-  return groups;
 }
