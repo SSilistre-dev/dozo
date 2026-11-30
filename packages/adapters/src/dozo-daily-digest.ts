@@ -1,23 +1,22 @@
 import type { JobPublisher } from "@rakazo/adapter-kit";
 import { routineJobKey, routineWakeupJob } from "@rakazo/adapter-kit";
-import {
-  CARD_TITLE_ESCAPED_CHARACTERS,
-  nextRoutineRunDateAcross,
-  WAITING_ON_USER_RUN_STATUSES,
-  wallClock,
-  zonedDateTime,
-} from "@rakazo/core";
+import { nextRoutineRunDateAcross } from "@rakazo/core";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   appendEventInTransaction,
   createThreadMessageInTransaction,
-  Prisma,
   runAsSystem,
   spaceTakesWork,
   THREAD_LOCK_TRANSACTION_OPTIONS,
 } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import { DOZO_DIGEST_ROUTINE_PROMPT } from "./dozo-daily-digest.prompt.js";
+import { collectDozoDigest } from "./dozo-daily-digest-collect.js";
+import { formatDozoDigest, language, TEXT } from "./dozo-daily-digest-format.js";
+
+export { collectDozoDigest } from "./dozo-daily-digest-collect.js";
+export type { DozoDigestContent } from "./dozo-daily-digest-format.js";
+export { formatDozoDigest } from "./dozo-daily-digest-format.js";
 
 /**
  * The daily digest is a routine with a row in `dozo_daily_digest`: it wakes like any routine
@@ -38,35 +37,6 @@ export interface DozoDailyDigestState {
   minute: number | null;
 }
 
-const MAX_LINES = 5;
-const ESCAPED = new RegExp(CARD_TITLE_ESCAPED_CHARACTERS, "g");
-
-const TEXT = {
-  en: {
-    name: "Daily digest",
-    yesterday: "Yesterday",
-    waiting: "Waiting for you",
-    today: "Today",
-    done: (count: number) => `${count} done`,
-    failed: (count: number) => `${count} failed`,
-    more: (count: number) => `${count} more`,
-  },
-  tr: {
-    name: "Günlük özet",
-    yesterday: "Dün",
-    waiting: "Sizi bekleyenler",
-    today: "Bugün",
-    done: (count: number) => `${count} bitti`,
-    failed: (count: number) => `${count} başarısız`,
-    more: (count: number) => `${count} tane daha`,
-  },
-};
-type Language = keyof typeof TEXT;
-
-function language(locale: string | null | undefined): Language {
-  return locale?.toLowerCase().startsWith("tr") ? "tr" : "en";
-}
-
 /** The cron of a daily run at `minute` past local midnight. */
 export function dozoDigestCron(minute: number): string {
   return `${minute % 60} ${Math.floor(minute / 60)} * * *`;
@@ -79,13 +49,6 @@ export function dozoDigestMinute(crons: string[]): number | null {
   const minute = Number(match[1]);
   const hour = Number(match[2]);
   return minute < 60 && hour < 24 ? hour * 60 + minute : null;
-}
-
-/** Local midnight of the day `at` falls on in `timeZone`, moved by `days`. */
-function localMidnight(at: Date, timeZone: string, days: number): Date {
-  const [year, month, day] = wallClock(at, timeZone).slice(0, 10).split("-").map(Number);
-  const date = new Date(Date.UTC(year ?? 1970, (month ?? 1) - 1, (day ?? 1) + days));
-  return zonedDateTime(date.toISOString().slice(0, 10), timeZone) ?? new Date(at.getTime());
 }
 
 export async function readDozoDailyDigest(
@@ -189,146 +152,6 @@ export async function saveDozoDailyDigest(
       "daily digest wakeup",
       deps.jobs.enqueue(routineWakeupJob(changed.wake.routineId, changed.wake.nextRunAt)),
     );
-}
-
-/** What a digest says; every list holds names only, never message content. */
-export interface DozoDigestContent {
-  yesterday: Array<{ bot: string; done: number; failed: number }>;
-  waiting: Array<{ bot: string; count: number }>;
-  today: Array<{ at: Date; bot: string; name: string }>;
-}
-
-function escaped(name: string): string {
-  return name.replace(/\s+/g, " ").trim().replace(ESCAPED, "\\$&");
-}
-
-function capped<T>(items: T[], line: (item: T) => string, more: (count: number) => string) {
-  const lines = items.slice(0, MAX_LINES).map((item) => `- ${line(item)}`);
-  if (items.length > MAX_LINES) lines.push(`- ${more(items.length - MAX_LINES)}`);
-  return lines;
-}
-
-/** The digest as one Markdown message, or null on a day with nothing in it. */
-export function formatDozoDigest(
-  content: DozoDigestContent,
-  options: { locale: string | null; timeZone: string },
-): string | null {
-  const text = TEXT[language(options.locale)];
-  const time = new Intl.DateTimeFormat(options.locale ?? "en", {
-    hour: "2-digit",
-    minute: "2-digit",
-    timeZone: options.timeZone,
-  });
-  const sections: string[] = [];
-  if (content.yesterday.length)
-    sections.push(
-      [
-        `**${text.yesterday}**`,
-        ...capped(
-          content.yesterday,
-          (row) =>
-            `${escaped(row.bot)}: ${[
-              row.done ? text.done(row.done) : "",
-              row.failed ? text.failed(row.failed) : "",
-            ]
-              .filter(Boolean)
-              .join(", ")}`,
-          text.more,
-        ),
-      ].join("\n"),
-    );
-  if (content.waiting.length)
-    sections.push(
-      [
-        `**${text.waiting}**`,
-        ...capped(content.waiting, (row) => `${escaped(row.bot)}: ${row.count}`, text.more),
-      ].join("\n"),
-    );
-  if (content.today.length)
-    sections.push(
-      [
-        `**${text.today}**`,
-        ...capped(
-          content.today,
-          (row) => `${time.format(row.at)} · ${escaped(row.bot)} · ${escaped(row.name)}`,
-          text.more,
-        ),
-      ].join("\n"),
-    );
-  return sections.length ? sections.join("\n\n") : null;
-}
-
-/**
- * The account's own work in one Space: its runs started in the local day before `at` that have finished,
- * its runs waiting for an answer, and its timed routines due from `at` to local midnight.
- */
-export async function collectDozoDigest(
-  prisma: PrismaClient,
-  input: { userId: string; spaceId: string; at: Date; timeZone: string; digestRoutineId: string },
-): Promise<DozoDigestContent> {
-  const todayStart = localMidnight(input.at, input.timeZone, 0);
-  const yesterdayStart = localMidnight(input.at, input.timeZone, -1);
-  const tomorrowStart = localMidnight(input.at, input.timeZone, 1);
-  const mine = { userId: input.userId, spaceId: input.spaceId };
-  const [finished, waiting, routines] = await Promise.all([
-    prisma.run.groupBy({
-      by: ["botId", "status"],
-      where: {
-        ...mine,
-        status: { in: ["completed", "failed"] },
-        createdAt: { gte: yesterdayStart, lt: todayStart },
-      },
-      _count: { _all: true },
-    }),
-    prisma.run.groupBy({
-      by: ["botId"],
-      where: { ...mine, status: { in: [...WAITING_ON_USER_RUN_STATUSES] } },
-      _count: { _all: true },
-    }),
-    prisma.routine.findMany({
-      where: {
-        ...mine,
-        id: { not: input.digestRoutineId },
-        active: true,
-        watch: { equals: Prisma.DbNull },
-        bot: { archivedAt: null },
-        nextRunAt: { gte: input.at, lt: tomorrowStart },
-      },
-      select: { name: true, botId: true, nextRunAt: true },
-      orderBy: [{ nextRunAt: "asc" }, { id: "asc" }],
-      take: MAX_LINES + 50,
-    }),
-  ]);
-  const botIds = [...new Set([...finished, ...waiting, ...routines].map((row) => row.botId))];
-  const bots = botIds.length
-    ? await prisma.bot.findMany({
-        where: { id: { in: botIds }, spaceId: input.spaceId },
-        select: { id: true, name: true },
-      })
-    : [];
-  const names = new Map(bots.map((bot) => [bot.id, bot.name]));
-  const yesterday = new Map<string, { bot: string; done: number; failed: number }>();
-  for (const row of finished) {
-    const bot = names.get(row.botId);
-    if (!bot) continue;
-    const entry = yesterday.get(row.botId) ?? { bot, done: 0, failed: 0 };
-    if (row.status === "completed") entry.done += row._count._all;
-    else entry.failed += row._count._all;
-    yesterday.set(row.botId, entry);
-  }
-  return {
-    yesterday: [...yesterday.values()].sort((a, b) => b.done + b.failed - (a.done + a.failed)),
-    waiting: waiting
-      .flatMap((row) => {
-        const bot = names.get(row.botId);
-        return bot ? [{ bot, count: row._count._all }] : [];
-      })
-      .sort((a, b) => b.count - a.count),
-    today: routines.flatMap((row) => {
-      const bot = names.get(row.botId);
-      return bot && row.nextRunAt ? [{ at: row.nextRunAt, bot, name: row.name }] : [];
-    }),
-  };
 }
 
 interface WakeDeps {

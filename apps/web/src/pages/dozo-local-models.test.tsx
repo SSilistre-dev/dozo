@@ -384,6 +384,19 @@ it("lists at most three rows, never no-fit ones, and follows memory", async () =
   expect(rowLabels()).toEqual(["Model m2", "Model m1"]);
 });
 
+it("keeps the chosen hardware and memory when a picker is cleared", async () => {
+  await render({ renderer: "Apple M9" });
+  await open();
+  await change(select("Memory"), "24");
+
+  await change(select("Memory"), "");
+  expect(select("Memory")?.value).toBe("24");
+
+  await change(select("Hardware"), "");
+  expect(select("Hardware")?.value).toBe("mac-a");
+  expect(select("Memory")?.value).toBe("24");
+});
+
 it("never lists a slow model", async () => {
   const slow = {
     ...hardware[0],
@@ -639,6 +652,12 @@ it("reads the renderer and releases the graphics context", () => {
 
 it("releases the graphics context when the browser will not name the renderer", () => {
   const loseContext = fakeGl(null);
+  expect(readGpuRenderer()).toBeNull();
+  expect(loseContext).toHaveBeenCalledOnce();
+});
+
+it("reports no renderer when the browser names an empty one", () => {
+  const loseContext = fakeGl("");
   expect(readGpuRenderer()).toBeNull();
   expect(loseContext).toHaveBeenCalledOnce();
 });
