@@ -16864,6 +16864,175 @@
       "reason": "command output: the limit as a subpath of its own, so the supervisor reads it without the package index"
     },
     {
+      "file": "packages/core/src/index.ts",
+      "find": "export * from \"./messages/attachments.js\";\nexport * from \"./messages/events.js\";",
+      "replace": "export * from \"./messages/attachments.js\";\nexport * from \"./dozo-calendar-file.js\";\nexport * from \"./dozo-file-signatures.js\";\nexport * from \"./messages/events.js\";",
+      "requires": [
+        "packages/core/src/dozo-calendar-file.ts",
+        "packages/core/src/dozo-file-signatures.ts"
+      ],
+      "reason": "more file types: the content checks (calendar reading and display, signatures) shared by the server, web and mobile"
+    },
+    {
+      "file": "packages/contracts/src/index.ts",
+      "find": "export * from \"./threads/attachments.js\";\nexport * from \"./threads/events.js\";",
+      "replace": "export * from \"./threads/attachments.js\";\nexport * from \"./threads/dozo-file-types.js\";\nexport * from \"./threads/events.js\";",
+      "requires": [
+        "packages/contracts/src/threads/dozo-file-types.ts"
+      ],
+      "reason": "more file types: the one table of the fork's added attachment types"
+    },
+    {
+      "file": "packages/contracts/src/threads/attachments.ts",
+      "find": "/** Default for deployments and clients connected to older servers. */",
+      "replace": "import { DOZO_FILE_MIME_TYPES } from \"./dozo-file-types.js\";\n\n/** Default for deployments and for clients connected to older servers. */",
+      "requires": [
+        "packages/contracts/src/threads/dozo-file-types.ts"
+      ],
+      "reason": "more file types: import of the fork's added types"
+    },
+    {
+      "file": "packages/contracts/src/threads/attachments.ts",
+      "find": "  \"application/json\",\n  ...ATTACHMENT_ARCHIVE_MIME_TYPES,",
+      "replace": "  \"application/json\",\n  ...DOZO_FILE_MIME_TYPES,\n  ...ATTACHMENT_ARCHIVE_MIME_TYPES,",
+      "reason": "more file types: the fork's added types are attachment types; the server checks their bytes before storing (validateAttachmentContent)"
+    },
+    {
+      "file": "packages/contracts/src/threads/attachments.ts",
+      "find": "  if (type === \"text/html\") return \"html\";\n  if (type === \"text/markdown\") return \"markdown\";",
+      "replace": "  if (type === \"text/html\") return \"html\";\n  if (type === \"text/calendar\" || type === \"text/vcard\") return \"none\";\n  if (type === \"text/markdown\") return \"markdown\";",
+      "reason": "more file types: a calendar or a contact is never previewed as text; a tap downloads it or hands it to the system app"
+    },
+    {
+      "file": "packages/core/src/messages/attachments.ts",
+      "find": "import {\n  AGENT_IMPORT_ASK_ACTION_ID,",
+      "replace": "import {\n  DOZO_EXTENSION_MIME_TYPES,\n  DOZO_MIME_TYPE_EXTENSIONS,\n  stripBidiControls,\n  AGENT_IMPORT_ASK_ACTION_ID,",
+      "reason": "more file types: import of the fork's extension tables"
+    },
+    {
+      "file": "packages/core/src/messages/attachments.ts",
+      "find": "  \".7z\": \"application/x-7z-compressed\",\n};\n\nconst MIME_TYPE_EXTENSIONS: Record<AttachmentMimeType, string> = {",
+      "replace": "  \".7z\": \"application/x-7z-compressed\",\n  ...DOZO_EXTENSION_MIME_TYPES,\n};\n\nconst MIME_TYPE_EXTENSIONS: Record<AttachmentMimeType, string> = {",
+      "reason": "more file types: every extension of the fork's added types names its type"
+    },
+    {
+      "file": "packages/core/src/messages/attachments.ts",
+      "find": "  \"application/x-7z-compressed\": \".7z\",\n};",
+      "replace": "  \"application/x-7z-compressed\": \".7z\",\n  ...DOZO_MIME_TYPE_EXTENSIONS,\n};",
+      "reason": "more file types: the extension each added type is saved and shared under"
+    },
+    {
+      "file": "packages/core/src/messages/attachments.ts",
+      "find": "  // Windows reports .csv as an Excel file when Excel is installed.",
+      "replace": "  // A fork type named by its extension beats a generic text type (a browser reports a .py as text/plain).\n  if (extensionType && Object.hasOwn(DOZO_MIME_TYPE_EXTENSIONS, extensionType) && (!reportedType || reportedType === \"text/plain\")) {\n    return extensionType;\n  }\n  // Windows reports .csv as an Excel file, when Excel is installed.",
+      "reason": "more file types: the extension decides over a generic reported type"
+    },
+    {
+      "file": "packages/core/src/messages/attachments.ts",
+      "find": "export function attachmentStoredName(name: string, mimeType: string): string {\n  if (!OFFICE_MIME_TYPES.has(mimeType)) return name;",
+      "replace": "export function attachmentStoredName(name: string, mimeType: string): string {\n  if (mimeType === \"text/calendar\") {\n    const clean = stripBidiControls(name);\n    return clean.toLowerCase().endsWith(\".ics\") ? clean : `${clean}.ics`;\n  }\n  if (!OFFICE_MIME_TYPES.has(mimeType)) return name;",
+      "reason": "more file types: a stored calendar's name always ends in .ics, so the saved file opens in a calendar app"
+    },
+    {
+      "file": "apps/api/src/content/artifacts.ts",
+      "find": "  validateAttachmentMimeType,\n  withAbort,\n} from \"@rakazo/core\";",
+      "replace": "  validateAttachmentMimeType,\n  validateAttachmentContent,\n  withAbort,\n} from \"@rakazo/core\";",
+      "reason": "more file types: import of the content check"
+    },
+    {
+      "file": "apps/api/src/content/artifacts.ts",
+      "find": "  const { mimeType, bytes } = input;\n  // An Office file keeps its type's own extension (attachmentStoredName).\n  input = {",
+      "replace": "  const { mimeType, bytes } = input;\n  validateAttachmentContent(mimeType, bytes, input.name);\n  // An Office file keeps its type's own extension (attachmentStoredName).\n  input = {",
+      "reason": "more file types: a person's upload and a chat channel's file are stored only when the bytes are the type (HTML or binary renamed .ics, a PNG named .zip, is refused before storage)"
+    },
+    {
+      "file": "packages/adapters/src/storage/thread-artifacts.ts",
+      "find": "  messageBlockForArtifact,\n  validateAttachmentMimeType,\n} from \"@rakazo/core\";",
+      "replace": "  messageBlockForArtifact,\n  validateAttachmentMimeType,\n  validateAttachmentContent,\n} from \"@rakazo/core\";",
+      "reason": "more file types: import of the content check"
+    },
+    {
+      "file": "packages/adapters/src/storage/thread-artifacts.ts",
+      "find": "  validateAttachmentMimeType(mimeType);\n  if (input.bytes.byteLength > (deps.maxUploadSizeBytes ?? ATTACHMENT_MAX_BYTES)) {",
+      "replace": "  validateAttachmentMimeType(mimeType);\n  validateAttachmentContent(mimeType, input.bytes, fileName);\n  if (input.bytes.byteLength > (deps.maxUploadSizeBytes ?? ATTACHMENT_MAX_BYTES)) {",
+      "reason": "more file types: a bot's attach_file stores a file of an added type only when its bytes are that type"
+    },
+    {
+      "file": "packages/adapters/src/tools/builtin-computer.tool-definition.ts",
+      "find": "To UPDATE something you already made",
+      "replace": "Common data, code, document, image, audio and archive types attach too (.ics, .vcf, .xml, .yaml, .sql, source code, .rtf, .odt, .epub, .svg, .flac, .webm, .tar, .gz). A calendar event or reservation can be attached as an .ics file (BEGIN:VCALENDAR); the user adds it to their calendar with one tap, so prefer this when no calendar is connected. To UPDATE something you made",
+      "reason": "more file types: the bot learns what it can send, and that an .ics is the way to give a reservation or event when no calendar is connected"
+    },
+    {
+      "file": "apps/web/src/lib/composer/attachment-picker-accept.ts",
+      "find": "import { ATTACHMENT_ALLOWED_MIME_TYPES } from \"@rakazo/contracts\";",
+      "replace": "import { ATTACHMENT_ALLOWED_MIME_TYPES, DOZO_FILE_EXTENSIONS } from \"@rakazo/contracts\";",
+      "reason": "more file types: the picker lists the fork's extensions from the one table (some systems report no type)"
+    },
+    {
+      "file": "apps/web/src/lib/composer/attachment-picker-accept.ts",
+      "find": "    \".csv\",\n    \".xls\",\n    \".xlsx\",",
+      "replace": "    \".csv\",\n    ...DOZO_FILE_EXTENSIONS,\n    \".xls\",\n    \".xlsx\",",
+      "reason": "more file types: the picker lists the fork's extensions"
+    },
+    {
+      "file": "apps/web/src/lib/pages/artifact-open.ts",
+      "find": "import { rpc } from \"../query/rpc\";\n\nexport type ArtifactTarget",
+      "replace": "import { dozoDownloadMimeType } from \"@rakazo/contracts\";\nimport { rpc } from \"../query/rpc\";\nexport type ArtifactTarget",
+      "reason": "more file types: import of the download type"
+    },
+    {
+      "file": "apps/web/src/lib/pages/artifact-open.ts",
+      "find": "  const blob = new Blob([new Uint8Array(bytes)], { type: mimeType });",
+      "replace": "  const blob = new Blob([new Uint8Array(bytes)], { type: dozoDownloadMimeType(mimeType) });",
+      "reason": "more file types: a download is handed over as plain text for added text types and as an opaque file for a vector image, never as a type a browser would run or render"
+    },
+    {
+      "file": "apps/web/src/pages/shell/chat/message-view.tsx",
+      "find": "import { ArtifactFileCard } from \"../../../components/messages/ArtifactFileCard\";",
+      "replace": "import { ArtifactFileCard } from \"../../../components/dozo-artifact-file-card\";",
+      "requires": [
+        "apps/web/src/components/dozo-artifact-file-card.tsx"
+      ],
+      "reason": "more file types: the chat shows a calendar file as its event with one tap to download; every other file keeps upstream's card"
+    },
+    {
+      "file": "apps/mobile/components/thread/message-bubble.tsx",
+      "find": "import { AttachmentFile } from \"../media/attachment-file\";",
+      "replace": "import { AttachmentFile } from \"../media/dozo-attachment-file\";",
+      "requires": [
+        "apps/mobile/components/media/dozo-attachment-file.tsx"
+      ],
+      "reason": "more file types: the chat row shows a calendar file as its event; every other file keeps upstream's row"
+    },
+    {
+      "file": "apps/mobile/lib/artifacts/artifact-open.ts",
+      "find": "import { Image } from \"react-native\";\nimport type { ApiRequestContext } from \"../api/api\";",
+      "replace": "import { Image } from \"react-native\";\nimport { dozoShareOptions } from \"../dozo-calendar-share\";\nimport type { ApiRequestContext } from \"../api/api\";",
+      "requires": [
+        "apps/mobile/lib/dozo-calendar-share.ts"
+      ],
+      "reason": "more file types: import of the share options"
+    },
+    {
+      "file": "apps/mobile/lib/artifacts/artifact-open.ts",
+      "find": "await Sharing.shareAsync(shared.uri, { mimeType });",
+      "replace": "await Sharing.shareAsync(shared.uri, { mimeType, ...dozoShareOptions(mimeType) });",
+      "reason": "more file types: iOS offers a calendar file as an event and a contact file as a contact when the share sheet is told its type; added text shares as plain text"
+    },
+    {
+      "file": "apps/api/src/content/artifacts.ts",
+      "find": "  attachmentSizeLabel,\n  isAttachmentArchiveMimeType,",
+      "replace": "  attachmentSizeLabel,\n  dozoFileCheck,\n  isAttachmentArchiveMimeType,",
+      "reason": "more file types: import of the type table"
+    },
+    {
+      "file": "apps/api/src/content/artifacts.ts",
+      "find": "isAttachmentAudioMimeType(inferredType))",
+      "replace": "isAttachmentAudioMimeType(inferredType) ||\n      dozoFileCheck(inferredType))",
+      "reason": "more file types: a file named like an added type is that type whatever generic type the client sent"
+    },
+    {
       "file": "packages/core/package.json",
       "find": "      \"default\": \"./src/computers/screen-reconnect.ts\"\n    },\n    \"./test-async\": {",
       "replace": "      \"default\": \"./src/computers/screen-reconnect.ts\"\n    },\n    \"./node/dozo-port-preview\": {\n      \"types\": \"./src/node/dozo-port-preview.ts\",\n      \"development\": \"./src/node/dozo-port-preview.ts\",\n      \"default\": \"./src/node/dozo-port-preview.ts\"\n    },\n    \"./test-async\": {",
@@ -17069,6 +17238,51 @@
         "apps/web/server/dozo-port-preview-proxy.ts"
       ],
       "reason": "port previews: the import of the rule above"
+    },
+    {
+      "file": "packages/core/src/messages/attachments.ts",
+      "find": "  // Some browsers and native document pickers report Markdown as text/plain.\n",
+      "replace": "  // A browser reports an M4A by its AAC codec: the container is MP4 audio, as it always was.\n  if (extensionType === \"audio/mp4\" && reportedType === \"audio/aac\") return extensionType;\n  // Browsers and native document pickers report Markdown as text/plain.\n",
+      "reason": "more file types: an .m4a stays MP4 audio now that raw AAC is an attachment type too"
+    },
+    {
+      "file": "apps/api/src/account/account-import.ts",
+      "find": "import { organicAvatarFamily, STOPPED_HELPER_RESULT } from \"@rakazo/core\";",
+      "replace": "import { validateImportedArtifact } from \"../dozo-import-artifact.js\";\nimport { STOPPED_HELPER_RESULT, organicAvatarFamily } from \"@rakazo/core\";",
+      "requires": [
+        "apps/api/src/dozo-import-artifact.ts"
+      ],
+      "reason": "more file types: import of the artifact check"
+    },
+    {
+      "file": "apps/api/src/account/account-import.ts",
+      "find": "    const { record } = artifact;\n    const botId = space.optional(record.botId) ?? undefined;\n    const stored = await this.deps.artifacts.put(",
+      "replace": "    const { record } = artifact;\n    validateImportedArtifact(record.mimeType, record.name, bytes, invalidEntry);\n    const botId = space.optional(record.botId) ?? undefined;\n    const stored = await this.deps.artifacts.put(",
+      "reason": "more file types: an artifact in an account export is stored only when its bytes are its type, as an upload is"
+    },
+    {
+      "file": "packages/core/src/messages/attachments.test.ts",
+      "find": "    expect(inferAttachmentMimeType(\"clip.aac\", \"audio/aac\")).toBeNull();\n    expect(inferAttachmentMimeType(\"clip.flac\", \"audio/flac\")).toBeNull();\n    expect(attachmentExtensionForMimeType(\"audio/flac\")).toBe(\"\");",
+      "replace": "    expect(inferAttachmentMimeType(\"clip.wma\", \"audio/x-ms-wma\")).toBeNull();\n    expect(inferAttachmentMimeType(\"clip.amr\", \"audio/amr\")).toBeNull();\n    expect(attachmentExtensionForMimeType(\"audio/amr\")).toBe(\"\");",
+      "reason": "more file types: FLAC and raw AAC are attachment types, so the test's unsupported audio is WMA and AMR; the rest of the test (M4A, prototype keys) runs unchanged"
+    },
+    {
+      "file": "packages/contracts/src/threads/attachments.test.ts",
+      "find": "    expect(isAllowedAttachmentMimeType(\"audio/flac\")).toBe(false);\n    expect(isAttachmentAudioMimeType(\"audio/flac\")).toBe(false);",
+      "replace": "    expect(isAllowedAttachmentMimeType(\"audio/amr\")).toBe(false);\n    expect(isAttachmentAudioMimeType(\"audio/amr\")).toBe(false);",
+      "reason": "more file types: FLAC is an attachment type, so the test's unsupported audio is AMR"
+    },
+    {
+      "file": "packages/contracts/src/threads/attachments.test.ts",
+      "find": "    expect(isAllowedAttachmentMimeType(\"application/x-tar\")).toBe(false);\n    expect(isAttachmentArchiveMimeType(\"application/x-tar\")).toBe(false);",
+      "replace": "    expect(isAllowedAttachmentMimeType(\"application/x-lzh\")).toBe(false);\n    expect(isAttachmentArchiveMimeType(\"application/x-lzh\")).toBe(false);",
+      "reason": "more file types: tar is an attachment type, so the test's unknown archive is LZH"
+    },
+    {
+      "file": "apps/api/src/content/artifacts.test.ts",
+      "find": "        name: \"song.flac\",\n        mimeType: \"audio/flac\",",
+      "replace": "        name: \"song.amr\",\n        mimeType: \"audio/amr\",",
+      "reason": "more file types: FLAC is an attachment type, so the test's unsupported audio is AMR"
     },
     {
       "file": "apps/web/src/pages/shell/computers/computer-overlay.tsx",
