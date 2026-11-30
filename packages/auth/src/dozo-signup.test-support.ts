@@ -411,7 +411,7 @@ export type Fixture = ReturnType<typeof fixture>;
 /** The passkey plugin's challenge cookie, as upstream's `identity-trust.test.ts` reads it. */
 export function challengeCookie(response: Response): string {
   const cookie = String(response.headers.get("set-cookie"));
-  return cookie.match(/(?:__Secure-)?better-auth\.better-auth-passkey=[^;]+/)![0];
+  return cookie.match(/(?:__Secure-|__Host-)?better-auth\.better-auth-passkey=[^;]+/)![0];
 }
 
 /**
