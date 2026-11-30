@@ -485,5 +485,8 @@
  "Screenshot": "Zrzut ekranu",
  "Anyone with the link can see what stays checked.": "Każdy, kto ma link, zobaczy to, co pozostanie zaznaczone.",
  "Can call me": "Może do mnie dzwonić",
- "Spoken briefing": "Briefing głosowy"
+ "Spoken briefing": "Briefing głosowy",
+ "Open a port": "Otwórz port",
+ "Open port {port}": "Otwórz port {port}",
+ "Could not open port {port}": "Nie udało się otworzyć portu {port}"
 }

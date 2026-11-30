@@ -4,6 +4,8 @@
 # host's side in the local shell, no ssh is started. Run by `gate.sh olc`.
 # Usage: image-prune.test.sh. Exit 0 all pass, 1 a case failed (each is printed).
 set -uo pipefail
+# The cases set the DOZO_* settings they need; a value exported by the caller (a deploy run, a shell) must not leak in.
+while IFS= read -r v; do unset "$v"; done < <(compgen -e | grep '^DOZO_')
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PRUNE="$HERE/image-prune.sh"

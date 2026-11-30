@@ -129,8 +129,7 @@ TRUSTED_PROXIES=dokploy-traefik   # with CLIENT_IP_HEADER: the panel's proxy onl
 DOZO_ORIGIN_SOURCE_RANGE=       # optional: the CDN's ranges, comma-separated (Origin behind a CDN)
 DOZO_PLUGIN_SUBMISSIONS=closed  # optional, the default; open lets anyone submit a plugin
 DOZO_FEEDBACK_EMAIL=           # optional: the inbox in-app feedback is mailed to (needs email)
-DOZO_PORT_PREVIEW_ORIGIN=       # optional: port previews, with the next one (Port previews)
-DOZO_PORT_PREVIEW_HOST_REGEXP=  # optional: the same hosts as the proxy's pattern
+DOZO_PORT_PREVIEW_ORIGIN=       # optional: port previews (Port previews)
 POSTGRES_PASSWORD=...           # the six secrets from step 2
 POSTGRES_APP_PASSWORD=...
 BETTER_AUTH_SECRET=...
@@ -787,23 +786,40 @@ A bot can let the members of its Space open a web server it runs on its computer
 server on port 3000, say) in their own browser, at an address of its own under this domain:
 `<label>.preview.dozo.example`. The browser's requests go CDN, proxy, web container, computer; they
 never pass through the api or the supervisor. Opening a preview never starts or wakes a computer:
-a sleeping one answers 503. Off until both variables below are set; unset, runs are not offered the
-tool, the app shows no button and the preview hosts route nowhere.
+a sleeping one answers 503. Off until the origin below is set; unset, runs are not offered the
+tool, the app shows no button and the proxy has no preview router at all.
 
 ```sh
 DOZO_PORT_PREVIEW_ORIGIN=https://*.preview.dozo.example          # api, worker and web
-DOZO_PORT_PREVIEW_HOST_REGEXP=^[a-z2-7]{26}\.preview\.dozo\.example$   # the proxy's router
 DOZO_SITE_ORIGIN=https://site.example   # optional: the marketing site, whose links into the app stay allowed
 ```
+
+The proxy's router is not a panel setting. `deploy.sh` reads the origin from the panel and, only
+when it is set, adds `compose.preview.yml` with the host pattern derived from it
+(`preview-router.sh`: `^[a-z2-7]{26}\.preview\.dozo\.example$` for the origin above). It stops the
+deploy, before anything changes, when the origin is not of the shape the app accepts or the
+pattern would take the app's host, `DOZO_SITE_DOMAIN`, an unrelated host or the empty string. The
+last one matters most: Traefik's `HostRegexp` tests the request's host and also a second value
+that is empty for every request unless CNAME flattening is on, so a pattern that matches an empty
+string (`^$`, `.*`) takes every site on the proxy, including other projects sharing it.
+`preview-router.traefik.test.sh` holds this against a real Traefik in `make olc`.
+
+`DOZO_PORT_PREVIEW_HOST_REGEXP` was the router's pattern before; nothing reads it now and
+`deploy.sh` notes it while it is in the panel. Remove it once a release with this router is live
+and answering: until then the panel's stored compose file is the older one, whose router falls back
+to a pattern that takes every host when the variable is empty. After that it does nothing, and a
+leftover setting that looks like it routes previews misleads whoever reads the panel next.
+`deploy.sh` never deploys an older commit over a newer one, so a later deploy cannot bring that
+compose file back.
 
 The web container also needs `WEB_ORIGIN` (already in the panel for the api) to send a visitor
 without a session to the app, and refuses to start without it once previews are on. Previews stay
 off on the live site until the sign-in cookies have moved to the `__Host-` prefix.
 
 The `*` is where each preview's random label goes; it may also share the first label with a
-prefix, one level below the domain: `https://p-*.dozo.example` with
-`^p-[a-z2-7]{26}\.dozo\.example$`. Plain `http` is accepted only under `localhost`. A mistyped
-pattern stops the api and web from starting. The grant that lets a member in is sealed with a key
+prefix, one level below the domain: `https://p-*.dozo.example`, whose router pattern is
+`^p-[a-z2-7]{26}\.dozo\.example$`. Plain `http` is accepted only under `localhost`, never by
+`deploy.sh`. A mistyped pattern stops the api and web from starting. The grant that lets a member in is sealed with a key
 derived from `SCREEN_PROXY_SECRET`, which is already set.
 
 The owner's steps outside this repository, in order:
@@ -814,7 +830,7 @@ The owner's steps outside this repository, in order:
 2. The CDN's edge certificate must cover the preview hosts. A universal certificate usually covers
    `*.dozo.example` only, so the nested pattern needs an advanced or uploaded certificate for
    `*.preview.dozo.example`; the one-level `p-*` pattern is covered as is.
-3. The proxy's own certificate for those hosts (`compose.deploy.yml` gives the router `tls` and no
+3. The proxy's own certificate for those hosts (`compose.preview.yml` gives the router `tls` and no
    resolver, because the panel's HTTP challenge cannot issue a wildcard): either the CDN's origin
    certificate for the preview hosts in the proxy's file provider as its default certificate, or a
    DNS-challenge resolver added to the router in the panel
@@ -823,9 +839,9 @@ The owner's steps outside this repository, in order:
 4. CDN settings for the preview hosts only: caching off (bypass), script injection, minification
    and script loaders off (responses also say `no-transform`), WebSockets on. Keep
    `DOZO_ORIGIN_SOURCE_RANGE` covering the CDN's ranges: the preview router uses it too.
-5. Set the two variables and deploy. Check: a preview host without a session answers 403
+5. Set the origin and deploy. Check: a preview host without a session answers 403
    (`curl -s -o /dev/null -w '%{http_code}' https://abcdefghijklmnopqrstuvwxyz.preview.dozo.example/`),
-   and the app at `RAKAZO_HOST` is unchanged.
+   and the app at `RAKAZO_HOST`, the marketing site and the other sites on the proxy are unchanged.
 
 What the web container does on a preview host, and nothing else (no app page, no `/api`; a host on
 the pattern without a valid label answers 404): a page opened there without a session sets a

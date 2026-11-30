@@ -1,0 +1,15 @@
+# The port preview router, added by deploy.sh only when the panel sets DOZO_PORT_PREVIEW_ORIGIN,
+# so a stack without previews has no such router at all. preview-router.sh puts the host pattern
+# it derives from that origin in place of the marker below; merged as is, the rule matches no host.
+# Never a pattern that can match an empty string: Traefik's HostRegexp also tests a value that is
+# empty for every request, so such a rule takes every host on the proxy (README, Port previews).
+services:
+  web:
+    labels:
+      traefik.http.middlewares.dozo-preview-headers.headers.stsSeconds: "31536000"
+      traefik.http.routers.dozo-preview.rule: 'HostRegexp(`@PREVIEW_HOST_PATTERN@`)'
+      traefik.http.routers.dozo-preview.priority: "1004"
+      traefik.http.routers.dozo-preview.entrypoints: websecure
+      traefik.http.routers.dozo-preview.tls: "true"
+      traefik.http.routers.dozo-preview.service: dozo-app
+      traefik.http.routers.dozo-preview.middlewares: dozo-app-origin,dozo-preview-headers

@@ -483,5 +483,8 @@
  "Screenshot": "螢幕截圖",
  "Anyone with the link can see what stays checked.": "任何擁有連結的人都能看到仍勾選的內容。",
  "Can call me": "可以打電話給我",
- "Spoken briefing": "語音簡報"
+ "Spoken briefing": "語音簡報",
+ "Open a port": "開啟連接埠",
+ "Open port {port}": "開啟連接埠 {port}",
+ "Could not open port {port}": "無法開啟連接埠 {port}"
 }

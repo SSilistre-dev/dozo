@@ -485,5 +485,8 @@
  "Screenshot": "צילום מסך",
  "Anyone with the link can see what stays checked.": "כל מי שיש לו את הקישור יראה את מה שנשאר מסומן.",
  "Can call me": "יכול להתקשר אליי",
- "Spoken briefing": "תדריך קולי"
+ "Spoken briefing": "תדריך קולי",
+ "Open a port": "פתיחת פורט",
+ "Open port {port}": "פתיחת פורט {port}",
+ "Could not open port {port}": "לא ניתן לפתוח את פורט {port}"
 }

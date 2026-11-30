@@ -227,16 +227,8 @@ services:
       traefik.http.routers.dozo-app-noapi.tls: "true"
       traefik.http.routers.dozo-app-noapi.service: dozo-app-noapi
       traefik.http.routers.dozo-app-noapi.middlewares: dozo-app-origin
-      # Port previews: every preview host goes to the web container, whose preview proxy answers
-      # it alone (no app page, no /api). The pattern matches nothing until the panel sets it
-      # (README, Port previews); the certificate for those hosts is the owner's step there.
-      traefik.http.middlewares.dozo-preview-headers.headers.stsSeconds: "31536000"
-      traefik.http.routers.dozo-preview.rule: "HostRegexp(`${DOZO_PORT_PREVIEW_HOST_REGEXP:-^$$}`)"
-      traefik.http.routers.dozo-preview.priority: "1004"
-      traefik.http.routers.dozo-preview.entrypoints: websecure
-      traefik.http.routers.dozo-preview.tls: "true"
-      traefik.http.routers.dozo-preview.service: dozo-app
-      traefik.http.routers.dozo-preview.middlewares: dozo-app-origin,dozo-preview-headers
+      # Port previews have their router in compose.preview.yml, which deploy.sh adds only when
+      # the panel sets DOZO_PORT_PREVIEW_ORIGIN (README, Port previews).
 
 networks:
   default:
