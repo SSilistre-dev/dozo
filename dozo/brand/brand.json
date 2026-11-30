@@ -972,8 +972,8 @@
     {
       "file": "apps/mobile/app.json",
       "find": "\"version\": \"1.0.22\",",
-      "replace": "\"version\": \"1.0.23\",",
-      "reason": "the iOS app ships as 1.0.23, ahead of upstream's 1.0.22. When upstream bumps its version the anchor stops matching and the gate fails naming this rule: drop it if upstream's version is higher, else bump both numbers"
+      "replace": "\"version\": \"1.0.24\",",
+      "reason": "the iOS app ships as 1.0.24, ahead of upstream's 1.0.22. When upstream bumps its version the anchor stops matching and the gate fails naming this rule: drop it if upstream's version is higher, else bump both numbers"
     },
     {
       "file": "apps/mobile/app.json",
