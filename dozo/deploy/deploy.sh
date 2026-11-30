@@ -343,15 +343,41 @@ DOZO_STAGE_DIR=$stage "$repo/dozo/docker/build.sh" brand
 # The layer and the theme come from the same commit as the tree, not from the working tree.
 git -C "$repo" show "$tag:dozo/deploy/compose.deploy.yml" >"$stage/compose.deploy.yml"
 git -C "$repo" show "$tag:dozo/theme/theme.json" >"$stage/theme.json"
+git -C "$repo" show "$tag:dozo/deploy/compose.preview.yml" >"$stage/compose.preview.yml"
+layers=(-f "$stage/src/infra/compose/docker-compose.yml" -f "$stage/compose.deploy.yml")
+
+# Port previews get their router only when the panel sets their origin, with the host pattern
+# derived from it and checked here: a pattern that takes the app's or the site's host, or every
+# host on the proxy, stops the deploy before anything changes (README, Port previews).
+panel_var() {
+  compose_json | jq -r '.env // ""' | sed -n "s/^[[:space:]]*$1=//p" | tail -n 1 |
+    sed -E "s/[[:space:]]+\$//; s/^\"(.*)\"\$/\\1/; s/^'(.*)'\$/\\1/"
+}
+preview_origin=$(panel_var DOZO_PORT_PREVIEW_ORIGIN)
+if [ -n "$preview_origin" ]; then
+  "$here/preview-router.sh" render "$stage/compose.preview.yml" "$preview_origin" \
+    "$DOZO_DEPLOY_DOMAIN" ${DOZO_SITE_DOMAIN:+"$DOZO_SITE_DOMAIN"} >"$stage/compose.preview.on.yml" ||
+    die "port previews: the router's host pattern was refused (above); nothing was deployed"
+  layers+=(-f "$stage/compose.preview.on.yml")
+  say "port previews: router for $("$here/preview-router.sh" pattern "$preview_origin")"
+else
+  say "port previews: off, no preview router"
+fi
+[ -z "$(panel_var DOZO_PORT_PREVIEW_HOST_REGEXP)" ] ||
+  say "note: DOZO_PORT_PREVIEW_HOST_REGEXP in the panel is no longer read (README, Port previews)"
 
 # An empty environment: nothing exported in this shell can end up in the file the panel stores.
 merged=$stage/compose.merged.yml
 env -i PATH="$PATH" HOME="$HOME" ${DOCKER_HOST:+DOCKER_HOST="$DOCKER_HOST"} \
   ${DOCKER_CONTEXT:+DOCKER_CONTEXT="$DOCKER_CONTEXT"} \
-  docker compose -p dozo -f "$stage/src/infra/compose/docker-compose.yml" \
-  -f "$stage/compose.deploy.yml" config --no-interpolate >"$merged"
+  docker compose -p dozo "${layers[@]}" config --no-interpolate >"$merged"
 # Nothing may be built by the panel or published on the host.
 ! grep -qE '^ +(build|ports):' "$merged" || die "the merged compose file still builds or publishes a port"
+# The preview router is there with a derived pattern, or not at all; never one the panel fills in.
+! grep -q 'DOZO_PORT_PREVIEW_HOST_REGEXP\|@PREVIEW_HOST_PATTERN@' "$merged" ||
+  die "the merged compose file leaves the preview router's host pattern open"
+[ -n "$preview_origin" ] || ! grep -q 'traefik\.http\.routers\.dozo-preview\.' "$merged" ||
+  die "the merged compose file has a preview router while port previews are off"
 
 # Built here before the lock is taken, so a long build does not hold the host.
 [ "$ship_mode" = host ] || ship_build "$tag"
@@ -381,16 +407,8 @@ fi
 
 run_tag "$tag" "$merged"
 
-# Keep this tag, the one it replaced and the newest other one. Tags of one image list in no
-# order, so the two in use are named, never counted. A repeat of the same tag removes nothing:
-# the tag it first replaced is no longer known.
-[ "${previous:-}" = "$tag" ] || remote bash -s -- "$tag" "${previous:-$tag}" <<'EOF' || true
-for image in dozo/app dozo/supervisor rakazo/computer; do
-  docker images "$image" --format '{{.Tag}}' | grep -vxF -e "$1" -e "$2" | tail -n +2 |
-    while read -r old; do
-      docker image rm "$image:$old" >/dev/null 2>&1 || true
-    done
-done
-EOF
+# The release is healthy: drop old image tags on the host (image-prune.sh), still under the lock.
+# Reached only when run_tag succeeded; a failed release exits before this line.
+ship_prune_host "$tag" "${previous:-$tag}"
 
 say "DEPLOY: PASS ($tag at https://$DOZO_DEPLOY_DOMAIN/)"

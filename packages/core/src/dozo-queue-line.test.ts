@@ -1,8 +1,12 @@
 import type { DozoQueueItem } from "@rakazo/contracts";
 import { describe, expect, it } from "vitest";
-import { QUEUE_LIST_ROWS, queueLine, queueRows } from "./dozo-queue-line.js";
+import { opensAtTime, QUEUE_LIST_ROWS, queueLine, queueRows } from "./dozo-queue-line.js";
 
-const words = { waiting: "Waiting in line…", after: (name: string) => `After ${name}` };
+const words = {
+  waiting: "Waiting in line…",
+  after: (name: string) => `After ${name}`,
+  account: (time: string) => `Resumes ${time}`,
+};
 
 const item = (over: Partial<DozoQueueItem>): DozoQueueItem => ({
   id: "run-1",
@@ -68,5 +72,27 @@ describe("queueRows", () => {
     const { shown, hidden } = queueRows(many, "Queued");
     expect(shown).toHaveLength(QUEUE_LIST_ROWS);
     expect(hidden).toBe(3);
+  });
+});
+
+describe("a run waiting for an account", () => {
+  it("says only when it goes on", () => {
+    const opensAt = "2026-11-20T15:30:00.000Z";
+    expect(
+      queueLine(
+        [item({ id: "a", mine: false }), item({ reason: "account", opensAt, position: 2 })],
+        words,
+      ),
+    ).toBe(`Resumes ${opensAt}`);
+  });
+
+  it("shows the time of day, with the weekday when it is not today", () => {
+    const options = {
+      locale: "en-GB",
+      timeZone: "Europe/Istanbul",
+      now: new Date("2026-11-20T09:00:00Z"),
+    };
+    expect(opensAtTime("2026-11-20T15:30:00.000Z", options)).toBe("18:30");
+    expect(opensAtTime("2026-11-21T15:30:00.000Z", options)).toBe("Sat 18:30");
   });
 });

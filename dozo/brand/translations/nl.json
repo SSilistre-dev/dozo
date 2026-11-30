@@ -562,5 +562,8 @@
  "Screenshot": "Schermafbeelding",
  "Anyone with the link can see what stays checked.": "Iedereen met de link ziet wat aangevinkt blijft.",
  "Can call me": "Mag me bellen",
- "Spoken briefing": "Gesproken briefing"
+ "Spoken briefing": "Gesproken briefing",
+ "Open a port": "Een poort openen",
+ "Open port {port}": "Poort {port} openen",
+ "Could not open port {port}": "Kon poort {port} niet openen"
 }

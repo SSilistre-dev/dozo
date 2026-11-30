@@ -19,6 +19,8 @@ export interface QueueRun {
    * look, not a backoff (see `waitsForChat`).
    */
   waitsForChat: boolean;
+  /** When a run that waits for an account goes on (dozo-account-wait.ts); null otherwise. */
+  accountOpensAt?: Date | null;
 }
 
 /** A message held until the run ahead of it ends. `runId` is the run it was sent behind. */
@@ -78,8 +80,9 @@ function ownRoutineName(run: QueueRun | null | undefined, userId: string): strin
 /**
  * Who waits, why, and in what order, per bot. A run is in line only while something stops it:
  * the bot's own other run (it starts when that ends, oldest first) or another bot's hold on a
- * shared computer (it tries again on a timer). A run with nothing in its way is starting, and a
- * run backing off after a failure is not in line. A held message starts after the run it waits
+ * shared computer (it tries again on a timer), or every account it may use ran out (it goes on
+ * when the first opens). A run with nothing in its way is starting, and a run backing off after
+ * any other failure is not in line. A held message starts after the run it waits
  * behind: right behind it when that run is itself in line, otherwise after the whole line.
  */
 export function planQueue(snapshot: QueueSnapshot): DozoQueueItem[] {
@@ -93,6 +96,10 @@ export function planQueue(snapshot: QueueSnapshot): DozoQueueItem[] {
     const line: Array<{ run: QueueRun; reason: DozoQueueItem["reason"]; ahead: QueueRun | null }> =
       [];
     for (const run of own.filter((candidate) => candidate.status === "queued").sort(byStart)) {
+      if (run.accountOpensAt && run.wakeAt && run.wakeAt > now) {
+        line.push({ run, reason: "account", ahead: null });
+        continue;
+      }
       if (!run.wakeAt || run.wakeAt <= now || run.waitsForChat) {
         const ahead = working.find((other) => other.id !== run.id);
         if (ahead) line.push({ run, reason: "bot_busy", ahead });
@@ -114,6 +121,9 @@ export function planQueue(snapshot: QueueSnapshot): DozoQueueItem[] {
         position: 0,
         mine,
         reason: entry.reason,
+        ...(entry.reason === "account" && entry.run.accountOpensAt
+          ? { opensAt: entry.run.accountOpensAt.toISOString() }
+          : {}),
         waitingFor: ownRoutineName(entry.ahead, me),
         label: mine
           ? (ownRoutineName(entry.run, me) ??

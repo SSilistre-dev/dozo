@@ -18,6 +18,8 @@ apps/api/src/dozo-events.ts	module	const remembered = new Set<string>();	user	`k
 apps/api/src/dozo-mcp.ts	fn mountDozoMcp	const lockedUntil = new Map<string, number>();	global-safe	refusal lock by client address, bounded; times only
 apps/api/src/dozo-message-revision.ts	module	const TERMINAL_RUN_STATUSES = new Set(["completed", "failed", "cancelled"]);	global-safe	constant set of fixed words, never changed after load
 apps/api/src/dozo-message-revision.ts	fn reviseInTransaction	let seq = -1;	local	per-call local, dies with the call
+apps/api/src/dozo-port-preview.ts	fn refusalWindow	const counts = new Map<string, { start: number; count: number }>();	token	refusal count per preview label, bounded and cleared when full; numbers only, no person data
+apps/api/src/dozo-port-preview.ts	fn portPreviewOriginGuard	const trusted = new Set(	global-safe	the app and marketing site origins from configuration, built once and never changed
 apps/api/src/dozo-queue-plan.ts	fn planQueue	const line: Array<{ run: QueueRun; reason: DozoQueueItem["reason"]; ahead: QueueRun | null }> =	local	per-call local, dies with the call
 apps/api/src/dozo-relay-session.ts	module	const LOOPBACK = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);	global-safe	constant set of fixed words, never changed after load
 apps/api/src/dozo-replay-steps.ts	module	const BUILT_IN = new Set<string>([...BUILTIN_TOOL_NAMES, ...FLEET_TOOL_NAMES]);	global-safe	constant set of the built-in tool names, never changed after load
@@ -62,7 +64,6 @@ packages/adapters/src/cli-models/dozo-cli-login.ts	fn startCliLogin	const sessio
 packages/adapters/src/cli-models/dozo-cli-login.ts	fn startCliLogin	let home: Awaited<ReturnType<typeof createAccountHome>>;	user	one person's sign-in session held in sessions by userId+provider; read only with their own userId
 packages/adapters/src/cli-models/dozo-cli-login.ts	fn startCliLogin	let cwd: string;	user	one person's sign-in session held in sessions by userId+provider; read only with their own userId
 packages/adapters/src/cli-models/dozo-cli-login.ts	fn startCliLogin	let output = "";	user	one person's sign-in session held in sessions by userId+provider; read only with their own userId
-packages/adapters/src/cli-models/dozo-cli-providers.ts	fn withAccountErrors	const outer = createAssistantMessageEventStream();	local	per-call local, dies with the call
 packages/adapters/src/cli-models/dozo-device-agent.ts	module	const active = new Map<string, () => Promise<void>>();	run	stop of the turn running on a computer, by runId in this process; set and deleted by that run's own attempt, and abort(runId) reads only the caller's own runId
 packages/adapters/src/cli-models/dozo-device-agent.ts	fn turnOnDevice	let stoppedFromOutside = false;	local	per-call local of one attempt, set only by that attempt's own stop, dies with the call
 packages/adapters/src/dozo-bot-model-backups.ts	module	let missingTableReported = false;	global-safe	one-time flag that a missing table was logged; holds no person data
@@ -72,6 +73,7 @@ packages/adapters/src/dozo-command-gate.ts	module	const commandAsks = new WeakSe
 packages/adapters/src/dozo-command-gate.ts	module	const hostedMatches = new WeakMap<	request	keyed by a tool-call object's identity; holds that call's own rule match, read for the run's member
 packages/adapters/src/dozo-command-gate.ts	module	const SCREEN_TOOLS = new Set(["computer_act", "launch_app"]);	global-safe	constant tool names, never written
 packages/adapters/src/dozo-command-gate.ts	module	const POINTER_ONLY_ACTIONS = new Set(["click", "move", "down", "up", "scroll", "wait"]);	global-safe	constant action kinds, never written
+packages/adapters/src/dozo-port-target.ts	module	const STATES = new Set(["loopback", "closed", "stopped", "reserved", "unavailable"]);	global-safe	constant set of fixed words, never changed after load
 packages/adapters/src/dozo-screen-run.ts	module	const offered = new WeakSet<Record<string, unknown>>();	request	keyed by one tool call's argument object, set and read in that call's gate and card; weak, so it goes with the call
 packages/adapters/src/dozo-screen-run.ts	module	const granted = new WeakMap<RunState, Promise<boolean>>();	run	keyed by one attempt's run state; holds whether that run's own member allowed screen input for it, read from that run's messages only; weak, so it goes with the attempt
 packages/adapters/src/dozo-screen-run.ts	module	const pending = new WeakSet<Record<string, unknown>>();	request	keyed by one tool call's argument object, set when its mode is chosen and read when its plan is; weak, so it goes with the call
@@ -260,6 +262,9 @@ packages/adapters/src/dozo-page-submit.ts	fn submitsIn	const parents = new Map<D
 packages/adapters/src/dozo-page-submit.ts	fn submitsIn	const byId = new Map<string, DomNode>();	local	per-call local, dies with the call
 packages/adapters/src/runs/tools/run-tool-gate.ts	fn gateToolCall	let gateDecision: "ask" | "allow" = plan === "ask" || plan === "judge" ? "ask" : "allow";	request	one tool call's decision, set by its own review closure inside the call; nothing outlives the call
 packages/db/src/billing/billing.ts	module	const ACCESS_STATUSES = new Set(["trialing", "active", "past_due"]);	global-safe	constant set of fixed words, never changed after load
+packages/adapters/src/dozo-account-outs.ts	module	const outs = new WeakMap<AgentRunRequest, AccountOut[]>();	run	accounts that ran out keyed by the run's own request object identity; read only through that run's hold
+packages/adapters/src/dozo-account-outs.ts	module	const requests = new WeakMap<object, AgentRunRequest>();	run	the run's request keyed by the run's own hold object identity
+packages/adapters/src/dozo-account-wait.ts	module	const FAILS_AS_BEFORE = new Set(["routine", "helper", "helper_result", "bot_message"]);	global-safe	constant list of run triggers, never written
 packages/adapters/src/dozo-approval-cut.ts	module	let cuts = 0;	global-safe	a count of cuts, read only as the change across one synchronous card build; holds no person data
 packages/adapters/src/runtime/acp/acp-runtime.ts	module	const agentFolder = privateFolder("dozo-agent-cli", false);	global-safe	upstream's per-process private temp folder, memoized path only; a brand rule only renames it to Dozo's name, what it holds is upstream's
 packages/adapters/src/providers/agent-cli/antigravity/antigravity-agent.ts	module	const botHome = privateFolder("dozo-antigravity-home", false);	global-safe	upstream's per-process private temp folder, memoized path only; a brand rule only renames it to Dozo's name, what it holds is upstream's
@@ -270,3 +275,10 @@ apps/api/src/dozo-bot-stats.ts	module	const NOT_OWN_SQL = Prisma.join(["tickets"
 apps/api/src/dozo-bot-stats.ts	module	export const dozoStatsShareKind = createStatsShareKind();	bot	the stats card kind holding its per-process cache of public payloads, keyed by owner, Space and bot
 packages/adapters/src/dozo-computer-stages.ts	fn setupStages	const totals: Record<string, number> = {};	request	step timer made once per computer start and dropped with it; holds durations only
 packages/adapters/src/dozo-computer-stages.ts	fn setupStages	let last = now();	request	step timer made once per computer start and dropped with it; holds a clock reading only
+packages/adapters/src/dozo-usage-limit.ts	module	const signals = new WeakMap<object, UsageLimitSignal>();	run	usage limit keyed by one model call's own error message object identity
+packages/adapters/src/dozo-usage-limit.ts	fn usageLimitCall	let seen: UsageLimitSignal | undefined;	run	one model call's refused response headers, held by that call's own closure
+packages/adapters/src/dozo-usage-limit.ts	fn relayModelStream	const outer = createAssistantMessageEventStream();	local	per-call local, dies with the call
+packages/adapters/src/dozo-account-outs.ts	module	const ends = new WeakMap<AgentRunRequest, AccountOut | { reason: "answered" }>();	run	how the run's last model call ended, keyed by the run's own request object identity
+packages/adapters/src/dozo-account-wait.ts	fn waitForAccount	const spent = accountOutsOf(hold).filter((out) => out.reason === "exhausted");	local	per-call local, dies with the call
+packages/adapters/src/runs/lifecycle/run-lifecycle.ts	fn claimRun	const parked = Object.keys(chatWait).length ? await parkedRunIds(deps.prisma, run.botId, now) : [];	local	per-call local, dies with the call
+packages/adapters/src/runs/lifecycle/run-lifecycle.ts	fn claimRun	const chatHold: ChatHold = {};	local	per-claim local, filled inside the claim's transaction and read once after it

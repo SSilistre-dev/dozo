@@ -6,14 +6,14 @@ import type * as ComputerLifecycleModule from "./computers/computer-lifecycle.js
 // Runs on the branded tree only: the brand rules in run-assembly-capabilities.ts and
 // run-model-turn.ts pick the connection a run starts on from its pool and hand the pool on.
 
-const pool = vi.hoisted(() => ({ rows: new Map<string, Date | null>() }));
+/** The person's pool switch for the provider, and the latest rest of each connection. */
+const pool = vi.hoisted(() => ({ off: false, rows: new Map<string, Date | null>() }));
 
 vi.mock("@rakazo/db", async (importOriginal) => ({
   ...(await importOriginal<typeof Db>()),
-  readModelPool: vi.fn(async (_prisma: unknown, scope: { credentialIds: string[] }) =>
-    scope.credentialIds
-      .filter((id) => pool.rows.has(id))
-      .map((id) => ({ credentialId: id, resetsAt: pool.rows.get(id) })),
+  modelPoolsTurnedOff: vi.fn(async () => (pool.off ? ["openrouter"] : [])),
+  readConnectionRests: vi.fn(async (_prisma: unknown, scope: { credentialIds: string[] }) =>
+    scope.credentialIds.map((id) => ({ credentialId: id, resetsAt: pool.rows.get(id) ?? null })),
   ),
 }));
 
@@ -29,9 +29,9 @@ vi.mock("./computers/computer-lifecycle.js", async (importOriginal) => ({
 }));
 
 import { skipsPoolMember } from "./dozo-model-pool.js";
-import { createRunExecutor } from "./runs/executor/executor.js";
-import { serializeModelSecret } from "./models/model-secret.js";
 import { withModelRoles } from "./models/model-roles.test-support.js";
+import { serializeModelSecret } from "./models/model-secret.js";
+import { createRunExecutor } from "./runs/executor/executor.js";
 
 const USER_ID = "user-1";
 const MAIN = { provider: "openrouter", modelId: "openai/gpt-4o" };
@@ -231,11 +231,13 @@ async function runTurn() {
 }
 
 beforeEach(() => {
+  pool.off = false;
   pool.rows = new Map();
 });
 
 describe("a run whose main model is on a pooled connection", () => {
-  it("runs as before when the connection is not pooled", async () => {
+  it("runs as before when the person turned the pool off", async () => {
+    pool.off = true;
     const request = await runTurn();
     expect(request?.model).toMatchObject({
       ...{ provider: MAIN.provider, id: MAIN.modelId },
@@ -249,10 +251,6 @@ describe("a run whose main model is on a pooled connection", () => {
   });
 
   it("starts on the chosen connection with the next one of its pool as the first backup", async () => {
-    pool.rows = new Map([
-      ["credential-a", null],
-      ["credential-b", null],
-    ]);
     const request = await runTurn();
     expect(request?.model).toMatchObject({ connectionId: "credential-a", apiKey: "fake-key-a" });
     expect(request?.fallbackModels).toEqual([

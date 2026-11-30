@@ -485,5 +485,8 @@
  "Screenshot": "スクリーンショット",
  "Anyone with the link can see what stays checked.": "リンクを知っている人は、チェックが残っている内容を見られます。",
  "Can call me": "電話をかけてよい",
- "Spoken briefing": "音声ブリーフィング"
+ "Spoken briefing": "音声ブリーフィング",
+ "Open a port": "ポートを開く",
+ "Open port {port}": "ポート {port} を開く",
+ "Could not open port {port}": "ポート {port} を開けませんでした"
 }

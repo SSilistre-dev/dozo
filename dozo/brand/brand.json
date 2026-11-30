@@ -6247,11 +6247,11 @@
     {
       "file": "packages/adapters/src/runs/assembly/run-assembly-capabilities.ts",
       "find": "  const disabledBuiltinTools = disabledBuiltinToolSet(bot.disabledBuiltinTools);\n",
-      "replace": "  const disabledBuiltinTools = withoutCloudComputerTools(\n    disabledBuiltinToolSet(bot.disabledBuiltinTools),\n    parts.computer.cloudComputerWithheld,\n  );\n",
+      "replace": "  const disabledBuiltinTools = withoutCloudComputerTools(\n    disabledBuiltinToolSet(bot.disabledBuiltinTools),\n    parts.computer.cloudComputerWithheld,\n    parts.computer.computerKind,\n  );\n",
       "requires": [
         "packages/adapters/src/dozo-no-computer.ts"
       ],
-      "reason": "no computer: a run without its computer is not offered the tools that start it, and the guidance that names them drops out with them"
+      "reason": "no computer: a run without its computer is not offered the tools that start it, and the guidance that names them drops out with them; port previews: offered only where the computer of the run serves them"
     },
     {
       "file": "packages/adapters/src/runs/assembly/run-assembly-capabilities.ts",
@@ -9505,7 +9505,7 @@
     {
       "file": "packages/adapters/src/runs/executor/executor-loop-guard.test.ts",
       "find": "      typeof key === \"string\" && key.startsWith(\"$\") && !(key in target)\n        ? async () => []\n",
-      "replace": "      typeof key === \"string\" && key.startsWith(\"$\") && !(key in target)\n        ? // The token gate's question (dozo-token-run.ts): is a message sent with a token in the chat?\n          async () => (token ? [{ sourced: true }] : [])\n",
+      "replace": "      typeof key === \"string\" && key.startsWith(\"$\") && !(key in target)\n        ? // The token gate's question (dozo-token-run.ts): is a message sent with a token in the chat?\n          // The fork's account-wait SQL (dozo-model-pool-store.ts) finds no waiting run here.\n          async (sql: unknown) =>\n            token && !String(sql).includes(\"dozo_run_account_waits\") ? [{ sourced: true }] : []\n",
       "requires": [
         "packages/adapters/src/dozo-token-run.ts"
       ],
@@ -14087,7 +14087,7 @@
     {
       "file": "apps/api/src/routes/models.ts",
       "find": "          reads,\n        );\n        const deployment",
-      "replace": "          reads,\n        );\n        const dozoPicked = await mainModelPicked(deps.prisma, context.actor, role, primary, scope);\n        const deployment",
+      "replace": "          reads,\n        );\n        const dozoPicked = await mainModelPicked(deps, context.actor, role, primary, scope);\n        const deployment",
       "reason": "model rests: whether the save picks a main model in place of another, read before it saves; the rule below ends its rests once the save went through"
     },
     {
@@ -14114,7 +14114,7 @@
     {
       "file": "apps/api/src/routes/bots.ts",
       "find": "        for (const setting of changedBotSettings(existing, input)) {",
-      "replace": "        for (const setting of changedBotSettings(await botModelPicked(deps.prisma, context.actor, input, existing), input)) {",
+      "replace": "        for (const setting of changedBotSettings(await botModelPicked(deps, context.actor, input, existing), input)) {",
       "reason": "model rests: a model picked for the bot in place of another ends its rests for the person who picked it, once the save went through (on the line after it, so the file does not grow)"
     },
     {
@@ -16913,6 +16913,680 @@
         "packages/core/src/computers/dozo-sandbox-output-limit.ts"
       ],
       "reason": "command output: the limit as a subpath of its own, so the supervisor reads it without the package index"
+    },
+    {
+      "file": "packages/core/src/index.ts",
+      "find": "export * from \"./messages/attachments.js\";\nexport * from \"./messages/events.js\";",
+      "replace": "export * from \"./messages/attachments.js\";\nexport * from \"./dozo-calendar-file.js\";\nexport * from \"./dozo-file-signatures.js\";\nexport * from \"./messages/events.js\";",
+      "requires": [
+        "packages/core/src/dozo-calendar-file.ts",
+        "packages/core/src/dozo-file-signatures.ts"
+      ],
+      "reason": "more file types: the content checks (calendar reading and display, signatures) shared by the server, web and mobile"
+    },
+    {
+      "file": "packages/contracts/src/index.ts",
+      "find": "export * from \"./threads/attachments.js\";\nexport * from \"./threads/events.js\";",
+      "replace": "export * from \"./threads/attachments.js\";\nexport * from \"./threads/dozo-file-types.js\";\nexport * from \"./threads/events.js\";",
+      "requires": [
+        "packages/contracts/src/threads/dozo-file-types.ts"
+      ],
+      "reason": "more file types: the one table of the fork's added attachment types"
+    },
+    {
+      "file": "packages/contracts/src/threads/attachments.ts",
+      "find": "/** Default for deployments and clients connected to older servers. */",
+      "replace": "import { DOZO_FILE_MIME_TYPES } from \"./dozo-file-types.js\";\n\n/** Default for deployments and for clients connected to older servers. */",
+      "requires": [
+        "packages/contracts/src/threads/dozo-file-types.ts"
+      ],
+      "reason": "more file types: import of the fork's added types"
+    },
+    {
+      "file": "packages/contracts/src/threads/attachments.ts",
+      "find": "  \"application/json\",\n  ...ATTACHMENT_ARCHIVE_MIME_TYPES,",
+      "replace": "  \"application/json\",\n  ...DOZO_FILE_MIME_TYPES,\n  ...ATTACHMENT_ARCHIVE_MIME_TYPES,",
+      "reason": "more file types: the fork's added types are attachment types; the server checks their bytes before storing (validateAttachmentContent)"
+    },
+    {
+      "file": "packages/contracts/src/threads/attachments.ts",
+      "find": "  if (type === \"text/html\") return \"html\";\n  if (type === \"text/markdown\") return \"markdown\";",
+      "replace": "  if (type === \"text/html\") return \"html\";\n  if (type === \"text/calendar\" || type === \"text/vcard\") return \"none\";\n  if (type === \"text/markdown\") return \"markdown\";",
+      "reason": "more file types: a calendar or a contact is never previewed as text; a tap downloads it or hands it to the system app"
+    },
+    {
+      "file": "packages/core/src/messages/attachments.ts",
+      "find": "import {\n  AGENT_IMPORT_ASK_ACTION_ID,",
+      "replace": "import {\n  DOZO_EXTENSION_MIME_TYPES,\n  DOZO_MIME_TYPE_EXTENSIONS,\n  stripBidiControls,\n  AGENT_IMPORT_ASK_ACTION_ID,",
+      "reason": "more file types: import of the fork's extension tables"
+    },
+    {
+      "file": "packages/core/src/messages/attachments.ts",
+      "find": "  \".7z\": \"application/x-7z-compressed\",\n};\n\nconst MIME_TYPE_EXTENSIONS: Record<AttachmentMimeType, string> = {",
+      "replace": "  \".7z\": \"application/x-7z-compressed\",\n  ...DOZO_EXTENSION_MIME_TYPES,\n};\n\nconst MIME_TYPE_EXTENSIONS: Record<AttachmentMimeType, string> = {",
+      "reason": "more file types: every extension of the fork's added types names its type"
+    },
+    {
+      "file": "packages/core/src/messages/attachments.ts",
+      "find": "  \"application/x-7z-compressed\": \".7z\",\n};",
+      "replace": "  \"application/x-7z-compressed\": \".7z\",\n  ...DOZO_MIME_TYPE_EXTENSIONS,\n};",
+      "reason": "more file types: the extension each added type is saved and shared under"
+    },
+    {
+      "file": "packages/core/src/messages/attachments.ts",
+      "find": "  // Windows reports .csv as an Excel file when Excel is installed.",
+      "replace": "  // A fork type named by its extension beats a generic text type (a browser reports a .py as text/plain).\n  if (extensionType && Object.hasOwn(DOZO_MIME_TYPE_EXTENSIONS, extensionType) && (!reportedType || reportedType === \"text/plain\")) {\n    return extensionType;\n  }\n  // Windows reports .csv as an Excel file, when Excel is installed.",
+      "reason": "more file types: the extension decides over a generic reported type"
+    },
+    {
+      "file": "packages/core/src/messages/attachments.ts",
+      "find": "export function attachmentStoredName(name: string, mimeType: string): string {\n  if (!OFFICE_MIME_TYPES.has(mimeType)) return name;",
+      "replace": "export function attachmentStoredName(name: string, mimeType: string): string {\n  if (mimeType === \"text/calendar\") {\n    const clean = stripBidiControls(name);\n    return clean.toLowerCase().endsWith(\".ics\") ? clean : `${clean}.ics`;\n  }\n  if (!OFFICE_MIME_TYPES.has(mimeType)) return name;",
+      "reason": "more file types: a stored calendar's name always ends in .ics, so the saved file opens in a calendar app"
+    },
+    {
+      "file": "apps/api/src/content/artifacts.ts",
+      "find": "  validateAttachmentMimeType,\n  withAbort,\n} from \"@rakazo/core\";",
+      "replace": "  validateAttachmentMimeType,\n  validateAttachmentContent,\n  withAbort,\n} from \"@rakazo/core\";",
+      "reason": "more file types: import of the content check"
+    },
+    {
+      "file": "apps/api/src/content/artifacts.ts",
+      "find": "  const { mimeType, bytes } = input;\n  // An Office file keeps its type's own extension (attachmentStoredName).\n  input = {",
+      "replace": "  const { mimeType, bytes } = input;\n  validateAttachmentContent(mimeType, bytes, input.name);\n  // An Office file keeps its type's own extension (attachmentStoredName).\n  input = {",
+      "reason": "more file types: a person's upload and a chat channel's file are stored only when the bytes are the type (HTML or binary renamed .ics, a PNG named .zip, is refused before storage)"
+    },
+    {
+      "file": "packages/adapters/src/storage/thread-artifacts.ts",
+      "find": "  messageBlockForArtifact,\n  validateAttachmentMimeType,\n} from \"@rakazo/core\";",
+      "replace": "  messageBlockForArtifact,\n  validateAttachmentMimeType,\n  validateAttachmentContent,\n} from \"@rakazo/core\";",
+      "reason": "more file types: import of the content check"
+    },
+    {
+      "file": "packages/adapters/src/storage/thread-artifacts.ts",
+      "find": "  validateAttachmentMimeType(mimeType);\n  if (input.bytes.byteLength > (deps.maxUploadSizeBytes ?? ATTACHMENT_MAX_BYTES)) {",
+      "replace": "  validateAttachmentMimeType(mimeType);\n  validateAttachmentContent(mimeType, input.bytes, fileName);\n  if (input.bytes.byteLength > (deps.maxUploadSizeBytes ?? ATTACHMENT_MAX_BYTES)) {",
+      "reason": "more file types: a bot's attach_file stores a file of an added type only when its bytes are that type"
+    },
+    {
+      "file": "packages/adapters/src/tools/builtin-computer.tool-definition.ts",
+      "find": "To UPDATE something you already made",
+      "replace": "Common data, code, document, image, audio and archive types attach too (.ics, .vcf, .xml, .yaml, .sql, source code, .rtf, .odt, .epub, .svg, .flac, .webm, .tar, .gz). A calendar event or reservation can be attached as an .ics file (BEGIN:VCALENDAR); the user adds it to their calendar with one tap, so prefer this when no calendar is connected. To UPDATE something you made",
+      "reason": "more file types: the bot learns what it can send, and that an .ics is the way to give a reservation or event when no calendar is connected"
+    },
+    {
+      "file": "apps/web/src/lib/composer/attachment-picker-accept.ts",
+      "find": "import { ATTACHMENT_ALLOWED_MIME_TYPES } from \"@rakazo/contracts\";",
+      "replace": "import { ATTACHMENT_ALLOWED_MIME_TYPES, DOZO_FILE_EXTENSIONS } from \"@rakazo/contracts\";",
+      "reason": "more file types: the picker lists the fork's extensions from the one table (some systems report no type)"
+    },
+    {
+      "file": "apps/web/src/lib/composer/attachment-picker-accept.ts",
+      "find": "    \".csv\",\n    \".xls\",\n    \".xlsx\",",
+      "replace": "    \".csv\",\n    ...DOZO_FILE_EXTENSIONS,\n    \".xls\",\n    \".xlsx\",",
+      "reason": "more file types: the picker lists the fork's extensions"
+    },
+    {
+      "file": "apps/web/src/lib/pages/artifact-open.ts",
+      "find": "import { rpc } from \"../query/rpc\";\n\nexport type ArtifactTarget",
+      "replace": "import { dozoDownloadMimeType } from \"@rakazo/contracts\";\nimport { rpc } from \"../query/rpc\";\nexport type ArtifactTarget",
+      "reason": "more file types: import of the download type"
+    },
+    {
+      "file": "apps/web/src/lib/pages/artifact-open.ts",
+      "find": "  const blob = new Blob([new Uint8Array(bytes)], { type: mimeType });",
+      "replace": "  const blob = new Blob([new Uint8Array(bytes)], { type: dozoDownloadMimeType(mimeType) });",
+      "reason": "more file types: a download is handed over as plain text for added text types and as an opaque file for a vector image, never as a type a browser would run or render"
+    },
+    {
+      "file": "apps/web/src/pages/shell/chat/message-view.tsx",
+      "find": "import { ArtifactFileCard } from \"../../../components/messages/ArtifactFileCard\";",
+      "replace": "import { ArtifactFileCard } from \"../../../components/dozo-artifact-file-card\";",
+      "requires": [
+        "apps/web/src/components/dozo-artifact-file-card.tsx"
+      ],
+      "reason": "more file types: the chat shows a calendar file as its event with one tap to download; every other file keeps upstream's card"
+    },
+    {
+      "file": "apps/mobile/components/thread/message-bubble.tsx",
+      "find": "import { AttachmentFile } from \"../media/attachment-file\";",
+      "replace": "import { AttachmentFile } from \"../media/dozo-attachment-file\";",
+      "requires": [
+        "apps/mobile/components/media/dozo-attachment-file.tsx"
+      ],
+      "reason": "more file types: the chat row shows a calendar file as its event; every other file keeps upstream's row"
+    },
+    {
+      "file": "apps/mobile/lib/artifacts/artifact-open.ts",
+      "find": "import { Image } from \"react-native\";\nimport type { ApiRequestContext } from \"../api/api\";",
+      "replace": "import { Image } from \"react-native\";\nimport { dozoShareOptions } from \"../dozo-calendar-share\";\nimport type { ApiRequestContext } from \"../api/api\";",
+      "requires": [
+        "apps/mobile/lib/dozo-calendar-share.ts"
+      ],
+      "reason": "more file types: import of the share options"
+    },
+    {
+      "file": "apps/mobile/lib/artifacts/artifact-open.ts",
+      "find": "await Sharing.shareAsync(shared.uri, { mimeType });",
+      "replace": "await Sharing.shareAsync(shared.uri, { mimeType, ...dozoShareOptions(mimeType) });",
+      "reason": "more file types: iOS offers a calendar file as an event and a contact file as a contact when the share sheet is told its type; added text shares as plain text"
+    },
+    {
+      "file": "apps/api/src/content/artifacts.ts",
+      "find": "  attachmentSizeLabel,\n  isAttachmentArchiveMimeType,",
+      "replace": "  attachmentSizeLabel,\n  dozoFileCheck,\n  isAttachmentArchiveMimeType,",
+      "reason": "more file types: import of the type table"
+    },
+    {
+      "file": "apps/api/src/content/artifacts.ts",
+      "find": "isAttachmentAudioMimeType(inferredType))",
+      "replace": "isAttachmentAudioMimeType(inferredType) ||\n      dozoFileCheck(inferredType))",
+      "reason": "more file types: a file named like an added type is that type whatever generic type the client sent"
+    },
+    {
+      "file": "packages/core/package.json",
+      "find": "      \"default\": \"./src/computers/screen-reconnect.ts\"\n    },\n    \"./test-async\": {",
+      "replace": "      \"default\": \"./src/computers/screen-reconnect.ts\"\n    },\n    \"./node/dozo-port-preview\": {\n      \"types\": \"./src/node/dozo-port-preview.ts\",\n      \"development\": \"./src/node/dozo-port-preview.ts\",\n      \"default\": \"./src/node/dozo-port-preview.ts\"\n    },\n    \"./test-async\": {",
+      "requires": [
+        "packages/core/src/node/dozo-port-preview.ts"
+      ],
+      "reason": "port previews: the address pattern, the single-use grant and the session token, shared by the api, the web server and the supervisor"
+    },
+    {
+      "file": "packages/adapter-kit/src/types.ts",
+      "find": "  readStoppedFiles?: boolean;\n  /** Largest file one transfer",
+      "replace": "  readStoppedFiles?: boolean;\n  /**\n   * Where a port a bot runs a web server on is reached, read without starting, resuming or\n   * extending the computer; absent where the provider cannot serve port previews.\n   */\n  portTarget?: (\n    computer: { providerRef: string; homeKey: string; spaceId: string },\n    port: number,\n  ) => Promise<\n    | { state: \"open\"; hostname: string }\n    | { state: \"loopback\" | \"closed\" | \"stopped\" | \"reserved\" | \"unavailable\" }\n  >;\n  /** Largest file one transfer",
+      "requires": [
+        "packages/adapters/src/dozo-port-target.ts"
+      ],
+      "reason": "port previews: a provider that can serve port previews declares the read, so shared code never asks which provider it is"
+    },
+    {
+      "file": "packages/adapters/src/providers/computer/docker/docker-computer.ts",
+      "find": "import { DEFAULT_COMPUTER_SCREEN } from \"@rakazo/core\";\nimport { hostComputerMemory }",
+      "replace": "import { DEFAULT_COMPUTER_SCREEN } from \"@rakazo/core\";\nimport { supervisorPortTarget } from \"../../../dozo-port-target.js\";\nimport { hostComputerMemory }",
+      "requires": [
+        "packages/adapters/src/dozo-port-target.ts"
+      ],
+      "reason": "port previews: the import of the rule below"
+    },
+    {
+      "file": "packages/adapters/src/providers/computer/docker/docker-computer.ts",
+      "find": "    offersHostComputer: true,\n  },\n  // Production without",
+      "replace": "    offersHostComputer: true,\n    portTarget: supervisorPortTarget,\n  },\n  // Production without",
+      "requires": [
+        "packages/adapters/src/dozo-port-target.ts"
+      ],
+      "reason": "port previews: computers on the server's own host serve port previews: the supervisor reads the port and names the computer's address on its bot's network"
+    },
+    {
+      "file": "packages/adapters/src/index.ts",
+      "find": "export * from \"./dozo-no-computer.js\";\nexport * from \"./dozo-no-computer.prompt.js\";",
+      "replace": "export * from \"./dozo-no-computer.js\";\nexport * from \"./dozo-port-preview.js\";\nexport * from \"./dozo-no-computer.prompt.js\";",
+      "requires": [
+        "packages/adapters/src/dozo-port-preview.ts"
+      ],
+      "reason": "port previews: the api opens, enters and resolves previews with the adapters' queries"
+    },
+    {
+      "file": "packages/contracts/src/bots/builtin-tools.ts",
+      "find": "  \"browser_sign_in\",\n  \"list_files\",\n",
+      "replace": "  \"browser_sign_in\",\n  \"preview_port\",\n  \"list_files\",\n",
+      "requires": [
+        "packages/adapters/src/dozo-port-preview.tool-definition.ts"
+      ],
+      "reason": "port previews: preview_port is a built-in a bot may turn off like the other computer tools"
+    },
+    {
+      "file": "packages/adapters/src/tools/builtin.tool-definition.ts",
+      "find": "  ...fleetTools,\n  browserSignInTool,\n",
+      "replace": "  ...fleetTools,\n  previewPortTool,\n  browserSignInTool,\n",
+      "requires": [
+        "packages/adapters/src/dozo-port-preview.tool-definition.ts"
+      ],
+      "reason": "port previews: preview_port among the built-ins, near the end so it takes no listed place from the others; only a run whose computer serves previews gets it"
+    },
+    {
+      "file": "packages/adapters/src/tools/builtin.tool-definition.ts",
+      "find": "import { browserSignInTool } from \"../dozo-browser-sign-in.tool-definition.js\";\nimport {\n  phoneCalendarCreateTool,",
+      "replace": "import { browserSignInTool } from \"../dozo-browser-sign-in.tool-definition.js\";\nimport { previewPortTool } from \"../dozo-port-preview.tool-definition.js\";\nimport {\n  phoneCalendarCreateTool,",
+      "requires": [
+        "packages/adapters/src/dozo-port-preview.tool-definition.ts"
+      ],
+      "reason": "port previews: the import of the rule above"
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tools.ts",
+      "find": "  [\"browser_sign_in\", userBrowserSignIn],\n  ...PHONE_TOOL_NAMES",
+      "replace": "  [\"browser_sign_in\", userBrowserSignIn],\n  [\"preview_port\", previewPort],\n  ...PHONE_TOOL_NAMES",
+      "requires": [
+        "packages/adapters/src/dozo-port-preview.ts"
+      ],
+      "reason": "port previews: preview_port checks the port on the computer and keeps it for this boot; the person opens it from the computer panel"
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tools.ts",
+      "find": "import { phoneRead } from \"../../dozo-phone.js\";\nimport { PHONE_TOOL_NAMES }",
+      "replace": "import { phoneRead } from \"../../dozo-phone.js\";\nimport { previewPort } from \"../../dozo-port-preview.js\";\nimport { PHONE_TOOL_NAMES }",
+      "requires": [
+        "packages/adapters/src/dozo-port-preview.ts"
+      ],
+      "reason": "port previews: the import of the rule above"
+    },
+    {
+      "file": "infra/sandboxes/supervisor/src/routes.ts",
+      "find": "  }\n});\n\napp.get(\"/computers/:id/screen\", async (c) => {",
+      "replace": "  }\n});\n\napp.get(\"/computers/:id/dozo-port-target\", portTargetRoute());\n\napp.get(\"/computers/:id/screen\", async (c) => {",
+      "requires": [
+        "infra/sandboxes/supervisor/src/dozo-port-target.ts"
+      ],
+      "reason": "port previews: one read-only route: the computer's address on its bot's network when a port listens from outside; it starts nothing and publishes no port"
+    },
+    {
+      "file": "infra/sandboxes/supervisor/src/routes.ts",
+      "find": "import { publishedScreenUrl } from \"./readiness.js\";\nimport { logRequestFailure }",
+      "replace": "import { publishedScreenUrl } from \"./readiness.js\";\nimport { portTargetRoute } from \"./dozo-port-target.js\";\nimport { logRequestFailure }",
+      "requires": [
+        "infra/sandboxes/supervisor/src/dozo-port-target.ts"
+      ],
+      "reason": "port previews: the import of the rule above"
+    },
+    {
+      "file": "apps/api/src/app.ts",
+      "find": "  app.use(\"*\", clientIpMiddleware(clientIp, env.clientIpHeader));\n  app.use(\n    \"*\",\n    cors({",
+      "replace": "  app.use(\"*\", clientIpMiddleware(clientIp, env.clientIpHeader));\n  app.use(\"*\", portPreviewOriginGuard(env.webOrigin));\n  app.use(\n    \"*\",\n    cors({",
+      "requires": [
+        "apps/api/src/dozo-port-preview.ts"
+      ],
+      "reason": "port previews: previews share the app's site, so every request a preview origin sends is refused before CORS, sessions or any route reads it"
+    },
+    {
+      "file": "apps/api/src/app.ts",
+      "find": "  mountScreenTarget(app, prisma, env.screenProxySecret);\n  mountScriptAssets(app);",
+      "replace": "  mountScreenTarget(app, prisma, env.screenProxySecret);\n  mountDozoPortPreview(app, prisma, env.screenProxySecret, sessionActor);\n  mountScriptAssets(app);",
+      "requires": [
+        "apps/api/src/dozo-port-preview.ts"
+      ],
+      "reason": "port previews: the web server's two internal questions, enter and target, beside the screen's own; mounted only while previews are configured"
+    },
+    {
+      "file": "apps/api/src/app.ts",
+      "find": "import { mountScreenTarget } from \"./computers/screen-proxy.js\";\nimport { storeInboundAttachment }",
+      "replace": "import { mountScreenTarget } from \"./computers/screen-proxy.js\";\nimport { mountDozoPortPreview, portPreviewOriginGuard } from \"./dozo-port-preview.js\";\nimport { storeInboundAttachment }",
+      "requires": [
+        "apps/api/src/dozo-port-preview.ts"
+      ],
+      "reason": "port previews: the import of the two rules above"
+    },
+    {
+      "file": "apps/web/server/preview-middleware.ts",
+      "find": "  const { middlewares } = server;\n  middlewares.use((req, res, next) => {\n    const pathname",
+      "replace": "  const { middlewares } = server;\n  attachPortPreviewProxy(server, settings);\n  middlewares.use((req, res, next) => {\n    const pathname",
+      "requires": [
+        "apps/web/server/dozo-port-preview-proxy.ts"
+      ],
+      "reason": "port previews: on a preview host the proxy answers everything, before the app's headers, Vite's host check, the API proxy, the screen proxy and the app's files"
+    },
+    {
+      "file": "apps/web/server/preview-middleware.ts",
+      "find": "    const path = novncRequestPath(req.url);\n    // Node drops its own socket error handler",
+      "replace": "    const path = portPreviewOwns(req) ? null : novncRequestPath(req.url);\n    // Node drops its own socket error handler",
+      "requires": [
+        "apps/web/server/dozo-port-preview-proxy.ts"
+      ],
+      "reason": "port previews: a preview host's upgrades are the preview proxy's alone; the screen proxy leaves them"
+    },
+    {
+      "file": "apps/web/server/preview-middleware.ts",
+      "find": "import { missingAssetMiddleware } from \"./dozo-missing-asset.js\";\nimport {\n  collectNovncHtml,",
+      "replace": "import { missingAssetMiddleware } from \"./dozo-missing-asset.js\";\nimport { attachPortPreviewProxy, portPreviewOwns } from \"./dozo-port-preview-proxy.js\";\nimport {\n  collectNovncHtml,",
+      "requires": [
+        "apps/web/server/dozo-port-preview-proxy.ts"
+      ],
+      "reason": "port previews: the import of the two rules above"
+    },
+    {
+      "file": "apps/web/server/standalone-server.ts",
+      "find": "    httpServer: server,\n  };\n\n  chain.push((req, res, next) => {",
+      "replace": "    httpServer: server,\n  };\n  attachPortPreviewProxy(host, settings);\n\n  chain.push((req, res, next) => {",
+      "requires": [
+        "apps/web/server/dozo-port-preview-proxy.ts"
+      ],
+      "reason": "port previews: on a preview host the proxy answers everything, before the host check, the API proxy and the app's files"
+    },
+    {
+      "file": "apps/web/server/standalone-server.ts",
+      "find": "  server.on(\"upgrade\", (req, socket, head) => {\n    if (!hostAllowed(req.headers.host, settings.allowedHosts)) {",
+      "replace": "  server.on(\"upgrade\", (req, socket, head) => {\n    if (portPreviewOwns(req)) return;\n    if (!hostAllowed(req.headers.host, settings.allowedHosts)) {",
+      "requires": [
+        "apps/web/server/dozo-port-preview-proxy.ts"
+      ],
+      "reason": "port previews: a preview host's upgrades are the preview proxy's alone"
+    },
+    {
+      "file": "apps/web/server/standalone-server.ts",
+      "find": "import { appendForwardedFor } from \"./forwarded-for.js\";\nimport { CONTENT_TYPES }",
+      "replace": "import { appendForwardedFor } from \"./forwarded-for.js\";\nimport { attachPortPreviewProxy, portPreviewOwns } from \"./dozo-port-preview-proxy.js\";\nimport { CONTENT_TYPES }",
+      "requires": [
+        "apps/web/server/dozo-port-preview-proxy.ts"
+      ],
+      "reason": "port previews: the import of the two rules above"
+    },
+    {
+      "file": "apps/web/server/api-proxy.ts",
+      "find": "            const hosts = allowedHosts();\n            return hosts === true",
+      "replace": "            const hosts = allowedHosts();\n            if (portPreviewOwns(req)) return false;\n            return hosts === true",
+      "requires": [
+        "apps/web/server/dozo-port-preview-proxy.ts"
+      ],
+      "reason": "port previews: a preview host's upgrades never reach the API, even where the allowed hosts cover the preview domain"
+    },
+    {
+      "file": "apps/web/server/api-proxy.ts",
+      "find": "import type { ProxyOptions } from \"vite\";\nimport { appendForwardedFor }",
+      "replace": "import type { ProxyOptions } from \"vite\";\nimport { portPreviewOwns } from \"./dozo-port-preview-proxy.js\";\nimport { appendForwardedFor }",
+      "requires": [
+        "apps/web/server/dozo-port-preview-proxy.ts"
+      ],
+      "reason": "port previews: the import of the rule above"
+    },
+    {
+      "file": "packages/adapters/src/runs/turn/run-model-turn.ts",
+      "find": "requeueRunAfterDatabaseOutage } from \"../lifecycle/run-fail.js\";\nimport { searchRunTools }",
+      "replace": "requeueRunAfterDatabaseOutage } from \"../lifecycle/run-fail.js\";\nimport { waitForAccount } from \"../../dozo-account-wait.js\";\nimport { searchRunTools }",
+      "requires": [
+        "packages/adapters/src/dozo-account-wait.ts"
+      ],
+      "reason": "account waits: the import of the rule below"
+    },
+    {
+      "file": "packages/adapters/src/runs/turn/run-model-turn.ts",
+      "find": "      return;\n    }\n    await failRun(ctx, caughtError, {",
+      "replace": "      return;\n    }\n    if (await waitForAccount(hold, ctx, caughtError)) return;\n    await failRun(ctx, caughtError, {",
+      "requires": [
+        "packages/adapters/src/dozo-account-wait.ts"
+      ],
+      "reason": "account waits: a run that would fail because every account it may use ran out of its usage is queued until the first opens again, and goes on then, instead of failing"
+    },
+    {
+      "file": "packages/adapters/src/runtime/pi/stream/pi-runtime-stream.ts",
+      "find": "network/undici-fetch.js\";\nimport { codexComputeResidency }",
+      "replace": "network/undici-fetch.js\";\nimport { usageLimitCall } from \"../../../dozo-usage-limit.js\";\nimport { codexComputeResidency }",
+      "requires": [
+        "packages/adapters/src/dozo-usage-limit.ts"
+      ],
+      "reason": "usage limits from headers: the import of the three rules below"
+    },
+    {
+      "file": "packages/adapters/src/runtime/pi/stream/pi-runtime-stream.ts",
+      "find": "  const watchdog = modelStreamIdleWatchdog(options?.signal);\n  try {\n",
+      "replace": "  const watchdog = modelStreamIdleWatchdog(options?.signal);\n  const limits = usageLimitCall();\n  try {\n",
+      "requires": [
+        "packages/adapters/src/dozo-usage-limit.ts"
+      ],
+      "reason": "usage limits from headers: each model call notes the reset a refused response's standard headers name"
+    },
+    {
+      "file": "packages/adapters/src/runtime/pi/stream/pi-runtime-stream.ts",
+      "find": "          : modelRequestFetch(options?.fetch, modelStreamIdleTimeoutMs(), watchdog.signal),\n",
+      "replace": "          : limits.observe(\n              modelRequestFetch(options?.fetch, modelStreamIdleTimeoutMs(), watchdog.signal),\n            ),\n",
+      "requires": [
+        "packages/adapters/src/dozo-usage-limit.ts"
+      ],
+      "reason": "usage limits from headers: the call's fetch is observed for a refused response's reset headers"
+    },
+    {
+      "file": "packages/adapters/src/runtime/pi/stream/pi-runtime-stream.ts",
+      "find": "    return watchdog.wrap(stream);\n",
+      "replace": "    return limits.stream(watchdog.wrap(stream));\n",
+      "requires": [
+        "packages/adapters/src/dozo-usage-limit.ts"
+      ],
+      "reason": "usage limits from headers: the error a call ends with carries the limit its headers named, which the model pool reads before the error's words"
+    },
+    {
+      "file": "packages/i18n/locales/tr/messages.po",
+      "find": "msgstr \"Bot rengi\"\n\n#: apps/web/src/components/dozo-appearance.tsx\nmsgid \"Neutral\"",
+      "replace": "msgstr \"Bot rengi\"\n\n#: apps/web/src/pages/shell/dozo-waiting-glyph.tsx\n#: apps/mobile/lib/dozo-queue.ts\nmsgid \"Resumes at {time}, when the account opens\"\nmsgstr \"Hesap açılınca devam edecek: {time}\"\n\n#: apps/web/src/components/dozo-appearance.tsx\nmsgid \"Neutral\"",
+      "requires": [
+        "apps/web/src/pages/shell/dozo-waiting-glyph.tsx"
+      ],
+      "reason": "account waits: the Turkish copy of the chat's line while a run waits for an account to open"
+    },
+    {
+      "file": "packages/adapters/src/runs/lifecycle/chat-wait.ts",
+      "find": "function busyRunWhere(\n  run: Pick<ChatWaitingRun, \"id\" | \"botId\" | \"createdAt\">,\n  now: Date,\n): Prisma.RunWhereInput {\n  return {\n    id: { not: run.id },",
+      "replace": "function busyRunWhere(\n  run: Pick<ChatWaitingRun, \"id\" | \"botId\" | \"createdAt\">,\n  now: Date,\n  parked: readonly string[] = [],\n): Prisma.RunWhereInput {\n  return {\n    id: { notIn: [run.id, ...parked] },",
+      "requires": [
+        "packages/adapters/src/dozo-chat-hold.ts"
+      ],
+      "reason": "account waits: a run waiting for a model account (`parked`, read by dozoParkedRunIds) does not hold its chat, so the chat's scheduled tasks and other bots' messages do not wait hours for it; any other run waiting between attempts holds it as before"
+    },
+    {
+      "file": "packages/adapters/src/runs/lifecycle/chat-wait.ts",
+      "find": "  now: Date,\n): Prisma.RunWhereInput {\n  if (!waitsForChat(run) || run.startedAt) return {};\n  const chatFree: Prisma.RunWhereInput = { thread: { runs: { none: busyRunWhere(run, now) } } };",
+      "replace": "  now: Date,\n  parked: readonly string[] = [],\n): Prisma.RunWhereInput {\n  if (!waitsForChat(run) || run.startedAt) return {};\n  const chatFree: Prisma.RunWhereInput = {\n    thread: { runs: { none: busyRunWhere(run, now, parked) } },\n  };",
+      "requires": [
+        "packages/adapters/src/dozo-chat-hold.ts"
+      ],
+      "reason": "account waits: a claim's chat check leaves out the bot's runs that wait for a model account"
+    },
+    {
+      "file": "packages/adapters/src/runs/lifecycle/chat-wait.ts",
+      "find": "      where: { threadId: run.threadId, ...busyRunWhere(run, new Date()) },",
+      "replace": "      where: {\n        threadId: run.threadId,\n        ...busyRunWhere(run, new Date(), await parkedRunIds(deps.prisma, run.botId, new Date())),\n      },",
+      "requires": [
+        "packages/adapters/src/dozo-chat-hold.ts"
+      ],
+      "reason": "account waits: a held run's look at its chat leaves out the bot's runs that wait for a model account"
+    },
+    {
+      "file": "packages/adapters/src/runs/lifecycle/chat-wait.ts",
+      "find": "import type { ExecutorDeps } from \"../executor/executor-deps.js\";\nimport { wakeRun }",
+      "replace": "import type { ExecutorDeps } from \"../executor/executor-deps.js\";\nimport { parkedRunIds } from \"../../dozo-chat-hold.js\";\nimport { wakeRun }",
+      "requires": [
+        "packages/adapters/src/dozo-chat-hold.ts"
+      ],
+      "reason": "account waits: the import of the rule above"
+    },
+    {
+      "file": "packages/adapters/src/runs/lifecycle/run-lifecycle.ts",
+      "find": "import { claimWaitsForChat, startRunsWaitingOnChat } from \"./chat-wait.js\";\nimport { notifyRun }",
+      "replace": "import { claimWaitsForChat, startRunsWaitingOnChat } from \"./chat-wait.js\";\nimport type { ChatHold } from \"../../dozo-chat-hold.js\";\nimport { afterChatHold, holdForChat, parkedRunIds } from \"../../dozo-chat-hold.js\";\nimport { notifyRun }",
+      "requires": [
+        "packages/adapters/src/dozo-chat-hold.ts"
+      ],
+      "reason": "account waits: the import of the four rules below"
+    },
+    {
+      "file": "packages/adapters/src/runs/lifecycle/run-lifecycle.ts",
+      "find": "  const fence = nextFence(run.leaseFence);\n  const now = new Date();\n  // A Space",
+      "replace": "  const fence = nextFence(run.leaseFence);\n  const now = new Date();\n  // A run that waits for its chat leaves out the bot's runs that wait for a model account and are\n  // not due; one woken from such a wait waits for a run working in its chat (holdForChat).\n  const chatWait = claimWaitsForChat(run, now);\n  const chatHold: ChatHold = {};\n  const parked = Object.keys(chatWait).length ? await parkedRunIds(deps.prisma, run.botId, now) : [];\n  // A Space",
+      "requires": [
+        "packages/adapters/src/dozo-chat-hold.ts"
+      ],
+      "reason": "account waits: what a claim needs for its chat check: the bot's runs waiting for a model account, read only for a run that waits for its chat"
+    },
+    {
+      "file": "packages/adapters/src/runs/lifecycle/run-lifecycle.ts",
+      "find": "              claimWaitsForChat(run, now),",
+      "replace": "              claimWaitsForChat(run, now, parked),",
+      "requires": [
+        "packages/adapters/src/dozo-chat-hold.ts"
+      ],
+      "reason": "account waits: a claim's chat check leaves out the bot's runs that wait for a model account"
+    },
+    {
+      "file": "packages/adapters/src/runtime/pi/pi-runtime-fallback.ts",
+      "find": "  return output;\n}",
+      "replace": "  return notingCallEnds(state.request, output);\n}",
+      "requires": [
+        "packages/adapters/src/dozo-model-pool.ts"
+      ],
+      "reason": "account waits: how each model call of the run ended is noted, so a run waits for an account only when the call it ended on hit a usage limit"
+    },
+    {
+      "file": "packages/adapters/src/runtime/pi/pi-runtime-fallback.ts",
+      "find": "import { skipsPoolMember, switchAfterFailure } from \"../../dozo-model-pool.js\";\nimport { reportedContextWindow }",
+      "replace": "import { notingCallEnds, skipsPoolMember, switchAfterFailure } from \"../../dozo-model-pool.js\";\nimport { reportedContextWindow }",
+      "requires": [
+        "packages/adapters/src/dozo-model-pool.ts"
+      ],
+      "reason": "account waits: the import of the rule above"
+    },
+    {
+      "file": "packages/adapters/src/runs/lifecycle/run-lifecycle.ts",
+      "find": "    !(await spaceTakesWork(tx, run.spaceId))\n      ? { count: 0 }\n      : tx.run.updateMany({\n          where: {\n            id: run.id,\n            ...continueRunClaimFence(run),",
+      "replace": "    !(await spaceTakesWork(tx, run.spaceId)) ||\n    (await holdForChat(tx, run, now, chatWait, chatHold))\n      ? { count: 0 }\n      : tx.run.updateMany({\n          where: {\n            id: run.id,\n            ...continueRunClaimFence(run),",
+      "requires": [
+        "packages/adapters/src/dozo-chat-hold.ts"
+      ],
+      "reason": "account waits: in the claim's own transaction, under the chat's lock, a run woken from a wait for a model account waits for another run working in its chat, so the two never answer at once"
+    },
+    {
+      "file": "packages/adapters/src/runs/lifecycle/run-lifecycle.ts",
+      "find": "  if (leased.count !== 1) return undefined;",
+      "replace": "  if (leased.count !== 1) {\n    await afterChatHold(deps, run.id, chatHold);\n    return undefined;\n  }",
+      "requires": [
+        "packages/adapters/src/dozo-chat-hold.ts"
+      ],
+      "reason": "account waits: a run held for its chat is woken at its new time once the claim committed, and its chat is told"
+    },
+    {
+      "file": "packages/adapters/src/runs/executor/executor-mcp-session.test.ts",
+      "find": "    $queryRaw: vi.fn(async () => [{ id: \"row-1\", scope: \"dedicated\" }]),",
+      "replace": "    $queryRaw: vi.fn(async (sql: unknown) =>\n      // The fork's account-wait SQL (dozo-model-pool-store.ts) finds no waiting run here.\n      String(sql).includes(\"dozo_run_account_waits\") ? [] : [{ id: \"row-1\", scope: \"dedicated\" }],\n    ),",
+      "requires": [
+        "packages/db/src/dozo-model-pool-store.ts"
+      ],
+      "reason": "upstream test fixture: a claim reads whether a resumed run waits for a model account (dozo-chat-hold.ts), which this test's one fake answer for every raw query would misread; the fork's query finds no waiting run here"
+    },
+    {
+      "file": "packages/adapters/src/runs/executor/executor-user-progress.test.ts",
+      "find": "    $queryRaw: vi.fn(async () => [{ id: \"row-1\", scope: \"dedicated\" }]),",
+      "replace": "    $queryRaw: vi.fn(async (sql: unknown) =>\n      // The fork's account-wait SQL (dozo-model-pool-store.ts) finds no waiting run here.\n      String(sql).includes(\"dozo_run_account_waits\") ? [] : [{ id: \"row-1\", scope: \"dedicated\" }],\n    ),",
+      "requires": [
+        "packages/db/src/dozo-model-pool-store.ts"
+      ],
+      "reason": "upstream test fixture: a claim reads whether a resumed run waits for a model account (dozo-chat-hold.ts), which this test's one fake answer for every raw query would misread; the fork's query finds no waiting run here"
+    },
+    {
+      "file": "packages/adapters/src/runs/executor/executor-one-time-code.test.ts",
+      "find": "        if (model === \"$queryRaw\") return async () => [{ locked: 1 }];",
+      "replace": "        if (model === \"$queryRaw\")\n          // The fork's account-wait SQL (dozo-model-pool-store.ts) finds no waiting run here.\n          return async (sql: unknown) =>\n            String(sql).includes(\"dozo_run_account_waits\") ? [] : [{ locked: 1 }];",
+      "requires": [
+        "packages/db/src/dozo-model-pool-store.ts"
+      ],
+      "reason": "upstream test fixture: a claim reads whether a resumed run waits for a model account (dozo-chat-hold.ts), which this test's one fake answer for every raw query would misread; the fork's query finds no waiting run here"
+    },
+    {
+      "file": "packages/adapters/src/runs/executor/executor-run-login.test.ts",
+      "find": "        if (model === \"$queryRaw\") return async () => [{ locked: 1 }];",
+      "replace": "        if (model === \"$queryRaw\")\n          // The fork's account-wait SQL (dozo-model-pool-store.ts) finds no waiting run here.\n          return async (sql: unknown) =>\n            String(sql).includes(\"dozo_run_account_waits\") ? [] : [{ locked: 1 }];",
+      "requires": [
+        "packages/db/src/dozo-model-pool-store.ts"
+      ],
+      "reason": "upstream test fixture: a claim reads whether a resumed run waits for a model account (dozo-chat-hold.ts), which this test's one fake answer for every raw query would misread; the fork's query finds no waiting run here"
+    },
+    {
+      "file": "packages/core/src/messages/attachments.ts",
+      "find": "  // Some browsers and native document pickers report Markdown as text/plain.\n",
+      "replace": "  // A browser reports an M4A by its AAC codec: the container is MP4 audio, as it always was.\n  if (extensionType === \"audio/mp4\" && reportedType === \"audio/aac\") return extensionType;\n  // Browsers and native document pickers report Markdown as text/plain.\n",
+      "reason": "more file types: an .m4a stays MP4 audio now that raw AAC is an attachment type too"
+    },
+    {
+      "file": "apps/api/src/account/account-import.ts",
+      "find": "import { organicAvatarFamily, STOPPED_HELPER_RESULT } from \"@rakazo/core\";",
+      "replace": "import { validateImportedArtifact } from \"../dozo-import-artifact.js\";\nimport { STOPPED_HELPER_RESULT, organicAvatarFamily } from \"@rakazo/core\";",
+      "requires": [
+        "apps/api/src/dozo-import-artifact.ts"
+      ],
+      "reason": "more file types: import of the artifact check"
+    },
+    {
+      "file": "apps/api/src/account/account-import.ts",
+      "find": "    const { record } = artifact;\n    const botId = space.optional(record.botId) ?? undefined;\n    const stored = await this.deps.artifacts.put(",
+      "replace": "    const { record } = artifact;\n    validateImportedArtifact(record.mimeType, record.name, bytes, invalidEntry);\n    const botId = space.optional(record.botId) ?? undefined;\n    const stored = await this.deps.artifacts.put(",
+      "reason": "more file types: an artifact in an account export is stored only when its bytes are its type, as an upload is"
+    },
+    {
+      "file": "packages/core/src/messages/attachments.test.ts",
+      "find": "    expect(inferAttachmentMimeType(\"clip.aac\", \"audio/aac\")).toBeNull();\n    expect(inferAttachmentMimeType(\"clip.flac\", \"audio/flac\")).toBeNull();\n    expect(attachmentExtensionForMimeType(\"audio/flac\")).toBe(\"\");",
+      "replace": "    expect(inferAttachmentMimeType(\"clip.wma\", \"audio/x-ms-wma\")).toBeNull();\n    expect(inferAttachmentMimeType(\"clip.amr\", \"audio/amr\")).toBeNull();\n    expect(attachmentExtensionForMimeType(\"audio/amr\")).toBe(\"\");",
+      "reason": "more file types: FLAC and raw AAC are attachment types, so the test's unsupported audio is WMA and AMR; the rest of the test (M4A, prototype keys) runs unchanged"
+    },
+    {
+      "file": "packages/contracts/src/threads/attachments.test.ts",
+      "find": "    expect(isAllowedAttachmentMimeType(\"audio/flac\")).toBe(false);\n    expect(isAttachmentAudioMimeType(\"audio/flac\")).toBe(false);",
+      "replace": "    expect(isAllowedAttachmentMimeType(\"audio/amr\")).toBe(false);\n    expect(isAttachmentAudioMimeType(\"audio/amr\")).toBe(false);",
+      "reason": "more file types: FLAC is an attachment type, so the test's unsupported audio is AMR"
+    },
+    {
+      "file": "packages/contracts/src/threads/attachments.test.ts",
+      "find": "    expect(isAllowedAttachmentMimeType(\"application/x-tar\")).toBe(false);\n    expect(isAttachmentArchiveMimeType(\"application/x-tar\")).toBe(false);",
+      "replace": "    expect(isAllowedAttachmentMimeType(\"application/x-lzh\")).toBe(false);\n    expect(isAttachmentArchiveMimeType(\"application/x-lzh\")).toBe(false);",
+      "reason": "more file types: tar is an attachment type, so the test's unknown archive is LZH"
+    },
+    {
+      "file": "apps/api/src/content/artifacts.test.ts",
+      "find": "        name: \"song.flac\",\n        mimeType: \"audio/flac\",",
+      "replace": "        name: \"song.amr\",\n        mimeType: \"audio/amr\",",
+      "reason": "more file types: FLAC is an attachment type, so the test's unsupported audio is AMR"
+    },
+    {
+      "file": "apps/web/src/pages/shell/computers/computer-overlay.tsx",
+      "find": "            ) : null}\n            {canSaveScreenshot ? (",
+      "replace": "            ) : null}\n            <DozoPortPreviewButton\n              key={`ports-${bot.id}`}\n              botId={bot.id}\n              running={canSaveScreenshot}\n            />\n            {canSaveScreenshot ? (",
+      "requires": [
+        "apps/web/src/components/computers/dozo-port-preview-button.tsx"
+      ],
+      "reason": "port previews (app): the computer window's header opens a port the bot opened for preview in a new tab: one icon, a menu for several, nothing while none is open or the computer is not running"
+    },
+    {
+      "file": "apps/web/src/pages/shell/computers/computer-overlay.tsx",
+      "find": "import { SaveScreenshotButton } from \"../../../components/computers/SaveScreenshotButton\";\nimport { TeachCaptureOverlay } from \"../../../lib/dozo-lazy-surfaces\";",
+      "replace": "import { SaveScreenshotButton } from \"../../../components/computers/SaveScreenshotButton\";\nimport { DozoPortPreviewButton } from \"../../../components/computers/dozo-port-preview-button\";\nimport { TeachCaptureOverlay } from \"../../../lib/dozo-lazy-surfaces\";",
+      "requires": [
+        "apps/web/src/components/computers/dozo-port-preview-button.tsx"
+      ],
+      "reason": "port previews (app): the import of the rule above"
+    },
+    {
+      "file": "apps/mobile/app/computer.tsx",
+      "find": "  const label = computerLabel(computer?.mode, name);\n\n  useScreenHeader({ title: label });",
+      "replace": "  const label = computerLabel(computer?.mode, name);\n  const portMenu = useDozoPortPreviewMenu(botId, computer?.state === \"running\");\n\n  useScreenHeader({ title: label, action: portMenu });",
+      "requires": [
+        "apps/mobile/components/dozo-port-preview-menu.tsx"
+      ],
+      "reason": "port previews (app): the computer screen's header menu opens a port the bot opened for preview in the system browser; no header item while none is open or the computer is not running"
+    },
+    {
+      "file": "apps/mobile/app/computer.tsx",
+      "find": "import { iosAtLeast } from \"../lib/native/native-controls\";\nimport { useScreenHeader }",
+      "replace": "import { iosAtLeast } from \"../lib/native/native-controls\";\nimport { useDozoPortPreviewMenu } from \"../components/dozo-port-preview-menu\";\nimport { useScreenHeader }",
+      "requires": [
+        "apps/mobile/components/dozo-port-preview-menu.tsx"
+      ],
+      "reason": "port previews (app): the import of the rule above"
+    },
+    {
+      "file": "packages/i18n/locales/tr/messages.po",
+      "find": "msgid \"Open link\"\nmsgstr \"Bağlantıyı aç\"\n\n#: apps/web/src/pages/shell/chat/chat-header.tsx",
+      "replace": "msgid \"Open link\"\nmsgstr \"Bağlantıyı aç\"\n\n#: apps/web/src/components/computers/dozo-port-preview-button.tsx\n#: apps/mobile/components/dozo-port-preview-menu.tsx\nmsgid \"Open a port\"\nmsgstr \"Bir port aç\"\n\n#: apps/web/src/components/computers/dozo-port-preview-button.tsx\n#: apps/mobile/components/dozo-port-preview-menu.tsx\nmsgid \"Open port {port}\"\nmsgstr \"{port} portunu aç\"\n\n#: apps/web/src/components/computers/dozo-port-preview-button.tsx\n#: apps/mobile/components/dozo-port-preview-menu.tsx\nmsgid \"Could not open port {port}\"\nmsgstr \"{port} portu açılamadı\"\n\n#: apps/web/src/pages/shell/chat/chat-header.tsx",
+      "requires": [
+        "apps/web/src/components/computers/dozo-port-preview-button.tsx",
+        "apps/mobile/components/dozo-port-preview-menu.tsx"
+      ],
+      "reason": "port previews (app): the Turkish copy of the button, its menu and its failure"
+    },
+    {
+      "file": "apps/web/src/pages/shell/computers/computer-overlay.test.tsx",
+      "find": "vi.mock(\"../dozo-computer-sleep\", () => ({ ComputerSleepButton: () => null }));\n\nvi.mock(\"@lingui/react/macro\", () => ({",
+      "replace": "vi.mock(\"../dozo-computer-sleep\", () => ({ ComputerSleepButton: () => null }));\nvi.mock(\"../../../components/computers/dozo-port-preview-button\", () => ({\n  DozoPortPreviewButton: () => null,\n}));\n\nvi.mock(\"@lingui/react/macro\", () => ({",
+      "requires": [
+        "apps/web/src/components/computers/dozo-port-preview-button.tsx"
+      ],
+      "reason": "port previews (app): upstream test fixture: the port button reads the server, which this test does not provide, so it is left out like the fork's other server-backed header controls"
     }
   ],
   "assets": {

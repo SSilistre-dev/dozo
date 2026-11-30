@@ -2,9 +2,12 @@ import { oc } from "@orpc/contract";
 import * as z from "zod";
 import { Id } from "./ids.js";
 
-/** Why a piece of work waits. `behind_run` is a message held until the run ahead of it ends. */
+/**
+ * Why a piece of work waits. `behind_run` is a message held until the run ahead of it ends;
+ * `account` is a run every account of which ran out of its usage, until the first opens again.
+ */
 export const DozoQueueReason = /* @__PURE__ */ (() =>
-  z.enum(["bot_busy", "computer_busy", "behind_run"]))();
+  z.enum(["bot_busy", "computer_busy", "behind_run", "account"]))();
 export type DozoQueueReason = z.infer<typeof DozoQueueReason>;
 
 /**
@@ -23,6 +26,8 @@ export const DozoQueueItemSchema = /* @__PURE__ */ (() =>
     reason: DozoQueueReason,
     waitingFor: z.string().nullable().optional(),
     label: z.string().nullable().optional(),
+    /** With `account`: when the run goes on. */
+    opensAt: z.string().datetime().optional(),
   }))();
 export type DozoQueueItem = z.infer<typeof DozoQueueItemSchema>;
 

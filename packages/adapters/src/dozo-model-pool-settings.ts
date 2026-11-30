@@ -1,13 +1,19 @@
 import type { DozoModelPool } from "@rakazo/contracts";
 import { canonicalPiProviderId, DOZO_MODEL_POOL_MAX } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
-import { readModelPoolMembers, setModelPoolMember } from "@rakazo/db";
+import {
+  modelPoolsTurnedOff,
+  readConnectionRests,
+  setModelPoolMember,
+  setModelPoolTurnedOff,
+} from "@rakazo/db";
 import type { PoolDeps } from "./dozo-model-pool.js";
 import { livePoolConnections } from "./dozo-model-pool.js";
 
 /**
  * The model pool as settings show and change it: one switch per provider, offered where two or
- * more of the person's connections of that provider may join a pool, the first five added.
+ * more of the person's connections of that provider may join a pool, the first five added. It is
+ * on until the person turns it off, which is kept; reading it writes nothing.
  */
 
 type Offer = {
@@ -44,19 +50,19 @@ async function poolOffers(deps: PoolDeps, userId: string): Promise<Offer[]> {
 
 async function readPool(deps: PoolDeps, userId: string, offers: Offer[], now: number) {
   const shown = offers.filter((offer) => offer.offered.length >= 2);
-  const members = await readModelPoolMembers(deps.prisma, {
+  const off = new Set(await modelPoolsTurnedOff(deps.prisma, userId));
+  const rows = await readConnectionRests(deps.prisma, {
     userId,
     credentialIds: shown.flatMap((offer) => offer.offered),
     accounts: new Map(shown.flatMap((offer) => [...offer.accounts])),
   });
-  const rests = new Map(members.map((member) => [member.credentialId, member.resetsAt]));
+  const rests = new Map(rows.map((row) => [row.credentialId, row.resetsAt]));
   return {
     connections: shown.flatMap((offer) => {
-      // A pool of one hands nothing over: a connection added later joins when it is turned on.
-      const pooled = offer.offered.filter((id) => rests.has(id)).length >= 2;
+      // On unless the person turned it off: every connection offered is in it.
+      const inPool = !off.has(offer.provider);
       return offer.offered.map((credentialId) => {
         const resetsAt = rests.get(credentialId);
-        const inPool = pooled && resetsAt !== undefined;
         return {
           credentialId,
           pooled: inPool,
@@ -99,10 +105,12 @@ export async function setDozoModelPool(
       : new ClientError("NOT_FOUND", "Connection not found.");
   }
   await deps.prisma.$transaction(async (tx) => {
+    // compat-shim(after v0.16.0): the previous release reads who is pooled from these rows.
     for (const credentialId of offer.offered)
       await setModelPoolMember(tx, { userId, credentialId }, input.pooled);
     for (const credentialId of offer.others)
       await setModelPoolMember(tx, { userId, credentialId }, false);
+    await setModelPoolTurnedOff(tx, { userId, provider: offer.provider }, !input.pooled);
   });
   return { pool: await readPool(deps, userId, offers, now), provider: offer.provider };
 }

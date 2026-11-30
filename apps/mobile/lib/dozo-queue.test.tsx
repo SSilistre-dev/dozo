@@ -108,6 +108,13 @@ it("names a stop button after the work it stops, when the work has a name", () =
   expect(stopText(item({ label: null }))).toBe("Stop");
 });
 
+it("says when your run that waits for an account goes on", () => {
+  const opensAt = new Date(Date.now() + 60 * 60_000).toISOString();
+  expect(queueLine([item({ reason: "account", opensAt })])).toMatch(
+    /^Resumes at (\w+ )?\d{2}.\d{2}.*, when the account opens$/,
+  );
+});
+
 it("shows no line when none of the waiting work is yours", () => {
   expect(queueLine([])).toBeNull();
   expect(queueLine([item({ mine: false })])).toBeNull();

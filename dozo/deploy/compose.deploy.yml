@@ -14,7 +14,9 @@
 #   - what a deploy without a gap needs (README, Deploys without a gap): as in upstream's production
 #     compose file, health checks that probe every second while starting (web gets one) and the
 #     30 seconds the api's shutdown expects; and checks that fail on a marker, so a deploy can take
-#     a running api or web out of the proxy before it stops it.
+#     a running api or web out of the proxy before it stops it;
+#   - port previews, off until the panel sets their two variables: one router for the preview
+#     hosts, to the web container (README, Port previews).
 services:
   postgres:
     restart: unless-stopped
@@ -95,6 +97,10 @@ services:
       HOSTED_LOGIN_OVERLAP_KEY:
       # Where in-app feedback goes (dozo/README.md, Feedback). Empty: the app offers none.
       DOZO_FEEDBACK_EMAIL: ${DOZO_FEEDBACK_EMAIL:-}
+      # Port previews' address pattern (README, Port previews). Empty: off, no tool and no route.
+      DOZO_PORT_PREVIEW_ORIGIN: ${DOZO_PORT_PREVIEW_ORIGIN:-}
+      # The marketing site's origin, whose links into the app the preview guard lets through.
+      DOZO_SITE_ORIGIN: ${DOZO_SITE_ORIGIN:-}
       # Connections the api may hold to Postgres (upstream's default of 4 queues requests: every
       # call reads a session, a user and a membership first). Postgres here runs stock, 100
       # connections with 3 kept for the owner, so 97 are usable. Each api process holds this
@@ -147,6 +153,8 @@ services:
     environment:
       RAKAZO_COMPUTER_SIZES: ${RAKAZO_COMPUTER_SIZES:-standard=2:1.5,large=2:2,xlarge=4:4}
       SANDBOX_MAX_COMPUTERS_PER_USER: ${SANDBOX_MAX_COMPUTERS_PER_USER:-2}
+      # Runs offer the preview tool only when this is set, as on the api.
+      DOZO_PORT_PREVIEW_ORIGIN: ${DOZO_PORT_PREVIEW_ORIGIN:-}
     volumes: !override
       - data:/data
 
@@ -159,6 +167,10 @@ services:
     ports: !reset []
     environment:
       RAKAZO_THEME: /theme/theme.json
+      # On a preview host the web container is only the preview proxy (README, Port previews),
+      # which sends a visitor without a session to the app's own origin to get a grant.
+      DOZO_PORT_PREVIEW_ORIGIN: ${DOZO_PORT_PREVIEW_ORIGIN:-}
+      WEB_ORIGIN: ${WEB_ORIGIN:-}
     # Upstream's production check (without one the proxy routes to web before it listens), with
     # the api's marker and cadence.
     healthcheck:
@@ -215,6 +227,8 @@ services:
       traefik.http.routers.dozo-app-noapi.tls: "true"
       traefik.http.routers.dozo-app-noapi.service: dozo-app-noapi
       traefik.http.routers.dozo-app-noapi.middlewares: dozo-app-origin
+      # Port previews have their router in compose.preview.yml, which deploy.sh adds only when
+      # the panel sets DOZO_PORT_PREVIEW_ORIGIN (README, Port previews).
 
 networks:
   default:

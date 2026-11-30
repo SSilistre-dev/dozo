@@ -164,6 +164,10 @@ a failure in any of them fails the gate:
   gets: `TRUSTED_PROXIES` and `DOZO_PLUGIN_SUBMISSIONS` reach the api (closed by default), every
   router goes through the origin allowlist (everyone unless `DOZO_ORIGIN_SOURCE_RANGE` is set), and
   the app's Referrer-Policy. Needs `docker compose` and `jq`. About a second.
+- The port preview router (`dozo/deploy/preview-router.traefik.test.sh`): the router's labels as a
+  deploy makes them, through a real `traefik:v3.5.0` with two stand-in servers. Previews off, no
+  host reaches it; on, only the preview hosts do. Needs Docker, `traefik:v3.5.0` and `nginx:alpine`
+  (CI pulls them; a local run without them fails with the pull command). About 5 seconds.
 - The upstream workflow list: a workflow file under `.github/workflows`, not named `dozo-*`, that
   `dozo/upstream-workflows.txt` does not list fails the gate, so a sync that brings one stays red
   until it is reviewed (`dozo/SYNC.md`, Upstream's GitHub workflows).
