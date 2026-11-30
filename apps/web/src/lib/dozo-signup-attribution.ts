@@ -1,8 +1,7 @@
+import type { rememberSignupAttribution as remember } from "@rakazo/core/signup-attribution";
 import { bestEffort } from "@rakazo/logging/best-effort";
 
-type Browser = Parameters<
-  typeof import("@rakazo/core/signup-attribution").rememberSignupAttribution
->[0];
+type Browser = Parameters<typeof remember>[0];
 
 const CAMPAIGN_PARAMETER = /[?&]utm_(?:source|medium|campaign|content|term)=/;
 
