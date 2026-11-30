@@ -2,9 +2,9 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { PrismaClient } from "./database/client.js";
 import { createDb } from "./database/client.js";
+import { asSystem } from "./database/row-security.js";
 import type { ContentExportRecord } from "./history/content-export.js";
 import { exportContent } from "./history/content-export.js";
-import { asSystem } from "./database/row-security.js";
 
 const describePostgres =
   process.env.VERIFY_DATABASE === "1" && process.env.DATABASE_URL ? describe : describe.skip;

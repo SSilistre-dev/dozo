@@ -22,6 +22,7 @@ TMP=$(mktemp -d)
 FAILED=0
 bad() { FAILED=1; echo "[traefik.test] FAIL: $*"; }
 stop() { echo "[traefik.test] FAIL: $*"; exit 1; }
+# shellcheck disable=SC2329 # runs through the EXIT trap below
 cleanup() {
   docker rm -f "$RUN-traefik" "$RUN-preview" "$RUN-other" "$RUN-client" "$RUN-stub-web-1" >/dev/null 2>&1
   docker network rm "$RUN" "$RUN-stub_default" >/dev/null 2>&1
@@ -69,6 +70,7 @@ router_of() {
 
 off=$(web_labels "" DOZO_PORT_PREVIEW_HOST_REGEXP='^$') || stop "could not make the web labels (previews off)"
 on=$(web_labels 'https://*.preview.dozo.example') || stop "could not make the web labels (previews on)"
+# shellcheck disable=SC2016 # literal HostRegexp rules: the backticks and $ must not expand
 cases=(
   "off|$(router_of <<<"$off")"
   "on|$(router_of <<<"$on")"

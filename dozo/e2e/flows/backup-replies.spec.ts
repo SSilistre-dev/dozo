@@ -85,10 +85,10 @@ test("backup replies: a resting main model says when it opens again", async ({
     await expect(replies).toHaveCount(before + 1, { timeout: 90_000 });
 
     for (const theme of ["light", "dark"] as const) {
-      await page.evaluate(([key, value]) => localStorage.setItem(key, value), [
-        APPEARANCE_KEY,
-        theme,
-      ]);
+      await page.evaluate(
+        ([key, value]) => localStorage.setItem(key, value),
+        [APPEARANCE_KEY, theme],
+      );
       await openBot(page, botId, "Chief");
       const settings = await openUserSettings(page, "models");
       const main = settings.getByTestId("model-role-main").getByTestId("model-role-row-1");

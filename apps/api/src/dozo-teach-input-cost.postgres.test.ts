@@ -28,7 +28,9 @@ describePostgres("the server's cost of a click while teaching (PostgreSQL)", () 
     await system.user.create({
       data: { id, name: id, email: `${id}@example.test`, emailVerified: true },
     });
-    await system.organization.create({ data: { id, name: "Team", slug: id, createdAt: new Date() } });
+    await system.organization.create({
+      data: { id, name: "Team", slug: id, createdAt: new Date() },
+    });
     await system.member.create({
       data: { id: `m-${id}`, organizationId: id, userId: id, role: "owner", createdAt: new Date() },
     });

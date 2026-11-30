@@ -1,6 +1,5 @@
 import { RUN_TRIGGERS } from "@rakazo/contracts";
 import { describe, expect, it, vi } from "vitest";
-import { isOwnerStartedRun } from "./runs/action-approval.js";
 import type { LastingWriteRun } from "./dozo-lasting-write-approval.js";
 import {
   lastingWriteHoldReason,
@@ -10,6 +9,7 @@ import {
   routineWriterIsOwner,
   runStartedFromOutside,
 } from "./dozo-lasting-write-approval.js";
+import { isOwnerStartedRun } from "./runs/action-approval.js";
 
 const run = (trigger: string, facts: Partial<LastingWriteRun> = {}): LastingWriteRun => ({
   trigger,

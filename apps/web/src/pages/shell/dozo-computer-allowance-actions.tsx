@@ -24,7 +24,11 @@ export function ComputerAllowanceActions({
   };
   return (
     <>
-      {upgrade ? <Button size="sm" onClick={onUpgrade}>{upgrade}</Button> : null}
+      {upgrade ? (
+        <Button size="sm" onClick={onUpgrade}>
+          {upgrade}
+        </Button>
+      ) : null}
       {ownDevice ? (
         <Link to={devices} className={buttonVariants({ variant: "secondary", size: "sm" })}>
           <Trans>Your devices</Trans>

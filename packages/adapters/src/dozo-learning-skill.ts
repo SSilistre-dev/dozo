@@ -2,6 +2,8 @@ import type { Actor } from "@rakazo/contracts";
 import { buildPlaybookFromRecording } from "@rakazo/core";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
+import type { TaughtSkillRow } from "./bots/teaching-session.js";
+import { emitSkillDraftMessages, emptyRecording } from "./bots/teaching-session.js";
 import type { LearningSkillSuggestion } from "./dozo-learning-apply.js";
 import { learningNoteKey } from "./dozo-learning-apply.js";
 import {
@@ -10,8 +12,6 @@ import {
   setSkillSuggestion,
 } from "./dozo-learning-store.js";
 import { listAgentSkillRecords } from "./tools/skill-tools.js";
-import type { TaughtSkillRow } from "./bots/teaching-session.js";
-import { emitSkillDraftMessages, emptyRecording } from "./bots/teaching-session.js";
 
 // A skill a learning review suggests: a draft taught skill and the draft card teaching posts,
 // in the bot's own chat, for the owner to save or dismiss. Never saved without them, in any mode.

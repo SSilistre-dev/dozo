@@ -95,6 +95,7 @@ copies() { docker ps -aq -f "name=^$project-bridge-"; }
 copy() { docker ps -aq -f "name=^$project-bridge-$1\$"; }
 state() { docker inspect -f '{{.State.Status}} {{if .State.Health}}{{.State.Health.Status}}{{else}}none{{end}}' "$1" 2>/dev/null; }
 healthy() { [ -n "$1" ] && case $(state "$1") in "running healthy" | "running none") true ;; *) false ;; esac; }
+# shellcheck disable=SC2329 # called by name through await
 out_of_proxy() { [ "$(state "$1")" != "running healthy" ]; }
 no_copies() { [ -z "$(copies)" ]; }
 await() { # await <seconds> <command...>

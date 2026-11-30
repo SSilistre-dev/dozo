@@ -1,6 +1,10 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import { composerDraftScope, readComposerDraft, writeComposerDraft } from "./composer/composer-draft";
 import type { MobileSnapshot } from "./api/mobile-types";
+import {
+  composerDraftScope,
+  readComposerDraft,
+  writeComposerDraft,
+} from "./composer/composer-draft";
 import type { SavedChatsScope } from "./inbox/saved-chats";
 import { readSavedThread, writeSavedThread } from "./inbox/saved-chats";
 import { mobileSearchDestination } from "./search/search-destination";

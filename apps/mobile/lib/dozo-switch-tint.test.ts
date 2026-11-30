@@ -32,9 +32,9 @@ describe("an on switch's track", () => {
   it.each(palettes.filter(([, tokens]) => contrastRatio(tokens.primary, THUMB) < 3))(
     "stands out from the off track in %s",
     (_name, tokens) => {
-      expect(
-        contrastRatio(switchTrackTint(tokens), SWITCH_OFF_TRACK_DARK),
-      ).toBeGreaterThanOrEqual(SWITCH_ON_OFF_MIN_CONTRAST);
+      expect(contrastRatio(switchTrackTint(tokens), SWITCH_OFF_TRACK_DARK)).toBeGreaterThanOrEqual(
+        SWITCH_ON_OFF_MIN_CONTRAST,
+      );
     },
   );
 

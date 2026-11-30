@@ -25,16 +25,22 @@ const norm = (path) => clean(path).replace(/\\/g, "/");
 // the Postgres run runs (postgres-tests.sh finds dozo-*.postgres.test.ts under apps and packages;
 // a test checks that line) and the relay test (dozo/desktop/tests/relay_e2e.sh). Whole path
 // segments only: a Postgres test anywhere else, or a .tsx one, runs in neither job.
-const postgresRunFile = (file) => /(^|\/)(apps|packages)\/(.+\/)?dozo-[^/]*\.postgres\.test\.ts$/.test(norm(file));
+const postgresRunFile = (file) =>
+  /(^|\/)(apps|packages)\/(.+\/)?dozo-[^/]*\.postgres\.test\.ts$/.test(norm(file));
 const needsOtherRun = (file) =>
-  postgresRunFile(file) || /(^|\/)packages\/adapters\/src\/dozo-user-browser\.relay\.test\.ts$/.test(norm(file));
+  postgresRunFile(file) ||
+  /(^|\/)packages\/adapters\/src\/dozo-user-browser\.relay\.test\.ts$/.test(norm(file));
 const isSkipped = (status) => status === "skipped" || status === "pending" || status === "todo";
 
 /** Returns { lines, ok, summary } for a parsed Vitest JSON report. */
 export function verdict(mode, report, { zone = "", expected = [] } = {}) {
   const lines = [];
   if (!Array.isArray(report?.testResults)) {
-    return { lines: ["the report has no testResults list"], ok: false, summary: `${mode}: unreadable report` };
+    return {
+      lines: ["the report has no testResults list"],
+      ok: false,
+      summary: `${mode}: unreadable report`,
+    };
   }
   const files = report.testResults;
   const tests = files.flatMap((file) =>
@@ -47,7 +53,10 @@ export function verdict(mode, report, { zone = "", expected = [] } = {}) {
   const where = (name) => clean(name).replace(/^.*?((?:apps|packages|infra)\/)/, "$1");
 
   for (const file of files) {
-    if (file.status === "failed" || (file.assertionResults ?? []).some((t) => t.status === "failed")) {
+    if (
+      file.status === "failed" ||
+      (file.assertionResults ?? []).some((t) => t.status === "failed")
+    ) {
       lines.push(`file failed: ${where(file.name)}`);
       const message =
         file.message ||
@@ -94,8 +103,14 @@ export function verdict(mode, report, { zone = "", expected = [] } = {}) {
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const [mode, path, ...rest] = process.argv.slice(2);
-  if ((mode !== "postgres" && mode !== "unit") || !path || (mode === "postgres" && rest.length < 2)) {
-    console.error("usage: test-verdict.mjs postgres <report.json> <zone> <expected file>... | unit <report.json>");
+  if (
+    (mode !== "postgres" && mode !== "unit") ||
+    !path ||
+    (mode === "postgres" && rest.length < 2)
+  ) {
+    console.error(
+      "usage: test-verdict.mjs postgres <report.json> <zone> <expected file>... | unit <report.json>",
+    );
     process.exit(64);
   }
   let report;

@@ -265,14 +265,11 @@ describe("shipped brand.json", () => {
     }
     for (const entry of shipped.literals) assert.equal(entry.file, undefined, entry.find);
     const signIn = shipped.anchored.filter((rule) => rule.reason.startsWith("sign-in label"));
-    assert.deepEqual(
-      [...new Set(signIn.map((rule) => rule.file))].sort(),
-      [
-        "apps/mobile/app/(settings)/model-connection.tsx",
-        "apps/web/src/pages/model-settings/connection-controls.tsx",
-        "apps/web/src/pages/onboarding/use-onboarding-model.ts",
-      ],
-    );
+    assert.deepEqual([...new Set(signIn.map((rule) => rule.file))].sort(), [
+      "apps/mobile/app/(settings)/model-connection.tsx",
+      "apps/web/src/pages/model-settings/connection-controls.tsx",
+      "apps/web/src/pages/onboarding/use-onboarding-model.ts",
+    ]);
     assert.equal(signIn.length, 6);
     const anchored = shipped.anchored.map((rule) => `${rule.file}\0${rule.find}`);
     assert.equal(new Set(anchored).size, anchored.length);
@@ -558,16 +555,35 @@ describe("the shipped config, in literal values", () => {
         .map((entry) => [entry.file, entry.text, entry.count]),
       [
         ["packages/core/src/bots/bot-look.ts", 'avatarSet === "rakazo"', 2],
-        ["packages/adapters/src/providers/computer/local-vm/apple-container-sandbox.ts", "table inet rakazo", 3],
+        [
+          "packages/adapters/src/providers/computer/local-vm/apple-container-sandbox.ts",
+          "table inet rakazo",
+          3,
+        ],
         ["packages/adapters/src/secrets/secret-store-fake.ts", '"/rakazo"', 2],
         ["apps/mobile/components/media/pdf-preview.tsx", '"RakazoPdfView"', 2],
         ["apps/mobile/ios-intents/RakazoIntents.swift", "RakazoSession", 17],
         ["apps/mobile/lib/notifications/push.ts", '"RakazoNotifications"', 2],
         ["apps/mobile/components/composer/composer-keyboard.tsx", '"RakazoComposerKeyboard"', 2],
         // the self-hosted support prompt is switched off; its catalog entries (msgid and msgstr) can never show
-        ...["de", "en", "es", "fr", "he", "hi", "ja", "ko", "nl", "pl", "pt-BR", "ru", "th", "tr", "zh-CN", "zh-TW"].map(
-          (locale) => [`packages/i18n/locales/${locale}/messages.po`, "support@rakazo.com", 2],
-        ),
+        ...[
+          "de",
+          "en",
+          "es",
+          "fr",
+          "he",
+          "hi",
+          "ja",
+          "ko",
+          "nl",
+          "pl",
+          "pt-BR",
+          "ru",
+          "th",
+          "tr",
+          "zh-CN",
+          "zh-TW",
+        ].map((locale) => [`packages/i18n/locales/${locale}/messages.po`, "support@rakazo.com", 2]),
         ["packages/core/src/agent-import/index.ts", '} from "./rakazo-bot.js";', 2],
       ],
     );

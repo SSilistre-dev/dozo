@@ -668,8 +668,7 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
           if (oldText === undefined) {
             if (![C.userId, D.userId].some((id) => text.includes(id)))
               admin.push(`${table}: added ${text.slice(0, 300)}`);
-          } else if (oldText !== text)
-            admin.push(`${table}: changed ${text.slice(0, 300)}`);
+          } else if (oldText !== text) admin.push(`${table}: changed ${text.slice(0, 300)}`);
         }
         for (const key of old.keys())
           if (!rows.has(key)) admin.push(`${table}: removed ${old.get(key)!.slice(0, 300)}`);

@@ -1,10 +1,10 @@
 import { describe, expect, it, vi } from "vitest";
+import { IsolationError } from "./database/scope.js";
 import {
   readOrganizationLogo,
   readOrganizationMark,
   setOrganizationLogo,
 } from "./dozo-organization-logo.js";
-import { IsolationError } from "./database/scope.js";
 
 const LOGO = "data:image/webp;base64,UklGRg==";
 

@@ -1,9 +1,9 @@
 import type { DozoOrganizationMark } from "@rakazo/contracts";
 import type { ReactNode } from "react";
 import { Image, StyleSheet, View } from "react-native";
+import { useRosterSignals } from "./api/roster-signals";
 import { native, useThemedStyles } from "./native/native";
 import { queryClient, rpcQuery } from "./query/query";
-import { useRosterSignals } from "./api/roster-signals";
 import { useScreenQuery } from "./query/screen-query";
 
 export const organizationMarkRead = () => rpcQuery("dozoOrganizationLogo/mark");

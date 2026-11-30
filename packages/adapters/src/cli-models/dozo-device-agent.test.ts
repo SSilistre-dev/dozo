@@ -8,10 +8,10 @@ import type { Deferred } from "@rakazo/core/test-async";
 import { deferred, flush } from "@rakazo/core/test-async";
 import type { PrismaClient } from "@rakazo/db";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { connectionOutReason, poolResetAt } from "../dozo-model-pool.js";
 import type { HostComputerRequest } from "../computers/host/host-computer-protocol.js";
-import { restoreTurnCheckpoint } from "../runs/turn/turn-checkpoint.js";
 import { UserDeviceOfflineError } from "../computers/host/user-device-gateway.js";
+import { connectionOutReason, poolResetAt } from "../dozo-model-pool.js";
+import { restoreTurnCheckpoint } from "../runs/turn/turn-checkpoint.js";
 import {
   AGENT_BRIDGE_PAUSED,
   AGENT_INTERRUPTED_ERROR,
@@ -1237,7 +1237,10 @@ describe("what an agent turn may do on the server", () => {
     const computer = new Computer();
     computer.script = [
       { type: "started" },
-      { type: "activity", text: "\u001b[31mred\u001b[0m at /Users/Ann Lee/work/a.txt and /root/.ssh" },
+      {
+        type: "activity",
+        text: "\u001b[31mred\u001b[0m at /Users/Ann Lee/work/a.txt and /root/.ssh",
+      },
       { type: "done" },
     ];
     const events = await collect(runtimeOn(computer).runtime.run(request(), {}));

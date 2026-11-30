@@ -21,7 +21,9 @@ vi.mock("../lib/query/query", () => ({
     },
   }),
 }));
-vi.mock("./billing/PlanUsage", () => ({ PlanUsage: () => <div data-testid="upstream-plan-usage" /> }));
+vi.mock("./billing/PlanUsage", () => ({
+  PlanUsage: () => <div data-testid="upstream-plan-usage" />,
+}));
 
 import { DozoCacheSavings } from "./dozo-cache-savings";
 import { PlanUsage } from "./dozo-plan-usage";

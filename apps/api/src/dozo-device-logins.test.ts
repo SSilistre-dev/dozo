@@ -16,8 +16,8 @@ vi.mock("@rakazo/adapters", async (importOriginal) => ({
   deviceCanLink: store.can,
 }));
 
-import { mountDeviceLoginRoutes } from "./dozo-device-logins.js";
 import { mountUserDeviceRoutes } from "./auth/user-devices.js";
+import { mountDeviceLoginRoutes } from "./dozo-device-logins.js";
 
 const HANDLE = "AbCdEfGhIjKlMnOpQrStUv";
 const PATH = "/api/devices/self/dozo-logins";

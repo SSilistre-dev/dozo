@@ -122,7 +122,6 @@ function server(baseURL: string, env: Record<string, string>, prisma = fakePrism
     webOrigin: baseURL,
     signupsEnabled: "true",
     signupAllowlist: "",
-    singleAccount: baseURL === LOCAL,
   });
   vi.unstubAllEnvs();
   return { prisma, auth };

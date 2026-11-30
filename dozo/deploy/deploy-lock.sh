@@ -62,6 +62,7 @@ esac
 HOST
 }
 
+# shellcheck disable=SC2154 # $remote_dir is set by deploy.sh, which sources this file
 lock_path() { printf '%s/.deploy.lock' "$remote_dir"; }
 
 # lock_call <mode> <label> <stale>: one ssh to the host (the script comes on stdin), tried again up

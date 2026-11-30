@@ -75,7 +75,9 @@ preview=$(deployed 'https://*.preview.dozo.example' DOZO_PORT_PREVIEW_HOST_REGEX
 for svc in api worker web; do
   [ "$(envv "$preview" "$svc" DOZO_PORT_PREVIEW_ORIGIN)" = 'https://*.preview.dozo.example' ] || bad "DOZO_PORT_PREVIEW_ORIGIN does not reach $svc"
 done
+# shellcheck disable=SC2016 # the backticks are literal label text
 [ "$(real "$preview" web traefik.http.routers.dozo-preview.rule)" = 'HostRegexp(`^[a-z2-7]{26}\.preview\.dozo\.example$`)' ] || bad "preview router: want the pattern derived from the origin, got '$(real "$preview" web traefik.http.routers.dozo-preview.rule)'"
+# shellcheck disable=SC2016 # the backticks are literal label text
 [ "$(real "$(deployed 'https://p-*.dozo.example')" web traefik.http.routers.dozo-preview.rule)" = 'HostRegexp(`^p-[a-z2-7]{26}\.dozo\.example$`)' ] || bad "preview router: the one-level pattern is not derived from its origin"
 [ "$(label "$preview" web traefik.http.routers.dozo-preview.service)" = dozo-app ] || bad "preview router: want the web container"
 [ "$(label "$preview" web traefik.http.routers.dozo-preview.priority)" = 1004 ] || bad "preview router: want priority 1004, over the app's routers"
@@ -149,6 +151,7 @@ done
 # association files stay on the web container. While the api is down its paths answer 502 instead
 # of falling through to the web container, so that router takes the same paths.
 api_rule=$(label "$base" api traefik.http.routers.dozo-api.rule)
+# shellcheck disable=SC2016 # the backticks are literal label text
 case "$api_rule" in
   *'PathPrefix(`/.well-known/oauth-protected-resource`)'*) ;;
   *) bad "dozo-api does not take /.well-known/oauth-protected-resource: $api_rule" ;;
@@ -156,6 +159,7 @@ esac
 for svc in api web; do
   for r in $(jq -r --arg s "$svc" '.services[$s].labels | keys[] | capture("^traefik\\.http\\.routers\\.(?<r>[^.]+)\\.rule$").r' <<<"$base"); do
     rule=$(label "$base" "$svc" "traefik.http.routers.$r.rule")
+    # shellcheck disable=SC2016 # the backticks are literal label text
     rest=${rule//'PathPrefix(`/.well-known/oauth-protected-resource`)'/}
     case "$rest" in *well-known*) bad "router $r takes another /.well-known/ path: $rule" ;; esac
   done

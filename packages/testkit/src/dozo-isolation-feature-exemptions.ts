@@ -42,7 +42,7 @@ export const FEATURE_EXEMPTIONS: readonly IsolationExemption[] = [
     kind: "unreached",
     variant: "all ids",
     verifiedByCode:
-      'apps/api/src/integrations/mcp-approval.ts:237 "const threads = await threadsForDecision(deps, actor, input); const committed = await withTransactionRetry" \u2014 the server must be the caller\'s own or its organization\'s, and the card one of the caller\'s own threads',
+      "apps/api/src/integrations/mcp-approval.ts:237 \"const threads = await threadsForDecision(deps, actor, input); const committed = await withTransactionRetry\" \u2014 the server must be the caller's own or its organization's, and the card one of the caller's own threads",
     reason:
       "The world has no open tool-server card in the bot's chat, so its owner is told it is not found (404).",
   },
@@ -51,7 +51,7 @@ export const FEATURE_EXEMPTIONS: readonly IsolationExemption[] = [
     kind: "unreached",
     variant: "all ids",
     verifiedByCode:
-      'apps/api/src/integrations/mcp-approval.ts:237 "const threads = await threadsForDecision(deps, actor, input); const committed = await withTransactionRetry" \u2014 the server must be the caller\'s own or its organization\'s, and the card one of the caller\'s own threads',
+      "apps/api/src/integrations/mcp-approval.ts:237 \"const threads = await threadsForDecision(deps, actor, input); const committed = await withTransactionRetry\" \u2014 the server must be the caller's own or its organization's, and the card one of the caller's own threads",
     reason:
       "The world has no open tool-server card in the bot's chat, so its owner is told it is not found (404).",
   },

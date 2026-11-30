@@ -2,8 +2,8 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { PrismaClient } from "./database/client.js";
 import { createDb } from "./database/client.js";
-import { createThreadMessage } from "./threads/messages.js";
 import { asSystem, runAsTenant } from "./database/row-security.js";
+import { createThreadMessage } from "./threads/messages.js";
 import { answerRunInput } from "./threads/thread-ask.js";
 
 // Allow for this run on a card for input on the bot's screen (dozo/brand/brand.json,

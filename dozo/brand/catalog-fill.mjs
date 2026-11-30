@@ -51,7 +51,8 @@ export function catalogEntries(text) {
     const joined = (lines) =>
       lines.map((line) => unquote(line.slice(line.indexOf('"') + 1, -1))).join("");
     const key = `${joined(context)}${KEY_SEPARATOR}${joined(id)}`;
-    if (joined(id) !== "") entries.set(key, { comments, context, id, translation: joined(translation) });
+    if (joined(id) !== "")
+      entries.set(key, { comments, context, id, translation: joined(translation) });
   }
   return entries;
 }

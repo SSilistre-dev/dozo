@@ -115,6 +115,7 @@ out="$(PATH="$TMP/bin:$PATH" "$HERE/unit-trees.sh" list 2>&1)"; rc=$?
 grep -q '^aaaaaaaaaaaa .*live ' <<<"$out" || bad "a tree whose staged copy exists is not live: $out"
 grep -q '^bbbbbbbbbbbb .*dead ' <<<"$out" || bad "a tree whose staged copy is gone is not dead: $out"
 grep -q '^cccccccccccc .*unknown ' <<<"$out" || bad "a tree without an owner note is not unknown: $out"
+# shellcheck disable=SC2015 # bad must run when either check fails
 [ "$(grep -c '^remove: ' <<<"$out")" = 1 ] && grep -q '^remove: .*/cache/trees/bbbbbbbbbbbb ' <<<"$out" \
   || bad "only the dead tree should get a remove command: $out"
 grep -q -- ':/cache:ro' "$TMP/docker.args" || bad "unit-trees.sh must mount the volume read-only: $(cat "$TMP/docker.args")"
@@ -139,8 +140,10 @@ out="$(FAKE_BUILD_FAIL=1 ck)"; rc=$?
   || bad "an image that cannot be built did not fail the checks step after three tries, before any run (exit $rc): $(printf '%s' "$out" | tail -3)"
 out="$(ck)"; rc=$?
 [ "$rc" = 0 ] || bad "the checks step failed with the image buildable (exit $rc): $(printf '%s' "$out" | tail -3)"
+# shellcheck disable=SC2015 # bad must run when either check fails
 grep -q '^FROM node:' "$TMP/ck.dockerfile" && grep -q 'install .* git' "$TMP/ck.dockerfile" \
   || bad "the checks image is not the Node image with git: $(cat "$TMP/ck.dockerfile")"
+# shellcheck disable=SC2015 # bad must run when either check fails
 [ "$(grep -c '^run ' "$TMP/ck.runs")" = 1 ] && grep -q ' dozo-checks:[0-9]* sh -c ' "$TMP/ck.runs" \
   || bad "the checks run does not use the checks image: $(cat "$TMP/ck.runs")"
 ! grep -q 'apt-get\|apt ' "$TMP/ck.runs" || bad "the checks run installs packages (needs the network every time)"

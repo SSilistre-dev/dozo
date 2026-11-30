@@ -14,8 +14,8 @@ import {
   trustDozoBot,
 } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
-import { dozoTokenOwnBots, dozoTokenReachesBot } from "./dozo-token-bots.js";
 import { requireIdentityConfirmation } from "./auth/identity-confirmation.js";
+import { dozoTokenOwnBots, dozoTokenReachesBot } from "./dozo-token-bots.js";
 import type { RouterContext } from "./routes/context.js";
 import { resolveThreadTarget } from "./threads/thread-target.js";
 

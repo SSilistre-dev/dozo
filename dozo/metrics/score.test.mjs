@@ -52,11 +52,12 @@ test("the fork set is what dozo/NOTICE lists", () => {
   for (const f of [
     "dozo/x.sh",
     "apps/web/src/dozo-a.ts",
+    "scripts/checks/dozo-x.mjs",
     "packages/db/prisma/migrations/1_dozo_plans/migration.sql",
   ]) {
     assert.ok(isFork(f), f);
   }
-  for (const f of ["apps/web/src/a.ts", "scripts/dozo-x.mjs", "apps/web/src/dozo/a.ts"])
+  for (const f of ["apps/web/src/a.ts", "scripts/x.mjs", "apps/web/src/dozo/a.ts"])
     assert.ok(!isFork(f), f);
 });
 

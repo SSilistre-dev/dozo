@@ -49,7 +49,7 @@ else
   exit 64
 fi
 # Absolute, as the steps below run from this directory.
-absolute() { [ "$1" = - ] && echo - || (cd "$1" && pwd); }
+absolute() { if [ "$1" = - ]; then echo -; else (cd "$1" && pwd); fi; }
 WORKSPACE="$(absolute "$WORKSPACE")" || exit 64
 [ -z "$DIST" ] || DIST="$(absolute "$DIST")" || exit 64
 LABEL="DESKTOP STACK E2E ($OS)"
@@ -97,6 +97,7 @@ if [ -n "$RELAY" ]; then
 elif [ -z "${DOZO_STACK_E2E_MANIFEST:-}" ]; then
   # Node and Postgres from where they are published, and the manifest, by the scripts a release
   # uses; all three parts are then read from <dist-dir>, as a release serves them.
+  # shellcheck disable=SC2012 # the names are the bundle's own plain file names
   platform=$(cd "$DIST" && ls dozo-server-*.json | sed -n 's/^dozo-server-\(.*\)\.json$/\1/p' | head -n 1)
   [ -n "$platform" ] || fail "no bundle in $DIST"
   node "$HERE/../server-bundle/runtimes.mjs" "$DIST" "$platform" || fail "runtimes.mjs"
@@ -107,6 +108,7 @@ elif [ -z "${DOZO_STACK_E2E_MANIFEST:-}" ]; then
   mkdir -p "$BASE/broken/node-broken/bin" && printf '#!/bin/sh\nexit 1\n' > "$BASE/broken/node-broken/bin/node"
   chmod +x "$BASE/broken/node-broken/bin/node"
   tar -C "$BASE/broken" -czf "$DIST/node-broken.tar.gz" node-broken || exit 2
+  # shellcheck disable=SC2016 # the ${...} are JavaScript template literals for node, not shell expansions
   node -e '
     const fs = require("node:fs");
     const dist = process.argv[1];

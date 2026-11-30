@@ -33,7 +33,9 @@ vi.mock("./dozo-store-build", () => ({
     return api.store;
   },
 }));
-vi.mock("./native/native", () => ({ useMobileTokens: () => ({ warning: "warning", border: "border" }) }));
+vi.mock("./native/native", () => ({
+  useMobileTokens: () => ({ warning: "warning", border: "border" }),
+}));
 vi.mock("./query/query", () => ({
   queryClient: { setQueryData: api.setQueryData, cancelQueries: async () => undefined },
   rpcQuery: (proc: string) => ({ queryKey: [proc] }),

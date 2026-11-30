@@ -4,7 +4,7 @@
 // read from the home page of the same language, so its markup has one copy. The output is committed;
 // dozo/e2e/landing-vs.test.mjs fails when it is stale.
 // Run: docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/r" -w /r node:24.22-slim node dozo/landing/vs/build.mjs
-import { readdirSync, readFileSync, rmSync, mkdirSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { eyes } from "../dragon.mjs";
 
@@ -16,17 +16,46 @@ const repo = "https://github.com/SSilistre-dev/dozo";
 export const data = JSON.parse(read("vs/data.json"));
 export const rowKeys = ["where", "computer", "asks", "source", "selfHost", "price"];
 
-const text = (value) => value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
+const text = (value) =>
+  value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;");
 const attr = (value) => text(value).replaceAll('"', "&quot;").replaceAll("'", "&#x27;");
 
 const months = {
-  en: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
-  tr: ["Ocak", "Şubat", "Mart", "Nisan", "Mayıs", "Haziran", "Temmuz", "Ağustos", "Eylül", "Ekim", "Kasım", "Aralık"],
+  en: [
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+  ],
+  tr: [
+    "Ocak",
+    "Şubat",
+    "Mart",
+    "Nisan",
+    "Mayıs",
+    "Haziran",
+    "Temmuz",
+    "Ağustos",
+    "Eylül",
+    "Ekim",
+    "Kasım",
+    "Aralık",
+  ],
 };
 // The Turkish locative after a year follows how the year is read aloud: 2026'da, 2027'de, 2030'da.
 const locative = (year) => {
   const ones = ["", "de", "de", "te", "te", "te", "da", "de", "de", "da"][year % 10];
-  const tens = ["de", "da", "de", "da", "ta", "de", "da", "de", "de", "da"][Math.floor(year / 10) % 10];
+  const tens = ["de", "da", "de", "da", "ta", "de", "da", "de", "de", "da"][
+    Math.floor(year / 10) % 10
+  ];
   return ones || (year % 100 ? tens : "de");
 };
 const date = (iso, lang) => {
@@ -109,7 +138,8 @@ const sun =
 const saying =
   '<span class="agent"><span class="face" aria-hidden="true"><svg viewBox="6 9 52 46" width="18" height="16"><path fill-rule="evenodd" d="M35 10L45 10C52.35 10 57 14.65 57 22L57 26C57 44.82 47.82 54 29 54L19 54C11.65 54 7 49.35 7 42L7 38C7 19.18 16.18 10 35 10ZM21.6 25.22L42.04 22.71C45.93 22.23 48.7 24.39 49.17 28.28L49.37 29.87C49.97 34.73 47.27 38.19 42.4 38.78L21.96 41.29C18.07 41.77 15.3 39.61 14.83 35.72L14.63 34.13C14.03 29.27 16.73 25.81 21.6 25.22Z"/><g class="eyes"><circle cx="25.95" cy="32.74" r="3.2"/><circle cx="38.05" cy="31.26" r="3.2"/></g></svg><span class="dot"></span></span><span class="out"><span class="mthink" aria-hidden="true"></span><span class="ln kana" lang="ja" aria-hidden="true"><span>あらゆる知者の上に、なお知る者あり。</span></span><span class="ln" lang="tr"><span>Her ilmin üstünde daha iyi bilen vardır.</span></span></span></span>';
 // A comparison page's address, or the index's without a slug.
-const url = (lang, slug) => `${site}${lang === "en" ? "" : `/${lang}`}/vs/${slug ? `${slug}/` : ""}`;
+const url = (lang, slug) =>
+  `${site}${lang === "en" ? "" : `/${lang}`}/vs/${slug ? `${slug}/` : ""}`;
 const shown = (href) => href.replace(/^https:\/\//, "").replace(/\/$/, "");
 
 // The Dozo scene: two of the home page's ask cards ("It asks first"), as a still frame. The first is
@@ -120,11 +150,16 @@ function scene(lang) {
   if (scenes[lang]) return scenes[lang];
   const file = lang === "en" ? "index.html" : `${lang}/index.html`;
   const html = read(file);
-  const list = html.match(/<ul class="ui asks" id="asks">([\s\S]*?)\n {4}<\/ul>\n {2}<\/section>/)?.[1];
+  const list = html.match(
+    /<ul class="ui asks" id="asks">([\s\S]*?)\n {4}<\/ul>\n {2}<\/section>/,
+  )?.[1];
   const cards = list?.match(/<li class="aq"[^>]*>[\s\S]*?\n {6}<\/li>/g) ?? [];
   const card = (who) => cards.find((li) => li.includes(`<b>${who}</b>`));
   const [answered, asking] = [card("Hana"), card("Yuki")];
-  if (!answered || !asking) throw new Error(`${file}: the ask cards of Hana and Yuki are not where vs/build.mjs reads them`);
+  if (!answered || !asking)
+    throw new Error(
+      `${file}: the ask cards of Hana and Yuki are not where vs/build.mjs reads them`,
+    );
   const done = answered.match(/data-done="([^"]+)"/)[1];
   const seal = '<span class="hanko" aria-hidden="true"><span lang="ja">承認</span></span>';
   const still = (li, answer) =>
@@ -134,10 +169,15 @@ function scene(lang) {
       .replace(/<div class="aqa">[\s\S]*?<\/div>/, (aqa) =>
         answer
           ? `<div class="aqa"><span class="done">${seal}${answer}</span></div>`
-          : aqa.replace(/<button (class="[^"]*") type="button">([^<]*)<\/button>/g, "<span $1>$2</span>"),
+          : aqa.replace(
+              /<button (class="[^"]*") type="button">([^<]*)<\/button>/g,
+              "<span $1>$2</span>",
+            ),
       )
       .replace(/\n {6}/g, "\n  ");
-  const symbols = ["hana", "yuki"].map((bot) => html.match(new RegExp(`<symbol id="a-${bot}"[\\s\\S]*?</symbol>`))[0]);
+  const symbols = ["hana", "yuki"].map(
+    (bot) => html.match(new RegExp(`<symbol id="a-${bot}"[\\s\\S]*?</symbol>`))[0],
+  );
   scenes[lang] = {
     sprite: `<svg class="sprite" aria-hidden="true">${symbols.join("")}</svg>`,
     cards: `<ul class="ui asks vscene">\n  ${still(answered, done)}\n  ${still(asking)}\n</ul>\n`,
@@ -223,7 +263,9 @@ function page(product, lang) {
   const { slug, name } = product;
   // Why Dozo: three reasons, each a strength with this product's own row on the same point beside it.
   const why = product.why
-    .map((reason) => `<li><h3>${text(reason.title[lang])}</h3><p>${text(reason.text[lang])}</p></li>`)
+    .map(
+      (reason) => `<li><h3>${text(reason.title[lang])}</h3><p>${text(reason.text[lang])}</p></li>`,
+    )
     .join("");
   // Every row stays; they come in the product's order, where Dozo is strongest first.
   const rows = product.order
@@ -234,7 +276,9 @@ function page(product, lang) {
     )
     .join("\n");
   const sources = product.sources
-    .map((href) => `<li><a href="${attr(href)}" rel="noopener nofollow">${text(shown(href))}</a></li>`)
+    .map(
+      (href) => `<li><a href="${attr(href)}" rel="noopener nofollow">${text(shown(href))}</a></li>`,
+    )
     .join("");
   const others = data.products
     .filter((other) => other !== product)
@@ -283,7 +327,10 @@ ${rows}
 function index(lang) {
   const w = words[lang];
   const items = data.products
-    .map((product) => `<li><a href="${product.slug}/">${text(product.name)}</a><p>${text(product.pitch[lang])}</p></li>`)
+    .map(
+      (product) =>
+        `<li><a href="${product.slug}/">${text(product.name)}</a><p>${text(product.pitch[lang])}</p></li>`,
+    )
     .join("\n");
   return shell({
     lang,
@@ -305,7 +352,8 @@ function between(file, start, end, body) {
   const source = read(file);
   const from = source.indexOf(start);
   const to = source.indexOf(end);
-  if (from === -1 || to < from) throw new Error(`${file}: markers "${start}" and "${end}" not found`);
+  if (from === -1 || to < from)
+    throw new Error(`${file}: markers "${start}" and "${end}" not found`);
   return source.slice(0, from + start.length) + body + source.slice(to);
 }
 
@@ -333,9 +381,18 @@ export function render() {
     out.set(`vs/${product.slug}/index.html`, page(product, "en"));
     out.set(`tr/vs/${product.slug}/index.html`, page(product, "tr"));
   }
-  for (const [lang, file] of [["en", "index.html"], ["tr", "tr/index.html"]])
-    out.set(file, between(file, "<!-- compare: written by vs/build.mjs -->", "<!-- /compare -->", home(lang)));
-  out.set("sitemap.xml", between("sitemap.xml", "<!-- vs: written by vs/build.mjs -->", "<!-- /vs -->", sitemap()));
+  for (const [lang, file] of [
+    ["en", "index.html"],
+    ["tr", "tr/index.html"],
+  ])
+    out.set(
+      file,
+      between(file, "<!-- compare: written by vs/build.mjs -->", "<!-- /compare -->", home(lang)),
+    );
+  out.set(
+    "sitemap.xml",
+    between("sitemap.xml", "<!-- vs: written by vs/build.mjs -->", "<!-- /vs -->", sitemap()),
+  );
   return out;
 }
 

@@ -183,9 +183,9 @@ describePostgres("who last wrote a routine, through the app (PostgreSQL)", () =>
       ).toBe(200);
       expect(await writer(made)).toBe("member");
       // The owner may pause theirs, which sends no text; saving its prompt is refused.
-      expect((await call(owner, "routines/update", { routineId: made, active: false })).status).toBe(
-        200,
-      );
+      expect(
+        (await call(owner, "routines/update", { routineId: made, active: false })).status,
+      ).toBe(200);
       expect(
         (await call(owner, "routines/update", { routineId: made, prompt: "Owner's" })).status,
       ).toBe(403);

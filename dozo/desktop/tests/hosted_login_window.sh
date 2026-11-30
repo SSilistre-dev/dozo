@@ -61,4 +61,4 @@ docker run --rm --init --name "$WINDOW" --network "container:$SERVE" --cpus 2 --
   "$IMAGE" bash -c 'xvfb-run -a -s "-screen 0 1280x900x24" dbus-run-session -- python3 -u /app/test.py'
 rc=$?
 say "screenshots: $SHOTS"
-[ "$rc" = 0 ] && verdict PASS || { tail -20 "$SHARED/serve.log"; verdict FAIL; }
+if [ "$rc" = 0 ]; then verdict PASS; else tail -20 "$SHARED/serve.log"; verdict FAIL; fi

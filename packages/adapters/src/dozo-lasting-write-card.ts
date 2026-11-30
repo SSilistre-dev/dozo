@@ -19,8 +19,8 @@ import { runCameByToken } from "./dozo-token-run.js";
 import { routineTaskInstructions } from "./routines/routine-watch.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
 import type { ToolRequest } from "./runs/tools/run-tool-request.js";
-import { skillReadFromTool } from "./tools/skill-tools.js";
 import { refusal } from "./runs/turn/tool-refusal.js";
+import { skillReadFromTool } from "./tools/skill-tools.js";
 
 /**
  * Whether the gate holds this call as a lasting write (lastingWriteNeedsApproval): the run's input

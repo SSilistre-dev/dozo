@@ -587,7 +587,7 @@ const SHAPE_CASES = {
   "fs-path": {
     yes: [
       "/tmp/rakazo/x.log",
-      'exec 9>/tmp/rakazo-desktop-prepare.lock',
+      "exec 9>/tmp/rakazo-desktop-prepare.lock",
       'cd "/tmp/rakazo"',
       "ls /tmp/rakazo",
       "ls /tmp/rakazo, then",

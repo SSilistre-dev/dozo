@@ -67,6 +67,7 @@ REPOS="dozo/supervisor rakazo/computer dozo/app"
 every() { for t in "$@"; do for r in $REPOS; do img "$r:$t"; done; done; }
 prune() { # prune <mode> <keep> <tag> <previous> [repos...]; the order repository is dozo/app
   local m=$1 k=$2 t=$3 p=$4; shift 4
+  # shellcheck disable=SC2086 # REPOS is a space-separated list, one repository per word
   [ $# -gt 0 ] || set -- $REPOS
   OUT=$(env PATH="$BIN:$PATH" bash "$PRUNE" "$m" "$k" "$t" "$p" dozo/app "$@" 2>&1 | tr -s ' ')
   RC=${PIPESTATUS[0]}
@@ -88,6 +89,7 @@ prune run 1 $T1 $T5
 has "dozo/app:$T1" || bad "running oldest: the running tag was removed"
 has "dozo/app:$T5" || bad "running oldest: the previous tag was removed"
 has "dozo/app:$T4" || bad "running oldest: the newest other was removed"
+# shellcheck disable=SC2015 # bad must run when any check in the chain fails
 ! has "dozo/app:$T2" && ! has "dozo/app:$T3" || bad "running oldest: tags beyond the newest one stayed"
 
 # An image any container uses stays, a stopped one too; Docker is never forced.
@@ -97,8 +99,10 @@ prune run 1 $T5 $T4
 RC=$?
 has "rakazo/computer:$T1" || bad "in use: a computer image a container holds was removed"
 has "dozo/app:$T2" || bad "in use: an app image a container holds was removed"
+# shellcheck disable=SC2015 # bad must run when any check in the chain fails
 ! has "dozo/app:$T1" && ! has "rakazo/computer:$T2" && ! has "dozo/supervisor:$T1" || bad "in use: unused old images stayed"
 case $OUT in *"keep rakazo/computer:$T1 (a container uses it)"*) ;; *) bad "in use: no line saying why it stayed: $OUT" ;; esac
+# shellcheck disable=SC2015 # bad must run when any check in the chain fails
 [ ! -e "$WORK/forced" ] && ! grep -qE 'image rm.* (-f|--force)( |$)' "$WORK/docker.calls" || bad "in use: docker image rm was forced"
 [ "$RC" = 0 ] || bad "in use: want exit 0, got $RC"
 
@@ -122,6 +126,7 @@ for r in $REPOS; do has "$r:$T1" || bad "running oldest, keep 1: $r:$T1 was remo
 # Dry run: it says what it would remove and removes nothing.
 reset; every $T1 $T2 $T3 $T4
 prune dry 1 $T4 $T3
+# shellcheck disable=SC2015 # bad must run when any check in the chain fails
 for r in $REPOS; do has "$r:$T1" && has "$r:$T2" || bad "dry: $r lost a tag"; done
 case $OUT in *"would remove dozo/app:$T1"*) ;; *) bad "dry: no would-remove line: $OUT" ;; esac
 ! grep -q 'image rm' "$WORK/docker.calls" || bad "dry: docker image rm ran"
@@ -131,12 +136,14 @@ reset; every $T1 $T2 $T3 $T4
 export FAKE_RM_REFUSE="dozo/app:$T1"; prune run 1 $T5 $T4; unset FAKE_RM_REFUSE
 [ "$RC" = 1 ] || bad "refused: want exit 1, got $RC"
 has "dozo/app:$T1" || bad "refused: the stub should have kept it"
+# shellcheck disable=SC2015 # bad must run when any check in the chain fails
 ! has "dozo/app:$T2" && ! has "rakazo/computer:$T1" || bad "refused: the others were not removed"
 case $OUT in *"could not remove dozo/app:$T1"*) ;; *) bad "refused: no line: $OUT" ;; esac
 
 # Containers that cannot be listed: nothing is removed.
 reset; every $T1 $T2 $T3 $T4
 export FAKE_PS_FAIL=1; prune run 1 $T4 $T3; unset FAKE_PS_FAIL
+# shellcheck disable=SC2015 # bad must run when any check in the chain fails
 [ "$RC" = 1 ] && has "dozo/app:$T1" && has "dozo/app:$T2" || bad "ps fails: want exit 1 and nothing removed, got $RC"
 
 # Bad arguments.
@@ -165,10 +172,12 @@ drive() { OUT=$(env PATH="$BIN:$PATH" "${@:2}" bash "$WORK/driver.sh" "$1" 2>&1)
 reset; every $T1 $T2 $T3 $T4 $T5 $T6
 drive "ship_prune_host $T6 $T5"
 [ "$RC" = 0 ] || bad "default: want exit 0, got $RC: $OUT"
+# shellcheck disable=SC2015 # bad must run when any check in the chain fails
 ! has "dozo/app:$T1" && ! has "dozo/app:$T2" && has "dozo/app:$T3" && has "dozo/app:$T4" || bad "default: keep is not 2 newest others plus previous: $OUT"
 case $OUT in *"[deploy] host: [prune] removed dozo/app:$T1"*) ;; *) bad "default: removals are not in the deploy log: $OUT" ;; esac
 reset; every $T1 $T2 $T3 $T4 $T5 $T6
 drive "ship_prune_host $T6 $T5" DOZO_DEPLOY_PRUNE_KEEP=1
+# shellcheck disable=SC2015 # bad must run when any check in the chain fails
 ! has "dozo/app:$T3" && has "dozo/app:$T4" && has "dozo/app:$T5" || bad "keep from the environment: $OUT"
 reset; every $T1 $T2
 drive "ship_prune_host $T2 $T1" DOZO_DEPLOY_PRUNE=0
@@ -176,6 +185,7 @@ drive "ship_prune_host $T2 $T1" DOZO_DEPLOY_PRUNE=0
 case $OUT in *"DOZO_DEPLOY_PRUNE=0"*) ;; *) bad "DOZO_DEPLOY_PRUNE=0: no line saying so: $OUT" ;; esac
 reset; every $T1 $T2 $T3 $T4 $T5 $T6
 drive "ship_prune_host $T6 $T5" DOZO_DEPLOY_PRUNE=dry
+# shellcheck disable=SC2015 # bad must run when any check in the chain fails
 has "dozo/app:$T1" && case $OUT in *"would remove dozo/app:$T1"*) true ;; *) false ;; esac || bad "dry setting: $OUT"
 drive "true" DOZO_DEPLOY_PRUNE=maybe; [ "$RC" = 64 ] || bad "bad DOZO_DEPLOY_PRUNE: want 64, got $RC"
 drive "true" DOZO_DEPLOY_PRUNE_KEEP=-1; [ "$RC" = 64 ] || bad "bad DOZO_DEPLOY_PRUNE_KEEP: want 64, got $RC"
@@ -187,6 +197,7 @@ drive "ship_prune_host $T4 $T3" FAKE_PS_FAIL=1
 case $OUT in *"WARNING: cleaning old images on the host did not finish"*) ;; *) bad "cleanup fails: no warning line: $OUT" ;; esac
 case $OUT in *"FAIL: line"*) bad "cleanup fails: the ERR trap fired: $OUT" ;; esac
 drive "remote() { return 255; }; ship_prune_host $T4 $T3"
+# shellcheck disable=SC2015 # bad must run when any check in the chain fails
 [ "$RC" = 0 ] && case $OUT in *"WARNING"*) true ;; *) false ;; esac || bad "ssh drops: want a warning and exit 0, got $RC: $OUT"
 
 # A previous tag from the panel that is not twelve hex digits never reaches the host's command.
@@ -210,19 +221,23 @@ has "dozo/app:$T3" || bad "two tags: the kept tag of the shared image was remove
 reset; every $T1 $T2 $T3 $T4 $T5
 img rakazo/computer:$T6; img rakazo/computer:$T6
 prune run 1 $T5 $T4
+# shellcheck disable=SC2015 # bad must run when any check in the chain fails
 for r in $REPOS; do ! has "$r:$T1" && ! has "$r:$T2" && has "$r:$T3" && has "$r:$T4" && has "$r:$T5" || bad "same tags in every repository: $r differs"; done
 has "rakazo/computer:$T6" || bad "a tag only one repository has was touched"
 
 # Docker failing to list or inspect: nothing is removed there, and the exit code says so.
 reset; every $T1 $T2 $T3 $T4
 export FAKE_IMAGES_FAIL=rakazo/computer; prune run 1 $T4 $T3; unset FAKE_IMAGES_FAIL
+# shellcheck disable=SC2015 # bad must run when any check in the chain fails
 [ "$RC" = 1 ] && has "rakazo/computer:$T1" && ! has "dozo/app:$T1" || bad "list of one repository fails: want exit 1, only that repository kept (rc $RC)"
 case $OUT in *"skipped rakazo/computer"*) ;; *) bad "list fails: no line: $OUT" ;; esac
 reset; every $T1 $T2 $T3 $T4
 export FAKE_IMAGES_FAIL=dozo/app; prune run 1 $T4 $T3; unset FAKE_IMAGES_FAIL
+# shellcheck disable=SC2015 # bad must run when any check in the chain fails
 [ "$RC" = 1 ] && has "dozo/app:$T1" && has "rakazo/computer:$T1" || bad "order list fails: want exit 1 and nothing removed (rc $RC)"
 reset; every $T1 $T2 $T3 $T4
 export FAKE_INSPECT_FAIL="dozo/app:$T1"; prune run 1 $T4 $T3; unset FAKE_INSPECT_FAIL
+# shellcheck disable=SC2015 # bad must run when any check in the chain fails
 [ "$RC" = 1 ] && has "dozo/app:$T1" && ! has "rakazo/computer:$T1" || bad "image inspect fails: want that tag kept and exit 1 (rc $RC)"
 case $OUT in *"keep dozo/app:$T1 (could not check"*) ;; *) bad "inspect fails: no line: $OUT" ;; esac
 reset; every $T1 $T2 $T3 $T4
@@ -231,6 +246,7 @@ prune run 1 $T4 $T3 # `docker ps` without -aq would list nothing here: the stub 
 has "dozo/app:$T1" || bad "ps -aq: a stopped container's image was removed"
 
 # The repositories come from ship_repos, and the health job counts the same ones.
+# shellcheck disable=SC2013 # ship_repos is one line of space-separated names, read word by word
 for r in $(sed -n 's/^ship_repos="\(.*\)"$/\1/p' "$LIB"); do
   grep -q "\"\?$r\"\? " "$HERE/host-jobs.sh" || grep -q "$r" "$HERE/host-jobs.sh" || bad "host-jobs.sh does not count $r"
 done
@@ -239,6 +255,7 @@ grep -q 'ship_repos' <(sed -n '/^ship_prune_host/,/^}/p' "$LIB") || bad "ship_pr
 # Order in deploy.sh: the cleanup comes after run_tag (which dies on a failed release, so a failed
 # release never reaches it) and before the PASS line; the rollback path never calls it.
 line() { grep -n "$1" "$DEPLOY" | head -n 1 | cut -d: -f1; }
+# shellcheck disable=SC2016 # literal grep patterns for deploy.sh: the \$ must not expand
 r=$(line '^run_tag "\$tag" "\$merged"') p=$(line '^ship_prune_host ') ok=$(line 'say "DEPLOY: PASS (\$tag')
 [ -n "$r" ] && [ -n "$p" ] && [ -n "$ok" ] && [ "$r" -lt "$p" ] && [ "$p" -lt "$ok" ] ||
   bad "deploy.sh: want run_tag < ship_prune_host < PASS, got ${r:-?} ${p:-?} ${ok:-?}"

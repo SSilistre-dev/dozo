@@ -12,9 +12,9 @@ vi.mock("./dozo-result", () => ({
 
 import {
   DozoCallbackResult,
+  DozoConnectionFailed,
   DozoMcpOAuthResult,
   DozoPageUnavailable,
-  DozoConnectionFailed,
 } from "./dozo-result-lazy";
 
 let root: ReturnType<typeof createRoot>;

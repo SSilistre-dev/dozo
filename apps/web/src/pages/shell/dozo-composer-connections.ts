@@ -30,7 +30,8 @@ export async function loadComposerConnections(
     ]);
     return { catalog: apps?.catalog ?? null, connections };
   }
-  const catalog = (await bestEffort("read the connection catalog", rpc.connections.catalog({}))) ?? null;
+  const catalog =
+    (await bestEffort("read the connection catalog", rpc.connections.catalog({}))) ?? null;
   const reconciled = (await bestEffort("list connections again", rpc.connections.list())) ?? null;
   return { catalog, connections: reconciled ?? connections };
 }

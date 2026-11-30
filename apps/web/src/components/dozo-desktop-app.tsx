@@ -4,8 +4,8 @@ import { Button, buttonVariants, Label, Switch } from "@rakazo/ui-web";
 import { ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 import { useEffect, useId, useState } from "react";
-import { useSave } from "../lib/query/query";
 import { listUserDevices } from "../lib/auth/user-devices";
+import { useSave } from "../lib/query/query";
 import { SettingsGroup, SettingsRow } from "./settings/SettingsRows";
 
 /**

@@ -10,8 +10,6 @@ const HEADING = /^([ \t]*)(#{1,6}[ \t]*(?:your memory|shared memory)[ \t]*:)/gim
  * document without any of them is returned as it is.
  */
 export function dozoMemoryAsData<T extends { content: string }>(document: T): T {
-  const content = document.content
-    .replace(ODD_BREAK, "\n")
-    .replace(HEADING, "$1\\$2");
+  const content = document.content.replace(ODD_BREAK, "\n").replace(HEADING, "$1\\$2");
   return content === document.content ? document : { ...document, content };
 }

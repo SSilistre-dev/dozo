@@ -13,11 +13,17 @@ if (!root) {
   console.error("usage: node web-budget.mjs <root>");
   process.exit(64);
 }
-const { checkBundleSizes } = await import(pathToFileURL(path.join(root, "scripts/checks/bundle-size.mjs")).href);
-const budgets = JSON.parse(readFileSync(path.join(root, "scripts/checks/bundle-size.budgets.json"), "utf8"));
+const { checkBundleSizes } = await import(
+  pathToFileURL(path.join(root, "scripts/checks/bundle-size.mjs")).href
+);
+const budgets = JSON.parse(
+  readFileSync(path.join(root, "scripts/checks/bundle-size.budgets.json"), "utf8"),
+);
 const { passed, failures } = checkBundleSizes(root, budgets);
 // The one failure that belongs to the other bundle: the desktop app is not built here.
-const mine = failures.filter((f) => !f.startsWith("Cannot measure desktop-main:") && !f.includes(": desktop-main,"));
+const mine = failures.filter(
+  (f) => !f.startsWith("Cannot measure desktop-main:") && !f.includes(": desktop-main,"),
+);
 const line = passed.find((l) => l.startsWith(`${NAME}: `));
 if (line && mine.length === 0) {
   console.log(line);

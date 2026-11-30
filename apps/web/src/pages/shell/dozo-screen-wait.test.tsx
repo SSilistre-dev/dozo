@@ -31,9 +31,9 @@ vi.mock("../../components/billing/SubscriptionGate", () => ({
 }));
 
 import { reduceComputerStatus } from "../../lib/query/thread-events";
-import { BOOT_WAIT_MS, computerWait, SCREEN_WAIT_MS } from "./dozo-screen-wait";
 import type { ComputerState } from "./computers/use-computer";
 import { useComputerControls, useComputerState } from "./computers/use-computer";
+import { BOOT_WAIT_MS, computerWait, SCREEN_WAIT_MS } from "./dozo-screen-wait";
 
 const SCREEN = "https://screen.example.test/view?token=placeholder";
 const computerIn = (state: ComputerStatus["state"], botId = "bot-1") =>

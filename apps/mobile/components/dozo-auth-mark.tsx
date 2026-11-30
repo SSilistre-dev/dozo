@@ -33,7 +33,15 @@ export function DozoAuthMark() {
  */
 export function DozoPasswordToggleSlot({ children }: { children: ReactNode }) {
   return (
-    <View style={{ width: 44, height: 44, marginRight: 4, alignItems: "center", justifyContent: "center" }}>
+    <View
+      style={{
+        width: 44,
+        height: 44,
+        marginRight: 4,
+        alignItems: "center",
+        justifyContent: "center",
+      }}
+    >
       {children}
     </View>
   );

@@ -71,6 +71,7 @@ probe socket "101 401" --http1.1 -H 'Connection: Upgrade' -H 'Upgrade: websocket
 
 finish() {
   trap - TERM INT
+  # shellcheck disable=SC2046 # one pid per word; no jobs means no arguments
   kill $(jobs -p) 2>/dev/null
   wait 2>/dev/null
   summary

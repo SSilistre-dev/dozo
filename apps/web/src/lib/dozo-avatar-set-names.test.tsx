@@ -36,7 +36,10 @@ afterEach(() => {
 });
 
 it("names the two sets for what they are, in English and Turkish", () => {
-  expect([botAvatarSetName("organic"), botAvatarSetName("rakazo")]).toEqual(["Character", "Simple"]);
+  expect([botAvatarSetName("organic"), botAvatarSetName("rakazo")]).toEqual([
+    "Character",
+    "Simple",
+  ]);
   i18n.activate("tr");
   expect([botAvatarSetName("organic"), botAvatarSetName("rakazo")]).toEqual(["Karakter", "Sade"]);
 });

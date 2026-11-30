@@ -5,6 +5,7 @@ import { ClientError } from "@rakazo/core";
 import type * as Db from "@rakazo/db";
 import { IsolationError } from "@rakazo/db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { AUDITED_PROCEDURES } from "./auth/security-audit.js";
 import {
   accessTokenNotice,
   dozoAccessTokensRoutes,
@@ -12,7 +13,6 @@ import {
 } from "./dozo-access-tokens.js";
 import type { RouterDeps } from "./router.js";
 import { createRouterContext } from "./routes/context.js";
-import { AUDITED_PROCEDURES } from "./auth/security-audit.js";
 
 const spies = vi.hoisted(() => ({
   resolve: vi.fn(),

@@ -3,8 +3,11 @@ import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { asSystem, createDb, createRepos, runAsTenant } from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import {
+  createUserDeviceToken,
+  hashUserDeviceToken,
+} from "./computers/host/user-device-gateway.js";
 import { forgetConsents, recordConsent } from "./dozo-user-browser-gate.js";
-import { createUserDeviceToken, hashUserDeviceToken } from "./computers/host/user-device-gateway.js";
 
 // Runs against a migrated database only (dozo/docker/postgres-tests.sh). The fork's unit gate has no
 // database and skips it.

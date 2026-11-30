@@ -5,6 +5,10 @@ import { USER_DEVICE_CONNECT_PATH } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { runAsSystem } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
+import {
+  UserDeviceHub as UpstreamUserDeviceHub,
+  UserDevices as UpstreamUserDevices,
+} from "./computers/host/user-device-gateway.js";
 import type { DeclaredUserDevice, DeviceCapability } from "./dozo-device-capabilities.js";
 import {
   DEVICE_CAPABILITIES_HEADER,
@@ -14,13 +18,9 @@ import {
   recordDeviceCapabilities,
 } from "./dozo-device-capabilities.js";
 import { isPhonePlatform, PHONE_PLATFORMS } from "./dozo-phone-protocol.js";
-import {
-  UserDeviceHub as UpstreamUserDeviceHub,
-  UserDevices as UpstreamUserDevices,
-} from "./computers/host/user-device-gateway.js";
 
-export { isPhonePlatform, PHONE_PLATFORMS } from "./dozo-phone-protocol.js";
 export * from "./computers/host/user-device-gateway.js";
+export { isPhonePlatform, PHONE_PLATFORMS } from "./dozo-phone-protocol.js";
 
 /** Upstream's window: a connection row whose heartbeat is older lost its holding process. */
 export const STALE_AFTER_MS = 75_000;

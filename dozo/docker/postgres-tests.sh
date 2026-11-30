@@ -116,4 +116,5 @@ docker run --init --rm --name "$NODE" --network "$NET" --cpus 3 --memory 6g \
       }
     done
     exit $rc' _ $files || die "a test failed or did not run (logs in $OUT)"
+# shellcheck disable=SC2086 # ZONES is a space-separated list, one zone per word
 echo "POSTGRES: PASS ($(printf '%s\n' "$files" | grep -c .) files in $(printf '%s ' $ZONES))"

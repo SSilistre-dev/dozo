@@ -122,7 +122,9 @@ function renderLogins(logins) {
   el("links").replaceChildren(
     ...logins.items.map((item) =>
       linked(item, logins.remove, async () => {
-        await invoke("logins_remove", { handle: item.handle }).catch((error) => note(String(error)));
+        await invoke("logins_remove", { handle: item.handle }).catch((error) =>
+          note(String(error)),
+        );
       }),
     ),
   );

@@ -43,7 +43,7 @@ run() { env -u DOZO_DEPLOY_LOCK_WAIT -u DOZO_DEPLOY_LOCK_STALE DOZO_DEPLOY_LOCK_
 holder() { readlink "$LOCK" 2>/dev/null || echo none; }
 reset() { rm -rf "$WORK/dir" "$WORK/go" "$WORK/calls" "$WORK/flaky"; mkdir -p "$WORK/dir"; : >"$WORK/flaky"; }
 # await <file> <text>: until the file holds the text (20 s at most).
-await() { local i; for i in $(seq 200); do grep -q "$2" "$1" 2>/dev/null && return 0; sleep 0.1; done; return 1; }
+await() { for _ in $(seq 200); do grep -q "$2" "$1" 2>/dev/null && return 0; sleep 0.1; done; return 1; }
 HOLD='while [ ! -e "'"$WORK"'/go" ]; do sleep 0.1; done'
 
 # No expected case (held, waiting, unreadable, not the owner, ssh retried) prints the ERR trap's line.
@@ -61,6 +61,7 @@ noerr held "$out"
 case $(holder) in *:deploy-aaa:*) ;; *) bad "the failed taker changed the lock: $(holder)" ;; esac
 
 # It waits (one waiting line) and takes over once the holder is told to release.
+# shellcheck disable=SC2016 # the script is expanded by the run shell, not here
 run 'trap lock_release EXIT; lock_take deploy-ccc; echo got-$lock_id' DOZO_DEPLOY_LOCK_WAIT=60 >"$WORK/w.out" 2>&1 &
 waiter_pid=$!
 await "$WORK/w.out" "waiting up to" || bad "waiting taker printed no waiting line"
@@ -76,6 +77,7 @@ grep -q 'got-' "$WORK/w.out" || bad "waiting taker never took the lock"
 # Stale: older than the limit is broken (default limit 7200); younger is not; the limit is settable.
 reset
 ln -s "deadbeef:deploy-old:$(($(date +%s) - 7201))" "$LOCK"
+# shellcheck disable=SC2016 # the script is expanded by the run shell, not here
 out=$(run 'lock_take deploy-new; echo "$lock_id" >"'"$WORK"'/id"' 2>&1); rc=$?
 [ "$rc" = 0 ] || bad "stale lock: want it broken, got exit $rc ($out)"
 case $out in *"breaking a lock held for"*deploy-old*) ;; *) bad "stale lock: no breaking line: $out" ;; esac
@@ -84,6 +86,7 @@ case $(holder) in "$(cat "$WORK/id")":deploy-new:*) ;; *) bad "stale lock: not h
 reset
 ln -s "deadbeef:deploy-old:$(($(date +%s) - 3700))" "$LOCK"
 run 'lock_take deploy-new' DOZO_DEPLOY_LOCK_WAIT=0 >/dev/null 2>&1; rc=$?
+# shellcheck disable=SC2015 # bad must run when any check in the chain fails
 [ "$rc" = 2 ] && case $(holder) in deadbeef:*) ;; *) false ;; esac || bad "a lock of 3700s was broken with the default limit (exit $rc)"
 run 'lock_take deploy-new' DOZO_DEPLOY_LOCK_WAIT=0 DOZO_DEPLOY_LOCK_STALE=100 >/dev/null 2>&1; rc=$?
 [ "$rc" = 0 ] || bad "DOZO_DEPLOY_LOCK_STALE=100 did not break a 3700s lock (exit $rc)"
@@ -94,6 +97,7 @@ reset
 ln -s "deadbeef:deploy-old:$(($(date +%s) - 9000))" "$LOCK"
 ln -s "other:$(date +%s)" "$BRK"
 run 'lock_take deploy-new' DOZO_DEPLOY_LOCK_WAIT=0 >/dev/null 2>&1; rc=$?
+# shellcheck disable=SC2015 # bad must run when any check in the chain fails
 [ "$rc" = 2 ] && case $(holder) in deadbeef:*) ;; *) false ;; esac || bad "broke a stale lock while another run held the break link (exit $rc)"
 rm -f "$BRK"; ln -s "other:$(($(date +%s) - 120))" "$BRK"
 run 'lock_take deploy-new' DOZO_DEPLOY_LOCK_WAIT=30 >/dev/null 2>&1; rc=$?
@@ -105,6 +109,7 @@ ln -s "deadbeef:deploy-old:$(($(date +%s) - 9000))" "$LOCK"
 for n in 1 2 3 4; do
   run 'trap lock_release EXIT; lock_take deploy-r'"$n"'; echo in >>"'"$WORK"'/trace"; sleep 0.3; echo out >>"'"$WORK"'/trace"' DOZO_DEPLOY_LOCK_WAIT=60 >/dev/null 2>&1 &
 done
+# shellcheck disable=SC2046 # one pid per word; no jobs means no arguments
 wait $(jobs -p) 2>/dev/null
 [ "$(tr -d '\n' <"$WORK/trace")" = "inoutinoutinoutinout" ] || bad "takers overlapped or one never got in: $(tr '\n' ' ' <"$WORK/trace")"
 [ "$(holder)" = none ] || bad "the takers left the lock: $(holder)"
@@ -141,6 +146,7 @@ noerr "lost reply" "$out"
 reset
 echo 1 >"$WORK/flaky"
 run 'lock_take deploy-held-then-lost; echo kept' >"$WORK/f.out" 2>&1
+# shellcheck disable=SC2015 # bad must run when any check in the chain fails
 grep -q kept "$WORK/f.out" && case $(holder) in *:deploy-held-then-lost:*) ;; *) false ;; esac || bad "take with a lost reply did not end holding"
 reset
 out=$(run 'lock_take deploy-dead' DEAD_SSH=1 2>&1); rc=$?
@@ -161,6 +167,7 @@ done
 # INT is left out: a background job ignores it, and a terminal sends it to the foreground group.
 # Started directly, not through `run`, so that the pid killed is the run's own shell.
 for case_ in 'TERM fg' 'HUP fg' 'TERM bg'; do
+  # shellcheck disable=SC2086 # case_ holds two words: the signal and fg or bg
   set -- $case_
   reset
   : >"$WORK/ready"

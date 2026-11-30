@@ -11,7 +11,6 @@ import {
   RelayFrameType,
 } from "@rakazo/contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { deferred, flush } from "./primitives/async.test-support.js";
 import { containsBytes, relayPipe } from "./dozo-relay.test-support.js";
 import {
   acceptHostChannel,
@@ -21,6 +20,7 @@ import {
   webRelayCrypto,
 } from "./dozo-relay-channel.js";
 import { decodeRelayFrames, encodeRelayFrame, relayClient, serveRelay } from "./dozo-relay-mux.js";
+import { deferred, flush } from "./primitives/async.test-support.js";
 
 const ORIGIN = "http://127.0.0.1:3000";
 const text = (value: string) => new TextEncoder().encode(value);

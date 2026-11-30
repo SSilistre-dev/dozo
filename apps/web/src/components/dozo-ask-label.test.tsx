@@ -27,9 +27,9 @@ vi.mock("../lib/query/rpc", () => ({
 }));
 vi.mock("./vault/use-vault-contacts", () => ({ useVaultContacts: () => [] }));
 
+import { dozoRunAllowLabel } from "./dozo-ask-label";
 import type { AskBlock } from "./messages/AskCard";
 import { AskCard } from "./messages/AskCard";
-import { dozoRunAllowLabel } from "./dozo-ask-label";
 
 let root: Root;
 let container: HTMLDivElement;

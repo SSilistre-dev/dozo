@@ -42,7 +42,10 @@ describe("a bot's permission to call", () => {
   });
 
   it("is shown to the bot's own person when the server has calls on and a voice is connected", async () => {
-    expect(await client("ada").get({ botId: "bot-1" })).toEqual({ allowed: false, available: true });
+    expect(await client("ada").get({ botId: "bot-1" })).toEqual({
+      allowed: false,
+      available: true,
+    });
   });
 
   it("is hidden when the server has calls off or no voice is connected", async () => {
@@ -69,7 +72,10 @@ describe("a bot's permission to call", () => {
   });
 
   it("shows another member nothing and forbids their change", async () => {
-    expect(await client("bea").get({ botId: "bot-1" })).toEqual({ allowed: false, available: false });
+    expect(await client("bea").get({ botId: "bot-1" })).toEqual({
+      allowed: false,
+      available: false,
+    });
     await expect(client("bea").set({ botId: "bot-1", allowed: true })).rejects.toMatchObject({
       code: "FORBIDDEN",
     });

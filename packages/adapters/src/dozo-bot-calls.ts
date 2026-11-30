@@ -1,5 +1,5 @@
-import { isAppConnectionFollowUp, isDozoTokenNonce } from "@rakazo/core";
 import { DOZO_BOT_CALLS_PER_DAY } from "@rakazo/contracts";
+import { isAppConnectionFollowUp, isDozoTokenNonce } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { runAsSystem } from "@rakazo/db";
 import { requestUserCall } from "./calls/call-request.js";
@@ -27,7 +27,10 @@ export type CallStanding = "person" | "routine" | "none";
 
 /** The triggers that can stand as the person's own turn; every other trigger never does. */
 const isPersonTrigger = (trigger: string) =>
-  trigger === "user" || trigger === "follow_up" || trigger === "reaction" || trigger === "messaging";
+  trigger === "user" ||
+  trigger === "follow_up" ||
+  trigger === "reaction" ||
+  trigger === "messaging";
 
 /**
  * The run's standing, from what is stored about it and never from text the model sees. A token's
@@ -56,7 +59,10 @@ export async function callStanding(
   const source = stored?.sourceMessage;
   if (isDozoTokenNonce(source?.clientNonce)) return "none";
   if (run.trigger === "follow_up") {
-    if (source?.role !== "user" || isAppConnectionFollowUp({ ...run, clientNonce: stored?.clientNonce ?? null }))
+    if (
+      source?.role !== "user" ||
+      isAppConnectionFollowUp({ ...run, clientNonce: stored?.clientNonce ?? null })
+    )
       return "none";
   }
   const joined = await prisma.steeringMessage.findMany({
@@ -66,7 +72,8 @@ export async function callStanding(
   if (
     joined.some(
       ({ originTrigger }) =>
-        originTrigger === "webhook" || (originTrigger === "messaging" && run.trigger !== "messaging"),
+        originTrigger === "webhook" ||
+        (originTrigger === "messaging" && run.trigger !== "messaging"),
     )
   )
     return "none";
@@ -75,7 +82,10 @@ export async function callStanding(
 
 /** Calls can be made at all for this person: the server has them on and a voice is connected. */
 export async function botCallsAvailable(
-  deps: { prisma: Pick<PrismaClient, "userVoiceCredential">; env?: { phoneCallsEnabled?: boolean } },
+  deps: {
+    prisma: Pick<PrismaClient, "userVoiceCredential">;
+    env?: { phoneCallsEnabled?: boolean };
+  },
   userId: string,
 ): Promise<boolean> {
   if (!deps.env?.phoneCallsEnabled) return false;
@@ -114,10 +124,7 @@ export async function writeBotCallPermission(
 }
 
 /** Whether `call_user` is offered in this run, decided by {@link callStanding} and the permission. */
-export async function dozoMayOfferCall(
-  deps: { prisma: PrismaClient },
-  run: Run,
-): Promise<boolean> {
+export async function dozoMayOfferCall(deps: { prisma: PrismaClient }, run: Run): Promise<boolean> {
   const standing = await callStanding(deps.prisma, run);
   if (standing === "none") return false;
   if (standing === "person") return true;
@@ -197,8 +204,9 @@ export async function dozoRequestUserCall(
   if ("error" in taken) return taken;
   const result = await requestUserCall(deps, run, input);
   if ("error" in result)
-    await runAsSystem("give back a call that was refused", () =>
-      deps.prisma.$executeRaw`DELETE FROM dozo_bot_call_log WHERE id = ${taken.slot}`,
+    await runAsSystem(
+      "give back a call that was refused",
+      () => deps.prisma.$executeRaw`DELETE FROM dozo_bot_call_log WHERE id = ${taken.slot}`,
     );
   return result;
 }

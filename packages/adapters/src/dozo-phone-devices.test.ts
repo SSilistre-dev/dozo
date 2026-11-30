@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@rakazo/db";
 import { describe, expect, it } from "vitest";
+import { withHostComputerScreen } from "./computers/host/host-computer-device.js";
 import {
   deviceOffers,
   parseDeviceCapabilities,
@@ -8,7 +9,6 @@ import {
 import { offerPhoneTools, phoneRoute } from "./dozo-phone.js";
 import { PHONE_TOOL_NAMES } from "./dozo-phone.tool-definition.js";
 import { UserDevices, userDeviceForwardSecret } from "./dozo-user-device-gateway.js";
-import { withHostComputerScreen } from "./computers/host/host-computer-device.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
 
 type Device = {

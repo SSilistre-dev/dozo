@@ -2,7 +2,6 @@
 import { render } from "react-email";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DOZO_MARK, DozoFooter, DozoHeader } from "./dozo-email-shell.js";
-import { writeEmailCopyDir } from "./email-copy/email-copy.test-support.js";
 import {
   accountDeletionEmail,
   identityCodeEmail,
@@ -10,6 +9,7 @@ import {
   signInCodeEmail,
   verificationEmail,
 } from "./email.js";
+import { writeEmailCopyDir } from "./email-copy/email-copy.test-support.js";
 import { welcomeEmail } from "./welcome-email.js";
 
 // The repository holds no wording of a lifecycle mail, so the welcome mail reads fake copy.

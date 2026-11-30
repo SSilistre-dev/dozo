@@ -7,9 +7,9 @@ import { SettingsGroup, SettingsRow } from "../../components/settings/settings-g
 import { mobileTokens } from "../../lib/appearance/appearance";
 import { dozoActivityAction, useDozoActivity } from "../../lib/dozo-activity";
 import { dateLocaleForUi, useUiLocale } from "../../lib/i18n/i18n";
+import { useSideInsets } from "../../lib/layout/side-insets";
 import { native, useThemedStyles } from "../../lib/native/native";
 import { useScreenHeader } from "../../lib/navigation/screen-header";
-import { useSideInsets } from "../../lib/layout/side-insets";
 
 /**
  * The organization's activity log, newest first, as the web app shows it: what happened, to what,

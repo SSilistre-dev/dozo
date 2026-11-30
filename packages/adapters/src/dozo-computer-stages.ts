@@ -12,7 +12,12 @@ export function supervisorStages(value: unknown): { stagesMs?: Record<string, nu
   if (typeof value !== "object" || value === null || Array.isArray(value)) return {};
   const stagesMs: Record<string, number> = {};
   for (const [name, ms] of Object.entries(value).slice(0, MAX_STAGES)) {
-    if (name.length <= MAX_NAME_LENGTH && typeof ms === "number" && Number.isFinite(ms) && ms >= 0) {
+    if (
+      name.length <= MAX_NAME_LENGTH &&
+      typeof ms === "number" &&
+      Number.isFinite(ms) &&
+      ms >= 0
+    ) {
       stagesMs[name] = Math.round(ms);
     }
   }

@@ -1,4 +1,3 @@
-import { deferred } from "@dozo/relay-core/primitives/async.test-support";
 import type { RelayDuplex, RelayKeyPair, RelayReceiver } from "@dozo/relay-core/dozo-relay-channel";
 import {
   acceptHostChannel,
@@ -8,6 +7,7 @@ import {
   relayVerifier,
 } from "@dozo/relay-core/dozo-relay-channel";
 import { relayClient, serveRelay } from "@dozo/relay-core/dozo-relay-mux";
+import { deferred } from "@dozo/relay-core/primitives/async.test-support";
 import { describe, expect, it } from "vitest";
 import { call, peer, register, relayCrypto, upgrade } from "./support.js";
 

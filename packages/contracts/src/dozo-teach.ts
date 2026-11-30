@@ -1,7 +1,7 @@
 import { oc } from "@orpc/contract";
 import * as z from "zod";
-import { SkillPlaybookSchema, TaughtSkillSchema } from "./skills/taught-skills.js";
 import { Id } from "./ids.js";
+import { SkillPlaybookSchema, TaughtSkillSchema } from "./skills/taught-skills.js";
 
 /** A value typed while teaching, as its placeholder in the steps names it (`{{value N}}`). */
 const Placeholder = /* @__PURE__ */ (() => z.string().regex(/^\{\{value \d+\}\}$/))();

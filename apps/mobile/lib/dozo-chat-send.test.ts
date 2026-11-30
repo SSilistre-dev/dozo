@@ -1,9 +1,9 @@
 import type { RpcInput } from "@rakazo/contracts";
 import { resolveComposerSendPlan } from "@rakazo/core";
 import { expect, it, vi } from "vitest";
-import { answerThreadMessage } from "./thread/thread-answer";
 import type { SendAttempt, SendPayload } from "./thread/send/thread-feedback";
 import { deliverSend } from "./thread/send/thread-feedback";
+import { answerThreadMessage } from "./thread/thread-answer";
 
 vi.mock("./native/haptics", () => ({ hapticSuccess: vi.fn() }));
 vi.mock("./api/api-server", () => ({}));

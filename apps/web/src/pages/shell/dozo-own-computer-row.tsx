@@ -5,8 +5,8 @@ import { knownServerText, planLimitCopy } from "@rakazo/i18n/run-error";
 import { Button } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { useBilling } from "../../components/billing/SubscriptionGate";
+import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { useSpaceQueries } from "../../lib/query/query";
 import { SwitchRow } from "./bots/bot-settings-sections";
 

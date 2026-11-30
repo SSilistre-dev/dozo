@@ -6,12 +6,12 @@ import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import { recordComputerRunStart } from "@rakazo/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { provisionComputer } from "./computers/computer-lifecycle.js";
-import { DockerSandboxProvider } from "./providers/computer/docker/docker-sandbox.js";
-import { ComputerCapacityError } from "./dozo-computer-budget.js";
-import { FakeSandboxProvider } from "./providers/computer/fake/fake-sandbox.js";
-import { LocalAgentHomeStore } from "./storage/home.js";
 import { HostAwareSandbox } from "./computers/sandbox/host-aware-sandbox.js";
+import { ComputerCapacityError } from "./dozo-computer-budget.js";
+import { DockerSandboxProvider } from "./providers/computer/docker/docker-sandbox.js";
+import { FakeSandboxProvider } from "./providers/computer/fake/fake-sandbox.js";
 import { InMemoryJobQueue } from "./runs/wakeups/wakeup.js";
+import { LocalAgentHomeStore } from "./storage/home.js";
 
 // Runs on the branded tree only: the lifecycle reaches the refusal through an anchored brand rule.
 // The doubles follow computer-reuse.test.ts.

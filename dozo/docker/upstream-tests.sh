@@ -27,6 +27,7 @@ die() { echo "[upstream] $1" >&2; echo "UPSTREAM: FAIL ($1)"; exit 2; }
 cleanup() {
   local rc=$? ids
   ids=$(docker ps -aq --filter "label=dozo.run=$RUN_ID" 2>/dev/null || true)
+  # shellcheck disable=SC2086 # one container id per word
   [ -z "$ids" ] || docker rm -f $ids >/dev/null 2>&1 || true
   [ $rc -eq 0 ] || [ $rc -eq 64 ] || rc=2
   exit $rc

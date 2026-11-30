@@ -1,9 +1,9 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { PrismaClient } from "./database/client.js";
 import { createDb } from "./database/client.js";
+import { asSystem, runAsTenant } from "./database/row-security.js";
 import { assertOwnComputerAllowed, computerLimitFor } from "./dozo-computer-limit.js";
 import { setPlanGrant } from "./dozo-plan-grant.js";
-import { asSystem, runAsTenant } from "./database/row-security.js";
 
 // Runs on the branded tree only, against a migrated database: DATABASE_URL is the runtime login,
 // which row security applies to. The fork's unit gate has no database and skips it.
@@ -39,7 +39,12 @@ describePostgres("computers a plan allows (PostgreSQL)", () => {
     });
     if (tier)
       await owner.billingAccount.create({
-        data: { organizationId: id, customerId: `customer-${id}`, status: "active", byokTier: tier },
+        data: {
+          organizationId: id,
+          customerId: `customer-${id}`,
+          status: "active",
+          byokTier: tier,
+        },
       });
     return { id, spaceId, computerId: computer.id };
   }

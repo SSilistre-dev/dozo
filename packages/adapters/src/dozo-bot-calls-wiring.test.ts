@@ -22,7 +22,10 @@ it("sends every call_user through the policy, with the executor's own deps and r
     thread: { groupId: null },
     source: { messagingChannelRun: false, voiceCall: false },
   };
-  const call = { args: { reason: "Server down", opening: "It is down." }, finish: (x: unknown) => x };
+  const call = {
+    args: { reason: "Server down", opening: "It is down." },
+    finish: (x: unknown) => x,
+  };
   expect(await messagingTools.call_user!(ctx as never, call as never)).toEqual({
     error: "from the policy",
   });

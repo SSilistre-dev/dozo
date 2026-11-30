@@ -7,11 +7,11 @@ import { Alert, ScrollView, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { commandRulesRead } from "../../components/dozo-account-rows";
 import { SettingsGroup, SettingsRow } from "../../components/settings/settings-group";
-import { native, useResolvedAppearance, useThemedStyles } from "../../lib/native/native";
-import { queryClient, useSave } from "../../lib/query/query";
-import { useScreenHeader } from "../../lib/navigation/screen-header";
-import { useSideInsets } from "../../lib/layout/side-insets";
 import { errorText } from "../../lib/api/user-error";
+import { useSideInsets } from "../../lib/layout/side-insets";
+import { native, useResolvedAppearance, useThemedStyles } from "../../lib/native/native";
+import { useScreenHeader } from "../../lib/navigation/screen-header";
+import { queryClient, useSave } from "../../lib/query/query";
 
 type Effect = DozoCommandRule["effect"];
 

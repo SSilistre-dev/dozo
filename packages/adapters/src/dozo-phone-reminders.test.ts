@@ -12,6 +12,7 @@ vi.mock("@rakazo/logging", async (importOriginal) => {
   return { ...real, getLogger: () => ({ ...real.getLogger(), ...logger }) };
 });
 
+import { USER_DEVICE_OFFLINE_MESSAGE } from "./computers/host/user-device-gateway.js";
 import { withoutCloudComputerTools } from "./dozo-no-computer.js";
 import {
   isPhoneTool,
@@ -30,7 +31,6 @@ import {
   PHONE_REMINDERS_READ_TOOL,
 } from "./dozo-phone.tool-definition.js";
 import { phoneRemindersReadRequest, phoneRemindersValue } from "./dozo-phone-protocol.js";
-import { USER_DEVICE_OFFLINE_MESSAGE } from "./computers/host/user-device-gateway.js";
 
 const TOOL = PHONE_REMINDERS_READ_TOOL;
 const SECRET_TITLE = "Pick up the biopsy results";

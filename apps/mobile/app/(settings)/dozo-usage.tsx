@@ -8,13 +8,13 @@ import { Alert, ScrollView, Share, StyleSheet, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { NativeSegmentedControl } from "../../components/native/native-segmented-control";
 import { SettingsGroup, SettingsRow } from "../../components/settings/settings-group";
+import { errorText } from "../../lib/api/user-error";
 import { mobileTokens } from "../../lib/appearance/appearance";
 import { dateLocaleForUi, useUiLocale } from "../../lib/i18n/i18n";
-import { native, useThemedStyles } from "../../lib/native/native";
-import { queryClient, rpcQuery } from "../../lib/query/query";
-import { useScreenHeader } from "../../lib/navigation/screen-header";
 import { useSideInsets } from "../../lib/layout/side-insets";
-import { errorText } from "../../lib/api/user-error";
+import { native, useThemedStyles } from "../../lib/native/native";
+import { useScreenHeader } from "../../lib/navigation/screen-header";
+import { queryClient, rpcQuery } from "../../lib/query/query";
 
 const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
 

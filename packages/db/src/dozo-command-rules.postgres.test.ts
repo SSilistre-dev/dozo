@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { PrismaClient } from "./database/client.js";
 import { createDb } from "./database/client.js";
+import { asSystem, runAsTenant } from "./database/row-security.js";
 import {
   dozoSpaceHasComputer,
   findDozoCommandRule,
@@ -14,7 +15,6 @@ import {
   updateDozoCommandRule,
 } from "./dozo-command-rules.js";
 import { createThreadMessage } from "./threads/messages.js";
-import { asSystem, runAsTenant } from "./database/row-security.js";
 import { answerRunInput } from "./threads/thread-ask.js";
 
 // Runs on the branded tree only, against a migrated database: DATABASE_URL is the runtime login,

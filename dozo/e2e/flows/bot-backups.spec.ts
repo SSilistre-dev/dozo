@@ -52,10 +52,10 @@ test("bot backups: a bot keeps its own ordered backup models", async ({ browser,
     });
 
     for (const theme of ["light", "dark"] as const) {
-      await page.evaluate(([key, value]) => localStorage.setItem(key, value), [
-        APPEARANCE_KEY,
-        theme,
-      ]);
+      await page.evaluate(
+        ([key, value]) => localStorage.setItem(key, value),
+        [APPEARANCE_KEY, theme],
+      );
       await openBot(page, botId, "Chief");
       await openBotSettings(page);
       const settings = page.getByTestId("bot-settings");
@@ -81,7 +81,10 @@ test("bot backups: a bot keeps its own ordered backup models", async ({ browser,
       await row.getByRole("button", { name: /options$/ }).click();
       await page.getByRole("menuitem", { name: "Remove" }).click();
       await expect(
-        settings.getByTestId("dozo-bot-backups").getByRole("listitem").filter({ hasText: "Second key" }),
+        settings
+          .getByTestId("dozo-bot-backups")
+          .getByRole("listitem")
+          .filter({ hasText: "Second key" }),
       ).toHaveCount(0);
     }
   } finally {

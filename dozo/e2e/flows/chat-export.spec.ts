@@ -25,9 +25,7 @@ async function openExport(page: Page) {
  * A chat's roster menu has one Export submenu: pick a range, then copy or download. The file is
  * the server's Markdown of the chat as its transcript shows it: the title, who said what and when.
  */
-test("chat export: download and copy a chat as Markdown from the roster menu", async ({
-  page,
-}) => {
+test("chat export: download and copy a chat as Markdown from the roster menu", async ({ page }) => {
   const world = readWorld();
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.addInitScript((key) => localStorage.setItem(key, "light"), APPEARANCE_KEY);

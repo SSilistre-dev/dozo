@@ -1,5 +1,6 @@
 import { skillNameKey } from "@rakazo/core";
 import { describe, expect, it, vi } from "vitest";
+import { IsolationError } from "./database/scope.js";
 import {
   hideLibrarySkill,
   libraryReaderSpaces,
@@ -12,7 +13,6 @@ import {
   shareSkillWithOrganization,
   skillsReadableInSpace,
 } from "./dozo-organization-skills.js";
-import { IsolationError } from "./database/scope.js";
 
 const scope = { spaceId: "space-1", userId: "user-1" };
 

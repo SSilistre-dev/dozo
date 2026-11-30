@@ -12,7 +12,9 @@ const home = { en: "https://dozo.bot/", tr: "https://dozo.bot/tr/" };
 const support = { en: "https://dozo.bot/support/", tr: "https://dozo.bot/tr/support/" };
 
 const jsonLd = (file) => {
-  const blocks = [...read(file).matchAll(/<script type="application\/ld\+json">([^<]*)<\/script>/g)];
+  const blocks = [
+    ...read(file).matchAll(/<script type="application\/ld\+json">([^<]*)<\/script>/g),
+  ];
   assert.equal(blocks.length, 1, `${file}: exactly one JSON-LD block`);
   return JSON.parse(blocks[0][1]);
 };
@@ -38,7 +40,10 @@ test("robots.txt opens the site, names the AI crawlers and points to the sitemap
 
 test("the server does not send noindex, and redirects www to the bare domain", () => {
   assert.doesNotMatch(nginx, /X-Robots-Tag/);
-  assert.match(nginx, /if \(\$host = www\.dozo\.bot\) \{ return 301 https:\/\/dozo\.bot\$request_uri; \}/);
+  assert.match(
+    nginx,
+    /if \(\$host = www\.dozo\.bot\) \{ return 301 https:\/\/dozo\.bot\$request_uri; \}/,
+  );
   assert.match(nginx, /script-src 'self';/);
 });
 
@@ -47,10 +52,10 @@ test("the sitemap lists the indexable pages with their alternates, and nothing e
   const locs = [...xml.matchAll(/<loc>([^<]*)<\/loc>/g)].map((m) => m[1]);
   // The comparisons' index, then the comparison pages (vs/data.json), each in both languages;
   // landing-vs.test.mjs holds the rest.
-  const vs = ["", ...JSON.parse(read("vs/data.json")).products.map(({ slug }) => `${slug}/`)].flatMap((path) => [
-    `https://dozo.bot/vs/${path}`,
-    `https://dozo.bot/tr/vs/${path}`,
-  ]);
+  const vs = [
+    "",
+    ...JSON.parse(read("vs/data.json")).products.map(({ slug }) => `${slug}/`),
+  ].flatMap((path) => [`https://dozo.bot/vs/${path}`, `https://dozo.bot/tr/vs/${path}`]);
   assert.ok(vs.length > 0);
   assert.deepEqual(locs, [home.en, home.tr, support.en, support.tr, ...vs]);
   const alternates = (xml.match(/hreflang="[^"]+" href="[^"]+"/g) ?? []).length;
@@ -107,7 +112,11 @@ test("JSON-LD: Organization, WebSite and SoftwareApplication, with the page's ow
     const data = jsonLd(file);
     assert.equal(data["@context"], "https://schema.org");
     const byType = Object.fromEntries(data["@graph"].map((node) => [node["@type"], node]));
-    assert.deepEqual(Object.keys(byType).sort(), ["Organization", "SoftwareApplication", "WebSite"]);
+    assert.deepEqual(Object.keys(byType).sort(), [
+      "Organization",
+      "SoftwareApplication",
+      "WebSite",
+    ]);
     assert.equal(byType.WebSite.inLanguage, lang);
     assert.equal(byType.SoftwareApplication.url, home[lang]);
     assert.equal(
@@ -129,9 +138,18 @@ test("JSON-LD: Organization, WebSite and SoftwareApplication, with the page's ow
       offers.map((o) => [o.name, o.price, o.priceCurrency, o.availability, o.url]),
       tiers
         .filter(([, soon]) => !soon)
-        .map(([, , name, usd, tr]) => [name, usd ?? tr, "USD", undefined, "https://app.dozo.bot/sign-up"]),
+        .map(([, , name, usd, tr]) => [
+          name,
+          usd ?? tr,
+          "USD",
+          undefined,
+          "https://app.dozo.bot/sign-up",
+        ]),
     );
-    assert.ok(tiers.some(([, soon]) => soon), `${file}: Premium's card says it is coming soon`);
+    assert.ok(
+      tiers.some(([, soon]) => soon),
+      `${file}: Premium's card says it is coming soon`,
+    );
   }
 });
 
@@ -144,10 +162,15 @@ test("llms.txt states the plans the page shows and calls Dozo source available",
   const prices = (s) => [...s.matchAll(/\$\d+/g)].map((m) => m[0]);
   const plans = llms.slice(llms.indexOf("## Plans"), llms.indexOf("## Links"));
   const shown = new Set(prices(html.slice(html.indexOf('id="plans"'))));
-  for (const price of new Set(prices(plans))) assert.ok(shown.has(price), `${price} is not on the page`);
+  for (const price of new Set(prices(plans)))
+    assert.ok(shown.has(price), `${price} is not on the page`);
   // The computers each paid plan allows, as the code sets them.
-  const code = readFileSync(new URL("../../packages/contracts/src/dozo-plans.ts", import.meta.url), "utf8");
-  const computers = (name) => Number(code.match(new RegExp(`const ${name} = \\{[^}]*?computers: (\\d+)`))[1]);
+  const code = readFileSync(
+    new URL("../../packages/contracts/src/dozo-plans.ts", import.meta.url),
+    "utf8",
+  );
+  const computers = (name) =>
+    Number(code.match(new RegExp(`const ${name} = \\{[^}]*?computers: (\\d+)`))[1]);
   const line = (plan) => plans.split("\n").find((l) => l.startsWith(`- ${plan}:`));
   assert.equal(computers("free"), 0);
   assert.doesNotMatch(line("Free"), /vCPU/);
@@ -157,5 +180,9 @@ test("llms.txt states the plans the page shows and calls Dozo source available",
   assert.match(line("Premium"), /coming soon/);
   assert.equal(line("Premium Plus"), undefined);
   for (const url of llms.match(/https:\/\/[^\s)]+/g)) assert.doesNotMatch(url, /[.,]$/);
-  assert.match(llms.slice(llms.indexOf("## Links")), /^- Comparisons: https:\/\/dozo\.bot\/vs\/$/m, "the comparisons' index");
+  assert.match(
+    llms.slice(llms.indexOf("## Links")),
+    /^- Comparisons: https:\/\/dozo\.bot\/vs\/$/m,
+    "the comparisons' index",
+  );
 });
