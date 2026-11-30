@@ -73,21 +73,30 @@ export const DOZO_FILE_TYPES = {
 
 export type DozoFileMimeType = keyof typeof DOZO_FILE_TYPES;
 
-export const DOZO_FILE_MIME_TYPES = Object.keys(DOZO_FILE_TYPES) as DozoFileMimeType[];
+/**
+ * Types upstream's own lists now carry. Their rows stay above for the byte check, but the tables
+ * below, which upstream's lists spread in, leave them out so no type or extension is named twice.
+ */
+const UPSTREAM_CARRIED = ["application/epub+zip"] as const;
+type AddedMimeType = Exclude<DozoFileMimeType, (typeof UPSTREAM_CARRIED)[number]>;
 
-const entries = Object.entries(DOZO_FILE_TYPES) as Array<[DozoFileMimeType, Row]>;
+const entries = (Object.entries(DOZO_FILE_TYPES) as Array<[DozoFileMimeType, Row]>).filter(
+  ([mimeType]) => !(UPSTREAM_CARRIED as readonly string[]).includes(mimeType),
+) as Array<[AddedMimeType, Row]>;
+
+export const DOZO_FILE_MIME_TYPES = entries.map(([mimeType]) => mimeType);
 
 /** Every extension, as the file picker lists it. */
 export const DOZO_FILE_EXTENSIONS: string[] = entries.flatMap(([, row]) => [...row.extensions]);
 
-export const DOZO_EXTENSION_MIME_TYPES: Record<string, DozoFileMimeType> = Object.fromEntries(
+export const DOZO_EXTENSION_MIME_TYPES: Record<string, AddedMimeType> = Object.fromEntries(
   entries.flatMap(([mimeType, row]) => row.extensions.map((extension) => [extension, mimeType])),
 );
 
 /** The extension a type is saved and shared under. */
 export const DOZO_MIME_TYPE_EXTENSIONS = Object.fromEntries(
   entries.map(([mimeType, row]) => [mimeType, row.extensions[0]]),
-) as Record<DozoFileMimeType, string>;
+) as Record<AddedMimeType, string>;
 
 export function dozoFileCheck(mimeType: string): DozoFileCheck | undefined {
   return Object.hasOwn(DOZO_FILE_TYPES, mimeType)
@@ -108,7 +117,7 @@ export function dozoDownloadMimeType(mimeType: string): string {
 }
 
 /** The type of a name's extension among the fork's additions. */
-export function dozoMimeTypeForName(name: string): DozoFileMimeType | undefined {
+export function dozoMimeTypeForName(name: string): AddedMimeType | undefined {
   const dot = name.lastIndexOf(".");
   if (dot < 0) return undefined;
   const type = DOZO_EXTENSION_MIME_TYPES[name.slice(dot).toLowerCase()];
