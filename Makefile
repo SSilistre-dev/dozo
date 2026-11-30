@@ -39,3 +39,15 @@ token-kiyas:
 # of olc or qa. `make olcum OLCUM_FLAGS=--gate` exits 2 when a fork score fell.
 olcum:
 	@dozo/metrics/olcum.sh $(OLCUM_FLAGS)
+.PHONY: hiz
+# Speed measurement through a real browser (Lighthouse and RPC timings); read-only. Overrides:
+# HIZ_SITE_URL, HIZ_APP_URL, HIZ_RUNS. Report in dozo/.stage/hiz/<timestamp>/. Last line HIZ: OK|FAIL
+# (...); exit 0 or 2. See dozo/metrics/hiz/README.md.
+hiz:
+	@dozo/metrics/hiz/run.sh
+.PHONY: hiz-masaustu
+# Cold start of the latest Linux desktop release (AppImage) under Xvfb in Docker: time to window,
+# time to painted content, idle RSS and CPU. Last line HIZ-MASAUSTU: OK|FAIL (...); exit 0 or 2.
+# See dozo/metrics/hiz/desktop/README.md.
+hiz-masaustu:
+	@dozo/metrics/hiz/desktop/run.sh
