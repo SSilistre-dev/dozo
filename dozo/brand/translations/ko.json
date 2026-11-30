@@ -484,5 +484,8 @@
  "Screenshot": "스크린샷",
  "Anyone with the link can see what stays checked.": "링크가 있는 사람은 누구나 체크된 항목을 볼 수 있습니다.",
  "Can call me": "전화 허용",
- "Spoken briefing": "음성 브리핑"
+ "Spoken briefing": "음성 브리핑",
+ "Open a port": "포트 열기",
+ "Open port {port}": "포트 {port} 열기",
+ "Could not open port {port}": "포트 {port}을(를) 열 수 없습니다"
 }

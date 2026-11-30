@@ -17069,6 +17069,61 @@
         "apps/web/server/dozo-port-preview-proxy.ts"
       ],
       "reason": "port previews: the import of the rule above"
+    },
+    {
+      "file": "apps/web/src/pages/shell/computers/computer-overlay.tsx",
+      "find": "            ) : null}\n            {canSaveScreenshot ? (",
+      "replace": "            ) : null}\n            <DozoPortPreviewButton\n              key={`ports-${bot.id}`}\n              botId={bot.id}\n              running={canSaveScreenshot}\n            />\n            {canSaveScreenshot ? (",
+      "requires": [
+        "apps/web/src/components/computers/dozo-port-preview-button.tsx"
+      ],
+      "reason": "port previews (app): the computer window's header opens a port the bot opened for preview in a new tab: one icon, a menu for several, nothing while none is open or the computer is not running"
+    },
+    {
+      "file": "apps/web/src/pages/shell/computers/computer-overlay.tsx",
+      "find": "import { SaveScreenshotButton } from \"../../../components/computers/SaveScreenshotButton\";\nimport { TeachCaptureOverlay } from \"../../../lib/dozo-lazy-surfaces\";",
+      "replace": "import { SaveScreenshotButton } from \"../../../components/computers/SaveScreenshotButton\";\nimport { DozoPortPreviewButton } from \"../../../components/computers/dozo-port-preview-button\";\nimport { TeachCaptureOverlay } from \"../../../lib/dozo-lazy-surfaces\";",
+      "requires": [
+        "apps/web/src/components/computers/dozo-port-preview-button.tsx"
+      ],
+      "reason": "port previews (app): the import of the rule above"
+    },
+    {
+      "file": "apps/mobile/app/computer.tsx",
+      "find": "  const label = computerLabel(computer?.mode, name);\n\n  useScreenHeader({ title: label });",
+      "replace": "  const label = computerLabel(computer?.mode, name);\n  const portMenu = useDozoPortPreviewMenu(botId, computer?.state === \"running\");\n\n  useScreenHeader({ title: label, action: portMenu });",
+      "requires": [
+        "apps/mobile/components/dozo-port-preview-menu.tsx"
+      ],
+      "reason": "port previews (app): the computer screen's header menu opens a port the bot opened for preview in the system browser; no header item while none is open or the computer is not running"
+    },
+    {
+      "file": "apps/mobile/app/computer.tsx",
+      "find": "import { iosAtLeast } from \"../lib/native/native-controls\";\nimport { useScreenHeader }",
+      "replace": "import { iosAtLeast } from \"../lib/native/native-controls\";\nimport { useDozoPortPreviewMenu } from \"../components/dozo-port-preview-menu\";\nimport { useScreenHeader }",
+      "requires": [
+        "apps/mobile/components/dozo-port-preview-menu.tsx"
+      ],
+      "reason": "port previews (app): the import of the rule above"
+    },
+    {
+      "file": "packages/i18n/locales/tr/messages.po",
+      "find": "msgid \"Open link\"\nmsgstr \"Bağlantıyı aç\"\n\n#: apps/web/src/pages/shell/chat/chat-header.tsx",
+      "replace": "msgid \"Open link\"\nmsgstr \"Bağlantıyı aç\"\n\n#: apps/web/src/components/computers/dozo-port-preview-button.tsx\n#: apps/mobile/components/dozo-port-preview-menu.tsx\nmsgid \"Open a port\"\nmsgstr \"Bir port aç\"\n\n#: apps/web/src/components/computers/dozo-port-preview-button.tsx\n#: apps/mobile/components/dozo-port-preview-menu.tsx\nmsgid \"Open port {port}\"\nmsgstr \"{port} portunu aç\"\n\n#: apps/web/src/components/computers/dozo-port-preview-button.tsx\n#: apps/mobile/components/dozo-port-preview-menu.tsx\nmsgid \"Could not open port {port}\"\nmsgstr \"{port} portu açılamadı\"\n\n#: apps/web/src/pages/shell/chat/chat-header.tsx",
+      "requires": [
+        "apps/web/src/components/computers/dozo-port-preview-button.tsx",
+        "apps/mobile/components/dozo-port-preview-menu.tsx"
+      ],
+      "reason": "port previews (app): the Turkish copy of the button, its menu and its failure"
+    },
+    {
+      "file": "apps/web/src/pages/shell/computers/computer-overlay.test.tsx",
+      "find": "vi.mock(\"../dozo-computer-sleep\", () => ({ ComputerSleepButton: () => null }));\n\nvi.mock(\"@lingui/react/macro\", () => ({",
+      "replace": "vi.mock(\"../dozo-computer-sleep\", () => ({ ComputerSleepButton: () => null }));\nvi.mock(\"../../../components/computers/dozo-port-preview-button\", () => ({\n  DozoPortPreviewButton: () => null,\n}));\n\nvi.mock(\"@lingui/react/macro\", () => ({",
+      "requires": [
+        "apps/web/src/components/computers/dozo-port-preview-button.tsx"
+      ],
+      "reason": "port previews (app): upstream test fixture: the port button reads the server, which this test does not provide, so it is left out like the fork's other server-backed header controls"
     }
   ],
   "assets": {
