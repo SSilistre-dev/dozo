@@ -574,8 +574,8 @@
     {
       "file": "scripts/checks/bundle-size.budgets.json",
       "find": "  \"web-startup\": 860,\n",
-      "replace": "  \"web-startup\": 600,\n",
-      "reason": "web startup budget: the signed-in app (shell, subscription gate, call layout, callback pages) is its own chunk that loads when a signed-in route needs it (apps/web/src/pages/dozo-shell-lazy.tsx), so the first load of the sign-in page measures 584.4 kB on the branded tree (834.0 kB before) and the limit follows it with about 15 kB of room; going back over it means something heavy is imported statically again"
+      "replace": "  \"web-startup\": 415,\n",
+      "reason": "web startup budget: the signed-in app (shell, subscription gate, call layout, callback pages) is its own chunk, and so is the whole app behind it (apps/web/src/dozo-app.tsx: the sign-in page runs without it), so the entry the page lists measures 398.2 kB on the branded tree (584.6 kB before, 834.0 kB before the lazy signed-in app) and the limit follows it with about 15 kB of room; the app chunk that every other page loads at once is not part of this number; going back over it means something heavy is imported statically again"
     },
     {
       "file": "packages/adapters/src/computers/sandbox/sandbox-allowance.test.ts",
@@ -4610,6 +4610,44 @@
         "apps/web/src/lib/dozo-signup-attribution.ts"
       ],
       "reason": "speed: recording where a visit came from needs the public suffix list (over a hundred kB), so its code loads only for a visit that names a campaign or comes from another site, not at startup (the auth client's own call)"
+    },
+    {
+      "file": "apps/web/src/main.tsx",
+      "find": "import { App } from \"./App\";",
+      "replace": "import { App } from \"./dozo-app\";",
+      "requires": [
+        "apps/web/src/dozo-app.tsx",
+        "apps/web/src/dozo-full-app.tsx",
+        "apps/web/src/lib/dozo-auth-paths.ts"
+      ],
+      "reason": "speed: the sign-in page loads without the signed-in app (apps/web/src/dozo-app.tsx), which is its own chunk that every other page starts at once (public/dozo-boot.js preloads its files)"
+    },
+    {
+      "file": "apps/web/src/main.tsx",
+      "find": "import { clientUpdates } from \"./lib/platform/client-update\";",
+      "replace": "import { clientUpdates } from \"./lib/dozo-client-update\";",
+      "requires": [
+        "apps/web/src/lib/dozo-client-update.ts"
+      ],
+      "reason": "speed: the watcher for a newer deployment (and the call code it imports) starts when the browser is idle instead of before the first paint"
+    },
+    {
+      "file": "apps/web/src/main.tsx",
+      "find": "import { BotAvatarActivityProvider, Toaster, TooltipProvider } from \"@rakazo/ui-web\";",
+      "replace": "import { Toaster, TooltipProvider } from \"@rakazo/ui-web\";",
+      "reason": "speed: the avatar activity store is read by the signed-in app's avatars only, so its provider moved into the lazy app (apps/web/src/dozo-full-app.tsx) (import of the provider)"
+    },
+    {
+      "file": "apps/web/src/main.tsx",
+      "find": "import { webLogoAvatarActivity } from \"./lib/bots/logo-avatar-activity\";\nimport { applyUiDirection }",
+      "replace": "import { applyUiDirection }",
+      "reason": "speed: the avatar activity store is read by the signed-in app's avatars only, so its provider moved into the lazy app (apps/web/src/dozo-full-app.tsx) (import of the store)"
+    },
+    {
+      "file": "apps/web/src/main.tsx",
+      "find": "              <BotAvatarActivityProvider source={webLogoAvatarActivity}>\n                <App />\n              </BotAvatarActivityProvider>\n",
+      "replace": "              <App />\n",
+      "reason": "speed: the avatar activity store is read by the signed-in app's avatars only, so its provider moved into the lazy app (apps/web/src/dozo-full-app.tsx) (the element)"
     },
     {
       "file": "apps/web/vite.config.ts",
