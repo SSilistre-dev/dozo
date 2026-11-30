@@ -24,7 +24,7 @@ export interface QueueRun {
 }
 
 /** A message held until the run ahead of it ends. `runId` is the run it was sent behind. */
-export interface QueueHeldMessage {
+interface QueueHeldMessage {
   messageId: string;
   botId: string;
   userId: string;

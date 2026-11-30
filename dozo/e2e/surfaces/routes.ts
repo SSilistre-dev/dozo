@@ -63,7 +63,7 @@ export const routes: Surface[] = [
     name: "shared-link redirect and unknown bot",
     group: "routes",
     covers: ["route:/app/x/:linkId"],
-    async reach({ page, goto, scan }) {
+    async reach({ goto, scan }) {
       await goto("/app/x/e2e-no-such-link");
       await scan("after /app/x/<unknown>");
       await goto("/app/e2e-no-such-bot");

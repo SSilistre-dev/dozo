@@ -1,4 +1,5 @@
-import { approvalModeFromPreference, type DozoCommandRuleView } from "@rakazo/core";
+import type { DozoCommandRuleView } from "@rakazo/core";
+import { approvalModeFromPreference } from "@rakazo/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const upstream = vi.hoisted(() => ({ plan: "allow" as "allow" | "ask" | "deny" }));

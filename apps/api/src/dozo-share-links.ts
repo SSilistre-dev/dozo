@@ -77,7 +77,7 @@ function linkDto(row: Row): DozoShareLink {
 const LIVE = Prisma.sql`"revokedAt" IS NULL AND "expiresAt" > CURRENT_TIMESTAMP`;
 
 /** A member holds at most this many live links in a Space, so their list always shows them all. */
-export class ShareLinkLimitError extends ClientError {
+class ShareLinkLimitError extends ClientError {
   constructor() {
     super(
       "CONFLICT",

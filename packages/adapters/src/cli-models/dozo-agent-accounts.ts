@@ -24,19 +24,19 @@ export interface AgentToolView {
   downloadUrl?: string;
 }
 
-export class AgentConsentError extends ClientError {
+class AgentConsentError extends ClientError {
   constructor() {
     super("BAD_REQUEST", "Agent mode needs your agreement first.", "agent_consent");
   }
 }
 
-export class AgentTermsConsentError extends ClientError {
+class AgentTermsConsentError extends ClientError {
   constructor() {
     super("BAD_REQUEST", "Accept the risk to your account first.", "agent_terms_consent");
   }
 }
 
-export class AgentUnavailableError extends ClientError {
+class AgentUnavailableError extends ClientError {
   constructor(message: string) {
     super("CONFLICT", message, "agent_unavailable");
   }

@@ -20,9 +20,6 @@ export function mathOptions(displayMode: boolean): KatexOptions {
   };
 }
 
-/** Formulas drawn in one message on mobile: each is a WebView, so the rest stay as code. */
-export const MAX_FORMULAS_PER_MESSAGE = 12;
-
 type Katex = { renderToString(tex: string, options: KatexOptions): string };
 
 /**

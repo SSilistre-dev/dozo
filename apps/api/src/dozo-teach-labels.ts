@@ -14,7 +14,7 @@ const LABEL_MAX = 60;
  * A model's label made plain, as the teacher may keep it: one line, no input braces, quotes or
  * control characters, at most 60 characters.
  */
-export function teachClickLabel(text: string): string {
+function teachClickLabel(text: string): string {
   return text
     .replace(/[\p{Cc}{}"]/gu, " ")
     .replace(/\s+/g, " ")
@@ -24,7 +24,7 @@ export function teachClickLabel(text: string): string {
 }
 
 /** A label per target id: what was clicked, in a few words. */
-export type TeachClickLabels = Record<string, string>;
+type TeachClickLabels = Record<string, string>;
 
 export type TeachClickLabeller = (
   actor: Actor,

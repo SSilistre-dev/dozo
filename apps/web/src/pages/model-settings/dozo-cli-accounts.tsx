@@ -6,7 +6,6 @@ import { SettingsRow } from "../../components/settings/SettingsRows";
 import { toastError } from "../../lib/dozo-error-text";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
-import { rpc } from "../../lib/query/rpc";
 import { TOOLS_KEY, useCliTools } from "./dozo-cli-providers";
 
 export { dozoCliAccountsChanged, useDozoCliProviders } from "./dozo-cli-providers";

@@ -60,7 +60,7 @@ import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const REVIEWED = "dozo/db/module-state-reviewed.tsv";
-export const SCOPES = [
+const SCOPES = [
   "user",
   "space",
   "bot",
@@ -143,8 +143,9 @@ const SYNC_CALLBACK_OWNERS = new Set([
 ]);
 
 /** The TypeScript compiler API with a parser (TypeScript 6 or older in the repo's installs). */
-export function loadTypeScript(root = ".") {
+function loadTypeScript(root = ".") {
   const candidates = [
+    // biome-ignore lint/suspicious/noUndeclaredEnvVars: a script reading its own variable, outside turbo's task graph
     process.env.DOZO_TYPESCRIPT,
     join(root, "apps/www/node_modules/typescript"),
     join(root, "apps/mobile/node_modules/typescript"),
@@ -209,7 +210,7 @@ function anchoredRules(root) {
 const firstLine = (sf, node) => node.getText(sf).split("\n")[0].trim();
 
 /** `where<TAB>first line` of every long-lived mutable state in one file's text. */
-export function analyse(ts, fileName, text) {
+function analyse(ts, fileName, text) {
   const kind = /\.tsx$/.test(fileName) ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
   const sf = ts.createSourceFile(fileName, text, ts.ScriptTarget.Latest, true, kind);
   const hits = [];
@@ -558,7 +559,7 @@ function parseReviewed(text) {
 }
 
 /** Hits beyond the reviewed rows (a row covers one occurrence), rows with no hit left, and bad scopes. */
-export function check(root, reviewedText, ts) {
+function check(root, reviewedText, ts) {
   const rows = parseReviewed(reviewedText);
   const left = new Map();
   for (const row of rows) left.set(row.key, (left.get(row.key) ?? 0) + 1);

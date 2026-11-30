@@ -12,12 +12,12 @@ import { createAuth } from "./index.js";
  */
 
 export const SECRET = "offline-auth-secret-at-least-32-characters";
-export const baseURL = "http://auth.example.test";
+const baseURL = "http://auth.example.test";
 export const webOrigin = "http://web.example.test";
 export const email = "ada@example.test";
 export const password = "offline-password-1234";
 export const otherPassword = "another-password-5678";
-export const issuer = "https://identity.example.test";
+const issuer = "https://identity.example.test";
 const GOOGLE_ISSUER = "https://accounts.google.com";
 const GOOGLE_CLIENT = "offline-client";
 

@@ -67,7 +67,7 @@ test("a failed file shows its error without colour codes", () => {
   const r = run([green()[0], failing]);
   assert.equal(r.ok, false);
   assert.match(r.lines.join("\n"), /Error: password authentication failed/);
-  assert.doesNotMatch(r.lines.join("\n"), /\u001b/);
+  assert.ok(!r.lines.join("\n").includes(String.fromCharCode(27)));
 });
 test("unit: a skip in a Postgres file is expected, any other is not", () => {
   const ok = verdict("unit", {
