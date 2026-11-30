@@ -12,9 +12,6 @@ export const SubscriptionGate = lazyComponent(() => signedIn().then((m) => m.Sub
 export const CallLayout = lazyComponent(() => signedIn().then((m) => m.CallLayout));
 export const AppRailLayout = lazyComponent(() => signedIn().then((m) => m.AppRailLayout));
 export const ShellPage = lazyComponent(() => signedIn().then((m) => m.ShellPage));
-export const IntegrationCallbackPage = lazyComponent(() =>
-  signedIn().then((m) => m.IntegrationCallbackPage),
-);
 export const IntegrationSetupPage = lazyComponent(() =>
   signedIn().then((m) => m.IntegrationSetupPage),
 );

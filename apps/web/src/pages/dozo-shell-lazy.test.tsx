@@ -21,7 +21,6 @@ vi.mock("./dozo-signed-in", () => {
     CallLayout: frame("calls"),
     AppRailLayout: frame("rail"),
     ShellPage: page("shell"),
-    IntegrationCallbackPage: page("integration callback"),
     IntegrationSetupPage: page("integration setup"),
     McpOAuthCallbackPage: page("mcp callback"),
     SlackInstallCallbackPage: page("slack callback"),
@@ -34,7 +33,6 @@ import {
   AppRailLayout,
   CallLayout,
   ComputerSignInCallbackPage,
-  IntegrationCallbackPage,
   IntegrationSetupPage,
   McpOAuthCallbackPage,
   SharedPagePage,
@@ -74,7 +72,6 @@ it("serves every route of the signed-in chunk", async () => {
   const pages = [
     [<CallLayout key="a" />, "calls"],
     [<AppRailLayout key="b" enabled />, "rail"],
-    [<IntegrationCallbackPage key="c" />, "integration callback"],
     [<IntegrationSetupPage key="d" />, "integration setup"],
     [<McpOAuthCallbackPage key="e" />, "mcp callback"],
     [<SlackInstallCallbackPage key="f" />, "slack callback"],

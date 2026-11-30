@@ -3290,7 +3290,7 @@
     {
       "file": "apps/web/src/App.tsx",
       "find": "import { IntegrationCallbackPage } from \"./pages/integrations/IntegrationCallback\";\nimport { IntegrationSetupPage } from \"./pages/integrations/IntegrationSetup\";\nimport { McpOAuthCallbackPage } from \"./pages/integrations/McpOAuthCallback\";\nimport { SlackInstallCallbackPage } from \"./pages/integrations/SlackInstallCallback\";\nimport { SharedPagePage } from \"./pages/SharedPage\";\nimport { ShellPage } from \"./pages/Shell\";\nimport { ComputerSignInCallbackPage } from \"./pages/settings/ComputerSignInCallback\";\nimport { AppRailLayout } from \"./pages/shell/app-rail\";\n",
-      "replace": "import {\n  AppRailLayout,\n  CallLayout,\n  ComputerSignInCallbackPage,\n  IntegrationCallbackPage,\n  IntegrationSetupPage,\n  McpOAuthCallbackPage,\n  NavigateKeepingPlan,\n  SharedPagePage,\n  ShellPage,\n  SlackInstallCallbackPage,\n  SubscriptionGate,\n} from \"./pages/dozo-shell-lazy\";\n",
+      "replace": "import {\n  AppRailLayout,\n  CallLayout,\n  ComputerSignInCallbackPage,\n  IntegrationSetupPage,\n  McpOAuthCallbackPage,\n  NavigateKeepingPlan,\n  SharedPagePage,\n  ShellPage,\n  SlackInstallCallbackPage,\n  SubscriptionGate,\n} from \"./pages/dozo-shell-lazy\";\nimport { IntegrationCallbackPage } from \"./pages/integrations/IntegrationCallback\";\n",
       "requires": [
         "apps/web/src/pages/dozo-shell-lazy.tsx",
         "apps/web/src/pages/dozo-shell.tsx",
