@@ -3,6 +3,7 @@ import {
   accountDeactivated,
   hasBillingAccess,
   IsolationError,
+  leaveInvitedSpaces,
   ownedOrganizationId,
   recordSecurityEvent,
 } from "@rakazo/db";
@@ -176,6 +177,25 @@ describe("suspending an account", () => {
     expect(users.find((row) => row.id === "ada")?.deactivatedAt).toBeNull();
   });
 
+  it("tells the open chats of a Space the account was invited into once it is off", async () => {
+    const { as, ctx } = setup();
+    vi.mocked(leaveInvitedSpaces).mockImplementationOnce(async (_prisma, _userId, onDeparture) => {
+      const departure = {
+        spaceId: "space-admin",
+        cancelledRunIds: [],
+        continuationRunIds: [],
+        computers: [],
+        heldControls: [],
+        events: [{ threadId: "thread-1", seq: 3 }],
+      };
+      await onDeparture(departure);
+      return [departure];
+    });
+    await as("admin").setSuspended({ userId: "ada", suspended: true });
+    expect(ctx.deps.events.notify).toHaveBeenCalledWith("thread-1", 3);
+    expect(ctx.deps.events.publishSpaceChange).toHaveBeenCalledWith("space-admin", "routines");
+  });
+
   it("refuses an admin suspending their own account, or another admin's", async () => {
     const { as, users } = setup();
     const second = users.find((row) => row.id === "squatter") as User;
@@ -339,6 +359,13 @@ describe("the ban list", () => {
       await expect(as("admin").ban({ value }), value).rejects.toMatchObject({
         code: "BAD_REQUEST",
       });
+    expect(bans.size).toBe(0);
+  });
+
+  it("lifts an entry as typed when it no longer parses", async () => {
+    const { as, bans } = setup();
+    bans.set("nonsense", new Date("2026-03-01T00:00:00Z"));
+    expect(await as("admin").unban({ value: "nonsense" })).toEqual({ ok: true });
     expect(bans.size).toBe(0);
   });
 

@@ -16,8 +16,8 @@ apps/api/src/dozo-chat-markdown.ts	fn chatTimeFormatter	let format: Intl.DateTim
 apps/api/src/dozo-connection-logos.ts	fn dozoConnectionLogos	const logos = createConnectionLogos({	global-safe	store of public managed app logos, the same for everyone
 apps/api/src/dozo-events.ts	module	const remembered = new Set<string>();	user	`kind:userId` keys of firsts already recorded, bounded; only a yes-already-recorded flag, never read back as data
 apps/api/src/dozo-mcp.ts	fn mountDozoMcp	const lockedUntil = new Map<string, number>();	global-safe	refusal lock by client address, bounded; times only
-apps/api/src/dozo-message-revision.ts	module	const TERMINAL_RUN_STATUSES = new Set(["completed", "failed", "cancelled"]);	global-safe	constant set of fixed words, never changed after load
-apps/api/src/dozo-message-revision.ts	fn reviseInTransaction	let seq = -1;	local	per-call local, dies with the call
+apps/api/src/dozo-message-revision-plan.ts	module	const TERMINAL_RUN_STATUSES = new Set(["completed", "failed", "cancelled"]);	global-safe	constant set of fixed words, never changed after load
+apps/api/src/dozo-message-revision-rewind.ts	fn reviseInTransaction	let seq = -1;	local	per-call local, dies with the call
 apps/api/src/dozo-port-preview.ts	fn refusalWindow	const counts = new Map<string, { start: number; count: number }>();	token	refusal count per preview label, bounded and cleared when full; numbers only, no person data
 apps/api/src/dozo-port-preview.ts	fn portPreviewOriginGuard	const trusted = new Set(	global-safe	the app and marketing site origins from configuration, built once and never changed
 apps/api/src/dozo-queue-plan.ts	fn planQueue	const line: Array<{ run: QueueRun; reason: DozoQueueItem["reason"]; ahead: QueueRun | null }> =	local	per-call local, dies with the call
@@ -64,8 +64,8 @@ packages/adapters/src/cli-models/dozo-cli-login.ts	fn startCliLogin	const sessio
 packages/adapters/src/cli-models/dozo-cli-login.ts	fn startCliLogin	let home: Awaited<ReturnType<typeof createAccountHome>>;	user	one person's sign-in session held in sessions by userId+provider; read only with their own userId
 packages/adapters/src/cli-models/dozo-cli-login.ts	fn startCliLogin	let cwd: string;	user	one person's sign-in session held in sessions by userId+provider; read only with their own userId
 packages/adapters/src/cli-models/dozo-cli-login.ts	fn startCliLogin	let output = "";	user	one person's sign-in session held in sessions by userId+provider; read only with their own userId
-packages/adapters/src/cli-models/dozo-device-agent.ts	module	const active = new Map<string, () => Promise<void>>();	run	stop of the turn running on a computer, by runId in this process; set and deleted by that run's own attempt, and abort(runId) reads only the caller's own runId
-packages/adapters/src/cli-models/dozo-device-agent.ts	fn turnOnDevice	let stoppedFromOutside = false;	local	per-call local of one attempt, set only by that attempt's own stop, dies with the call
+packages/adapters/src/cli-models/dozo-device-agent-turn.ts	module	export const active = new Map<string, () => Promise<void>>();	run	stop of the turn running on a computer, by runId in this process; set and deleted by that run's own attempt, and abort(runId) reads only the caller's own runId
+packages/adapters/src/cli-models/dozo-device-agent-turn.ts	fn turnOnDevice	let stoppedFromOutside = false;	local	per-call local of one attempt, set only by that attempt's own stop, dies with the call
 packages/adapters/src/dozo-bot-model-backups.ts	module	let missingTableReported = false;	global-safe	one-time flag that a missing table was logged; holds no person data
 packages/adapters/src/dozo-call-preflight.ts	module	let registryAddresses: Map<string, string | undefined> | undefined;	global-safe	provider id to the model registry's public base address, built once from the built-in catalog; same for everyone
 packages/adapters/src/dozo-command-gate.ts	module	const commandBlocks = new WeakSet<Record<string, unknown>>();	request	marks a tool-call object by identity; flag only
@@ -117,10 +117,10 @@ packages/adapters/src/dozo-model-pool.ts	module	const passedOver = new WeakMap<o
 packages/adapters/src/dozo-model-rests.ts	module	const runRests = new WeakMap<object, Promise<ActiveRest[] | undefined>>();	run	model rests read once per run, keyed by the run object identity
 packages/adapters/src/dozo-no-computer.ts	module	export const CLOUD_COMPUTER_TOOL_NAMES: ReadonlySet<string> = new Set([	global-safe	constant set of fixed words, never changed after load
 packages/adapters/src/dozo-no-computer.ts	module	const withheldComputers = new WeakSet<object>();	run	marks run objects by identity; flag only
-packages/adapters/src/dozo-phone.ts	module	const phoneRuns = new WeakSet<object>();	run	marks run objects by identity; flag only
-packages/adapters/src/dozo-phone.ts	module	const consents = new WeakMap<Record<string, unknown>, { deviceId: string }>();	run	device consent keyed by the run's own tool-call object identity
-packages/adapters/src/dozo-phone.ts	module	const askedTainted = new WeakSet<Record<string, unknown>>();	run	weak set keyed by the identity of one call's own args object: phoneGate adds it and phoneCard reads it for the same args in the same turn; nothing is keyed by a name or id, and the entry goes with the args
-packages/adapters/src/dozo-phone.ts	module	const askedUnsure = new WeakSet<Record<string, unknown>>();	run	same as askedTainted: a weak set of one call's args object, added by phoneGate and read by phoneCard for the same args, so another run's call never matches
+packages/adapters/src/dozo-phone-approval.ts	module	const phoneRuns = new WeakSet<object>();	run	marks run objects by identity; flag only
+packages/adapters/src/dozo-phone-approval.ts	module	export const consents = new WeakMap<Record<string, unknown>, { deviceId: string }>();	run	device consent keyed by the run's own tool-call object identity
+packages/adapters/src/dozo-phone-approval.ts	module	const askedTainted = new WeakSet<Record<string, unknown>>();	run	weak set keyed by the identity of one call's own args object: phoneGate adds it and phoneCard reads it for the same args in the same turn; nothing is keyed by a name or id, and the entry goes with the args
+packages/adapters/src/dozo-phone-approval.ts	module	const askedUnsure = new WeakSet<Record<string, unknown>>();	run	same as askedTainted: a weak set of one call's args object, added by phoneGate and read by phoneCard for the same args, so another run's call never matches
 packages/adapters/src/dozo-plugin-catalog.ts	fn defaultSiteIcon	const resolver = createFaviconResolver();	global-safe	favicon lookup of public site addresses; no person data
 packages/adapters/src/dozo-plugin-catalog.ts	fn createPersistentPluginMarketplace	let snapshot: Snapshot | null = null;	global-safe	public plugin marketplace catalog, images and retry times, the same for everyone
 packages/adapters/src/dozo-plugin-catalog.ts	fn createPersistentPluginMarketplace	let images = new Map<string, string>();	global-safe	public plugin marketplace catalog, images and retry times, the same for everyone
@@ -145,7 +145,7 @@ packages/adapters/src/dozo-relay-dev-relay.ts	fn startDevRelay	const sockets = n
 packages/adapters/src/dozo-relay-dev-relay.ts	fn startDevRelay	const server = createServer((request, response) => {	device	test relay only (never in the server)
 packages/adapters/src/dozo-send-limit.ts	module	const SENDING_BUILTIN_TOOLS: ReadonlySet<string> = new Set(["send_email", "message_agent"]);	global-safe	constant set of fixed words, never changed after load
 packages/adapters/src/dozo-send-limit.ts	module	const limitAsks = new WeakMap<Record<string, unknown>, number>();	request	count keyed by a tool-call object's identity
-packages/adapters/src/dozo-spoken-briefing.ts	fn make	let seq: number | undefined;	local	per-call local: the event number of the one briefing message this call posts, read once after the post
+packages/adapters/src/dozo-spoken-briefing-make.ts	fn make	let seq: number | undefined;	local	per-call local: the event number of the one briefing message this call posts, read once after the post
 packages/adapters/src/dozo-token-run.ts	module	const tokenRuns = new WeakSet<object>();	run	marks run objects by identity; flag only
 packages/adapters/src/dozo-token-run.ts	module	const MAKING_TOOLS = new Set([	global-safe	constant set of fixed words, never changed after load
 packages/adapters/src/dozo-token-run.ts	module	const ASKING_READS = new Set(["list_secrets"]);	global-safe	constant set of fixed words, never changed after load
@@ -160,13 +160,13 @@ packages/adapters/src/providers/billing/stripe/dozo-stripe-ledger.ts	class DozoS
 packages/adapters/src/providers/billing/stripe/dozo-stripe-ledger.ts	class DozoStripeLedger > fn readCustomer	const entries: DozoLedgerEntry[] = [];	local	per-call local, dies with the call
 packages/adapters/src/runs/turn/dozo-step-frames.ts	module	const replies = new WeakMap<object, Frames>();	run	one entry per reply object of a run in this process: its candidate step frames, keyed by the reply itself, gone with it
 packages/adapters/src/runs/turn/dozo-step-frames.ts	fn noteScreenshot	const frame: Frame = { executionId: shot.executionId, ordinal, dropped: false };	run	one candidate frame of the reply being written, held by that reply's own entry and its writer, gone with it
-packages/auth/src/dozo-hosted-login.ts	module	const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]"]);	global-safe	constant set of fixed words, never changed after load
-packages/auth/src/dozo-hosted-login.ts	module	const CLOSED_PATHS = new Set([	global-safe	constant set of fixed words, never changed after load
-packages/auth/src/dozo-hosted-login.ts	fn issuerKeys	let keys = new Map<string, KeyObject>();	global-safe	the issuer's public signing keys by key id; public data
-packages/auth/src/dozo-hosted-login.ts	fn issuerKeys	let nextReadAt = 0;	global-safe	the issuer's public signing keys by key id; public data
-packages/auth/src/dozo-hosted-login.ts	fn issuerKeys	let reading: Promise<void> | null = null;	global-safe	the issuer's public signing keys by key id; public data
-packages/auth/src/dozo-hosted-login.ts	fn verifierPlugin	hooks: {	global-safe	auth plugin wiring: hooks are functions, no data
-packages/auth/src/dozo-hosted-login.ts	fn verifierPlugin	endpoints: {	global-safe	auth plugin wiring: endpoints are functions, no data
+packages/auth/src/dozo-hosted-login-config.ts	module	const LOOPBACK_HOSTS = new Set(["127.0.0.1", "localhost", "[::1]"]);	global-safe	constant set of fixed words, never changed after load
+packages/auth/src/dozo-hosted-login-mode.ts	module	const CLOSED_PATHS = new Set([	global-safe	constant set of fixed words, never changed after load
+packages/auth/src/dozo-hosted-login-token.ts	fn issuerKeys	let keys = new Map<string, KeyObject>();	global-safe	the issuer's public signing keys by key id; public data
+packages/auth/src/dozo-hosted-login-token.ts	fn issuerKeys	let nextReadAt = 0;	global-safe	the issuer's public signing keys by key id; public data
+packages/auth/src/dozo-hosted-login-token.ts	fn issuerKeys	let reading: Promise<void> | null = null;	global-safe	the issuer's public signing keys by key id; public data
+packages/auth/src/dozo-hosted-login-plugins.ts	fn verifierPlugin	hooks: {	global-safe	auth plugin wiring: hooks are functions, no data
+packages/auth/src/dozo-hosted-login-plugins.ts	fn verifierPlugin	endpoints: {	global-safe	auth plugin wiring: endpoints are functions, no data
 packages/auth/src/dozo-operator.ts	module	const DOTLESS_ALIASES = new Set([DOTLESS_DOMAIN, "googlemail.com"]);	global-safe	constant set of fixed words, never changed after load
 packages/auth/src/dozo-relay-session.ts	module	const SIGN_OUT_PATHS = new Set(["/sign-out", "/revoke-sessions"]);	global-safe	constant set of fixed words, never changed after load
 packages/auth/src/dozo-relay-session.ts	module	let configuredKey: { key: string | null } | null = null;	global-safe	the server's own relay agent key read once from its environment; same for everyone, never sent out
@@ -176,7 +176,7 @@ packages/contracts/src/dozo-relay.ts	module	const LOOPBACK_HOSTS = new Set(["loc
 packages/contracts/src/dozo-relay.ts	module	export const RelayKey = Base64Url(32);	global-safe	schema of a public id format
 packages/contracts/src/dozo-relay.ts	module	export const RelayChannelId = Base64Url(16);	global-safe	schema of a public id format
 packages/contracts/src/dozo-without-links.ts	module	const COMMON_TLDS = new Set([	global-safe	constant set of fixed words, never changed after load
-packages/core/src/dozo-avatar-art.ts	module	const layouts = new Map<DozoCharacter, readonly DozoAvatarGroup[]>();	global-safe	drawing layout per character (six fixed keys), derived from constant art; holds no person data
+packages/core/src/dozo-avatar-art-layout.ts	module	const layouts = new Map<DozoCharacter, readonly DozoAvatarGroup[]>();	global-safe	drawing layout per character (six fixed keys), derived from constant art; holds no person data
 packages/core/src/dozo-command-rule-match.ts	module	const PREFIX_PROGRAMS: ReadonlySet<string> = /* @__PURE__ */ new Set([	global-safe	constant set of fixed words, never changed after load
 packages/core/src/dozo-lasting-write-approval.ts	module	const LASTING_WRITE_TOOLS = new Set([	global-safe	constant set of fixed words, never changed after load
 packages/core/src/dozo-lasting-write-approval.ts	module	const LASTING_TEXT_TOOLS = new Set([	global-safe	constant set of fixed words, never changed after load
@@ -185,27 +185,27 @@ packages/core/src/dozo-relay-channel.ts	fn openAppChannel	const session = new Se
 packages/core/src/dozo-relay-channel.ts	fn acceptHostChannel	const session = new Session(options, "host");	device	one encrypted session per relay channel end, closed with it
 packages/core/src/dozo-relay-channel.ts	class Session	private early: Uint8Array[] = [];	device	frames of one channel session
 packages/core/src/dozo-relay-channel.ts	class Session	private pending: Uint8Array[] = [];	device	frames of one channel session
-packages/core/src/dozo-relay-host.ts	fn revokeRelayChannel	let relay: "deleted" | "unreachable" = "deleted";	local	per-call local, dies with the call
+packages/core/src/dozo-relay-host-channels.ts	fn revokeRelayChannel	let relay: "deleted" | "unreachable" = "deleted";	local	per-call local, dies with the call
 packages/core/src/dozo-relay-host.ts	fn runRelayHost	const loops = new Map<string, ChannelLoop>();	device	this machine's relay loops by channel and its own host key; the channels are this server's own paired devices
 packages/core/src/dozo-relay-host.ts	fn runRelayHost	let hostKey: RelayKeyPair | null = null;	device	this machine's relay loops by channel and its own host key; the channels are this server's own paired devices
 packages/core/src/dozo-relay-host.ts	fn runRelayHost	let syncing = Promise.resolve();	global-safe	promise chain ordering channel syncs; holds no data
-packages/core/src/dozo-relay-host.ts	class ChannelLoop	private readonly approvalWaiters = new Set<() => void>();	device	waiters of one paired channel loop
-packages/core/src/dozo-relay-host.ts	class ChannelLoop > fn accept	let established = false;	local	per-call local of one session, dies with it
-packages/core/src/dozo-relay-host.ts	class ChannelLoop > fn accept	let ended = false;	local	per-call local of one session, dies with it
-packages/core/src/dozo-relay-host.ts	class ChannelLoop > fn connectOnce	let socket: RelayWebSocket;	local	per-call local, dies with the call
-packages/core/src/dozo-relay-host.ts	class ChannelLoop > fn firstRecord	let seen = false;	local	per-call local, dies with the call
-packages/core/src/dozo-relay-mux.ts	module	const NULL_BODY_STATUSES = /* @__PURE__ */ new Set([204, 205, 304]);	global-safe	constant set of fixed words, never changed after load
-packages/core/src/dozo-relay-mux.ts	module	const HOP_HEADERS = /* @__PURE__ */ new Set([	global-safe	constant set of fixed words, never changed after load
-packages/core/src/dozo-relay-mux.ts	module	const BODY_HEADERS = /* @__PURE__ */ new Set(["content-encoding", "content-length"]);	global-safe	constant set of fixed words, never changed after load
-packages/core/src/dozo-relay-mux.ts	class Inbox	this.body = new ReadableStream<Uint8Array>(	device	body of one relayed request on one channel
-packages/core/src/dozo-relay-mux.ts	class Mux	protected readonly streams = new Map<number, Stream>();	device	streams by id on one channel's connection
-packages/core/src/dozo-relay-mux.ts	class Mux	private queue: Uint8Array[] = [];	device	frames queued on one channel's connection
-packages/core/src/dozo-relay-mux.ts	fn relayClient	const client = new ClientMux(duplex, web ?? { Request, Response });	device	one client per relay connection
-packages/core/src/dozo-relay-mux.ts	class ClientMux	private readonly waiting = new Map<	device	requests waiting by id on one channel's connection
-packages/core/src/dozo-relay-mux.ts	class ClientMux > fn fetch	const request = new this.web.Request(CLIENT_BASE + path, {	local	per-call local, dies with the call
-packages/core/src/dozo-relay-mux.ts	fn serveRelay	const server = new ServerMux(duplex, options);	device	one server per relay connection
-packages/core/src/dozo-relay-mux.ts	class ServerMux > fn onOpen	const stream: Stream = {	device	one stream of one channel's connection
-packages/core/src/dozo-relay-mux.ts	class ServerMux > fn onOpen	let request: Request;	local	per-call local, dies with the call
+packages/core/src/dozo-relay-host-pairing.ts	class ChannelPairing	private readonly approvalWaiters = new Set<() => void>();	device	waiters of one paired channel loop
+packages/core/src/dozo-relay-host-loop.ts	class ChannelLoop > fn accept	let established = false;	local	per-call local of one session, dies with it
+packages/core/src/dozo-relay-host-loop.ts	class ChannelLoop > fn accept	let ended = false;	local	per-call local of one session, dies with it
+packages/core/src/dozo-relay-host-loop.ts	class ChannelLoop > fn connectOnce	let socket: RelayWebSocket;	local	per-call local, dies with the call
+packages/core/src/dozo-relay-host-pairing.ts	class ChannelPairing > fn firstRecord	let seen = false;	local	per-call local, dies with the call
+packages/core/src/dozo-relay-mux-client.ts	module	const NULL_BODY_STATUSES = /* @__PURE__ */ new Set([204, 205, 304]);	global-safe	constant set of fixed words, never changed after load
+packages/core/src/dozo-relay-mux-server.ts	module	const HOP_HEADERS = /* @__PURE__ */ new Set([	global-safe	constant set of fixed words, never changed after load
+packages/core/src/dozo-relay-mux-server.ts	module	const BODY_HEADERS = /* @__PURE__ */ new Set(["content-encoding", "content-length"]);	global-safe	constant set of fixed words, never changed after load
+packages/core/src/dozo-relay-mux-stream.ts	class Inbox	this.body = new ReadableStream<Uint8Array>(	device	body of one relayed request on one channel
+packages/core/src/dozo-relay-mux-base.ts	class Mux	protected readonly streams = new Map<number, Stream>();	device	streams by id on one channel's connection
+packages/core/src/dozo-relay-mux-base.ts	class Mux	private queue: Uint8Array[] = [];	device	frames queued on one channel's connection
+packages/core/src/dozo-relay-mux-client.ts	fn relayClient	const client = new ClientMux(duplex, web ?? { Request, Response });	device	one client per relay connection
+packages/core/src/dozo-relay-mux-client.ts	class ClientMux	private readonly waiting = new Map<	device	requests waiting by id on one channel's connection
+packages/core/src/dozo-relay-mux-client.ts	class ClientMux > fn fetch	const request = new this.web.Request(CLIENT_BASE + path, {	local	per-call local, dies with the call
+packages/core/src/dozo-relay-mux-server.ts	fn serveRelay	const server = new ServerMux(duplex, options);	device	one server per relay connection
+packages/core/src/dozo-relay-mux-server.ts	class ServerMux > fn onOpen	const stream: Stream = {	device	one stream of one channel's connection
+packages/core/src/dozo-relay-mux-server.ts	class ServerMux > fn onOpen	let request: Request;	local	per-call local, dies with the call
 packages/core/src/dozo-relay-ws.ts	class Session	private pending: Uint8Array[] = [];	device	frames of one channel session
 packages/core/src/dozo-relay-ws.ts	fn wsDuplex	let session: Session | null = null;	device	state of one paired device's socket, closed with it
 packages/core/src/dozo-relay-ws.ts	fn wsDuplex	let peerPresent = false;	device	state of one paired device's socket, closed with it
@@ -226,15 +226,15 @@ packages/core/src/dozo-shell-command.ts	module	const DOUBLE_QUOTED_SPECIAL = /* 
 packages/core/src/dozo-shell-command.ts	module	const READ_ONLY_PROGRAMS = /* @__PURE__ */ new Set([	global-safe	constant set of fixed words, never changed after load
 packages/core/src/dozo-shell-command.ts	module	const GREP_LONG_OPTIONS = /* @__PURE__ */ new Set([	global-safe	constant set of fixed words, never changed after load
 packages/core/src/dozo-shell-secret-paths.ts	module	const PRIVATE_COMPONENTS = /* @__PURE__ */ new Set([	global-safe	constant set of fixed words, never changed after load
-packages/core/src/dozo-teach-playbook.ts	module	const EDIT_KEYS = /* @__PURE__ */ new Set([	global-safe	constant set of fixed words, never changed after load
-packages/core/src/dozo-teach-playbook.ts	module	const BLIND_KEYS = /* @__PURE__ */ new Set(["ArrowUp", "ArrowDown"]);	global-safe	constant set of fixed words, never changed after load
-packages/core/src/dozo-teach-playbook.ts	fn walkRecording	const steps: string[] = [];	local	per-call local, dies with the call
-packages/core/src/dozo-teach-playbook.ts	fn walkRecording	const values: TeachTypedValue[] = [];	local	per-call local, dies with the call
-packages/core/src/dozo-teach-playbook.ts	fn walkRecording	const runs: RunSpan[] = [];	local	per-call local, dies with the call
-packages/core/src/dozo-teach-playbook.ts	fn walkRecording	const clicks: TeachClick[] = [];	local	per-call local, dies with the call
-packages/core/src/dozo-teach-playbook.ts	fn walkRecording	let run: TypedRun | null = null;	local	per-call local, dies with the call
-packages/core/src/dozo-teach-playbook.ts	fn walkRecording	let drag: {	local	per-call local, dies with the call
-packages/core/src/dozo-teach-playbook.ts	fn walkRecording	let pending: TeachClick[] = [];	local	per-call local, dies with the call
+packages/core/src/dozo-teach-playbook-walk.ts	module	const EDIT_KEYS = /* @__PURE__ */ new Set([	global-safe	constant set of fixed words, never changed after load
+packages/core/src/dozo-teach-playbook-walk.ts	module	const BLIND_KEYS = /* @__PURE__ */ new Set(["ArrowUp", "ArrowDown"]);	global-safe	constant set of fixed words, never changed after load
+packages/core/src/dozo-teach-playbook-walk.ts	fn walkRecording	const steps: string[] = [];	local	per-call local, dies with the call
+packages/core/src/dozo-teach-playbook-walk.ts	fn walkRecording	const values: TeachTypedValue[] = [];	local	per-call local, dies with the call
+packages/core/src/dozo-teach-playbook-walk.ts	fn walkRecording	const runs: RunSpan[] = [];	local	per-call local, dies with the call
+packages/core/src/dozo-teach-playbook-walk.ts	fn walkRecording	const clicks: TeachClick[] = [];	local	per-call local, dies with the call
+packages/core/src/dozo-teach-playbook-walk.ts	fn walkRecording	let run: TypedRun | null = null;	local	per-call local, dies with the call
+packages/core/src/dozo-teach-playbook-walk.ts	fn walkRecording	let drag: {	local	per-call local, dies with the call
+packages/core/src/dozo-teach-playbook-walk.ts	fn walkRecording	let pending: TeachClick[] = [];	local	per-call local, dies with the call
 packages/core/src/dozo-teach-playbook.ts	fn scrubTeachRecordingEvents	const scrubbed: TeachRecordingEvent[] = [];	local	per-call local, dies with the call
 packages/core/src/dozo-teach-playbook.ts	fn scrubTeachRecordingEvents	const indexOf = new Map<number, number>();	local	per-call local, dies with the call
 packages/db/src/dozo-site-settings.ts	fn followSiteChanges	const latch = new ChangeLatch();	local	per-call local, dies with the call

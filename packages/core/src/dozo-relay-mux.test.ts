@@ -385,6 +385,71 @@ describe("relay multiplexer", () => {
     await expect(client.fetch("/huge")).rejects.toThrow("response head too large");
   });
 
+  it("answers a method the runtime cannot send as a bad request, forwarding nothing", async () => {
+    const pipe = relayPipe();
+    const forward = vi.fn(async () => new Response("never"));
+    serveRelay(pipe.host, { origin: ORIGIN, forward });
+    const appSide: Uint8Array[] = [];
+    pipe.app.attach({ receive: (data) => appSide.push(data), closed: () => undefined });
+    const head = { method: "CONNECT", path: "/tunnel", headers: [], body: false };
+    pipe.app.send(encodeRelayFrame(RelayFrameType.request, 1, text(JSON.stringify(head))));
+    await vi.waitFor(() =>
+      expect(
+        appSide
+          .flatMap((record) => decodeRelayFrames(record))
+          .map((frame) => [frame.type, new TextDecoder().decode(frame.payload)]),
+      ).toEqual([[RelayFrameType.cancel, "bad request"]]),
+    );
+    expect(forward).not.toHaveBeenCalled();
+  });
+
+  it("lets go of a response body that will not cancel, wherever the server drops one", async () => {
+    const stubborn = () => {
+      const cancel = vi.fn(() => {
+        throw new Error("cancel failed");
+      });
+      return { cancel, body: new ReadableStream<Uint8Array>({ cancel }) };
+    };
+    // The caller leaves while the body streams.
+    const streaming = stubborn();
+    const first = setup(async () => new Response(streaming.body));
+    const abort = new AbortController();
+    const response = await first.client.fetch("/stream", { signal: abort.signal });
+    abort.abort();
+    await expect(response.text()).rejects.toThrow();
+    await vi.waitFor(() => expect(streaming.cancel).toHaveBeenCalled());
+    // The response arrives after the caller left.
+    const late = stubborn();
+    const answer = deferred<Response>();
+    const second = setup(() => answer.promise);
+    const leaving = new AbortController();
+    const pending = second.client.fetch("/late", { signal: leaving.signal });
+    await flush();
+    leaving.abort();
+    await expect(pending).rejects.toThrow();
+    answer.resolve(new Response(late.body));
+    await vi.waitFor(() => expect(late.cancel).toHaveBeenCalled());
+    // The response head is over the frame limit.
+    const huge = stubborn();
+    const headers = { "x-huge": "h".repeat(RELAY_MAX_FRAME_PAYLOAD) };
+    const third = setup(async () => new Response(huge.body, { headers }));
+    await expect(third.client.fetch("/huge")).rejects.toThrow("response head too large");
+    await vi.waitFor(() => expect(huge.cancel).toHaveBeenCalled());
+    await flush();
+  });
+
+  it("serves on a runtime without setImmediate", async () => {
+    vi.resetModules();
+    vi.stubGlobal("setImmediate", undefined);
+    const fresh = await import("./dozo-relay-mux.js");
+    vi.unstubAllGlobals();
+    const pipe = relayPipe();
+    fresh.serveRelay(pipe.host, { origin: ORIGIN, forward: async () => new Response("ok") });
+    const client = fresh.relayClient(pipe.app);
+    cleanups.push(() => client.close());
+    expect(await (await client.fetch("/hello")).text()).toBe("ok");
+  });
+
   it("closes a stream whose peer breaks the protocol", async () => {
     const pipe = relayPipe();
     const forward = vi.fn(() => new Promise<Response>(() => undefined));

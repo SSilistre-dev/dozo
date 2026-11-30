@@ -1,93 +1,42 @@
-import { createRouterClient } from "@orpc/server";
-import type { RealtimeFanout } from "@rakazo/adapter-kit";
-import type { DozoPaymentLedger } from "@rakazo/adapters";
-import { sandboxKindCapabilities, sandboxKindsWhere } from "@rakazo/adapters";
-import type { AccountDeletionAuth } from "@rakazo/auth";
-import {
-  addBan,
-  banDomainSpellings,
-  banEntry,
-  banKeys,
-  bannedEntries,
-  deleteAccountAsOperator,
-  listBans,
-  removeBan,
-} from "@rakazo/auth";
+import { banKeys, bannedEntries, deleteAccountAsOperator } from "@rakazo/auth";
 import type { DozoAdminUsersSort } from "@rakazo/contracts";
-import { ClientError, MESSAGING_EMAIL_SUFFIX } from "@rakazo/core";
+import { ClientError } from "@rakazo/core";
 import {
-  IsolationError,
-  ownedOrganizationId,
   readSiteSettings,
   recordAuditEvent,
   recordSecurityEvent,
-  revokePlanGrant,
   runAsSystem,
-  setPlanGrant,
   signupsOpenFrom,
 } from "@rakazo/db";
-import { bestEffort, getLogger } from "@rakazo/logging";
-import { setAccountActive } from "./account/account-status.js";
-import { isAdmin, requireAdmin } from "./auth/admins.js";
-import type { DeviceStore } from "./auth/user-devices.js";
+import { getLogger } from "@rakazo/logging";
+import { isAdmin } from "./auth/admins.js";
 import { revokeUserDevices } from "./auth/user-devices.js";
 import { dozoAdminAccessRoutes } from "./dozo-admin-access.js";
 import { readAccount } from "./dozo-admin-account.js";
+import { dozoAdminBanRoutes } from "./dozo-admin-bans.js";
 import { dozoAdminBillingRoutes } from "./dozo-admin-billing.js";
+import { dozoAdminComputerRoutes } from "./dozo-admin-computers.js";
 import { dozoAdminFunnelRoutes } from "./dozo-admin-funnel.js";
+import { dozoAdminGrantRoutes } from "./dozo-admin-grant.js";
 import { onTier, plansOf } from "./dozo-admin-members.js";
 import { dozoAdminPlansRoutes } from "./dozo-admin-plans.js";
+import type { DozoAdminWiring } from "./dozo-admin-scope.js";
+import { dozoAdminScope } from "./dozo-admin-scope.js";
 import { dozoEventsRoutes } from "./dozo-events.js";
 import { dozoTeachRoutes } from "./dozo-teach.js";
 import { dozoUsageRoutes } from "./dozo-usage.js";
-import type { RouterDeps } from "./router.js";
-import { computerRoutes } from "./routes/computer.js";
 import type { RouterContext } from "./routes/context.js";
 import { spendingLimitRoutes as upstreamSpendingLimitRoutes } from "./routes/spending-limit.js";
-import { afterSpaceDeparture } from "./spaces/space-departure.js";
+
+export type { DozoAdminWiring } from "./dozo-admin-scope.js";
 
 export const DOZO_ADMIN_USERS_PAGE = 50;
-const DOZO_ADMIN_COMPUTERS_LIMIT = 100;
 /** The list's orders; the id breaks ties so the cursor is stable. */
 const USERS_ORDER = {
   newest: [{ createdAt: "desc" }, { id: "desc" }],
   oldest: [{ createdAt: "asc" }, { id: "asc" }],
   email: [{ email: "asc" }, { id: "asc" }],
 } as const satisfies Record<DozoAdminUsersSort, object[]>;
-/** How far ahead an admin can end a granted plan. */
-const DOZO_ADMIN_PLAN_MAX_YEARS = 5;
-
-/** The end of a granted plan: required, in the future and within `DOZO_ADMIN_PLAN_MAX_YEARS`. */
-function grantEnd(value: string | undefined, now: Date): Date {
-  if (!value) throw new ClientError("BAD_REQUEST", "An end date is required");
-  const endsAt = new Date(value);
-  const latest = new Date(now);
-  latest.setUTCFullYear(latest.getUTCFullYear() + DOZO_ADMIN_PLAN_MAX_YEARS);
-  if (endsAt <= now) throw new ClientError("BAD_REQUEST", "The end date must be in the future");
-  if (endsAt > latest)
-    throw new ClientError(
-      "BAD_REQUEST",
-      `The end date must be within ${DOZO_ADMIN_PLAN_MAX_YEARS} years`,
-    );
-  return endsAt;
-}
-
-/** What the admin routes need from the server that the router's own dependencies do not carry. */
-export interface DozoAdminWiring {
-  devices: DeviceStore;
-  /** While a directory provisions accounts, it owns turning them off and on. */
-  directoryProvisioning: boolean;
-  /** SIGNUPS_ENABLED as the environment has it; the admin's site setting wins over it. */
-  signupsEnabled: string | undefined;
-  /** The server's auth, whose account deletion the admin page runs for someone else. */
-  auth: AccountDeletionAuth;
-  /** The fanout that tells open apps a site setting changed; absent, nobody is told. */
-  realtime?: RealtimeFanout;
-  /** What the billing page reads payments from; absent when no payment provider is configured. */
-  payments?: DozoPaymentLedger;
-  /** Queues the mail before a granted plan ends; absent when the server sends no billing mail. */
-  planChanged?: (organizationId: string) => Promise<void>;
-}
 
 /** Spread into the router's dependencies where the server builds them. */
 export function dozoAdminWiring(wiring: DozoAdminWiring): { dozoAdmin: DozoAdminWiring } {
@@ -100,73 +49,9 @@ export function dozoAdminWiring(wiring: DozoAdminWiring): { dozoAdmin: DozoAdmin
  * as named system work and return only what the page lists: nothing an account holds.
  */
 export function dozoAdminRoutes(ctx: RouterContext) {
-  const { deps, authed } = ctx;
-  const { prisma } = deps;
-  const wiring = (deps as RouterDeps & { dozoAdmin?: DozoAdminWiring }).dozoAdmin;
-  const admin = authed.use(async ({ context, next }) => {
-    await requireAdmin(deps, context.actor.userId);
-    return next();
-  });
-  // Chat-app contacts are internal rows with no sign-in; the page lists people.
-  const accounts = { NOT: { email: { endsWith: MESSAGING_EMAIL_SUFFIX } } };
-  // A computer on a person's own machine is theirs to stop, and costs the deployment nothing.
-  const hosted = {
-    state: "running",
-    kind: { notIn: sandboxKindsWhere((capabilities) => capabilities.runsOnUserMachine) },
-  };
-  const requireWiring = () => {
-    if (!wiring) throw new Error("The admin routes were built without their wiring");
-    return wiring;
-  };
-  /** Upstream's account deactivation, for an account the page lists. */
-  const suspend = async (userId: string, suspended: boolean) => {
-    const { devices, directoryProvisioning } = requireWiring();
-    const outcome = await setAccountActive(
-      {
-        prisma,
-        pushTokens: deps.pushTokens,
-        devices,
-        events: deps.events,
-        afterDeparture: (actor, departure) => afterSpaceDeparture(deps, actor, departure),
-      },
-      userId,
-      !suspended,
-      directoryProvisioning,
-    );
-    if (outcome === "directory")
-      throw new ClientError("CONFLICT", "The identity provider manages this account");
-  };
-  /** The list is a setting of the deployment; the event's user is the admin who changed it. */
-  const recordBanChange = (adminId: string, change: "added" | "removed", entry: string) =>
-    recordSecurityEvent({
-      type: "deployment.settings.changed",
-      userId: adminId,
-      metadata: { setting: "ban_list", change, entry },
-    });
-  /** The active accounts a ban entry refuses; the domain narrows the read, banKeys decides. */
-  const coveredAccounts = async (entry: string) => {
-    const domain = entry.slice(entry.lastIndexOf("@") + 1);
-    const rows = await runAsSystem("find the accounts a ban covers", () =>
-      prisma.user.findMany({
-        where: {
-          ...accounts,
-          deactivatedAt: null,
-          OR: banDomainSpellings(domain).map((spelling) => ({
-            email: { endsWith: spelling, mode: "insensitive" as const },
-          })),
-        },
-        select: { id: true, email: true },
-      }),
-    );
-    return rows.filter((row) => banKeys(row.email).includes(entry)).map((row) => row.id);
-  };
-  const findAccount = async (userId: string) => {
-    const user = await runAsSystem("find an account for the admin page", () =>
-      prisma.user.findFirst({ where: { ...accounts, id: userId }, select: { email: true } }),
-    );
-    if (!user) throw new ClientError("NOT_FOUND", "Account not found");
-    return user;
-  };
+  const scope = dozoAdminScope(ctx);
+  const { deps, prisma, wiring, admin } = scope;
+  const { accounts, hosted, requireWiring, suspend, findAccount } = scope;
 
   return {
     dozoAdmin: {
@@ -339,119 +224,9 @@ export function dozoAdminRoutes(ctx: RouterContext) {
         return { suspended: input.suspended };
       }),
 
-      /**
-       * Gives the account's own organization a plan by hand, or ends the one it was given. The
-       * subscription sync never touches it and a grant ends by its own date. Both are audited.
-       */
-      setPlan: admin.dozoAdmin.setPlan.handler(async ({ context, input }) => {
-        const now = new Date();
-        const grant = input.tier ? { tier: input.tier, endsAt: grantEnd(input.endsAt, now) } : null;
-        const target = await runAsSystem(
-          "find an account's organization for the admin page",
-          async () => {
-            const user = await prisma.user.findFirst({
-              where: { ...accounts, id: input.userId },
-              select: { id: true, email: true },
-            });
-            if (!user) throw new ClientError("NOT_FOUND", "Account not found");
-            const organizationId = await ownedOrganizationId(prisma, user.id).catch((error) => {
-              if (error instanceof IsolationError)
-                throw new ClientError("NOT_FOUND", "Account has no organization of its own");
-              throw error;
-            });
-            return { user, organizationId };
-          },
-        );
-        const { organizationId } = target;
-        // Setting a plan always changes it; ending one changes it only when there was one.
-        const changed = await runAsSystem("change a granted plan for the admin page", async () => {
-          if (!grant) return revokePlanGrant(prisma, organizationId);
-          await setPlanGrant(prisma, {
-            organizationId,
-            ...grant,
-            grantedById: context.actor.userId,
-            note: input.note,
-          });
-          return true;
-        });
-        // The mail before the end is queued after, and never fails the change: it reports its own
-        // failures, and the hourly sweep queues a reminder that is missing.
-        if (changed) await wiring?.planChanged?.(organizationId);
-        // The organization reads its own audit log, so the event carries neither the admin's
-        // email nor the internal note (which stays on the grant row), only the admin's opaque id:
-        // a new grant overwrites the row's `grantedById` and ending one deletes the row, so this
-        // is the lasting record of who did it. It is a second write because the audit primitive
-        // opens its own transaction and takes none.
-        if (changed)
-          await recordAuditEvent({
-            action: grant ? "plan.granted" : "plan.grant_ended",
-            actor: { type: "system", label: "Operator" },
-            organizationId,
-            target: { type: "user", id: target.user.id },
-            metadata: {
-              adminId: context.actor.userId,
-              tier: grant?.tier ?? null,
-              endsAt: grant?.endsAt.toISOString() ?? null,
-            },
-          });
-        getLogger().info("dozo.admin.plan", {
-          "admin.id": context.actor.userId,
-          "user.id": input.userId,
-          "plan.tier": grant?.tier ?? null,
-          "plan.ends_at": grant?.endsAt.toISOString() ?? null,
-        });
-        const planOf = await runAsSystem("read a plan for the admin page", () =>
-          plansOf(prisma, [input.userId], new Date()),
-        );
-        return { plan: planOf(input.userId) };
-      }),
+      ...dozoAdminGrantRoutes(scope).dozoAdmin,
 
-      bans: admin.dozoAdmin.bans.handler(async () => ({
-        bans: (await listBans(prisma)).map((ban) => ({
-          value: ban.value,
-          createdAt: ban.createdAt.toISOString(),
-        })),
-      })),
-
-      /**
-       * A listed address or domain is refused at sign-up and sign-in, and its open sessions stop
-       * being admitted. Every account it covers is suspended first, so a suspension the directory
-       * refuses lists nothing. No entry may cover an admin's address: it would lock the admin out.
-       */
-      ban: admin.dozoAdmin.ban.handler(async ({ context, input }) => {
-        const userId = "userId" in input ? input.userId : undefined;
-        if (userId) requireWiring();
-        const value = banEntry(
-          "userId" in input ? (await findAccount(input.userId)).email : input.value,
-        );
-        if (!value) throw new ClientError("BAD_REQUEST", "Enter an email address or a domain");
-        if ((deps.env.adminEmails ?? []).some((email) => banKeys(email).includes(value)))
-          throw new ClientError("BAD_REQUEST", "An admin account cannot be banned");
-        for (const id of userId ? [userId] : await coveredAccounts(value)) await suspend(id, true);
-        await addBan(prisma, value, context.actor.userId);
-        await recordBanChange(context.actor.userId, "added", value);
-        getLogger().info("dozo.admin.ban", {
-          "admin.id": context.actor.userId,
-          "user.id": userId,
-          ban: value,
-          banned: true,
-        });
-        return { value };
-      }),
-
-      /** Lifts the entry only: an account suspended with it stays suspended until restored. */
-      unban: admin.dozoAdmin.unban.handler(async ({ context, input }) => {
-        // As stored; an entry from before a change of form is still found as typed.
-        const value = banEntry(input.value) ?? input.value;
-        await removeBan(prisma, value);
-        await recordBanChange(context.actor.userId, "removed", value);
-        getLogger().info("dozo.admin.ban", {
-          "admin.id": context.actor.userId,
-          ban: value,
-          banned: false,
-        });
-        return { ok: true as const };
-      }),
+      ...dozoAdminBanRoutes(scope).dozoAdmin,
 
       /**
        * Suspends the account, so it does nothing more while its content goes, then deletes it the
@@ -482,97 +257,7 @@ export function dozoAdminRoutes(ctx: RouterContext) {
         return { ok: true as const };
       }),
 
-      computers: admin.dozoAdmin.computers.handler(() =>
-        runAsSystem("list running computers for the admin page", async () => {
-          const [total, rows] = await Promise.all([
-            prisma.computer.count({ where: hosted }),
-            prisma.computer.findMany({
-              where: hosted,
-              orderBy: [{ runningSince: "asc" }, { id: "asc" }],
-              take: DOZO_ADMIN_COMPUTERS_LIMIT,
-              select: {
-                id: true,
-                userId: true,
-                runningSince: true,
-                bots: {
-                  where: { archivedAt: null },
-                  orderBy: { createdAt: "asc" },
-                  select: { name: true },
-                },
-              },
-            }),
-          ]);
-          const owners = await prisma.user.findMany({
-            where: { id: { in: [...new Set(rows.map((row) => row.userId))] } },
-            select: { id: true, email: true },
-          });
-          const emails = new Map(owners.map((owner) => [owner.id, owner.email]));
-          // The page works without the figure, so a failed read only leaves it out.
-          const memory = await bestEffort(
-            "read the computers' memory for the admin page",
-            sandboxKindCapabilities(deps.sandbox?.describe().id).memory?.(),
-          );
-          return {
-            total,
-            ...(memory ? { memory } : {}),
-            computers: rows.map((row) => ({
-              id: row.id,
-              email: emails.get(row.userId) ?? null,
-              bots: row.bots.map((bot) => bot.name),
-              runningSince: row.runningSince?.toISOString() ?? null,
-            })),
-          };
-        }),
-      ),
-
-      /**
-       * Runs the app's own Stop for one of the computer's bots, as the person who holds the
-       * computer (whoever controls its screen, otherwise the bot's owner), so saving, leases and
-       * metering end as they do for that person. Its refusals (busy, other bots still working)
-       * reach the admin unchanged.
-       */
-      stopComputer: admin.dozoAdmin.stopComputer.handler(async ({ context, input }) => {
-        const owner = await runAsSystem("find a computer's owner for the admin page", async () => {
-          const bot = await prisma.bot.findFirst({
-            // Only what the page lists: a hosted computer that is running.
-            where: { computerId: input.computerId, archivedAt: null, computer: hosted },
-            orderBy: { createdAt: "asc" },
-            select: {
-              id: true,
-              userId: true,
-              spaceId: true,
-              computer: { select: { controlUserId: true } },
-            },
-          });
-          if (!bot) return null;
-          const holder = bot.computer?.controlUserId;
-          const users = await prisma.user.findMany({
-            where: { id: { in: [holder ?? bot.userId, bot.userId] } },
-            select: { id: true, email: true },
-          });
-          const user =
-            users.find((user) => user.id === holder) ??
-            users.find((user) => user.id === bot.userId);
-          return user && { botId: bot.id, spaceId: bot.spaceId, user };
-        });
-        if (!owner) throw new ClientError("NOT_FOUND", "Computer not found");
-        await createRouterClient(computerRoutes(ctx), {
-          context: {
-            actor: {
-              userId: owner.user.id,
-              spaceId: owner.spaceId,
-              email: owner.user.email,
-              isDeploymentOwner: false,
-            },
-            signal: context.signal,
-          },
-        }).computer.stop({ botId: owner.botId });
-        getLogger().info("dozo.admin.computer_stop", {
-          "admin.id": context.actor.userId,
-          "computer.id": input.computerId,
-        });
-        return { ok: true as const };
-      }),
+      ...dozoAdminComputerRoutes(ctx, scope).dozoAdmin,
 
       billing: dozoAdminBillingRoutes(ctx, wiring?.payments),
       funnel: dozoAdminFunnelRoutes(ctx),
