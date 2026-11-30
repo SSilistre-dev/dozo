@@ -24,7 +24,15 @@ export function savingsMs(audit) {
   return Math.max(0, audit.details?.overallSavingsMs ?? 0, ...fromMetrics);
 }
 
-const KEPT_ITEM_KEYS = ["url", "totalBytes", "wastedBytes", "wastedMs", "transferSize", "cacheLifetimeMs", "score"];
+const KEPT_ITEM_KEYS = [
+  "url",
+  "totalBytes",
+  "wastedBytes",
+  "wastedMs",
+  "transferSize",
+  "cacheLifetimeMs",
+  "score",
+];
 
 /** The concrete resources and elements an audit names, at most `limit`. */
 export function namedItems(details, limit = 3) {
@@ -33,10 +41,15 @@ export function namedItems(details, limit = 3) {
     if (found.length >= limit * 4 || node === null || typeof node !== "object") return;
     if (Array.isArray(node)) return node.forEach(walk);
     const item = {};
-    for (const key of KEPT_ITEM_KEYS) if (node[key] !== undefined && typeof node[key] !== "object") item[key] = node[key];
+    for (const key of KEPT_ITEM_KEYS)
+      if (node[key] !== undefined && typeof node[key] !== "object") item[key] = node[key];
     const snippet = node.node?.snippet ?? node.node?.selector;
     if (snippet) item.element = String(snippet).slice(0, 160);
-    if ((item.url || item.element) && !found.some((f) => f.url === item.url && f.element === item.element)) found.push(item);
+    if (
+      (item.url || item.element) &&
+      !found.some((f) => f.url === item.url && f.element === item.element)
+    )
+      found.push(item);
     for (const child of Object.values(node)) walk(child);
   };
   walk(details);
