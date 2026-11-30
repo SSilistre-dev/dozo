@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // public/dozo-boot.js runs as a plain script before first paint; this runs the same file.
 import script from "../../public/dozo-boot.js?raw";
 import { SIGNED_IN_BEFORE_KEY } from "./auth/returning-user";
+import { AUTH_MODES } from "./dozo-auth-paths";
 import {
   BOTS_SIDEBAR_MINI_WIDTH,
   clampBotsSidebarWidth,
@@ -35,30 +36,40 @@ afterEach(() => {
   delete (window as { rakazoDesktop?: unknown }).rakazoDesktop;
 });
 
-describe("signed-in app preload", () => {
+describe("app preload", () => {
   const preloads = () =>
     [...document.head.querySelectorAll('link[rel="modulepreload"]')].map((l) =>
       l.getAttribute("href"),
     );
   beforeEach(() => {
     document.head.innerHTML =
-      '<meta name="dozo-shell-preload" content="/assets/a.js /assets/b.js">';
+      '<meta name="dozo-app-preload" content="/assets/app.js"><meta name="dozo-shell-preload" content="/assets/a.js /assets/b.js">';
   });
   afterEach(() => {
     document.head.innerHTML = "";
   });
 
-  it("asks for the named files on a chat route of someone who signed in here before", () => {
+  it("asks for the shell's files on a chat route of someone who signed in here before", () => {
     runAt("/app/bot_1", 1280, { [SIGNED_IN_BEFORE_KEY]: "1" });
-    expect(preloads()).toEqual(["/assets/a.js", "/assets/b.js"]);
+    expect(preloads()).toEqual(["/assets/app.js", "/assets/a.js", "/assets/b.js"]);
   });
 
-  it("asks for nothing on other pages or for a new visitor", () => {
-    runAt("/sign-in", 1280, { [SIGNED_IN_BEFORE_KEY]: "1" });
-    expect(preloads()).toEqual([]);
-    localStorage.clear();
+  it("asks for the app's file on every page but the sign-in ones, and for the shell's on no other", () => {
     runAt("/app");
+    expect(preloads()).toEqual(["/assets/app.js"]);
+    for (const link of document.head.querySelectorAll("link")) link.remove();
+    runAt("/verify-email");
+    expect(preloads()).toEqual(["/assets/app.js"]);
+  });
+
+  it.each(Object.keys(AUTH_MODES))("asks for nothing at %s", (path) => {
+    runAt(path, 1280, { [SIGNED_IN_BEFORE_KEY]: "1" });
     expect(preloads()).toEqual([]);
+  });
+
+  it("asks for the app's file at an address that only looks like an auth one", () => {
+    runAt("/sign-in/other");
+    expect(preloads()).toEqual(["/assets/app.js"]);
   });
 });
 
