@@ -9,6 +9,7 @@ import {
   dozoOwnerEditedNotes,
   LEARNING_WRITE_SETTLE_MS,
   parseLearningAnswer,
+  saveLearnedNotes,
   undoLearningChange,
   undoLearningEdit,
 } from "./dozo-learning-apply.js";
@@ -1274,6 +1275,26 @@ describe("applyLearningOps", () => {
   });
 });
 
+describe("saveLearnedNotes", () => {
+  it("writes nothing and lists nothing when no change of the answer applies", async () => {
+    const notes = memory("Likes tea\n");
+    const saved = await saveLearnedNotes(
+      { prisma: {} as never, memory: notes },
+      { id: BOT.id, spaceId: BOT.spaceId },
+      {} as never,
+      {
+        ops: [{ op: "add", kind: "fact", text: "Likes tea" }],
+        labels: own({}),
+        rejected: new Set(),
+        source: { threadId: null, messageId: null },
+      },
+    );
+    expect(saved).toEqual([]);
+    expect(notes.commit).not.toHaveBeenCalled();
+    expect(store.changes).toEqual([]);
+  });
+});
+
 describe("undo", () => {
   const actor = { spaceId: BOT.spaceId, userId: OWNER };
   const check = vi.fn(async () => undefined);
@@ -1380,6 +1401,36 @@ describe("undo", () => {
     const done = await undoLearningChange(deps(notes), actor, "c1", check);
     expect(done.undoneAt).toEqual(expect.any(String));
     expect(notes.commit).not.toHaveBeenCalled();
+  });
+
+  it("answers a change whose unfinished write turned out not to land as it is now", async () => {
+    seed({
+      kind: "add",
+      before: null,
+      after: "Ada",
+      pending: "apply",
+      tag: "dozo-learning:cut-short",
+      stale: true,
+    });
+    const notes = memory("");
+    const gone = await undoLearningChange(deps(notes), actor, "c1", check);
+    expect(store.changes).toEqual([]);
+    expect(gone.undoneAt).toBeNull();
+    expect(notes.commit).not.toHaveBeenCalled();
+  });
+
+  it("changes nothing when another undo of the same change got in first", async () => {
+    seed({ kind: "add", before: null, after: "Call the owner Ada." });
+    const notes = memory("Call the owner Ada.\n");
+    const run = deps(notes);
+    const other = vi.fn(async () => {
+      Object.assign(store.changes[0]!, { pending: "undo", tag: "dozo-learning:other" });
+    });
+    const answered = await undoLearningChange(run, actor, "c1", other);
+    expect(answered.undoneAt).toBeNull();
+    expect(run.jobs.enqueueIn).not.toHaveBeenCalled();
+    expect(notes.commit).not.toHaveBeenCalled();
+    expect(run.events.publishRosterChange).not.toHaveBeenCalled();
   });
 
   it("keeps the undo when the write landed but its answer was lost", async () => {
