@@ -978,8 +978,8 @@
     {
       "file": "apps/mobile/app.json",
       "find": "\"backgroundColor\": \"#FCFCFC\",\n          \"dark\"",
-      "replace": "\"backgroundColor\": \"#F5F5F3\",\n          \"dark\"",
-      "reason": "the splash's light background is Dozo's light page colour (dozo/theme/theme.json), as on the web; the dark one already matches"
+      "replace": "\"backgroundColor\": \"#141414\",\n          \"dark\"",
+      "reason": "the splash is Dozo's dark page colour (dozo/theme/theme.json) in light mode too: the product is dark first, and a light splash flashed before a dark app"
     },
     {
       "file": "apps/mobile/app.json",
@@ -14870,6 +14870,12 @@
         "apps/mobile/lib/dozo-theme.ts"
       ],
       "reason": "phone themes: the navigation theme is built again when the named theme changes within one tone (the tokens are one object per theme)"
+    },
+    {
+      "file": "apps/mobile/app/_layout.tsx",
+      "find": "<Stack.Screen name=\"sign-in\" options={{ headerShown: false }} />",
+      "replace": "<Stack.Screen\n                        name=\"sign-in\"\n                        options={{ headerShown: false, animation: \"none\" }}\n                      />",
+      "reason": "a signed-out launch replaces the inbox with sign-in: shown at once, not slid in over an empty screen after the splash. Every way to sign-in is a replace, so no back gesture is lost"
     },
     {
       "file": "apps/mobile/app/bot-settings.tsx",
