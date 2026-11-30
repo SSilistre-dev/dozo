@@ -167,6 +167,7 @@ const ID_BY_NAMESPACE: Record<string, PoolKey> = {
   dozoCommandRules: "commandRuleId",
   dozoShareLinks: "shareLinkId",
   mcp: "mcpServerId",
+  mcpClients: "mcpClientId",
   meetings: "meetingId",
 };
 /** Procedures that act only on a taught skill whose recording has ended. */

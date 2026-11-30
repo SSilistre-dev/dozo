@@ -215,7 +215,7 @@ drun "$NAME" --cpus "${DOZO_E2E_CPUS:-3}" --memory "${DOZO_E2E_MEMORY:-6g}" --ip
   -e DOZO_E2E_ADMIN_EMAIL="$ADMIN_EMAIL" -e DOZO_E2E_ADMIN_PASSWORD="$ADMIN_PASSWORD" \
   -e DOZO_E2E_VERIFY_EMAIL="$VERIFY_EMAIL" -e DOZO_E2E_VERIFY_PASSWORD="$VERIFY_PASSWORD" \
   -e DOZO_E2E_VERIFY_LINK="$VERIFY_LINK" -e DOZO_E2E_VERIFY_EXPIRED="$VERIFY_EXPIRED" \
-  -v "$SUITE:/suite:ro" -v "$OUT:/out" -v "$WEBSRC:/webapp-src:ro" ${REUSE[@]+"${REUSE[@]}"} ${CACHE[@]+"${CACHE[@]}"} \
+  -v "$SUITE:/suite:ro" -v "$OUT:/out" -v "$WEBSRC:/webapp-src:ro" -v "$STAGE/src/packages/contracts/src:/contracts-src:ro" ${REUSE[@]+"${REUSE[@]}"} ${CACHE[@]+"${CACHE[@]}"} \
   "$IMAGE" bash -c '
     set -e
     mkdir /tmp/work && cd /tmp/work

@@ -574,6 +574,29 @@ export async function seedExtras(
     });
     ids.mcpSessionId = session.id;
   });
+  await step("tool client connection", async () => {
+    // A program the owner approved for the tool endpoint (scope "mcp:use"): its id names the owner's connection.
+    const clientId = `iso-mcp-client-${rand()}`;
+    await system.oauthClient.create({
+      data: {
+        id: `iso-${rand()}`,
+        clientId,
+        userId: owner.userId,
+        redirectUris: ["https://example.test/callback"],
+      },
+    });
+    await system.oauthConsent.create({
+      data: {
+        id: `iso-${rand()}`,
+        clientId,
+        userId: owner.userId,
+        scopes: ["mcp:use"],
+        createdAt: new Date(),
+        updatedAt: new Date(),
+      },
+    });
+    ids.mcpClientId = clientId;
+  });
   await step("connection", async () => {
     const connection = await system.connection.create({
       data: {

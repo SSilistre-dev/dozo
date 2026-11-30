@@ -2347,6 +2347,24 @@
       "reason": "plugin submissions open inside the admin page as a section (dozo-admin-nav.ts), its navigation kept; signed out the address still sends to sign-in"
     },
     {
+      "file": "apps/web/src/App.tsx",
+      "find": "const AdminPage = lazyComponent(() =>\n  import(\"./pages/auth/AdminPage\").then((module) => module.AdminPage),\n);\n",
+      "replace": "// Dozo: the admin page is dozo-admin.tsx, which answers /admin too, so upstream's own page is not loaded.\n",
+      "requires": [
+        "apps/web/src/pages/dozo-admin.tsx"
+      ],
+      "reason": "hosted admin page: upstream now has a route for the bare /admin address, which would take it from the Dozo admin page (a route of its own address wins over the splat), so the page is not loaded"
+    },
+    {
+      "file": "apps/web/src/App.tsx",
+      "find": "                path=\"/admin\"\n                element={user ? <AdminPage /> : <Navigate to=\"/sign-in?next=/admin\" replace />}\n",
+      "replace": "                path=\"/admin\"\n                element={user ? <DozoAdminPage /> : <NotFoundPage />}\n",
+      "requires": [
+        "apps/web/src/pages/dozo-admin.tsx"
+      ],
+      "reason": "hosted admin page: the bare /admin address opens the Dozo admin page, as before upstream had a route for it (a member who is no admin gets the page's own refusal, a signed-out visitor the not-found page)"
+    },
+    {
       "file": "apps/web/src/pages/auth/AdminAccessPage.tsx",
       "find": "}\n\nfunction AccessGrantsPanel() {",
       "replace": "}\n\nexport function AccessGrantsPanel() {",
@@ -9240,6 +9258,15 @@
         "packages/adapters/src/dozo-token-run.ts"
       ],
       "reason": "token gate: upstream test of the tool gate; the fork's gate asks the database whether a message sent with an access token is in the bot's chat, which this fake did not answer, so it answers none (dozo-token-run.test.ts covers the question)"
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tool-gate.test.ts",
+      "find": "        deps: { prisma: {}, autoReview: autoEnabled ? {} : undefined },\n",
+      "replace": "        deps: { prisma: { $queryRaw: async () => [] }, autoReview: autoEnabled ? {} : undefined },\n",
+      "requires": [
+        "packages/adapters/src/dozo-token-run.ts"
+      ],
+      "reason": "token gate: upstream test of an explicit approval through the tool gate; the fork's gate asks the database whether a message sent in this run carries a token, and this fake database answers no queries, so it gets the one the cases above already have"
     },
     {
       "file": "packages/adapters/src/providers/cli-model/claude-code/cli.ts",
