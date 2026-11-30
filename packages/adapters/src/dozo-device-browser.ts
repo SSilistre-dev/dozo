@@ -6,14 +6,13 @@ import type {
   BrowserNavigateRequest,
   BrowserNavigateResult,
   BrowserProvider,
-  BrowserSnapshotNode,
   BrowserSnapshotRequest,
   BrowserSnapshotResult,
   ComputerRef,
 } from "@rakazo/adapter-kit";
-import { abortableDelay, pollUntil } from "@rakazo/core";
-import { hostSite } from "@rakazo/core/egress";
-import { bestEffort } from "@rakazo/logging";
+import { abortableDelay } from "@rakazo/core";
+import type { DeviceBrowserSend } from "./dozo-device-browser-page.js";
+import { DeviceBrowserPage, isRecord, siteOf } from "./dozo-device-browser-page.js";
 import type { DeviceFillField } from "./dozo-device-login.js";
 
 /**
@@ -24,10 +23,10 @@ import type { DeviceFillField } from "./dozo-device-login.js";
  * storage is read. Refs are the page's own node ids (`e<backendNodeId>`), stable while the
  * element lives.
  */
-export interface DeviceBrowserEvent {
-  method: string;
-  params?: Record<string, unknown>;
-}
+
+export type { DeviceBrowserEvent, DeviceBrowserSend } from "./dozo-device-browser-page.js";
+export { readAccessibilityTree } from "./dozo-device-browser-tree.js";
+
 /** What the browser asks the computer to fill from its password manager (`pageBrowserFillLogin`). */
 export interface DeviceFill {
   ref: number;
@@ -37,49 +36,7 @@ export interface DeviceFill {
 }
 /** Answers what the computer said; throws its error code when it refused. */
 export type DeviceFillSend = (fill: DeviceFill) => Promise<unknown>;
-export type DeviceBrowserSend = (command: {
-  method: string;
-  params?: Record<string, unknown>;
-}) => Promise<{ result?: unknown; events?: DeviceBrowserEvent[] }>;
 
-interface AXValue {
-  value?: unknown;
-}
-interface AXNode {
-  nodeId: string;
-  ignored?: boolean;
-  role?: AXValue;
-  name?: AXValue;
-  value?: AXValue;
-  properties?: Array<{ name: string; value?: AXValue }>;
-  childIds?: string[];
-  backendDOMNodeId?: number;
-}
-
-const INTERACTIVE = new Set([
-  "button",
-  "link",
-  "textbox",
-  "searchbox",
-  "combobox",
-  "checkbox",
-  "radio",
-  "switch",
-  "menuitem",
-  "menuitemcheckbox",
-  "menuitemradio",
-  "tab",
-  "option",
-  "slider",
-  "spinbutton",
-  "listbox",
-  "treeitem",
-]);
-const MAX_LINES = 800;
-const MAX_TREE = 30_000;
-const MAX_NAME = 200;
-const LOAD_WAIT_MS = 10_000;
-const POLL_MS = 200;
 const SETTLE_MS = 300;
 export const MOVED_SITE =
   "The page moved to another site, so the rest was not done. Check the page and ask again.";
@@ -111,26 +68,10 @@ export const PICTURE_REFUSED_NOTE =
 
 const DEVICE_FILL_KEY = "dozo-device-fill:";
 
-const text = (value: unknown) =>
-  (typeof value === "string" ? value : value == null ? "" : String(value))
-    .replaceAll(/\s+/g, " ")
-    .trim()
-    .slice(0, MAX_NAME);
-
-/** A command's answer is an object of fields; anything else is read as an empty one. */
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 /** Waits, and throws once the call was aborted. */
 async function delay(ms: number, signal?: AbortSignal) {
   await abortableDelay(ms, signal);
   signal?.throwIfAborted();
-}
-
-/** A page's registrable domain, or "" when it has none. */
-function siteOf(url: string): string {
-  return URL.canParse(url) ? (hostSite(new URL(url).hostname) ?? "") : "";
 }
 
 /** The page node an element ref names, or undefined for one this browser never gave. */
@@ -139,86 +80,18 @@ export function refNode(ref: string | undefined): number | undefined {
   return match ? Number(match[1]) : undefined;
 }
 
-/** The page's accessibility tree as the bot reads it: controls with refs, headings and text. */
-export function readAccessibilityTree(
-  nodes: AXNode[],
-  query?: string,
-): { tree: string; elements: BrowserSnapshotNode[] } {
-  const byId = new Map(nodes.map((node) => [node.nodeId, node]));
-  const parents = new Map<string, string>();
-  for (const node of nodes)
-    for (const child of node.childIds ?? []) parents.set(child, node.nodeId);
-  const role = (node: AXNode) => text(node.role?.value);
-  // Text inside a control or heading is already its name.
-  const labelled = (node: AXNode) => {
-    for (let id = parents.get(node.nodeId); id; id = parents.get(id)) {
-      const parent = byId.get(id);
-      if (
-        parent &&
-        !parent.ignored &&
-        (INTERACTIVE.has(role(parent)) || role(parent) === "heading")
-      )
-        return true;
-    }
-    return false;
-  };
-  const words = (query ?? "").toLowerCase().split(/\s+/).filter(Boolean);
-  const matches = (line: string) =>
-    !words.length || words.some((word) => line.toLowerCase().includes(word));
-  const elements: BrowserSnapshotNode[] = [];
-  const lines: string[] = [];
-  for (const node of nodes) {
-    if (node.ignored) continue;
-    const kind = role(node);
-    const name = text(node.name?.value);
-    let line: string | undefined;
-    if (INTERACTIVE.has(kind) && node.backendDOMNodeId !== undefined) {
-      const ref = `e${node.backendDOMNodeId}`;
-      const value = text(node.value?.value);
-      const state = (node.properties ?? [])
-        .filter(
-          (property) =>
-            ["checked", "disabled", "expanded", "selected"].includes(property.name) &&
-            property.value?.value === true,
-        )
-        .map((property) => ` ${property.name}`)
-        .join("");
-      line = `- ${kind} ${JSON.stringify(name)} [${ref}]${value ? ` value=${JSON.stringify(value)}` : ""}${state}`;
-      if (!matches(line)) continue;
-      elements.push({ ref, role: kind, name, ...(value ? { value } : {}) });
-    } else if (kind === "heading" && name) {
-      line = `- heading ${JSON.stringify(name)}`;
-    } else if (kind === "StaticText" && name && !labelled(node)) {
-      line = `- text ${JSON.stringify(name)}`;
-    }
-    if (line && matches(line)) lines.push(line);
-  }
-  let tree = lines.length ? "" : "(no interactive elements)";
-  let shown = 0;
-  for (const line of lines) {
-    if (shown === MAX_LINES || tree.length + line.length > MAX_TREE) {
-      tree += "\n- (the page goes on: use browser_snapshot with a query to find more)";
-      break;
-    }
-    tree += `${shown ? "\n" : ""}${line}`;
-    shown += 1;
-  }
-  return { tree, elements };
-}
-
-export class DeviceBrowserProvider implements BrowserProvider {
-  private loads = 0;
+export class DeviceBrowserProvider extends DeviceBrowserPage implements BrowserProvider {
   /** The site the next batch was approved for, when the caller knows it. */
   expectedSite: string | undefined;
-  private dialog: string | undefined;
-  private notes: string[] = [];
   /** The login fills this run's tools planned, by the key their step carries in place of a value. */
   private readonly fills = new Map<string, { handle: string; field: DeviceFillField }>();
 
   constructor(
-    private readonly sendCommand: DeviceBrowserSend,
+    sendCommand: DeviceBrowserSend,
     private readonly sendFill?: DeviceFillSend,
-  ) {}
+  ) {
+    super(sendCommand);
+  }
 
   /**
    * A step's text for a login the computer's password manager fills: a key of this browser's own,
@@ -238,66 +111,6 @@ export class DeviceBrowserProvider implements BrowserProvider {
       adapterVersion: "0.1.0",
       capabilities: { page: true, refs: true, keyless: true },
     };
-  }
-
-  /** One command, its events noted: loads, and dialogs (an alert is closed and reported). */
-  private async send(method: string, params?: Record<string, unknown>) {
-    const answer = await this.sendCommand({ method, ...(params ? { params } : {}) });
-    for (const event of answer.events ?? []) await this.observe(event);
-    return isRecord(answer.result) ? answer.result : {};
-  }
-
-  private async observe(event: DeviceBrowserEvent) {
-    if (event.method === "Page.loadEventFired") this.loads += 1;
-    if (event.method === "Page.javascriptDialogClosed") this.dialog = undefined;
-    if (event.method !== "Page.javascriptDialogOpening") return;
-    const message = text(event.params?.message);
-    if (event.params?.type === "alert") {
-      await this.sendCommand({ method: "Page.handleJavaScriptDialog", params: { accept: true } });
-      this.notes.push(`The page showed an alert, which was closed: ${JSON.stringify(message)}`);
-    } else {
-      this.dialog = message || "The page has a dialog open.";
-    }
-  }
-
-  private pageNotice() {
-    const note = this.notes.splice(0).join(" ");
-    return { ...(note ? { note } : {}), ...(this.dialog ? { dialog: this.dialog } : {}) };
-  }
-
-  private async where(): Promise<{ url: string; title: string }> {
-    const history = await this.send("Page.getNavigationHistory");
-    const entries = Array.isArray(history.entries) ? history.entries : [];
-    const current = entries[Number(history.currentIndex)] as
-      | { url?: unknown; title?: unknown }
-      | undefined;
-    return { url: text(current?.url ?? ""), title: text(current?.title ?? "") };
-  }
-
-  /** Waits for a page load after `since` loads, asking cheaply; false when it did not come. */
-  private async loaded(since: number, signal?: AbortSignal): Promise<boolean> {
-    let looks = 0;
-    await pollUntil(
-      async () => {
-        // Every look after the first asks the page again, which is what carries its load event.
-        if (looks++ > 0) await this.send("Page.getNavigationHistory");
-        return this.loads > since || Boolean(this.dialog) || undefined;
-      },
-      { intervalMs: POLL_MS, timeoutMs: LOAD_WAIT_MS, signal, onTimeout: () => undefined },
-    );
-    return this.loads > since;
-  }
-
-  private async page(query?: string) {
-    const before = await this.where();
-    if (this.dialog) return { ...before, tree: "", elements: [] };
-    const result = await this.send("Accessibility.getFullAXTree");
-    // The address is read again after the page: one that went to another site meanwhile (a
-    // redirect, a clicked link) gives where it went and nothing of what was read.
-    const where = await this.where();
-    if (siteOf(where.url) !== siteOf(before.url)) return { ...where, tree: "", elements: [] };
-    const nodes = Array.isArray(result.nodes) ? (result.nodes as AXNode[]) : [];
-    return { ...where, ...readAccessibilityTree(nodes, query) };
   }
 
   async navigate(
@@ -327,33 +140,6 @@ export class DeviceBrowserProvider implements BrowserProvider {
   ): Promise<BrowserSnapshotResult> {
     const page = await this.page(request.query);
     return { ...page, ...this.pageNotice() };
-  }
-
-  /** The middle of an element on the screen, scrolled into view first. */
-  private async center(node: number): Promise<{ x: number; y: number }> {
-    await bestEffort(
-      "scroll an element of the user's browser into view",
-      this.send("DOM.scrollIntoViewIfNeeded", { backendNodeId: node }),
-    );
-    const box = await this.send("DOM.getBoxModel", { backendNodeId: node });
-    const quad = (box.model as { border?: number[] } | undefined)?.border ?? [];
-    if (quad.length < 8) throw new Error("The element is not on the page.");
-    return {
-      x: (quad[0]! + quad[2]! + quad[4]! + quad[6]!) / 4,
-      y: (quad[1]! + quad[3]! + quad[5]! + quad[7]!) / 4,
-    };
-  }
-
-  private async click(at: { x: number; y: number }, clickCount: number) {
-    await this.send("Input.dispatchMouseEvent", { type: "mouseMoved", x: at.x, y: at.y });
-    for (const type of ["mousePressed", "mouseReleased"])
-      await this.send("Input.dispatchMouseEvent", {
-        type,
-        x: at.x,
-        y: at.y,
-        button: "left",
-        clickCount,
-      });
   }
 
   async act(
@@ -455,15 +241,6 @@ export class DeviceBrowserProvider implements BrowserProvider {
     }
     // The computer's own words are not quoted, and what it did is not known.
     return { error: DEVICE_FILL_FAILED, uncertain: true };
-  }
-
-  private async key(key: string, code: number) {
-    await this.send("Input.dispatchKeyEvent", {
-      type: "rawKeyDown",
-      key,
-      windowsVirtualKeyCode: code,
-    });
-    await this.send("Input.dispatchKeyEvent", { type: "keyUp", key, windowsVirtualKeyCode: code });
   }
 
   /**
