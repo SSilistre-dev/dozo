@@ -3,7 +3,7 @@ import { median, percentile, topDiagnostics } from "./stats.mjs";
 const num = (v, digits = 0) => (v === null || v === undefined ? "-" : v.toFixed(digits));
 
 /** One page x preset: the medians of its valid runs. */
-export function summarize(runs) {
+function summarize(runs) {
   const ok = runs.filter((r) => r.ok);
   const pick = (key) => median(ok.map((r) => r.metrics[key]));
   const scored = [...ok].sort((a, b) => a.metrics.score - b.metrics.score);
@@ -22,7 +22,7 @@ export function summarize(runs) {
 }
 
 /** Per procedure (and overall) p50 and p95 of duration and time to first byte over the finished calls. */
-export function rpcStats(calls) {
+function rpcStats(calls) {
   const group = (items) => ({
     n: items.length,
     durationP50: median(items.map((c) => c.durationMs)),
