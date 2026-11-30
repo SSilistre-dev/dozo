@@ -145,7 +145,7 @@ async function readRunModelPool(
  * cannot be read, a sign-in that must be made again). `account` stands for a subscription
  * sign-in's account, a digest of the provider's account id, when the provider gives one.
  */
-export async function poolConnection(
+async function poolConnection(
   deps: PoolDeps,
   userId: string,
   secretId: string,

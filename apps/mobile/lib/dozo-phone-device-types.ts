@@ -86,7 +86,7 @@ export type PhoneDeviceDeps = {
 };
 
 /** One kind of the phone's data: its native module, the system's permission and its read (or write). */
-export type PhoneReader<Request, Value> = {
+type PhoneReader<Request, Value> = {
   available(): boolean;
   permission(): Promise<PhonePermission>;
   request(): Promise<PhonePermission>;

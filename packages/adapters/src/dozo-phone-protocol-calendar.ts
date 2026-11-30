@@ -33,13 +33,13 @@ export const phoneCalendarReadRequest = z.object({
 export type PhoneCalendarReadRequest = z.infer<typeof phoneCalendarReadRequest>;
 
 /** The texts of the phone's error frame for a calendar read. */
-export const PHONE_CALENDAR_ERRORS = [
+const PHONE_CALENDAR_ERRORS = [
   "calendar-off",
   "calendar-permission",
   "calendar-unavailable",
 ] as const;
 
-export interface PhoneCalendarEvent {
+interface PhoneCalendarEvent {
   title: string;
   start: string;
   end: string;
@@ -107,7 +107,7 @@ export const phoneCalendarCreateRequest = z.strictObject({
 });
 export type PhoneCalendarCreateRequest = z.infer<typeof phoneCalendarCreateRequest>;
 
-export const PHONE_CALENDAR_CREATE_ERRORS = [
+const PHONE_CALENDAR_CREATE_ERRORS = [
   "calendar-write-off",
   "calendar-write-permission",
   "calendar-write-unavailable",

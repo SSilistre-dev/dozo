@@ -25,13 +25,13 @@ export const phoneRemindersReadRequest = z.object({
 });
 export type PhoneRemindersReadRequest = z.infer<typeof phoneRemindersReadRequest>;
 
-export const PHONE_REMINDERS_ERRORS = [
+const PHONE_REMINDERS_ERRORS = [
   "reminders-off",
   "reminders-permission",
   "reminders-unavailable",
 ] as const;
 
-export interface PhoneReminder {
+interface PhoneReminder {
   title: string;
   due?: string;
   done: boolean;
@@ -98,7 +98,7 @@ export const phoneReminderCreateRequest = z.strictObject({
 });
 export type PhoneReminderCreateRequest = z.infer<typeof phoneReminderCreateRequest>;
 
-export const PHONE_REMINDER_CREATE_ERRORS = [
+const PHONE_REMINDER_CREATE_ERRORS = [
   "reminders-write-off",
   "reminders-write-permission",
   "reminders-write-unavailable",

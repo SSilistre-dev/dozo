@@ -4,8 +4,8 @@
  * whole file.
  */
 
-export const SEALED_MAGIC = /* @__PURE__ */ Uint8Array.of(68, 79, 90, 79, 66, 65, 75, 10);
-export const SEALED_FORMAT = 1;
+const SEALED_MAGIC = /* @__PURE__ */ Uint8Array.of(68, 79, 90, 79, 66, 65, 75, 10);
+const SEALED_FORMAT = 1;
 export const SEALED_HEADER_BYTES = 28;
 export const SEALED_CHUNK_BYTES = 64 * 1024;
 export const SEALED_TAG_BYTES = 16;

@@ -34,14 +34,14 @@ import {
 import { fromPhone, linkSignedInUser, signInHostedUser } from "./dozo-hosted-login-users.js";
 
 /** The hosted web page that asks the user to agree (`apps/web/src/pages/dozo-hosted-login.tsx`). */
-export const HOSTED_LOGIN_PAGE = "/dozo/hosted-login";
+const HOSTED_LOGIN_PAGE = "/dozo/hosted-login";
 /** How long a started sign-in may take, on the local clock. */
-export const NONCE_LIFETIME_SECONDS = 5 * 60;
+const NONCE_LIFETIME_SECONDS = 5 * 60;
 /** How long a session on a local server lasts, renewed by use (the library's default is a week). */
 export const LOCAL_SESSION_DAYS = 90;
 const LOCAL_SESSION_SECONDS = LOCAL_SESSION_DAYS * 24 * 60 * 60;
 /** Where a refused sign-in comes back, with why when the person can act on it. */
-export const SIGN_IN_ERRORS = {
+const SIGN_IN_ERRORS = {
   failed: "hosted_login_failed",
   clock: "hosted_login_clock",
 } as const;
