@@ -177,7 +177,7 @@ syntax_check() { # $1 = script
 # `olc` runs its independent steps side by side (each in a subshell with its output in a file) and
 # prints them in the order they started, so the gate takes as long as its slowest step, not the sum.
 # A step's failures travel back in a file, since a subshell cannot add to FAILS. No check is dropped.
-OLC_STEPS=(syntax compose deploylock hosthealth buildlimit deployship imageprune tunnel nodecheck brandtests e2ehelpers mobilecfg deps cli verdict threadsowner bundle rules leak)
+OLC_STEPS=(syntax compose previewrouter deploylock hosthealth buildlimit deployship imageprune tunnel nodecheck brandtests e2ehelpers mobilecfg deps cli verdict threadsowner bundle rules leak)
 OLC_NODE_STEPS=(nodecheck brandtests e2ehelpers mobilecfg deps cli verdict threadsowner bundle rules leak)
 olc_job_end() { # $1 = step name, last line of its subshell: hands its failures to the parent
   # Written whole to a temporary file and moved into place: a failed write (full disk) leaves no
@@ -225,6 +225,12 @@ olc() {
   if out=$(bash dozo/deploy/compose.deploy.test.sh 2>&1); then echo "[olc] compose layer ok (dozo/deploy/compose.deploy.test.sh)"
   else printf '%s\n' "$out"; fail "compose layer (dozo/deploy/compose.deploy.test.sh)"; fi
     olc_job_end compose) > "$OLC_TMP/compose.out" 2>&1 &
+  # The port preview router through a real Traefik, the proxy's version: which hosts it takes from
+  # the other sites on the same proxy, previews off and on (about 5 seconds, two cached images).
+  ( FAILS=()
+  if out=$(bash dozo/deploy/preview-router.traefik.test.sh 2>&1); then echo "[olc] preview router ok (dozo/deploy/preview-router.traefik.test.sh)"
+  else printf '%s\n' "$out"; fail "preview router (dozo/deploy/preview-router.traefik.test.sh)"; fi
+    olc_job_end previewrouter) > "$OLC_TMP/previewrouter.out" 2>&1 &
   # The deploy lock on the host (one deploy at a time): taking, waiting, stale, release, signal,
   # with `remote` pointed at the local shell (no ssh, about 15 seconds).
   ( FAILS=()
