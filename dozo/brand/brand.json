@@ -4594,6 +4594,30 @@
       "reason": "cold start: the session and capability reads start with the bootstrap instead of two waves later, the boot shell goes when the app paints, and common screens load when idle"
     },
     {
+      "file": "apps/web/src/main.tsx",
+      "find": "import { rememberSignupAttribution } from \"@rakazo/core/signup-attribution\";",
+      "replace": "import { rememberSignupAttribution } from \"./lib/dozo-signup-attribution\";",
+      "requires": [
+        "apps/web/src/lib/dozo-signup-attribution.ts"
+      ],
+      "reason": "speed: recording where a visit came from needs the public suffix list (over a hundred kB), so its code loads only for a visit that names a campaign or comes from another site, not at startup (import)"
+    },
+    {
+      "file": "apps/web/src/lib/auth/auth.ts",
+      "find": "import { rememberSignupAttribution } from \"@rakazo/core/signup-attribution\";",
+      "replace": "import { rememberSignupAttribution } from \"../dozo-signup-attribution\";",
+      "requires": [
+        "apps/web/src/lib/dozo-signup-attribution.ts"
+      ],
+      "reason": "speed: recording where a visit came from needs the public suffix list (over a hundred kB), so its code loads only for a visit that names a campaign or comes from another site, not at startup (the auth client's own call)"
+    },
+    {
+      "file": "apps/web/vite.config.ts",
+      "find": "      rolldownOptions: {\n        output: {",
+      "replace": "      rolldownOptions: {\n        // The chat UI package declares no side effects, so one import from it kept every module it has,\n        // the markdown parser included, in the first load of pages that show no markdown.\n        treeshake: {\n          moduleSideEffects: [\n            { test: /\\.css(\\?|$)/, sideEffects: true },\n            { test: /packages[\\\\/]chat-ui[\\\\/]src[\\\\/]/, sideEffects: false },\n          ],\n        },\n        output: {",
+      "reason": "speed: the markdown renderer and its parser (about 200 kB) are part of the chat UI package, which declares no side effects, so the first load of every page carried them for the provider contexts the app imports from it; unused modules of that package now drop out of a chunk"
+    },
+    {
       "file": "apps/web/src/lib/query/rpc.ts",
       "find": "import { CLIENT_BUILD } from \"../platform/client-build\";\nimport { reportClientError }",
       "replace": "import { CLIENT_BUILD } from \"../platform/client-build\";\nimport { bootReadSignal } from \"../dozo-boot-deadline\";\nimport { reportClientError }",
