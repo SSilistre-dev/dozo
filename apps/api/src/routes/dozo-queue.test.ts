@@ -60,6 +60,8 @@ function fakePrisma(
     leaseRuns?: Rows;
     messages?: Rows;
     bots?: Rows;
+    /** Runs that wait for an account, as the fork's table answers. */
+    waits?: Rows;
   } = {},
 ) {
   const runFindMany = vi.fn(
@@ -78,6 +80,7 @@ function fakePrisma(
     steeringMessage: { findMany: vi.fn(async () => state.steering ?? []) },
     computerExecutionLease: { findMany: vi.fn(async () => state.leases ?? []) },
     message: { findMany: vi.fn(async () => state.messages ?? []) },
+    $queryRaw: vi.fn(async () => state.waits ?? []),
   };
 }
 
@@ -122,6 +125,22 @@ describe("reading what waits", () => {
     expect(prisma.message.findMany).toHaveBeenCalledWith(
       expect.objectContaining({ where: { id: { in: ["m-1"] }, threadId: "thread-1" } }),
     );
+  });
+
+  it("lists the caller's run that waits for an account, with when it goes on", async () => {
+    const opensAt = new Date(NOW.getTime() + 2 * 60 * 60_000);
+    const prisma = fakePrisma({
+      runs: [runRow("waiting", { wakeAt: opensAt, startedAt: NOW, _count: { attempts: 1 } })],
+      waits: [{ runId: "waiting", opensAt }],
+    });
+    expect(await load(prisma)).toEqual([
+      expect.objectContaining({
+        id: "waiting",
+        mine: true,
+        reason: "account",
+        opensAt: opensAt.toISOString(),
+      }),
+    ]);
   });
 
   it("lists a routine waiting for the busy chat, but not a run backing off after a failed attempt", async () => {

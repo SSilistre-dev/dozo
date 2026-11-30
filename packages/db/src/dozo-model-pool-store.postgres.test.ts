@@ -1,13 +1,14 @@
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { PrismaClient } from "./database/client.js";
 import { createDb } from "./database/client.js";
-import {
-  readModelPool,
-  readModelPoolMembers,
-  recordModelConnectionCooldown,
-  setModelPoolMember,
-} from "./dozo-model-pool-store.js";
 import { asSystem, runAsTenant } from "./database/row-security.js";
+import {
+  modelPoolsTurnedOff,
+  readConnectionRests,
+  recordModelRest,
+  setModelPoolMember,
+  setModelPoolTurnedOff,
+} from "./dozo-model-pool-store.js";
 
 // Runs against a migrated database only: DATABASE_URL is the runtime login, which row security
 // applies to. The fork's unit gate has no database and skips it.
@@ -43,7 +44,7 @@ describePostgres("the model pool store (PostgreSQL)", () => {
 
   const rest = (credentialId: string, observedAt: Date, resetsAt: Date, modelId: string | null) =>
     me(() =>
-      recordModelConnectionCooldown(prisma, {
+      recordModelRest(prisma, {
         userId,
         credentialId,
         modelId,
@@ -78,7 +79,19 @@ describePostgres("the model pool store (PostgreSQL)", () => {
     await close();
   });
 
-  it("pools only the owner's own connections and reads only the pooled ones", async () => {
+  it("keeps a provider's pool off for the person who turned it off, and only for them", async () => {
+    const pool = { userId, provider: "provider-a" };
+    expect(await me(() => modelPoolsTurnedOff(prisma, userId))).toEqual([]);
+    await me(() => setModelPoolTurnedOff(prisma, pool, true));
+    // Turning it off again changes nothing.
+    await me(() => setModelPoolTurnedOff(prisma, pool, true));
+    expect(await me(() => modelPoolsTurnedOff(prisma, userId))).toEqual(["provider-a"]);
+    expect(await asUser(otherId)(() => modelPoolsTurnedOff(prisma, userId))).toEqual([]);
+    await me(() => setModelPoolTurnedOff(prisma, pool, false));
+    expect(await me(() => modelPoolsTurnedOff(prisma, userId))).toEqual([]);
+  });
+
+  it("pools only the owner's own connections, and reads the rests of the owner's own only", async () => {
     const pooled = await connection();
     const alone = await connection();
     const theirs = await connection(otherId);
@@ -92,20 +105,22 @@ describePostgres("the model pool store (PostgreSQL)", () => {
     expect(await me(() => setModelPoolMember(prisma, { userId, credentialId: theirs }, true))).toBe(
       false,
     );
-    expect(
-      await me(() =>
-        readModelPool(prisma, { userId, credentialIds: [pooled, alone, theirs], modelId: model }),
-      ),
-    ).toEqual([{ credentialId: pooled, resetsAt: null }]);
+    // Pooled or not: whether a connection is in a pool is the provider's switch.
+    const rows = await me(() =>
+      readConnectionRests(prisma, {
+        userId,
+        credentialIds: [pooled, alone, theirs],
+        modelId: model,
+      }),
+    );
+    expect(rows.sort((a, b) => a.credentialId.localeCompare(b.credentialId))).toEqual(
+      [pooled, alone].sort().map((credentialId) => ({ credentialId, resetsAt: null })),
+    );
     // Another person's request sees none of it.
     expect(
       await asUser(otherId)(() =>
-        readModelPool(prisma, { userId, credentialIds: [pooled], modelId: model }),
+        readConnectionRests(prisma, { userId, credentialIds: [pooled], modelId: model }),
       ),
-    ).toEqual([]);
-    await me(() => setModelPoolMember(prisma, { userId, credentialId: pooled }, false));
-    expect(
-      await me(() => readModelPool(prisma, { userId, credentialIds: [pooled], modelId: model })),
     ).toEqual([]);
   });
 
@@ -126,7 +141,7 @@ describePostgres("the model pool store (PostgreSQL)", () => {
       FROM "dozo_model_connection_cooldowns" WHERE "credentialId" = ${id}`;
     expect(rows).toEqual([{ exact: true }]);
     expect(
-      await me(() => readModelPool(prisma, { userId, credentialIds: [id], modelId: model })),
+      await me(() => readConnectionRests(prisma, { userId, credentialIds: [id], modelId: model })),
     ).toEqual([{ credentialId: id, resetsAt: new Date(now + 5 * HOUR) }]);
   });
 
@@ -136,7 +151,7 @@ describePostgres("the model pool store (PostgreSQL)", () => {
     const now = Date.now();
     await rest(id, new Date(now), new Date(now + 3 * HOUR), "model-2");
     const read = (modelId: string) =>
-      me(() => readModelPool(prisma, { userId, credentialIds: [id], modelId }));
+      me(() => readConnectionRests(prisma, { userId, credentialIds: [id], modelId }));
     expect(await read(model)).toEqual([{ credentialId: id, resetsAt: null }]);
     await rest(id, new Date(now), new Date(now + HOUR), null);
     expect(await read(model)).toEqual([{ credentialId: id, resetsAt: new Date(now + HOUR) }]);
@@ -152,14 +167,16 @@ describePostgres("the model pool store (PostgreSQL)", () => {
     const now = Date.now();
     await rest(id, new Date(now), new Date(now + HOUR), null);
     await rest(id, new Date(now), new Date(now + 3 * HOUR), "model-2");
-    const read = () =>
-      me(() => readModelPoolMembers(prisma, { userId, credentialIds: [id, alone] }));
-    expect(await read()).toEqual([{ credentialId: id, resetsAt: new Date(now + 3 * HOUR) }]);
+    const read = async () =>
+      (await me(() => readConnectionRests(prisma, { userId, credentialIds: [id, alone] }))).find(
+        (row) => row.credentialId === id,
+      );
+    expect(await read()).toEqual({ credentialId: id, resetsAt: new Date(now + 3 * HOUR) });
     expect(
-      await asUser(otherId)(() => readModelPoolMembers(prisma, { userId, credentialIds: [id] })),
+      await asUser(otherId)(() => readConnectionRests(prisma, { userId, credentialIds: [id] })),
     ).toEqual([]);
     await owner.userModelCredential.update({ where: { id }, data: { secretId: `new-${id}` } });
-    expect(await read()).toEqual([{ credentialId: id, resetsAt: null }]);
+    expect(await read()).toEqual({ credentialId: id, resetsAt: null });
   });
 
   it("ends a rest when a new key is saved, not when the connection is renamed", async () => {
@@ -168,7 +185,7 @@ describePostgres("the model pool store (PostgreSQL)", () => {
     const now = Date.now();
     await rest(id, new Date(now), new Date(now + HOUR), null);
     const read = () =>
-      me(() => readModelPool(prisma, { userId, credentialIds: [id], modelId: model }));
+      me(() => readConnectionRests(prisma, { userId, credentialIds: [id], modelId: model }));
     await owner.userModelCredential.update({ where: { id }, data: { label: "renamed" } });
     expect(await read()).toEqual([{ credentialId: id, resetsAt: new Date(now + HOUR) }]);
     await owner.userModelCredential.update({ where: { id }, data: { secretId: `new-${id}` } });
@@ -180,7 +197,7 @@ describePostgres("the model pool store (PostgreSQL)", () => {
     await me(() => setModelPoolMember(prisma, { userId, credentialId: id }, true));
     const now = Date.now();
     await me(() =>
-      recordModelConnectionCooldown(prisma, {
+      recordModelRest(prisma, {
         userId,
         credentialId: id,
         modelId: model,
@@ -192,7 +209,7 @@ describePostgres("the model pool store (PostgreSQL)", () => {
     );
     const read = (account: string) =>
       me(() =>
-        readModelPool(prisma, {
+        readConnectionRests(prisma, {
           userId,
           credentialIds: [id],
           modelId: model,
@@ -207,7 +224,7 @@ describePostgres("the model pool store (PostgreSQL)", () => {
     expect(await read("account:one")).toEqual(resting);
     expect(
       await me(() =>
-        readModelPoolMembers(prisma, {
+        readConnectionRests(prisma, {
           userId,
           credentialIds: [id],
           accounts: new Map([[id, "account:one"]]),
@@ -225,10 +242,10 @@ describePostgres("the model pool store (PostgreSQL)", () => {
     expect(await read("account:two")).toEqual([{ credentialId: id, resetsAt: null }]);
   });
 
-  it("writes no rest for a connection that is not pooled", async () => {
+  it("writes no rest for another person's connection", async () => {
     const now = Date.now();
-    const alone = await connection();
-    expect(await rest(alone, new Date(now), new Date(now + HOUR), null)).toBe(false);
+    const theirs = await connection(otherId);
+    expect(await rest(theirs, new Date(now), new Date(now + HOUR), null)).toBe(false);
   });
 
   it("goes with the connection", async () => {

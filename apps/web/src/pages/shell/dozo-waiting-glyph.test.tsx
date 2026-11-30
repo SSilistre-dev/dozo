@@ -118,6 +118,13 @@ it.each([
   expect(status()).toBe(text);
 });
 
+it("says when my run that waits for an account goes on, with a stop for it", async () => {
+  const opensAt = new Date(Date.now() + 60 * 60_000).toISOString();
+  await render([item({ reason: "account", opensAt, label: "Plan the trip" })]);
+  expect(status()).toMatch(/^Resumes at (\w+ )?\d{2}.\d{2}.*, when the account opens$/);
+  expect(container.querySelector('[aria-label="Stop"]')).not.toBeNull();
+});
+
 it("names the routine a held message waits behind", async () => {
   await render([item({ reason: "behind_run", waitingFor: "Daily digest" })]);
   expect(status()).toBe("Waiting in line… · After Daily digest");

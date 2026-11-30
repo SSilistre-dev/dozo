@@ -7,13 +7,18 @@ import {
   clearEndedRunState,
   createPendingSteeringRun,
   createThreadMessageInTransaction,
+  readAccountWaits,
   storedMessageBlocks,
   THREAD_LOCK_TRANSACTION_OPTIONS,
   transientRunEventsWhere,
 } from "@rakazo/db";
 import type { QueueRun, QueueSnapshot } from "../dozo-queue-plan.js";
 import { planQueue, queueLabel, waitsForChat } from "../dozo-queue-plan.js";
-import { finishThreadStop, STOPPED_BY_MESSAGE_NOTE, stoppedRoutineNote } from "../threads/thread-stop.js";
+import {
+  finishThreadStop,
+  STOPPED_BY_MESSAGE_NOTE,
+  stoppedRoutineNote,
+} from "../threads/thread-stop.js";
 import { resolveThreadTarget } from "../threads/thread-target.js";
 import type { RouterContext } from "./context.js";
 
@@ -116,7 +121,12 @@ export async function loadDozoQueue(
     return active && row.status !== "waiting_takeover" ? [{ ...lease, run: queueRun(row) }] : [];
   });
 
-  const runs = runRows.map(queueRun);
+  const waits = await readAccountWaits(
+    prisma,
+    runRows.filter((run) => run.status === "queued").map((run) => run.id),
+    now,
+  );
+  const runs = runRows.map((row) => ({ ...queueRun(row), accountOpensAt: waits.get(row.id) }));
   const held = heldRows.map((row) => ({
     messageId: row.message.id,
     botId: row.botId,

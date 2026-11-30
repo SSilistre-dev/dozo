@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import type { AssistantMessage } from "@earendil-works/pi-ai";
+import type { AssistantMessage, AssistantMessageEventStream } from "@earendil-works/pi-ai";
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import {
   isModelCredentialRejected,
@@ -7,22 +7,29 @@ import {
   isTransientModelError,
 } from "@rakazo/adapter-kit";
 import type { ModelRoleChoice } from "@rakazo/contracts";
-import { providerQuotaResetAt } from "@rakazo/contracts";
+import {
+  canonicalPiProviderId,
+  DOZO_MODEL_POOL_MAX,
+  providerQuotaResetAt,
+} from "@rakazo/contracts";
 import type { PoolCooldownReason } from "@rakazo/core";
 import { poolCooldownUntil, poolOrder } from "@rakazo/core";
 import {
   findModelCredentialById,
   modelCredentialProviderFilter,
-  readModelPool,
-  recordModelConnectionCooldown,
+  modelPoolsTurnedOff,
+  readConnectionRests,
+  recordModelRest,
 } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
+import { holdRequest, noteAccountOut, noteCallEnd } from "./dozo-account-outs.js";
 import { POOLABLE_CONNECTION_KINDS } from "./dozo-model-pool-capabilities.js";
 import { recordRest } from "./dozo-model-rests.js";
-import type { ExecutorDeps } from "./runs/executor/executor-deps.js";
+import { relayModelStream, usageLimitOf } from "./dozo-usage-limit.js";
 import { parseModelSecret } from "./models/model-secret.js";
 import type { ModelCredential } from "./models/model-selection.js";
 import { loadStoredModelSecret } from "./models/model-selection.js";
+import type { ExecutorDeps } from "./runs/executor/executor-deps.js";
 import { modelCredentialAuthKindFromPlaintext } from "./runtime/pi/models/pi-catalog-availability.js";
 import { oauthCredentialAccountId } from "./runtime/pi/models/pi-oauth.js";
 
@@ -84,32 +91,30 @@ async function readRunModelPool(
 ): Promise<RunModelPool | undefined> {
   const { credential, provider, modelId } = selected;
   const { prisma } = deps;
-  const scope = { userId: run.userId, modelId };
-  if (!(await readModelPool(prisma, { ...scope, credentialIds: [credential.id] })).length)
+  // On by default for two or more connections of a provider, until the person turns it off
+  // (dozo-model-pool-settings.ts). Reading it writes nothing.
+  if ((await modelPoolsTurnedOff(prisma, run.userId)).includes(canonicalPiProviderId(provider)))
     return undefined;
   const connections = await prisma.userModelCredential.findMany({
     where: { userId: run.userId, provider: modelCredentialProviderFilter(provider) },
     select: { id: true, secretId: true },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });
-  const pooled = new Set(
-    (
-      await readModelPool(prisma, {
-        ...scope,
-        credentialIds: connections.map((connection) => connection.id),
-      })
-    ).map((row) => row.credentialId),
-  );
-  const { live, accounts } = await livePoolConnections(
-    deps,
-    run.userId,
-    connections.filter((connection) => pooled.has(connection.id)),
-  );
+  if (connections.length < 2) return undefined;
+  const found = await livePoolConnections(deps, run.userId, connections);
+  // The first five a pool may hold, as settings offer them; a chosen one past those is no pool's.
+  const live = found.live.slice(0, DOZO_MODEL_POOL_MAX);
+  const accounts = found.accounts;
+  if (found.live.includes(credential.id) && !live.includes(credential.id)) return undefined;
   const rests = new Map(
-    (await readModelPool(prisma, { ...scope, credentialIds: live, accounts })).map((row) => [
-      row.credentialId,
-      row.resetsAt?.getTime(),
-    ]),
+    (
+      await readConnectionRests(prisma, {
+        userId: run.userId,
+        credentialIds: live,
+        modelId,
+        accounts,
+      })
+    ).map((row) => [row.credentialId, row.resetsAt?.getTime() ?? undefined]),
   );
   const members = live.map((id) => ({ id, resetsAt: rests.get(id) }));
   // A pool needs another connection to hand over to. The chosen one may be out of it (a sign-in
@@ -135,7 +140,7 @@ async function readRunModelPool(
       const observedAt = Date.now();
       // A subscription that ran out rests for its account; a refused sign-in ends with a new one.
       const holder = reason === "exhausted" ? accounts.get(connectionId) : undefined;
-      return recordModelConnectionCooldown(prisma, {
+      return recordModelRest(prisma, {
         userId: run.userId,
         credentialId: connectionId,
         modelId: reason === "rejected" ? null : failedModelId,
@@ -259,12 +264,14 @@ export function withRunModelPool(
   },
 ): AgentRunRequest {
   if (pool) runPools.set(request, pool);
-  if (owner)
+  if (owner) {
+    holdRequest(owner, request);
     runOwners.set(request, {
       prisma: owner.deps.prisma,
       userId: owner.run.userId,
       events: owner.deps.events,
     });
+  }
   return request;
 }
 
@@ -275,12 +282,15 @@ const SPENT =
 /**
  * Whether a failure means the connection ran out: its quota or credit is spent, or its key was
  * refused. A short rate limit, an overload or a dropped connection is not: those retry as before.
- * A limit that does not say it is spent, and gives no reset hours away, counts as short.
+ * A limit that does not say it is spent, and gives no reset hours away, counts as short, unless the
+ * provider reported it as a usage limit in a structured form (dozo-usage-limit.ts).
  */
 export function connectionOutReason(error: {
   errorMessage?: string;
 }): PoolCooldownReason | undefined {
   if (isModelCredentialRejected(error)) return "rejected";
+  // The provider said so in its structured form: a limit, whatever the words or the status.
+  if (usageLimitOf(error)) return "exhausted";
   if (!isRetryableProviderUnavailable(error) || isTransientModelError(error)) return undefined;
   const text = error.errorMessage ?? "";
   return providerQuotaResetAt(text) !== undefined || SPENT.test(text) ? "exhausted" : undefined;
@@ -302,6 +312,11 @@ export function poolResetAt(text: string, now = Date.now()): number | undefined 
   return now + Number(match[1]) * (UNIT_MS[(match[2] ?? "m").charAt(0).toLowerCase()] ?? 0);
 }
 
+/** When a connection that ran out opens again: its structured limit's reset, else its words'. */
+export function outResetAt(error: { errorMessage?: string }, now = Date.now()): number | undefined {
+  return usageLimitOf(error)?.resetsAt ?? poolResetAt(error.errorMessage ?? "", now);
+}
+
 /**
  * Moves a failed call to the next backup. When the connection ran out, it rests first and the
  * pool's other connections may take the call, those passed over after an earlier failure of this
@@ -316,6 +331,13 @@ export async function switchAfterFailure(
   const pool = runPools.get(state.request);
   const reason = connectionOutReason(error);
   const owner = runOwners.get(state.request);
+  // Every failure that moves the call on, so a run that ends on a usage limit is told from one
+  // that ends on anything else (dozo-account-wait.ts).
+  noteAccountOut(
+    state.request,
+    (failed.connectionId && reason) || "other",
+    reason === "exhausted" ? outResetAt(error) : undefined,
+  );
   const pooled =
     pool &&
     failed.connectionId &&
@@ -328,13 +350,13 @@ export async function switchAfterFailure(
       owner.userId,
       { connectionId: failed.connectionId, modelId: failed.id },
       reason,
-      poolResetAt(error.errorMessage ?? ""),
+      outResetAt(error),
     ).then(() => owner.events?.publishRosterChange?.({ userIds: [owner.userId] }));
   if (!pool || !reason) return switchToNext();
   if (failed.connectionId)
     await bestEffort(
       "model pool cooldown",
-      pool.recordOut(failed.connectionId, failed.id, reason, poolResetAt(error.errorMessage ?? "")),
+      pool.recordOut(failed.connectionId, failed.id, reason, outResetAt(error)),
     );
   // Everything before that place was tried or ruled out, so the chain can go back to it.
   const from = passedOver.get(state);
@@ -359,4 +381,21 @@ export function skipsPoolMember(state: FallbackState, choice: { connectionId?: s
   const index = state.nextIndex - 1;
   passedOver.set(state, Math.min(passedOver.get(state) ?? index, index));
   return true;
+}
+
+/**
+ * The run's model stream as the turn reads it, noting how each call ended (dozo-account-outs.ts):
+ * the failure a turn ends on is the last one noted, whether or not it moved the call on.
+ */
+export function notingCallEnds(
+  request: AgentRunRequest,
+  stream: AssistantMessageEventStream,
+): AssistantMessageEventStream {
+  return relayModelStream(stream, (event) => {
+    if (event.type === "done") noteCallEnd(request, "answered");
+    else if (event.type === "error") {
+      const reason = connectionOutReason(event.error) ?? "other";
+      noteCallEnd(request, reason, reason === "exhausted" ? outResetAt(event.error) : undefined);
+    }
+  });
 }
