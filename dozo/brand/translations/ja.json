@@ -488,5 +488,12 @@
  "Spoken briefing": "音声ブリーフィング",
  "Open a port": "ポートを開く",
  "Open port {port}": "ポート {port} を開く",
- "Could not open port {port}": "ポート {port} を開けませんでした"
+ "Could not open port {port}": "ポート {port} を開けませんでした",
+ "Approval boundaries": "承認の範囲",
+ "Draft skill": "スキルの下書き",
+ "Failure handling": "失敗時の対応",
+ "How to check": "確認方法",
+ "Inputs": "入力",
+ "Test": "テスト",
+ "What to return": "返す内容"
 }

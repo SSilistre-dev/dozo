@@ -487,5 +487,12 @@
  "Spoken briefing": "음성 브리핑",
  "Open a port": "포트 열기",
  "Open port {port}": "포트 {port} 열기",
- "Could not open port {port}": "포트 {port}을(를) 열 수 없습니다"
+ "Could not open port {port}": "포트 {port}을(를) 열 수 없습니다",
+ "Approval boundaries": "승인이 필요한 범위",
+ "Draft skill": "작업 기술 초안",
+ "Failure handling": "실패했을 때 처리",
+ "How to check": "완료 확인 방법",
+ "Inputs": "입력값",
+ "Test": "시험 실행",
+ "What to return": "완료 후 전달할 결과"
 }

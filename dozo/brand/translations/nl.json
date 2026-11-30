@@ -565,5 +565,12 @@
  "Spoken briefing": "Gesproken briefing",
  "Open a port": "Een poort openen",
  "Open port {port}": "Poort {port} openen",
- "Could not open port {port}": "Kon poort {port} niet openen"
+ "Could not open port {port}": "Kon poort {port} niet openen",
+ "Approval boundaries": "Goedkeuringsgrenzen",
+ "Draft skill": "Concept-skill",
+ "Failure handling": "Foutafhandeling",
+ "How to check": "Hoe te controleren",
+ "Inputs": "Invoer",
+ "Test": "Testen",
+ "What to return": "Wat teruggeven"
 }

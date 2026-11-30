@@ -476,5 +476,12 @@
  "Spoken briefing": "Голосовая сводка",
  "Open a port": "Открыть порт",
  "Open port {port}": "Открыть порт {port}",
- "Could not open port {port}": "Не удалось открыть порт {port}"
+ "Could not open port {port}": "Не удалось открыть порт {port}",
+ "Approval boundaries": "Границы одобрения",
+ "Draft skill": "Черновик навыка",
+ "Failure handling": "Обработка сбоев",
+ "How to check": "Как проверить",
+ "Inputs": "Входы",
+ "Test": "Тест",
+ "What to return": "Что вернуть"
 }

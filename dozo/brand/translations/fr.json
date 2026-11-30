@@ -529,5 +529,12 @@
  "Spoken briefing": "Briefing audio",
  "Open a port": "Ouvrir un port",
  "Open port {port}": "Ouvrir le port {port}",
- "Could not open port {port}": "Impossible d’ouvrir le port {port}"
+ "Could not open port {port}": "Impossible d’ouvrir le port {port}",
+ "Approval boundaries": "Limites d'approbation",
+ "Draft skill": "Compétence en brouillon",
+ "Failure handling": "Gestion des échecs",
+ "How to check": "Comment vérifier",
+ "Inputs": "Entrées",
+ "Test": "Tester",
+ "What to return": "Que retourner"
 }

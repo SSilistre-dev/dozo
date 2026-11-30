@@ -488,5 +488,12 @@
  "Spoken briefing": "תדריך קולי",
  "Open a port": "פתיחת פורט",
  "Open port {port}": "פתיחת פורט {port}",
- "Could not open port {port}": "לא ניתן לפתוח את פורט {port}"
+ "Could not open port {port}": "לא ניתן לפתוח את פורט {port}",
+ "Approval boundaries": "גבולות אישור",
+ "Draft skill": "טיוטת מיומנות",
+ "Failure handling": "טיפול בכשלים",
+ "How to check": "איך לבדוק",
+ "Inputs": "קלטים",
+ "Test": "בדיקה",
+ "What to return": "מה להחזיר"
 }
