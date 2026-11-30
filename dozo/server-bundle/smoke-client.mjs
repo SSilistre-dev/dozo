@@ -16,6 +16,7 @@ import { readFileSync } from "node:fs";
 
 const [base, modelUrl, mode, accountCommand, home] = process.argv.slice(2);
 const restored = mode === "restored";
+// biome-ignore lint/suspicious/noUndeclaredEnvVars: a script reading its own variable, outside turbo's task graph
 const REPLY = process.env.SMOKE_REPLY;
 const step = (line) => process.stdout.write(`[client] ${line}\n`);
 const fail = (line) => {
@@ -26,6 +27,7 @@ const fail = (line) => {
 // window, which carries a cookie derived from the stack token (packages/core/src/node/local-signup.ts);
 // this client stands in for that window, with the token the start wrote to the home folder.
 const stackToken = /^STACK_TOKEN=(.+)$/m.exec(
+  // biome-ignore lint/suspicious/noUndeclaredEnvVars: a script reading its own variable, outside turbo's task graph
   readFileSync(`${process.env.DOZO_HOME}/secrets.env`, "utf8"),
 )?.[1];
 let cookie = stackToken

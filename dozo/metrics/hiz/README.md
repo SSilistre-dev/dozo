@@ -40,14 +40,14 @@ The app keeps `notifications/subscribe` open, so the network never goes quiet: L
 
 ## Variables
 
-| Variable | Default |
-|---|---|
-| `HIZ_SITE_URL` | `https://dozo.bot` |
-| `HIZ_APP_URL` | `https://app.dozo.bot` |
-| `HIZ_RUNS` | `5` |
-| `HIZ_ACCOUNT_FILE` | `~/.config/dozo/canli-hesap.json` (`{"email","password"}`, mounted read-only, never printed) |
-| `DOZO_STACK_LOCK` | `/tmp/dozo-yigin.lock` (waited for; a caller already holding it sets `DOZO_HIZ_LOCKED=1`) |
-| `DOZO_E2E_CPUS`, `DOZO_E2E_MEMORY` | `3`, `6g` |
+| Variable                           | Default                                                                                      |
+| ---------------------------------- | -------------------------------------------------------------------------------------------- |
+| `HIZ_SITE_URL`                     | `https://dozo.bot`                                                                           |
+| `HIZ_APP_URL`                      | `https://app.dozo.bot`                                                                       |
+| `HIZ_RUNS`                         | `5`                                                                                          |
+| `HIZ_ACCOUNT_FILE`                 | `~/.config/dozo/canli-hesap.json` (`{"email","password"}`, mounted read-only, never printed) |
+| `DOZO_STACK_LOCK`                  | `/tmp/dozo-yigin.lock` (waited for; a caller already holding it sets `DOZO_HIZ_LOCKED=1`)    |
+| `DOZO_E2E_CPUS`, `DOZO_E2E_MEMORY` | `3`, `6g`                                                                                    |
 
 Output: `dozo/.stage/hiz/<timestamp>/` with `results.json`, `RAPOR.md` and `verdict.txt`. Last line
 `HIZ: OK` (exit 0) or `HIZ: FAIL (...)` (exit 2); usage errors exit 64. Not part of `olc` or `qa`.

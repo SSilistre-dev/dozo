@@ -413,7 +413,10 @@ export function rewrite(text, config, counts, rel = "") {
   }
   for (const key of Object.keys(config.urls).sort((a, b) => b.length - a.length)) {
     let n = 0;
-    text = text.replace(urlRe(key, "gi"), () => (n++, config.urls[key]));
+    text = text.replace(urlRe(key, "gi"), () => {
+      n++;
+      return config.urls[key];
+    });
     bump(`url ${key}`, n);
   }
   const words = { [config.from]: config.to, ...config.variants };
@@ -514,6 +517,7 @@ SHAPES.push({
 SHAPES.push({
   name: "template-name",
   re: /(?<![A-Za-z0-9])rakazo-(?=\$)/g,
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: the sample is source text with a placeholder, not a template
   reason: "generated names such as `rakazo-${randomUUID()}` for containers and temp files",
 });
 SHAPES.push({

@@ -132,6 +132,7 @@ export async function scanPage(page: Page, surface: string): Promise<Scan> {
     const hosts = new Set<string>();
     const urls = new Set<string>();
     items.push({ where: "title", text: document.title });
+    // biome-ignore lint/performance/useDomNodeTextContent: innerText is the rendered text, as the next item is the hidden one
     items.push({ where: "body.innerText", text: document.body?.innerText ?? "" });
     if (document.body) {
       const clone = document.body.cloneNode(true) as HTMLElement;

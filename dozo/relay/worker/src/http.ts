@@ -3,7 +3,7 @@ import type * as z from "zod";
 /** Every bodied request the relay takes is a small JSON object. */
 const MAX_BODY = 4096;
 /** What a refused caller is told to wait before it tries again. */
-export const RETRY_AFTER_SECONDS = 60;
+const RETRY_AFTER_SECONDS = 60;
 
 /**
  * Answers carry no detail, so an unknown channel and a wrong token look the same. `429` says

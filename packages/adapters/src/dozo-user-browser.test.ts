@@ -438,7 +438,7 @@ describe("its handler", () => {
     expect(failed.content.map((part) => part.type)).toEqual(["text"]);
     // The failure is logged by its kind: the message could carry the page's address or words.
     expect(warn).toHaveBeenCalledTimes(1);
-    const logged = (warn.mock.calls[0]?.[1] as { error: Error }).error;
+    const logged = (warn.mock.calls[0]?.[1] as { error: Error } | undefined)?.error as Error;
     expect(logged.message).toBe("the user's browser could not answer (Error)");
     expect(logged.message).not.toContain("page-secret");
     warn.mockRestore();

@@ -11,6 +11,7 @@ import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { pathToFileURL } from "node:url";
 
+// biome-ignore lint/suspicious/noUndeclaredEnvVars: a script reading its own variable, outside turbo's task graph
 const workspace = process.env.DOZO_WORKSPACE ?? "/w";
 const shared = process.argv[2] ?? "";
 const say = (line: string) => process.stdout.write(`[phone] ${line}\n`);

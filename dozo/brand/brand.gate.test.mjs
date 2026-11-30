@@ -152,6 +152,7 @@ describe("every occurrence of the old name is a leak", () => {
     bullet: "- Ask rakazo to summarise this",
     "numbered list": "1. Tell rakazo what you need",
     "wrapped prompt line starting with a keyword": "if the user asks rakazo to stop, stop",
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: the sample is source text with a placeholder, not a template
     "code punctuation in the line": "You are rakazo, helping ${user}.",
     "assignment in the line": "const greeting = `Hello from rakazo`; x = 1;",
     "one word and a period": "rakazo.",
@@ -172,7 +173,9 @@ describe("every occurrence of the old name is a leak", () => {
     title: "<a title='About rakazo' />",
     placeholder: '<input placeholder="Ask rakazo anything" />',
     "prose string": 'const m = "Thanks for trying rakazo, the team";',
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: the sample is source text with a placeholder, not a template
     "template string": "const m = `the rakazo team (${n})`;",
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: the sample is source text with a placeholder, not a template
     "download name": "`rakazo-export-${d}.zip`",
     "client name": '{ name: "rakazo" }',
     "quoted PascalCase": 'operationName: "RakazoIntrospection"',
@@ -258,6 +261,7 @@ describe("every occurrence of the old name is a leak", () => {
       "import type { RakazoDesktop, UserDeviceSummary } from './x';",
       "const rakazoScreen = 1; const RakazoDesktop = 2; const isRakazoContainer = 3;",
       "  rakazoUserId: input.userId,",
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: the sample is source text with a placeholder, not a template
       "`<body><script>RakazoPage.mount(${boot})</script></body>`",
       "window.RakazoPage = { mount };",
       "if (host.rakazoDesktop) return true;",
@@ -374,8 +378,10 @@ const SHAPE_CASES = {
     left: ["RakazoPage.mount(x)", "rakazoScreen: 1"],
   },
   "template-name": {
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: the sample is source text with a placeholder, not a template
     yes: ["`rakazo-${randomUUID()}`", 'rm -rf "rakazo-$dir"'],
     no: ["rakazo-powered", "rakazo-{id}"],
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: the sample is source text with a placeholder, not a template
     left: ["rakazo-${id}"],
   },
   "namespaced-key": {
@@ -388,12 +394,14 @@ const SHAPE_CASES = {
       'localStorage.getItem("rakazo.uiAppearance")',
       '"rakazo.botId"',
       "span.setAttribute('rakazo.run.id', id)",
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: the sample is source text with a placeholder, not a template
       "`rakazo.botId=${botId}`",
       'LABEL rakazo.control.aimedScroll="1"',
       "// Do not filter by rakazo.managed=true: legacy",
       'new URL(p, "http://rakazo.invalid")',
       "https://rakazo.test/api",
       'const KEY = "rakazo.saved_servers";',
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: the sample is source text with a placeholder, not a template
       "`rakazo.timezone-kept.${userId}`",
     ],
     no: [
@@ -431,6 +439,7 @@ const SHAPE_CASES = {
       "rakazo-group-avatar",
       "rakazo-bot-avatar-ring",
       ".rakazo-mascot-avatar-body-working { }",
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: the sample is source text with a placeholder, not a template
       '"--rakazo-mascot-unit": `${unit}px`',
       "animation: rakazo-mascot-float 2s",
     ],
@@ -521,6 +530,7 @@ const SHAPE_CASES = {
   "name-prefix": {
     yes: [
       '"rakazo-shell-"',
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: the sample is source text with a placeholder, not a template
       "`rakazo-snapshot-${id}`",
       "/^rakazo-bot-[a-z]+$/",
       'f"rakazo-ab-{uid}"',
@@ -552,6 +562,7 @@ const SHAPE_CASES = {
     right: ["rakazo-write", "rakazo-c", "rakazo-cprobe"],
   },
   "memory-entity": {
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: the sample is source text with a placeholder, not a template
     yes: ["`rakazo-space/${spaceId}`", "`rakazo-bot/${label}--${botId}`"],
     no: ["rakazo-space/home", "rakazo-bot/hello"],
   },
@@ -569,6 +580,7 @@ const SHAPE_CASES = {
       '"rakazo/content/v1"',
       '"rakazo/content-master-key/v1"',
       '"rakazo/search/v1"',
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: the sample is source text with a placeholder, not a template
       "`rakazo/space-key/v1\\0${id}`",
     ],
     no: ["rakazo/content/v2", "rakazo/other/v1", "my-rakazo/search/v1"],
@@ -576,9 +588,11 @@ const SHAPE_CASES = {
   },
   "hidden-name": {
     yes: [
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: the sample is source text with a placeholder, not a template
       "${HOME}/.rakazo-command-env",
       '".rakazo-executables.json"',
       'relative === ".rakazo"',
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: the sample is source text with a placeholder, not a template
       "`${root}/.rakazo/screens.json`",
     ],
     no: [".rakazo-notes", "x.rakazo-command-env", ".rakazo "],
@@ -661,9 +675,11 @@ const SHAPE_CASES = {
       "$rakazoDir/rakazo-proxy.json",
       "$Rakazo/rakazo-proxy.json",
     ],
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: the sample is source text with a placeholder, not a template
     mid: ["${}/rakazo-proxy.json", "${}/.rakazo-write.XXXXXX"],
   },
   "windows-path": {
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: the sample is source text with a placeholder, not a template
     yes: ["`${profile}\\\\rakazo\\\\.runs\\\\${id}`"],
     no: ["C:\\rakazo ", "\\\\rakazo ", "rakazo\\\\x"],
   },
@@ -769,17 +785,22 @@ describe("reviewed phrases", () => {
   });
 
   it("phraseRe: boundaries only next to word characters, and only when the phrase ends or starts with one", () => {
+    // The pattern is global, so it keeps a position between tests: start each one from the top.
+    const fresh = (re, text) => {
+      re.lastIndex = 0;
+      return re.test(text);
+    };
     const ends = phraseRe("a.b");
     assert.ok(
-      ends.test("x a.b y") &&
-        ((ends.lastIndex = 0), !ends.test("a.bc")) &&
-        ((ends.lastIndex = 0), !ends.test("a.b-c")) &&
-        ((ends.lastIndex = 0), !ends.test("xa.b")) &&
-        ((ends.lastIndex = 0), !ends.test("x-a.b")),
+      fresh(ends, "x a.b y") &&
+        !fresh(ends, "a.bc") &&
+        !fresh(ends, "a.b-c") &&
+        !fresh(ends, "xa.b") &&
+        !fresh(ends, "x-a.b"),
     );
     const dotted = phraseRe(".update(x)");
     assert.ok(
-      dotted.test("h.update(x)") && ((dotted.lastIndex = 0), dotted.test(".update(x)y")),
+      fresh(dotted, "h.update(x)") && fresh(dotted, ".update(x)y"),
       "no boundary at a non-word edge",
     );
   });
@@ -1139,6 +1160,7 @@ const STEM_SAMPLES = {
   "persisted-key": (stem, tail = "") => `"rakazo-${stem}${tail}"`,
   "name-prefix": (stem, tail = "") => `"rakazo-${stem}${tail}-"`,
   "process-marker": (stem, tail = "") => `pkill -f rakazo-${stem}${tail}`,
+  // biome-ignore lint/suspicious/noTemplateCurlyInString: the sample is source text with a placeholder, not a template
   "memory-entity": (stem, tail = "") => "`rakazo-" + stem + tail + "/${id}`",
   "kdf-context": (stem, tail = "") => `"rakazo/${stem}${tail}/v1"`,
   "fs-path": (stem, tail = "") => `/tmp/rakazo${stem}${tail}`,

@@ -21,8 +21,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 export const LOCALES = "packages/i18n/locales";
-export const TRANSLATIONS = path.join(path.dirname(fileURLToPath(import.meta.url)), "translations");
-export const SOURCE_LANGUAGE = "tr";
+const TRANSLATIONS = path.join(path.dirname(fileURLToPath(import.meta.url)), "translations");
+const SOURCE_LANGUAGE = "tr";
 
 const unquote = (text) => JSON.parse(`"${text}"`);
 const KEY_SEPARATOR = "\u0004";

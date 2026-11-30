@@ -12,7 +12,7 @@ import { driverFor } from "./dozo-device-agent-access.js";
 // requests that stop it or hand back a tool result, and the checkpoint a pause leaves
 // (dozo-device-agent.ts).
 
-export const DEVICE_TOO_LARGE_ERROR = "This conversation is too large to send to your computer.";
+const DEVICE_TOO_LARGE_ERROR = "This conversation is too large to send to your computer.";
 export const STOP_WAIT_MS = 10_000;
 /** What a computer's own words may take in the chat and the error line. */
 const DEVICE_TEXT_LIMIT = 300;

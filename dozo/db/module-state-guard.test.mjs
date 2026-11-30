@@ -380,6 +380,7 @@ describe("the module state guard", () => {
   });
 
   it("fails (exit 2) when no TypeScript parser can be found", () => {
+    // biome-ignore lint/suspicious/noUndeclaredEnvVars: the test sets the variable the script reads
     const saved = process.env.DOZO_TYPESCRIPT;
     process.env.DOZO_TYPESCRIPT = join(tmpdir(), "no-such-typescript");
     try {

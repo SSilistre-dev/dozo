@@ -3,6 +3,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 // public/dozo-boot.js runs as a plain script before first paint; this runs the same file.
 import script from "../../public/dozo-boot.js?raw";
+import { SIGNED_IN_BEFORE_KEY } from "./auth/returning-user";
 import {
   BOTS_SIDEBAR_MINI_WIDTH,
   clampBotsSidebarWidth,
@@ -32,6 +33,33 @@ afterEach(() => {
   delete document.documentElement.dataset.dozoBoot;
   document.documentElement.style.removeProperty("--dozo-boot-side");
   delete (window as { rakazoDesktop?: unknown }).rakazoDesktop;
+});
+
+describe("signed-in app preload", () => {
+  const preloads = () =>
+    [...document.head.querySelectorAll('link[rel="modulepreload"]')].map((l) =>
+      l.getAttribute("href"),
+    );
+  beforeEach(() => {
+    document.head.innerHTML =
+      '<meta name="dozo-shell-preload" content="/assets/a.js /assets/b.js">';
+  });
+  afterEach(() => {
+    document.head.innerHTML = "";
+  });
+
+  it("asks for the named files on a chat route of someone who signed in here before", () => {
+    runAt("/app/bot_1", 1280, { [SIGNED_IN_BEFORE_KEY]: "1" });
+    expect(preloads()).toEqual(["/assets/a.js", "/assets/b.js"]);
+  });
+
+  it("asks for nothing on other pages or for a new visitor", () => {
+    runAt("/sign-in", 1280, { [SIGNED_IN_BEFORE_KEY]: "1" });
+    expect(preloads()).toEqual([]);
+    localStorage.clear();
+    runAt("/app");
+    expect(preloads()).toEqual([]);
+  });
 });
 
 describe("boot shell script", () => {

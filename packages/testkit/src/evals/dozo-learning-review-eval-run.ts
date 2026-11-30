@@ -23,7 +23,7 @@ export type LearningReviewSubject = (
   signal: AbortSignal,
 ) => Promise<string>;
 
-export type LearningExampleResult = {
+type LearningExampleResult = {
   id: string;
   kind: LearningReviewExample["kind"];
   /** Unqualified: not judged (no judge, or it failed); never counted as a pass. */
