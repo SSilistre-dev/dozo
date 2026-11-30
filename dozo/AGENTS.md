@@ -169,6 +169,12 @@ Add a file and one line in a hub below; a new anchored rule needs a reason none 
   `CURRENT_TIMESTAMP AT TIME ZONE 'UTC'`, and give new fork SQL a `dozo-*.postgres.test.ts` that
   `dozo/docker/postgres-tests.sh` runs green in UTC, Europe/Istanbul and America/Los_Angeles.
 
+- 2026-11-30, a splash colour change looked unapplied: the simulator kept the old launch picture
+  across an uninstall and reinstall (SpringBoard caches it by bundle id), while the built
+  `Assets.car` already held the new colour. Correct way: judge a launch screen change on a newly
+  created simulator, and read the colour from the installed app's `Assets.car`
+  (`xcrun assetutil --info`).
+
 Add entries as `date, mistake, correct way`. Keep at most 15. Delete an entry once a hook or test
 enforces it.
 
