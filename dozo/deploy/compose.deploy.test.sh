@@ -11,12 +11,16 @@ bad() { FAILED=1; echo "[compose.test] FAIL: $*"; }
 
 # config [VAR=value...]: the merged project as JSON, with the variables a deploy always sets
 # (placeholders for the required secrets).
-config() {
+config() { config_of -f "$REPO/infra/compose/docker-compose.yml" -f "$LAYER" -- "$@"; }
+# config_of <-f file...> -- [VAR=value...]: the same for the compose files given.
+config_of() {
+  local files=()
+  while [ "$1" != -- ]; do files+=("$1"); shift; done
+  shift
   env -i PATH="$PATH" HOME="${HOME:-/tmp}" DOCKER_CONFIG="${DOCKER_CONFIG:-${HOME:-/tmp}/.docker}" \
     RAKAZO_HOST=dozo.example DOZO_IMAGE_TAG=test COMPOSE_PROJECT_NAME=dozo POSTGRES_PASSWORD=x \
     POSTGRES_APP_PASSWORD=x SANDBOX_SUPERVISOR_TOKEN=x SCREEN_PROXY_SECRET=x "$@" \
-    docker compose --env-file /dev/null -p dozo -f "$REPO/infra/compose/docker-compose.yml" \
-    -f "$LAYER" config --format json
+    docker compose --env-file /dev/null -p dozo "${files[@]}" config --format json
 }
 # label <json> <service> <key>
 label() { jq -r --arg s "$2" --arg k "$3" '.services[$s].labels[$k] // empty' <<<"$1"; }
@@ -39,18 +43,54 @@ set_=$(config TRUSTED_PROXIES=dokploy-traefik DOZO_ORIGIN_SOURCE_RANGE=198.51.10
 [ $((2 * ($(envv "$base" api DB_POOL_MAX) + 3) + 2 * 11 + 2)) -le 77 ] || bad "DB_POOL_MAX leaves under 20 of Postgres' 97 connections spare at a deploy"
 
 # Port previews: off unless the panel sets them. The address pattern reaches the three services
-# that read it, and the preview router matches no host until its pattern is set. `config` prints a
-# literal $ escaped as $$, as Compose reads its own output; the label the proxy sees has one.
+# that read it. The preview router exists only in compose.preview.yml, which deploy.sh renders and
+# adds when the origin is set: built here as deploy.sh does (merged without interpolation, then
+# interpolated with the panel's environment, as the panel does), and read as the proxy gets it,
+# with Compose's $$ escapes undone. A pattern that matches the empty string takes every host on
+# Traefik's proxy, whatever the request's Host (preview-router.traefik.test.sh shows it).
 for svc in api worker web; do
   [ "$(envv "$base" "$svc" DOZO_PORT_PREVIEW_ORIGIN)" = "" ] || bad "DOZO_PORT_PREVIEW_ORIGIN unset: want empty on $svc"
 done
-[ "$(label "$base" web traefik.http.routers.dozo-preview.rule)" = 'HostRegexp(`^$$`)' ] || bad "preview router: want it to match no host by default, got '$(label "$base" web traefik.http.routers.dozo-preview.rule)'"
-preview=$(config DOZO_PORT_PREVIEW_ORIGIN='https://*.preview.dozo.example' DOZO_PORT_PREVIEW_HOST_REGEXP='^[a-z2-7]{26}\.preview\.dozo\.example$') || { echo "[compose.test] FAIL: docker compose config (previews set)"; exit 1; }
+routers_like() { jq -r --arg s "$2" '.services[$s].labels // {} | keys[] | select(test("^traefik\\.http\\.(routers|middlewares)\\.dozo-preview"))' <<<"$1"; }
+for v in '' '^$' '.*'; do
+  off=$(config ${v:+DOZO_PORT_PREVIEW_HOST_REGEXP="$v"}) || { bad "docker compose config (DOZO_PORT_PREVIEW_HOST_REGEXP='$v')"; continue; }
+  for svc in $(jq -r '.services | keys[]' <<<"$off"); do
+    [ -z "$(routers_like "$off" "$svc")" ] || bad "previews off (DOZO_PORT_PREVIEW_HOST_REGEXP='$v'): $svc still has a preview router"
+  done
+done
+# deployed <origin> [VAR=value...]: the project the panel runs, as JSON, with the router rendered.
+PREVIEW_TMP=$(mktemp -d)
+trap 'rm -rf "$PREVIEW_TMP"' EXIT
+deployed() {
+  local origin=$1
+  shift
+  bash "$REPO/dozo/deploy/preview-router.sh" render "$REPO/dozo/deploy/compose.preview.yml" "$origin" dozo.example dozo.bot >"$PREVIEW_TMP/on.yml" || return 1
+  env -i PATH="$PATH" HOME="${HOME:-/tmp}" DOCKER_CONFIG="${DOCKER_CONFIG:-${HOME:-/tmp}/.docker}" \
+    docker compose -p dozo -f "$REPO/infra/compose/docker-compose.yml" -f "$LAYER" -f "$PREVIEW_TMP/on.yml" \
+    config --no-interpolate >"$PREVIEW_TMP/merged.yml" || return 1
+  config_of -f "$PREVIEW_TMP/merged.yml" -- DOZO_PORT_PREVIEW_ORIGIN="$origin" "$@"
+}
+real() { label "$@" | sed 's/\$\$/$/g'; }
+preview=$(deployed 'https://*.preview.dozo.example' DOZO_PORT_PREVIEW_HOST_REGEXP='^$') || { echo "[compose.test] FAIL: the deployed project (previews set)"; exit 1; }
 for svc in api worker web; do
   [ "$(envv "$preview" "$svc" DOZO_PORT_PREVIEW_ORIGIN)" = 'https://*.preview.dozo.example' ] || bad "DOZO_PORT_PREVIEW_ORIGIN does not reach $svc"
 done
-[ "$(label "$preview" web traefik.http.routers.dozo-preview.rule)" = 'HostRegexp(`^[a-z2-7]{26}\.preview\.dozo\.example$$`)' ] || bad "preview router: the pattern does not reach its rule, got '$(label "$preview" web traefik.http.routers.dozo-preview.rule)'"
+[ "$(real "$preview" web traefik.http.routers.dozo-preview.rule)" = 'HostRegexp(`^[a-z2-7]{26}\.preview\.dozo\.example$`)' ] || bad "preview router: want the pattern derived from the origin, got '$(real "$preview" web traefik.http.routers.dozo-preview.rule)'"
+[ "$(real "$(deployed 'https://p-*.dozo.example')" web traefik.http.routers.dozo-preview.rule)" = 'HostRegexp(`^p-[a-z2-7]{26}\.dozo\.example$`)' ] || bad "preview router: the one-level pattern is not derived from its origin"
 [ "$(label "$preview" web traefik.http.routers.dozo-preview.service)" = dozo-app ] || bad "preview router: want the web container"
+[ "$(label "$preview" web traefik.http.routers.dozo-preview.priority)" = 1004 ] || bad "preview router: want priority 1004, over the app's routers"
+case ",$(label "$preview" web traefik.http.routers.dozo-preview.middlewares)," in
+  *,dozo-app-origin,*) ;; *) bad "preview router does not use dozo-app-origin" ;;
+esac
+for svc in $(jq -r '.services | keys[]' <<<"$preview"); do
+  [ "$svc" = web ] || [ -z "$(routers_like "$preview" "$svc")" ] || bad "previews on: $svc has a preview router"
+done
+for o in '' '.*' 'https://*.com' 'http://*.preview.dozo.example' 'https://a.*.dozo.example' 'https://*.dozo.example:8443'; do
+  ! deployed "$o" >/dev/null 2>&1 || bad "preview router: the origin '$o' was not refused"
+done
+# A pattern that would take the app's own host is refused, not deployed.
+! bash "$REPO/dozo/deploy/preview-router.sh" render "$REPO/dozo/deploy/compose.preview.yml" 'https://*.dozo.example' abcdefghijklmnopqrstuvwxyz.dozo.example >/dev/null 2>&1 ||
+  bad "preview router: a pattern that takes the app's host was not refused"
 [ "$(envv "$(config WEB_ORIGIN=https://dozo.example)" web WEB_ORIGIN)" = https://dozo.example ] || bad "WEB_ORIGIN does not reach web, whose preview proxy sends visitors to the app"
 [ "$(envv "$(config DOZO_SITE_ORIGIN=https://site.example)" api DOZO_SITE_ORIGIN)" = https://site.example ] || bad "DOZO_SITE_ORIGIN does not reach the api"
 

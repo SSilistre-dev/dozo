@@ -485,5 +485,8 @@
  "Screenshot": "स्क्रीनशॉट",
  "Anyone with the link can see what stays checked.": "लिंक वाला कोई भी व्यक्ति चुनी हुई चीज़ें देख सकता है।",
  "Can call me": "मुझे कॉल कर सकता है",
- "Spoken briefing": "बोला गया सारांश"
+ "Spoken briefing": "बोला गया सारांश",
+ "Open a port": "पोर्ट खोलें",
+ "Open port {port}": "पोर्ट {port} खोलें",
+ "Could not open port {port}": "पोर्ट {port} नहीं खुल सका"
 }
