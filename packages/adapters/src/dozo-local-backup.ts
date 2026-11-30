@@ -1,16 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { createReadStream, createWriteStream, realpathSync } from "node:fs";
-import {
-  lstat,
-  mkdir,
-  mkdtemp,
-  readdir,
-  readFile,
-  rename,
-  rm,
-  rmdir,
-  writeFile,
-} from "node:fs/promises";
+import { lstat, mkdtemp, readdir, rename, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { parseArgs } from "node:util";
@@ -18,29 +8,30 @@ import {
   SEALED_MIN_PASSWORD_LENGTH,
   SEALED_OPEN_MIN_PASSWORD_LENGTH,
 } from "@rakazo/core/dozo-sealed-file";
-import type { BackupEntry, Kdf } from "./dozo-local-backup-format.js";
+import type { BackupEntry } from "./dozo-local-backup-format.js";
 import {
   BackupFormatError,
   DEFAULT_KDF,
-  extractBackup,
   safeEntryPath,
   writeBackup,
 } from "./dozo-local-backup-format.js";
+import { restore } from "./dozo-local-backup-restore.js";
+import type { BackupIo, Manifest } from "./dozo-local-backup-shared.js";
+import { BackupRefused, DUMP, FOLDERS, MANIFEST } from "./dozo-local-backup-shared.js";
 import {
   DATABASE,
-  exe,
   exists,
   LocalRefused,
   ownerPassword,
   pgTool,
   readLine,
-  run,
-  SECRETS_FILES,
   secretsFile,
   serverVersion,
   UsageError,
   withPostgres,
 } from "./dozo-local-postgres.js";
+
+export type { BackupIo } from "./dozo-local-backup-shared.js";
 
 /**
  * Backs up and restores a local server's whole folder as one password-sealed file: the database
@@ -52,38 +43,12 @@ import {
 
 const USAGE = 64;
 const FAILED = 2;
-const FOLDERS = ["data", "relay"];
-const MANIFEST = "backup.json";
-const DUMP = "database.dump";
-
-export type BackupIo = {
-  write(line: string): void;
-  stdin: NodeJS.ReadableStream;
-  /** The installed bundle's server folder: its version and its migrations. */
-  serverDir: string;
-  /** Postgres's `bin/` folder from the same bundle. */
-  pgBin: string;
-  kdf?: Kdf;
-};
-
-type Manifest = { format: 1; createdAt: string; server: string; migrations: string[] };
-
-/** A refusal the person can act on, with a stable reason the app can switch on. */
-export class BackupRefused extends LocalRefused<
-  "newer" | "not-empty" | "no-server" | "no-backup-data"
-> {}
 
 /** A new backup takes the longer password; a restore still opens one sealed with a shorter one. */
 async function readPassword(stdin: NodeJS.ReadableStream, min: number): Promise<string> {
   const line = await readLine(stdin);
   if (line !== undefined && line.length >= min) return line;
   throw new UsageError(`give a password of at least ${min} characters on standard input`);
-}
-
-async function knownMigrations(serverDir: string): Promise<Set<string>> {
-  const folder = path.join(serverDir, "packages/db/prisma/migrations");
-  const entries = await readdir(folder, { withFileTypes: true });
-  return new Set(entries.filter((entry) => entry.isDirectory()).map((entry) => entry.name));
 }
 
 async function* tree(home: string, relative: string): AsyncGenerator<BackupEntry> {
@@ -157,128 +122,6 @@ async function create(file: string, home: string, password: string, io: BackupIo
     await rm(partial, { force: true });
     await rm(work, { recursive: true, force: true });
   }
-}
-
-async function emptyOrMissing(folder: string): Promise<boolean> {
-  try {
-    return (await readdir(folder)).length === 0;
-  } catch (error) {
-    if ((error as { code?: string }).code === "ENOENT") return true;
-    throw error;
-  }
-}
-
-async function restore(file: string, home: string, password: string, io: BackupIo) {
-  if (
-    (await exists(path.join(home, "pgdata"))) ||
-    !(await emptyOrMissing(path.join(home, "data")))
-  ) {
-    throw new BackupRefused(
-      "not-empty",
-      "This Dozo already has data. Restore into a new installation.",
-    );
-  }
-  await mkdir(home, { recursive: true, mode: 0o700 });
-  const known = await knownMigrations(io.serverDir);
-  const work = await mkdtemp(path.join(home, "restore-"));
-  try {
-    let manifest: Manifest | undefined;
-    // The manifest comes first: a newer backup is refused before the rest is read.
-    await extractBackup(
-      createReadStream(file),
-      password,
-      path.join(work, "files"),
-      async (entry) => {
-        if (entry !== MANIFEST || manifest) return;
-        const text = await readFile(path.join(work, "files", MANIFEST), "utf8");
-        try {
-          manifest = JSON.parse(text);
-        } catch {
-          manifest = undefined;
-        }
-        if (manifest?.format !== 1 || !Array.isArray(manifest?.migrations)) {
-          throw new BackupRefused("no-backup-data", "The backup has no description of itself.");
-        }
-        if (manifest.migrations.some((name) => !known.has(name))) {
-          throw new BackupRefused(
-            "newer",
-            "This backup is from a newer Dozo. Update Dozo, then restore it.",
-          );
-        }
-      },
-    );
-    const files = path.join(work, "files");
-    const secrets = await secretsFile(files);
-    if (!manifest || !secrets || !(await exists(path.join(files, DUMP)))) {
-      throw new BackupRefused("no-backup-data", "The backup is missing the database or secrets.");
-    }
-    const owner = await ownerPassword(path.join(files, secrets));
-    const pgdata = path.join(work, "pgdata");
-    const pwfile = path.join(work, "pwfile");
-    await writeFile(pwfile, owner, { mode: 0o600 });
-    await run(path.join(io.pgBin, exe("initdb")), [
-      "-D",
-      pgdata,
-      "-U",
-      DATABASE,
-      `--pwfile=${pwfile}`,
-      "-A",
-      "scram-sha-256",
-      "-E",
-      "UTF8",
-      "--locale=C",
-    ]);
-    await rm(pwfile);
-    await withPostgres(io.pgBin, pgdata, owner, async (pg) => {
-      await pgTool(pg, "createdb", [DATABASE]);
-      // Roles are not in a dump: the grants and policies in it name this one. The next start's
-      // migration gives it its login and password, as on a first start.
-      await pgTool(pg, "psql", [
-        "-d",
-        DATABASE,
-        "-v",
-        "ON_ERROR_STOP=1",
-        "-c",
-        "CREATE ROLE rakazo_app NOLOGIN NOSUPERUSER NOBYPASSRLS NOCREATEDB NOCREATEROLE",
-      ]);
-      await pgTool(pg, "pg_restore", [
-        "-d",
-        DATABASE,
-        "--exit-on-error",
-        "--single-transaction",
-        path.join(files, DUMP),
-      ]);
-    });
-    // Everything is checked and the database loaded. Move it in, the database first: if an app
-    // started on the folder meanwhile, that fails and nothing of the target has changed. The
-    // secrets go last, so the target's own stay until the rest is in place.
-    if (await exists(path.join(home, "pgdata"))) {
-      throw new BackupRefused(
-        "not-empty",
-        "This Dozo already has data. Restore into a new installation.",
-      );
-    }
-    await rename(pgdata, path.join(home, "pgdata"));
-    for (const folder of FOLDERS) {
-      if (!(await exists(path.join(files, folder)))) continue;
-      if (await exists(path.join(home, folder))) await removeEmptyOrRefuse(path.join(home, folder));
-      await rename(path.join(files, folder), path.join(home, folder));
-    }
-    for (const name of SECRETS_FILES) await rm(path.join(home, name), { force: true });
-    await rename(path.join(files, secrets), path.join(home, secrets));
-    const pending = [...known].some((name) => !manifest?.migrations.includes(name));
-    io.write(
-      JSON.stringify({ restored: path.resolve(file), server: manifest.server, migrate: pending }),
-    );
-  } finally {
-    await rm(work, { recursive: true, force: true });
-  }
-}
-
-/** `relay/` of a new installation may hold keys made on its first start; `data/` was checked. */
-async function removeEmptyOrRefuse(folder: string) {
-  if (path.basename(folder) === "relay") return rm(folder, { recursive: true, force: true });
-  await rmdir(folder);
 }
 
 /** Runs one command and returns the exit code: 0 done, 2 failed, 64 usage error. */

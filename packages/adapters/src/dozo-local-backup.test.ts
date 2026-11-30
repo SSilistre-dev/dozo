@@ -45,7 +45,7 @@ last=""; for a in "$@"; do last="$a"; done
 case "$name" in
   initdb) for a in "$@"; do [ "$prev" = -D ] && mkdir -p "$a" && echo 16 > "$a/PG_VERSION"; prev="$a"; done ;;
   pg_dump) for a in "$@"; do [ "$prev" = -f ] && cp "$FAKE_PG_DB" "$a"; prev="$a"; done ;;
-  pg_restore) cp "$last" "$FAKE_PG_DB.restored" ;;
+  pg_restore) cp "$last" "$FAKE_PG_DB.restored"; [ -z "$FAKE_PG_RACE" ] || mkdir -p "$FAKE_PG_RACE" ;;
   psql) case "$*" in *_prisma_migrations*) printf '%s\\n' $FAKE_PG_MIGRATIONS ;; esac ;;
   pg_ctl) [ "$last" = "$FAKE_PG_FAIL" ] && { echo "could not $last" >&2; exit 1; } ;;
 esac
@@ -195,6 +195,27 @@ describe("local backup command", () => {
     await writeFile(path.join(used, "data/x"), "x");
     expect(await main(["restore", file, "--home", used])).toBe(2);
     expect(last()).toMatchObject({ reason: "not-empty" });
+  });
+
+  it("refuses a database that appeared in the folder while the backup was loaded", async () => {
+    const home = path.join(root, "home");
+    await usedHome(home, { running: true });
+    const file = path.join(root, "b.dozo");
+    expect(await main(["create", file, "--home", home])).toBe(0);
+    const fresh = path.join(root, "fresh");
+    // An app starting on the folder meanwhile: its database shows up as Postgres loads the dump.
+    vi.stubEnv("FAKE_PG_RACE", path.join(fresh, "pgdata"));
+    expect(await main(["restore", file, "--home", fresh])).toBe(2);
+    expect(last()).toMatchObject({ reason: "not-empty" });
+    expect(await readdir(fresh)).toEqual(["pgdata"]);
+  });
+
+  it("says a data folder it cannot read failed, rather than that it is empty", async () => {
+    const home = path.join(root, "home");
+    await mkdir(home);
+    await writeFile(path.join(home, "data"), "not a folder");
+    expect(await main(["restore", path.join(root, "b.dozo"), "--home", home])).toBe(2);
+    expect(last()).toMatchObject({ reason: "failed", error: expect.stringContaining("ENOTDIR") });
   });
 
   it("names a wrong password and leaves nothing behind", async () => {
