@@ -6,6 +6,7 @@ import path from "node:path";
 
 export const SRC = "/cache/src"; // the repository's files as committed (unbranded), with dependencies
 export const STAGE = "/cache/w"; // the branded staged tree, with dependencies
+export const CHECKS_TREE = "/cache/wchk"; // the staged tree as a throwaway git repository, for `pnpm checks`
 export const TOOLS = "/opt/tools/node_modules"; // pinned tools (tools/package-lock.json)
 
 /** Workers for the test runners: the container's CPU quota (`docker run --cpus`, cgroup v2). */

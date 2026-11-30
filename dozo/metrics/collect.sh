@@ -46,6 +46,21 @@ corepack enable
   git -c user.name=olcum -c user.email=olcum@localhost commit -qm olcum)
 deps /cache/src
 deps /cache/w
+# `pnpm checks` runs on the branded tree as `gate.sh checks` does: a copy without node_modules in a
+# throwaway repository (all files added, nothing committed). Its node_modules links the tree's own
+# top-level packages plus the three the checks load that pnpm does not hoist (yaml, lucide-react and
+# the workspace's ui-tokens), after `git add` so they stay out of the file list.
+rm -rf /cache/wchk && mkdir /cache/wchk
+tar -C /cache/w --exclude=./node_modules --exclude='*/node_modules' --exclude=./.git -cf - . | tar -C /cache/wchk -xf -
+(
+  cd /cache/wchk && git init -q && git add -A && mkdir node_modules node_modules/@rakazo
+  for entry in /cache/w/node_modules/* /cache/w/node_modules/.bin; do ln -s "$entry" "node_modules/$(basename "$entry")"; done
+  for pkg in yaml lucide-react; do # the highest version when the store holds several
+    for dir in /cache/w/node_modules/.pnpm/"$pkg"@*/node_modules/"$pkg"; do linked="$dir"; done
+    ln -s "$linked" "node_modules/$pkg"
+  done
+  ln -s /cache/wchk/packages/ui-tokens node_modules/@rakazo/ui-tokens
+)
 cd /cache/src
 node dozo/metrics/collect.mjs
 chown -R "$HOST_UID" /out
