@@ -61,7 +61,7 @@ vi.mock("./auth/Auth", () => ({
 
 vi.mock("./dozo-auth-locale", () => ({ AuthLocaleSelect: () => <i data-testid="language" /> }));
 
-import { errorOutcome, PasswordResetPage, VerifyEmailPage } from "./dozo-email-link";
+import { errorOutcome, LinkResult, PasswordResetPage, VerifyEmailPage } from "./dozo-email-link";
 
 let container: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
@@ -353,6 +353,28 @@ describe("an expired verification link", () => {
     );
   });
 
+  it("says so in general words when the refusal carries neither a message nor a code", async () => {
+    api.send.mockResolvedValue({ data: null, error: { status: 500 } });
+    await open("/verify-email?v=mark-1&error=TOKEN_EXPIRED");
+    await vi.waitFor(() => expect(button()).not.toBeNull());
+    await type("ada@example.com");
+    await submit();
+    await vi.waitFor(() =>
+      expect(container.querySelector('[role="alert"]')?.textContent).toBe(
+        "Could not send the link",
+      ),
+    );
+  });
+
+  it("sends nothing for a signed-in reader whose account holds no address", async () => {
+    api.session = { isPending: false, data: { user: { email: "", emailVerified: false } } };
+    await open("/verify-email?error=TOKEN_EXPIRED");
+    await vi.waitFor(() => expect(button()).not.toBeNull());
+    await submit();
+    expect(api.send).not.toHaveBeenCalled();
+    expect(button()?.disabled).toBe(false);
+  });
+
   it("offers no new link from a server that sends no mail, or when it cannot tell", async () => {
     api.capabilities.mockResolvedValue({ emailCode: false });
     await open("/verify-email?v=mark-1&error=TOKEN_EXPIRED");
@@ -366,6 +388,24 @@ describe("an expired verification link", () => {
     await open("/verify-email?error=TOKEN_EXPIRED");
     await vi.waitFor(() => expect(title()).toBe("This link has expired"));
     expect(button()).toBeNull();
+  });
+});
+
+describe("the shared link frame", () => {
+  it("shows a detail line, and a submit with no handler of its own stays on the page", async () => {
+    await act(async () =>
+      root.render(
+        <LinkResult title="Hello" detail="A few more words">
+          <p>body</p>
+        </LinkResult>,
+      ),
+    );
+    expect(container.textContent).toContain("A few more words");
+    const submitted = new Event("submit", { bubbles: true, cancelable: true });
+    await act(async () => {
+      container.querySelector("form")?.dispatchEvent(submitted);
+    });
+    expect(submitted.defaultPrevented).toBe(true);
   });
 });
 

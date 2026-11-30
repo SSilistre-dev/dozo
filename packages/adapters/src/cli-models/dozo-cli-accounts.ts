@@ -1,8 +1,5 @@
-import type { SecretStore } from "@rakazo/adapter-kit";
 import { ClientError } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { runAsSystem } from "@rakazo/db";
-import { defaultCatalogModelId, loadStoredModelSecret } from "../models/model-selection.js";
+import { defaultCatalogModelId } from "../models/model-selection.js";
 import { enabledAgentProviders } from "./dozo-agent.js";
 import {
   agentConnected,
@@ -10,174 +7,31 @@ import {
   agentDriverFor,
   readAgentTools,
 } from "./dozo-agent-accounts.js";
-import type { CliAccount, CliModelDriver, LocalCliHost } from "./dozo-cli-driver.js";
+import type { CliAccountsDeps, CliToolView } from "./dozo-cli-accounts-state.js";
 import {
-  cliAccountOverrides,
-  cliAccountRef,
-  localCliHost,
-  parseCliAccountRef,
-  probeCli,
-} from "./dozo-cli-driver.js";
-import { accountHome, accountHomeIds, removeAccountHome } from "./dozo-cli-homes.js";
+  connectedAccounts,
+  connectedDevices,
+  MAX_CLI_ACCOUNTS,
+  removeUnusedHomes,
+  toolState,
+  usableHost,
+} from "./dozo-cli-accounts-state.js";
+import type { CliAccount, CliModelDriver } from "./dozo-cli-driver.js";
+import { cliAccountRef, localCliHost } from "./dozo-cli-driver.js";
 import type { CliLoginView } from "./dozo-cli-login.js";
-import { cliLoginView, liveCliLogins, startCliLogin } from "./dozo-cli-login.js";
+import { cliLoginView, startCliLogin } from "./dozo-cli-login.js";
 import { AGENT_DRIVERS, CLI_MODEL_DRIVERS } from "./dozo-cli-providers.js";
 import {
   DEVICE_OFFLINE_ERROR,
   deviceAgentConnection,
   readDeviceAgentRows,
 } from "./dozo-device-agent.js";
-import { personalCliAccessCheck } from "./personal-access.js";
 
 export { isAgentProvider, saveAgentConnection } from "./dozo-agent-modes.js";
+export type { CliAccountsDeps, CliToolView } from "./dozo-cli-accounts-state.js";
+export { MAX_CLI_ACCOUNTS } from "./dozo-cli-accounts-state.js";
 export { localCliHost } from "./dozo-cli-driver.js";
 export { cancelCliLogin, sendCliLoginCode } from "./dozo-cli-login.js";
-
-export type CliAccountsDeps = {
-  prisma: PrismaClient;
-  secretStore: Pick<SecretStore, "load">;
-  billingEnabled?: boolean;
-};
-
-/** How many accounts of one tool a person may connect, their own sign-in included. */
-export const MAX_CLI_ACCOUNTS = 5;
-
-/** A tool as settings show it: whether it is installed here, signed in, and already connected. */
-export interface CliToolView {
-  provider: string;
-  name: string;
-  /** A model the bot talks through, or an agent that runs the bot's whole turn. */
-  mode: "model" | "agent";
-  found: boolean;
-  /** Whether the person's own sign-in is there; null when the tool would not say. */
-  signedIn: boolean | null;
-  /** A connection already uses the person's own sign-in. */
-  connected: boolean;
-  /** Another account may still be added. */
-  canAdd: boolean;
-  /** A sign-in of another account in progress, or one that did not finish. */
-  login?: CliLoginView;
-  /** An agent whose maker's terms put the person's account at risk (dozo-agent-accounts.ts). */
-  termsRisk?: true;
-  /** The maker's page to get an agent from, only while it is not installed here. */
-  downloadUrl?: string;
-  /** The paired computer an agent runs on; set only on a hosted server's rows. */
-  deviceId?: string;
-}
-
-/**
- * The tools that may run as models here: none on a server that is not on the person's own
- * computer, or that bills for models or serves more than one person, and none for anyone but
- * that person.
- */
-async function usableHost(deps: CliAccountsDeps, userId: string) {
-  const host = localCliHost();
-  if (!host || (await personalCliAccessCheck(deps)())) return undefined;
-  const thePerson = await runAsSystem("check that the CLI tools' person is asking", () =>
-    deps.prisma.user.count({
-      where: {
-        id: userId,
-        deactivatedAt: null,
-        members: { some: { spaceMemberships: { some: {} } } },
-      },
-    }),
-  );
-  return thePerson ? host : undefined;
-}
-
-function driverFor(provider: string) {
-  return CLI_MODEL_DRIVERS.find((entry) => entry.provider === provider);
-}
-
-/** The accounts each tool's connections use, by provider. */
-async function connectedAccounts(
-  deps: CliAccountsDeps,
-  userId: string,
-): Promise<Map<string, CliAccount[]>> {
-  const rows = await deps.prisma.userModelCredential.findMany({
-    where: { userId, provider: { in: CLI_MODEL_DRIVERS.map((driver) => driver.provider) } },
-    select: { provider: true, secretId: true },
-  });
-  const accounts = new Map<string, CliAccount[]>();
-  for (const row of rows) {
-    const secret = await loadStoredModelSecret(deps.prisma, deps.secretStore, userId, row.secretId);
-    const account = secret.status === "loaded" ? parseCliAccountRef(secret.plaintext) : undefined;
-    if (account) accounts.set(row.provider, [...(accounts.get(row.provider) ?? []), account]);
-  }
-  return accounts;
-}
-
-async function toolState(driver: CliModelDriver, host: LocalCliHost) {
-  const overrides = cliAccountOverrides(driver, host, undefined);
-  const version = await probeCli(driver, driver.args.version, overrides);
-  if (version.missing) return { found: false, signedIn: null };
-  const status = await probeCli(driver, driver.args.status, overrides);
-  return { found: true, signedIn: driver.signedIn(status.stdout) ?? null };
-}
-
-/** The added homes any connection on this server uses, whoever holds it. */
-async function homesInUse(deps: CliAccountsDeps, provider: string): Promise<Set<string>> {
-  return runAsSystem("find the CLI account homes connections use", async () => {
-    const rows = await deps.prisma.userModelCredential.findMany({
-      where: { provider },
-      select: { userId: true, secretId: true },
-    });
-    const ids = new Set<string>();
-    for (const row of rows) {
-      const secret = await loadStoredModelSecret(
-        deps.prisma,
-        deps.secretStore,
-        row.userId,
-        row.secretId,
-      );
-      const account = secret.status === "loaded" ? parseCliAccountRef(secret.plaintext) : undefined;
-      if (account?.kind === "added") ids.add(account.id);
-    }
-    return ids;
-  });
-}
-
-/**
- * Removes the homes no connection uses any more (one disconnected in settings, or a sign-in the
- * server stopped in the middle of), except those still signing in: the tool signs each out first,
- * so it also forgets what it kept outside the folder. Sign-ins are read before connections, so one
- * that finishes in between is in one of the two.
- */
-async function removeUnusedHomes(
-  deps: CliAccountsDeps,
-  driver: CliModelDriver,
-  host: LocalCliHost,
-) {
-  const live = liveCliLogins(driver.provider);
-  const kept = await homesInUse(deps, driver.provider);
-  for (const id of await accountHomeIds(driver.provider)) {
-    if (kept.has(id) || live.has(id)) continue;
-    const folder = await accountHome(driver.provider, id);
-    if (folder)
-      await probeCli(driver, driver.args.logout, cliAccountOverrides(driver, host, folder));
-    await removeAccountHome(driver.provider, id);
-  }
-}
-
-/** The computers the person's agent connections name, by agent. */
-async function connectedDevices(
-  deps: CliAccountsDeps,
-  userId: string,
-  providers: string[],
-): Promise<Map<string, Set<string>>> {
-  const rows = await deps.prisma.userModelCredential.findMany({
-    where: { userId, provider: { in: providers } },
-    select: { provider: true, secretId: true },
-  });
-  const devices = new Map<string, Set<string>>();
-  for (const row of rows) {
-    const secret = await loadStoredModelSecret(deps.prisma, deps.secretStore, userId, row.secretId);
-    const account = secret.status === "loaded" ? parseCliAccountRef(secret.plaintext) : undefined;
-    if (account?.kind === "device")
-      devices.set(row.provider, (devices.get(row.provider) ?? new Set()).add(account.deviceId));
-  }
-  return devices;
-}
 
 /**
  * A hosted server's agents: one row for each connected computer of the person that runs one now,
@@ -233,6 +87,10 @@ export class CliAccountUnavailableError extends ClientError {
   constructor(message: string) {
     super("CONFLICT", message, "cli_account_unavailable");
   }
+}
+
+function driverFor(provider: string) {
+  return CLI_MODEL_DRIVERS.find((entry) => entry.provider === provider);
 }
 
 /** A tool the person may connect here, installed: else a refusal that says why not. */

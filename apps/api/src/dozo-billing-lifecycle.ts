@@ -1,80 +1,38 @@
-import { randomUUID } from "node:crypto";
-import type { TransactionalEmail, TransactionalEmailProvider } from "@rakazo/adapter-kit";
+import type { TransactionalEmail } from "@rakazo/adapter-kit";
 import { EmailRecipientRejectedError } from "@rakazo/adapter-kit";
 import { cancellationEmail, emailLocale, paymentFailedEmail, planEndingEmail } from "@rakazo/auth";
-import type { ByokTier } from "@rakazo/contracts";
 import { BYOK_TIERS } from "@rakazo/contracts";
 import { deadlineSignal, MESSAGING_EMAIL_SUFFIX, retry, withAbort } from "@rakazo/core";
-import type { PlanGrant } from "@rakazo/db";
-import { hasBillingAccess, paidTierOf, runAsSystem, tierInForce } from "@rakazo/db";
+import { paidTierOf, runAsSystem, tierInForce } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import type {
-  BillingMailStore,
-  BillingTx,
-  ClaimedMail,
-  MailDetails,
-  MailKind,
-  Notice,
-  Subscription,
-} from "./dozo-billing-mails.js";
+  BillingLifecycleDeps,
+  NewMail,
+  PlanEndingJob,
+} from "./dozo-billing-lifecycle-config.js";
+import {
+  BILLING_MAIL_TASK,
+  BILLING_SWEEP_CRONTAB,
+  BILLING_SWEEP_TASK,
+  GAPS_PER_SWEEP,
+  MAIL_ABANDONED_MS,
+  MAIL_BACKUP_MS,
+  MAIL_CLAIM_MS,
+  MAIL_RETENTION_MS,
+  MAIL_SEND_DEADLINE_MS,
+  PLAN_ENDING_TASK,
+} from "./dozo-billing-lifecycle-config.js";
+import { decide, planName, scheduleReminder } from "./dozo-billing-lifecycle-notice.js";
+import type { BillingTx, ClaimedMail } from "./dozo-billing-mails.js";
 import { statusPlanEnd } from "./dozo-plan-end.js";
 
-const MINUTE_MS = 60_000;
-const DAY_MS = 24 * 60 * MINUTE_MS;
-/** How long before a plan ends without renewing its owners are told. */
-const PLAN_ENDING_NOTICE_DAYS = 3;
-export const PLAN_ENDING_TASK = "dozo.plan-ending";
-export const BILLING_MAIL_TASK = "dozo.billing-mail";
-/** Graphile's crontab reads a task name of letters, digits, `_`, `:`, `/` and `-` only. */
-export const BILLING_SWEEP_TASK = "dozo:billing-sweep";
-/** The safety net: once an hour, Graphile runs it once across every API process. */
-const BILLING_SWEEP_CRONTAB = `17 * * * * ${BILLING_SWEEP_TASK}`;
-/** A send that has not finished by then is given up on; well inside a claim. */
-const MAIL_SEND_DEADLINE_MS = MINUTE_MS;
-/** A claim older than this belongs to a process that died. */
-export const MAIL_CLAIM_MS = 5 * MINUTE_MS;
-/** The backup job fires once a claim the sending process left behind can be taken over. */
-const MAIL_BACKUP_MS = MAIL_CLAIM_MS + MINUTE_MS;
-/**
- * A pending mail is given up on after this long: one with no backup job left by the sweep, and one
- * a late backup job reaches (the queue was down) by that job, unsent. The backup's own retries are
- * over within a few hours, so this cuts none short.
- */
-const MAIL_ABANDONED_MS = DAY_MS;
-/** One sweep looks at most this many organizations for a missing reminder; the next, the rest. */
-const GAPS_PER_SWEEP = 500;
-/** Settled mails are kept this long, then deleted. */
-const MAIL_RETENTION_MS = 90 * DAY_MS;
-
-/** The reminder's job: the end it was queued for, which must still be the end when it runs. */
-export type PlanEndingJob = { organizationId: string; endsAt: string };
-
-/** Runs the lifecycle's tasks on the durable queue until stopped. */
-type LifecycleRunner = { stop(): Promise<void> };
-
-export interface BillingLifecycleDeps {
-  store: BillingMailStore;
-  email: TransactionalEmailProvider;
-  /** Billing in the web app, where every mail's button lands. */
-  billingUrl: string;
-  /** Starts the runner for `tasks` and the `crontab` lines; absent where there is no job queue. */
-  queue?: (
-    tasks: Record<string, (payload: unknown) => Promise<void>>,
-    crontab: string,
-  ) => LifecycleRunner;
-  onError: (error: unknown) => void;
-  now?: () => Date;
-  /** Test seam for `MAIL_SEND_DEADLINE_MS`. */
-  sendDeadlineMs?: number;
-}
-
-/** Paid up again, so the next failed payment is a new one to tell. */
-const SETTLED = new Set(["active", "trialing"]);
-
-const planName = (tier: ByokTier | null) => (tier ? BYOK_TIERS[tier].name : null);
-
-/** A mail to record, and what the notice remembers once at least one owner gets it. */
-type NewMail = { kind: MailKind; occasion: string; details: MailDetails; told?: Partial<Notice> };
+export type { BillingLifecycleDeps, PlanEndingJob } from "./dozo-billing-lifecycle-config.js";
+export {
+  BILLING_MAIL_TASK,
+  BILLING_SWEEP_TASK,
+  MAIL_CLAIM_MS,
+  PLAN_ENDING_TASK,
+} from "./dozo-billing-lifecycle-config.js";
 
 /**
  * Billing's transactional mails to an organization's owners, the members who manage billing: a
@@ -133,57 +91,6 @@ export function createBillingLifecycle(deps: BillingLifecycleDeps) {
     return ids;
   }
 
-  /**
-   * Queues the reminder for the end of the plan in force when it does not renew: three days
-   * ahead, or, when that has passed, just after the end, to find the end that follows it.
-   */
-  async function scheduleReminder(
-    tx: BillingTx,
-    organizationId: string,
-    account: Subscription | null,
-    grant: PlanGrant | null,
-  ) {
-    const end = statusPlanEnd(account, grant, now());
-    if (!end || end.renews) return;
-    const at = Date.parse(end.at);
-    const notice = at - PLAN_ENDING_NOTICE_DAYS * DAY_MS;
-    const runAt = new Date(notice > now().getTime() ? notice : at + MINUTE_MS);
-    const job: PlanEndingJob = { organizationId, endsAt: end.at };
-    await tx.addJob(PLAN_ENDING_TASK, `${PLAN_ENDING_TASK}:${organizationId}`, runAt, job);
-  }
-
-  /** What is new to tell, and what the notice forgets because it is over. */
-  function decide(account: Subscription | null, told: Notice) {
-    const notice = { ...told };
-    const mails: NewMail[] = [];
-    if (!account) return { notice, mails };
-    if (account.status === "past_due") {
-      if (!told.pastDueTold)
-        mails.push({
-          kind: "payment-failed",
-          occasion: `payment-failed:${randomUUID()}`,
-          details: { plan: planName(paidTierOf(account)) ?? "Dozo" },
-          told: { pastDueTold: true },
-        });
-    } else if (account.status && SETTLED.has(account.status)) notice.pastDueTold = false;
-    const subscriptionId = account.subscriptionId;
-    if (subscriptionId && hasBillingAccess(account.status)) {
-      if (!account.cancelAtPeriodEnd) notice.canceledSubscriptionId = null;
-      else if (told.canceledSubscriptionId !== subscriptionId) {
-        const end = statusPlanEnd(account, null, now());
-        const plan = planName(paidTierOf(account));
-        if (end && plan)
-          mails.push({
-            kind: "canceled",
-            occasion: `canceled:${subscriptionId}:${randomUUID()}`,
-            details: { plan, endsAt: end.at },
-            told: { canceledSubscriptionId: subscriptionId },
-          });
-      }
-    }
-    return { notice, mails };
-  }
-
   async function decideFor(organizationId: string) {
     return store.transaction(async (tx) => {
       const told = await tx.lockNotice(organizationId);
@@ -191,7 +98,7 @@ export function createBillingLifecycle(deps: BillingLifecycleDeps) {
         tx.subscription(organizationId),
         tx.grant(organizationId),
       ]);
-      const { notice, mails } = decide(account, told);
+      const { notice, mails } = decide(account, told, now);
       const ids: string[] = [];
       const owners = mails.length ? await tx.owners(organizationId) : [];
       // Told only once someone was mailed: with no owner to tell, the next sync asks again.
@@ -205,7 +112,7 @@ export function createBillingLifecycle(deps: BillingLifecycleDeps) {
         notice.canceledSubscriptionId !== told.canceledSubscriptionId
       )
         await tx.saveNotice(organizationId, notice);
-      await scheduleReminder(tx, organizationId, account, grant);
+      await scheduleReminder(tx, organizationId, account, grant, now);
       return ids;
     });
   }
@@ -290,7 +197,7 @@ export function createBillingLifecycle(deps: BillingLifecycleDeps) {
         tx.subscription(organizationId),
         tx.grant(organizationId),
       ]);
-      await scheduleReminder(tx, organizationId, account, grant);
+      await scheduleReminder(tx, organizationId, account, grant, now);
       if (checked) await tx.markReminderChecked(organizationId);
     });
   }
@@ -321,7 +228,7 @@ export function createBillingLifecycle(deps: BillingLifecycleDeps) {
                 },
               })
             : [];
-        await scheduleReminder(tx, job.organizationId, account, grant);
+        await scheduleReminder(tx, job.organizationId, account, grant, now);
         return recorded;
       }),
     );

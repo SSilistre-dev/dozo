@@ -13,6 +13,7 @@ import {
   withAgentRuntime,
 } from "../dozo-agent.js";
 import { startAgentBridge } from "../dozo-agent-bridge.js";
+import type { AgentProcess } from "../dozo-agent-rpc.js";
 import type { AcpAgentEntry } from "./dozo-acp-agent.js";
 import {
   ACP_SIGNED_OUT,
@@ -21,6 +22,7 @@ import {
   acpApproval,
   acpOutcome,
 } from "./dozo-acp-agent.js";
+import { initialize } from "./dozo-acp-agent-handshake.js";
 import { ACP_AGENTS } from "./dozo-acp-catalog.js";
 
 const FAKE = fileURLToPath(new URL("./dozo-fake-acp-agent.test-support.mjs", import.meta.url));
@@ -332,6 +334,50 @@ describe.skipIf(process.platform === "win32")("checking an ACP agent when connec
   it("marks only the agent whose maker's terms put the account at risk", () => {
     expect(driver.termsRisk).toBe(true);
     expect(acpAgentDriver(GROK).termsRisk).toBeUndefined();
+  });
+});
+
+describe("the checked ACP versions", () => {
+  const entry = (versions: AcpAgentEntry["versions"]): AcpAgentEntry => ({
+    provider: "test-agent",
+    name: "Test",
+    command: "test",
+    args: [],
+    versions,
+    downloadUrl: "https://example.com/agent",
+  });
+  const reporting = (version: string) =>
+    ({
+      request: async () => ({ protocolVersion: 1, agentInfo: { version } }),
+    }) as unknown as AgentProcess;
+
+  it("drives the lowest checked version and refuses the first one above the range", async () => {
+    const checked = entry({ min: [1, 5, 0], below: [1, 6, 0] });
+    await expect(initialize(reporting("1.5.0"), checked)).resolves.toBeUndefined();
+    await expect(initialize(reporting("1.6.0"), checked)).rejects.toThrow(ACP_UNCHECKED("Test"));
+  });
+
+  it("reads a number a limit leaves out as zero", async () => {
+    const checked = entry({ min: [1, 5], below: [2] });
+    await expect(initialize(reporting("1.5.9"), checked)).resolves.toBeUndefined();
+  });
+
+  it("refuses a version that does not read as three numbers", async () => {
+    const checked = entry({ min: [1, 5, 0], below: [1, 6, 0] });
+    await expect(initialize(reporting("dev-build"), checked)).rejects.toThrow(
+      ACP_UNCHECKED("Test"),
+    );
+  });
+
+  it("offers the sign-in step an empty list when the agent names no methods", async () => {
+    const authenticate = vi.fn(() => ({ methodId: "none" }));
+    const request = vi.fn(async (method: string) =>
+      method === "initialize" ? { protocolVersion: 1, agentInfo: { version: "1.5.0" } } : {},
+    );
+    const checked = { ...entry({ min: [1, 5, 0], below: [1, 6, 0] }), authenticate };
+    await initialize({ request } as unknown as AgentProcess, checked);
+    expect(authenticate).toHaveBeenCalledWith([]);
+    expect(request).toHaveBeenLastCalledWith("authenticate", { methodId: "none" });
   });
 });
 
