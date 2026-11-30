@@ -1,6 +1,6 @@
 /** Small numeric helpers and the diagnostics digest, no imports, so they run anywhere. */
 
-export function sorted(values) {
+function sorted(values) {
   return values.filter((v) => typeof v === "number" && Number.isFinite(v)).sort((a, b) => a - b);
 }
 

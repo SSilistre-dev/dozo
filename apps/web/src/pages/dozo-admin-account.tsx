@@ -1,23 +1,16 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { formatFileSize } from "@rakazo/core";
-import { Badge, Button, buttonVariants, Input, SectionHeading } from "@rakazo/ui-web";
+import { Badge, Button, buttonVariants, SectionHeading } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft } from "lucide-react";
 import { useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
-import { ConfirmDialog } from "../components/ConfirmDialog";
 import { errorText, toastError } from "../lib/dozo-error-text";
 import { useSave, useSpaceQueries } from "../lib/query/query";
+import type { Change, Confirm } from "./dozo-admin-account-confirm";
+import { DozoAdminAccountConfirm } from "./dozo-admin-account-confirm";
+import { DozoAdminAccountLists } from "./dozo-admin-account-lists";
 import { DozoPlanAction } from "./dozo-admin-plan";
-import { Row, Rows } from "./dozo-admin-rows";
-
-type Change =
-  | { kind: "rename"; name: string }
-  | { kind: "suspend"; suspended: boolean }
-  | { kind: "sessions" }
-  | { kind: "delete" };
-
-type Confirm = "rename" | "suspend" | "sessions" | "delete";
 
 /** One member in full at `/admin/users/<id>`, with what an admin can do to the account. */
 export function DozoAdminAccount({ ownId }: { ownId: string }) {
@@ -211,152 +204,17 @@ export function DozoAdminAccount({ ownId }: { ownId: string }) {
         ) : null}
       </section>
 
-      {user.spaces.length > 0 ? (
-        <section className="space-y-3">
-          <SectionHeading>
-            <Trans>Spaces</Trans>
-          </SectionHeading>
-          <Rows testId="admin-account-spaces">
-            {user.spaces.map((space) => (
-              <Row
-                key={space.id}
-                label={space.name}
-                title={space.name}
-                details={space.owned ? <span>{t`Own`}</span> : <span>{t`Invited`}</span>}
-              />
-            ))}
-          </Rows>
-        </section>
-      ) : null}
+      <DozoAdminAccountLists user={user} date={date} />
 
-      {user.bots.length > 0 ? (
-        <section className="space-y-3">
-          <SectionHeading>
-            <Trans>Bots</Trans>
-          </SectionHeading>
-          <Rows testId="admin-account-bots">
-            {user.bots.map((bot) => (
-              <Row key={bot.id} label={bot.name} title={bot.name} details={null} />
-            ))}
-          </Rows>
-        </section>
-      ) : null}
-
-      {user.computers.length > 0 ? (
-        <section className="space-y-3">
-          <SectionHeading>
-            <Trans>Computers</Trans>
-          </SectionHeading>
-          <Rows testId="admin-account-computers">
-            {user.computers.map((computer) => {
-              const title = computer.bots.join(", ") || computer.id;
-              return (
-                <Row
-                  key={computer.id}
-                  label={title}
-                  title={title}
-                  details={
-                    <>
-                      <span>
-                        {computer.running
-                          ? computer.runningSince
-                            ? t`Running since ${date(computer.runningSince)}`
-                            : t`Running`
-                          : t`Stopped`}
-                      </span>
-                      {computer.ownMachine ? <span>{t`On their own machine`}</span> : null}
-                    </>
-                  }
-                />
-              );
-            })}
-          </Rows>
-        </section>
-      ) : null}
-
-      {user.sessions.length > 0 ? (
-        <section className="space-y-3">
-          <SectionHeading>
-            <Trans>Sessions</Trans>
-          </SectionHeading>
-          <Rows testId="admin-account-sessions">
-            {user.sessions.map((session) => {
-              const title = session.userAgent ?? t`Unknown device`;
-              return (
-                <Row
-                  key={session.id}
-                  label={title}
-                  title={title}
-                  details={
-                    <>
-                      <span>{t`Last used ${date(session.lastUsedAt)}`}</span>
-                      <span>{t`Signed in ${date(session.createdAt)}`}</span>
-                    </>
-                  }
-                />
-              );
-            })}
-          </Rows>
-        </section>
-      ) : null}
-
-      {confirm === "rename" ? (
-        <ConfirmDialog
-          variant="default"
-          title={<Trans>Rename {user.email}</Trans>}
-          confirmLabel={<Trans>Save</Trans>}
-          busy={change.pending}
-          confirmDisabled={!name.trim()}
-          onCancel={() => setConfirm(null)}
-          onConfirm={() => change.run({ kind: "rename", name: name.trim() })}
-        >
-          <Input
-            aria-label={t`Name`}
-            value={name}
-            maxLength={100}
-            onChange={(event) => setName(event.target.value)}
-          />
-        </ConfirmDialog>
-      ) : confirm ? (
-        <ConfirmDialog
-          title={
-            confirm === "sessions" ? (
-              <Trans>Sign {user.email} out everywhere?</Trans>
-            ) : confirm === "delete" ? (
-              <Trans>Delete {user.email}?</Trans>
-            ) : (
-              <Trans>Suspend {user.email}?</Trans>
-            )
-          }
-          description={
-            confirm === "sessions" ? (
-              <Trans>
-                Ends every sign-in and disconnects their computers. They can sign in again.
-              </Trans>
-            ) : confirm === "delete" ? (
-              <Trans>This cannot be undone.</Trans>
-            ) : (
-              <Trans>Signs them out, stops their bots and removes them from shared Spaces.</Trans>
-            )
-          }
-          confirmLabel={
-            confirm === "sessions" ? (
-              <Trans>Sign out</Trans>
-            ) : confirm === "delete" ? (
-              <Trans>Delete</Trans>
-            ) : (
-              <Trans>Suspend</Trans>
-            )
-          }
-          busy={change.pending}
-          onCancel={() => setConfirm(null)}
-          onConfirm={() =>
-            change.run(
-              confirm === "suspend" ? { kind: "suspend", suspended: true } : { kind: confirm },
-            )
-          }
-        />
-      ) : null}
+      <DozoAdminAccountConfirm
+        confirm={confirm}
+        user={user}
+        name={name}
+        onName={setName}
+        busy={change.pending}
+        onCancel={() => setConfirm(null)}
+        onRun={change.run}
+      />
     </>
   );
 }

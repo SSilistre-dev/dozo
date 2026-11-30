@@ -1,16 +1,19 @@
 import { bestEffort } from "@rakazo/logging";
-import type {
-  AgentDecision,
-  AgentDriver,
-  AgentSession,
-  AgentSessionEvent,
-  AgentStart,
-} from "../dozo-agent.js";
+import type { AgentDriver, AgentSession, AgentSessionEvent } from "../dozo-agent.js";
 import { startAgentBridge } from "../dozo-agent-bridge.js";
-import type { RpcMessage } from "../dozo-agent-rpc.js";
 import { AgentProcess, agentEnv, EXITED } from "../dozo-agent-rpc.js";
 import type { LocalCliHost } from "../dozo-cli-driver.js";
 import { probeCli } from "../dozo-cli-driver.js";
+import { codexAnswer, codexApproval } from "./dozo-codex-agent-approval.js";
+import {
+  bridgeReady,
+  initialize,
+  signedIn,
+  startThread,
+  versionInRange,
+} from "./dozo-codex-agent-startup.js";
+
+export { codexAnswer, codexApproval } from "./dozo-codex-agent-approval.js";
 
 /**
  * Codex's own app-server (`codex app-server`, JSON-RPC as JSON lines on stdio), written against
@@ -19,120 +22,6 @@ import { probeCli } from "../dozo-cli-driver.js";
  */
 export const CODEX_AGENT_PROVIDER_ID = "codex-agent";
 const COMMAND = "codex";
-const VERSIONS = { min: [0, 171, 0], below: [0, 172, 0] } as const;
-const MCP_SERVER = "dozo";
-const STARTUP_MS = 15_000;
-
-function versionInRange(text: string): boolean {
-  const found = /(\d+)\.(\d+)\.(\d+)/.exec(text)?.slice(1).map(Number);
-  if (!found) return false;
-  const compare = (limit: readonly number[]) => {
-    for (let index = 0; index < 3; index += 1)
-      if (found[index] !== limit[index]) return found[index]! - limit[index]!;
-    return 0;
-  };
-  return compare(VERSIONS.min) >= 0 && compare(VERSIONS.below) < 0;
-}
-
-async function initialize(server: AgentProcess) {
-  await server.request("initialize", {
-    clientInfo: { name: "dozo", title: "Dozo", version: "1" },
-    capabilities: { experimentalApi: false },
-  });
-  server.notify("initialized");
-}
-
-/** Whether Codex has the person's own sign-in; asked before any turn so none starts without. */
-async function signedIn(server: AgentProcess): Promise<boolean> {
-  const answer = await server.request<{ account?: unknown }>("account/read", {});
-  return Boolean(answer.account);
-}
-
-/** Starts a thread that asks the person, and only the person, before it acts beyond reading. */
-async function startThread(server: AgentProcess, options: Omit<AgentStart, "host">) {
-  const started = await server.request<{ thread: { id: string } }>("thread/start", {
-    cwd: options.cwd,
-    ...(options.model ? { model: options.model } : {}),
-    developerInstructions: options.instructions,
-    approvalPolicy: "on-request",
-    approvalsReviewer: "user",
-    sandbox: "workspace-write",
-    ephemeral: true,
-    config: { mcp_servers: { [MCP_SERVER]: options.bridge } },
-  });
-  return started.thread.id;
-}
-
-/** Waits until Codex says the bridge to Dozo's tools is ready; false when it failed or never did. */
-function bridgeReady(server: AgentProcess): Promise<boolean> {
-  return new Promise((resolve) => {
-    const timer = setTimeout(() => finish(false), STARTUP_MS);
-    const stop = server.on((message) => {
-      if (message.method === EXITED) return finish(false);
-      if (message.method !== "mcpServer/startupStatus/updated") return;
-      if (message.params?.name !== MCP_SERVER) return;
-      if (message.params.status === "ready") finish(true);
-      else if (message.params.status === "failed" || message.params.status === "cancelled")
-        finish(false);
-    });
-    function finish(ready: boolean) {
-      clearTimeout(timer);
-      stop();
-      resolve(ready);
-    }
-  });
-}
-
-/** The approval a server request asks for, as the card shows it; undefined for anything else. */
-export function codexApproval(
-  message: RpcMessage,
-  files: readonly string[] = [],
-): { summary: string; detail?: string } | undefined {
-  const params = message.params ?? {};
-  const text = (value: unknown) => (typeof value === "string" && value ? value : undefined);
-  const lines = (...parts: (string | undefined)[]) => {
-    const detail = parts.filter(Boolean).join("\n");
-    return detail ? { detail } : {};
-  };
-  // What Codex asked for goes in the detail, shown as plain text, never as formatted prose.
-  if (message.method === "item/commandExecution/requestApproval")
-    return {
-      summary: "Codex wants to run a command.",
-      ...lines(text(params.command), text(params.cwd) && `in ${params.cwd}`, text(params.reason)),
-    };
-  if (message.method === "item/fileChange/requestApproval")
-    return {
-      summary: "Codex wants to change files.",
-      ...lines(
-        ...files,
-        text(params.grantRoot) && `and anything under ${params.grantRoot}`,
-        text(params.reason),
-      ),
-    };
-  if (message.method === "item/permissions/requestApproval")
-    return {
-      summary: "Codex asks for more access.",
-      ...lines(text(params.reason), JSON.stringify(params.permissions ?? {})),
-    };
-  if (message.method === "mcpServer/elicitation/request")
-    return { summary: "Codex asks to go on with a tool.", ...lines(text(params.message)) };
-  return undefined;
-}
-
-/** The answer Codex takes for a request: allowed once, or declined. Never for the session. */
-export function codexAnswer(
-  method: string,
-  params: Record<string, unknown>,
-  decision: AgentDecision,
-) {
-  if (method === "item/permissions/requestApproval")
-    return {
-      permissions: decision === "accept" ? (params.permissions ?? {}) : {},
-      scope: "turn",
-    };
-  if (method === "mcpServer/elicitation/request") return { action: decision };
-  return { decision };
-}
 
 const codexVersion = (host: LocalCliHost) =>
   probeCli({ command: COMMAND, env: () => agentEnv(host) }, ["--version"], {});
