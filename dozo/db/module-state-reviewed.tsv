@@ -56,7 +56,7 @@ packages/adapters/src/cli-models/dozo-agent-rpc.ts	module	const PASSTHROUGH = ne
 packages/adapters/src/cli-models/dozo-agent-rpc.ts	class AgentProcess	private pending = new Map<	run	requests of one agent process by id; the process belongs to one live run
 packages/adapters/src/cli-models/dozo-agent-rpc.ts	class AgentProcess	private listeners = new Set<(message: RpcMessage) => void>();	run	listeners of one agent process; the process belongs to one live run
 packages/adapters/src/cli-models/dozo-agent.ts	module	const live = new Map<string, LiveRun>();	run	live agent by runId in this process; run ids are unique per run and every read uses the caller's own runId
-packages/adapters/src/cli-models/dozo-agent.ts	module	const unreadableReported = new Set<string>();	global-safe	the server's own agent-file path already reported once, so the log says it once; no person data
+packages/adapters/src/cli-models/dozo-agent-data.ts	module	const unreadableReported = new Set<string>();	global-safe	the server's own agent-file path already reported once, so the log says it once; no person data
 packages/adapters/src/cli-models/dozo-agent.ts	fn runAgent	let paused = false;	local	per-call local, dies with the call
 packages/adapters/src/cli-models/dozo-cli-driver.ts	module	const accountScope = new AsyncLocalStorage<CliTurn>();	run	per-async-context turn account set by withCliAccount; no value outside the turn's own call tree
 packages/adapters/src/cli-models/dozo-cli-login.ts	module	const sessions = new Map<string, Session>();	user	CLI sign-ins keyed by userId+provider; a view is read only with the caller's own userId
@@ -81,7 +81,7 @@ packages/adapters/src/dozo-compaction-model.ts	fn compactWithRoleModel	let roleM
 packages/adapters/src/dozo-computer-move.ts	fn largeFiles	const large: string[] = [];	local	per-call local, dies with the call
 packages/adapters/src/dozo-computer-move.ts	fn largeFiles	const visited = new Set<string>();	local	per-call local, dies with the call
 packages/adapters/src/dozo-computer-move.ts	fn largeFiles	let entries = 0;	local	per-call local, dies with the call
-packages/adapters/src/dozo-daily-digest.ts	fn formatDozoDigest	const time = new Intl.DateTimeFormat(options.locale ?? "en", {	local	per-call local, dies with the call
+packages/adapters/src/dozo-daily-digest-format.ts	fn formatDozoDigest	const time = new Intl.DateTimeFormat(options.locale ?? "en", {	local	per-call local, dies with the call
 packages/adapters/src/dozo-device-browser.ts	module	const INTERACTIVE = new Set([	global-safe	constant set of fixed words, never changed after load
 packages/adapters/src/dozo-device-browser.ts	fn readAccessibilityTree	const byId = new Map(nodes.map((node) => [node.nodeId, node]));	local	per-call local, dies with the call
 packages/adapters/src/dozo-device-browser.ts	fn readAccessibilityTree	const parents = new Map<string, string>();	local	per-call local, dies with the call
@@ -211,15 +211,15 @@ packages/core/src/dozo-relay-ws.ts	fn wsDuplex	let session: Session | null = nul
 packages/core/src/dozo-relay-ws.ts	fn wsDuplex	let peerPresent = false;	device	state of one paired device's socket, closed with it
 packages/core/src/dozo-relay-ws.ts	fn wsDuplex	let closed = false;	device	state of one paired device's socket, closed with it
 packages/core/src/dozo-relay-ws.ts	fn wsDuplex	let silence: ReturnType<typeof setTimeout> | undefined;	device	state of one paired device's socket, closed with it
-packages/core/src/dozo-sealed-file.ts	class ByteQueue	#parts: Uint8Array[] = [];	local	per-call local, dies with the call
-packages/core/src/dozo-sealed-file.ts	fn sealStream	const pending = new ByteQueue();	local	per-call local, dies with the call
-packages/core/src/dozo-sealed-file.ts	fn sealStream	let header = new Uint8Array(0);	local	per-call local, dies with the call
-packages/core/src/dozo-sealed-file.ts	fn sealStream	let key: CryptoKey | undefined;	local	per-call local, dies with the call
-packages/core/src/dozo-sealed-file.ts	fn sealStream	let counter = 0n;	local	per-call local, dies with the call
-packages/core/src/dozo-sealed-file.ts	fn openStream	const pending = new ByteQueue();	local	per-call local, dies with the call
-packages/core/src/dozo-sealed-file.ts	fn openStream	let header: Uint8Array<ArrayBuffer> | undefined;	local	per-call local, dies with the call
-packages/core/src/dozo-sealed-file.ts	fn openStream	let key: CryptoKey | undefined;	local	per-call local, dies with the call
-packages/core/src/dozo-sealed-file.ts	fn openStream	let counter = 0n;	local	per-call local, dies with the call
+packages/core/src/dozo-sealed-file-stream.ts	class ByteQueue	#parts: Uint8Array[] = [];	local	per-call local, dies with the call
+packages/core/src/dozo-sealed-file-stream.ts	fn sealStream	const pending = new ByteQueue();	local	per-call local, dies with the call
+packages/core/src/dozo-sealed-file-stream.ts	fn sealStream	let header = new Uint8Array(0);	local	per-call local, dies with the call
+packages/core/src/dozo-sealed-file-stream.ts	fn sealStream	let key: CryptoKey | undefined;	local	per-call local, dies with the call
+packages/core/src/dozo-sealed-file-stream.ts	fn sealStream	let counter = 0n;	local	per-call local, dies with the call
+packages/core/src/dozo-sealed-file-stream.ts	fn openStream	const pending = new ByteQueue();	local	per-call local, dies with the call
+packages/core/src/dozo-sealed-file-stream.ts	fn openStream	let header: Uint8Array<ArrayBuffer> | undefined;	local	per-call local, dies with the call
+packages/core/src/dozo-sealed-file-stream.ts	fn openStream	let key: CryptoKey | undefined;	local	per-call local, dies with the call
+packages/core/src/dozo-sealed-file-stream.ts	fn openStream	let counter = 0n;	local	per-call local, dies with the call
 packages/core/src/dozo-sealed-file.ts	class LimitedReader	#queue = new ByteQueue();	local	per-call local, dies with the call
 packages/core/src/dozo-shell-command.ts	module	const NOT_FIRST = /* @__PURE__ */ new Set(["=", "@", "%"]);	global-safe	constant set of fixed words, never changed after load
 packages/core/src/dozo-shell-command.ts	module	const DOUBLE_QUOTED_SPECIAL = /* @__PURE__ */ new Set(["$", "`", "\\", "!"]);	global-safe	constant set of fixed words, never changed after load
