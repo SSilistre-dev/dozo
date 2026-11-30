@@ -1,17 +1,9 @@
-import type { AgentRunRequest, AgentRuntime } from "@rakazo/adapter-kit";
-import type { TeachKeyOrder } from "@rakazo/adapters";
-import {
-  parsePlaybook,
-  scheduleComputerSleep,
-  sendTeachKeys,
-  teachKeysContext,
-} from "@rakazo/adapters";
+import { parsePlaybook } from "@rakazo/adapters";
 import type {
   Actor,
   DozoTeachTarget,
   DozoTeachValue,
   DozoTeachValueDecision,
-  SkillPlaybook,
 } from "@rakazo/contracts";
 import type { TeachTypedValue } from "@rakazo/core";
 import {
@@ -30,8 +22,6 @@ import {
   readTeachValues,
   storedTeachTargets,
 } from "@rakazo/db";
-import { expireStaleComputerControl, holdsComputerControl } from "./computers/computer-control.js";
-import type { createTaughtSkillsService } from "./dozo-taught-skills.js";
 import {
   checkTeachLabels,
   forgetOldTeachTyping,
@@ -40,61 +30,17 @@ import {
   teachRecordingOf,
   teachTargetId,
 } from "./dozo-taught-skills.js";
+import { typeTeachKeys } from "./dozo-teach-keys.js";
 import type { TeachClickLabeller } from "./dozo-teach-labels.js";
-import { createTeachClickLabeller } from "./dozo-teach-labels.js";
 import type { TeachValueSuggester } from "./dozo-teach-suggest.js";
-import { createTeachValueSuggester, teachValueShape } from "./dozo-teach-suggest.js";
+import { teachValueShape } from "./dozo-teach-suggest.js";
+import type { DozoTeachInput, DozoTeachWiring, Skill, TaughtSkills } from "./dozo-teach-types.js";
 import type { RouterDeps } from "./router.js";
 import type { RouterContext } from "./routes/context.js";
 
-type TaughtSkills = Pick<
-  ReturnType<typeof createTaughtSkillsService>,
-  "updateDraft" | "save" | "testRun" | "decideSavedValues" | "recordKeys"
->;
-
-export type DozoTeachInput = {
-  skillId: string;
-  name?: string;
-  playbook: SkillPlaybook;
-  decisions: Record<string, DozoTeachValueDecision>;
-  removedTargets?: string[];
-  /** The labels the teacher saw and kept, by click id. */
-  labels?: Record<string, string>;
-};
-
-/** What the teach routes need from the server that the router's own dependencies do not carry. */
-export interface DozoTeachWiring {
-  /** Absent when the server has no model runtime to ask; the review then has no suggestions. */
-  suggest?: TeachValueSuggester;
-  /** Absent likewise; the clicks' steps then say only their window. */
-  label?: TeachClickLabeller;
-}
-
-/** Spread into the router's dependencies where the server builds them. */
-export function dozoTeachWiring(deps: {
-  prisma: PrismaClient;
-  runtime: AgentRuntime;
-  resolveModel: (scope: {
-    userId: string;
-    spaceId: string;
-    botId: string;
-  }) => Promise<AgentRunRequest["model"]>;
-}): { dozoTeach: DozoTeachWiring } {
-  return {
-    dozoTeach: { suggest: createTeachValueSuggester(deps), label: createTeachClickLabeller(deps) },
-  };
-}
-
-type Skill = {
-  id: string;
-  userId: string;
-  botId: string;
-  name: string;
-  goal: string;
-  status: string;
-  playbook: unknown;
-  recording: unknown;
-};
+export { typeTeachKeys } from "./dozo-teach-keys.js";
+export type { DozoTeachInput } from "./dozo-teach-types.js";
+export { dozoTeachWiring } from "./dozo-teach-wiring.js";
 
 /**
  * Reviewing what was typed and clicked while teaching, and saving or testing a draft with the
@@ -300,42 +246,6 @@ export function createDozoTeach(deps: {
       );
     },
   };
-}
-
-/**
- * Keys typed in a row on a bot's computer, as `computer.input` takes one: only the person
- * holding the screen types on it; while they teach, the recording gets each key; otherwise the
- * keys just reach the computer, in order.
- */
-export async function typeTeachKeys(
-  ctx: {
-    deps: RouterDeps;
-    getBot: RouterContext["repos"]["getBot"];
-    taughtSkills: Pick<TaughtSkills, "recordKeys">;
-  },
-  actor: Actor,
-  botId: string,
-  keys: string[],
-  order?: TeachKeyOrder,
-): Promise<{ ok: true }> {
-  const bot = await ctx.getBot(actor, botId);
-  const computer = bot.computer;
-  if (!computer || !holdsComputerControl(computer, bot.id, actor)) {
-    await expireStaleComputerControl(ctx.deps, computer);
-    throw new ClientError("FORBIDDEN", "You are not controlling this computer");
-  }
-  if (!computer.providerRef) return { ok: true };
-  const outcome = await ctx.taughtSkills.recordKeys(actor, bot.id, keys, order);
-  if (outcome === "stale") return { ok: true };
-  if (outcome === "idle") {
-    await sendTeachKeys(ctx.deps.sandbox, computer, keys, teachKeysContext(actor, bot.id));
-  }
-  await ctx.deps.prisma.computer.updateMany({
-    where: { id: computer.id, state: "running" },
-    data: { updatedAt: new Date() },
-  });
-  scheduleComputerSleep(ctx.deps.jobs, computer.id);
-  return { ok: true };
 }
 
 /** The teach review procedures, served through the router's wrapper in `dozo-admin.ts`. */

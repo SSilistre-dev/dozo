@@ -297,6 +297,22 @@ describe("digest text", () => {
     ).toBe("**Waiting for you**\n- Ada: 2");
   });
 
+  it("counts a bot's finished and failed runs in English", () => {
+    expect(
+      formatDozoDigest(
+        { ...EMPTY, yesterday: [{ bot: "Ada", done: 2, failed: 1 }] },
+        { locale: "en", timeZone: "UTC" },
+      ),
+    ).toBe("**Yesterday**\n- Ada: 2 done, 1 failed");
+  });
+
+  it("says how many more in the account's language when a list is capped", () => {
+    const waiting = Array.from({ length: 6 }, (_, index) => ({ bot: `Bot ${index}`, count: 1 }));
+    const text = formatDozoDigest({ ...EMPTY, waiting }, { locale: "tr", timeZone: "UTC" });
+    expect(text?.split("\n")).toHaveLength(1 + 5 + 1);
+    expect(text?.endsWith("- 1 tane daha")).toBe(true);
+  });
+
   it("caps a long list", () => {
     const today = Array.from({ length: 7 }, (_, index) => ({
       at: new Date(Date.UTC(2026, 10, 21, 9, index)),

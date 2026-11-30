@@ -1,17 +1,49 @@
-import { readFileSync } from "node:fs";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { mkdir, rm } from "node:fs/promises";
 import type {
   AgentRunRequest,
   AgentRuntime,
   AgentRuntimeEvent,
   ConnectorTool,
 } from "@rakazo/adapter-kit";
-import { getLogger } from "@rakazo/logging";
 import type { AgentBridge, BridgeCall } from "./dozo-agent-bridge.js";
 import { startAgentBridge } from "./dozo-agent-bridge.js";
-import type { LocalCliHost } from "./dozo-cli-driver.js";
+import {
+  dataFolder,
+  enabledAgentProviders,
+  markRun,
+  runMarked,
+  unmarkRun,
+} from "./dozo-agent-data.js";
+import { agentInput, decisionFrom, isPause, toolResultText } from "./dozo-agent-results.js";
+import type { AgentDriver, AgentSession, AgentSessionEvent } from "./dozo-agent-types.js";
+import {
+  AGENT_BRIDGE_PAUSED,
+  AGENT_INTERRUPTED_ERROR,
+  AGENT_RECONNECT_ERROR,
+  ALLOW_ONCE,
+  DECLINE,
+} from "./dozo-agent-types.js";
 import { localCliHost, parseCliAccountRef } from "./dozo-cli-driver.js";
+
+export { agentDataFolder, enabledAgentProviders } from "./dozo-agent-data.js";
+export { agentInput, isPause, toolResultText } from "./dozo-agent-results.js";
+export type {
+  AgentDecision,
+  AgentDriver,
+  AgentSession,
+  AgentSessionEvent,
+  AgentStart,
+} from "./dozo-agent-types.js";
+export {
+  AGENT_BRIDGE_PAUSED,
+  AGENT_INTERRUPTED_ERROR,
+  AGENT_OWN_MODEL,
+  AGENT_OWN_RUNS_ONLY,
+  AGENT_RECONNECT_ERROR,
+  AGENT_TOKEN_TEXT,
+  ALLOW_ONCE,
+  DECLINE,
+} from "./dozo-agent-types.js";
 
 /**
  * Agent mode: a provider's own agent CLI on the person's computer runs a bot's whole turn, as the
@@ -19,143 +51,6 @@ import { localCliHost, parseCliAccountRef } from "./dozo-cli-driver.js";
  * Dozo; its own tools reach the agent through a bridge that runs them in the run's tool executor.
  * Everything that differs between agents is a driver; shared code never names one.
  */
-
-/** What an agent session reports during one turn. */
-export type AgentSessionEvent =
-  | { type: "text"; text: string }
-  /** Something the agent did on its own, for the run's progress line. */
-  | { type: "activity"; text: string }
-  /** The agent waits for the person before it goes on. */
-  | { type: "approval"; id: string; summary: string; detail?: string }
-  /** The account's usage ran out, with when it opens again (epoch ms) when the agent said. */
-  | { type: "limit"; resetsAt?: number }
-  | { type: "done" }
-  | { type: "failed"; message: string };
-
-export type AgentDecision = "accept" | "decline";
-
-/** One agent process for one run: its turns, in order, and the answers to what it asked. */
-export interface AgentSession {
-  /** Starts a turn; its events end with `done` or `failed`, and pause at each `approval`. */
-  turn(input: string): AsyncIterable<AgentSessionEvent>;
-  /** Answers the approval the turn waits on: once, or not at all. Never for the session. */
-  answer(id: string, decision: AgentDecision): Promise<void>;
-  /** Stops the turn in progress. */
-  interrupt(): Promise<void>;
-  /** Ends the process and what it started. */
-  close(): void;
-}
-
-export interface AgentStart {
-  host: LocalCliHost;
-  /** An empty folder of the bot's own the agent works in. */
-  cwd: string;
-  model: string;
-  instructions: string;
-  /** How the agent starts the bridge to Dozo's tools: a stdio MCP server. */
-  bridge: { command: string; args: string[]; env: Record<string, string> };
-}
-
-export interface AgentDriver {
-  /** The provider id its connections are stored under. */
-  provider: string;
-  name: string;
-  command: string;
-  /**
-   * The catalog provider whose model ids the agent takes; none for an agent that chooses its own
-   * model, which the catalog then lists as one model, the agent's own choice.
-   */
-  modelSource?: string;
-  /** Its maker's terms put the person's account at risk when it is used outside their products. */
-  termsRisk?: true;
-  /** The maker's own page to get the agent from: fixed, https, shown when it is not installed. */
-  downloadUrl?: string;
-  /** Whether the agent is on the person's PATH. */
-  installed(host: LocalCliHost): Promise<boolean>;
-  /** Checks, when connecting, that this agent can be driven here; the reason when it cannot. */
-  selfTest(host: LocalCliHost, workDir: string): Promise<string | undefined>;
-  start(options: AgentStart): Promise<AgentSession>;
-}
-
-/** The model id of an agent that chooses its own model. */
-export const AGENT_OWN_MODEL = "default";
-
-/** The one action the person may take on an agent's request besides declining it. */
-export const ALLOW_ONCE = "Allow once";
-export const DECLINE = "Decline";
-
-export const AGENT_INTERRUPTED_ERROR =
-  "The agent was interrupted: its process ended before this turn finished. Send the message again.";
-export const AGENT_OWN_RUNS_ONLY =
-  "Agent mode runs only for your own messages in Dozo, never for chat apps, other bots or webhooks.";
-export const AGENT_RECONNECT_ERROR =
-  "This agent connection was not made in Settings. Connect the agent again there.";
-export const AGENT_TOKEN_TEXT =
-  "Agent mode does not run in a chat that text sent with an access token reached. Trust the bot again first.";
-export const AGENT_BRIDGE_PAUSED =
-  "Waiting for the person's approval in Dozo. Stop here; you will be told when it is answered.";
-
-/**
- * Agent tools turned on by the file `<data>/dozo-agent-tools`, one provider id per line, which
- * servers set up before the setting (dozo-agent-modes.ts) still have: a line there stays on.
- */
-export function enabledAgentProviders(env: NodeJS.ProcessEnv = process.env): Set<string> {
-  const file = agentDataFolder(env, "dozo-agent-tools");
-  try {
-    return new Set(
-      readFileSync(file, "utf8")
-        .split("\n")
-        .map((line) => line.trim())
-        .filter(Boolean),
-    );
-  } catch (error) {
-    const code = (error as NodeJS.ErrnoException).code;
-    // Missing is the usual case. A file that cannot be read turns nothing on (the gate stays shut)
-    // and is reported once, so the settings list that asks keeps answering.
-    if (code !== "ENOENT" && !unreadableReported.has(file)) {
-      unreadableReported.add(file);
-      getLogger().warn("agent tools file cannot be read; no agent is turned on by it", {
-        code,
-        file,
-      });
-    }
-    return new Set<string>();
-  }
-}
-
-const unreadableReported = new Set<string>();
-
-/** A place in the server's own data folder. */
-export function agentDataFolder(env: NodeJS.ProcessEnv, ...parts: string[]): string {
-  return join(resolve(env.DATA_DIR?.trim() || "./data"), ...parts);
-}
-
-const dataFolder = (...parts: string[]) => agentDataFolder(process.env, ...parts);
-
-/**
- * A run an agent started stays marked on disk until it ends. An attempt that finds the mark and
- * no live process of its own is a handover after a restart or another process: the agent's work
- * may have half happened, so the run ends as interrupted and is never started again.
- */
-const runMark = (runId: string) => dataFolder("agent-runs", runId.replace(/[^\w-]/g, "_"));
-
-async function markRun(runId: string) {
-  await mkdir(dataFolder("agent-runs"), { recursive: true, mode: 0o700 });
-  await writeFile(runMark(runId), "", { mode: 0o600 });
-}
-
-async function runMarked(runId: string) {
-  try {
-    await readFile(runMark(runId));
-    return true;
-  } catch {
-    return false;
-  }
-}
-
-async function unmarkRun(runId: string) {
-  await rm(runMark(runId), { force: true });
-}
 
 /** A run's live agent: what it waits for, and the bridge its tools use. */
 interface LiveRun {
@@ -190,23 +85,6 @@ async function endRun(runId: string, ended: boolean) {
 
 function toolsFor(request: AgentRunRequest): ConnectorTool[] {
   return request.executeTool ? request.tools : [];
-}
-
-/** The conversation so far, for the turn of a run that starts a new agent process. */
-export function agentInput(request: AgentRunRequest): string {
-  const earlier = request.history
-    .filter((entry) => entry.role !== "system" && entry.content.trim())
-    .map(
-      (entry) => `${entry.role === "user" ? (entry.speaker ?? "User") : "You"}: ${entry.content}`,
-    );
-  if (!earlier.length) return request.prompt;
-  return `Earlier in this conversation:\n${earlier.join("\n\n")}\n\nNow:\n${request.prompt}`;
-}
-
-/** The person's answer to an approval card, read only from the card's own offered actions. */
-function decisionFrom(request: AgentRunRequest): AgentDecision {
-  const answer = request.resumeToolResult?.content.map((part) => part.text).join("");
-  return answer === ALLOW_ONCE ? "accept" : "decline";
 }
 
 /**
@@ -364,29 +242,6 @@ async function* runAgent(
 function keepWaiting(runId: string, run: LiveRun, waitLimitMs = AGENT_WAIT_LIMIT_MS) {
   run.idle = setTimeout(() => void endRun(runId, true), waitLimitMs);
   run.idle.unref?.();
-}
-
-export function isPause(result: unknown): boolean {
-  if (!result || typeof result !== "object") return false;
-  const details = (result as { kind?: unknown; details?: { approval?: unknown; secret?: unknown } })
-    .details;
-  return (
-    (result as { kind?: unknown }).kind === "agent_tool_result" &&
-    (details?.approval === "paused" || details?.secret === "paused")
-  );
-}
-
-/** A tool result as the text the agent reads. */
-export function toolResultText(result: unknown): string {
-  const content = (result as { content?: unknown } | null)?.content;
-  if (Array.isArray(content)) {
-    const text = content
-      .map((part) => (part && typeof part === "object" && "text" in part ? String(part.text) : ""))
-      .filter(Boolean)
-      .join("\n");
-    if (text) return text;
-  }
-  return typeof result === "string" ? result : JSON.stringify(result ?? null);
 }
 
 /** The runs whose agent process is live in this process, for tests. */

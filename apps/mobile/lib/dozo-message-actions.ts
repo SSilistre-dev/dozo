@@ -1,19 +1,26 @@
 import { ph, plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import type {
-  DozoMessagePin,
-  DozoRevisable,
-  DozoRevisionConfirmed,
-  MessageAuthor,
-} from "@rakazo/contracts";
+import type { DozoRevisionConfirmed, MessageAuthor } from "@rakazo/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { useMemo, useRef } from "react";
 import { Alert } from "react-native";
 import type { MobileMessage } from "./api/mobile-types";
-import { useRosterSignals } from "./api/roster-signals";
 import { errorText } from "./api/user-error";
 import { blockPerson } from "./dozo-blocked-people";
+import type { DozoMessageAction } from "./dozo-message-actions-menu";
+import { pinsRead } from "./dozo-message-actions-pins";
+import {
+  confirmedFor,
+  earlierRemoves,
+  isNamed,
+  revisableRead,
+} from "./dozo-message-actions-revision";
 import { queryClient, rpcQuery, useSave } from "./query/query";
+
+export type { DozoMessageAction } from "./dozo-message-actions-menu";
+export { dozoMenuEntries, dozoSheetGroups } from "./dozo-message-actions-menu";
+export { pinLabel, useDozoChatPins, useDozoPins } from "./dozo-message-actions-pins";
+export { revisableRead } from "./dozo-message-actions-revision";
 
 /**
  * Edit, Regenerate, Pin, Share replay, Report and Block in a message's menu. The server names the
@@ -21,75 +28,6 @@ import { queryClient, rpcQuery, useSave } from "./query/query";
  * that answer current (`useDozoThreadMenus`) and each message only reads it. An earlier message
  * removes every later one, so it is confirmed first.
  */
-export type DozoMessageAction = {
-  name:
-    | "dozoBackup"
-    | "dozoEdit"
-    | "dozoRegenerate"
-    | "dozoPin"
-    | "dozoReplay"
-    | "dozoReport"
-    | "dozoBlock";
-  text: string;
-  /** SF Symbol for the iOS menu. */
-  symbol:
-    | "info.circle"
-    | "pencil"
-    | "arrow.clockwise"
-    | "pin"
-    | "pin.slash"
-    | "film"
-    | "exclamationmark.bubble"
-    | "hand.raised";
-  /** Ionicons name for the Android menu. */
-  icon:
-    | "information-circle-outline"
-    | "create-outline"
-    | "refresh-outline"
-    | "pin-outline"
-    | "pin"
-    | "film-outline"
-    | "flag-outline"
-    | "hand-left-outline";
-  onPress: () => void;
-  /** A line that only says something: shown greyed out, and left out of the accessibility actions. */
-  disabled?: true;
-};
-
-export const revisableRead = (threadId: string) => rpcQuery("dozoMessages/revisable", { threadId });
-export const pinsRead = (threadId: string) => rpcQuery("dozoMessages/pins", { threadId });
-
-/** The chat's pins, newest first; read again on the roster signal a pin change sends. */
-export function useDozoPins(threadId: string | undefined): DozoMessagePin[] | undefined {
-  const read = pinsRead(threadId ?? "");
-  const pins = useQuery({ ...read, enabled: Boolean(threadId), staleTime: Infinity }, queryClient);
-  useRosterSignals(
-    () => queryClient.invalidateQueries({ queryKey: read.queryKey }),
-    Boolean(threadId),
-  );
-  return pins.data?.pins;
-}
-
-/** A bot's or a group's chat and its pins, for the entries that open the pinned list. */
-export function useDozoChatPins(target: { botId: string } | { groupId: string }) {
-  const botId = "botId" in target ? target.botId : "";
-  const groupId = "groupId" in target ? target.groupId : "";
-  const bot = useQuery(
-    { ...rpcQuery("bots/get", { botId }), enabled: Boolean(botId) },
-    queryClient,
-  ).data;
-  const groups = useQuery(
-    { ...rpcQuery("groups/list"), enabled: Boolean(groupId) },
-    queryClient,
-  ).data;
-  const threadId = botId ? bot?.threadId : groups?.find((group) => group.id === groupId)?.threadId;
-  return { threadId, pins: useDozoPins(threadId) };
-}
-
-/** A pin's line in the pinned list: its text, else its file, else what kind of message it is. */
-export function pinLabel({ preview }: DozoMessagePin, page: string, message: string): string {
-  return preview.text || preview.attachment?.name || (preview.page ? page : message);
-}
 
 /**
  * Going back to an earlier message removes the later ones: the person says so first, told how
@@ -110,27 +48,6 @@ export function confirmRemoval(
   );
 }
 
-/** What changing this message removes, as the server named it, sent back as what was confirmed. */
-export function confirmedFor(
-  revisable: DozoRevisable | undefined,
-  messageId: string,
-): DozoRevisionConfirmed | undefined {
-  return revisable?.removedCounts
-    ? {
-        removes: revisable.removedCounts[messageId] ?? 0,
-        lastMessageId: revisable.lastMessageId ?? null,
-      }
-    : undefined;
-}
-
-function isNamed(revisable: DozoRevisable, kind: "edit" | "regenerate", messageId: string) {
-  return kind === "edit"
-    ? revisable.editMessageId === messageId ||
-        (revisable.earlierEditMessageIds?.includes(messageId) ?? false)
-    : revisable.regenerateMessageId === messageId ||
-        (revisable.earlierRegenerateMessageIds?.includes(messageId) ?? false);
-}
-
 /**
  * After a refusal the chat may have changed since the confirm (a turn arrived and finished): read
  * again and, when the message can still change this way, ask again with what would go now. Whether
@@ -149,17 +66,6 @@ export async function askAgain(
   const confirmed = confirmedFor(fresh, messageId);
   confirmRemoval(t, confirmed?.removes ?? 0, () => act(confirmed));
   return true;
-}
-
-/** How many messages changing this one removes when it is an earlier one, else null. */
-function earlierRemoves(
-  revisable: DozoRevisable | undefined,
-  kind: "edit" | "regenerate",
-  messageId: string,
-): number | null {
-  const ids =
-    kind === "edit" ? revisable?.earlierEditMessageIds : revisable?.earlierRegenerateMessageIds;
-  return ids?.includes(messageId) ? (revisable?.removedCounts?.[messageId] ?? 0) : null;
 }
 
 // The edit screen takes the text from here rather than from its route, which would carry it.
@@ -381,27 +287,4 @@ export function useDozoMessageActions(
     messageId,
     t,
   ]);
-}
-
-/** The iOS menu's section for these actions, after upstream's. */
-export function dozoMenuEntries(actions: readonly DozoMessageAction[]) {
-  if (actions.length === 0) return [];
-  return [
-    {
-      id: "dozo",
-      title: "",
-      displayInline: true,
-      subactions: actions.map((action) => ({
-        id: action.name,
-        title: action.text,
-        image: action.symbol,
-        ...(action.disabled ? { attributes: { disabled: true } } : {}),
-      })),
-    },
-  ];
-}
-
-/** The Android menu's group for these actions, after upstream's. */
-export function dozoSheetGroups(actions: readonly DozoMessageAction[]) {
-  return actions.length === 0 ? [] : [actions.map((action) => ({ ...action }))];
 }

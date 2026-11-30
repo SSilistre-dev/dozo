@@ -33,6 +33,7 @@ import {
   withPoolMembers,
   withRunModelPool,
 } from "./dozo-model-pool.js";
+import { outResetAt } from "./dozo-model-pool-reasons.js";
 import { serializeModelSecret } from "./models/model-secret.js";
 import { OAUTH_RECONNECT_REQUIRED_ERROR } from "./runtime/pi/models/pi-oauth.js";
 
@@ -309,6 +310,12 @@ describe("connectionOutReason", () => {
       "exhausted",
     );
   });
+
+  it("reads no words from an error whose message sits outside errorMessage", () => {
+    // Billing makes the limit no short window, but errorMessage itself says nothing.
+    const wrapped = { status: 429, message: "Limit reached. See billing." } as never;
+    expect(connectionOutReason(wrapped)).toBeUndefined();
+  });
 });
 
 describe("poolResetAt", () => {
@@ -320,6 +327,12 @@ describe("poolResetAt", () => {
     expect(poolResetAt("Weekly limit reached, try again in 2 days", now)).toBe(now + 48 * HOUR);
     expect(poolResetAt('429 {"retry-after":"7200"} Try again in 5 min', now)).toBe(now + 2 * HOUR);
     expect(poolResetAt("402 Insufficient credits.", now)).toBeUndefined();
+  });
+});
+
+describe("outResetAt", () => {
+  it("names no reset for an error without a message", () => {
+    expect(outResetAt({}, now)).toBeUndefined();
   });
 });
 
