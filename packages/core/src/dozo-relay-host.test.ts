@@ -8,7 +8,7 @@ import {
   relayAgentProofMessage,
 } from "@rakazo/contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { RelayKeyPair } from "./dozo-relay-channel.js";
+import type { RelayChannel, RelayKeyPair, RelayReceiver } from "./dozo-relay-channel.js";
 import {
   encodeRelayBytes,
   openAppChannel,
@@ -18,7 +18,13 @@ import {
   relayVerifier,
   webRelayCrypto,
 } from "./dozo-relay-channel.js";
-import type { RelayHostChannel, RelayHostEvent, RelayHostStore } from "./dozo-relay-host.js";
+import { ChannelPairing } from "./dozo-relay-host-pairing.js";
+import type {
+  RelayHostChannel,
+  RelayHostEvent,
+  RelayHostOptions,
+  RelayHostStore,
+} from "./dozo-relay-host.js";
 import {
   approveRelayChannel,
   listRelayChannels,
@@ -755,3 +761,142 @@ function decode(text: string) {
     char.charCodeAt(0),
   );
 }
+
+describe("a channel's pairing, driven on its own", () => {
+  class Probe extends ChannelPairing {
+    expireOffer() {
+      return this.expiry();
+    }
+    expireUnapproved() {
+      return this.approvalExpiry();
+    }
+    forward(request: Request) {
+      return this.forwardPhone(request);
+    }
+    firstRecordOn(channel: RelayChannel) {
+      return this.firstRecord(channel);
+    }
+  }
+
+  const offer = async (): Promise<RelayHostChannel> => ({
+    ...(await paired()),
+    app: null,
+    pairing: { psk: "x", expiresAt: 10 },
+  });
+
+  function probe(entry: RelayHostChannel, extra: Partial<RelayHostOptions> = {}) {
+    const events: RelayHostEvent[] = [];
+    const stop = new AbortController();
+    const store = memoryStore([entry]);
+    const host = new Probe(
+      {
+        store,
+        crypto,
+        origin: ORIGIN,
+        random: () => 0,
+        connect: async () => {
+          throw new Error("not called");
+        },
+        onEvent: (event) => events.push(event),
+        signal: stop.signal,
+        ...extra,
+      },
+      entry,
+    );
+    return { host, events, store, stop };
+  }
+
+  function phoneChannel() {
+    let receiver: RelayReceiver | undefined;
+    const channel: RelayChannel = {
+      peerKey: crypto.randomBytes(32),
+      pairingKey: crypto.randomBytes(32),
+      send: vi.fn(),
+      close: vi.fn(),
+      attach: vi.fn((next: RelayReceiver) => {
+        receiver = next;
+      }),
+    };
+    return { channel, receiver: () => receiver as RelayReceiver };
+  }
+
+  const signIn = (body: string) =>
+    new Request(`${ORIGIN}${RELAY_SESSION_PATH}`, { method: "POST", body });
+
+  it("reports a store that cannot forget an offer nobody used, and still ends it", async () => {
+    const { host, events, store } = probe(await offer(), { now: () => 11 });
+    store.remove = async () => {
+      throw new Error("disk unavailable");
+    };
+    await host.expireOffer();
+    expect(events).toEqual([
+      { event: "error", channel: CHANNEL, reason: "disk unavailable" },
+      { event: "expired", channel: CHANNEL },
+    ]);
+  });
+
+  it("waits out an offer without dropping anything while no phone has paired", async () => {
+    const { host, events, stop } = probe(await offer(), { sessionKey: KEY });
+    const waiting = host.expireUnapproved();
+    stop.abort();
+    await waiting;
+    expect(events).toEqual([]);
+  });
+
+  it("passes the first record's channel through until a phone pairs", async () => {
+    const { host } = probe(await offer());
+    const { channel, receiver } = phoneChannel();
+    const duplex = host.firstRecordOn(channel);
+    const inner = { receive: vi.fn(), closed: vi.fn() };
+    duplex.attach(inner);
+    const gone = new Error("gone");
+    duplex.send(new Uint8Array([7]));
+    duplex.close("bye");
+    receiver().closed(gone);
+    expect(channel.send).toHaveBeenCalledWith(new Uint8Array([7]));
+    expect(channel.close).toHaveBeenCalledWith("bye");
+    expect(inner.closed).toHaveBeenCalledWith(gone);
+  });
+
+  it("asks the user nothing when the pairing could not be stored, and gives the phone no sign-in", async () => {
+    const forward = vi.fn(async () => response(204));
+    const { host, events, store } = probe(await offer(), { sessionKey: KEY, forward });
+    store.put = async () => {
+      throw new Error("disk full");
+    };
+    const { channel, receiver } = phoneChannel();
+    host.firstRecordOn(channel).attach({ receive: vi.fn(), closed: vi.fn() });
+    receiver().receive(new Uint8Array([1]));
+    await vi.waitFor(() =>
+      expect(events).toEqual([{ event: "error", channel: CHANNEL, reason: "disk full" }]),
+    );
+    const answer = await host.forward(signIn("{}"));
+    expect(answer.status).toBe(403);
+    expect(await answer.json()).toEqual({ reason: "not-approved" });
+    expect(forward).not.toHaveBeenCalled();
+    expect(events).toHaveLength(1);
+  });
+
+  it("names the phone's platform in the question only when it sent a known one", async () => {
+    const entry = await paired();
+    const pending = { ...entry, app: { ...entry.app!, approvedAt: null } };
+    const approved = { ...entry, app: { ...entry.app!, approvedAt: 5 } };
+    const bodies: Array<[string, string | null]> = [
+      ['{"platform":"ios"}', "ios"],
+      ["{}", null],
+      ['{"platform":"tv"}', null],
+      ["not json", null],
+    ];
+    for (const [body, platform] of bodies) {
+      const forward = vi.fn(async () => response(204));
+      const { host, events } = probe(pending, { sessionKey: KEY, forward });
+      const answer = host.forward(signIn(body));
+      await vi.waitFor(() =>
+        expect(events).toContainEqual(expect.objectContaining({ event: "approval", platform })),
+      );
+      host.refresh(approved);
+      expect((await answer).status).toBe(204);
+      expect(forward).toHaveBeenCalledTimes(1);
+    }
+  });
+});

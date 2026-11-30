@@ -36,6 +36,7 @@ vi.mock("./runs/turn/run-model.js", () => ({
   resolveRunModel: vi.fn(async () => ({ provider: "test", modelId: "model" })),
 }));
 
+import { ownSpeechOrRefused } from "./dozo-spoken-briefing-speech.js";
 import type { SpokenBriefingDeps } from "./dozo-spoken-briefing.js";
 import {
   dozoSpokenBriefingAfterRun,
@@ -383,6 +384,38 @@ describe("the owner's own voice", () => {
     expect(await ownSpeechReady({} as never, { userId: "owner", spaceId: "space-1" })).toBe(true);
     db.credential = { provider: "no-such-provider", secretId: "s", speechModel: "" };
     expect(await ownSpeechReady({} as never, { userId: "owner", spaceId: "space-1" })).toBe(false);
+  });
+
+  it("is not ready without a connection, or when its provider cannot synthesize", async () => {
+    db.credential = null;
+    expect(await ownSpeechReady({} as never, { userId: "owner", spaceId: "space-1" })).toBe(false);
+    db.credential = { provider: "scripted", secretId: "secret-1", speechModel: "" };
+    vi.spyOn(ScriptedVoiceProvider.prototype, "describe").mockReturnValueOnce({
+      id: "scripted",
+      contractVersion: "1",
+      adapterVersion: "0.1.0",
+      capabilities: { catalog: true, synthesize: false, transcribe: true },
+    });
+    expect(await ownSpeechReady({} as never, { userId: "owner", spaceId: "space-1" })).toBe(false);
+  });
+
+  it("speaks with nothing when the connection or its secret is gone", async () => {
+    const signal = new AbortController().signal;
+    db.credential = null;
+    expect(await ownSpeechOrRefused(deps, run, signal)).toBeNull();
+    db.credential = { provider: "scripted", secretId: "secret-1", speechModel: "" };
+    (deps.prisma.secret.findFirst as unknown as MockInstance).mockResolvedValueOnce(null);
+    expect(await ownSpeechOrRefused(deps, run, signal)).toBeNull();
+  });
+
+  it("carries the connection's own speech model and key to a self-hosted provider", async () => {
+    db.credential = { provider: "openai-compatible", secretId: "secret-1", speechModel: "tts-1" };
+    const speech = await ownSpeechOrRefused(
+      { ...deps, allowPrivateEndpoint: true },
+      run,
+      new AbortController().signal,
+    );
+    expect(speech).toMatchObject({ apiKey: "scripted-key", model: "tts-1" });
   });
 });
 

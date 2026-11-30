@@ -41,7 +41,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "dozoAdmin/user",
     kind: "unreached",
     verifiedByCode:
-      'apps/api/src/dozo-admin.ts:107 "await requireAdmin(deps, context.actor.userId);" \u2014 every admin procedure refuses a caller who is not a server admin',
+      'apps/api/src/dozo-admin-scope.ts:38 "await requireAdmin(deps, context.actor.userId);" \u2014 every admin procedure refuses a caller who is not a server admin',
     reason:
       "A server admin's procedure: no person in the world is a server admin, so the owner is refused at the admin check too (403), before the account is looked up.",
   },
@@ -49,7 +49,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "dozoAdmin/rename",
     kind: "unreached",
     verifiedByCode:
-      'apps/api/src/dozo-admin.ts:107 "await requireAdmin(deps, context.actor.userId);" \u2014 every admin procedure refuses a caller who is not a server admin',
+      'apps/api/src/dozo-admin-scope.ts:38 "await requireAdmin(deps, context.actor.userId);" \u2014 every admin procedure refuses a caller who is not a server admin',
     reason:
       "A server admin's procedure: no person in the world is a server admin, so the owner is refused at the admin check too (403), before the account is looked up.",
   },
@@ -57,7 +57,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "dozoAdmin/setPlan",
     kind: "unreached",
     verifiedByCode:
-      'apps/api/src/dozo-admin.ts:107 "await requireAdmin(deps, context.actor.userId);" \u2014 every admin procedure refuses a caller who is not a server admin',
+      'apps/api/src/dozo-admin-scope.ts:38 "await requireAdmin(deps, context.actor.userId);" \u2014 every admin procedure refuses a caller who is not a server admin',
     reason:
       "A server admin's procedure: no person in the world is a server admin, so the owner is refused at the admin check too (403), before the account is looked up.",
   },
@@ -65,7 +65,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "dozoAdmin/endSessions",
     kind: "unreached",
     verifiedByCode:
-      'apps/api/src/dozo-admin.ts:107 "await requireAdmin(deps, context.actor.userId);" \u2014 every admin procedure refuses a caller who is not a server admin',
+      'apps/api/src/dozo-admin-scope.ts:38 "await requireAdmin(deps, context.actor.userId);" \u2014 every admin procedure refuses a caller who is not a server admin',
     reason:
       "A server admin's procedure: no person in the world is a server admin, so the owner is refused at the admin check too (403), before the account is looked up.",
   },
@@ -73,7 +73,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "dozoAdmin/setSuspended",
     kind: "unreached",
     verifiedByCode:
-      'apps/api/src/dozo-admin.ts:107 "await requireAdmin(deps, context.actor.userId);" \u2014 every admin procedure refuses a caller who is not a server admin',
+      'apps/api/src/dozo-admin-scope.ts:38 "await requireAdmin(deps, context.actor.userId);" \u2014 every admin procedure refuses a caller who is not a server admin',
     reason:
       "A server admin's procedure: no person in the world is a server admin, so the owner is refused at the admin check too (403), before the account is looked up.",
   },
@@ -81,7 +81,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "dozoAdmin/deleteUser",
     kind: "unreached",
     verifiedByCode:
-      'apps/api/src/dozo-admin.ts:107 "await requireAdmin(deps, context.actor.userId);" \u2014 every admin procedure refuses a caller who is not a server admin',
+      'apps/api/src/dozo-admin-scope.ts:38 "await requireAdmin(deps, context.actor.userId);" \u2014 every admin procedure refuses a caller who is not a server admin',
     reason:
       "A server admin's procedure: no person in the world is a server admin, so the owner is refused at the admin check too (403), before the account is looked up.",
   },
@@ -90,7 +90,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     kind: "unreached",
     variant: "option 0",
     verifiedByCode:
-      'apps/api/src/dozo-admin.ts:107 "await requireAdmin(deps, context.actor.userId);" \u2014 every admin procedure refuses a caller who is not a server admin',
+      'apps/api/src/dozo-admin-scope.ts:38 "await requireAdmin(deps, context.actor.userId);" \u2014 every admin procedure refuses a caller who is not a server admin',
     reason:
       "A server admin's procedure: no person in the world is a server admin, so the owner is refused at the admin check too (403), before the account is looked up.",
   },
@@ -329,7 +329,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     kind: "unreached",
 
     verifiedByCode:
-      'apps/api/src/dozo-admin.ts:107 "await requireAdmin(deps, context.actor.userId);" \u2014 every admin procedure refuses a caller who is not a server admin',
+      'apps/api/src/dozo-admin-scope.ts:38 "await requireAdmin(deps, context.actor.userId);" \u2014 every admin procedure refuses a caller who is not a server admin',
     reason: "A server admin's procedure: no person in the world is a server admin (403).",
   },
   {

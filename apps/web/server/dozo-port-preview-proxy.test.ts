@@ -1,3 +1,4 @@
+import { EventEmitter } from "node:events";
 import type { IncomingHttpHeaders, IncomingMessage, ServerResponse } from "node:http";
 import http from "node:http";
 import type { AddressInfo, Socket } from "node:net";
@@ -197,7 +198,7 @@ async function webServer(apiUrl: string, limits = {}) {
     "https://example.com",
   );
   const port = await listen(server);
-  return { port, log };
+  return { port, log, server };
 }
 
 function request(
@@ -660,6 +661,15 @@ describe("a preview request", () => {
     await expect(streaming).resolves.toBe("ended");
   });
 
+  it("fails alone when the bot's answer has a header Node will not send", async () => {
+    await expect(request(web.port, { headers: { "x-test-unwritable": "1" } })).rejects.toThrow();
+    expect(web.log.warn).toHaveBeenCalledWith(
+      "preview.port_proxy.request_failed",
+      expect.objectContaining({ "error.code": "ERR_INVALID_CHAR" }),
+    );
+    expect((await request(web.port)).status).toBe(200);
+  });
+
   it("refuses a host on the preview domain without a valid label, never handing it to the app", async () => {
     const res = await request(web.port, { headers: { host: "not-a-label.preview.example.com" } });
     expect(res.status).toBe(404);
@@ -884,6 +894,20 @@ describe("a preview WebSocket", () => {
     const idle = await webServer(authority.url, { socketIdleMs: 50 });
     const { socket } = await openSocket(idle.port);
     await expect(new Promise((resolve) => socket.once("close", resolve))).resolves.toBeDefined();
+  });
+
+  it("fails alone when the answer to a socket cannot be written", async () => {
+    const socket = Object.assign(new EventEmitter(), {
+      end: () => {
+        throw Object.assign(new Error("write EPIPE"), { code: "EPIPE" });
+      },
+      destroy: vi.fn(),
+    });
+    web.server.emit("upgrade", { url: "/ws", headers: { host: HOST } }, socket, Buffer.alloc(0));
+    await vi.waitFor(() => expect(socket.destroy).toHaveBeenCalledTimes(1));
+    expect(web.log.warn).toHaveBeenCalledWith("preview.port_proxy.upgrade_failed", {
+      "error.code": "EPIPE",
+    });
   });
 
   it("leaves another host's upgrades alone", async () => {

@@ -769,6 +769,15 @@ describe("an agent turn on the person's own computer", () => {
     expect(next.run).toHaveBeenCalledTimes(1);
     expect(computer.requests).toEqual([]);
   });
+
+  it("describes itself as the model runtime does", () => {
+    const described = { id: "model-runtime" } as unknown as ReturnType<AgentRuntime["describe"]>;
+    const runtime = withDeviceAgentRuntime(
+      { ...model(), describe: () => described },
+      { prisma: database(), userDevices: new Computer(), runAllowed: async () => undefined },
+    );
+    expect(runtime.describe()).toBe(described);
+  });
 });
 
 describe("a computer that is offline before the turn starts", () => {

@@ -1022,7 +1022,7 @@ describe("dozo-avatar.css", () => {
     expect(css.match(HEX)).toBeNull();
     expect(source.match(HEX)).toBeNull();
     const art = readFileSync(
-      join(import.meta.dirname, "../../core/src/dozo-avatar-art.ts"),
+      join(import.meta.dirname, "../../core/src/dozo-avatar-art-drawings.ts"),
       "utf8",
     );
     const palette = art.slice(

@@ -8,6 +8,7 @@ import { memoryAdapter } from "better-auth/adapters/memory";
 import { APIError } from "better-auth/api";
 import { makeSignature } from "better-auth/crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { signInHostedUser } from "./dozo-hosted-login-users.js";
 import type { HostedLoginClaims, HostedLoginConfig } from "./dozo-hosted-login.js";
 import {
   ADOPT_PREFIX,
@@ -709,6 +710,15 @@ const mark = (identifier: string) => ({
   updatedAt: new Date(),
 });
 
+const hostedLinkRow = (userId: string, accountId: string) => ({
+  id: `${userId}-link`,
+  userId,
+  providerId: HOSTED_PROVIDER_ID,
+  accountId,
+  createdAt: new Date(),
+  updatedAt: new Date(),
+});
+
 /** A password account made on the local server before hosted mode, as a 0.3.0 install has. */
 async function passwordAccount(w: ReturnType<typeof world>, email: string) {
   const context = await w.local.auth.$context;
@@ -1105,6 +1115,77 @@ describe("signing in to a local server with the hosted account", () => {
     expect(w.local.data.account).toEqual([]);
   });
 
+  it("refuses a hosted sign-in that finds a password account made since it started", async () => {
+    const w = world();
+    const hostedCookie = await signUp(w.hosted.auth, "eve@dozo.example", "Eve");
+    const started = await w.start();
+    const callback = await w.agree(started.page, hostedCookie);
+    await passwordAccount(w, "ada@dozo.example");
+    expect(location(await w.get(w.local.auth, callback, started.cookie))).toBe(FAILED);
+    expect(w.local.data.user).toHaveLength(1);
+    expect(w.local.data.account.map((row) => row.providerId)).toEqual(["credential"]);
+  });
+
+  it("refuses an address a user left out of the unlinked ones already has", async () => {
+    const w = world();
+    w.local.data.user.push(userRow("bridge", "ada@messaging.invalid"));
+    const { done } = await w.signIn(await signUp(w.hosted.auth, "ada@messaging.invalid", "Ada"));
+    expect(location(done)).toBe(FAILED);
+    expect(w.local.data.user.map((user) => user.id)).toEqual(["bridge"]);
+    expect(w.local.data.account).toEqual([]);
+    expect(w.local.data.verification).toEqual([]);
+  });
+
+  it("keeps the user of a returning hosted account whose session is refused", async () => {
+    let refuse = false;
+    const w = world({ refuse: () => refuse });
+    const hostedCookie = await signUp(w.hosted.auth, "ada@dozo.example", "Ada");
+    await w.signIn(hostedCookie);
+    refuse = true;
+    const { done } = await w.signIn(hostedCookie);
+    expect(location(done)).toBe(FAILED);
+    expect(w.local.data.user).toHaveLength(1);
+    expect(w.local.data.account).toHaveLength(1);
+  });
+
+  describe("linking from a session", () => {
+    /** A link the signed-in password user started and the hosted account agreed to. */
+    async function agreedLink() {
+      const w = world();
+      const ada = await passwordAccount(w, "ada@dozo.example");
+      const hostedCookie = await signUp(w.hosted.auth, "ada.hosted@dozo.example", "Ada");
+      const session = cookieHeader(await passwordSignIn(w, "ada@dozo.example"));
+      const started = await w.local.auth.handler(
+        startRequest({ origin: LOCAL, cookie: session }, { link: true }),
+      );
+      const page = new URL(((await started.json()) as { url: string }).url);
+      const callback = await w.agree(page, hostedCookie);
+      const finish = () =>
+        w.get(w.local.auth, callback, `${session}; ${cookieHeader(started)}`).then(location);
+      return { w, ada, finish };
+    }
+
+    it("links nothing when another user has the hosted account by then", async () => {
+      const { w, finish } = await agreedLink();
+      w.local.data.user.push(userRow("other", "other@dozo.example"));
+      w.local.data.account.push(hostedLinkRow("other", w.hosted.data.user[0]!.id));
+      expect(await finish()).toBe(FAILED);
+      expect(w.local.data.account.filter((row) => row.userId !== "other")).toEqual([
+        expect.objectContaining({ providerId: "credential" }),
+      ]);
+    });
+
+    it("links nothing when the user has another hosted account by then", async () => {
+      const { w, ada, finish } = await agreedLink();
+      w.local.data.account.push(hostedLinkRow(ada, "stale-sub"));
+      expect(await finish()).toBe(FAILED);
+      expect(w.local.data.account.map((row) => row.providerId)).toEqual([
+        "credential",
+        HOSTED_PROVIDER_ID,
+      ]);
+    });
+  });
+
   it("refuses a token used twice, also at the same time", async () => {
     const w = world();
     const hostedCookie = await signUp(w.hosted.auth, "ada@dozo.example", "Ada");
@@ -1228,6 +1309,48 @@ describe("signing in to a local server with the hosted account", () => {
     expect(callbacks.slice(0, 60).every((status) => status === 302)).toBe(true);
     expect(callbacks[60]).toBe(429);
     expect(local.data.rateLimit.length).toBeGreaterThan(0);
+  });
+});
+
+describe("a hosted sign-in that meets a changed database", () => {
+  const unlocked = <T>(work: () => Promise<T>) => work();
+  const verified: HostedLoginClaims = { ...claims, v: 1, iat: NOW, exp: NOW + 60, jti: "token-1" };
+  const context = (adapter: Record<string, unknown>) =>
+    ({ context: { internalAdapter: adapter, adapter: { count: vi.fn(async () => 0) } } }) as never;
+
+  it("refuses when the user marked to be linked is gone by the time it is read", async () => {
+    const prisma = {
+      user: {
+        findMany: vi.fn(async () => [{ id: "gone", email: "old@dozo.example", accounts: [] }]),
+      },
+      verification: {
+        findMany: vi.fn(async () => [{ identifier: `${ADOPT_PREFIX}user:gone` }]),
+      },
+    };
+    const adapter = {
+      findAccountOwnerByKey: vi.fn(async () => null),
+      findUserById: vi.fn(async () => null),
+      linkAccount: vi.fn(),
+    };
+    expect(
+      await signInHostedUser(context(adapter), verified, unlocked, prisma as never),
+    ).toBe(false);
+    expect(adapter.linkAccount).not.toHaveBeenCalled();
+  });
+
+  it("passes on a failure that is not the library's refusal of a session", async () => {
+    const adapter = {
+      findAccountOwnerByKey: vi.fn(async () => ({
+        kind: "owned",
+        user: { id: "ada", email: verified.email, name: verified.name },
+      })),
+      createSession: vi.fn(async () => {
+        throw new Error("database down");
+      }),
+    };
+    await expect(
+      signInHostedUser(context(adapter), verified, unlocked, {} as never),
+    ).rejects.toThrow("database down");
   });
 });
 
