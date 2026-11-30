@@ -18,7 +18,6 @@ import {
   relayVerifier,
   webRelayCrypto,
 } from "./dozo-relay-channel.js";
-import { ChannelPairing } from "./dozo-relay-host-pairing.js";
 import type {
   RelayHostChannel,
   RelayHostEvent,
@@ -38,6 +37,7 @@ import {
   revokeRelayChannel,
   runRelayHost,
 } from "./dozo-relay-host.js";
+import { ChannelPairing } from "./dozo-relay-host-pairing.js";
 import type { RelayWebSocket } from "./dozo-relay-ws.js";
 import { wsDuplex } from "./dozo-relay-ws.js";
 

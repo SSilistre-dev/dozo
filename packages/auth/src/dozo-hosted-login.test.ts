@@ -8,7 +8,6 @@ import { memoryAdapter } from "better-auth/adapters/memory";
 import { APIError } from "better-auth/api";
 import { makeSignature } from "better-auth/crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { signInHostedUser } from "./dozo-hosted-login-users.js";
 import type { HostedLoginClaims, HostedLoginConfig } from "./dozo-hosted-login.js";
 import {
   ADOPT_PREFIX,
@@ -35,6 +34,7 @@ import {
   TOKEN_TYPE,
   verifyLoginToken,
 } from "./dozo-hosted-login.js";
+import { signInHostedUser } from "./dozo-hosted-login-users.js";
 import { RELAY_SESSION_USER_AGENT } from "./dozo-relay-session.js";
 
 const HOSTED = "https://accounts.dozo.example";
@@ -1168,7 +1168,7 @@ describe("signing in to a local server with the hosted account", () => {
     it("links nothing when another user has the hosted account by then", async () => {
       const { w, finish } = await agreedLink();
       w.local.data.user.push(userRow("other", "other@dozo.example"));
-      w.local.data.account.push(hostedLinkRow("other", w.hosted.data.user[0]!.id));
+      w.local.data.account.push(hostedLinkRow("other", String(w.hosted.data.user[0]!.id)));
       expect(await finish()).toBe(FAILED);
       expect(w.local.data.account.filter((row) => row.userId !== "other")).toEqual([
         expect.objectContaining({ providerId: "credential" }),
@@ -1332,9 +1332,9 @@ describe("a hosted sign-in that meets a changed database", () => {
       findUserById: vi.fn(async () => null),
       linkAccount: vi.fn(),
     };
-    expect(
-      await signInHostedUser(context(adapter), verified, unlocked, prisma as never),
-    ).toBe(false);
+    expect(await signInHostedUser(context(adapter), verified, unlocked, prisma as never)).toBe(
+      false,
+    );
     expect(adapter.linkAccount).not.toHaveBeenCalled();
   });
 

@@ -1,4 +1,3 @@
-
 // A judged evaluation of the bot learning review's prompt (dozo-learning-review.prompt.ts): a
 // small reviewed set of conversations, each read as the review reads it, the review's answer
 // checked first against its structured contract, then its meaning judged against one versioned
@@ -15,4 +14,3 @@ export {
 } from "./dozo-learning-review-eval-examples.js";
 export type { LearningReviewSubject } from "./dozo-learning-review-eval-run.js";
 export { learningEvalCosts, runLearningReviewEval } from "./dozo-learning-review-eval-run.js";
-

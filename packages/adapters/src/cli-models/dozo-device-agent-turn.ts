@@ -23,8 +23,8 @@ import {
   deviceText,
   isDisconnect,
   pauseCheckpoint,
-  sendShort,
   STOP_WAIT_MS,
+  sendShort,
   turnRequest,
 } from "./dozo-device-agent-wire.js";
 

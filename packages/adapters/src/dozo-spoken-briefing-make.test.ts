@@ -36,7 +36,6 @@ vi.mock("./runs/turn/run-model.js", () => ({
   resolveRunModel: vi.fn(async () => ({ provider: "test", modelId: "model" })),
 }));
 
-import { ownSpeechOrRefused } from "./dozo-spoken-briefing-speech.js";
 import type { SpokenBriefingDeps } from "./dozo-spoken-briefing.js";
 import {
   dozoSpokenBriefingAfterRun,
@@ -45,6 +44,7 @@ import {
   ownSpeechReady,
   spokenBriefingJobKey,
 } from "./dozo-spoken-briefing.js";
+import { ownSpeechOrRefused } from "./dozo-spoken-briefing-speech.js";
 import { HostedModelCreditsRequiredError } from "./models/credits/model-credit-observer.js";
 import { ScriptedVoiceProvider } from "./providers/voice/scripted/scripted-voice.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
