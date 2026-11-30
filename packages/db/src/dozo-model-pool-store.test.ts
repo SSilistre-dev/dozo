@@ -1,10 +1,13 @@
 import { describe, expect, it, vi } from "vitest";
 import {
   endAccountWaits,
+  holdParkedRunForChat,
+  lockRunChat,
   modelPoolsTurnedOff,
   queueRunForAccount,
   readAccountWaits,
   readConnectionRests,
+  readParkedRunIds,
   setModelPoolMember,
   setModelPoolTurnedOff,
 } from "./dozo-model-pool-store.js";
@@ -176,5 +179,37 @@ describe("account waits", () => {
       }),
     );
     expect(tx.run.updateMany).not.toHaveBeenCalled();
+  });
+});
+
+describe("a woken run and its chat", () => {
+  const now = new Date("2026-11-20T12:00:00.000Z");
+  const until = new Date("2026-11-20T12:05:00.000Z");
+
+  it("holds a due run only while another works in its chat, under seven days of waiting", async () => {
+    const db = fakeDb({ query: [{ spaceId: "space-1" }] });
+    expect(await holdParkedRunForChat(db as never, "run-1", now, until)).toEqual({
+      spaceId: "space-1",
+    });
+    const sql = db.$queryRaw.mock.calls[0]?.[0].join("?") ?? "";
+    expect(sql).toContain('"leaseExpiresAt" >');
+    expect(sql).toContain("interval '7 days'");
+    expect(sql).toContain('r."wakeAt" <=');
+  });
+
+  it("fails rather than start a run it cannot read the hold of", async () => {
+    await expect(
+      holdParkedRunForChat(fakeDb({ query: [{ other: 1 }] }) as never, "run-1", now, until),
+    ).rejects.toThrow();
+    expect(await holdParkedRunForChat(fakeDb() as never, "run-1", now, until)).toBeUndefined();
+  });
+
+  it("locks the run's chat, and reads only runs not yet due as waiting", async () => {
+    const lock = fakeDb();
+    await lockRunChat(lock as never, "run-1");
+    expect(lock.$queryRaw.mock.calls[0]?.[0].join("?")).toContain("FOR UPDATE");
+    const parked = fakeDb({ query: [{ runId: "run-2" }] });
+    expect(await readParkedRunIds(parked as never, "bot-1", now)).toEqual(["run-2"]);
+    expect(parked.$queryRaw.mock.calls[0]?.[0].join("?")).toContain('r."wakeAt" >');
   });
 });

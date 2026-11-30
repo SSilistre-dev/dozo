@@ -340,36 +340,51 @@ export async function endAccountWaits(
     RETURNING r."id", r."spaceId"`;
 }
 
-/** A run of `botId` that waits for an account: queued with the wake time its wait row names. */
+/** A run that waits for an account: queued with the wake time its wait row names. */
 const PARKED = Prisma.sql`r."status" = 'queued' AND r."wakeAt" = w."opensAt" AT TIME ZONE 'UTC'`;
 
-/** The bot's runs that wait for an account, which hold no chat while they wait. */
-export async function readParkedRunIds(db: Db, botId: string): Promise<string[]> {
+/**
+ * The bot's runs that wait for an account and are not due at `now`: they hold no chat while they
+ * wait. One that is due holds it, as any run about to start does.
+ */
+export async function readParkedRunIds(db: Db, botId: string, now: Date): Promise<string[]> {
   const rows = await db.$queryRaw<Array<{ runId: string }>>`
     SELECT w."runId" FROM "dozo_run_account_waits" w JOIN "runs" r ON r."id" = w."runId"
-    WHERE r."botId" = ${botId} AND ${PARKED}`;
+    WHERE r."botId" = ${botId} AND ${PARKED}
+      AND r."wakeAt" > ${now.toISOString()}::timestamptz AT TIME ZONE 'UTC'`;
   return rows.map((row) => row.runId);
 }
 
+/** Takes the lock of the run's chat, as sending a message does, before the run's own row. */
+export async function lockRunChat(db: Db, runId: string): Promise<void> {
+  await db.$queryRaw`
+    SELECT "id" FROM "threads"
+    WHERE "id" = (SELECT "threadId" FROM "runs" WHERE "id" = ${runId}) FOR UPDATE`;
+}
+
 /**
- * When the run waited for an account and another run of its bot is working in its chat (a routine
- * or another bot's message that started meanwhile), moves its wait to `until` so the two never
- * answer at once. Its Space when it moved; nothing otherwise.
+ * When the run waited for an account, is due at `now`, and another run of its bot works in its chat
+ * under a live lease (a routine or another bot's message that started meanwhile), moves its wait to
+ * `until`, no later than seven days after it began waiting, so the two never answer at once. Its
+ * Space when it moved; nothing otherwise. Call it holding the chat's lock (`lockRunChat`).
  */
 export async function holdParkedRunForChat(
   db: Db,
   runId: string,
+  now: Date,
   until: Date,
 ): Promise<{ spaceId: string } | undefined> {
   const at = until.toISOString();
+  const nowUtc = Prisma.sql`${now.toISOString()}::timestamptz AT TIME ZONE 'UTC'`;
   const [moved] = await db.$queryRaw<Array<{ spaceId: string }>>`
     WITH parked AS (
-      SELECT r."id", r."spaceId" FROM "runs" r JOIN "dozo_run_account_waits" w ON w."runId" = r."id"
-      WHERE r."id" = ${runId} AND ${PARKED}
+      SELECT r."id" FROM "runs" r JOIN "dozo_run_account_waits" w ON w."runId" = r."id"
+      WHERE r."id" = ${runId} AND ${PARKED} AND r."wakeAt" <= ${nowUtc}
+        AND ${at}::timestamptz <= w."since" + interval '7 days'
         AND EXISTS (
           SELECT 1 FROM "runs" o
           WHERE o."threadId" = r."threadId" AND o."botId" = r."botId" AND o."id" <> r."id"
-            AND o."status" IN ('leased', 'running')
+            AND o."status" IN ('leased', 'running') AND o."leaseExpiresAt" > ${nowUtc}
         )
     ), moved AS (
       UPDATE "runs" SET "wakeAt" = ${at}::timestamptz AT TIME ZONE 'UTC',
@@ -381,5 +396,7 @@ export async function holdParkedRunForChat(
       WHERE "runId" IN (SELECT "id" FROM moved)
     )
     SELECT "spaceId" FROM moved`;
+  if (moved !== undefined && typeof moved.spaceId !== "string")
+    throw new Error("A held run's chat answered no Space.");
   return moved;
 }

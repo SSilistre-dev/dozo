@@ -254,7 +254,13 @@ describePostgres("a run waiting for an account (PostgreSQL)", () => {
   /** Another run of the bot in the chat, as a routine or another bot's message makes it. */
   async function another(
     home: Awaited<ReturnType<typeof working>>,
-    data: { status: string; trigger: string; startedAt?: Date; wakeAt?: Date },
+    data: {
+      status: string;
+      trigger: string;
+      startedAt?: Date;
+      wakeAt?: Date;
+      leaseExpiresAt?: Date;
+    },
   ) {
     const task = await system.task.create({
       data: {
@@ -307,12 +313,22 @@ describePostgres("a run waiting for an account (PostgreSQL)", () => {
     held.out(now.getTime() + HOUR);
     expect(await waitForAccount(held.value, ctx, spent, now)).toBe(true);
     // A routine that started in the chat while the run waited is still working.
-    await another(home, { status: "running", trigger: "routine", startedAt: new Date() });
+    await another(home, {
+      status: "running",
+      trigger: "routine",
+      startedAt: new Date(),
+      leaseExpiresAt: new Date(now.getTime() + 3 * HOUR),
+    });
     const queued = await system.run.findUniqueOrThrow({ where: { id: home.run.id } });
+    // Nudged before its time, it neither starts nor moves.
+    const jobs = { enqueue: vi.fn(async () => undefined) };
+    expect(await claimRun({ prisma: system, jobs } as never, queued, "worker-2")).toBeUndefined();
+    expect((await system.run.findUniqueOrThrow({ where: { id: home.run.id } })).wakeAt).toEqual(
+      queued.wakeAt,
+    );
     const due = new Date(now.getTime() + HOUR + ACCOUNT_WAIT_MARGIN_MS + 1_000);
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(due);
-    const jobs = { enqueue: vi.fn(async () => undefined) };
     expect(await claimRun({ prisma: system, jobs } as never, queued, "worker-2")).toBeUndefined();
     const later = new Date(due.getTime() + CHAT_WAIT_MS);
     expect(await system.run.findUniqueOrThrow({ where: { id: home.run.id } })).toMatchObject({
@@ -333,5 +349,70 @@ describePostgres("a run waiting for an account (PostgreSQL)", () => {
     });
     const asked = await another(home, { status: "queued", trigger: "bot_message" });
     expect(await claimRun({ prisma: system } as never, asked, "worker-2")).toBeUndefined();
+  });
+
+  /** A run parked until an hour from now, and the moment it is due. */
+  async function parked() {
+    const home = await working();
+    const now = new Date(Date.now() - 1_000);
+    const held = hold(system, home.run, 2);
+    held.out(now.getTime() + HOUR);
+    expect(await waitForAccount(held.value, ctx, spent, now)).toBe(true);
+    const due = new Date(now.getTime() + HOUR + ACCOUNT_WAIT_MARGIN_MS + 1_000);
+    return { home, due };
+  }
+  const jobs = () => ({ enqueue: vi.fn(async () => undefined) });
+
+  it("lets one of a woken run and another bot's message take the chat when both are claimed at once", async () => {
+    const { home, due } = await parked();
+    const asked = await another(home, { status: "queued", trigger: "bot_message" });
+    const woken = await system.run.findUniqueOrThrow({ where: { id: home.run.id } });
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(due);
+    const claims = await Promise.all([
+      claimRun({ prisma: system, jobs: jobs() } as never, woken, "worker-2"),
+      claimRun({ prisma: other, jobs: jobs() } as never, asked, "worker-3"),
+    ]);
+    expect(claims.filter(Boolean)).toHaveLength(1);
+    const working_ = await system.run.count({
+      where: { threadId: home.threadId, status: { in: ["leased", "running"] } },
+    });
+    expect(working_).toBe(1);
+  });
+
+  it("does not wait for a run in its chat whose worker is gone", async () => {
+    const { home, due } = await parked();
+    await another(home, {
+      status: "running",
+      trigger: "routine",
+      startedAt: new Date(),
+      leaseExpiresAt: new Date(due.getTime() - HOUR),
+    });
+    const woken = await system.run.findUniqueOrThrow({ where: { id: home.run.id } });
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(due);
+    expect(
+      await claimRun({ prisma: system, jobs: jobs() } as never, woken, "worker-2"),
+    ).toMatchObject({ current: { id: home.run.id, status: "leased" } });
+  });
+
+  it("holds a woken run for its chat no later than seven days after it began waiting", async () => {
+    const { home, due } = await parked();
+    await system.$executeRaw`
+      UPDATE "dozo_run_account_waits"
+      SET "since" = ${new Date(due.getTime() - 7 * 24 * HOUR + 60_000).toISOString()}::timestamptz
+      WHERE "runId" = ${home.run.id}`;
+    await another(home, {
+      status: "running",
+      trigger: "routine",
+      startedAt: new Date(),
+      leaseExpiresAt: new Date(due.getTime() + HOUR),
+    });
+    const woken = await system.run.findUniqueOrThrow({ where: { id: home.run.id } });
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(due);
+    expect(
+      await claimRun({ prisma: system, jobs: jobs() } as never, woken, "worker-2"),
+    ).toMatchObject({ current: { id: home.run.id } });
   });
 });

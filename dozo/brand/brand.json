@@ -9454,7 +9454,7 @@
     {
       "file": "packages/adapters/src/runs/executor/executor-loop-guard.test.ts",
       "find": "      typeof key === \"string\" && key.startsWith(\"$\") && !(key in target)\n        ? async () => []\n",
-      "replace": "      typeof key === \"string\" && key.startsWith(\"$\") && !(key in target)\n        ? // The token gate's question (dozo-token-run.ts): is a message sent with a token in the chat?\n          async () => (token ? [{ sourced: true }] : [])\n",
+      "replace": "      typeof key === \"string\" && key.startsWith(\"$\") && !(key in target)\n        ? // The token gate's question (dozo-token-run.ts): is a message sent with a token in the chat?\n          // The fork's account-wait SQL (dozo-model-pool-store.ts) finds no waiting run here.\n          async (sql: unknown) =>\n            token && !String(sql).includes(\"dozo_run_account_waits\") ? [{ sourced: true }] : []\n",
       "requires": [
         "packages/adapters/src/dozo-token-run.ts"
       ],
@@ -17154,7 +17154,7 @@
     {
       "file": "packages/adapters/src/runs/lifecycle/chat-wait.ts",
       "find": "      where: { threadId: run.threadId, ...busyRunWhere(run, new Date()) },",
-      "replace": "      where: {\n        threadId: run.threadId,\n        ...busyRunWhere(run, new Date(), await parkedRunIds(deps.prisma, run.botId)),\n      },",
+      "replace": "      where: {\n        threadId: run.threadId,\n        ...busyRunWhere(run, new Date(), await parkedRunIds(deps.prisma, run.botId, new Date())),\n      },",
       "requires": [
         "packages/adapters/src/dozo-chat-hold.ts"
       ],
@@ -17172,20 +17172,20 @@
     {
       "file": "packages/adapters/src/runs/lifecycle/run-lifecycle.ts",
       "find": "import { claimWaitsForChat, startRunsWaitingOnChat } from \"./chat-wait.js\";\nimport { notifyRun }",
-      "replace": "import { CHAT_WAIT_MS, claimWaitsForChat, startRunsWaitingOnChat } from \"./chat-wait.js\";\nimport { holdParkedRun, parkedRunIds } from \"../../dozo-chat-hold.js\";\nimport { notifyRun }",
+      "replace": "import { claimWaitsForChat, startRunsWaitingOnChat } from \"./chat-wait.js\";\nimport type { ChatHold } from \"../../dozo-chat-hold.js\";\nimport { afterChatHold, holdForChat, parkedRunIds } from \"../../dozo-chat-hold.js\";\nimport { notifyRun }",
       "requires": [
         "packages/adapters/src/dozo-chat-hold.ts"
       ],
-      "reason": "account waits: the import of the two rules below"
+      "reason": "account waits: the import of the four rules below"
     },
     {
       "file": "packages/adapters/src/runs/lifecycle/run-lifecycle.ts",
       "find": "  const fence = nextFence(run.leaseFence);\n  const now = new Date();\n  // A Space",
-      "replace": "  const fence = nextFence(run.leaseFence);\n  const now = new Date();\n  // A run that waited for a model account and wakes while another run works in its chat waits\n  // for that one, so the two never answer at once.\n  if (await holdParkedRun(deps, run.id, now, CHAT_WAIT_MS)) return undefined;\n  const parked = await parkedRunIds(deps.prisma, run.botId);\n  // A Space",
+      "replace": "  const fence = nextFence(run.leaseFence);\n  const now = new Date();\n  // A run that waits for its chat leaves out the bot's runs that wait for a model account and are\n  // not due; one woken from such a wait waits for a run working in its chat (holdForChat).\n  const chatWait = claimWaitsForChat(run, now);\n  const chatHold: ChatHold = {};\n  const parked = Object.keys(chatWait).length ? await parkedRunIds(deps.prisma, run.botId, now) : [];\n  // A Space",
       "requires": [
         "packages/adapters/src/dozo-chat-hold.ts"
       ],
-      "reason": "account waits: a run waking from a wait for a model account does not start beside another run working in its chat"
+      "reason": "account waits: what a claim needs for its chat check: the bot's runs waiting for a model account, read only for a run that waits for its chat"
     },
     {
       "file": "packages/adapters/src/runs/lifecycle/run-lifecycle.ts",
@@ -17213,6 +17213,60 @@
         "packages/adapters/src/dozo-model-pool.ts"
       ],
       "reason": "account waits: the import of the rule above"
+    },
+    {
+      "file": "packages/adapters/src/runs/lifecycle/run-lifecycle.ts",
+      "find": "    !(await spaceTakesWork(tx, run.spaceId))\n      ? { count: 0 }\n      : tx.run.updateMany({\n          where: {\n            id: run.id,\n            ...continueRunClaimFence(run),",
+      "replace": "    !(await spaceTakesWork(tx, run.spaceId)) ||\n    (await holdForChat(tx, run, now, chatWait, chatHold))\n      ? { count: 0 }\n      : tx.run.updateMany({\n          where: {\n            id: run.id,\n            ...continueRunClaimFence(run),",
+      "requires": [
+        "packages/adapters/src/dozo-chat-hold.ts"
+      ],
+      "reason": "account waits: in the claim's own transaction, under the chat's lock, a run woken from a wait for a model account waits for another run working in its chat, so the two never answer at once"
+    },
+    {
+      "file": "packages/adapters/src/runs/lifecycle/run-lifecycle.ts",
+      "find": "  if (leased.count !== 1) return undefined;",
+      "replace": "  if (leased.count !== 1) {\n    await afterChatHold(deps, run.id, chatHold);\n    return undefined;\n  }",
+      "requires": [
+        "packages/adapters/src/dozo-chat-hold.ts"
+      ],
+      "reason": "account waits: a run held for its chat is woken at its new time once the claim committed, and its chat is told"
+    },
+    {
+      "file": "packages/adapters/src/runs/executor/executor-mcp-session.test.ts",
+      "find": "    $queryRaw: vi.fn(async () => [{ id: \"row-1\", scope: \"dedicated\" }]),",
+      "replace": "    $queryRaw: vi.fn(async (sql: unknown) =>\n      // The fork's account-wait SQL (dozo-model-pool-store.ts) finds no waiting run here.\n      String(sql).includes(\"dozo_run_account_waits\") ? [] : [{ id: \"row-1\", scope: \"dedicated\" }],\n    ),",
+      "requires": [
+        "packages/db/src/dozo-model-pool-store.ts"
+      ],
+      "reason": "upstream test fixture: a claim reads whether a resumed run waits for a model account (dozo-chat-hold.ts), which this test's one fake answer for every raw query would misread; the fork's query finds no waiting run here"
+    },
+    {
+      "file": "packages/adapters/src/runs/executor/executor-user-progress.test.ts",
+      "find": "    $queryRaw: vi.fn(async () => [{ id: \"row-1\", scope: \"dedicated\" }]),",
+      "replace": "    $queryRaw: vi.fn(async (sql: unknown) =>\n      // The fork's account-wait SQL (dozo-model-pool-store.ts) finds no waiting run here.\n      String(sql).includes(\"dozo_run_account_waits\") ? [] : [{ id: \"row-1\", scope: \"dedicated\" }],\n    ),",
+      "requires": [
+        "packages/db/src/dozo-model-pool-store.ts"
+      ],
+      "reason": "upstream test fixture: a claim reads whether a resumed run waits for a model account (dozo-chat-hold.ts), which this test's one fake answer for every raw query would misread; the fork's query finds no waiting run here"
+    },
+    {
+      "file": "packages/adapters/src/runs/executor/executor-one-time-code.test.ts",
+      "find": "        if (model === \"$queryRaw\") return async () => [{ locked: 1 }];",
+      "replace": "        if (model === \"$queryRaw\")\n          // The fork's account-wait SQL (dozo-model-pool-store.ts) finds no waiting run here.\n          return async (sql: unknown) =>\n            String(sql).includes(\"dozo_run_account_waits\") ? [] : [{ locked: 1 }];",
+      "requires": [
+        "packages/db/src/dozo-model-pool-store.ts"
+      ],
+      "reason": "upstream test fixture: a claim reads whether a resumed run waits for a model account (dozo-chat-hold.ts), which this test's one fake answer for every raw query would misread; the fork's query finds no waiting run here"
+    },
+    {
+      "file": "packages/adapters/src/runs/executor/executor-run-login.test.ts",
+      "find": "        if (model === \"$queryRaw\") return async () => [{ locked: 1 }];",
+      "replace": "        if (model === \"$queryRaw\")\n          // The fork's account-wait SQL (dozo-model-pool-store.ts) finds no waiting run here.\n          return async (sql: unknown) =>\n            String(sql).includes(\"dozo_run_account_waits\") ? [] : [{ locked: 1 }];",
+      "requires": [
+        "packages/db/src/dozo-model-pool-store.ts"
+      ],
+      "reason": "upstream test fixture: a claim reads whether a resumed run waits for a model account (dozo-chat-hold.ts), which this test's one fake answer for every raw query would misread; the fork's query finds no waiting run here"
     }
   ],
   "assets": {
