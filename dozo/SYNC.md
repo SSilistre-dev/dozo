@@ -146,7 +146,7 @@ General) before the first push, disable the workflows below in Settings > Action
 files causes modify/delete conflicts on every sync. Disabled workflows keep merging cleanly. Keep
 `dozo-gate.yml` and `dozo-sync.yml` enabled.
 
-Upstream ships 30 workflows, listed in `dozo/upstream-workflows.txt`. A new upstream workflow
+Upstream ships 32 workflows, listed in `dozo/upstream-workflows.txt`. A new upstream workflow
 arrives enabled and would run on the first push, so `make olc` fails (exit 2) on any file under
 `.github/workflows` not named `dozo-*` and not in that list, naming it. Sort the new one into the
 groups below, disable it the same way before the sync branch is pushed, then add its name to the
@@ -163,6 +163,8 @@ Must disable:
 - `publish-server-image.yml`: publishes ghcr images under our repository name on `v*` tags and from ci.
 - `release-desktop.yml`: builds signed desktop releases on tags, needs Apple signing secrets.
 - `release-mobile.yml`, `release-android-apk.yml`, `release-google-play.yml`: store and release uploads, need EAS/App Store/Play secrets.
+- `publish-cli.yml`: manual only; publishes the upstream CLI package to npm through upstream's trusted-publisher setup, which this repository does not have.
+- `release-exact.yml`: manual only; builds and releases an alpha of upstream's Exact host on a macOS runner with the `desktop-release` environment's signing secrets.
 - `preview-deploy.yml`, `preview-cleanup.yml`: deploy and delete Fly.io preview apps with upstream's Fly token.
 - `translation-catalogs.yml`: pushes a branch and opens a PR with `GH_DEPENDENCY_UPDATES_PAT`.
 - `weekly-dependencies.yml`: pushes commits and PRs with that PAT and calls Codex.

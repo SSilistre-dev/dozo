@@ -67,8 +67,8 @@ it("names every featured way exactly as upstream's onboarding list writes it", (
   for (const value of DOZO_FEATURED_MODEL_OPTIONS) expect(offered, value).toContain(value);
 });
 
-it("puts upstream's credits choice first and only while billing offers it", () => {
+it("puts upstream's credits choice last and only while billing offers it", () => {
   const withCredits = options(true).main.map((option) => option.value);
-  expect(DOZO_FEATURED_MODEL_OPTIONS).not.toContain(withCredits[0]);
-  expect(withCredits.slice(1)).toEqual(options(false).main.map((option) => option.value));
+  expect(DOZO_FEATURED_MODEL_OPTIONS).not.toContain(withCredits.at(-1));
+  expect(withCredits.slice(0, -1)).toEqual(options(false).main.map((option) => option.value));
 });

@@ -62,7 +62,8 @@ jobs:
         run: |
           dozo/docker/build.sh stage
           dozo/docker/build.sh brand
-          tar -C dozo/.stage/src -czf "$RUNNER_TEMP/tree.tar.gz" .
+          # Sorted by name, so a symlink comes after its target: Windows tar cannot make one before it.
+          tar --sort=name -C dozo/.stage/src -czf "$RUNNER_TEMP/tree.tar.gz" .
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: branded-tree

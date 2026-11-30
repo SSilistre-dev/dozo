@@ -486,5 +486,12 @@
  "Spoken briefing": "語音簡報",
  "Open a port": "開啟連接埠",
  "Open port {port}": "開啟連接埠 {port}",
- "Could not open port {port}": "無法開啟連接埠 {port}"
+ "Could not open port {port}": "無法開啟連接埠 {port}",
+ "Approval boundaries": "核准邊界",
+ "Draft skill": "技能草稿",
+ "Failure handling": "失敗處理",
+ "How to check": "如何檢查",
+ "Inputs": "輸入",
+ "Test": "測試",
+ "What to return": "回傳內容"
 }

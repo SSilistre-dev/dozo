@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 vi.mock("./dozo-result", () => ({
   CallbackResult: () => <p>callback</p>,
   PageUnavailable: () => <p>unavailable</p>,
-  SlackInstallFailed: () => <p>slack</p>,
+  ConnectionFailed: ({ settings }: { settings: string }) => <p>connection {settings}</p>,
   McpOAuthResult: ({ error }: { error: string | null }) => <p>oauth {error}</p>,
 }));
 
@@ -14,7 +14,7 @@ import {
   DozoCallbackResult,
   DozoMcpOAuthResult,
   DozoPageUnavailable,
-  DozoSlackInstallFailed,
+  DozoConnectionFailed,
 } from "./dozo-result-lazy";
 
 let root: ReturnType<typeof createRoot>;
@@ -36,8 +36,8 @@ it("loads each result page on demand and passes its props through", async () => 
   await vi.waitFor(() => expect(container.textContent).toBe("callback"));
   await act(async () => root.render(<DozoPageUnavailable />));
   await vi.waitFor(() => expect(container.textContent).toBe("unavailable"));
-  await act(async () => root.render(<DozoSlackInstallFailed />));
-  await vi.waitFor(() => expect(container.textContent).toBe("slack"));
+  await act(async () => root.render(<DozoConnectionFailed settings="messaging" />));
+  await vi.waitFor(() => expect(container.textContent).toBe("connection messaging"));
   await act(async () => root.render(<DozoMcpOAuthResult error="denied" done={false} />));
   await vi.waitFor(() => expect(container.textContent).toBe("oauth denied"));
 });

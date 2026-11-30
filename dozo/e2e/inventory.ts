@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 
 /**
@@ -19,6 +19,32 @@ function webSourceDir() {
   const found = candidates.find((dir) => existsSync(join(dir, "App.tsx")));
   if (!found) throw new Error(`web app source not found; looked in ${candidates.join(", ")}`);
   return found;
+}
+
+/** The shared contracts' source: route constants the app imports from there live in it. */
+function contractsSourceDir() {
+  const candidates = [
+    process.env.DOZO_E2E_CONTRACTS,
+    "/contracts-src", // run.sh and inventory.sh mount the staged tree's packages/contracts/src here
+    join(HERE, "../.stage/src/packages/contracts/src"),
+    join(HERE, "../../packages/contracts/src"),
+  ].filter((dir): dir is string => Boolean(dir));
+  return candidates.find((dir) => existsSync(dir));
+}
+
+function contractConstants(dir: string | undefined, constants: Record<string, string>) {
+  if (!dir) return;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) contractConstants(path, constants);
+    else if (entry.name.endsWith(".ts") && !entry.name.endsWith(".test.ts")) {
+      for (const match of readFileSync(path, "utf8").matchAll(
+        /export const ([A-Z_]+) = "(\/[^"]*)"/g,
+      )) {
+        constants[match[1] as string] ??= match[2] as string;
+      }
+    }
+  }
 }
 
 function read(root: string, relative: string) {
@@ -45,7 +71,12 @@ export function readInventory(root = webSourceDir()): Inventory {
       constants[match[1] as string] = match[2] as string;
     }
   }
+  let contractsRead = false;
   const resolve = (name: string) => {
+    if (!constants[name] && !contractsRead) {
+      contractsRead = true;
+      contractConstants(contractsSourceDir(), constants);
+    }
     const value = constants[name];
     if (!value)
       throw new Error(

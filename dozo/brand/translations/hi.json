@@ -488,5 +488,12 @@
  "Spoken briefing": "बोला गया सारांश",
  "Open a port": "पोर्ट खोलें",
  "Open port {port}": "पोर्ट {port} खोलें",
- "Could not open port {port}": "पोर्ट {port} नहीं खुल सका"
+ "Could not open port {port}": "पोर्ट {port} नहीं खुल सका",
+ "Approval boundaries": "अनुमोदन सीमाएं",
+ "Draft skill": "ड्राफ़्ट स्किल",
+ "Failure handling": "विफलता प्रबंधन",
+ "How to check": "जांच कैसे करें",
+ "Inputs": "इनपुट",
+ "Test": "टेस्ट करें",
+ "What to return": "क्या लौटाना है"
 }

@@ -71,12 +71,13 @@ export const routes: Surface[] = [
     },
   },
   {
-    name: "integration setup, OAuth and Slack callbacks (no code given)",
+    name: "integration setup, OAuth, Slack and computer account callbacks (no code given)",
     group: "routes",
     covers: [
       "route:/integrations/setup",
       "route:/mcp/oauth/callback",
       "route:/messaging/slack/callback",
+      "route:/computers/sign-in/callback",
     ],
     async reach({ page, goto, scan }) {
       await goto("/integrations/setup");
@@ -86,6 +87,8 @@ export const routes: Surface[] = [
       await expect(page.getByText("OAuth connection failed")).toBeVisible();
       await scan("mcp oauth failure");
       await goto("/messaging/slack/callback");
+      await expect(page.getByText("Could not connect")).toBeVisible();
+      await goto("/computers/sign-in/callback");
       await expect(page.getByText("Could not connect")).toBeVisible();
     },
   },
@@ -112,7 +115,7 @@ export const routes: Surface[] = [
   {
     name: "Dozo admin page (refused to a member, also with the admin flag faked in the browser)",
     group: "routes",
-    covers: ["route:/admin/*"],
+    covers: ["route:/admin", "route:/admin/*"],
     landsOn: {
       "route:/admin/*": { path: "/admin/:section", reason: "a section's address under /admin" },
     },

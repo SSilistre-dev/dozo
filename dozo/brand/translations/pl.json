@@ -488,5 +488,11 @@
  "Spoken briefing": "Briefing głosowy",
  "Open a port": "Otwórz port",
  "Open port {port}": "Otwórz port {port}",
- "Could not open port {port}": "Nie udało się otworzyć portu {port}"
+ "Could not open port {port}": "Nie udało się otworzyć portu {port}",
+ "Approval boundaries": "Granice zatwierdzania",
+ "Draft skill": "Szkic umiejętności",
+ "Failure handling": "Obsługa błędów",
+ "How to check": "Jak sprawdzić",
+ "Inputs": "Dane wejściowe",
+ "What to return": "Co zwrócić"
 }

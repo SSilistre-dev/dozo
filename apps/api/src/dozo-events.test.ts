@@ -27,7 +27,7 @@ const actor = { userId: "ada", spaceId: "space-ada", email: "", isDeploymentOwne
 const createdAt = new Date("2026-11-19T12:00:00.000Z");
 
 function analytics() {
-  return { capture: vi.fn(), flush: vi.fn() } satisfies ProductAnalytics;
+  return { capture: vi.fn(), flush: vi.fn(), setPersonProperties: vi.fn() } satisfies ProductAnalytics;
 }
 
 describe("the event schema", () => {

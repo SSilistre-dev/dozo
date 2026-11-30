@@ -500,5 +500,12 @@
  "Spoken briefing": "สรุปแบบเสียง",
  "Open a port": "เปิดพอร์ต",
  "Open port {port}": "เปิดพอร์ต {port}",
- "Could not open port {port}": "เปิดพอร์ต {port} ไม่ได้"
+ "Could not open port {port}": "เปิดพอร์ต {port} ไม่ได้",
+ "Approval boundaries": "ขอบเขตการอนุมัติ",
+ "Draft skill": "สกิลฉบับร่าง",
+ "Failure handling": "การจัดการเมื่อล้มเหลว",
+ "How to check": "วิธีตรวจสอบ",
+ "Inputs": "อินพุต",
+ "Test": "ทดสอบ",
+ "What to return": "สิ่งที่จะส่งกลับ"
 }

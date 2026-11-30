@@ -318,6 +318,21 @@ export const ROUTE_DATA: readonly RouteData[] = [
     kind: "public",
     reason: "the MCP endpoint's metadata, a constant",
   },
+  {
+    route: "GET /.well-known/oauth-authorization-server",
+    kind: "public",
+    reason: "the MCP endpoint's sign-in server metadata, a constant",
+  },
+  {
+    route: "GET /.well-known/oauth-protected-resource",
+    kind: "public",
+    reason: "the MCP endpoint's metadata, a constant",
+  },
+  {
+    route: "GET /.well-known/oauth-protected-resource/api/mcp",
+    kind: "public",
+    reason: "the MCP endpoint's metadata, a constant",
+  },
   { route: "GET /api/auth/capabilities", kind: "public", reason: "sign-in options" },
   { route: "GET /api/monitoring/config", kind: "public", reason: "where error reports go" },
   { route: "GET /api/v1/assets/mermaid.js", kind: "public", reason: "a constant script" },

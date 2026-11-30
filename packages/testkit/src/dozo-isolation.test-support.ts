@@ -83,6 +83,7 @@ export type PoolKey =
   | "capabilityId"
   | "mcpServerId"
   | "mcpSessionId"
+  | "mcpClientId"
   | "connectionId"
   | "messagingInstallationId"
   | "identityId"

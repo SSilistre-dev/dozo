@@ -21,8 +21,8 @@ export const DozoCallbackResult = onDemand(() =>
 export const DozoPageUnavailable = onDemand(() =>
   import("./dozo-result").then((module) => module.PageUnavailable),
 );
-export const DozoSlackInstallFailed = onDemand(() =>
-  import("./dozo-result").then((module) => module.SlackInstallFailed),
+export const DozoConnectionFailed = onDemand(() =>
+  import("./dozo-result").then((module) => module.ConnectionFailed),
 );
 export const DozoMcpOAuthResult = onDemand(() =>
   import("./dozo-result").then((module) => module.McpOAuthResult),

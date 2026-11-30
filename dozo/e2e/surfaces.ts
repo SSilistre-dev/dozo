@@ -18,6 +18,8 @@ export const SKIPS: Record<string, string> = {
     "a page installed as an app on a computer or phone: the window opens only from an installed page's own address with a page the person made, and this stack's offline model makes none",
   "route:/page/:pageId/email":
     "the sign-in step of the installed page app above, reached only from it",
+  "route:/mcp/connect":
+    "the consent page of the bot MCP endpoint: reached only from an MCP client's authorization request with its own signed parameters, which this stack has none of",
   "settings:updates":
     "desktop app only: the section needs the Electron update bridge (desktopBridge().update), which a browser never has",
 };

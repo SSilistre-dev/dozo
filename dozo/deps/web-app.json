@@ -1,5 +1,5 @@
 {
   "importer": "apps/web",
-  "add": ["@noble/hashes@2.3.0"],
+  "add": ["@noble/hashes@2.4.0"],
   "integrity": {}
 }

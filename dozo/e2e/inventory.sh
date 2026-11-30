@@ -20,7 +20,7 @@ NAME="dozo-e2e-inventory-$$"
 trap 'docker rm -f "$NAME" >/dev/null 2>&1 || true' EXIT INT TERM
 docker run --init --rm --name "$NAME" --cpus 1 --memory 2g --user "$(id -u):$(id -g)" \
   -e HOME=/tmp -e VERSION="$VERSION" -e DOZO_E2E_SRC=/webapp-src -e DOZO_E2E_OUT=/tmp/out \
-  -v "$HERE:/suite:ro" -v "$WEBSRC:/webapp-src:ro" \
+  -v "$HERE:/suite:ro" -v "$WEBSRC:/webapp-src:ro" -v "$STAGE/src/packages/contracts/src:/contracts-src:ro" \
   "mcr.microsoft.com/playwright:v${VERSION}-noble" bash -c '
     set -e
     mkdir /tmp/work && cd /tmp/work
