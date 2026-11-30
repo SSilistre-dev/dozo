@@ -186,14 +186,13 @@ describe("a woken run and its chat", () => {
   const now = new Date("2026-11-20T12:00:00.000Z");
   const until = new Date("2026-11-20T12:05:00.000Z");
 
-  it("holds a due run only while another works in its chat, under seven days of waiting", async () => {
+  it("holds a due run only while another works in its chat under a live lease", async () => {
     const db = fakeDb({ query: [{ spaceId: "space-1" }] });
     expect(await holdParkedRunForChat(db as never, "run-1", now, until)).toEqual({
       spaceId: "space-1",
     });
     const sql = db.$queryRaw.mock.calls[0]?.[0].join("?") ?? "";
     expect(sql).toContain('"leaseExpiresAt" >');
-    expect(sql).toContain("interval '7 days'");
     expect(sql).toContain('r."wakeAt" <=');
   });
 

@@ -396,23 +396,36 @@ describePostgres("a run waiting for an account (PostgreSQL)", () => {
     ).toMatchObject({ current: { id: home.run.id, status: "leased" } });
   });
 
-  it("holds a woken run for its chat no later than seven days after it began waiting", async () => {
+  it("past seven days never starts a woken run beside another, and then fails it as before", async () => {
     const { home, due } = await parked();
     await system.$executeRaw`
       UPDATE "dozo_run_account_waits"
       SET "since" = ${new Date(due.getTime() - 7 * 24 * HOUR + 60_000).toISOString()}::timestamptz
       WHERE "runId" = ${home.run.id}`;
-    await another(home, {
+    const routine = await another(home, {
       status: "running",
       trigger: "routine",
       startedAt: new Date(),
       leaseExpiresAt: new Date(due.getTime() + HOUR),
     });
-    const woken = await system.run.findUniqueOrThrow({ where: { id: home.run.id } });
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(due);
+    const woken = await system.run.findUniqueOrThrow({ where: { id: home.run.id } });
     expect(
       await claimRun({ prisma: system, jobs: jobs() } as never, woken, "worker-2"),
-    ).toMatchObject({ current: { id: home.run.id } });
+    ).toBeUndefined();
+    // Once the routine is done the run starts alone, and still out of usage it fails as before.
+    await system.run.update({ where: { id: routine.id }, data: { status: "completed" } });
+    const later = new Date(due.getTime() + CHAT_WAIT_MS + 1_000);
+    vi.setSystemTime(later);
+    const again = await system.run.findUniqueOrThrow({ where: { id: home.run.id } });
+    const claimed = await claimRun({ prisma: system, jobs: jobs() } as never, again, "worker-2");
+    expect(claimed).toMatchObject({ current: { id: home.run.id } });
+    const held = hold(system, home.run, claimed?.fence ?? 0, "worker-2");
+    held.out();
+    expect(await waitForAccount(held.value, ctx, spent, later)).toBe(false);
+    expect((await system.run.findUniqueOrThrow({ where: { id: home.run.id } })).status).toBe(
+      "running",
+    );
   });
 });

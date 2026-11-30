@@ -365,8 +365,10 @@ export async function lockRunChat(db: Db, runId: string): Promise<void> {
 /**
  * When the run waited for an account, is due at `now`, and another run of its bot works in its chat
  * under a live lease (a routine or another bot's message that started meanwhile), moves its wait to
- * `until`, no later than seven days after it began waiting, so the two never answer at once. Its
- * Space when it moved; nothing otherwise. Call it holding the chat's lock (`lockRunChat`).
+ * `until`, so the two never answer at once. Past seven days of waiting too: the hold lasts only as
+ * long as that run's lease, and the run then fails as before if its accounts are still out
+ * (`accountWaitUntil`). Its Space when it moved; nothing otherwise. Call it holding the chat's lock
+ * (`lockRunChat`).
  */
 export async function holdParkedRunForChat(
   db: Db,
@@ -380,7 +382,6 @@ export async function holdParkedRunForChat(
     WITH parked AS (
       SELECT r."id" FROM "runs" r JOIN "dozo_run_account_waits" w ON w."runId" = r."id"
       WHERE r."id" = ${runId} AND ${PARKED} AND r."wakeAt" <= ${nowUtc}
-        AND ${at}::timestamptz <= w."since" + interval '7 days'
         AND EXISTS (
           SELECT 1 FROM "runs" o
           WHERE o."threadId" = r."threadId" AND o."botId" = r."botId" AND o."id" <> r."id"
