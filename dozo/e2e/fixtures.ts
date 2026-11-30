@@ -191,6 +191,7 @@ export async function runSurface(surface: Surface, page: Page, theme: Theme) {
       `upstream's avatar art is on "${surface.name}"`,
     ).toHaveCount(0);
     if (surface.blankByDesign === undefined) {
+      // biome-ignore lint/performance/useDomNodeTextContent: innerText is the rendered text, which is the point
       const read = () => page.evaluate(() => document.body?.innerText.trim().length ?? 0);
       // The app may still be drawing: give it a few seconds before calling the page empty.
       await expect

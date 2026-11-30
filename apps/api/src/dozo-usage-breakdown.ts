@@ -72,7 +72,7 @@ export async function readUsageCells(
 }
 
 /** How many days the `day` grouping reads, today included. */
-export const USAGE_DAYS = 30;
+const USAGE_DAYS = 30;
 
 /** `YYYY-MM-DD` of an instant in a time zone, whatever zone the server or database runs in. */
 function dayIn(timeZone: string, at: Date): string {

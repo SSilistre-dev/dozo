@@ -29,7 +29,7 @@ export const PAGE = "third-party-notices.html";
 const readJson = (file) => JSON.parse(fs.readFileSync(file, "utf8"));
 
 /** pnpm's production licence list of the three apps and the workspace packages they use. */
-export function listPackages(tree) {
+function listPackages(tree) {
   const out = execFileSync(
     "pnpm",
     [
@@ -130,14 +130,15 @@ export function runtimeLicenceFiles(top) {
 }
 
 /** Downloads one pinned runtime, checks it against runtimes.json and reads its licence files. */
-export async function runtimeLicences(name, platform, runtimes, work) {
+async function runtimeLicences(name, platform, runtimes, work) {
   const file = await fetchRuntime(name, platform, runtimes, work);
   const into = path.join(work, name);
   fs.mkdirSync(into);
   // Windows's own tar reads zip; GNU tar there reads "C:" as a remote host, hence relative names.
   const tar =
     process.platform === "win32"
-      ? path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe")
+      ? // biome-ignore lint/suspicious/noUndeclaredEnvVars: Windows's own variable, not a turbo input
+        path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe")
       : "tar";
   execFileSync(tar, ["-xf", path.basename(file), "-C", name], { cwd: work });
   fs.rmSync(file);

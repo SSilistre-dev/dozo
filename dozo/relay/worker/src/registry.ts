@@ -17,7 +17,7 @@ export type RegistryLimits = {
 export type Reservation = "reserved" | "refused";
 
 /** Counters for one UTC day. They count events, never who caused them. */
-export type DayCounters = {
+type DayCounters = {
   day: string;
   registered: number;
   paired: number;

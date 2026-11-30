@@ -98,7 +98,7 @@ export async function codeAfter(request: APIRequestContext, address: string, bef
  * The verification link of a mail as a path on the stack under test (`/api/auth/verify-email?...`),
  * whatever host the mail names. The HTML form writes `&` as `&amp;`.
  */
-export function linkIn(mail: Mail | undefined): string | undefined {
+function linkIn(mail: Mail | undefined): string | undefined {
   const found = /https?:\/\/[^\s"'<>)\]]*\/api\/auth\/verify-email\?[^\s"'<>)\]]+/.exec(
     `${mail?.text ?? ""} ${mail?.html ?? ""}`,
   );

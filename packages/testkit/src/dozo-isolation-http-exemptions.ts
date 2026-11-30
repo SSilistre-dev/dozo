@@ -64,7 +64,7 @@ export const AUTH_ENDPOINT_EXEMPTIONS: readonly HttpExemption[] = [
  * - `not-served`: refuses the owner too in this app (a feature or plugin left off, or an endpoint
  *   for a kind of account the world has none of); the owner's call must be refused.
  */
-export type RouteDataKind =
+type RouteDataKind =
   | "owner-data"
   | "real-arguments"
   | "bearer-link"

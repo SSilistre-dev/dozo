@@ -22,7 +22,7 @@ export type Guard = {
 const BACKGROUND = /\/favicon|\/manifest|\/analytics\/|\/monitoring/;
 
 /** A file name for the scenario's last screen: `<project>--<title>.png`. */
-export function shotName(info: TestInfo) {
+function shotName(info: TestInfo) {
   const ascii: Record<string, string> = { ç: "c", ğ: "g", ı: "i", ö: "o", ş: "s", ü: "u" };
   const slug = (text: string) =>
     text
@@ -35,7 +35,7 @@ export function shotName(info: TestInfo) {
 }
 
 /** Records the problems a page shows; `problems()` lists the ones no allowance covers. */
-export function watch(page: Page) {
+function watch(page: Page) {
   const seen: string[] = [];
   const allowed: RegExp[] = [];
   let watching = true;

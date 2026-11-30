@@ -4,6 +4,7 @@
 // Usage: SMOKE_REPLY=<text> node fake-model.mjs [port]
 import http from "node:http";
 
+// biome-ignore lint/suspicious/noUndeclaredEnvVars: a script reading its own variable, outside turbo's task graph
 const REPLY = process.env.SMOKE_REPLY;
 if (!REPLY) throw new Error("SMOKE_REPLY is not set");
 const port = Number(process.argv[2] ?? 8001);

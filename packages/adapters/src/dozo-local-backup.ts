@@ -69,9 +69,7 @@ export type BackupIo = {
 type Manifest = { format: 1; createdAt: string; server: string; migrations: string[] };
 
 /** A refusal the person can act on, with a stable reason the app can switch on. */
-export class BackupRefused extends LocalRefused<
-  "newer" | "not-empty" | "no-server" | "no-backup-data"
-> {}
+class BackupRefused extends LocalRefused<"newer" | "not-empty" | "no-server" | "no-backup-data"> {}
 
 /** A new backup takes the longer password; a restore still opens one sealed with a shorter one. */
 async function readPassword(stdin: NodeJS.ReadableStream, min: number): Promise<string> {

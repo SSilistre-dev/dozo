@@ -17,7 +17,7 @@ const output = render();
 const page = (lang, slug) => `${lang === "en" ? "" : `${lang}/`}vs/${slug}/index.html`;
 const index = (lang) => `${lang === "en" ? "" : `${lang}/`}vs/index.html`;
 const home = (lang) => `${lang === "en" ? "" : `${lang}/`}index.html`;
-const unescape = (value) =>
+const decodeEntities = (value) =>
   value
     .replaceAll("&#x27;", "'")
     .replaceAll("&quot;", '"')
@@ -62,7 +62,7 @@ test("each home page links the comparisons with one link to their index", () => 
 // when it says nothing about the product) and in `dozo` the published words its Dozo claim rests on.
 // The table keeps every row, in the product's own `order`. There is no "when X fits better" section.
 const visible = (path) =>
-  unescape(
+  decodeEntities(
     readFileSync(new URL(`../${path}`, import.meta.url), "utf8")
       .replace(/<script[\s\S]*?<\/script>/g, " ")
       .replace(/<[^>]+>/g, " "),
@@ -119,7 +119,7 @@ test("each page leads with the pitch and the reasons beside the Dozo scene, and 
     for (const lang of ["en", "tr"]) {
       const file = page(lang, product.slug);
       const html = read(file);
-      const plain = unescape(html);
+      const plain = decodeEntities(html);
       assert.ok(
         plain.includes(`<p class="lede">${product.pitch[lang]}</p>`),
         `${file}: the pitch under the heading`,
@@ -145,7 +145,7 @@ test("each page leads with the pitch and the reasons beside the Dozo scene, and 
       );
       // The table keeps every row, in the product's order, Dozo's column first.
       const labels = [...html.matchAll(/<tr><th scope="row">([^<]+)<\/th><td class="vd"/g)].map(
-        ([, label]) => unescape(label),
+        ([, label]) => decodeEntities(label),
       );
       assert.deepEqual(
         labels,
@@ -309,7 +309,7 @@ test("the index lists every comparison with Dozo's one-sentence pitch against it
     const html = read(index(lang));
     const items = [...html.matchAll(/<li><a href="([^"]+)">([^<]+)<\/a><p>([^<]+)<\/p><\/li>/g)];
     assert.deepEqual(
-      items.map(([, href, name, pitch]) => [href, unescape(name), unescape(pitch)]),
+      items.map(([, href, name, pitch]) => [href, decodeEntities(name), decodeEntities(pitch)]),
       data.products.map((product) => [`${product.slug}/`, product.name, product.pitch[lang]]),
       index(lang),
     );

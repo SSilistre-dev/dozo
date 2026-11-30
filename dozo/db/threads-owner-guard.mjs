@@ -28,7 +28,7 @@ export function touchesThreadOwners(sql) {
     );
 }
 
-export function reviewedNames(text) {
+function reviewedNames(text) {
   return new Set(
     text
       .split("\n")

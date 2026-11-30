@@ -48,10 +48,10 @@ export type Stream = {
   close: () => void;
   signOut: () => Promise<void>;
 };
-export type Follow = (actor: Actor, input: { botId: string; cursor: number }) => Promise<Stream>;
+type Follow = (actor: Actor, input: { botId: string; cursor: number }) => Promise<Stream>;
 export type SharedSpace = Awaited<ReturnType<StreamWorld["sharedSpace"]>>;
-export type Ending = (space: SharedSpace, stream: Stream) => Promise<void>;
-export type StreamWorld = ReturnType<typeof streamWorld>;
+type Ending = (space: SharedSpace, stream: Stream) => Promise<void>;
+type StreamWorld = ReturnType<typeof streamWorld>;
 
 /**
  * The app's router on a real database, with open chat, notification, call and board streams

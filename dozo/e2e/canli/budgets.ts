@@ -5,7 +5,7 @@
  */
 export type Measure = { key: string; value: number };
 
-export const BUDGETS: Record<string, { label: string; unit: string; budget: number }> = {
+const BUDGETS: Record<string, { label: string; unit: string; budget: number }> = {
   coldFirstContent: { label: "Soğuk açılış, ilk içerik (FCP, /sign-in)", unit: "ms", budget: 1800 },
   coldAppFirstContent: { label: "Soğuk açılış, ilk içerik (FCP, /app)", unit: "ms", budget: 2500 },
   appsDialog: { label: "Uygulamalar: tıklamadan pencereye", unit: "ms", budget: 600 },

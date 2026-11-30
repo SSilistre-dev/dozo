@@ -24,7 +24,7 @@ interface Session extends CliLoginView {
 }
 
 /** A sign-in nobody finishes ends on its own. */
-export const CLI_LOGIN_TIMEOUT_MS = 10 * 60_000;
+const CLI_LOGIN_TIMEOUT_MS = 10 * 60_000;
 const OUTPUT_LIMIT = 64 * 1024;
 /** What a pasted code may hold: no spaces or line breaks, so it is one answer to one prompt. */
 const CODE = /^[A-Za-z0-9#_\-.~+/=]{1,512}$/;

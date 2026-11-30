@@ -91,6 +91,7 @@ describePostgres("the server's cost of a click while teaching (PostgreSQL)", () 
     const asClicks = await timeInputs(
       Array.from({ length: CLICKS }, () => ({ ...pair("down"), type: "click" as const })),
     );
+    // biome-ignore lint/suspicious/noConsole: the measurement is the output of this run
     console.info(
       `[teach input cost] ${CLICKS} clicks: press+release ${(asPairs.ms / CLICKS).toFixed(1)} ms each, click ${(asClicks.ms / CLICKS).toFixed(1)} ms each`,
     );

@@ -23,7 +23,7 @@
 import fs from "node:fs";
 import { pathToFileURL } from "node:url";
 
-export const CLASSES = {
+const CLASSES = {
   a: "brand text or a renamed identifier",
   b: "a deliberate fork difference",
   c: "a test fixture the fork's code needs and the test lacks",
@@ -90,8 +90,9 @@ export function compare({ known, branded, pristine, recheck }) {
 
 function report({ added, gone, forkRed }, known) {
   const lines = [];
-  const show = (items, label) =>
-    items.slice(0, 50).forEach((item) => lines.push(`[upstream] ${label}: ${item}`));
+  const show = (items, label) => {
+    for (const item of items.slice(0, 50)) lines.push(`[upstream] ${label}: ${item}`);
+  };
   show(added, "new red (fix it, or list it with its class and reason)");
   show(
     gone.map(({ entry, alsoUnbranded }) =>
