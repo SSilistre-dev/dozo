@@ -20,7 +20,7 @@ const scripts = files.filter((file) => file.endsWith(".sh"));
 
 const measures = {
   files: { code, source, shell: scripts },
-  types: await step("tsc", () => types(files)),
+  types: await step("tsrs", () => types(files)),
   biome: await step("biome", biome),
   functions: await step("eslint (complexity, length)", () => functions(source)),
   duplication: await step("jscpd", () => duplication(source)),

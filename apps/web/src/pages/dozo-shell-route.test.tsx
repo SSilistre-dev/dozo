@@ -8,10 +8,10 @@ import { createRoot } from "react-dom/client";
 import { BrowserRouter, Route, Routes, useMatch } from "react-router-dom";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { createSpaceRpc } from "../lib/query/rpc";
-import { useShellNavigation } from "./shell/use-shell-navigation";
-import { useSpaceBootstrap, useSpaceRoster } from "./shell/sidebar/use-space-roster";
-import { useOpenSpaceChat } from "./shell/use-space-switch";
 import type { ThreadState } from "./shell/chat/use-thread-state";
+import { useSpaceBootstrap, useSpaceRoster } from "./shell/sidebar/use-space-roster";
+import { useShellNavigation } from "./shell/use-shell-navigation";
+import { useOpenSpaceChat } from "./shell/use-space-switch";
 
 // The billing offer under the shell's own route repair: the address a page load opens is fixed
 // by the real navigation and roster hooks (`/app` becomes `/app/<chat>`), as the shell wires them.

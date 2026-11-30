@@ -18,6 +18,7 @@ import type { AdapterContext, PortableFile, SandboxProvider } from "@rakazo/adap
 import type { PrismaClient } from "@rakazo/db";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { teamBrowserProfileName } from "./computers/computer-workspace.js";
+import { knownSandboxKinds } from "./computers/sandbox/sandbox-kind-capabilities.js";
 import type { MovingComputer } from "./dozo-computer-move.js";
 import {
   absentPath,
@@ -33,7 +34,6 @@ import {
   switchLeaseKey,
 } from "./dozo-computer-move.js";
 import { LocalAgentHomeStore } from "./storage/home.js";
-import { knownSandboxKinds } from "./computers/sandbox/sandbox-kind-capabilities.js";
 
 const A = "botalpha";
 const B = "botbeta";

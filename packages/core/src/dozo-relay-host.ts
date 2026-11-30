@@ -10,7 +10,6 @@ import {
   RelaySessionRequestSchema,
   relayAgentProofMessage,
 } from "@rakazo/contracts";
-import { abortableDelay } from "./primitives/async.js";
 import type { RelayChannel, RelayCrypto, RelayDuplex, RelayKeyPair } from "./dozo-relay-channel.js";
 import {
   acceptHostChannel,
@@ -25,6 +24,7 @@ import {
 import { serveRelay } from "./dozo-relay-mux.js";
 import type { RelaySocketClosedError, RelayWebSocket } from "./dozo-relay-ws.js";
 import { wsDuplex } from "./dozo-relay-ws.js";
+import { abortableDelay } from "./primitives/async.js";
 import { retry } from "./primitives/retry.js";
 import { parseRetryAfter, reconnectDelayMs } from "./primitives/retry-policy.js";
 

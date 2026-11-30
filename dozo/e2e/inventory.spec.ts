@@ -46,7 +46,8 @@ const SOURCE: Record<string, string> = {
   "pages/shell/shell-overlay-url.ts": `
     const SETTINGS_SECTIONS = ["profile", "billing", "wallet"] as const;
     const OVERLAY_KEYS = ["settings", "space", "messaging", "skills", "mcp"] as const;`,
-  "pages/settings/settings-nav.ts": 'available.billing ? [{ id: "billing", label: "Billing" }] : []',
+  "pages/settings/settings-nav.ts":
+    'available.billing ? [{ id: "billing", label: "Billing" }] : []',
   "pages/onboarding/Onboarding.tsx": 'step === "loading"; step === "survey"; step === "model";',
 };
 

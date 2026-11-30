@@ -5,8 +5,8 @@ import { act, createElement, useMemo } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { dozoEchoedSeqs } from "./dozo-chat-target";
 import type { MobileSnapshot } from "./api/mobile-types";
+import { dozoEchoedSeqs } from "./dozo-chat-target";
 import type { SendAttempt, SendPayload } from "./thread/send/thread-feedback";
 import {
   clearFailedSends,

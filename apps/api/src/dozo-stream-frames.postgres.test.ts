@@ -2,7 +2,11 @@ import { randomUUID } from "node:crypto";
 import type { Actor } from "@rakazo/contracts";
 import { describe, expect, it, vi } from "vitest";
 import type { SharedSpace, Stream } from "./dozo-stream-world.test-support.js";
-import { assertStillWithin, ENDS_WITHIN_MS, streamWorld } from "./dozo-stream-world.test-support.js";
+import {
+  assertStillWithin,
+  ENDS_WITHIN_MS,
+  streamWorld,
+} from "./dozo-stream-world.test-support.js";
 import { SESSION_RECHECK_MS } from "./routes/shared.js";
 
 const describePostgres =

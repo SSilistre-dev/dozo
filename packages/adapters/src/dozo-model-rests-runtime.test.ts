@@ -32,7 +32,9 @@ vi.mock("@rakazo/db", async (importOriginal) => ({
   recordModelRest: rests.record,
 }));
 
-vi.mock("./runtime/pi/models/pi-local-provider.js", () => ({ registerLocalProvider: (models: unknown) => models }));
+vi.mock("./runtime/pi/models/pi-local-provider.js", () => ({
+  registerLocalProvider: (models: unknown) => models,
+}));
 vi.mock("./runtime/pi/models/pi-openai-compatible-provider.js", () => ({
   OPENAI_COMPATIBLE_PROVIDER_ID: "openai-compatible",
   registerOpenAiCompatibleCatalog: (models: unknown) => models,

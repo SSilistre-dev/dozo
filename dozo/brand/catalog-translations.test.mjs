@@ -10,7 +10,8 @@ import { main, validateTranslation } from "./catalog-translations.mjs";
 
 // The check that a translation keeps what the code fills in: placeholders, tags and ICU branches.
 
-const problems = (language, source, translation) => validateTranslation(language, source, translation);
+const problems = (language, source, translation) =>
+  validateTranslation(language, source, translation);
 const HEADER = 'msgid ""\nmsgstr ""\n\n';
 const po = (...entries) => `${HEADER}${entries.join("\n\n")}\n`;
 const catalogPath = (language) => `packages/i18n/locales/${language}/messages.po`;
@@ -26,7 +27,11 @@ describe("validateTranslation", () => {
     assert.deepEqual(problems("de", "Upgrade to {plan}", "Auf {plan} wechseln"), []);
     assert.deepEqual(problems("de", "Read <0>the docs</0> <1/>", "Lies <0>die Doku</0> <1/>"), []);
     assert.deepEqual(
-      problems("de", "{n, plural, one {# bot} other {# bots}}", "{n, plural, one {# Bot} other {# Bots}}"),
+      problems(
+        "de",
+        "{n, plural, one {# bot} other {# bots}}",
+        "{n, plural, one {# Bot} other {# Bots}}",
+      ),
       [],
     );
     assert.deepEqual(problems("de", "Don't stop", "Nicht anhalten"), []);
@@ -51,19 +56,28 @@ describe("validateTranslation", () => {
     assert.match(problems("de", "Hi {name}", "Hallo name}")[0], /ICU/);
     assert.match(problems("de", "Hi {name}", "Hallo {}")[0], /ICU/);
     assert.match(problems("de", "Hi {name}", "Hallo {name, }")[0], /ICU/);
-    assert.match(problems("de", "{n, plural, other {x}}", "{n, plural, other {x")[0], /never closed/);
+    assert.match(
+      problems("de", "{n, plural, other {x}}", "{n, plural, other {x")[0],
+      /never closed/,
+    );
     assert.match(problems("de", "Hi {name}", "Hallo {name, bogus, x}")[0], /ICU/);
     assert.match(problems("de", "{n, plural, other {x}}", "{n, plural, one {x}}")[0], /other/);
     assert.match(problems("de", "{n, plural, other {x}}", "{n, plural, other x}")[0], /ICU/);
     assert.match(problems("de", "{n, plural, other {x}}", "{n, plural, other {x}")[0], /ICU/);
     assert.match(problems("de", "{n, plural, other {x}}", "{n, plural, }")[0], /ICU/);
-    assert.match(problems("de", "Hi {name}", "Hallo {name, plural, other {{x}}}")[0], /placeholders/);
+    assert.match(
+      problems("de", "Hi {name}", "Hallo {name, plural, other {{x}}}")[0],
+      /placeholders/,
+    );
   });
 
   it("treats an apostrophe before a brace as a quote, so it cannot swallow a placeholder", () => {
     assert.match(problems("fr", "Agent {name}", "L'agent '{name}")[0], /placeholders|ICU/);
     assert.deepEqual(problems("fr", "Agent {name}", "L'agent {name}"), []);
-    assert.deepEqual(problems("fr", "Curly braces are quoted", "Les '{accolades}' sont ''citées''"), []);
+    assert.deepEqual(
+      problems("fr", "Curly braces are quoted", "Les '{accolades}' sont ''citées''"),
+      [],
+    );
   });
 
   it("holds a plural to the categories of the language and a select to its source keys", () => {
@@ -76,24 +90,37 @@ describe("validateTranslation", () => {
     assert.match(problems("ja", plural, "{n, plural, one {# bot} other {# bot}}")[0], /one/);
     assert.deepEqual(problems("ja", plural, "{n, plural, other {# bot}}"), []);
     const exact = "{n, plural, =0 {None} one {# bot} other {# bots}}";
-    assert.deepEqual(problems("de", exact, "{n, plural, =0 {Keine} one {# Bot} other {# Bots}}"), []);
+    assert.deepEqual(
+      problems("de", exact, "{n, plural, =0 {Keine} one {# Bot} other {# Bots}}"),
+      [],
+    );
     assert.match(problems("de", exact, "{n, plural, one {# Bot} other {# Bots}}")[0], /=0/);
     const select = "{role, select, admin {Admin} other {Member}}";
     assert.deepEqual(problems("de", select, "{role, select, admin {Admin} other {Mitglied}}"), []);
-    assert.match(problems("de", select, "{role, select, administrator {Admin} other {Mitglied}}")[0], /select/);
+    assert.match(
+      problems("de", select, "{role, select, administrator {Admin} other {Mitglied}}")[0],
+      /select/,
+    );
   });
 
   it("reads typed arguments, offsets and an unterminated quote", () => {
     assert.deepEqual(problems("de", "{n, number} bots", "{n, number} Bots"), []);
     assert.deepEqual(
-      problems("de", "{n, plural, offset:1 one {x} other {y}}", "{n, plural, offset:1 one {x} other {y}}"),
+      problems(
+        "de",
+        "{n, plural, offset:1 one {x} other {y}}",
+        "{n, plural, offset:1 one {x} other {y}}",
+      ),
       [],
     );
     assert.deepEqual(problems("de", "Quote '{here", "Zitat '{hier"), []);
   });
 
   it("ignores a branch the source does not have", () => {
-    assert.deepEqual(problems("de", "Messages about {n} things", "{n, plural, one {x} other {y}}"), []);
+    assert.deepEqual(
+      problems("de", "Messages about {n} things", "{n, plural, one {x} other {y}}"),
+      [],
+    );
   });
 
   it("lists a translation far longer than its source", () => {
@@ -108,7 +135,10 @@ describe("validateTranslation", () => {
 
 describe("loadTranslations", () => {
   it("reads one file per language, named after its catalog folder", () => {
-    const dir = withTranslations({ de: { Bots: "Bots" }, "pt-BR": { Chat: "Conversa", "to\u0004Chat": "Para" } });
+    const dir = withTranslations({
+      de: { Bots: "Bots" },
+      "pt-BR": { Chat: "Conversa", "to\u0004Chat": "Para" },
+    });
     fs.writeFileSync(path.join(dir, "README.md"), "not a language");
     const loaded = loadTranslations(dir);
     assert.deepEqual([...loaded.keys()], ["de", "pt-BR"]);
@@ -144,7 +174,9 @@ describe("the translations check", () => {
   });
 
   it("lists the first problems and counts the rest", () => {
-    const entries = Object.fromEntries(Array.from({ length: 45 }, (_, i) => [`Hi ${i} {n}`, `Hallo ${i}`]));
+    const entries = Object.fromEntries(
+      Array.from({ length: 45 }, (_, i) => [`Hi ${i} {n}`, `Hallo ${i}`]),
+    );
     const { lines } = main(["--dir", withTranslations({ de: entries })]);
     assert.equal(lines.length, 42);
     assert.match(lines.at(-2), /and 5 more/);

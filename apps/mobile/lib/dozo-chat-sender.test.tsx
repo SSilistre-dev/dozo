@@ -19,7 +19,9 @@ vi.mock("./api/api", () => ({
   rpc: vi.fn(),
   selectedSpaceId: () => null,
 }));
-vi.mock("./notifications/live-notifications", () => ({ resumeLiveNotifications: async () => undefined }));
+vi.mock("./notifications/live-notifications", () => ({
+  resumeLiveNotifications: async () => undefined,
+}));
 vi.mock("./notifications/focus-prompt", () => ({ cancelFocusPrompt: () => undefined }));
 vi.mock("./thread/send/unsent-sends", () => ({ prepareUnsentSends: async () => undefined }));
 vi.mock("./api/session", () => ({

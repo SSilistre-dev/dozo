@@ -1,7 +1,7 @@
 import type { Messages } from "@lingui/core";
 import { i18n } from "@lingui/core";
-import { messages as tr } from "../locales/tr/messages.po";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { messages as tr } from "../locales/tr/messages.po";
 import { dozoAuthErrorMessage } from "./dozo-auth-error";
 import { authErrorText } from "./user-error";
 

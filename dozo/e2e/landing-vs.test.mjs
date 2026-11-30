@@ -17,7 +17,13 @@ const output = render();
 const page = (lang, slug) => `${lang === "en" ? "" : `${lang}/`}vs/${slug}/index.html`;
 const index = (lang) => `${lang === "en" ? "" : `${lang}/`}vs/index.html`;
 const home = (lang) => `${lang === "en" ? "" : `${lang}/`}index.html`;
-const unescape = (value) => value.replaceAll("&#x27;", "'").replaceAll("&quot;", '"').replaceAll("&lt;", "<").replaceAll("&gt;", ">").replaceAll("&amp;", "&");
+const unescape = (value) =>
+  value
+    .replaceAll("&#x27;", "'")
+    .replaceAll("&quot;", '"')
+    .replaceAll("&lt;", "<")
+    .replaceAll("&gt;", ">")
+    .replaceAll("&amp;", "&");
 
 test("the committed pages, sitemap block and home links are what the generator writes", () => {
   for (const [path, html] of output)
@@ -38,8 +44,15 @@ test("the committed pages, sitemap block and home links are what the generator w
 test("each home page links the comparisons with one link to their index", () => {
   for (const lang of ["en", "tr"]) {
     const html = read(home(lang));
-    const block = html.slice(html.indexOf("<!-- compare: written by vs/build.mjs -->"), html.indexOf("<!-- /compare -->"));
-    assert.match(block, /^<!-- compare: written by vs\/build\.mjs -->\n {4}<p class="cmp"><a href="vs\/">[^<]+<\/a><\/p>\n$/, home(lang));
+    const block = html.slice(
+      html.indexOf("<!-- compare: written by vs/build.mjs -->"),
+      html.indexOf("<!-- /compare -->"),
+    );
+    assert.match(
+      block,
+      /^<!-- compare: written by vs\/build\.mjs -->\n {4}<p class="cmp"><a href="vs\/">[^<]+<\/a><\/p>\n$/,
+      home(lang),
+    );
     assert.equal(html.split('href="vs/').length - 1, 1, `${home(lang)}: a link to one comparison`);
   }
 });
@@ -49,28 +62,54 @@ test("each home page links the comparisons with one link to their index", () => 
 // when it says nothing about the product) and in `dozo` the published words its Dozo claim rests on.
 // The table keeps every row, in the product's own `order`. There is no "when X fits better" section.
 const visible = (path) =>
-  unescape(readFileSync(new URL(`../${path}`, import.meta.url), "utf8").replace(/<script[\s\S]*?<\/script>/g, " ").replace(/<[^>]+>/g, " "))
-    .replace(/\s+/g, " ");
+  unescape(
+    readFileSync(new URL(`../${path}`, import.meta.url), "utf8")
+      .replace(/<script[\s\S]*?<\/script>/g, " ")
+      .replace(/<[^>]+>/g, " "),
+  ).replace(/\s+/g, " ");
 test("each product has a pitch and three reasons, each resting on rows it has and on Dozo's published words", () => {
   const published = new Map();
   for (const product of data.products) {
     const keys = product.rows.map((row) => row.key);
     assert.equal(product.short, undefined, `${product.slug}: no short answer; the reasons say it`);
     assert.equal(product.fits, undefined, `${product.slug}: no 'fits better' sentences`);
-    assert.ok(product.pitch?.en?.trim() && product.pitch?.tr?.trim(), `${product.slug}: pitch in both languages`);
-    assert.deepEqual([...(product.order ?? [])].sort(), [...keys].sort(), `${product.slug}: order lists each row once`);
+    assert.ok(
+      product.pitch?.en?.trim() && product.pitch?.tr?.trim(),
+      `${product.slug}: pitch in both languages`,
+    );
+    assert.deepEqual(
+      [...(product.order ?? [])].sort(),
+      [...keys].sort(),
+      `${product.slug}: order lists each row once`,
+    );
     const why = product.why ?? [];
     assert.equal(why.length, 3, `${product.slug}: ${why.length} reasons, want 3`);
     for (const [at, reason] of why.entries()) {
       const where = `${product.slug} why[${at}]`;
       for (const lang of ["en", "tr"])
-        assert.ok(reason.title?.[lang]?.trim() && reason.text?.[lang]?.trim(), `${where}: title and text in ${lang}`);
-      assert.ok(Array.isArray(reason.rows), `${where}: rows is a list (empty when it says nothing about ${product.name})`);
-      for (const key of reason.rows) assert.ok(keys.includes(key), `${where}: rests on "${key}", a row ${product.name} does not have`);
+        assert.ok(
+          reason.title?.[lang]?.trim() && reason.text?.[lang]?.trim(),
+          `${where}: title and text in ${lang}`,
+        );
+      assert.ok(
+        Array.isArray(reason.rows),
+        `${where}: rows is a list (empty when it says nothing about ${product.name})`,
+      );
+      for (const key of reason.rows)
+        assert.ok(
+          keys.includes(key),
+          `${where}: rests on "${key}", a row ${product.name} does not have`,
+        );
       const { file, quote } = reason.dozo ?? {};
-      assert.ok(["landing/index.html", "README.md", "desktop/README.md"].includes(file), `${where}: dozo.file ${file}`);
+      assert.ok(
+        ["landing/index.html", "README.md", "desktop/README.md"].includes(file),
+        `${where}: dozo.file ${file}`,
+      );
       if (!published.has(file)) published.set(file, visible(file));
-      assert.ok(quote?.trim() && published.get(file).includes(quote), `${where}: "${quote}" is not in ${file}`);
+      assert.ok(
+        quote?.trim() && published.get(file).includes(quote),
+        `${where}: "${quote}" is not in ${file}`,
+      );
     }
   }
 });
@@ -81,20 +120,51 @@ test("each page leads with the pitch and the reasons beside the Dozo scene, and 
       const file = page(lang, product.slug);
       const html = read(file);
       const plain = unescape(html);
-      assert.ok(plain.includes(`<p class="lede">${product.pitch[lang]}</p>`), `${file}: the pitch under the heading`);
-      assert.ok(plain.includes(`<p class="vsum">${product.summary[lang]}</p>`), `${file}: the summary as a quiet line`);
-      assert.match(html, lang === "en" ? /<h2 id="why">Why Dozo<\/h2>/ : /<h2 id="why">Neden Dozo<\/h2>/, file);
+      assert.ok(
+        plain.includes(`<p class="lede">${product.pitch[lang]}</p>`),
+        `${file}: the pitch under the heading`,
+      );
+      assert.ok(
+        plain.includes(`<p class="vsum">${product.summary[lang]}</p>`),
+        `${file}: the summary as a quiet line`,
+      );
+      assert.match(
+        html,
+        lang === "en" ? /<h2 id="why">Why Dozo<\/h2>/ : /<h2 id="why">Neden Dozo<\/h2>/,
+        file,
+      );
       for (const reason of product.why)
-        assert.ok(plain.includes(`<li><h3>${reason.title[lang]}</h3><p>${reason.text[lang]}</p></li>`), `${file}: ${reason.title[lang]}`);
-      assert.doesNotMatch(html, /fits better|daha uygun|Short answer|Kısa cevap|class="fits/, `${file}: no 'fits better' or short answer`);
+        assert.ok(
+          plain.includes(`<li><h3>${reason.title[lang]}</h3><p>${reason.text[lang]}</p></li>`),
+          `${file}: ${reason.title[lang]}`,
+        );
+      assert.doesNotMatch(
+        html,
+        /fits better|daha uygun|Short answer|Kısa cevap|class="fits/,
+        `${file}: no 'fits better' or short answer`,
+      );
       // The table keeps every row, in the product's order, Dozo's column first.
-      const labels = [...html.matchAll(/<tr><th scope="row">([^<]+)<\/th><td class="vd"/g)].map(([, label]) => unescape(label));
-      assert.deepEqual(labels, product.order.map((key) => data.labels[key][lang]), `${file}: rows in the product's order`);
+      const labels = [...html.matchAll(/<tr><th scope="row">([^<]+)<\/th><td class="vd"/g)].map(
+        ([, label]) => unescape(label),
+      );
+      assert.deepEqual(
+        labels,
+        product.order.map((key) => data.labels[key][lang]),
+        `${file}: rows in the product's order`,
+      );
       // The close: one Download button and the self-host link.
-      assert.match(html, /<a class="tx" href="https:\/\/github\.com\/SSilistre-dev\/dozo\/tree\/main\/dozo#readme" rel="noopener">[^<]+<\/a>/, `${file}: self-host link`);
+      assert.match(
+        html,
+        /<a class="tx" href="https:\/\/github\.com\/SSilistre-dev\/dozo\/tree\/main\/dozo#readme" rel="noopener">[^<]+<\/a>/,
+        `${file}: self-host link`,
+      );
       // The motif is decoration: the kanji and the dragon are hidden from screen readers.
       assert.match(html, /<span class="kj" aria-hidden="true" lang="ja">比較<\/span>/, file);
-      assert.match(html, /<img class="vdrg" src="(\.\.\/)+dragon-head\.svg" alt="" aria-hidden="true"/, file);
+      assert.match(
+        html,
+        /<img class="vdrg" src="(\.\.\/)+dragon-head\.svg" alt="" aria-hidden="true"/,
+        file,
+      );
       // The scene is the home page's own ask cards, as a still frame: no buttons, no script.
       const scene = html.match(/<ul class="ui asks vscene"[^>]*>([\s\S]*?)<\/ul>\n/)?.[1];
       assert.ok(scene, `${file}: no Dozo scene`);
@@ -102,8 +172,15 @@ test("each page leads with the pitch and the reasons beside the Dozo scene, and 
       assert.equal((scene.match(/<span class="hanko"/g) ?? []).length, 1, `${file}: one seal`);
       const own = read(home(lang));
       for (const [, card] of scene.matchAll(/<div class="aqt">([\s\S]*?)<\/div>\n/g))
-        assert.ok(own.includes(`<div class="aqt">${card}</div>`), `${file}: a card the home page does not have`);
-      assert.doesNotMatch(html, /landing\.js/, `${file}: the home page's script is not loaded here`);
+        assert.ok(
+          own.includes(`<div class="aqt">${card}</div>`),
+          `${file}: a card the home page does not have`,
+        );
+      assert.doesNotMatch(
+        html,
+        /landing\.js/,
+        `${file}: the home page's script is not loaded here`,
+      );
     }
 });
 
@@ -128,7 +205,10 @@ test("each product has a slug, a name, an official address and at least four sou
     for (const row of rows) {
       assert.ok(row.en.trim() && row.tr.trim(), `${slug} ${row.key}: text in both languages`);
       // A row may rest on several of the product's pages; it needs at least one.
-      assert.ok(Array.isArray(row.sources) && row.sources.length > 0, `${slug} ${row.key}: no source`);
+      assert.ok(
+        Array.isArray(row.sources) && row.sources.length > 0,
+        `${slug} ${row.key}: no source`,
+      );
       for (const source of row.sources) {
         assert.match(source, /^https:\/\//, `${slug} ${row.key}: ${source}`);
         assert.ok(sources.includes(source), `${slug} ${row.key}: ${source} not in sources`);
@@ -173,7 +253,11 @@ test("each page links every row's source, says when it was checked and where to 
       assert.match(html, new RegExp(`<h1>Dozo vs ${product.name}</h1>`), file);
       const list = html.slice(html.indexOf("</table>"));
       // One Download button and nothing else this large.
-      assert.equal((html.match(/<a class="pill lg/g) ?? []).length, 1, `${file}: one Download button`);
+      assert.equal(
+        (html.match(/<a class="pill lg/g) ?? []).length,
+        1,
+        `${file}: one Download button`,
+      );
       for (const source of product.sources)
         assert.ok(
           list.includes(`<a href="${source}" rel="noopener nofollow">`),
@@ -194,17 +278,29 @@ test("the English and Turkish page of a product have the same structure", () => 
   const shape = (html) =>
     [...html.matchAll(/<(\/?[a-z][\w-]*)((?:\s+[\w:-]+(?:="[^"]*")?)*)\s*\/?>/g)].map(
       ([, name, attrs]) =>
-        [name, ...[...attrs.matchAll(/([\w:-]+)(?:="([^"]*)")?/g)]
-          .filter(([, key]) => key !== "aria-current")
-          .map(([, key, value = ""]) =>
-            ["class", "rel", "scope", "colspan", "id", "type"].includes(key) ? `${key}=${value}` : key,
-          )].join(" "),
+        [
+          name,
+          ...[...attrs.matchAll(/([\w:-]+)(?:="([^"]*)")?/g)]
+            .filter(([, key]) => key !== "aria-current")
+            .map(([, key, value = ""]) =>
+              ["class", "rel", "scope", "colspan", "id", "type"].includes(key)
+                ? `${key}=${value}`
+                : key,
+            ),
+        ].join(" "),
     );
-  for (const [en, tr] of [...data.products.map(({ slug }) => [page("en", slug), page("tr", slug)]), [index("en"), index("tr")]]) {
+  for (const [en, tr] of [
+    ...data.products.map(({ slug }) => [page("en", slug), page("tr", slug)]),
+    [index("en"), index("tr")],
+  ]) {
     const a = shape(read(en));
     const b = shape(read(tr));
     const at = a.findIndex((line, i) => line !== b[i]);
-    assert.equal(at === -1 && b.length !== a.length ? a.length : at, -1, `${en}: ${a[at]} / ${b[at]}`);
+    assert.equal(
+      at === -1 && b.length !== a.length ? a.length : at,
+      -1,
+      `${en}: ${a[at]} / ${b[at]}`,
+    );
   }
 });
 
@@ -223,9 +319,16 @@ test("the index lists every comparison with Dozo's one-sentence pitch against it
   for (const product of data.products)
     for (const lang of ["en", "tr"]) {
       const html = read(page(lang, product.slug));
-      assert.ok(html.includes('<a href="../">'), `${page(lang, product.slug)}: no link to the index`);
+      assert.ok(
+        html.includes('<a href="../">'),
+        `${page(lang, product.slug)}: no link to the index`,
+      );
       for (const other of data.products)
-        if (other !== product) assert.ok(html.includes(`<a href="../${other.slug}/">`), `${page(lang, product.slug)}: ${other.slug}`);
+        if (other !== product)
+          assert.ok(
+            html.includes(`<a href="../${other.slug}/">`),
+            `${page(lang, product.slug)}: ${other.slug}`,
+          );
     }
 });
 
@@ -243,11 +346,23 @@ test("each page is indexable, with its canonical, its alternates and its own wor
       assert.match(html, new RegExp(`<link rel="canonical" href="${at[lang]}">`), file);
       assert.match(html, new RegExp(`<meta property="og:url" content="${at[lang]}">`), file);
       for (const [code, href] of [...Object.entries(at), ["x-default", at.en]])
-        assert.match(html, new RegExp(`<link rel="alternate" hreflang="${code}" href="${href}">`), file);
+        assert.match(
+          html,
+          new RegExp(`<link rel="alternate" hreflang="${code}" href="${href}">`),
+          file,
+        );
       // The switcher opens the same comparison in the other language; the English link says the choice.
-      const switcher = [...html.matchAll(/<a class="link" href="([^"]*)" lang="(\w+)" hreflang="\w+" aria-label="[^"]+"( aria-current="page")?>/g)];
+      const switcher = [
+        ...html.matchAll(
+          /<a class="link" href="([^"]*)" lang="(\w+)" hreflang="\w+" aria-label="[^"]+"( aria-current="page")?>/g,
+        ),
+      ];
       assert.deepEqual(
-        switcher.map(([, href, code, current]) => [code, new URL(href, at[lang]).href, Boolean(current)]),
+        switcher.map(([, href, code, current]) => [
+          code,
+          new URL(href, at[lang]).href,
+          Boolean(current),
+        ]),
         [
           ["en", at.en + (lang === "en" ? "" : "?lang=en"), lang === "en"],
           ["tr", at.tr, lang === "tr"],
@@ -261,7 +376,11 @@ test("each page is indexable, with its canonical, its alternates and its own wor
       assert.ok(!seen.has(title) && !seen.has(desc), `${file} repeats the other language`);
       seen.add(title).add(desc);
       for (const key of ["og:title", "og:description", "og:image", "og:locale"])
-        assert.match(html, new RegExp(`<meta property="${key}" content="[^"]+">`), `${file}: ${key}`);
+        assert.match(
+          html,
+          new RegExp(`<meta property="${key}" content="[^"]+">`),
+          `${file}: ${key}`,
+        );
     }
   }
 });
@@ -269,7 +388,8 @@ test("each page is indexable, with its canonical, its alternates and its own wor
 test("no comparison page calls Dozo open source", () => {
   const claim = /open[\s-]?source|açık[\s-]?kayna|kayna(k|ğı)(\s+kodu)?\s+açık/i;
   for (const lang of ["en", "tr"]) {
-    for (const { slug } of data.products) assert.doesNotMatch(read(page(lang, slug)), claim, page(lang, slug));
+    for (const { slug } of data.products)
+      assert.doesNotMatch(read(page(lang, slug)), claim, page(lang, slug));
     assert.doesNotMatch(read(index(lang)), claim, index(lang));
     assert.doesNotMatch(data.dozo.source[lang], claim);
   }

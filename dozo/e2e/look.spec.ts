@@ -616,7 +616,7 @@ test.describe("on a 2x screen", () => {
     await openBot(page, readWorld().chiefId, "Chief");
     const row = page.locator(`${ROW}[aria-current="page"]`);
     const surfaces: Record<string, Locator> = {};
-  
+
     // Each surface is opened, measured and closed in turn: context menu, its submenu, dropdown
     // menu, popover, select list and command palette.
     await row.click({ button: "right" });
@@ -632,13 +632,13 @@ test.describe("on a 2x screen", () => {
     state.submenu = await scrollState(subContent);
     await dismiss(page);
     await dismiss(page);
-  
+
     await openCreateMenu(page);
     const suggestions = page.getByRole("listbox", { name: "Suggestions" });
     await expect(suggestions).toBeVisible();
     state.create = await scrollState(suggestions);
     await dismiss(page);
-  
+
     const world = readWorld();
     const { chat } = await rpc<{ chat: { id: string } }>(page, "dozoChats/create", {
       botId: world.chiefId,
@@ -656,11 +656,11 @@ test.describe("on a 2x screen", () => {
       await rpc(page, "dozoChats/archive", { chatId: chat.id, archived: true });
     }
     await openBot(page, world.chiefId, "Chief");
-  
+
     const account = await openAccountMenu(page);
     state.popover = await scrollState(account);
     await dismiss(page);
-  
+
     const settings = await openUserSettings(page);
     const select = settings.locator('[role="combobox"]:not(select)').first();
     await select.click();
@@ -669,11 +669,11 @@ test.describe("on a 2x screen", () => {
     state.select = await scrollState(list);
     await dismiss(page);
     await dismiss(page);
-  
+
     const palette = await openCommandPalette(page);
     state.palette = await scrollState(palette.locator("[cmdk-list]").first());
     await dismiss(page);
-  
+
     for (const [name, now] of Object.entries(state)) {
       // A half-pixel line (separator, border) must not make the box a fraction of a pixel tall:
       // engines round the box and its content differently, and a bar appears for the difference.
@@ -690,7 +690,7 @@ test.describe("on a 2x screen", () => {
         ).toBe(0);
       }
     }
-  
+
     // A window too short for the menu: it scrolls, with a thin bar in one tone on no track.
     await page.setViewportSize({ width: 1440, height: 300 });
     await row.click({ button: "right" });

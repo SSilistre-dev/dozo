@@ -37,13 +37,17 @@ const WORKSPACES = [
   "apps/mobile",
   "apps/web",
   "infra/sandboxes/supervisor",
+  "packages/adapter-kit",
   "packages/adapters",
   "packages/auth",
+  "packages/chat-ui",
   "packages/contracts",
   "packages/core",
   "packages/db",
   "packages/i18n",
+  "packages/logging",
   "packages/testkit",
+  "packages/ui-tokens",
   "packages/ui-web",
 ];
 

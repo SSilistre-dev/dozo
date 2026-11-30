@@ -3,8 +3,13 @@ import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { runAsSystem } from "@rakazo/db";
 import { defaultCatalogModelId, loadStoredModelSecret } from "../models/model-selection.js";
-import { agentConnected, agentConnection, agentDriverFor, readAgentTools } from "./dozo-agent-accounts.js";
 import { enabledAgentProviders } from "./dozo-agent.js";
+import {
+  agentConnected,
+  agentConnection,
+  agentDriverFor,
+  readAgentTools,
+} from "./dozo-agent-accounts.js";
 import type { CliAccount, CliModelDriver, LocalCliHost } from "./dozo-cli-driver.js";
 import {
   cliAccountOverrides,
@@ -266,7 +271,9 @@ async function deviceConnection(
     throw new ClientError("NOT_FOUND", "This tool cannot be used on this server.");
   const agent = agentDriverFor(provider);
   if (agent && !enabledAgentProviders().has(provider))
-    throw new CliAccountUnavailableError(`${agent.name} agent mode is not turned on on this server.`);
+    throw new CliAccountUnavailableError(
+      `${agent.name} agent mode is not turned on on this server.`,
+    );
   const connection = await deviceAgentConnection(deps, userId, provider, deviceId);
   if (!connection) throw new CliAccountUnavailableError(DEVICE_OFFLINE_ERROR);
   if ((await connectedDevices(deps, userId, [provider])).get(provider)?.has(deviceId))
@@ -290,7 +297,8 @@ export async function cliHomeConnection(
     const host = await usableHost(deps, userId);
     if (!host) throw new ClientError("NOT_FOUND", "This tool cannot be used on this server.");
     // A connection with no mode (saving it was cut short) is taken over, not refused.
-    if ((await agentConnected(deps.prisma, userId, [provider])).has(provider)) throw new CliAccountUnavailableError(`${agent.name} is already connected.`);
+    if ((await agentConnected(deps.prisma, userId, [provider])).has(provider))
+      throw new CliAccountUnavailableError(`${agent.name} is already connected.`);
     return agentConnection(agent, host, {
       agent: options.consent === true,
       terms: options.termsConsent === true,

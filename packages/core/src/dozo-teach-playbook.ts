@@ -1,9 +1,9 @@
-import { ClientError } from "./primitives/client-error.js";
 import {
   SKILL_CLICK_TARGETS_NOTE,
   skillGivenInputs,
   skillInputsInstruction,
 } from "./dozo-teach-playbook.prompt.js";
+import { ClientError } from "./primitives/client-error.js";
 import type { SkillPlaybook, TeachRecordingEvent, TeachSnapshot } from "./skills/teach-playbook.js";
 import {
   scrollDirection,

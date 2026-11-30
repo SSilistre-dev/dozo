@@ -27,10 +27,10 @@ async function check(
   theme: string,
   [state, path, title, action]: readonly [string, string, string, string],
 ) {
-  await page.addInitScript(
-    ([key, value]) => localStorage.setItem(key, value),
-    [APPEARANCE_KEY, theme] as const,
-  );
+  await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [
+    APPEARANCE_KEY,
+    theme,
+  ] as const);
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto(path);
   await expect(page.getByRole("heading", { name: title })).toBeVisible();

@@ -26,7 +26,12 @@ describe("catalogEntries", () => {
     const entries = catalogEntries(TURKISH);
     assert.deepEqual(
       [...entries.keys()],
-      ["\u0004Shared", "\u0004Fixture upgrade to {plan}", "fixture recipient\u0004To", "\u0004Line one\nLine two"],
+      [
+        "\u0004Shared",
+        "\u0004Fixture upgrade to {plan}",
+        "fixture recipient\u0004To",
+        "\u0004Line one\nLine two",
+      ],
     );
     assert.deepEqual(entries.get("\u0004Fixture upgrade to {plan}").comments, [
       "#. js-lingui-explicit-id",
@@ -110,7 +115,10 @@ describe("the brand step", () => {
     const first = apply(root, configFile());
     assert.equal(first.status, 0, first.stderr);
     assert.match(first.stdout, /catalogs: 6 entries added to 2 languages/);
-    assert.match(read(root, po("de")), /msgid "Fixture upgrade to \{plan\}"\nmsgstr "Fixture upgrade to \{plan\}"/);
+    assert.match(
+      read(root, po("de")),
+      /msgid "Fixture upgrade to \{plan\}"\nmsgstr "Fixture upgrade to \{plan\}"/,
+    );
     const again = apply(root, configFile());
     assert.equal(again.status, 0, again.stderr);
     assert.match(again.stdout, /catalogs: 0 entries added to 0 languages/);
@@ -149,9 +157,15 @@ describe("translations", () => {
 
   it("gives a new id its translation instead of the English source", () => {
     const { changed } = run(german);
-    assert.match(changed.get(po("de")), /msgid "Fixture upgrade to \{plan\}"\nmsgstr "Auf \{plan\} wechseln"/);
+    assert.match(
+      changed.get(po("de")),
+      /msgid "Fixture upgrade to \{plan\}"\nmsgstr "Auf \{plan\} wechseln"/,
+    );
     assert.match(changed.get(po("de")), /msgctxt "fixture recipient"\nmsgid "To"\nmsgstr "An"/);
-    assert.match(changed.get(po("en")), /msgid "Fixture upgrade to \{plan\}"\nmsgstr "Fixture upgrade to \{plan\}"/);
+    assert.match(
+      changed.get(po("en")),
+      /msgid "Fixture upgrade to \{plan\}"\nmsgstr "Fixture upgrade to \{plan\}"/,
+    );
   });
 
   it("translates an entry that is still English, and keeps the words someone already wrote", () => {
@@ -173,7 +187,11 @@ describe("translations", () => {
   it("writes a multi-line source translation on one line", () => {
     const multi = catalog('#: d.tsx\nmsgid ""\n"A\\n"\n"B"\nmsgstr ""\n"A\\n"\n"B"');
     const root = tree({ [po("tr")]: multi, [po("de")]: multi, [po("en")]: multi });
-    const { changed } = fillCatalogs(root, readFrom(root), new Map([["de", new Map([["\u0004A\nB", "X\nY"]])]]));
+    const { changed } = fillCatalogs(
+      root,
+      readFrom(root),
+      new Map([["de", new Map([["\u0004A\nB", "X\nY"]])]]),
+    );
     assert.match(changed.get(po("de")), /msgid ""\n"A\\n"\n"B"\nmsgstr "X\\nY"/);
   });
 });

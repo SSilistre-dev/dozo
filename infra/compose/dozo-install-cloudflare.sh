@@ -52,7 +52,7 @@ done
 # Text handling is pinned to the C locale per command: under tr_TR `tr` maps I to a dotless i and
 # letter ranges skip i/I. The installer runs under it too (inline, so nothing else inherits it):
 # its own sed ranges would otherwise drop every .env name containing i/I from its warning.
-hostname="$(printf '%s' "$hostname" | LC_ALL=C tr 'A-Z' 'a-z')"
+hostname="$(printf '%s' "$hostname" | LC_ALL=C tr '[:upper:]' '[:lower:]')"
 [[ -n "$hostname" ]] || fail "pass the public hostname: --hostname app.example.com"
 matches() { # matches <value> <extended regex>, ranges read as ASCII whatever the caller's locale
   local LC_ALL=C

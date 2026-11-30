@@ -49,6 +49,7 @@ wait_gone() {
 # first one's files, so refuse instead (the lock: dozo/docker/lock.sh). Taken before the cleanup trap
 # exists, which would otherwise release the running one's lock on this early exit.
 # shellcheck source=SCRIPTDIR/../docker/lock.sh
+# shellcheck disable=SC1091 # only followed when shellcheck runs with -x
 . "$HERE/../docker/lock.sh"
 lock_acquire "$LOCK" "e2e run" "e2e:" || exit 2
 
@@ -168,6 +169,7 @@ verify_link() {
     const back = process.env.BASE + "/verify-email?v=" + encodeURIComponent(mark);
     console.log("/api/auth/verify-email?token=" + token + "&callbackURL=" + encodeURIComponent(back));'
 }
+# shellcheck disable=SC2015 # either assignment failing must reach the message, as intended
 VERIFY_LINK="$(verify_link 3600)" && VERIFY_EXPIRED="$(verify_link -60)" \
   || { say "cannot make the verification links in the api container"; exit 2; }
 

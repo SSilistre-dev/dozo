@@ -1,9 +1,9 @@
-import { resolveLoginFill } from "./secrets/bot-secrets.js";
 import type { ResolveCodeFill, ResolveSecretFill } from "./browser/browser-tools.js";
 import type { DeviceBrowserProvider } from "./dozo-device-browser.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
 import { recordVaultUse } from "./runs/assembly/run-context.js";
 import type { ToolCall } from "./runs/tools/run-tool-gate.js";
+import { resolveLoginFill } from "./secrets/bot-secrets.js";
 import { LOGIN_CODE_FIELD, vaultLoginUseOf } from "./secrets/vault/vault-card-use.js";
 
 /**

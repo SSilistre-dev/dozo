@@ -1,9 +1,9 @@
 import { randomUUID } from "node:crypto";
 import type { Actor } from "@rakazo/contracts";
+import { DOZO_BOT_CALLS_PER_DAY } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { asSystem, createDb, createRepos, runAsTenant } from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { DOZO_BOT_CALLS_PER_DAY } from "@rakazo/contracts";
 import {
   readBotCallPermission,
   takeRoutineCall,
@@ -71,8 +71,7 @@ describePostgres("a bot's permission to call (PostgreSQL)", () => {
     const ada = await person();
     const bot = await botOf(ada);
     const mine = { userId: ada.userId, botId: bot.id, spaceId: ada.spaceId };
-    const read = () =>
-      runAsTenant(ada, () => readBotCallPermission(prisma, ada.userId, bot.id));
+    const read = () => runAsTenant(ada, () => readBotCallPermission(prisma, ada.userId, bot.id));
     expect(await read()).toBe(false);
     await runAsTenant(ada, () => writeBotCallPermission(prisma, { ...mine, allowed: true }));
     await runAsTenant(ada, () => writeBotCallPermission(prisma, { ...mine, allowed: true }));
@@ -113,7 +112,13 @@ describePostgres("a bot's permission to call (PostgreSQL)", () => {
   it("lets routines take the day's calls one at a time, however many ask at once", async () => {
     const ada = await person();
     const bot = await botOf(ada);
-    const run = { id: "run-1", userId: ada.userId, botId: bot.id, threadId: "t", trigger: "routine" };
+    const run = {
+      id: "run-1",
+      userId: ada.userId,
+      botId: bot.id,
+      threadId: "t",
+      trigger: "routine",
+    };
     const now = new Date();
     const asked = await Promise.all(
       Array.from({ length: DOZO_BOT_CALLS_PER_DAY + 3 }, () => takeRoutineCall(prisma, run, now)),

@@ -1,7 +1,7 @@
 import { PLAN_LIMIT_CODES } from "@rakazo/contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import type { PrismaClient } from "./database/client.js";
 import { ComputerLimitError, ensureComputerRecord } from "./computers/computers.js";
+import type { PrismaClient } from "./database/client.js";
 import {
   assertOwnComputerAllowed,
   computerLimitFor,
@@ -148,7 +148,12 @@ describe("computerLimitRefusal", () => {
 
   it("asks only about computers the bot's person still backs, other than the bot's own", async () => {
     const db = fakeDb([ownComputer()]);
-    await computerLimitRefusal(db, { mode: "dedicated", spaceId: "space-1", userId: "user-1", botId: "b9" }, 1, fallback);
+    await computerLimitRefusal(
+      db,
+      { mode: "dedicated", spaceId: "space-1", userId: "user-1", botId: "b9" },
+      1,
+      fallback,
+    );
     expect(db.computer.count).toHaveBeenCalledWith({
       where: {
         userId: "user-1",
@@ -239,7 +244,9 @@ describe("a plan with one computer is the Team Computer", () => {
   const own = { ...asking, mode: "dedicated" as const, botId: "b4" };
 
   it("refuses a bot's own computer on Premium with the Team Computer's way out", async () => {
-    const error = await ensureComputerRecord(planned("pro"), own).catch((thrown: unknown) => thrown);
+    const error = await ensureComputerRecord(planned("pro"), own).catch(
+      (thrown: unknown) => thrown,
+    );
     expect(error).toBeInstanceOf(SharedComputerLimitError);
     expect((error as SharedComputerLimitError).code).toBe(PLAN_LIMIT_CODES.computerLimitShared);
   });
@@ -264,9 +271,7 @@ describe("a plan with one computer is the Team Computer", () => {
   it("leaves a Premium bot's existing own computer alone: only a new one is refused", async () => {
     const existing = ownComputer();
     const db = planned("pro", [existing]);
-    await expect(
-      ensureComputerRecord(db, { ...own, botId: "b9" }),
-    ).resolves.toBeDefined();
+    await expect(ensureComputerRecord(db, { ...own, botId: "b9" })).resolves.toBeDefined();
     expect(db.computer.upsert).toHaveBeenCalledWith(expect.objectContaining({ update: {} }));
     await expect(ensureComputerRecord(planned("pro", [existing]), own)).rejects.toBeInstanceOf(
       SharedComputerLimitError,

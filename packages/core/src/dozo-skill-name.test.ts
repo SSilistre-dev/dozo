@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { findSkillByName, mergeBuiltinSkills } from "./skills/agent-skill.js";
 import { skillNameKey } from "./dozo-skill-name.js";
+import { findSkillByName, mergeBuiltinSkills } from "./skills/agent-skill.js";
 
 const SPACES = [" ", "\t", "\n", "\r\n", " ", " ", "﻿", "　"];
 

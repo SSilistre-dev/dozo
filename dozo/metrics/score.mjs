@@ -141,9 +141,9 @@ export const MEASURES = [
     id: "types",
     group: "quality",
     weight: 25,
-    tool: "tsc (each package's `check` tsconfig, branded tree)",
-    conversion: "share of type-checked files with no tsc error",
-    threshold: "0 errors: tsc's own pass/fail",
+    tool: "tsrs (each package's `check` tsconfig, branded tree)",
+    conversion: "share of type-checked files with no type error",
+    threshold: "0 errors: the type checker's own pass/fail",
     measure: (m, s) => cleanFiles(m.types.checked.filter(s), m.types.errors),
   },
   {

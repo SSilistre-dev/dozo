@@ -2,7 +2,8 @@ import { expect, it, vi } from "vitest";
 import {
   emailCodeLinkShown,
   isUnverifiedSignIn,
-  passwordShown,   signInNeedsCode,
+  passwordShown,
+  signInNeedsCode,
   usesCode,
 } from "./dozo-code-first";
 

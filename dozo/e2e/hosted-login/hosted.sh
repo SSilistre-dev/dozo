@@ -29,7 +29,10 @@ start() {
       echo "$key=$(node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("hex"))')"
     done > "$H/secrets.env")
   fi
-  set -a; . "$H/secrets.env"; set +a
+  set -a
+  # shellcheck source=/dev/null # secrets.env is written at run time
+  . "$H/secrets.env"
+  set +a
   if [ ! -d "$H/pgdata" ]; then
     first=1
     (umask 077; printf '%s' "$PG_OWNER_PASSWORD" > "$H/run/pwfile")
@@ -68,8 +71,8 @@ start() {
       node "$(entry web)" >> "$H/logs/web.log" 2>&1 &
     echo $! > "$H/run/web.pid"
   fi
-  local i a=0 w=0
-  for i in $(seq 1 240); do
+  local a=0 w=0
+  for _ in $(seq 1 240); do
     a=$(status "http://127.0.0.1:$API_PORT/health"); w=$(status "http://127.0.0.1:$WEB_PORT/")
     [ "$a" = 200 ] && [ "$w" = 200 ] && break
     sleep 0.5

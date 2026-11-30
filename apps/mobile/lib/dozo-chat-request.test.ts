@@ -22,8 +22,8 @@ vi.mock("./bots/logo-avatar-activity", () => ({
   syncMobileAvatarSession: vi.fn(),
 }));
 
-import { promptAiConsent } from "./settings/ai-consent";
 import { rpc } from "./api/api";
+import { promptAiConsent } from "./settings/ai-consent";
 
 beforeEach(async () => {
   vi.mocked(SecureStore.getItemAsync).mockReset();

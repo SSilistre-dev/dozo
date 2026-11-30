@@ -56,7 +56,10 @@ start() {
       echo "$key=$(node -e 'process.stdout.write(require("node:crypto").randomBytes(32).toString("hex"))')"
     done > "$H/secrets.env")
   fi
-  set -a; . "$H/secrets.env"; set +a
+  set -a
+  # shellcheck source=/dev/null # secrets.env is written at run time
+  . "$H/secrets.env"
+  set +a
   if [ ! -d "$H/pgdata" ]; then
     first=1
     (umask 077; printf '%s' "$PG_OWNER_PASSWORD" > "$H/run/pwfile")
@@ -96,8 +99,8 @@ start() {
     WEB_HOST=127.0.0.1 WEB_PORT="$WEB_PORT" RAKAZO_DESKTOP_STACK_TOKEN="$STACK_TOKEN" \
     RAKAZO_IMAGE_TAG="$(node -p 'require("./manifest.json").version')" node "$(entry web)" > "$H/logs/web.log" 2>&1 &
   echo $! > "$H/run/web.pid"
-  local i a=0 w=0
-  for i in $(seq 1 240); do
+  local a=0 w=0
+  for _ in $(seq 1 240); do
     a=$(status "http://127.0.0.1:$API_PORT/health"); w=$(status "$WEB/")
     [ "$a" = 200 ] && [ "$w" = 200 ] && break
     sleep 0.5
@@ -109,12 +112,12 @@ start() {
 
 stop() {
   setup
-  local p pid i rc=0
+  local p pid rc=0
   for p in web worker api; do
     [ -f "$H/run/$p.pid" ] || continue
     pid=$(cat "$H/run/$p.pid")
     if kill -TERM "$pid" 2>/dev/null; then
-      for i in $(seq 1 50); do kill -0 "$pid" 2>/dev/null || break; sleep 0.2; done
+      for _ in $(seq 1 50); do kill -0 "$pid" 2>/dev/null || break; sleep 0.2; done
       if kill -0 "$pid" 2>/dev/null; then kill -KILL "$pid"; say "$p ignored TERM for 10 s: killed"; rc=2
       else say "$p stopped"; fi
     fi

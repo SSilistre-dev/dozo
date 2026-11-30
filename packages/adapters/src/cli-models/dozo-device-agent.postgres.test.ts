@@ -12,9 +12,9 @@ import {
   runAsTenant,
 } from "@rakazo/db";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { handoffToGroupBot } from "../bots/group-handoff.js";
 import { readDeviceAgents, recordDeviceCapabilities } from "../dozo-device-capabilities.js";
 import { createUserDeviceToken, hashUserDeviceToken } from "../dozo-user-device-gateway.js";
-import { handoffToGroupBot } from "../bots/group-handoff.js";
 import { startRunModel } from "../runs/turn/run-model-start.js";
 import { AGENT_OWN_RUNS_ONLY, AGENT_RECONNECT_ERROR, AGENT_TOKEN_TEXT } from "./dozo-agent.js";
 import { cliHomeConnection } from "./dozo-cli-accounts.js";

@@ -232,7 +232,9 @@ test("delayMs: [e2e-slow:n] in the newest user message holds the answer back, ca
 
 test("a slow ask is answered after its delay, a plain one at once", async () => {
   const started = Date.now();
-  const slow = await post(JSON.stringify({ messages: [{ role: "user", content: "[e2e-slow:1]" }] }));
+  const slow = await post(
+    JSON.stringify({ messages: [{ role: "user", content: "[e2e-slow:1]" }] }),
+  );
   assert.equal(slow.status, 200);
   assert.ok(Date.now() - started >= 950, "the slow answer came before its delay");
   const quick = Date.now();

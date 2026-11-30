@@ -2,6 +2,13 @@ import { ClientError } from "@rakazo/core";
 import * as Logging from "@rakazo/logging";
 import { describe, expect, it, vi } from "vitest";
 import {
+  DEVICE_LOGIN_ONLY,
+  deviceLoginOf,
+  encodeDeviceLogin,
+  rejectDeviceLoginReveal,
+  unlinkDeviceLogin,
+} from "./dozo-device-login.js";
+import {
   listBotSecrets,
   listVaultItems,
   loadLoginPasswordRedactions,
@@ -11,13 +18,6 @@ import {
   storeBotSecret,
 } from "./secrets/bot-secrets.js";
 import { accountVault, fakeDatabase } from "./secrets/bot-secrets.test-support.js";
-import {
-  DEVICE_LOGIN_ONLY,
-  deviceLoginOf,
-  encodeDeviceLogin,
-  rejectDeviceLoginReveal,
-  unlinkDeviceLogin,
-} from "./dozo-device-login.js";
 import { EncryptedSecretStore } from "./secrets/secrets.js";
 import { LOGIN_CODE_FIELD } from "./secrets/vault/vault-card-use.js";
 

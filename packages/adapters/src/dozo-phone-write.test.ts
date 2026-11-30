@@ -13,6 +13,7 @@ vi.mock("@rakazo/logging", async (importOriginal) => {
 });
 
 import { approvalDetailLength } from "./approvals/approval-ask.js";
+import { UserDeviceOfflineError } from "./computers/host/user-device-gateway.js";
 import { withoutCloudComputerTools } from "./dozo-no-computer.js";
 import {
   offerPhoneTools,
@@ -37,7 +38,6 @@ import {
   phoneReminderCreateRequest,
   phoneReminderCreateValue,
 } from "./dozo-phone-protocol.js";
-import { UserDeviceOfflineError } from "./computers/host/user-device-gateway.js";
 
 const DROPPED = "Your computer disconnected. Check the result before retrying.";
 const EVENT_TOOL = PHONE_CALENDAR_CREATE_TOOL;

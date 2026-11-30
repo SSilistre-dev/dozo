@@ -15,7 +15,8 @@ interface StoredSize {
  */
 function effectiveSize(computer: StoredSize): string | null | undefined {
   const sameStretch =
-    computer.runningSince && computer.runningSizeSince?.getTime() === computer.runningSince.getTime();
+    computer.runningSince &&
+    computer.runningSizeSince?.getTime() === computer.runningSince.getTime();
   return sameStretch && computer.runningSize ? computer.runningSize : computer.size;
 }
 

@@ -1,8 +1,8 @@
 import { StyleSheet, View } from "react-native";
 import { dozoChatParam } from "../lib/dozo-chat-target";
+import { DozoChatSwitcher } from "./dozo-chat-switcher";
 import type { ChatTitleParams } from "./thread/header/chat-header-title";
 import { ChatHeaderTitle } from "./thread/header/chat-header-title";
-import { DozoChatSwitcher } from "./dozo-chat-switcher";
 
 /**
  * Upstream's chat title with the chat switcher beside it, in a one-to-one bot chat that can be

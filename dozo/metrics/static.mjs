@@ -5,10 +5,10 @@ import { createRequire } from "node:module";
 import path from "node:path";
 import { bump, eachLimited, must, SRC, STAGE, TOOLS } from "./run.mjs";
 
-const TSC_PROJECT = /tsc --noEmit -p (\S+)/g;
+const TSC_PROJECT = /tsrs --noEmit -p (\S+)/g;
 const TSC_ERROR = /^(.+?)\((\d+),(\d+)\): error TS\d+/;
 
-/** The tsconfig files the workspace packages' `check` scripts type-check (astro and expo excluded). */
+/** The tsconfig files the workspace packages' `check` scripts type-check with tsrs (astro excluded). */
 function tscProjects(files) {
   return files
     .filter((file) => /^(apps|packages|infra)\/(.+\/)?package\.json$/.test(file))
@@ -18,13 +18,16 @@ function tscProjects(files) {
     });
 }
 
-/** tsc on the branded tree (fork code reads fields only branding adds): errors per file. */
+/** tsrs, the repository's type checker (tsc's output format), on the branded tree (fork code reads fields only branding adds): errors per file. */
 export async function types(files) {
-  const tsc = path.join(STAGE, "node_modules/.bin/tsc");
+  const tsc = path.join(STAGE, "node_modules/.bin/tsrs");
   const checked = new Set();
   const errors = {};
-  // One project at a time: tsc parallelises inside, and three at once outgrow the memory cap.
-  await eachLimited(tscProjects(files), 1, async (project) => {
+  const projects = tscProjects(files);
+  if (!projects.length)
+    throw new Error("no package `check` script runs tsrs --noEmit -p <tsconfig>");
+  // One project at a time: tsrs parallelises inside, and three at once outgrow the memory cap.
+  await eachLimited(projects, 1, async (project) => {
     const cwd = path.join(STAGE, path.dirname(project));
     const p = path.basename(project);
     const args = ["--noEmit", "-p", p, "--pretty", "false", "--listFiles"];

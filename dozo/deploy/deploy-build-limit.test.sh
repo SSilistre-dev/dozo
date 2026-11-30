@@ -217,6 +217,7 @@ for kv in DOZO_DEPLOY_BUILD_LIMIT=maybe DOZO_DEPLOY_BUILD_MEMORY_HIGH=lots DOZO_
 done
 if grep -q 'docker build' "$DEPLOY"; then bad "deploy.sh still runs docker build itself"; fi
 # Building on the host (DOZO_DEPLOY_BUILD=host) goes through build_images, inside that branch.
+# shellcheck disable=SC2016 # literal patterns for grep: the $ must not expand
 grep -A2 '^if \[ "\$ship_mode" = host \]; then$' "$DEPLOY" | grep -q '^  build_images "\$remote_dir" "\$tag"$' ||
   bad "deploy.sh does not build on the host through build_images"
 

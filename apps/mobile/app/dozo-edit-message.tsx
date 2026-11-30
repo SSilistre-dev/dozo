@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import { ScrollView, StyleSheet, Text, TextInput } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { errorText } from "../lib/api/user-error";
 import { mobileTokens } from "../lib/appearance/appearance";
 import {
   askAgain,
@@ -11,11 +12,10 @@ import {
   revisableRead,
   takeEditDraft,
 } from "../lib/dozo-message-actions";
-import { native, useThemedStyles } from "../lib/native/native";
-import { useSave } from "../lib/query/query";
-import { useScreenHeader } from "../lib/navigation/screen-header";
 import { useSideInsets } from "../lib/layout/side-insets";
-import { errorText } from "../lib/api/user-error";
+import { native, useThemedStyles } from "../lib/native/native";
+import { useScreenHeader } from "../lib/navigation/screen-header";
+import { useSave } from "../lib/query/query";
 
 /**
  * Edits a message of the person's in a chat with a bot and sends it again; the bot answers it

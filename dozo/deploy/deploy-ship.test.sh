@@ -419,6 +419,7 @@ i="$WORK/local/images"
 sed '3s/.*//' "$i/dozo_app~444444444444" >"$i/dozo_app~local"
 sed '3s/.*/other/' "$i/dozo_app~444444444444" >"$i/dozo_app~555555555555"
 run "ship_build $T"
+# shellcheck disable=SC2010 # a listing of the stub's own plain file names
 left=$(ls "$WORK/local/images" | grep -v '\.names$' | sort | tr '\n' ' ')
 for gone in 111111111111 222222222222; do
   case $left in *"$gone"*) bad "cleanup: $gone was kept: $left" ;; esac
@@ -444,7 +445,9 @@ rc=$?
 [ "$rc" = 64 ] || bad "deploy.sh DOZO_DEPLOY_BUILD=both: want exit 64, got $rc ($out)"
 [ ! -e "$WORK/real-ssh.calls" ] || bad "deploy.sh: ssh was started before the setting was refused"
 line() { grep -n "$1" "$DEPLOY" | head -n 1 | cut -d: -f1; }
+# shellcheck disable=SC2016 # literal patterns for grep: the $ must not expand
 b=$(line '|| ship_build "\$tag"') l=$(line '^lock_take "deploy-') o=$(line '^ship_order_check ')
+# shellcheck disable=SC2016 # literal patterns for grep: the $ must not expand
 c=$(line '  rsync -az --delete "\$stage/src/"') s=$(line '  ship_send "\$tag"') r=$(line '^run_tag "\$tag" "\$merged"')
 [ -n "$b" ] && [ -n "$l" ] && [ -n "$o" ] && [ -n "$c" ] && [ -n "$s" ] && [ -n "$r" ] &&
   [ "$b" -lt "$l" ] && [ "$l" -lt "$o" ] && [ "$o" -lt "$c" ] && [ "$c" -lt "$s" ] && [ "$s" -lt "$r" ] ||

@@ -75,7 +75,10 @@ export function bySource(entries, { upstream, rules }) {
       upstream !== undefined &&
       files.length > 0 &&
       files.every((file) => upstream.has(file)) &&
-      !(rules.replaced.some((text) => text.includes(id)) && !rules.found.some((text) => text.includes(id)));
+      !(
+        rules.replaced.some((text) => text.includes(id)) &&
+        !rules.found.some((text) => text.includes(id))
+      );
     (fromUpstream ? pending : fork).push(id);
   }
   return { fork, pending };
@@ -84,16 +87,26 @@ export function bySource(entries, { upstream, rules }) {
 /** What the brand rules look for in upstream's files and what they put there instead. */
 function readRules(brandFile) {
   const { anchored } = JSON.parse(fs.readFileSync(brandFile, "utf8"));
-  return { found: anchored.map(({ find }) => find), replaced: anchored.map(({ replace }) => replace) };
+  return {
+    found: anchored.map(({ find }) => find),
+    replaced: anchored.map(({ replace }) => replace),
+  };
 }
 
 export function main(argv, { sameFile = SAME_AS_ENGLISH, brandFile = BRAND } = {}) {
-  const usage = { code: 2, lines: ["TURKISH: FAIL (usage: --root <tree> [--upstream-files <list>])"] };
+  const usage = {
+    code: 2,
+    lines: ["TURKISH: FAIL (usage: --root <tree> [--upstream-files <list>])"],
+  };
   const options = new Map();
   for (let i = 0; i < argv.length; i += 2) options.set(argv[i], argv[i + 1]);
   const root = options.get("--root");
   const listFile = options.get("--upstream-files");
-  if (!root || argv.length % 2 !== 0 || [...options.keys()].some((k) => !["--root", "--upstream-files"].includes(k)))
+  if (
+    !root ||
+    argv.length % 2 !== 0 ||
+    [...options.keys()].some((k) => !["--root", "--upstream-files"].includes(k))
+  )
     return usage;
   let entries;
   let same;
@@ -114,9 +127,13 @@ export function main(argv, { sameFile = SAME_AS_ENGLISH, brandFile = BRAND } = {
     sources,
   );
   const lines = pending.slice(0, PENDING_SHOWN).map((id) => `pending: ${JSON.stringify(id)}`);
-  if (pending.length > PENDING_SHOWN) lines.push(`pending: ... and ${pending.length - PENDING_SHOWN} more ids`);
+  if (pending.length > PENDING_SHOWN)
+    lines.push(`pending: ... and ${pending.length - PENDING_SHOWN} more ids`);
   if (fork.length === 0) {
-    const waiting = pending.length > 0 ? `; ${pending.length} upstream ids pending translation` : ", none still English";
+    const waiting =
+      pending.length > 0
+        ? `; ${pending.length} upstream ids pending translation`
+        : ", none still English";
     lines.push(`TURKISH: PASS (${entries.length} ids${waiting})`);
     return { code: 0, lines };
   }

@@ -3,10 +3,10 @@ import type { ChatExportRange } from "@rakazo/contracts";
 import { chatExportSince } from "@rakazo/contracts";
 import { Alert, Share } from "react-native";
 import { rpc } from "./api/api";
+import { errorText } from "./api/user-error";
 import { resolveMobileAppearance } from "./appearance/appearance";
 import type { DozoChatTarget } from "./dozo-chat-target";
 import { presentMessageActionSheet } from "./messages/message-action-sheet";
-import { errorText } from "./api/user-error";
 
 export type ChatExportTarget = DozoChatTarget;
 

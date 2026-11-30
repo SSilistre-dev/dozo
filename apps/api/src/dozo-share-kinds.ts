@@ -1,6 +1,6 @@
 import { DOZO_STATS_SHARE_KIND } from "@rakazo/contracts";
-import { dozoStatsShareKind } from "./dozo-bot-stats.js";
 import { botShareKind } from "./dozo-bot-share-kind.js";
+import { dozoStatsShareKind } from "./dozo-bot-stats.js";
 import { dozoReplayKind } from "./dozo-replay-kind.js";
 import type { DozoShareKinds } from "./dozo-share-links.js";
 

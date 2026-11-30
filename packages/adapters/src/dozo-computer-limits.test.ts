@@ -1,14 +1,16 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { dockerComputerToolInstruction } from "./runs/assembly/run-instructions.prompt.js";
 import { computerLimitsLine } from "./dozo-computer-limits.js";
 import { loadComputerInstructions } from "./runs/assembly/run-assembly-capabilities.js";
+import { dockerComputerToolInstruction } from "./runs/assembly/run-instructions.prompt.js";
 
 afterEach(() => vi.unstubAllEnvs());
 
 describe("computerLimitsLine", () => {
   it("names the vCPUs and memory the operator sets for the plan's size", () => {
     vi.stubEnv("RAKAZO_COMPUTER_SIZES", "large=2:2.5,standard=1:1");
-    expect(computerLimitsLine("docker", { size: "large" })).toContain("2 vCPUs and 2.5 GB of memory");
+    expect(computerLimitsLine("docker", { size: "large" })).toContain(
+      "2 vCPUs and 2.5 GB of memory",
+    );
     expect(computerLimitsLine("docker", { size: "standard" })).toContain("1 vCPU and 1 GB");
   });
 
@@ -17,8 +19,12 @@ describe("computerLimitsLine", () => {
     const since = new Date("2026-01-01T00:00:00Z");
     const running = { size: "large", runningSize: "standard", runningSince: since };
     expect(computerLimitsLine("docker", { ...running, runningSizeSince: since })).toContain("1 GB");
-    expect(computerLimitsLine("docker", { ...running, runningSizeSince: new Date(0) })).toContain("2 GB");
-    expect(computerLimitsLine("docker", { ...running, runningSizeSince: since, runningSince: null })).toContain("2 GB");
+    expect(computerLimitsLine("docker", { ...running, runningSizeSince: new Date(0) })).toContain(
+      "2 GB",
+    );
+    expect(
+      computerLimitsLine("docker", { ...running, runningSizeSince: since, runningSince: null }),
+    ).toContain("2 GB");
   });
 
   it("writes nothing where the size's machine is unknown", () => {

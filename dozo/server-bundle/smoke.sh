@@ -64,6 +64,7 @@ if [ "${1:-}" = --as-user ]; then
   TZ=Europe/Istanbul bash /bundle/run.sh start || rc=$?
   [ $rc != 0 ] || node /bundle/smoke-client.mjs http://127.0.0.1:5173 http://127.0.0.1:8001/v1 || rc=$?
   if [ $rc = 0 ]; then
+    # shellcheck source=/dev/null # secrets.env is written at run time
     zone=$(set -a; . "$H/secrets.env"; PGPASSWORD="$PG_OWNER_PASSWORD" "$R/postgres/bin/psql" \
       -h 127.0.0.1 -p 54329 -U rakazo -d rakazo -tAc 'SHOW timezone') || zone="(psql failed)"
     [ "$zone" = UTC ] || { say "FAILED: Postgres sessions run in $zone, not UTC"; rc=2; }
@@ -137,4 +138,4 @@ t=$(ms)
 docker run --init --rm --name "$NAME" "${LIMITS[@]}" -v "$HERE:/bundle:ro" -v "$DIST:/dist:ro" -v "$LOGS:/logs" \
   debian:bookworm-slim bash /bundle/smoke.sh --inside; rc=$?
 say "container total: $(( $(ms) - t )) ms, logs in $LOGS"
-[ $rc = 0 ] && verdict PASS || verdict FAIL
+if [ $rc = 0 ]; then verdict PASS; else verdict FAIL; fi

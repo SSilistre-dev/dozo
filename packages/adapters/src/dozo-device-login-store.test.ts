@@ -1,9 +1,9 @@
 import { VAULT_ITEM_LIMIT } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import { describe, expect, it } from "vitest";
-import { fakeDatabase } from "./secrets/bot-secrets.test-support.js";
 import { deviceLoginOf } from "./dozo-device-login.js";
 import { createDeviceLogin, deleteDeviceLogin, deviceCanLink } from "./dozo-device-login-store.js";
+import { fakeDatabase } from "./secrets/bot-secrets.test-support.js";
 import { EncryptedSecretStore } from "./secrets/secrets.js";
 
 const secretStore = new EncryptedSecretStore("test-only-encryption-key");

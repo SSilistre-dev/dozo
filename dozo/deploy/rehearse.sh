@@ -26,6 +26,7 @@
 set -Eeuo pipefail
 export LC_ALL=C
 
+# shellcheck disable=SC2015 # usage is printed when the count or the mode is wrong, as intended
 [ $# -eq 3 ] && case $3 in plain | bridge | abandon | abort) true ;; *) false ;; esac || {
   echo "usage: rehearse.sh <running layer> <new layer> plain|bridge|abandon|abort" >&2
   exit 64

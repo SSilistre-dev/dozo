@@ -53,4 +53,4 @@ docker run --rm --name "$name" --cpus 3 --memory 6g --init --ipc=host \
   -e MANIFEST="$MANIFEST" -e PW_VERSION="$VERSION" -e MODE="${1:-run}" -e HOSTED_E2E_TRACE \
   "$IMAGE" bash /repo/dozo/e2e/hosted-login/run.sh --inside
 rc=$?
-[ "$rc" = 0 ] && verdict PASS || verdict FAIL
+if [ "$rc" = 0 ]; then verdict PASS; else verdict FAIL; fi

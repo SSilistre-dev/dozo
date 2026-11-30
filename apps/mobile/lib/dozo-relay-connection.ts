@@ -1,5 +1,4 @@
 import type { RelayAppPairing, RelayPairingOffer } from "@rakazo/contracts";
-import { bestEffort } from "@rakazo/logging/best-effort";
 import type {
   RelayClient,
   RelayConnect,
@@ -19,6 +18,7 @@ import {
   relayPairingSecrets,
   wsDuplex,
 } from "@rakazo/core";
+import { bestEffort } from "@rakazo/logging/best-effort";
 
 /**
  * The phone's end of the relay: pairs with the computer from its offer and carries the app's

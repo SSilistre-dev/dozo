@@ -88,6 +88,7 @@ run "ship_send $B"
 
 echo "[ship.dind] a damaged archive"
 docker exec "$NAME" sh -c "docker image rm dozo/app:$B dozo/supervisor:$B rakazo/computer:$B" >/dev/null
+# shellcheck disable=SC2016 # the function body is written out unexpanded for the container's shell
 printf 'zstd() { if [ "${1:-}" = -q ]; then command zstd "$@" | { head -c 4000; printf garbage; cat >/dev/null; }; else command zstd "$@"; fi; }\n' >"$WORK/damage.sh"
 run ". $WORK/damage.sh; ship_send $B"
 [ "$rc" = 2 ] && [ -z "$(hid "dozo/app:$B")" ] || bad "damaged: want exit 2 and no tag, got $rc"
@@ -99,4 +100,4 @@ run "ship_build $B; ship_send $B" HOST="$NAME-small"
 [ "$rc" = 2 ] || bad "no room: want exit 2, got $rc"
 case $out in *"nothing was sent"*) ;; *) bad "no room: no refusal before sending" ;; esac
 
-[ "$FAILED" = 0 ] && echo "[ship.dind] PASS ($BASE)" || { echo "[ship.dind] FAIL ($BASE)"; exit 2; }
+if [ "$FAILED" = 0 ]; then echo "[ship.dind] PASS ($BASE)"; else echo "[ship.dind] FAIL ($BASE)"; exit 2; fi

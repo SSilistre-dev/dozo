@@ -43,7 +43,8 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const styleOf = (el: Element | null | undefined) => JSON.parse(el?.getAttribute("data-style") ?? "{}");
+const styleOf = (el: Element | null | undefined) =>
+  JSON.parse(el?.getAttribute("data-style") ?? "{}");
 
 it("draws the waves in the page behind the form, not in the form's scrolled content", async () => {
   await act(async () =>

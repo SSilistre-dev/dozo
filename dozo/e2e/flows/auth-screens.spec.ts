@@ -59,17 +59,16 @@ for (const variant of VARIANTS) {
     expect(LINK && EXPIRED, "run.sh makes the verification links").toBeTruthy();
     guard.allow(/^(400|401|404|422|429) /, "refused attempts and absent mail are the point here");
     await page.setViewportSize(VIEWPORTS[variant.size]);
-    await page.addInitScript(
-      ([key, value]) => localStorage.setItem(key, value),
-      [APPEARANCE_KEY, variant.theme] as const,
-    );
+    await page.addInitScript(([key, value]) => localStorage.setItem(key, value), [
+      APPEARANCE_KEY,
+      variant.theme,
+    ] as const);
     const shoot = async (state: string) => {
       await holdLayout(page, `${state} (${name})`);
       await page.screenshot({ path: `${outDir()}/shots/auth/${state}-${name}.png` });
     };
-    const mail = (
-      await (await page.request.get("/api/auth/capabilities")).json()
-    ).emailCode as boolean;
+    const mail = (await (await page.request.get("/api/auth/capabilities")).json())
+      .emailCode as boolean;
 
     await open(page, "/sign-in", variant.lang);
     await expect(page.getByRole("heading")).toBeVisible();

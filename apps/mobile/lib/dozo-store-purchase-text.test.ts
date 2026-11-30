@@ -63,8 +63,14 @@ const ALLOWED: Entry[] = [
   { file: "lib/account/spending-limit.ts", why: "the user's own spending cap, which buys nothing" },
   { file: "components/vault/vault-item-editor.tsx", why: "the vault's billing address field" },
   { file: "components/vault/vault-item-sheet.tsx", why: "the vault's billing address field" },
-  { file: "app/(settings)/model-connection.tsx", why: "a model provider's own subscription sign-in" },
-  { file: "lib/auth/use-subscription-sign-in.ts", why: "a model provider's own subscription sign-in" },
+  {
+    file: "app/(settings)/model-connection.tsx",
+    why: "a model provider's own subscription sign-in",
+  },
+  {
+    file: "lib/auth/use-subscription-sign-in.ts",
+    why: "a model provider's own subscription sign-in",
+  },
   { file: "lib/bots/bot-template-copy.ts", why: "sample text a template bot writes about" },
 ];
 
@@ -74,7 +80,9 @@ function sources(dir: string): string[] {
   return readdirSync(join(root, dir), { withFileTypes: true }).flatMap((entry) => {
     const path = join(dir, entry.name);
     if (entry.isDirectory()) return entry.name === "node_modules" ? [] : sources(path);
-    return /\.tsx?$/.test(entry.name) && !/\.test\.|\.test-support\./.test(entry.name) ? [path] : [];
+    return /\.tsx?$/.test(entry.name) && !/\.test\.|\.test-support\./.test(entry.name)
+      ? [path]
+      : [];
   });
 }
 
@@ -84,8 +92,9 @@ function purchaseWording(file: string): string[] {
 }
 
 describe("purchase wording in the mobile source", () => {
-  const withWording = SOURCE_DIRS.flatMap(sources)
-    .filter((file) => purchaseWording(file).length > 0);
+  const withWording = SOURCE_DIRS.flatMap(sources).filter(
+    (file) => purchaseWording(file).length > 0,
+  );
 
   it("sits only in files listed with a reason", () => {
     const listed = new Set(ALLOWED.map((entry) => entry.file));
@@ -93,9 +102,9 @@ describe("purchase wording in the mobile source", () => {
   });
 
   it("is listed only for a file that still has it", () => {
-    expect(ALLOWED.map((entry) => entry.file).filter((file) => !withWording.includes(file))).toEqual(
-      [],
-    );
+    expect(
+      ALLOWED.map((entry) => entry.file).filter((file) => !withWording.includes(file)),
+    ).toEqual([]);
   });
 
   it.each(ALLOWED.filter((entry) => entry.guard))("$file keeps its store gate", ({ guard }) => {

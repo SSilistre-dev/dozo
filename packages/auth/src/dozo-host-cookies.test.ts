@@ -55,7 +55,7 @@ describe("auth cookies over https", () => {
     const f = fixture(https);
     const { response } = await signedIn(f);
 
-    const names = [...setCookies(response).keys()].filter((name) => name.includes("better-auth"));
+    const names = [...setCookies(response).keys()].filter((name) => name?.includes("better-auth"));
     expect(names).toContain(SESSION);
     for (const name of names) expect(name).toMatch(/^__Host-better-auth\./);
     const session = setCookies(response).get(SESSION) as string;
@@ -92,7 +92,9 @@ describe("auth cookies over https", () => {
     const response = await f.call("/get-session", undefined, `${LEGACY_SESSION}=${token}`);
 
     expect(await response.json()).toBeNull();
-    expect(setCookies(response).get(LEGACY_SESSION)).toMatch(/^[^=]+=; Max-Age=0; Path=\/;.*Secure/);
+    expect(setCookies(response).get(LEGACY_SESSION)).toMatch(
+      /^[^=]+=; Max-Age=0; Path=\/;.*Secure/,
+    );
   });
 
   it("on a call from the server itself, with no request, still answer", async () => {

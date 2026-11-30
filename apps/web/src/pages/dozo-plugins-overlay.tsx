@@ -14,8 +14,8 @@ import type { ComponentProps } from "react";
 import { Suspense } from "react";
 import { lazyOverlay } from "../components/ErrorBoundary";
 import { preloadPluginsOverlay, warmPluginsOverlay } from "./dozo-plugins-overlay-chunk";
-import type { PluginsOverlay as LoadedPluginsOverlay } from "./plugins/PluginsOverlay";
 import { IntegrationRowsSkeleton } from "./plugins/dozo-integrations-skeleton";
+import type { PluginsOverlay as LoadedPluginsOverlay } from "./plugins/PluginsOverlay";
 
 type PluginsOverlayProps = ComponentProps<typeof LoadedPluginsOverlay>;
 
@@ -51,12 +51,7 @@ function PluginsOverlaySkeleton({ onClose }: { onClose: () => void }) {
           </DialogClose>
         </DialogHeader>
         <div className="px-8 pt-4">
-          <Input
-            disabled
-            aria-label={t`Search apps`}
-            placeholder={t`Search apps`}
-            size="xl"
-          />
+          <Input disabled aria-label={t`Search apps`} placeholder={t`Search apps`} size="xl" />
         </div>
         <div className="flex-1 overflow-hidden px-8 py-6">
           <IntegrationRowsSkeleton label={t`Loading integrations…`} rows={10} />

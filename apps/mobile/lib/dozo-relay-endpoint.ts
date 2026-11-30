@@ -1,10 +1,10 @@
 import { t } from "@lingui/core/macro";
-import { embeddableScreenUrl as directScreenUrl } from "./computers/computer";
-import { isRelayOrigin } from "./dozo-relay-connection";
 import {
   apiBaseWarning as directApiBaseWarning,
   displayApiHost as directApiHost,
 } from "./api/endpoint";
+import { embeddableScreenUrl as directScreenUrl } from "./computers/computer";
+import { isRelayOrigin } from "./dozo-relay-connection";
 
 /**
  * The endpoint helpers for screens that also see a paired computer. Only JavaScript's `fetch`

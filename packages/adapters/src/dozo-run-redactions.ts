@@ -1,12 +1,12 @@
 import type { PaymentWalletProvider, SecretStore } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
+import { loadPurchaseRedactions } from "./payments/purchase-service.js";
 import {
   loadCommandVariables,
   loadLoginPasswordRedactions,
   loadRunCodeRedactions,
   loadRunLoginRedactions,
 } from "./secrets/bot-secrets.js";
-import { loadPurchaseRedactions } from "./payments/purchase-service.js";
 
 export type RunRedactionDeps = {
   prisma: PrismaClient;

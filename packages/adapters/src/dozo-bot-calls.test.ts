@@ -56,7 +56,9 @@ function database(stored: Stored = {}) {
       })),
     },
     steeringMessage: {
-      findMany: vi.fn(async () => (stored.steering ?? []).map((originTrigger) => ({ originTrigger }))),
+      findMany: vi.fn(async () =>
+        (stored.steering ?? []).map((originTrigger) => ({ originTrigger })),
+      ),
     },
     user: { findUnique: vi.fn(async () => ({ timezone: "UTC" })) },
     $queryRaw: vi.fn(async (strings: TemplateStringsArray) => {
@@ -136,7 +138,15 @@ describe("whose turn a run is, for every trigger there is", () => {
     expect(await offered("user", person)).toBe(true);
     expect(await offered("routine", routine)).toBe(false);
     expect(await offered("routine", { ...routine, allowed: true })).toBe(true);
-    for (const trigger of ["spawn", "media", "cloud_agent", "purchase", "helper_result", "skill", "resume"])
+    for (const trigger of [
+      "spawn",
+      "media",
+      "cloud_agent",
+      "purchase",
+      "helper_result",
+      "skill",
+      "resume",
+    ])
       expect(await offered(trigger, { ...person, allowed: true })).toBe(false);
   });
 });
@@ -174,9 +184,12 @@ describe("call_user from a routine", () => {
   const ring = (stored: Stored, trigger = "routine", now = NOON) => {
     const db = database(stored);
     const deps = { prisma: db.prisma, phoneCallsEnabled: true };
-    return dozoRequestUserCall(deps as never, runOf(trigger) as never, { reason: "r", opening: "o" }, now).then(
-      (result) => ({ result, writes: db.writes }),
-    );
+    return dozoRequestUserCall(
+      deps as never,
+      runOf(trigger) as never,
+      { reason: "r", opening: "o" },
+      now,
+    ).then((result) => ({ result, writes: db.writes }));
   };
 
   it("rings with permission, even when the run read outside content, taking its slot first", async () => {
@@ -201,7 +214,11 @@ describe("call_user from a routine", () => {
   });
 
   it("refuses past the daily cap", async () => {
-    const { result } = await ring({ ...routine, allowed: true, callsToday: DOZO_BOT_CALLS_PER_DAY });
+    const { result } = await ring({
+      ...routine,
+      allowed: true,
+      callsToday: DOZO_BOT_CALLS_PER_DAY,
+    });
     expect(result).toEqual({ error: expect.stringContaining("Leave a message") });
     expect(fake.request).not.toHaveBeenCalled();
   });
@@ -214,7 +231,9 @@ describe("call_user from a routine", () => {
   });
 
   it("holds a person's turn that a schedule joined to the same limits", async () => {
-    expect((await ring({ ...person, steering: ["routine"] }, "user")).result).toHaveProperty("error");
+    expect((await ring({ ...person, steering: ["routine"] }, "user")).result).toHaveProperty(
+      "error",
+    );
   });
 });
 
@@ -223,7 +242,12 @@ describe("call_user in other runs", () => {
     const db = database(stored);
     fake.quiet.mockResolvedValue([{ startMinute: 0, endMinute: 1439, days: ALL_DAYS }]);
     const deps = { prisma: db.prisma, phoneCallsEnabled: true };
-    const result = await dozoRequestUserCall(deps as never, runOf(trigger) as never, { reason: "r", opening: "o" }, NOON);
+    const result = await dozoRequestUserCall(
+      deps as never,
+      runOf(trigger) as never,
+      { reason: "r", opening: "o" },
+      NOON,
+    );
     return { result, writes: db.writes };
   };
 
@@ -234,7 +258,17 @@ describe("call_user in other runs", () => {
   });
 
   it("refuses every run that is not the person's or a routine's, permission or not", async () => {
-    for (const trigger of ["webhook", "bot_message", "spawn", "media", "cloud_agent", "purchase", "helper_result", "skill", "resume"]) {
+    for (const trigger of [
+      "webhook",
+      "bot_message",
+      "spawn",
+      "media",
+      "cloud_agent",
+      "purchase",
+      "helper_result",
+      "skill",
+      "resume",
+    ]) {
       expect((await ring(trigger, { ...person, allowed: true })).result).toEqual({
         error: "Calls are not available in this run.",
       });
@@ -259,7 +293,10 @@ describe("availability and the stored permission", () => {
   });
   it("is available only with calls on in the deployment's env and a voice connected", async () => {
     const available = (on: boolean | undefined, found: boolean) =>
-      botCallsAvailable({ prisma: voice(found) as never, env: { phoneCallsEnabled: on } }, "user-1");
+      botCallsAvailable(
+        { prisma: voice(found) as never, env: { phoneCallsEnabled: on } },
+        "user-1",
+      );
     expect(await available(undefined, true)).toBe(false);
     expect(await available(false, true)).toBe(false);
     expect(await available(true, false)).toBe(false);

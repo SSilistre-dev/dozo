@@ -63,9 +63,13 @@ export function commandOutputSink(streamed: boolean, limitBytes?: number) {
     result(timedOutNote?: string): CommandResult {
       if (demuxer) for (const piece of demuxer.finish()) noteStderr(piece);
       if (exceeded) throw new CommandOutputTooLargeError(limit);
-      const output = demuxer ? { stdout: "", stderr: "" } : demuxDockerStream(Buffer.concat(chunks));
+      const output = demuxer
+        ? { stdout: "", stderr: "" }
+        : demuxDockerStream(Buffer.concat(chunks));
       if (timedOutNote === undefined) return output;
-      const openLine = demuxer ? stderrOpenLine : output.stderr !== "" && !output.stderr.endsWith("\n");
+      const openLine = demuxer
+        ? stderrOpenLine
+        : output.stderr !== "" && !output.stderr.endsWith("\n");
       return { ...output, stderr: `${output.stderr}${openLine ? "\n" : ""}${timedOutNote}` };
     },
   };

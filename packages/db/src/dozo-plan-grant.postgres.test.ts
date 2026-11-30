@@ -1,8 +1,10 @@
 import { BYOK_TIERS, TRIAL_SANDBOX_ALLOWANCE_CENTS } from "@rakazo/contracts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { syncBillingSnapshot } from "./billing/billing.js";
+import { planComputerSize, sandboxAllowancePlan } from "./billing/sandbox-allowance.js";
 import type { PrismaClient } from "./database/client.js";
 import { createDb } from "./database/client.js";
+import { asSystem, runAsTenant } from "./database/row-security.js";
 import {
   grantInForce,
   paidTierOf,
@@ -12,8 +14,6 @@ import {
   tierInForce,
 } from "./dozo-plan-grant.js";
 import { SharedSpaceFullError, withSharedSpace } from "./dozo-shared-space.js";
-import { asSystem, runAsTenant } from "./database/row-security.js";
-import { planComputerSize, sandboxAllowancePlan } from "./billing/sandbox-allowance.js";
 
 // Runs on the branded tree only, against a migrated database: DATABASE_URL is the runtime login,
 // which row security applies to. The fork's unit gate has no database and skips it.

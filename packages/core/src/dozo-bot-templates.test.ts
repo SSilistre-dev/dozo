@@ -1,13 +1,13 @@
 import { BotTemplateSchema } from "@rakazo/contracts";
 import { describe, expect, it } from "vitest";
-import { extractRoutineSkillMentions } from "./skills/agent-skill.js";
 import { BOT_TEMPLATES, findBotTemplate } from "./bots/bot-templates.js";
-import { presetFromCron } from "./routines/schedule.js";
 import { DOZO_BOT_TEMPLATES } from "./dozo-bot-templates.js";
 import {
   DOZO_MEETING_PREP_REMINDER,
   DOZO_MEETING_PREP_SKILL_BODY,
 } from "./dozo-meeting-prep.prompt.js";
+import { presetFromCron } from "./routines/schedule.js";
+import { extractRoutineSkillMentions } from "./skills/agent-skill.js";
 
 // The wiring test (the list holds the fork's templates after upstream's) runs on the branded tree:
 // an anchored rule spreads DOZO_BOT_TEMPLATES into BOT_TEMPLATES.

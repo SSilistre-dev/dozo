@@ -50,7 +50,9 @@ function CalendarFileCard({ target, artifactId, name: storedName, mimeType }: Pr
         aria-label={t`Download ${name}`}
         onClick={() => {
           setFailed(false);
-          void downloadArtifact(target, artifactId, storedName, mimeType).catch(() => setFailed(true));
+          void downloadArtifact(target, artifactId, storedName, mimeType).catch(() =>
+            setFailed(true),
+          );
         }}
         className="flex min-w-[280px] max-w-full items-center gap-3 rounded-2xl bg-card px-4 py-3 text-start text-foreground hover:bg-accent"
       >

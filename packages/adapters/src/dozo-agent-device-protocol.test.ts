@@ -2,13 +2,16 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { AGENT_DRIVERS } from "./cli-models/dozo-cli-providers.js";
 import {
+  hostComputerDeadlineMs,
+  hostComputerRequest,
+} from "./computers/host/host-computer-protocol.js";
+import {
   AGENT_DEVICE_LIMITS,
   AGENT_TURN_DEADLINE_MS,
   agentTurnFrame,
   agentTurnRequest,
 } from "./dozo-agent-device-protocol.js";
 import { deviceAgentIds, parseDeviceCapabilities } from "./dozo-device-capabilities.js";
-import { hostComputerDeadlineMs, hostComputerRequest } from "./computers/host/host-computer-protocol.js";
 
 /** Examples of the wire format, for the desktop app's own tests to read as well. */
 const fixture = <T>(name: string): T =>

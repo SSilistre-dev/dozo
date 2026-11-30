@@ -1,9 +1,9 @@
 import { ClientError, skillNameKey } from "@rakazo/core";
-import { availableInSpace } from "./spaces/availability.js";
 import { isOwnerRole } from "./billing/billing.js";
 import type { PrismaClient } from "./database/client.js";
 import { Prisma } from "./database/client.js";
 import { IsolationError } from "./database/scope.js";
+import { availableInSpace } from "./spaces/availability.js";
 import { personalOrOrganizationItemIn } from "./spaces/organization-items.js";
 
 type Scope = { spaceId: string; userId: string };

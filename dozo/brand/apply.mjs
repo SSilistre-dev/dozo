@@ -203,7 +203,10 @@ if (args.strict && errors.length === 0) {
 }
 
 // The fork's strings are in the Turkish catalog only: the other languages get their English source.
-const filled = fillCatalogs(root, (rel) => planned.get(rel) ?? fs.readFileSync(path.join(root, rel), "utf8"));
+const filled = fillCatalogs(
+  root,
+  (rel) => planned.get(rel) ?? fs.readFileSync(path.join(root, rel), "utf8"),
+);
 for (const [rel, text] of filled.changed) planned.set(rel, text);
 
 let assetsChanged = 0;

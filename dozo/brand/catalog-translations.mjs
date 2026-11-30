@@ -81,7 +81,8 @@ function parseIcu(message) {
       at++;
       key = message.slice(at).match(/^\s*([^\s{}]+)\s*\{/);
     }
-    if (!/^\s*\}/.test(message.slice(at))) throw new IcuError(`argument ${name} has a branch with no braces`);
+    if (!/^\s*\}/.test(message.slice(at)))
+      throw new IcuError(`argument ${name} has a branch with no braces`);
     at = message.indexOf("}", at) + 1;
     if (!keys.includes("other")) throw new IcuError(`argument ${name} has no other branch`);
     branches.push({ name, kind: kind[1], keys });
@@ -116,17 +117,22 @@ export function validateTranslation(language, source, translation) {
     if (!original) continue;
     if (branch.kind === "select") {
       if (!same(new Set(original.keys), new Set(branch.keys)))
-        problems.push(`select ${branch.name} keys ${original.keys.join(", ")} became ${branch.keys.join(", ")}`);
+        problems.push(
+          `select ${branch.name} keys ${original.keys.join(", ")} became ${branch.keys.join(", ")}`,
+        );
       continue;
     }
     const exact = (keys) => new Set(keys.filter((key) => key.startsWith("=")));
     if (!same(exact(original.keys), exact(branch.keys)))
-      problems.push(`plural ${branch.name} lost or added an exact branch (${[...exact(original.keys)].join(", ") || "none"} became ${[...exact(branch.keys)].join(", ") || "none"})`);
+      problems.push(
+        `plural ${branch.name} lost or added an exact branch (${[...exact(original.keys)].join(", ") || "none"} became ${[...exact(branch.keys)].join(", ") || "none"})`,
+      );
     const words = new Set(branch.keys.filter((key) => !key.startsWith("=")));
     for (const category of categories)
       if (!words.has(category)) problems.push(`plural ${branch.name} lacks ${category}`);
     for (const word of words)
-      if (!categories.has(word)) problems.push(`plural ${branch.name} has ${word}, which ${language} does not use`);
+      if (!categories.has(word))
+        problems.push(`plural ${branch.name} has ${word}, which ${language} does not use`);
   }
   if (translation.length > Math.max(source.length * MAX_LENGTH_FACTOR, MIN_LONG))
     problems.push(`long: ${translation.length} characters for ${source.length}`);
@@ -141,7 +147,10 @@ export function main(argv) {
   for (let i = 0; i < argv.length; i += 2) {
     const name = argv[i]?.replace(/^--/, "");
     if (!(name in options) || argv[i + 1] === undefined)
-      return { code: 2, lines: [`TRANSLATIONS: FAIL (usage: [--root <tree>] [--dir <translations>])`] };
+      return {
+        code: 2,
+        lines: [`TRANSLATIONS: FAIL (usage: [--root <tree>] [--dir <translations>])`],
+      };
     options[name] = argv[i + 1];
   }
   let translations;
@@ -170,7 +179,9 @@ export function main(argv) {
     total += entries.size;
     const summary = [`${language}: ${entries.size} translated`];
     if (catalog) {
-      const english = [...catalog].filter(([key, entry]) => entry.translation === keyId(key)).length;
+      const english = [...catalog].filter(
+        ([key, entry]) => entry.translation === keyId(key),
+      ).length;
       const unused = [...entries.keys()].filter((key) => !catalog.has(key)).length;
       summary.push(`${english} still English`, `${unused} not in the catalog`);
     }
@@ -179,13 +190,19 @@ export function main(argv) {
   if (problems.length === 0)
     return {
       code: 0,
-      lines: [...lines, `TRANSLATIONS: PASS (${total} translations in ${translations.size} languages)`],
+      lines: [
+        ...lines,
+        `TRANSLATIONS: PASS (${total} translations in ${translations.size} languages)`,
+      ],
     };
   const shown = problems.slice(0, SHOWN);
   if (problems.length > SHOWN) shown.push(`... and ${problems.length - SHOWN} more`);
   return {
     code: 2,
-    lines: [...shown, `TRANSLATIONS: FAIL (${problems.length} translation problems; fix them in dozo/brand/translations)`],
+    lines: [
+      ...shown,
+      `TRANSLATIONS: FAIL (${problems.length} translation problems; fix them in dozo/brand/translations)`,
+    ],
   };
 }
 

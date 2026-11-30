@@ -9,8 +9,10 @@
 # `qa` runs olc, stage, brand, checks, unit, build, budget, up, smoke, down as logged, timed steps (see qa()).
 set -uo pipefail
 # shellcheck source=SCRIPTDIR/lock.sh
+# shellcheck disable=SC1091 # only followed when shellcheck runs with -x
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/lock.sh"
 # shellcheck source=SCRIPTDIR/unit-tree.sh
+# shellcheck disable=SC1091 # only followed when shellcheck runs with -x
 . "$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/unit-tree.sh"
 SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
 ROOT="$(cd "$(dirname "$SELF")/../.." && pwd)"
@@ -381,6 +383,7 @@ olc() {
     # scanned, so the old name left in anything users see (a screen, an e-mail template, a locale
     # catalogue, a prompt) fails here and not only at `make qa`. About 9 seconds. The same copy
     # then holds the fork's translations to their sources (catalog-translations.mjs) and every language catalog to the same message ids (catalog-parity.mjs).
+    # shellcheck disable=SC2030 # each step runs in its own subshell; its failures travel back in a file (see olc_job_end)
     ( FAILS=()
     if [ -f dozo/brand/check.mjs ]; then
       if out=$(git ls-files -z --cached --others --exclude-standard -- apps packages infra scripts \
@@ -880,5 +883,6 @@ case "${1:-}" in
   *) echo "usage: $0 olc|qa|unit|checks|budget|upstream-edits <base-commit> [tree-ish]" >&2; exit 64 ;;
 esac
 SECS="${QA_SECS:-$(( $(now) - T0 ))}"
+# shellcheck disable=SC2031 # the steps' subshells were merged back into FAILS by olc_job_end; this is the top-level array
 if [ ${#FAILS[@]} -eq 0 ]; then echo "$V: PASS${PARTIAL:+ (partial: $PARTIAL)} in ${SECS}s"
 else echo "$V: FAIL ($(IFS=,; echo "${FAILS[*]}")) in ${SECS}s"; exit 2; fi

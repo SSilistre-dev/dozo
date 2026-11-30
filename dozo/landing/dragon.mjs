@@ -22,7 +22,8 @@ const f = (v) => (Math.round(v * 10) / 10).toString();
 // page's CSS gives them the cream); closed, two short lids (the dragon over a plan not on sale sleeps).
 const OPEN_EYES = `<circle cx="25.95" cy="32.74" r="3.2"/><circle cx="38.05" cy="31.26" r="3.2"/>`;
 const CLOSED_EYES = `<path fill="none" stroke="${EYE}" stroke-width="1.3" stroke-linecap="round" d="M22.9 32.9q3.1 2.3 6.1 0M35 31.4q3.1 2.3 6.1 0"/>`;
-const VISOR = "M21.6 25.22L42.04 22.71C45.93 22.23 48.7 24.39 49.17 28.28L49.37 29.87C49.97 34.73 47.27 38.19 42.4 38.78L21.96 41.29C18.07 41.77 15.3 39.61 14.83 35.72L14.63 34.13C14.03 29.27 16.73 25.81 21.6 25.22Z";
+const VISOR =
+  "M21.6 25.22L42.04 22.71C45.93 22.23 48.7 24.39 49.17 28.28L49.37 29.87C49.97 34.73 47.27 38.19 42.4 38.78L21.96 41.29C18.07 41.77 15.3 39.61 14.83 35.72L14.63 34.13C14.03 29.27 16.73 25.81 21.6 25.22Z";
 const HEAD = (eyes) =>
   `<path fill="${BAND}" stroke="${BAND}" stroke-width="1" d="${VISOR}"/>` +
   `<path fill="none" stroke="${RED}" stroke-width="2.6" stroke-linecap="round" d="M27 12q-6 -12 -21 -10M36 10q-3 -10 -15 -14"/>` +

@@ -336,15 +336,22 @@ describe("a routine nobody watches, with no approval model", () => {
 // Upstream no longer asks for a memory save after outside content: only the approval model checks
 // it, and without one it runs. With one, the save goes through the same verdict handling.
 describe("a memory save after outside content in Auto review", () => {
-  const save = { name: "remember", args: { content: "The owner prefers mornings" }, read: true as const };
+  const save = {
+    name: "remember",
+    args: { content: "The owner prefers mornings" },
+    read: true as const,
+  };
 
   it("goes to the approval model, and runs only when it passes", async () => {
     expect(await outcome(save)).toBe("reviewed");
     expect(seen.plans).toEqual(["judge"]);
   });
 
-  it.each(["ask", "error", "throws"] as const)("asks with a card when the model says %s", async (verdict) => {
-    seen.verdict = verdict;
-    expect(await outcome(save)).toBe("card");
-  });
+  it.each(["ask", "error", "throws"] as const)(
+    "asks with a card when the model says %s",
+    async (verdict) => {
+      seen.verdict = verdict;
+      expect(await outcome(save)).toBe("card");
+    },
+  );
 });

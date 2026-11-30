@@ -27,11 +27,20 @@ function tree(body, same = [], upstreamFiles, replaced = []) {
   const sameFile = path.join(root, "same.json");
   fs.writeFileSync(sameFile, JSON.stringify(same));
   const brandFile = path.join(root, "brand.json");
-  fs.writeFileSync(brandFile, JSON.stringify({ anchored: replaced.map((replace) => ({ find: "x", replace })) }));
+  fs.writeFileSync(
+    brandFile,
+    JSON.stringify({ anchored: replaced.map((replace) => ({ find: "x", replace })) }),
+  );
   const listFile = path.join(root, "upstream.txt");
   fs.writeFileSync(listFile, (upstreamFiles ?? []).join("\n"));
   const withList = upstreamFiles ? ["--upstream-files", listFile] : [];
-  return { root, sameFile, brandFile, argv: ["--root", root, ...withList], options: { sameFile, brandFile } };
+  return {
+    root,
+    sameFile,
+    brandFile,
+    argv: ["--root", root, ...withList],
+    options: { sameFile, brandFile },
+  };
 }
 
 describe("readEntries", () => {
@@ -76,7 +85,10 @@ describe("bySource", () => {
   });
 
   it("calls every entry the fork's without a list of upstream files", () => {
-    assert.deepEqual(split([{ id: "Plain", files: ["up.tsx"] }], {}), { fork: ["Plain"], pending: [] });
+    assert.deepEqual(split([{ id: "Plain", files: ["up.tsx"] }], {}), {
+      fork: ["Plain"],
+      pending: [],
+    });
   });
 });
 
@@ -104,10 +116,17 @@ describe("main", () => {
   });
 
   it("passes and counts an English entry that comes from upstream's files", () => {
-    const { argv, options } = tree(entry("New", "", "up.tsx") + entry("Save", "Kaydet"), [], ["up.tsx"]);
+    const { argv, options } = tree(
+      entry("New", "", "up.tsx") + entry("Save", "Kaydet"),
+      [],
+      ["up.tsx"],
+    );
     const { code, lines } = main(argv, options);
     assert.equal(code, 0);
-    assert.deepEqual(lines, ['pending: "New"', "TURKISH: PASS (2 ids; 1 upstream ids pending translation)"]);
+    assert.deepEqual(lines, [
+      'pending: "New"',
+      "TURKISH: PASS (2 ids; 1 upstream ids pending translation)",
+    ]);
   });
 
   it("lists the first pending ids only and counts the rest", () => {
@@ -128,7 +147,12 @@ describe("main", () => {
   });
 
   it("fails on an entry whose text a brand rule wrote into an upstream file", () => {
-    const { argv, options } = tree(entry("Dozo copy", "", "up.tsx"), [], ["up.tsx"], ["<Trans>Dozo copy</Trans>"]);
+    const { argv, options } = tree(
+      entry("Dozo copy", "", "up.tsx"),
+      [],
+      ["up.tsx"],
+      ["<Trans>Dozo copy</Trans>"],
+    );
     assert.equal(main(argv, options).code, 2);
   });
 

@@ -90,7 +90,9 @@ describe("DozoBotCallsRow", () => {
   it("reads again on a roster signal, which another of your devices sends", async () => {
     await render();
     api.signals.at(-1)?.();
-    expect(api.invalidate).toHaveBeenCalledWith({ queryKey: ["dozoBotCalls/get", { botId: "bot-1" }] });
+    expect(api.invalidate).toHaveBeenCalledWith({
+      queryKey: ["dozoBotCalls/get", { botId: "bot-1" }],
+    });
   });
 
   it("shows what a save in flight sends", async () => {

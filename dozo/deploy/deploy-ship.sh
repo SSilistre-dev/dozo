@@ -66,7 +66,7 @@ HOST
 ship_facts=""
 ship_host_facts() {
   ship_facts=$(trap - ERR; remote bash -s <<<"$(ship_facts_script)") || die "could not read the host's Docker (ssh or docker failed)"
-  [ "$(tail -n 1 <<<"$ship_facts")" = done ] || die "the host's answer about its images was cut short"
+  [ "$(tail -n 1 <<<"$ship_facts")" = "done" ] || die "the host's answer about its images was cut short"
   case $(ship_fact free) in '' | *[!0-9]*) die "the host did not say how much room its Docker has" ;; esac
 }
 # From a here-string, never `printf | grep -q`: a reader that stops at the first match ends the
@@ -101,6 +101,7 @@ ship_input=""
 ship_input_sum() {
   local sum=(sha256sum)
   command -v sha256sum >/dev/null || sum=(shasum -a 256)
+  # shellcheck disable=SC2154 # $stage is set by deploy.sh, which sources this file
   (cd "$stage" && find src theme.json -type f -print0 | LC_ALL=C sort -z | xargs -0 "${sum[@]}") |
     "${sum[@]}" | cut -d' ' -f1
 }
@@ -234,7 +235,7 @@ ship_send() {
   dir=$stage/images
   rm -rf "$dir"
   mkdir -p "$dir"
-  # shellcheck disable=SC2086
+  # shellcheck disable=SC2046 # one image reference per word
   docker save $(for repo in $ship_repos; do printf '%s:%s ' "$repo" "$tag"; done) | tar -x -C "$dir" ||
     die "could not save the images of $tag"
   keep=$(trap - ERR; ship_plan "$dir" "$ship_facts") || die "could not read the saved images"
@@ -310,7 +311,7 @@ ship_prune_host() {
     return 0
   fi
   [[ $previous =~ ^[0-9a-f]{12}$ ]] || previous=$tag
-  # shellcheck disable=SC2086 # the repositories, one word each
+  # shellcheck disable=SC2086,SC2154 # the repositories, one word each; $here is set by deploy.sh, which sources this file
   out=$(trap - ERR; remote timeout "${DOZO_DEPLOY_PRUNE_TIMEOUT:-300}" bash -s -- "$prune_mode" "$prune_keep" "$tag" "$previous" "${ship_repos##* }" $ship_repos <"$here/image-prune.sh" 2>&1) || rc=$?
   while IFS= read -r line; do [ -z "$line" ] || say "host: $line"; done <<<"$out"
   case $rc in

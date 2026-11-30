@@ -141,15 +141,8 @@ async function start(botId = "bot") {
   });
 }
 
-
 const ALWAYS = ["lockWaitMs", "imageMs", "egressMs", "inspectMs", "memoryWaitMs", "startMs"];
-const NEW_OR_REPLACED = [
-  "spaceLockMs",
-  "homeWritableMs",
-  "networkMs",
-  "removeMs",
-  "createMs",
-];
+const NEW_OR_REPLACED = ["spaceLockMs", "homeWritableMs", "networkMs", "removeMs", "createMs"];
 
 beforeEach(() => {
   vi.resetModules();

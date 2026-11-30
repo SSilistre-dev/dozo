@@ -27,11 +27,14 @@
   addEventListener("DOMContentLoaded", () => {
     const maker = watch && document.querySelector(".maker");
     if (maker) {
-      const seen = new IntersectionObserver((entries) => {
-        if (!entries.some((entry) => entry.isIntersecting)) return;
-        document.querySelector("footer").classList.add("on");
-        seen.disconnect();
-      }, { threshold: 0.9 });
+      const seen = new IntersectionObserver(
+        (entries) => {
+          if (!entries.some((entry) => entry.isIntersecting)) return;
+          document.querySelector("footer").classList.add("on");
+          seen.disconnect();
+        },
+        { threshold: 0.9 },
+      );
       seen.observe(maker);
     }
     const pages = [...document.querySelectorAll("a[href]")].filter((a) => {

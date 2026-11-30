@@ -76,9 +76,11 @@ for (const page of pages) {
 
 const css = read("landing.css");
 const blocks = (query) =>
-  [...css.matchAll(new RegExp(`@media \\(prefers-reduced-motion:${query}\\)\\{([\\s\\S]*?)\\n\\}`, "g"))].map(
-    (match) => match[1],
-  );
+  [
+    ...css.matchAll(
+      new RegExp(`@media \\(prefers-reduced-motion:${query}\\)\\{([\\s\\S]*?)\\n\\}`, "g"),
+    ),
+  ].map((match) => match[1]);
 
 test("the writing is held back only under the script's class and only with motion allowed", () => {
   const moving = blocks("no-preference").join("\n");

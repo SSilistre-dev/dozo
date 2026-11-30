@@ -5,7 +5,7 @@
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { eyes, EYED_PAGES, render } from "../landing/dragon.mjs";
+import { EYED_PAGES, eyes, render } from "../landing/dragon.mjs";
 
 const RED = "#C8372D";
 const BAND = "#1F2A44";
@@ -84,8 +84,14 @@ test("the pages carry the generator's eyes over each awake head", () => {
   ]) {
     const svg = eyes(file, cls);
     // Hidden decoration whose colour is the page's (no fill of its own), with a group the script moves.
-    assert.match(svg, /^<svg class="[^"]+ deye" viewBox="[-\d. ]+" width="\d+" height="\d+" aria-hidden="true">/);
-    assert.match(svg, /<g class="eyes"><circle cx="25\.95"[^>]*\/><circle cx="38\.05"[^>]*\/><\/g>/);
+    assert.match(
+      svg,
+      /^<svg class="[^"]+ deye" viewBox="[-\d. ]+" width="\d+" height="\d+" aria-hidden="true">/,
+    );
+    assert.match(
+      svg,
+      /<g class="eyes"><circle cx="25\.95"[^>]*\/><circle cx="38\.05"[^>]*\/><\/g>/,
+    );
     assert.doesNotMatch(svg, /fill=|#[0-9A-Fa-f]{3,6}\b|<style|style=/);
   }
 });
@@ -102,7 +108,9 @@ test("the eyes are cream, at least 4.5:1 against the night-blue visor, which sta
     assert.ok(at >= 0, sel);
     return css.slice(at, css.indexOf("}", at));
   };
-  const page = [":root", ':root[data-theme="light"]'].map((sel) => theme(sel).match(/--bg:(#[0-9a-fA-F]{6})/)?.[1]);
+  const page = [":root", ':root[data-theme="light"]'].map(
+    (sel) => theme(sel).match(/--bg:(#[0-9a-fA-F]{6})/)?.[1],
+  );
   const lum = (h) => {
     const [r, g, b] = [1, 3, 5].map((i) => {
       const c = Number.parseInt(h.slice(i, i + 2), 16) / 255;

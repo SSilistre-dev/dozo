@@ -14,8 +14,8 @@ import { runCameByToken } from "./dozo-token-run.js";
 import { routineTaskInstructions } from "./routines/routine-watch.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
 import { isRunTainted } from "./runs/assembly/run-context.js";
-import { commandWatchFromTool } from "./tools/schedule-tools.js";
 import { refusal } from "./runs/turn/tool-refusal.js";
+import { commandWatchFromTool } from "./tools/schedule-tools.js";
 
 /** The tool that runs a command on the bot's own computer. */
 export const HOSTED_SHELL_TOOL = "shell";
