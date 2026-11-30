@@ -142,7 +142,7 @@ it("never shows in a chat that has messages", async () => {
 
 it("loads after the first paint: the transcript reaches it only through the lazy surfaces", () => {
   const surfaces = readFileSync(
-    join(import.meta.dirname, "../../../lib/dozo-lazy-surfaces.tsx"),
+    join(import.meta.dirname, "../../../lib/dozo-lazy-components.ts"),
     "utf8",
   );
   expect(surfaces).toContain('import("../components/dozo-dragon-asleep")');

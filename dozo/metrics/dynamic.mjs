@@ -4,7 +4,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
-import { must, SRC, STAGE, tapSummary, WORKERS } from "./run.mjs";
+import { CHECKS_TREE, must, SRC, STAGE, tapSummary, WORKERS } from "./run.mjs";
 
 const NO_TESTS = ["--coverage.exclude=**/*.test.*", "--coverage.exclude=**/*.test-support.*"];
 // Upstream's source next to its Vitest tests (the `include` list of vitest.config.ts).
@@ -134,10 +134,10 @@ export async function tests(files) {
 const dropFork = (map) =>
   Object.fromEntries(Object.entries(map).filter(([file]) => !/\/dozo-[^/]*$/.test(file)));
 
-/** `pnpm checks`: the repository's convention checks. */
+/** `pnpm checks` on the branded tree, as `gate.sh checks` runs it: the fork's dozo-* files sit flat beside upstream's code there and the brand rules carry its exceptions. */
 export async function checks(files) {
   const tests = files.filter((f) => /^scripts\/checks\/[^/]+\.test\.mjs$/.test(f));
-  const { stdout } = await must("node", ["--test", "--test-reporter=tap", ...tests], {}, [0, 1]);
+  const { stdout } = await must("node", ["--test", "--test-reporter=tap", ...tests], { cwd: CHECKS_TREE }, [0, 1]);
   return tapSummary(stdout);
 }
 

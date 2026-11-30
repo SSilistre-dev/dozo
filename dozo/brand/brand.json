@@ -17172,9 +17172,10 @@
     {
       "file": "packages/core/package.json",
       "find": "      \"default\": \"./src/computers/screen-reconnect.ts\"\n    },\n    \"./test-async\": {",
-      "replace": "      \"default\": \"./src/computers/screen-reconnect.ts\"\n    },\n    \"./node/dozo-port-preview\": {\n      \"types\": \"./src/node/dozo-port-preview.ts\",\n      \"development\": \"./src/node/dozo-port-preview.ts\",\n      \"default\": \"./src/node/dozo-port-preview.ts\"\n    },\n    \"./test-async\": {",
+      "replace": "      \"default\": \"./src/computers/screen-reconnect.ts\"\n    },\n    \"./node/dozo-port-preview\": {\n      \"types\": \"./src/node/dozo-port-preview.ts\",\n      \"development\": \"./src/node/dozo-port-preview.ts\",\n      \"default\": \"./src/node/dozo-port-preview.ts\"\n    },\n    \"./node/dozo-port-preview-origin\": {\n      \"types\": \"./src/node/dozo-port-preview-origin.ts\",\n      \"development\": \"./src/node/dozo-port-preview-origin.ts\",\n      \"default\": \"./src/node/dozo-port-preview-origin.ts\"\n    },\n    \"./test-async\": {",
       "requires": [
-        "packages/core/src/node/dozo-port-preview.ts"
+        "packages/core/src/node/dozo-port-preview.ts",
+        "packages/core/src/node/dozo-port-preview-origin.ts"
       ],
       "reason": "port previews: the address pattern, the single-use grant and the session token, shared by the api, the web server and the supervisor"
     },

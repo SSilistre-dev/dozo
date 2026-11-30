@@ -204,7 +204,7 @@ export const MEASURES = [
     id: "checks",
     group: "quality",
     weight: 5,
-    tool: "`pnpm checks` (scripts/checks; same value for both sets)",
+    tool: "`pnpm checks` (scripts/checks, branded tree as the qa gate runs it; same value for both sets)",
     conversion: "passed / (passed + failed)",
     threshold: "every check passes",
     measure: (m) => testRate({ "scripts/checks": m.checks }),

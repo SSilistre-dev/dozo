@@ -224,8 +224,8 @@ packages/core/src/dozo-sealed-file.ts	class LimitedReader	#queue = new ByteQueue
 packages/core/src/dozo-shell-command.ts	module	const NOT_FIRST = /* @__PURE__ */ new Set(["=", "@", "%"]);	global-safe	constant set of fixed words, never changed after load
 packages/core/src/dozo-shell-command.ts	module	const DOUBLE_QUOTED_SPECIAL = /* @__PURE__ */ new Set(["$", "`", "\\", "!"]);	global-safe	constant set of fixed words, never changed after load
 packages/core/src/dozo-shell-command.ts	module	const READ_ONLY_PROGRAMS = /* @__PURE__ */ new Set([	global-safe	constant set of fixed words, never changed after load
-packages/core/src/dozo-shell-command.ts	module	const PRIVATE_COMPONENTS = /* @__PURE__ */ new Set([	global-safe	constant set of fixed words, never changed after load
 packages/core/src/dozo-shell-command.ts	module	const GREP_LONG_OPTIONS = /* @__PURE__ */ new Set([	global-safe	constant set of fixed words, never changed after load
+packages/core/src/dozo-shell-secret-paths.ts	module	const PRIVATE_COMPONENTS = /* @__PURE__ */ new Set([	global-safe	constant set of fixed words, never changed after load
 packages/core/src/dozo-teach-playbook.ts	module	const EDIT_KEYS = /* @__PURE__ */ new Set([	global-safe	constant set of fixed words, never changed after load
 packages/core/src/dozo-teach-playbook.ts	module	const BLIND_KEYS = /* @__PURE__ */ new Set(["ArrowUp", "ArrowDown"]);	global-safe	constant set of fixed words, never changed after load
 packages/core/src/dozo-teach-playbook.ts	fn walkRecording	const steps: string[] = [];	local	per-call local, dies with the call
