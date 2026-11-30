@@ -1,11 +1,11 @@
 # Code measurement (`make olcum`)
 
-Written by `dozo/metrics/report.mjs` at commit f8e1235ec; do not edit. Target: both fork scores >= 90.
+Written by `dozo/metrics/report.mjs` at commit 8d087a065; do not edit. Target: both fork scores >= 90.
 
 | Set | Quality | Readability |
 | --- | --- | --- |
-| fork (dozo/ and dozo-* files) | 94.5 | 98.2 |
-| whole repository | 90.5 | 96.1 |
+| fork (dozo/ and dozo-* files) | 94.6 | 99.0 |
+| whole repository | 90.5 | 96.3 |
 
 Fork: every file dozo/NOTICE lists as a Dozo file. Whole repository: every file git lists. Code files are
 TypeScript and JavaScript outside the directories biome.jsonc leaves out; source files are code files that are
@@ -40,29 +40,29 @@ are the tools' own defaults or a published rating, never tuned to this repositor
 
 | Sub-measure | Fork | Fork raw | All | All raw |
 | --- | --- | --- | --- | --- |
-| types | 100.0 | files 1335, dirty 0, findings 0 | 99.9 | files 6861, dirty 7, findings 9 |
-| lint | 99.9 | files 1508, dirty 2, findings 5 | 99.7 | files 7026, dirty 18, findings 43 |
-| tests | 100.0 | passed 8524, failed 0, skipped 481 | 99.9 | passed 42601, failed 30, skipped 2223 |
-| lineCoverage | 98.7 | covered 25964, total 26316 | 84.0 | covered 135778, total 161649 |
-| branchCoverage | 97.0 | covered 17522, total 18065 | 78.8 | covered 116365, total 147671 |
+| types | 100.0 | files 1474, dirty 0, findings 0 | 99.9 | files 7000, dirty 7, findings 9 |
+| lint | 99.9 | files 1647, dirty 2, findings 4 | 99.7 | files 7165, dirty 18, findings 42 |
+| tests | 100.0 | passed 8590, failed 0, skipped 481 | 99.9 | passed 42668, failed 30, skipped 2221 |
+| lineCoverage | 98.8 | covered 26073, total 26403 | 84.0 | covered 135887, total 161736 |
+| branchCoverage | 97.3 | covered 17581, total 18076 | 78.8 | covered 116424, total 147682 |
 | security | 50.0 | info 0, low 2, moderate 6, high 0, critical 0, rating C | 50.0 | info 0, low 2, moderate 6, high 0, critical 0, rating C |
-| shell | 98.3 | files 59, dirty 1, findings 1 | 85.0 | files 120, dirty 18, findings 42 |
+| shell | 100.0 | files 59, dirty 0, findings 0 | 85.8 | files 120, dirty 17, findings 41 |
 | checks | 100.0 | passed 181, failed 0, skipped 0 | 100.0 | passed 181, failed 0, skipped 0 |
-| complexity | 99.0 | functions 7684, over 73, max 72 | 98.0 | functions 47174, over 940, max 386 |
-| functionLength | 96.7 | functions 7684, over 251, max 482 | 95.0 | functions 47174, over 2369, max 1435 |
-| fileLength | 90.5 | files 725, dirty 69, findings 32763 | 83.9 | files 3796, dirty 610, findings 347961 |
-| duplication | 100.0 | lines 94012, duplicated 1186, percent 1.26, rating A | 100.0 | lines 656141, duplicated 8479, percent 1.29, rating A |
-| deadCode | 99.6 | files 725, dirty 3, findings 3 | 90.9 | files 3796, dirty 346, findings 474 |
-| format | 99.8 | files 1508, dirty 3, findings 3 | 99.9 | files 7026, dirty 5, findings 5 |
+| complexity | 99.0 | functions 7735, over 74, max 72 | 98.0 | functions 47225, over 941, max 386 |
+| functionLength | 96.6 | functions 7735, over 265, max 329 | 95.0 | functions 47225, over 2383, max 1435 |
+| fileLength | 97.8 | files 859, dirty 19, findings 9029 | 85.8 | files 3930, dirty 560, findings 324227 |
+| duplication | 100.0 | lines 96121, duplicated 1196, percent 1.24, rating A | 100.0 | lines 658250, duplicated 8479, percent 1.29, rating A |
+| deadCode | 100.0 | files 859, dirty 0, findings 0 | 91.3 | files 3930, dirty 342, findings 470 |
+| format | 100.0 | files 1647, dirty 0, findings 0 | 100.0 | files 7165, dirty 2, findings 2 |
 
 Cognitive complexity per function (functions in each bucket):
 
 | Set | 0 | 1-5 | 6-10 | 11-15 | 16-25 | >25 |
 | --- | --- | --- | --- | --- | --- | --- |
-| fork | 4616 | 2609 | 302 | 84 | 47 | 26 |
-| all | 26591 | 16803 | 2078 | 762 | 519 | 421 |
+| fork | 4654 | 2619 | 305 | 83 | 49 | 25 |
+| all | 26629 | 16813 | 2081 | 761 | 521 | 420 |
 
-Tracked, not scored: web startup bundle 834 kB of its 880 kB budget (scripts/checks/bundle-size.mjs).
+Tracked, not scored: web startup bundle 584.6 kB of its 600 kB budget (scripts/checks/bundle-size.mjs).
 
 ## Fork sub-measures under 90: the five jobs worth the most
 
@@ -74,7 +74,7 @@ Points are the sub-measure's own gain from fixing that one item; its weight carr
 - yaml (moderate): +4.2
 - uuid (moderate): +4.2
 - ts-deepmerge (moderate): +4.2
-- glob (moderate): +4.2
+- minimatch (moderate): +4.2
 
 ## Known limits
 

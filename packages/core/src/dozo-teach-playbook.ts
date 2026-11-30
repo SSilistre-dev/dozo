@@ -11,9 +11,6 @@ import {
   playbookHowToCheck,
 } from "./skills/teach-playbook.prompt.js";
 
-// Upstream's module, with the two names below replaced: local exports win over a star re-export.
-export * from "./skills/teach-playbook.js";
-
 export type { TeachClickTarget } from "./dozo-teach-playbook-clicks.js";
 export { clickStepIndexes, withClickTargets } from "./dozo-teach-playbook-clicks.js";
 export type { TeachValueDecision } from "./dozo-teach-playbook-values.js";
@@ -26,6 +23,8 @@ export {
   teachInputName,
 } from "./dozo-teach-playbook-values.js";
 export type { TeachTypedValue } from "./dozo-teach-playbook-walk.js";
+// Upstream's module, with the two names below replaced: local exports win over a star re-export.
+export * from "./skills/teach-playbook.js";
 
 /** Where a window title names its application: after the last of these. */
 const TITLE_SEPARATORS = [" - ", " \u2013 ", " \u2014 "];

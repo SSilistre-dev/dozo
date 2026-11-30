@@ -1,13 +1,13 @@
 import type { AgentRuntimeEvent } from "@rakazo/adapter-kit";
 import { deadlineSignal, retry } from "@rakazo/core";
 import { recordUsage } from "@rakazo/db";
-import type { Run, SpokenBriefingDeps } from "./dozo-spoken-briefing-work.js";
-import { SCRIPT_TIMEOUT_MS, textOnly } from "./dozo-spoken-briefing-work.js";
 import {
   BRIEFING_MAX_LINES,
   BRIEFING_MAX_SPOKEN_CHARS,
   spokenBriefingInstructions,
 } from "./dozo-spoken-briefing.prompt.js";
+import type { Run, SpokenBriefingDeps } from "./dozo-spoken-briefing-work.js";
+import { SCRIPT_TIMEOUT_MS, textOnly } from "./dozo-spoken-briefing-work.js";
 import { HostedModelCreditsRequiredError } from "./models/credits/model-credit-observer.js";
 
 // The script of a briefing: the model call that writes it and the reading of its lines

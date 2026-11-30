@@ -10,6 +10,8 @@ import {
 import { bestEffort } from "@rakazo/logging";
 import type { SpeechAudio } from "./dozo-briefing-audio.js";
 import { joinSpeechClips } from "./dozo-briefing-audio.js";
+import type { BriefingPersona } from "./dozo-spoken-briefing.prompt.js";
+import { spokenBriefingPrompt } from "./dozo-spoken-briefing.prompt.js";
 import { scriptOrNone, transientModel, writeScript } from "./dozo-spoken-briefing-script.js";
 import { ownSpeechOrRefused, transientSpeech } from "./dozo-spoken-briefing-speech.js";
 import type { SpokenBriefingDeps, SpokenBriefingWork } from "./dozo-spoken-briefing-work.js";
@@ -23,8 +25,6 @@ import {
   spokenBriefingJobKey,
   textOnly,
 } from "./dozo-spoken-briefing-work.js";
-import type { BriefingPersona } from "./dozo-spoken-briefing.prompt.js";
-import { spokenBriefingPrompt } from "./dozo-spoken-briefing.prompt.js";
 import { messageBlocksText } from "./runs/assembly/run-replies.prompt.js";
 import { attachWorkspaceFileToThread } from "./storage/thread-artifacts.js";
 

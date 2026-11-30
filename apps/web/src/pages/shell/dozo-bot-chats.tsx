@@ -27,8 +27,6 @@ import {
  * makes (`dozoChatRpc`).
  */
 
-export { dozoChatOf, dozoExtraChatOpen };
-
 export {
   dozoBotChatsChanged,
   dozoChatInput,
@@ -41,6 +39,7 @@ export {
   useListKey,
 } from "./dozo-bot-chats-data";
 export { DozoBotChatRows, DozoNewChatItem } from "./dozo-bot-chats-rows";
+export { dozoChatOf, dozoExtraChatOpen };
 
 /**
  * The shell at an address naming an extra chat: opened once the chat list says it is one of the
