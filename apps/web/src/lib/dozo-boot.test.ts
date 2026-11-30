@@ -25,6 +25,7 @@ const { session, fetchAuthCapabilities, overlays } = vi.hoisted(() => {
     overlays: {
       loaded: vi.fn((load: () => Promise<unknown>) => load()),
       reported: vi.fn(),
+      language: vi.fn(() => Promise.resolve("en")),
     },
   };
 });
@@ -36,13 +37,19 @@ vi.mock("../pages/shell/chat/bot-context-menu", () => ({ screen: "bot menu" }));
 vi.mock("./platform/preload-recovery", () => ({ importChunk: overlays.loaded }));
 vi.mock("./dozo-lazy-surfaces", () => ({ preloadDozoSurfaces: async () => ({ screen: "panel" }) }));
 vi.mock("./platform/monitoring", () => ({ reportClientError: overlays.reported }));
+vi.mock("./locale/i18n", () => ({ bootstrapI18n: overlays.language }));
+vi.mock("../pages/dozo-signed-in", () => ({ screen: "shell" }));
+vi.mock("../pages/dozo-auth", () => ({ screen: "sign-in" }));
 
 import {
   appHasPainted,
   boot,
+  ENGAGEMENT_WAIT_MS,
   loadCommonScreens,
   releaseBootShell,
+  startAuthPageReads,
   startBootReads,
+  whenEngaged,
   whenIdle,
 } from "./dozo-boot";
 
@@ -161,6 +168,27 @@ describe("startBootReads", () => {
   });
 });
 
+describe("startAuthPageReads", () => {
+  beforeEach(() => {
+    session.listen.mockClear();
+    fetchAuthCapabilities.mockClear();
+    overlays.loaded.mockClear();
+  });
+
+  it("starts the session, the sign-in options and the page's code together", () => {
+    expect(startAuthPageReads("/sign-in")).toBe(true);
+    expect(session.listen).toHaveBeenCalledTimes(1);
+    expect(fetchAuthCapabilities).toHaveBeenCalledTimes(1);
+    expect(overlays.loaded).toHaveBeenCalledTimes(1);
+  });
+
+  it("covers sign-up and the email steps and nothing else", () => {
+    expect(startAuthPageReads("/sign-up/email")).toBe(true);
+    expect(startAuthPageReads("/sign-in-help")).toBe(false);
+    expect(startAuthPageReads("/app")).toBe(false);
+  });
+});
+
 describe("whenIdle", () => {
   it("loads when the browser is idle, ignoring a chunk that fails", async () => {
     const idle: Array<() => void> = [];
@@ -185,6 +213,49 @@ describe("whenIdle", () => {
     whenIdle(view as never, load);
     expect(view.setTimeout).toHaveBeenCalledWith(expect.any(Function), 2_000);
     timers[0]!();
+    expect(load).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("whenEngaged", () => {
+  function engagedView() {
+    const listeners = new Map<string, () => void>();
+    const timers: Array<() => void> = [];
+    return {
+      listeners,
+      timers,
+      view: {
+        location,
+        addEventListener: vi.fn((name: string, listener: () => void) =>
+          listeners.set(name, listener),
+        ),
+        removeEventListener: vi.fn((name: string) => listeners.delete(name)),
+        setTimeout: vi.fn((callback: () => void) => timers.push(callback)),
+        clearTimeout: vi.fn(),
+        requestIdleCallback: vi.fn((callback: () => void) => callback()),
+      },
+    };
+  }
+
+  it("loads on the first touch or key and not again", async () => {
+    const { view, listeners } = engagedView();
+    const load = vi.fn(() => Promise.resolve());
+    whenEngaged(view as never, load);
+    expect(load).not.toHaveBeenCalled();
+    listeners.get("pointerdown")!();
+    await flush();
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(listeners.size).toBe(0);
+  });
+
+  it("loads after the wait when nobody touches the page", async () => {
+    const { view } = engagedView();
+    const load = vi.fn(() => Promise.resolve());
+    whenEngaged(view as never, load);
+    expect(view.setTimeout).toHaveBeenCalledWith(expect.any(Function), ENGAGEMENT_WAIT_MS);
+    const [timer] = view.setTimeout.mock.calls[0] as unknown as [() => void];
+    timer();
+    await flush();
     expect(load).toHaveBeenCalledTimes(1);
   });
 });
@@ -221,16 +292,44 @@ describe("boot", () => {
     const idle: Array<() => void> = [];
     const chat = {
       location: { pathname: "/app" },
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      clearTimeout: vi.fn(),
       setTimeout: vi.fn(),
       requestIdleCallback: vi.fn((callback: () => void) => idle.push(callback)),
     };
     session.state = { isPending: false, data: { user: { id: "u1" } } };
     const root = page("");
     boot(chat as never, document);
-    expect(chat.requestIdleCallback).not.toHaveBeenCalled();
+    expect(chat.addEventListener).not.toHaveBeenCalled();
     root.innerHTML = '<div data-rakazo-app-state="ready"><main></main></div>';
     await flush();
-    expect(chat.requestIdleCallback).toHaveBeenCalledTimes(1);
+    expect(chat.addEventListener).toHaveBeenCalledWith("pointerdown", expect.any(Function), {
+      once: true,
+      passive: true,
+    });
+    expect(chat.requestIdleCallback).not.toHaveBeenCalled();
+  });
+
+  it("starts the language catalog at boot and the shell for someone who signed in before", async () => {
+    window.localStorage.removeItem("rakazo.signed-in-before");
+    page("");
+    vi.resetModules();
+    overlays.language.mockClear();
+    overlays.loaded.mockClear();
+    await import("./dozo-boot");
+    expect(overlays.language).toHaveBeenCalledTimes(1);
+    // Only the overlay stylesheet: no shell on a signed-out visit.
+    expect(overlays.loaded).toHaveBeenCalledTimes(1);
+
+    window.localStorage.setItem("rakazo.signed-in-before", "1");
+    window.history.pushState({}, "", "/app");
+    vi.resetModules();
+    overlays.loaded.mockClear();
+    await import("./dozo-boot");
+    expect(overlays.loaded).toHaveBeenCalledTimes(2);
+    window.localStorage.removeItem("rakazo.signed-in-before");
+    window.history.pushState({}, "", "/");
   });
 
   it("preloads nothing for a signed-out visitor or a browser saving data", () => {
@@ -238,30 +337,37 @@ describe("boot", () => {
     const chat = (saveData: boolean) => ({
       location: { pathname: "/app" },
       navigator: { connection: { saveData } },
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      clearTimeout: vi.fn(),
       setTimeout: vi.fn(),
     });
     session.state = { isPending: false, data: null };
     const signedOut = chat(false);
     page('<div data-rakazo-app-state="ready"><main></main></div>');
     boot(signedOut as never, document);
-    expect(signedOut.setTimeout).not.toHaveBeenCalled();
+    expect(signedOut.addEventListener).not.toHaveBeenCalled();
 
     session.state = signedIn;
     const saving = chat(true);
     page('<div data-rakazo-app-state="ready"><main></main></div>');
     boot(saving as never, document);
-    expect(saving.setTimeout).not.toHaveBeenCalled();
+    expect(saving.addEventListener).not.toHaveBeenCalled();
 
     const plain = chat(false);
     page('<div data-rakazo-app-state="ready"><main></main></div>');
     boot(plain as never, document);
-    expect(plain.setTimeout).toHaveBeenCalledTimes(1);
+    expect(plain.addEventListener).toHaveBeenCalledTimes(2);
   });
 
   it("preloads nothing on other pages", () => {
-    const other = { location: { pathname: "/sign-in" }, setTimeout: vi.fn() };
+    const other = {
+      location: { pathname: "/sign-in" },
+      addEventListener: vi.fn(),
+      setTimeout: vi.fn(),
+    };
     page('<div data-rakazo-app-state="ready"><main></main></div>');
     boot(other as never, document);
-    expect(other.setTimeout).not.toHaveBeenCalled();
+    expect(other.addEventListener).not.toHaveBeenCalled();
   });
 });
