@@ -150,6 +150,7 @@ describe(".po catalogs", () => {
 
 describe("escaping", () => {
   it("escapeRe makes every regex metacharacter literal", () => {
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: the sample is source text with a placeholder, not a template
     for (const c of ".*+?^${}()|[]\\") {
       assert.ok(new RegExp(`^${escapeRe(c)}$`).test(c), c);
       assert.ok(!new RegExp(`^${escapeRe(c)}$`).test("a"), c);
@@ -166,6 +167,7 @@ describe("escaping", () => {
     assert.ok(m("a/**b", "a/x/yb") && m("a/**/b", "a/b") && m("a/**/b", "a/x/y/b"));
     assert.ok(m("a?c", "abc") && !m("a?c", "a/c") && !m("a?c", "ac"));
     assert.ok(m("a.c", "a.c") && !m("a.c", "abc"));
+    // biome-ignore lint/suspicious/noTemplateCurlyInString: the sample is source text with a placeholder, not a template
     for (const c of "+^${}()|[]\\") {
       assert.ok(m(`a${c}b`, `a${c}b`), c);
       assert.ok(!m(`a${c}b`, "ab"), c);

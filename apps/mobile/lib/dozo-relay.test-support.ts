@@ -123,7 +123,7 @@ function chatRoutes() {
 }
 
 /** The user's server on loopback: health, an echo, a JSON answer, a slow answer and live events. */
-export async function loopbackServer() {
+async function loopbackServer() {
   const events = new Set<(line: string) => void>();
   const chat = chatRoutes();
   let healthy = true;

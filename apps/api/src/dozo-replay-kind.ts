@@ -17,7 +17,7 @@ import type { DozoShareKind, DozoShareTarget } from "./dozo-share-links.js";
 const FINISHED_RUN = ["completed", "failed", "cancelled"];
 
 /** What a published replay keeps: positions in the reply's steps, never their text. */
-export const ReplaySelectionSchema = z
+const ReplaySelectionSchema = z
   .array(z.object({ index: z.number().int().nonnegative(), frame: z.boolean() }))
   .min(1);
 export type ReplaySelection = z.infer<typeof ReplaySelectionSchema>;

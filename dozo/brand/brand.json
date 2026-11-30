@@ -574,8 +574,8 @@
     {
       "file": "scripts/checks/bundle-size.budgets.json",
       "find": "  \"web-startup\": 860,\n",
-      "replace": "  \"web-startup\": 880,\n",
-      "reason": "web startup budget: upstream measures 841.5 kB of its 860; the fork's first-page code (bot avatars and their art, logo, sidebar bot chats, sync error text) and about 4.8 kB of CSS that one stylesheet cannot split add about 31.8 kB net after every other fork surface loads lazily (dozo-lazy-surfaces.tsx), so the branded tree measures 873.3 kB"
+      "replace": "  \"web-startup\": 600,\n",
+      "reason": "web startup budget: the signed-in app (shell, subscription gate, call layout, callback pages) is its own chunk that loads when a signed-in route needs it (apps/web/src/pages/dozo-shell-lazy.tsx), so the first load of the sign-in page measures 584.4 kB on the branded tree (834.0 kB before) and the limit follows it with about 15 kB of room; going back over it means something heavy is imported statically again"
     },
     {
       "file": "packages/adapters/src/computers/sandbox/sandbox-allowance.test.ts",
@@ -3289,13 +3289,38 @@
     },
     {
       "file": "apps/web/src/App.tsx",
-      "find": "import { ShellPage } from \"./pages/Shell\";",
-      "replace": "import { NavigateKeepingPlan, ShellPage } from \"./pages/dozo-shell\";",
+      "find": "import { IntegrationCallbackPage } from \"./pages/integrations/IntegrationCallback\";\nimport { IntegrationSetupPage } from \"./pages/integrations/IntegrationSetup\";\nimport { McpOAuthCallbackPage } from \"./pages/integrations/McpOAuthCallback\";\nimport { SlackInstallCallbackPage } from \"./pages/integrations/SlackInstallCallback\";\nimport { SharedPagePage } from \"./pages/SharedPage\";\nimport { ShellPage } from \"./pages/Shell\";\nimport { ComputerSignInCallbackPage } from \"./pages/settings/ComputerSignInCallback\";\nimport { AppRailLayout } from \"./pages/shell/app-rail\";\n",
+      "replace": "import {\n  AppRailLayout,\n  CallLayout,\n  ComputerSignInCallbackPage,\n  IntegrationSetupPage,\n  McpOAuthCallbackPage,\n  NavigateKeepingPlan,\n  SharedPagePage,\n  ShellPage,\n  SlackInstallCallbackPage,\n  SubscriptionGate,\n} from \"./pages/dozo-shell-lazy\";\nimport { IntegrationCallbackPage } from \"./pages/integrations/IntegrationCallback\";\n",
       "requires": [
+        "apps/web/src/pages/dozo-shell-lazy.tsx",
         "apps/web/src/pages/dozo-shell.tsx",
         "apps/web/src/lib/dozo-plan-intent.ts"
       ],
-      "reason": "plans: the app shell opens Billing for a plan picked before sign-up, and again after a checkout left unpaid"
+      "reason": "plans: the app shell opens Billing for a plan picked before sign-up, and again after a checkout left unpaid. Speed: the signed-in app (shell, gates, layouts, callback pages) and shared pages load when a route needs them, so the sign-in page does not download and run the sidebar, transcript, composer and call code"
+    },
+    {
+      "file": "apps/web/src/App.tsx",
+      "find": "import { SubscriptionGate } from \"./components/billing/SubscriptionGate\";\nimport { AiDataConsentPrompt } from \"./components/call/AiDataConsentPrompt\";\nimport { CallLayout } from \"./components/call/CallLayout\";\n",
+      "replace": "import { AiDataConsentPrompt } from \"./components/call/AiDataConsentPrompt\";\n",
+      "requires": [
+        "apps/web/src/pages/dozo-shell-lazy.tsx"
+      ],
+      "reason": "speed: the subscription gate and the call layout come from the lazy signed-in chunk (the rule above), so their static imports go"
+    },
+    {
+      "file": "apps/web/vite.config.ts",
+      "find": "import { rakazoPwa } from \"./server/pwa-plugin.js\";\nimport { dedupeTldtsTrie } from \"./server/tldts-trie.js\";\n",
+      "replace": "import { dedupeTldtsTrie } from \"./server/tldts-trie.js\";\nimport { dozoShellPreload } from \"./server/dozo-shell-preload.js\";\nimport { rakazoPwa } from \"./server/pwa-plugin.js\";\n",
+      "requires": [
+        "apps/web/server/dozo-shell-preload.ts"
+      ],
+      "reason": "speed: the build names the signed-in app's files in the page, so a returning user's browser downloads them beside the entry script instead of after it has run (public/dozo-boot.js adds the preloads on a chat route) (import)"
+    },
+    {
+      "file": "apps/web/vite.config.ts",
+      "find": "      rakazoPwa(buildId),\n      {\n",
+      "replace": "      rakazoPwa(buildId),\n      dozoShellPreload(),\n      {\n",
+      "reason": "speed: the build names the signed-in app's files in the page, so a returning user's browser downloads them beside the entry script instead of after it has run (public/dozo-boot.js adds the preloads on a chat route) (plugin)"
     },
     {
       "file": "apps/web/src/pages/auth/Auth.tsx",
@@ -8538,6 +8563,18 @@
       "find": "  declineIncomingCall: vi.fn(),\n}));\n\nvi.mock(\"@lingui/core/macro\", () => ({ t: (parts: TemplateStringsArray) => parts.join(\"\") }));",
       "replace": "  declineIncomingCall: vi.fn(),\n}));\n\nvi.mock(\"./components/dozo-announcement\", async (original) => ({\n  ...(await original<object>()),\n  DozoAnnouncementLayout: (await import(\"react-router-dom\")).Outlet,\n}));\n\nvi.mock(\"@lingui/core/macro\", () => ({ t: (parts: TemplateStringsArray) => parts.join(\"\") }));",
       "reason": "upstream test fixture: the fork's signed-in layout adds lines below the page (failed payment, address to verify, the admin's announcement) that read the server, which this test does not provide; here the layout is only the page, as upstream's (dozo-announcement.test.tsx, dozo-past-due.test.tsx and dozo-verify-reminder.test.tsx cover the lines)"
+    },
+    {
+      "file": "apps/web/src/App.test.tsx",
+      "find": "    await act(async () => root.render(render()));\n    expect(container.textContent).toBe(\"Shell\");\n",
+      "replace": "    await act(async () => root.render(render()));\n    await vi.waitFor(() => expect(container.textContent).toBe(\"Shell\"));\n",
+      "reason": "upstream test timing; the signed-in app is a lazy chunk (apps/web/src/pages/dozo-shell-lazy.tsx), so on the first render its modules still load when a fixed number of flushes has run, and the case waits for the page with vi.waitFor; the assertions are upstream's"
+    },
+    {
+      "file": "apps/web/src/call-routes.test.tsx",
+      "find": "  await settle();\n}\n\nbeforeEach(() => {",
+      "replace": "  await settle();\n  await vi.waitFor(() => expect(container.textContent).not.toBe(\"\"));\n}\n\nbeforeEach(() => {",
+      "reason": "upstream test timing; the signed-in app is a lazy chunk (apps/web/src/pages/dozo-shell-lazy.tsx), so on the first render its modules still load when a fixed number of flushes has run, and the case waits for the page with vi.waitFor; the assertions are upstream's"
     },
     {
       "file": "apps/mobile/lib/voice/bot-settings-voice.test.tsx",

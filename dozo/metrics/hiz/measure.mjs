@@ -24,9 +24,17 @@ const log = (text) => process.stderr.write(`hiz: ${text}\n`);
 
 const chromeDir = readdirSync("/ms-playwright").find((d) => d.startsWith("chromium-"));
 const executablePath = `/ms-playwright/${chromeDir}/chrome-linux64/chrome`;
-const chromium = execFileSync(executablePath, ["--version"]).toString().trim().replace(/^.*? ([\d.]+).*$/, "$1");
-const version = (name) => JSON.parse(readFileSync(`node_modules/${name}/package.json`, "utf8")).version;
-const tools = { lighthouse: version("lighthouse"), chromium, puppeteerCore: version("puppeteer-core") };
+const chromium = execFileSync(executablePath, ["--version"])
+  .toString()
+  .trim()
+  .replace(/^.*? ([\d.]+).*$/, "$1");
+const version = (name) =>
+  JSON.parse(readFileSync(`node_modules/${name}/package.json`, "utf8")).version;
+const tools = {
+  lighthouse: version("lighthouse"),
+  chromium,
+  puppeteerCore: version("puppeteer-core"),
+};
 
 const results = {
   startedAt: new Date().toISOString(),
@@ -67,16 +75,22 @@ function readRun(lhr, spec) {
   const final = new URL(lhr.finalDisplayedUrl ?? lhr.finalUrl);
   const problems = [];
   if (lhr.runtimeError) problems.push(`Lighthouse hatası ${lhr.runtimeError.code}`);
-  if (!main || main.statusCode !== 200) problems.push(`belge durumu ${main?.statusCode ?? "yok"}`);
-  if (!spec.finalPath.test(final.pathname)) problems.push(`beklenmeyen son adres ${final.pathname}`);
-  if (spec.signedIn && /\/sign-in/.test(final.pathname)) problems.push("oturum açma sayfasına döndü");
+  if (main?.statusCode !== 200) problems.push(`belge durumu ${main?.statusCode ?? "yok"}`);
+  if (!spec.finalPath.test(final.pathname))
+    problems.push(`beklenmeyen son adres ${final.pathname}`);
+  if (spec.signedIn && /\/sign-in/.test(final.pathname))
+    problems.push("oturum açma sayfasına döndü");
   const value = (id) => lhr.audits[id]?.numericValue ?? null;
   const diagnostics = [];
   for (const audit of Object.values(lhr.audits)) {
     if (!audit.details || ["notApplicable", "error"].includes(audit.scoreDisplayMode)) continue;
     const ms = savingsMs(audit);
     const bytes = audit.details.overallSavingsBytes ?? 0;
-    const explicit = ["largest-contentful-paint-element", "layout-shifts", "layout-shift-elements"].includes(audit.id);
+    const explicit = [
+      "largest-contentful-paint-element",
+      "layout-shifts",
+      "layout-shift-elements",
+    ].includes(audit.id);
     if (!(ms > 0 || bytes > 0 || explicit || (audit.score !== null && audit.score < 0.9))) continue;
     diagnostics.push({
       id: audit.id,
@@ -103,7 +117,10 @@ function readRun(lhr, spec) {
       tbtMs: value("total-blocking-time"),
       cls: value("cumulative-layout-shift"),
       speedIndexMs: value("speed-index"),
-      jsKB: requests.filter((r) => r.resourceType === "Script").reduce((sum, r) => sum + (r.transferSize ?? 0), 0) / 1024,
+      jsKB:
+        requests
+          .filter((r) => r.resourceType === "Script")
+          .reduce((sum, r) => sum + (r.transferSize ?? 0), 0) / 1024,
     },
     diagnostics,
   };
@@ -121,19 +138,34 @@ async function measurePage(spec) {
       try {
         const result = await lighthouse(
           spec.url,
-          { port, output: "json", logLevel: "error", onlyCategories: ["performance"], maxWaitForLoad: MAX_WAIT_FOR_LOAD },
+          {
+            port,
+            output: "json",
+            logLevel: "error",
+            onlyCategories: ["performance"],
+            maxWaitForLoad: MAX_WAIT_FOR_LOAD,
+          },
           config,
         );
         run = readRun(result.lhr, spec);
       } catch (error) {
-        run = { ok: false, problems: [`Lighthouse çöktü: ${String(error.message).slice(0, 200)}`], metrics: {}, diagnostics: [] };
+        run = {
+          ok: false,
+          problems: [`Lighthouse çöktü: ${String(error.message).slice(0, 200)}`],
+          metrics: {},
+          diagnostics: [],
+        };
       }
       run.seconds = Math.round((Date.now() - started) / 1000);
       entry.presets[preset].push(run);
       if (run.benchmarkIndex) results.benchmarkIndex.push(run.benchmarkIndex);
-      if (run.userAgent && !results.userAgentNote.includes(preset)) results.userAgentNote += `${preset}: ${run.userAgent}; `;
-      if (!run.ok) results.failures.push(`${spec.label} ${preset} #${i}: ${run.problems.join(", ")}`);
-      log(`${spec.label} ${preset} #${i}: ${run.ok ? `skor ${run.metrics.score}` : run.problems.join(", ")} (${run.seconds}s)`);
+      if (run.userAgent && !results.userAgentNote.includes(preset))
+        results.userAgentNote += `${preset}: ${run.userAgent}; `;
+      if (!run.ok)
+        results.failures.push(`${spec.label} ${preset} #${i}: ${run.problems.join(", ")}`);
+      log(
+        `${spec.label} ${preset} #${i}: ${run.ok ? `skor ${run.metrics.score}` : run.problems.join(", ")} (${run.seconds}s)`,
+      );
     }
   }
 }
@@ -168,7 +200,11 @@ async function firstChatPath() {
       if (r.url().endsWith("/rpc/bootstrap")) bootstrap = await r.json().catch(() => null);
     });
     await page.goto(`${APP}/app`, { waitUntil: "load" });
-    await page.waitForFunction(() => document.body.innerText.length > 20, { timeout: 30_000 }).catch(() => undefined);
+    await page
+      // Rendered text only: textContent would also count the page's script and style contents.
+      // biome-ignore lint/performance/useDomNodeTextContent: see above
+      .waitForFunction(() => document.body.innerText.length > 20, { timeout: 30_000 })
+      .catch(() => undefined);
     for (let i = 0; i < 20 && !bootstrap; i++) await new Promise((r) => setTimeout(r, 500));
     const id = bootstrap?.json?.bots?.[0]?.id;
     return typeof id === "string" ? `/app/${id}` : null;
@@ -210,17 +246,25 @@ async function rpcPass(label, url, finalPath, loads) {
       while (Date.now() - lastActivity < 3000 && Date.now() < deadline) await settle(250);
       const finalUrl = new URL(page.url());
       const doc = [...requests.values()].find((r) => r.type === "Document");
-      if (!doc || doc.status !== 200) entry.problems.push(`#${i} belge durumu ${doc?.status ?? "yok"}`);
+      if (doc?.status !== 200) entry.problems.push(`#${i} belge durumu ${doc?.status ?? "yok"}`);
       if (!finalPath.test(finalUrl.pathname) || /\/sign-in/.test(finalUrl.pathname))
         entry.problems.push(`#${i} beklenmeyen son adres ${finalUrl.pathname}`);
-      const ttfb = (r) => (r.timing ? (r.timing.requestTime - r.start) * 1000 + r.timing.receiveHeadersStart : null);
+      const ttfb = (r) =>
+        r.timing ? (r.timing.requestTime - r.start) * 1000 + r.timing.receiveHeadersStart : null;
       if (doc?.timing) entry.documents.push({ ttfbMs: ttfb(doc) });
       for (const r of requests.values()) {
         const path = new URL(r.url).pathname;
         if (!path.startsWith("/rpc/") || !r.timing) continue;
         const procedure = path.slice("/rpc/".length);
-        if (r.end === undefined) entry.streams.push({ procedure, ttfbMs: ttfb(r), status: r.status });
-        else entry.calls.push({ procedure, status: r.status, durationMs: (r.end - r.start) * 1000, ttfbMs: ttfb(r) });
+        if (r.end === undefined)
+          entry.streams.push({ procedure, ttfbMs: ttfb(r), status: r.status });
+        else
+          entry.calls.push({
+            procedure,
+            status: r.status,
+            durationMs: (r.end - r.start) * 1000,
+            ttfbMs: ttfb(r),
+          });
       }
       log(`RPC ${label} #${i}: ${entry.calls.length} çağrı birikti`);
     } catch (error) {
@@ -237,7 +281,11 @@ async function rpcPass(label, url, finalPath, loads) {
 // 1. Signed-out pages, before any session exists (the sign-in page redirects a signed-in browser).
 await measurePage({ label: "Site /", url: `${SITE}/`, finalPath: /^\/$/ });
 await measurePage({ label: "Site /tr/", url: `${SITE}/tr/`, finalPath: /^\/tr\/?$/ });
-await measurePage({ label: "Uygulama oturum açma", url: `${APP}/sign-in`, finalPath: /^\/sign-in$/ });
+await measurePage({
+  label: "Uygulama oturum açma",
+  url: `${APP}/sign-in`,
+  finalPath: /^\/sign-in$/,
+});
 
 // 2. One sign-in, then the signed-in pages on that session.
 let account = null;
@@ -257,10 +305,20 @@ if (!account?.email || !account?.password) {
 } else {
   try {
     await signIn(account);
-    await measurePage({ label: "Uygulama /app", url: `${APP}/app`, finalPath: /^\/app(\/|$)/, signedIn: true });
+    await measurePage({
+      label: "Uygulama /app",
+      url: `${APP}/app`,
+      finalPath: /^\/app(\/|$)/,
+      signedIn: true,
+    });
     const chat = await firstChatPath();
     if (chat) {
-      await measurePage({ label: "Uygulama sohbet sayfası", url: `${APP}${chat}`, finalPath: /^\/app\/[^/]+/, signedIn: true });
+      await measurePage({
+        label: "Uygulama sohbet sayfası",
+        url: `${APP}${chat}`,
+        finalPath: /^\/app\/[^/]+/,
+        signedIn: true,
+      });
     } else notMeasured("Uygulama sohbet sayfası", "hesapta sohbet yok");
     await onlyBlankTab();
     await rpcPass("Uygulama /app", `${APP}/app`, /^\/app(\/|$)/, RUNS);
@@ -271,5 +329,7 @@ if (!account?.email || !account?.password) {
 }
 
 await finish(
-  results.failures.length ? `HIZ: FAIL (${results.failures.length} sorun, ilki: ${results.failures[0]})` : "HIZ: OK",
+  results.failures.length
+    ? `HIZ: FAIL (${results.failures.length} sorun, ilki: ${results.failures[0]})`
+    : "HIZ: OK",
 );

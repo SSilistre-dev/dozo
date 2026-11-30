@@ -3,7 +3,7 @@ export const BRIEFING_MAX_SPOKEN_CHARS = 1_800;
 /** The most lines a briefing's script holds, so its speech calls stay few. */
 export const BRIEFING_MAX_LINES = 12;
 /** What the script is written from: the start of the routine's result. */
-export const BRIEFING_RESULT_MAX_CHARS = 6_000;
+const BRIEFING_RESULT_MAX_CHARS = 6_000;
 /** What each host's persona brings: the start of its name, description and instructions. */
 const PERSONA_MAX_CHARS = 1_200;
 

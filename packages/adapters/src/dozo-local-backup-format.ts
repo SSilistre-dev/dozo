@@ -6,7 +6,7 @@ import type { TransformCallback } from "node:stream";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { createGunzip, createGzip } from "node:zlib";
-import type { SealedFailure, SealedKdf } from "@rakazo/core/dozo-sealed-file";
+import type { SealedKdf } from "@rakazo/core/dozo-sealed-file";
 import {
   encodeSealedEntryHead,
   parseSealedEntryHead,
@@ -42,7 +42,6 @@ export type BackupEntry =
   | { path: string; kind: "dir" }
   | { path: string; kind: "file"; size: number; mode: number; open: () => Readable };
 
-export type BackupFailure = SealedFailure;
 export const BackupFormatError = SealedFileError;
 export type BackupFormatError = SealedFileError;
 

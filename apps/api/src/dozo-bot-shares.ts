@@ -126,7 +126,7 @@ function tokenHash(token: string): string {
 const OPENS_PER_USER_PER_MINUTE = 60;
 
 /** Someone opened or copied more links in a minute than anyone reading them would. */
-export class BotShareOpenLimitError extends ClientError {
+class BotShareOpenLimitError extends ClientError {
   constructor() {
     super(
       "TOO_MANY_REQUESTS",

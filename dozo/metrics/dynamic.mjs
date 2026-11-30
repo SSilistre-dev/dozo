@@ -137,7 +137,12 @@ const dropFork = (map) =>
 /** `pnpm checks` on the branded tree, as `gate.sh checks` runs it: the fork's dozo-* files sit flat beside upstream's code there and the brand rules carry its exceptions. */
 export async function checks(files) {
   const tests = files.filter((f) => /^scripts\/checks\/[^/]+\.test\.mjs$/.test(f));
-  const { stdout } = await must("node", ["--test", "--test-reporter=tap", ...tests], { cwd: CHECKS_TREE }, [0, 1]);
+  const { stdout } = await must(
+    "node",
+    ["--test", "--test-reporter=tap", ...tests],
+    { cwd: CHECKS_TREE },
+    [0, 1],
+  );
   return tapSummary(stdout);
 }
 

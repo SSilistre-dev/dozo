@@ -5,7 +5,7 @@ import * as z from "zod";
 import { messageBody } from "./dozo-chat-markdown.js";
 
 /** Where a run stands when its stream ends: done, stopped for the person, or still going. */
-export type DozoRunStreamStatus =
+type DozoRunStreamStatus =
   | "completed"
   | "failed"
   | "cancelled"
@@ -83,7 +83,7 @@ export function sseFrame(frame: DozoStreamFrame): string {
 }
 
 /** What a stream may hold for a reader that stopped reading before it ends. */
-export const DOZO_STREAM_MAX_QUEUED_BYTES = 1024 * 1024;
+const DOZO_STREAM_MAX_QUEUED_BYTES = 1024 * 1024;
 
 /** A comment line: proxies and clients see the stream is alive. */
 export const SSE_KEEPALIVE = ": keepalive\n\n";

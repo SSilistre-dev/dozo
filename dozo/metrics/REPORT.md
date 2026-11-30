@@ -1,11 +1,11 @@
 # Code measurement (`make olcum`)
 
-Written by `dozo/metrics/report.mjs` at commit afcedf72c; do not edit. Target: both fork scores >= 90.
+Written by `dozo/metrics/report.mjs` at commit f8e1235ec; do not edit. Target: both fork scores >= 90.
 
 | Set | Quality | Readability |
 | --- | --- | --- |
-| fork (dozo/ and dozo-* files) | 94.2 | 97.4 |
-| whole repository | 90.4 | 96.0 |
+| fork (dozo/ and dozo-* files) | 94.5 | 98.2 |
+| whole repository | 90.5 | 96.1 |
 
 Fork: every file dozo/NOTICE lists as a Dozo file. Whole repository: every file git lists. Code files are
 TypeScript and JavaScript outside the directories biome.jsonc leaves out; source files are code files that are
@@ -40,27 +40,27 @@ are the tools' own defaults or a published rating, never tuned to this repositor
 
 | Sub-measure | Fork | Fork raw | All | All raw |
 | --- | --- | --- | --- | --- |
-| types | 100.0 | files 1334, dirty 0, findings 0 | 99.9 | files 6860, dirty 7, findings 9 |
-| lint | 98.2 | files 1507, dirty 27, findings 67 | 99.4 | files 7025, dirty 43, findings 105 |
-| tests | 100.0 | passed 8524, failed 0, skipped 481 | 99.9 | passed 42599, failed 30, skipped 2225 |
-| lineCoverage | 98.7 | covered 25961, total 26309 | 84.0 | covered 135773, total 161642 |
-| branchCoverage | 97.0 | covered 17522, total 18065 | 78.8 | covered 116359, total 147671 |
+| types | 100.0 | files 1335, dirty 0, findings 0 | 99.9 | files 6861, dirty 7, findings 9 |
+| lint | 99.9 | files 1508, dirty 2, findings 5 | 99.7 | files 7026, dirty 18, findings 43 |
+| tests | 100.0 | passed 8524, failed 0, skipped 481 | 99.9 | passed 42601, failed 30, skipped 2223 |
+| lineCoverage | 98.7 | covered 25964, total 26316 | 84.0 | covered 135778, total 161649 |
+| branchCoverage | 97.0 | covered 17522, total 18065 | 78.8 | covered 116365, total 147671 |
 | security | 50.0 | info 0, low 2, moderate 6, high 0, critical 0, rating C | 50.0 | info 0, low 2, moderate 6, high 0, critical 0, rating C |
 | shell | 98.3 | files 59, dirty 1, findings 1 | 85.0 | files 120, dirty 18, findings 42 |
 | checks | 100.0 | passed 181, failed 0, skipped 0 | 100.0 | passed 181, failed 0, skipped 0 |
-| complexity | 99.1 | functions 7685, over 73, max 72 | 98.0 | functions 47175, over 940, max 386 |
-| functionLength | 96.7 | functions 7685, over 251, max 482 | 95.0 | functions 47175, over 2369, max 1435 |
-| fileLength | 90.6 | files 724, dirty 68, findings 32743 | 84.0 | files 3795, dirty 609, findings 347941 |
-| duplication | 100.0 | lines 93957, duplicated 1186, percent 1.26, rating A | 100.0 | lines 656086, duplicated 8479, percent 1.29, rating A |
-| deadCode | 91.9 | files 724, dirty 59, findings 77 | 89.4 | files 3795, dirty 402, findings 548 |
-| format | 99.7 | files 1507, dirty 5, findings 5 | 99.9 | files 7025, dirty 7, findings 7 |
+| complexity | 99.0 | functions 7684, over 73, max 72 | 98.0 | functions 47174, over 940, max 386 |
+| functionLength | 96.7 | functions 7684, over 251, max 482 | 95.0 | functions 47174, over 2369, max 1435 |
+| fileLength | 90.5 | files 725, dirty 69, findings 32763 | 83.9 | files 3796, dirty 610, findings 347961 |
+| duplication | 100.0 | lines 94012, duplicated 1186, percent 1.26, rating A | 100.0 | lines 656141, duplicated 8479, percent 1.29, rating A |
+| deadCode | 99.6 | files 725, dirty 3, findings 3 | 90.9 | files 3796, dirty 346, findings 474 |
+| format | 99.8 | files 1508, dirty 3, findings 3 | 99.9 | files 7026, dirty 5, findings 5 |
 
 Cognitive complexity per function (functions in each bucket):
 
 | Set | 0 | 1-5 | 6-10 | 11-15 | 16-25 | >25 |
 | --- | --- | --- | --- | --- | --- | --- |
-| fork | 4618 | 2608 | 302 | 84 | 47 | 26 |
-| all | 26593 | 16802 | 2078 | 762 | 519 | 421 |
+| fork | 4616 | 2609 | 302 | 84 | 47 | 26 |
+| all | 26591 | 16803 | 2078 | 762 | 519 | 421 |
 
 Tracked, not scored: web startup bundle 834 kB of its 880 kB budget (scripts/checks/bundle-size.mjs).
 

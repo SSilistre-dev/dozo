@@ -152,7 +152,7 @@ export async function recordConsent(
 }
 
 /** What a call does on its site, as its consent and its card name it. */
-export function browserVerb(name: string): "open" | "read" | "act" | "signin" {
+function browserVerb(name: string): "open" | "read" | "act" | "signin" {
   if (name === "browser_navigate") return "open";
   if (name === "browser_snapshot") return "read";
   if (name === BROWSER_SIGN_IN_TOOL) return "signin";

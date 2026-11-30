@@ -15,7 +15,7 @@ export type ChatExportTarget = DozoChatTarget;
  * share sheet, which offers copying it and saving it to a file. True when the server left the
  * earliest messages out to stay within its size limit.
  */
-export async function shareChatMarkdown(
+async function shareChatMarkdown(
   target: ChatExportTarget,
   name: string,
   range: ChatExportRange,

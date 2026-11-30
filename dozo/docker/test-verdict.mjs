@@ -9,10 +9,10 @@
 // Prints one line per problem and a summary; exit 0 clean, 2 not (64 usage). ANSI colour is
 // stripped from the messages so the first error line of a failed file shows.
 import { readFileSync } from "node:fs";
-import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
 
-const ANSI = /\u001b\[[0-9;]*[A-Za-z]/g;
+const ESCAPE = String.fromCharCode(27);
+const ANSI = new RegExp(`${ESCAPE}\\[[0-9;]*[A-Za-z]`, "g");
 const clean = (text) => String(text ?? "").replace(ANSI, "");
 const firstLines = (text, n = 6) =>
   clean(text)
