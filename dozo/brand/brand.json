@@ -15145,6 +15145,18 @@
       "reason": "repository checks on the branded tree: upstream's iOS screenshot seed (moved here from cli/) is 997 lines and the fork's rules on it (fixture accounts proven in the database, a neutral sample figure) add ten; the rules are the same ones that applied at its old path"
     },
     {
+      "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
+      "find": "ios-screenshot-seed.ts\": 1\n}",
+      "replace": "ios-screenshot-seed.ts\": 1,\n  \"apps/api/src/billing/billing.ts\": 1,\n  \"apps/mobile/app/index.tsx\": 1,\n  \"apps/mobile/components/thread/message-bubble.tsx\": 1,\n  \"packages/adapters/src/runs/assembly/run-assembly-capabilities.ts\": 1,\n  \"packages/core/src/runs/action-approval.ts\": 1\n}",
+      "reason": "repository checks on the branded tree: these five upstream files are 939 to 999 lines, and the anchored rules on them (wiring of the fork's billing, home header, message bubble, run capabilities and approval gate) take them a few lines past the 1000-line limit; upstream's own growth closed the gap the rules used to fit in, and the rules are unchanged"
+    },
+    {
+      "file": "scripts/feature-map/feature-map.mjs",
+      "find": "        gap: \"The landing redirect and not-found page belong to the web.\",\n      },\n    ],\n  },\n];",
+      "replace": "        gap: \"The landing redirect and not-found page belong to the web.\",\n      },\n    ],\n  },\n  {\n    area: \"Dozo\",\n    features: [\n      {\n        id: \"dozo-account-pages\",\n        name: \"Verify an email address and link a hosted account\",\n        web: [\"/verify-email\", \"/dozo/hosted-login\"],\n        mobile: [],\n        exact: [],\n        status: \"missing\",\n      },\n      {\n        id: \"dozo-admin\",\n        name: \"Operator admin pages\",\n        web: [\"/admin/*\"],\n        mobile: [],\n        exact: [],\n        status: \"n/a\",\n        gap: \"The operator uses the web.\",\n      },\n      {\n        id: \"dozo-mobile-settings\",\n        name: \"Access tokens, activity log, command rules, feedback, phone link and usage\",\n        web: [],\n        mobile: [\n          \"(settings)/dozo-access-tokens\",\n          \"(settings)/dozo-activity\",\n          \"(settings)/dozo-commands\",\n          \"(settings)/dozo-feedback\",\n          \"(settings)/dozo-phone\",\n          \"(settings)/dozo-usage\",\n        ],\n        exact: [],\n        status: \"missing\",\n      },\n      {\n        id: \"dozo-mobile-chat\",\n        name: \"Share a bot, edit a message, pins, replay and pairing a phone\",\n        web: [],\n        mobile: [\"dozo-bot-share\", \"dozo-edit-message\", \"dozo-pair\", \"dozo-pins\", \"dozo-replay\"],\n        exact: [],\n        status: \"missing\",\n      },\n    ],\n  },\n];",
+      "reason": "repository checks on the branded tree: the feature map lists upstream's places; the fork's own routes and screens (dozo-* files and the routes its rules add) get an area of their own, so the map still names every place the clients have"
+    },
+    {
       "file": "apps/api/src/routines/routine-computer.test.ts",
       "find": "    $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),\n    $executeRaw: vi.fn(async (sql: TemplateStringsArray) => {\n",
       "replace": "    $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),\n    // The fork's organization library read finds no library here; no other raw read.\n    $queryRaw: vi.fn(async (sql: { strings?: string[] }) => {\n      if (sql.strings?.join(\"\").includes(\"dozo_organization_skills\")) return [];\n      throw new TypeError(\"prisma.$queryRaw is not a function\");\n    }),\n    $executeRaw: vi.fn(async (sql: TemplateStringsArray) => {\n",
