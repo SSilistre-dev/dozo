@@ -8565,6 +8565,18 @@
       "reason": "upstream test fixture: the fork's signed-in layout adds lines below the page (failed payment, address to verify, the admin's announcement) that read the server, which this test does not provide; here the layout is only the page, as upstream's (dozo-announcement.test.tsx, dozo-past-due.test.tsx and dozo-verify-reminder.test.tsx cover the lines)"
     },
     {
+      "file": "apps/web/src/App.test.tsx",
+      "find": "    await act(async () => root.render(render()));\n    expect(container.textContent).toBe(\"Shell\");\n",
+      "replace": "    await act(async () => root.render(render()));\n    await vi.waitFor(() => expect(container.textContent).toBe(\"Shell\"));\n",
+      "reason": "upstream test timing; the signed-in app is a lazy chunk (apps/web/src/pages/dozo-shell-lazy.tsx), so on the first render its modules still load when a fixed number of flushes has run, and the case waits for the page with vi.waitFor; the assertions are upstream's"
+    },
+    {
+      "file": "apps/web/src/call-routes.test.tsx",
+      "find": "  await settle();\n}\n\nbeforeEach(() => {",
+      "replace": "  await settle();\n  await vi.waitFor(() => expect(container.textContent).not.toBe(\"\"));\n}\n\nbeforeEach(() => {",
+      "reason": "upstream test timing; the signed-in app is a lazy chunk (apps/web/src/pages/dozo-shell-lazy.tsx), so on the first render its modules still load when a fixed number of flushes has run, and the case waits for the page with vi.waitFor; the assertions are upstream's"
+    },
+    {
       "file": "apps/mobile/lib/voice/bot-settings-voice.test.tsx",
       "find": "];\n\nvi.mock(\"../layout/side-insets\", () => ({ useSideInsets: () => ({}) }));",
       "replace": "];\n\nvi.mock(\"../dozo-own-computer\", async (original) => ({\n  ...(await original<object>()),\n  useOwnComputerSwitch: () => ({ detail: undefined, disabled: false }),\n}));\n\nvi.mock(\"../layout/side-insets\", () => ({ useSideInsets: () => ({}) }));",
