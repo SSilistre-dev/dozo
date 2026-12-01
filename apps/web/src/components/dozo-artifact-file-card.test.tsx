@@ -121,3 +121,12 @@ it("leaves every other type to the upstream card", async () => {
   expect(container.querySelector('[data-testid="upstream"]')).not.toBeNull();
   expect(mocks.fetch).not.toHaveBeenCalled();
 });
+
+it("shows a file still uploading by its name under the loading spinner, never fetched", async () => {
+  await show(card({ artifactId: "pending:a1", name: "report.pdf", mimeType: "application/pdf" }));
+  expect(container.textContent).toContain("report.pdf");
+  expect(container.querySelector('[role="status"]')).not.toBeNull();
+  expect(container.querySelector('[data-testid="upstream"]')).toBeNull();
+  expect(container.querySelector("button")).toBeNull();
+  expect(mocks.fetch).not.toHaveBeenCalled();
+});
