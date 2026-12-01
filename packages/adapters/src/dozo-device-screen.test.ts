@@ -11,7 +11,7 @@ import {
 } from "./dozo-device-screen.prompt.js";
 import { userTurnInstructions } from "./runs/assembly/run-instructions.prompt.js";
 
-function instructions(userComputer?: "connected" | "offline") {
+function instructions(userComputer?: "paired" | "unpaired") {
   return userTurnInstructions({
     botInstructions: "",
     groupContext: undefined,
@@ -33,11 +33,11 @@ function instructions(userComputer?: "connected" | "offline") {
 }
 
 describe("the connected computer's prompt line", () => {
-  it("is added when the computer is connected", () => {
-    expect(instructions("connected")).toContain(COMPUTER_WITHOUT_SCREEN_INSTRUCTION);
+  it("is added when a computer is paired", () => {
+    expect(instructions("paired")).toContain(COMPUTER_WITHOUT_SCREEN_INSTRUCTION);
   });
 
-  it.each([["offline" as const], [undefined]])("is left out when the computer is %s", (state) => {
+  it.each([["unpaired" as const], [undefined]])("is left out when the computer is %s", (state) => {
     expect(instructions(state)).not.toContain(COMPUTER_WITHOUT_SCREEN_INSTRUCTION);
   });
 });

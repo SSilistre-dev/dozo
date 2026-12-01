@@ -1,5 +1,6 @@
 import type { PrismaClient } from "@rakazo/db";
 import { runAsSystem } from "@rakazo/db";
+import { bestEffort } from "@rakazo/logging";
 import { ACP_AGENTS } from "./cli-models/acp/dozo-acp-catalog.js";
 import { CODEX_AGENT_PROVIDER_ID } from "./cli-models/codex/dozo-codex-agent.js";
 import { enabledAgentProviders } from "./cli-models/dozo-agent.js";
@@ -202,6 +203,28 @@ export function deviceOffers(device: DeclaredUserDevice): {
     // A browser of the bot's own there (dozo-user-browser.ts).
     browser: device.capabilities.includes("browser"),
   };
+}
+
+/**
+ * What a paired computer in the list offers a run, by what it declared when it last connected, so
+ * the tools stay the same while it is offline. The desktop server's own computer (screen only) is
+ * not from the hub and declares nothing. A declaration that cannot be read counts as none.
+ */
+export async function pairedComputerOffers(
+  prisma: PrismaClient,
+  computer: { deviceId: string; name: string; platform?: string; screenOnly?: boolean },
+): Promise<{ shell: boolean; screen: boolean; browser: boolean }> {
+  const device = {
+    deviceId: computer.deviceId,
+    name: computer.name,
+    platform: computer.platform ?? "",
+  };
+  if (computer.screenOnly) return deviceOffers({ ...device, screenOnly: true });
+  const capabilities = await bestEffort(
+    "read a paired computer's capabilities",
+    readDeviceCapabilities(prisma, computer.deviceId, device.platform),
+  );
+  return deviceOffers({ ...device, ...(capabilities ? { capabilities } : {}) });
 }
 
 /** Whether a computer from the hub declared that it fills linked logins from its password manager. */

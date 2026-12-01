@@ -156,6 +156,7 @@ export class UserDevices extends UpstreamUserDevices {
       .map((device) => ({
         deviceId: device.id,
         name: device.name,
+        platform: device.platform,
         connected: device.connections.length > 0,
       }));
   }
