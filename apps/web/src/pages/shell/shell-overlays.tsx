@@ -9,6 +9,7 @@ import type {
 import { parseLabs } from "@rakazo/contracts";
 import type { connectedAppMarks } from "@rakazo/core";
 import { writeSaved } from "@rakazo/core/query";
+import { useQuery } from "@tanstack/react-query";
 import type { RefObject } from "react";
 import { lazyOverlay } from "../../components/ErrorBoundary";
 import { setLabs } from "../../lib/bootstrap";
@@ -130,7 +131,6 @@ export function SettingsOverlays({
   bootstrapMe,
   setBootstrapMe,
   messagingEnabled,
-  memoryConfig,
   peerConversation,
   setPeerConversation,
   active,
@@ -154,7 +154,6 @@ export function SettingsOverlays({
   bootstrapMe: Me | null | undefined;
   setBootstrapMe: (update: (prev: Me | null | undefined) => Me | null | undefined) => void;
   messagingEnabled: boolean;
-  memoryConfig: SpaceMemoryConfig | null | undefined;
   peerConversation: { peerBotId: string; peerBotName: string } | null;
   setPeerConversation: (peer: null) => void;
   active: Bot | undefined;
@@ -162,6 +161,14 @@ export function SettingsOverlays({
   openNewSpace: () => void;
 }) {
   const voiceStatusKey = queries.voice.status.queryKey();
+  const memoryConfigQuery = useQuery(queries.memory.providerConfig.queryOptions());
+  // Undefined while it first loads; null when the space has none or it could not be read.
+  const memoryConfig: SpaceMemoryConfig | null | undefined =
+    memoryConfigQuery.data !== undefined
+      ? memoryConfigQuery.data
+      : memoryConfigQuery.isError
+        ? null
+        : undefined;
   return (
     <>
       {overlay?.kind === "settings" && showSettings ? (

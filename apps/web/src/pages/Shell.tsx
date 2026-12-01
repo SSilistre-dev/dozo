@@ -1,5 +1,5 @@
 import { Trans } from "@lingui/react/macro";
-import type { Bot } from "@rakazo/contracts";
+import type { Bot, Me } from "@rakazo/contracts";
 import { DEFAULT_NEW_BOT_AVATAR_SET, hasLab } from "@rakazo/contracts";
 import { chatWoke } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging/best-effort";
@@ -43,7 +43,7 @@ import { useThreadSync } from "./shell/chat/use-thread-sync";
 import { useTranscriptView } from "./shell/chat/use-transcript-view";
 import { ChatComposerArea } from "./shell/composer/chat-composer-area";
 import { useComposerActions } from "./shell/composer/use-composer-actions";
-import { useComposerMentions } from "./shell/composer/use-composer-mentions";
+import { useFooterLogos } from "./shell/composer/use-composer-mentions";
 import { useComposerModelShortcuts } from "./shell/composer/use-composer-model-shortcuts";
 import { ComputerOverlay } from "./shell/computers/computer-overlay";
 import { ComputerPanel } from "./shell/computers/computer-panel";
@@ -90,6 +90,9 @@ import { useShellShortcutActions } from "./shell/use-shell-shortcut-actions";
 import { useShellStatus } from "./shell/use-shell-status";
 import { useSpaceActions } from "./shell/use-space-actions";
 import { useOpenSpaceChat } from "./shell/use-space-switch";
+
+// The shell reads only the preferences, so other changes to the account do not redraw it.
+const chatPreferencesOf = (me: Me) => me.chatPreferences;
 
 export function ShellPage() {
   // Reset the Space's shell while keeping the scroll position of the shared roster.
@@ -155,11 +158,12 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
   });
   const { collapsedSidebarSections, toggleSidebarSection } = useSidebarExpansion(userId);
   const search = useSidebarSearch({ rpc, navigate });
-  const { data: me } = useQuery({
+  const { data: savedChatPreferences } = useQuery({
     ...chatPreferencesQuery(queries, userId),
     placeholderData: bootstrapMe && bootstrapMe.userId === userId ? bootstrapMe : undefined,
+    select: chatPreferencesOf,
   });
-  const chatPreferences = useChatPreferences(me?.chatPreferences);
+  const chatPreferences = useChatPreferences(savedChatPreferences);
   const enterToSend = composerEnterToSendPreference.use();
   const showToolActivity = toolActivityPreference.use();
   const thread = useThreadState(chatPreferences.streamReplies);
@@ -172,11 +176,8 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
     peerBotName: string;
   } | null>("peerConversation", null);
   const {
-    agentSkills,
-    refreshAgentSkills,
     messagingEnabled: messagingSurfaceEnabled,
     messagingProviders,
-    memoryProviderConfig,
     voiceStatus,
   } = useShellStatus(queries, Boolean(session.data?.user));
   const { call, callBot, openCall } = useBotCall({
@@ -236,7 +237,7 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
       rpc,
       activeBotId,
       activeGroupId,
-      notificationSounds: me?.chatPreferences?.notificationSounds,
+      notificationSounds: savedChatPreferences?.notificationSounds,
       openChat: (alert) => {
         setMobileSidebarOpen(false);
         navigate(alert.groupId ? `/app/g/${alert.groupId}` : `/app/${alert.botId}`);
@@ -406,16 +407,7 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
     meId: userId,
   });
   const { activeSnapshot, transcript, composerRunning } = view;
-  const { composerMentionTargets, footerLogos, setFooterLogos } = useComposerMentions({
-    rpc,
-    queries,
-    bots,
-    groups,
-    inGroup,
-    groupId,
-    integrationsOpen: overlay?.kind === "integrations",
-    initialBotsLoaded,
-  });
+  const { footerLogos, reportConnectedApps } = useFooterLogos(queries);
   // Not while the shell is leaving: a roster with nothing anywhere is on its way to onboarding,
   // and a reopened group chat is on its way to that group.
   const showNewBotPrompt =
@@ -756,6 +748,8 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
         }
         composer={
           <ChatComposerArea
+            rpc={rpc}
+            queries={queries}
             composer={composer}
             inGroup={inGroup}
             groupId={groupId}
@@ -775,9 +769,11 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
             phoneCallsEnabled={bootstrapMe?.phoneCallsEnabled === true}
             dictationTranscribe={voiceStatus ? Boolean(voiceStatus.transcribe) : undefined}
             artifactTarget={view.artifactTarget}
-            mentionTargets={composerMentionTargets}
-            agentSkills={agentSkills}
-            onSlashOpen={refreshAgentSkills}
+            bots={bots}
+            groups={groups}
+            integrationsOpen={overlay?.kind === "integrations"}
+            initialBotsLoaded={initialBotsLoaded}
+            onConnectedAppsChange={reportConnectedApps}
             openSettings={openSettings}
             openChatSettings={openChatSettings}
             setPanel={setPanel}
@@ -911,7 +907,7 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
           activeBotId={activeBotId.current}
           stdioEnabled={bootstrapMe?.mcpStdioEnabled === true}
           messagingEnabled={messagingSurfaceEnabled}
-          onConnectedAppsChange={setFooterLogos}
+          onConnectedAppsChange={reportConnectedApps}
           onOpenBot={(bot) => {
             openCreatedBot(bot);
             void bestEffort("refresh bots after opening one", refreshBots());
@@ -938,7 +934,6 @@ function SpaceShell({ sidebarScrollRef }: { sidebarScrollRef: Ref<HTMLDivElement
           bootstrapMe={bootstrapMe}
           setBootstrapMe={setBootstrapMe}
           messagingEnabled={messagingSurfaceEnabled}
-          memoryConfig={memoryProviderConfig}
           peerConversation={peerConversation}
           setPeerConversation={setPeerConversation}
           active={active}

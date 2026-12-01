@@ -38,11 +38,6 @@ export function useShellSettings({
   function openSettings(section: SettingsSection = "general", spaceId: string | null = null) {
     setOverlay({ kind: "settings", section, spaceId });
   }
-  // Space-scoped sections bind their own rpc client to this space, so another
-  // space's settings open in place without switching the app or reloading.
-  function openSpaceSettings(spaceId: string) {
-    openSettings("space", spaceId);
-  }
   // The app menu owns Cmd+, because macOS takes it before the page sees a keydown.
   const openSettingsRef = useRef(openSettings);
   openSettingsRef.current = openSettings;
@@ -60,6 +55,12 @@ export function useShellSettings({
     setOverlayRef.current = setOverlay;
   }, [setOverlay]);
   const openAgentImport = useCallback(() => setOverlayRef.current({ kind: "import" }), []);
+  // Space-scoped sections bind their own rpc client to this space, so another
+  // space's settings open in place without switching the app or reloading.
+  const openSpaceSettings = useCallback(
+    (spaceId: string) => openSettingsRef.current("space", spaceId),
+    [],
+  );
   const openImportSetup = useCallback(
     (target: ImportSetupTarget) => {
       importSetupOpen.current = true;

@@ -27,6 +27,7 @@ import {
   Trash2,
   Users,
 } from "lucide-react";
+import { memo } from "react";
 import { IconTooltip } from "../../../components/IconTooltip";
 import {
   compactRosterStatusLabel,
@@ -40,7 +41,8 @@ import { useRedrawAtMidnight } from "../chat/use-redraw-at-midnight";
 import type { RosterDropAction, RosterDropTarget } from "./roster-drop";
 import type { sidebarGroupsForSpaces } from "./space-sidebar";
 
-export function SidebarRoster({
+// Memoized: the shell redraws for state the roster does not show, such as a query answering.
+export const SidebarRoster = memo(function SidebarRoster({
   sidebarGroups,
   collapsedSidebarSections,
   bootstrapMe,
@@ -607,7 +609,7 @@ export function SidebarRoster({
       })}
     </>
   );
-}
+});
 
 /** A space section header's name as one phrase, for accessible labels. */
 function headerName(group: { title?: string | null; subtitle?: string }): string {

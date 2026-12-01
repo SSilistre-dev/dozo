@@ -2,7 +2,7 @@ import type { Bot, BotSection, Group } from "@rakazo/contracts";
 import { chatSnoozed } from "@rakazo/core";
 import { ContextMenu } from "@rakazo/ui-web";
 import type { ComponentProps, Dispatch, ReactNode, SetStateAction } from "react";
-import { Suspense, useCallback, useEffect, useState } from "react";
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react";
 import { lazyOverlay } from "../../../components/ErrorBoundary";
 import type { createSpaceRpc } from "../../../lib/query/rpc";
 import type { ShellDialogsState } from "../shell-dialogs";
@@ -39,19 +39,20 @@ export function useChatMenu({
   const close = useCallback(() => setMenu(null), []);
   const bot = menu?.kind === "bot" ? bots.find((item) => item.id === menu.id) : undefined;
   const group = menu?.kind === "group" ? groups.find((item) => item.id === menu.id) : undefined;
-  return {
-    menu,
-    setMenu,
-    content:
-      bot || group ? (
-        <ChatContextMenu {...menuProps} bot={bot} group={group} onClose={close} />
-      ) : null,
-    // Search can list a chat the roster doesn't hold; it has no menu to show.
-    has: (target) =>
+  const content =
+    bot || group ? (
+      <ChatContextMenu {...menuProps} bot={bot} group={group} onClose={close} />
+    ) : null;
+  // Search can list a chat the roster doesn't hold; it has no menu to show.
+  const has = useCallback(
+    (target: ChatMenuTarget) =>
       target.kind === "bot"
         ? bots.some((item) => item.id === target.id)
         : groups.some((item) => item.id === target.id),
-  };
+    [bots, groups],
+  );
+  // The same state while no menu is open, so the memoized roster skips unrelated redraws.
+  return useMemo(() => ({ menu, setMenu, content, has }), [menu, content, has]);
 }
 
 /** Opens the shared chat menu when its trigger child is right-clicked. */

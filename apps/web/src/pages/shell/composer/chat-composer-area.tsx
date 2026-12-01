@@ -1,18 +1,26 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { AgentSkillCatalogEntry, Bot, Group, ThreadSnapshot } from "@rakazo/contracts";
 import { messageAuthorName } from "@rakazo/core";
+import { useQuery } from "@tanstack/react-query";
 import type { ComponentProps } from "react";
+import { useCallback } from "react";
 import type { ArtifactTarget } from "../../../lib/pages/artifact-open";
+import type { SpaceQueries } from "../../../lib/query/query";
+import { queryClient } from "../../../lib/query/query";
+import type { RpcClient } from "../../../lib/query/rpc";
 import type { Panel } from "../right-panel-state";
 import type { SettingsSection } from "../shell-overlay-url";
 import { Composer } from "./composer";
 import { ComposerModelPicker } from "./composer-model-picker";
 import type { useComposerActions } from "./use-composer-actions";
+import { useComposerMentions } from "./use-composer-mentions";
 
-type ComposerProps = ComponentProps<typeof Composer>;
+const NO_AGENT_SKILLS: AgentSkillCatalogEntry[] = [];
 
 /** The open chat's composer, under the transcript, with the teaching notice above it. */
 export function ChatComposerArea({
+  rpc,
+  queries,
   composer,
   inGroup,
   groupId,
@@ -30,14 +38,18 @@ export function ChatComposerArea({
   phoneCallsEnabled,
   dictationTranscribe,
   artifactTarget,
-  mentionTargets,
-  agentSkills,
-  onSlashOpen,
+  bots,
+  groups,
+  integrationsOpen,
+  initialBotsLoaded,
+  onConnectedAppsChange,
   openSettings,
   openChatSettings,
   setPanel,
   setModelFocusRequest,
 }: {
+  rpc: RpcClient;
+  queries: SpaceQueries;
   composer: ReturnType<typeof useComposerActions>;
   inGroup: boolean;
   groupId: string | undefined;
@@ -49,7 +61,7 @@ export function ChatComposerArea({
   recordingSkill: boolean;
   running: boolean;
   enterToSend: boolean;
-  sendColors: ComposerProps["sendColors"];
+  sendColors: ComponentProps<typeof Composer>["sendColors"];
   /** The model picker's keyboard state, or null when the composer shows no model. */
   modelPicker: Omit<
     ComponentProps<typeof ComposerModelPicker>,
@@ -59,15 +71,33 @@ export function ChatComposerArea({
   phoneCallsEnabled: boolean;
   dictationTranscribe: boolean | undefined;
   artifactTarget: ArtifactTarget;
-  mentionTargets: ComposerProps["mentionTargets"];
-  agentSkills: AgentSkillCatalogEntry[];
-  onSlashOpen: () => void;
+  bots: Bot[];
+  groups: Group[];
+  integrationsOpen: boolean;
+  initialBotsLoaded: boolean;
+  onConnectedAppsChange: Parameters<typeof useComposerMentions>[0]["onConnectedAppsChange"];
   openSettings: (section: SettingsSection) => void;
   openChatSettings: (kind: "bot" | "group", id: string) => void;
   setPanel: (panel: Panel) => void;
   setModelFocusRequest: (request: number) => void;
 }) {
   const { t } = useLingui();
+  // Read here rather than in the shell, so their answers redraw only the composer.
+  const { composerMentionTargets } = useComposerMentions({
+    rpc,
+    queries,
+    bots,
+    groups,
+    inGroup,
+    groupId,
+    integrationsOpen,
+    initialBotsLoaded,
+    onConnectedAppsChange,
+  });
+  const agentSkills = useQuery(queries.agentSkills.list.queryOptions()).data ?? NO_AGENT_SKILLS;
+  const refreshAgentSkills = useCallback(() => {
+    void queryClient.invalidateQueries({ queryKey: queries.agentSkills.list.queryKey() });
+  }, [queries]);
   if (!active && !activeGroup) return null;
   const { replyTarget } = composer;
   const replyTargetName = replyTarget
@@ -141,9 +171,9 @@ export function ChatComposerArea({
         replyQuote={composer.replyQuote}
         replyTargetName={replyTargetName}
         onClearReply={composer.clearReply}
-        mentionTargets={mentionTargets}
+        mentionTargets={composerMentionTargets}
         agentSkills={agentSkills}
-        onSlashOpen={onSlashOpen}
+        onSlashOpen={refreshAgentSkills}
         onSlashAction={(action) => {
           if (action === "chat-settings") {
             setPanel(inGroup ? "group-settings" : "settings");

@@ -7,7 +7,7 @@ import { act, createElement } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
 import { queryClient } from "../../../lib/query/query";
-import { useComposerMentions } from "./use-composer-mentions";
+import { useComposerMentions, useFooterLogos } from "./use-composer-mentions";
 
 vi.mock("@lingui/react/macro", () => ({ useLingui: () => ({ i18n: { locale: "en" } }) }));
 vi.mock("@rakazo/i18n/cron", () => ({ cronLabels: () => undefined }));
@@ -57,6 +57,7 @@ function fixture(space: string) {
     groupId: undefined,
     integrationsOpen: false,
     initialBotsLoaded: true,
+    onConnectedAppsChange: () => {},
   } as unknown as Parameters<typeof useComposerMentions>[0];
   return { props, batch, single };
 }
@@ -133,5 +134,25 @@ it("keeps per-bot cache data and one-bot invalidation while batching the cold ro
   });
   expect(queryClient.getQueryData(key("space-a", "bot-99"))).toEqual(rows("bot-99", "space-a"));
   expect(other.batch).toHaveBeenCalledTimes(1);
+  act(() => root.unmount());
+});
+
+it("keeps the footer's apps when a report lists the same ones", async () => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  const { queries } = fixture("space-a").props;
+  let footer: ReturnType<typeof useFooterLogos> | undefined;
+  function Footer() {
+    footer = useFooterLogos(queries);
+    return null;
+  }
+  const root = createRoot(document.createElement("div"));
+  await act(async () => root.render(createElement(Footer)));
+  act(() => footer?.reportConnectedApps([{ name: "Docs", logo: null }]));
+  const shown = footer?.footerLogos;
+  expect(shown).toEqual([{ name: "Docs", logo: null }]);
+  act(() => footer?.reportConnectedApps([{ name: "Docs", logo: null }]));
+  expect(footer?.footerLogos).toBe(shown);
+  act(() => footer?.reportConnectedApps([{ name: "Mail", logo: null }]));
+  expect(footer?.footerLogos).toEqual([{ name: "Mail", logo: null }]);
   act(() => root.unmount());
 });

@@ -8,7 +8,7 @@ import {
 } from "@rakazo/core";
 import { cronLabels } from "@rakazo/i18n/cron";
 import { useQueries, useQuery } from "@tanstack/react-query";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { SpaceQueries } from "../../../lib/query/query";
 import { queryClient } from "../../../lib/query/query";
 import type { createSpaceRpc } from "../../../lib/query/rpc";
@@ -17,13 +17,44 @@ function routineListData(results: Array<{ data?: Routine[] }>) {
   return results.map((result) => result.data);
 }
 
-function connectedAppMarksOf(
-  data: { catalog: ConnectionCatalogItem[] | null; connections: Connection[] | null } | undefined,
-) {
+type ComposerConnections = {
+  catalog: ConnectionCatalogItem[] | null;
+  connections: Connection[] | null;
+};
+type ConnectedAppMarks = ReturnType<typeof connectedAppMarks>;
+
+function connectedAppMarksOf(data: ComposerConnections | undefined) {
   return data?.catalog && data.connections ? connectedAppMarks(data.catalog, data.connections) : [];
 }
 
-/** What the composer can @mention, and the connected apps the sidebar footer shows. */
+function composerConnectionsKey(queries: SpaceQueries) {
+  return [...queries.connections.catalog.queryKey({ input: {} }), "with-connections"];
+}
+
+/**
+ * The connected apps the sidebar footer shows, as the composer or the integrations overlay last
+ * reported them. A report with the same apps keeps the current list, so the shell does not redraw.
+ */
+export function useFooterLogos(queries: SpaceQueries) {
+  const [footerLogos, setFooterLogos] = useState(() =>
+    connectedAppMarksOf(
+      queryClient.getQueryData<ComposerConnections>(composerConnectionsKey(queries)),
+    ),
+  );
+  const reportConnectedApps = useCallback((next: ConnectedAppMarks) => {
+    setFooterLogos((current) =>
+      current.length === next.length &&
+      current.every(
+        (mark, index) => mark.name === next[index]?.name && mark.logo === next[index]?.logo,
+      )
+        ? current
+        : next,
+    );
+  }, []);
+  return { footerLogos, reportConnectedApps };
+}
+
+/** What the composer can @mention. Its connections also feed the sidebar footer's apps. */
 export function useComposerMentions({
   rpc,
   queries,
@@ -33,6 +64,7 @@ export function useComposerMentions({
   groupId,
   integrationsOpen,
   initialBotsLoaded,
+  onConnectedAppsChange,
 }: {
   rpc: ReturnType<typeof createSpaceRpc>;
   queries: SpaceQueries;
@@ -42,6 +74,7 @@ export function useComposerMentions({
   groupId: string | undefined;
   integrationsOpen: boolean;
   initialBotsLoaded: boolean;
+  onConnectedAppsChange: (apps: ConnectedAppMarks) => void;
 }) {
   const { i18n } = useLingui();
   const loadRoutineMentions = useMemo(
@@ -67,7 +100,7 @@ export function useComposerMentions({
     [bots, routineLists],
   );
   const composerConnections = useQuery({
-    queryKey: [...queries.connections.catalog.queryKey({ input: {} }), "with-connections"],
+    queryKey: composerConnectionsKey(queries),
     // The catalog call reconciles connection rows, so list them after it.
     queryFn: async () => {
       const catalog = await rpc.connections.catalog({}).catch(() => null);
@@ -96,12 +129,9 @@ export function useComposerMentions({
     connectionsRoster.current = mentionBotsKey;
     if (previous !== null && previous !== mentionBotsKey) void composerConnections.refetch();
   }, [initialBotsLoaded, mentionBotsKey]);
-  const [footerLogos, setFooterLogos] = useState(() =>
-    connectedAppMarksOf(composerConnections.data),
-  );
   useEffect(() => {
     if (composerConnections.data?.catalog && composerConnections.data.connections) {
-      setFooterLogos(connectedAppMarksOf(composerConnections.data));
+      onConnectedAppsChange(connectedAppMarksOf(composerConnections.data));
     }
   }, [composerConnections.data]);
   const mentionConnectors = useMemo(() => {
@@ -136,5 +166,5 @@ export function useComposerMentions({
       }),
     [bots, groupId, groupMembers, groups, i18n.locale, inGroup, mentionConnectors, mentionRoutines],
   );
-  return { composerMentionTargets, footerLogos, setFooterLogos };
+  return { composerMentionTargets };
 }
