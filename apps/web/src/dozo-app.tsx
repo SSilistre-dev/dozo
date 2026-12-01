@@ -4,7 +4,7 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { PageLoading } from "./components/PageLoading";
-import { nextTask } from "./dozo-entry-stages";
+import { nextTask, startInStages } from "./dozo-entry-stages";
 import { authClient } from "./lib/auth/auth";
 import { holdAnonymousGate, sessionGate } from "./lib/auth/session-gate";
 import type { AuthPath } from "./lib/dozo-auth-paths";
@@ -37,7 +37,15 @@ function lazyOrUnreachable<Props extends object>(load: () => Promise<ComponentTy
 }
 
 /** The whole app (`App.tsx` with the signed-in avatar activity): a chunk of its own. */
-const loadFullApp = () => import("./dozo-full-app");
+let fullApp: Promise<typeof import("./dozo-full-app")> | undefined;
+/** Its heaviest parts first, each in a task of its own (dozo-entry-stages.ts). */
+const loadFullApp = () =>
+  (fullApp ??= startInStages([
+    () => import("./dozo-app-stage-contracts"),
+    () => import("./dozo-app-stage-markdown"),
+  ])
+    .then(nextTask)
+    .then(() => import("./dozo-full-app")));
 const FullApp = lazyOrUnreachable(() => loadFullApp().then((module) => module.default));
 // Every other page needs it at once: it loads beside the language catalog, not after it. Its code
 // runs in a task after this one, which evaluates the startup code (dozo-entry-stages.ts).
