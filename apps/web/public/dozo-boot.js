@@ -20,6 +20,24 @@
   } catch {}
 })();
 
+// Every page but the sign-in ones starts the app's own chunk (src/dozo-app.tsx) once the entry has run:
+// its files download beside the entry script. The names are in a meta tag the build adds
+// (server/dozo-shell-preload.ts). The addresses are the ones of AUTH_MODES in src/lib/dozo-auth-paths.ts, which
+// the test of this file holds equal.
+(() => {
+  if (/^\/(?:sign-(?:in|up)(?:\/email)?|forgot-password)\/*$/.test(location.pathname)) return;
+  try {
+    const names = document.querySelector('meta[name="dozo-app-preload"]')?.content ?? "";
+    for (const href of names.split(" ").filter(Boolean)) {
+      const link = document.createElement("link");
+      link.rel = "modulepreload";
+      link.crossOrigin = "";
+      link.href = href;
+      document.head.append(link);
+    }
+  } catch {}
+})();
+
 // On a chat route the boot shell in index.html draws the
 // sidebar at the width the app will give it; src/lib/dozo-boot.ts removes the shell. The numbers
 // are those of src/lib/bots-sidebar-pref.ts (default, min, max, mini, chat column), which the

@@ -336,6 +336,18 @@ theme, so it stands apart from the bots:
   animation, in place of the spinner; it still fades in after half a second, so a quick load shows
   nothing. A share link's page (`/s/<token>`) keeps the spinner. One anchored rule in
   `PageLoading.tsx`; `DozoLoadingMark` in `packages/ui-web/src/dozo-logo.tsx`.
+- The sign-in, sign-up and forgot-password addresses open without the rest of the app
+  (`apps/web/src/dozo-app.tsx`, which `main.tsx` mounts in place of `App`; the addresses are
+  `lib/dozo-auth-paths.ts`). A signed-out visitor gets the auth page after the session answer;
+  someone signed in, a session that cannot be read, a failing page or any other address starts the
+  whole app (`dozo-full-app.tsx`, which carries the avatar activity store), a chunk of its own that
+  `public/dozo-boot.js` preloads on every other page. The update watcher
+  (`lib/dozo-client-update.ts`) starts when the browser is idle, and on an auth page at the first
+  touch or key; recording a visit's origin (`lib/dozo-signup-attribution.ts`) loads the public
+  suffix list only for a visit that names a campaign or comes from another site; and the build
+  drops the chat UI package's unused modules from a chunk (the markdown parser, about 200 kB, is
+  no longer in the first load). The web startup budget measures the entry the page lists, so it
+  does not count the app chunk. `make hiz` measures the sign-in page.
 
 The drawings are the landing page's files, copied to `dozo/brand/assets/web/` and mapped to
 `apps/web/public/` (held equal to `dozo/landing/` by `brand.config.test.mjs`). The band and the
