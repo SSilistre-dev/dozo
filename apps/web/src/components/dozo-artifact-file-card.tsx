@@ -6,22 +6,42 @@ import {
   parseCalendarSummary,
   stripBidiControls,
 } from "@rakazo/core";
+import { Spinner } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { CalendarDays } from "lucide-react";
 import type { ComponentProps } from "react";
 import { useState } from "react";
+import { isPendingArtifactId } from "../lib/composer/dozo-pending-send";
 import { downloadArtifact, fetchArtifactBytes } from "../lib/pages/artifact-open";
 import { useQueryUserId } from "../lib/query/query";
+import { BuiCard, Shimmer } from "./ai/primitives";
 import { ArtifactFileCard as UpstreamArtifactFileCard } from "./messages/ArtifactFileCard";
 
 type Props = ComponentProps<typeof UpstreamArtifactFileCard>;
 
-/** The chat's file card, with a calendar file shown as its event and a tap that downloads it. */
+/**
+ * The chat's file card, with a calendar file shown as its event and a tap that downloads it, and a
+ * file still uploading with its name and the loading spinner.
+ */
 export function ArtifactFileCard(props: Props) {
+  if (isPendingArtifactId(props.artifactId)) return <UploadingFileCard name={props.name} />;
   return isCalendarMimeType(props.mimeType) ? (
     <CalendarFileCard {...props} />
   ) : (
     <UpstreamArtifactFileCard {...props} />
+  );
+}
+
+function UploadingFileCard({ name }: { name: string }) {
+  return (
+    <BuiCard className="flex min-w-[280px] items-center gap-3 px-4 py-3 text-start text-foreground">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-muted">
+        <Spinner className="size-5" />
+      </span>
+      <span className="min-w-0 truncate text-body font-medium" dir="auto">
+        <Shimmer>{stripBidiControls(name)}</Shimmer>
+      </span>
+    </BuiCard>
   );
 }
 

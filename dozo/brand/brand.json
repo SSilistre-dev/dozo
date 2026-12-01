@@ -17772,6 +17772,81 @@
         "apps/web/src/components/computers/dozo-port-preview-button.tsx"
       ],
       "reason": "port previews (app): upstream test fixture: the port button reads the server, which this test does not provide, so it is left out like the fork's other server-backed header controls"
+    },
+    {
+      "file": "apps/web/src/pages/shell/composer/use-composer-actions.ts",
+      "find": "import type { PendingSend } from \"../../../lib/composer/pending-send\";\nimport {\n  newestMessageSeq,\n  withoutDeliveredSends,\n  withPendingSends,\n} from \"../../../lib/composer/pending-send\";",
+      "replace": "import type { PendingSend } from \"../../../lib/composer/dozo-pending-send\";\nimport {\n  newestMessageSeq,\n  pendingSendAttachments,\n  usePendingSendPictures,\n  withoutDeliveredSends,\n  withoutSendingAttachments,\n  withPendingSends,\n} from \"../../../lib/composer/dozo-pending-send\";",
+      "requires": [
+        "apps/web/src/lib/composer/dozo-pending-send.ts"
+      ],
+      "reason": "attachments at once: the imports of the rules below (upstream's pending sends, with the files a send carries)"
+    },
+    {
+      "file": "apps/web/src/pages/shell/composer/use-composer-actions.ts",
+      "find": "  const [pendingSends, setPendingSends] = useState<PendingSend[]>([]);\n  const activeThreadKey",
+      "replace": "  const [pendingSends, setPendingSends] = useState<PendingSend[]>([]);\n  usePendingSendPictures(pendingSends);\n  const activeThreadKey",
+      "reason": "attachments at once: a pending send's pictures are released once its stored message replaced it"
+    },
+    {
+      "file": "apps/web/src/pages/shell/composer/use-composer-actions.ts",
+      "find": "  const activePendingAttachments = useMemo(\n    () => attachmentsForThread(pendingAttachments, inGroup ? groupId : activeId),\n    [activeId, groupId, inGroup, pendingAttachments],\n  );",
+      "replace": "  const activePendingAttachments = useMemo(\n    () =>\n      withoutSendingAttachments(\n        attachmentsForThread(pendingAttachments, inGroup ? groupId : activeId),\n        pendingSends,\n      ),\n    [activeId, groupId, inGroup, pendingAttachments, pendingSends],\n  );",
+      "reason": "attachments at once: files leave the composer for the message while they upload and come back if the send fails"
+    },
+    {
+      "file": "apps/web/src/pages/shell/composer/use-composer-actions.ts",
+      "find": "        !reroutedToGroup &&\n        attachments.length === 0 &&\n        trimmed &&\n        messageTextFits(trimmed)\n      ) {\n        const send = {\n          threadKey: originThreadKey!,\n          clientNonce,\n          text: trimmed,",
+      "replace": "        !reroutedToGroup &&\n        (attachments.length > 0 || trimmed) &&\n        messageTextFits(trimmed)\n      ) {\n        const send = {\n          threadKey: originThreadKey!,\n          clientNonce,\n          text: trimmed,\n          ...(attachments.length ? { attachments: pendingSendAttachments(attachments) } : {}),",
+      "reason": "attachments at once: a send with files shows in the chat the moment it is sent, its files uploading inside it, instead of after every upload finished"
+    },
+    {
+      "file": "apps/web/src/lib/pages/use-artifact-image.ts",
+      "find": "import { useEffect, useLayoutEffect, useState } from \"react\";\nimport { rpc } from",
+      "replace": "import { useEffect, useLayoutEffect, useState } from \"react\";\nimport { isPendingArtifactId, pendingArtifactSrc } from \"../composer/dozo-pending-send\";\nimport { rpc } from",
+      "requires": [
+        "apps/web/src/lib/composer/dozo-pending-send.ts"
+      ],
+      "reason": "attachments at once: the import of the rule below"
+    },
+    {
+      "file": "apps/web/src/lib/pages/use-artifact-image.ts",
+      "find": "    setSrc(null);\n    if (!enabled || (!botId && !groupId)) return;",
+      "replace": "    setSrc(pendingArtifactSrc(artifactId));\n    if (isPendingArtifactId(artifactId) || !enabled || (!botId && !groupId)) return;",
+      "reason": "attachments at once: a picture still uploading shows from the device and is never fetched"
+    },
+    {
+      "file": "apps/web/src/pages/shell/chat/message-view.tsx",
+      "find": "import { MessageImageRow } from \"./image-gallery\";\nimport {\n  AppConnectCard,\n  ArtifactImage,\n  ChartBlockView,\n  ChoiceCard,\n  McpApprovalCard,\n} from \"./message-cards\";",
+      "replace": "import { ArtifactImage, MessageImageRow } from \"./dozo-pending-images\";\nimport { AppConnectCard, ChartBlockView, ChoiceCard, McpApprovalCard } from \"./message-cards\";",
+      "requires": [
+        "apps/web/src/pages/shell/chat/dozo-pending-images.tsx"
+      ],
+      "reason": "attachments at once: a picture still uploading is dimmed under the loading spinner; every other picture keeps upstream's view"
+    },
+    {
+      "file": "apps/web/src/pages/shell/composer/use-composer-actions.ts",
+      "find": "import {\n  readFileAsBase64,\n  revokePendingAttachmentPreviews,\n  usePendingAttachmentPreviewCleanup,\n} from \"../../../lib/composer/pending-attachments\";",
+      "replace": "import { readFileAsBase64 } from \"../../../lib/composer/dozo-file-base64\";\nimport {\n  revokePendingAttachmentPreviews,\n  usePendingAttachmentPreviewCleanup,\n} from \"../../../lib/composer/pending-attachments\";",
+      "requires": [
+        "apps/web/src/lib/composer/dozo-file-base64.ts"
+      ],
+      "reason": "attachments at once: a file is encoded with the browser's native base64 where it has one, which holds the page's main thread far shorter than a data URL for a large file"
+    },
+    {
+      "file": "apps/web/src/lib/query/rpc.ts",
+      "find": "import { authClient } from \"../auth/auth\";\nimport { i18n }",
+      "replace": "import { authClient } from \"../auth/auth\";\nimport { withBlobBody } from \"./dozo-rpc-body\";\nimport { i18n }",
+      "requires": [
+        "apps/web/src/lib/query/dozo-rpc-body.ts"
+      ],
+      "reason": "attachments at once: the import of the rule below"
+    },
+    {
+      "file": "apps/web/src/lib/query/rpc.ts",
+      "find": "      response = await fetch(request, {\n        headers,",
+      "replace": "      response = await fetch(await withBlobBody(request, options.context.keepalive), {\n        headers,",
+      "reason": "attachments at once: a JSON request goes to the network as a Blob, so the page's main thread no longer copies its text when it is sent, which held the page for a few hundred milliseconds per large attachment"
     }
   ],
   "assets": {
