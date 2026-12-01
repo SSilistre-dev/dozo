@@ -111,7 +111,12 @@ export async function openAccountMenu(page: Page) {
   return menu;
 }
 
+/**
+ * The page is ready for the palette's shortcut once the shell's sidebar is drawn: a page that has
+ * only just loaded has no listener yet, and a key pressed then is lost, not queued.
+ */
 export async function openCommandPalette(page: Page) {
+  await expect(page.getByTestId("user-menu-trigger")).toBeVisible();
   await page.locator("body").click({ position: { x: 700, y: 400 } });
   await page.keyboard.press("Control+k");
   const palette = page.getByTestId("command-palette");
