@@ -362,6 +362,97 @@ addEventListener('pointerdown', async () => {
         server.shutdown()
 
 
+def drop_gate(binary):
+    """A file dragged in from another program reaches the server's page as a drop with its name
+    and contents, as the composer's attachment drop needs (src/file_drop.rs). A real drag over X:
+    tests/drag_source.py offers a file the way a file manager does."""
+    report = []
+    page = """<body style="margin:0;height:100vh;display:flex">
+<div id="zone" style="flex:1;background:#333"></div><div style="flex:1"></div><script>
+// Takes only a drag of files, by the composer's own test (isFileDrag in apps/web).
+const takesFiles = ({ dataTransfer }) => Array.from(dataTransfer.types).includes('Files') ||
+  Array.from(dataTransfer.items).some((item) => item.kind === 'file');
+const zone = document.getElementById('zone');
+zone.addEventListener('dragover', (event) => takesFiles(event) && event.preventDefault());
+zone.addEventListener('drop', async (event) => {
+  if (!takesFiles(event)) return;
+  event.preventDefault();
+  const files = Array.from(event.dataTransfer.files);
+  const seen = await Promise.all(files.map(async (file) => file.name + ':' + (await file.text()).trim()));
+  fetch('/report?files=' + encodeURIComponent(seen.join(',')));
+});
+setInterval(() => fetch('/alive'), 300);
+</script>"""
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            path, _, query = self.path.partition("?")
+            report.append(path + ("?" + urllib.parse.unquote(query) if query else ""))
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write((page if path == "/" else "").encode())
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    work, opened, env = sandbox(f"http://127.0.0.1:{server.server_address[1]}")
+    dropped = work / "notes.txt"
+    dropped.write_text("dropped\n")
+    wm = subprocess.Popen(["openbox"], stderr=subprocess.DEVNULL)
+    app = source = None
+
+    def drag_to(x, y):
+        # The source sits at the top left; a few steps past GTK's threshold start the drag.
+        subprocess.run(["xdotool", "mousemove", "40", "40", "mousedown", "1"], check=True)
+        for step in range(1, 6):
+            subprocess.run(["xdotool", "mousemove", str(40 + step * 8), str(40 + step * 8)], check=True)
+            time.sleep(0.1)
+        for nudge in (0, 6, 0):
+            subprocess.run(["xdotool", "mousemove", str(x + nudge), str(y)], check=True)
+            time.sleep(0.4)
+        subprocess.run(["xdotool", "mouseup", "1"], check=True)
+
+    try:
+        time.sleep(1)
+        app = subprocess.Popen([binary], env=env, stderr=(work / "app.log").open("w"))
+        until("the window is on screen", lambda: len(windows()) == 1)
+        window = windows()[0]
+        subprocess.run(["xdotool", "windowmove", "--sync", window, "0", "0"], check=True)
+        until("the page has loaded", lambda: "/alive" in report)
+        source = subprocess.Popen(
+            [sys.executable, str(pathlib.Path(__file__).with_name("drag_source.py")), str(dropped)],
+            stdout=subprocess.PIPE,
+            text=True,
+        )
+        until("the drag source is up", lambda: source.stdout.readline().strip() == "ready")
+        subprocess.run(
+            ["xdotool", "search", "--name", "^drag source$", "windowmove", "--sync", "0", "0", "windowraise"],
+            check=True,
+        )
+        drag_to(300, 450)
+        until("a dropped file reaches the page with its name and contents",
+              lambda: "/report?files=notes.txt:dropped" in report)
+        # Dropped where the page takes none, the file does not replace the page.
+        drag_to(900, 450)
+        time.sleep(1)
+        count = report.count("/alive")
+        until("a file dropped where the page takes none leaves the page in place",
+              lambda: report.count("/alive") > count + 3)
+        if any(url.startswith("file:") for url in (opened.read_text().split() if opened.exists() else [])):
+            print("FAIL: a dropped file was handed to the browser")
+            sys.exit(2)
+    finally:
+        for process in (app, source):
+            if process:
+                process.kill()
+        wm.kill()
+        server.shutdown()
+
+
 def grab_shortcut():
     """Another program holding Ctrl+Shift+Space, as a desktop's own shortcut would: an X connection
     that grabs it (with and without NumLock and CapsLock) and keeps it until closed."""
@@ -788,6 +879,7 @@ setInterval(async () => {{
         pointerdown_gate(binary)
         talk_gate(binary)
         bridge_gate(binary)
+        drop_gate(binary)
         print("linux gate: PASS")
     finally:
         app.kill()

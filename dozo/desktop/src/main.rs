@@ -19,6 +19,7 @@ mod device_agent;
 mod device_pairing;
 mod device_run;
 mod device_socket;
+mod file_drop;
 #[cfg(target_os = "macos")]
 mod frames;
 #[cfg(target_os = "linux")]
@@ -1077,7 +1078,8 @@ fn main() {
             // A chosen remote server loads at once; the other cases open the bundled page.
             let first = start::window_url(settings.server.as_ref(), settings.this_computer);
             app.manage(start::FirstLoad::new());
-            let window = WebviewWindowBuilder::new(&app, "main", first.clone())
+            let main = WebviewWindowBuilder::new(&app, "main", first.clone());
+            let window = file_drop::page_takes_drops(main)
                 .title("Dozo")
                 .visible(!hidden)
                 .inner_size(1200.0, 800.0)
@@ -1181,6 +1183,18 @@ fn main() {
                 move |event| {
                     if let WindowEvent::Focused(true) = event {
                         device::wake(&app);
+                    }
+                    #[cfg(target_os = "linux")]
+                    if let WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, position }) =
+                        event
+                        && let Some(window) = app.get_webview_window("main")
+                    {
+                        file_drop::hand_to_page(
+                            &window,
+                            paths.clone(),
+                            *position,
+                            chosen(&app).as_ref(),
+                        );
                     }
                     if let WindowEvent::CloseRequested { api, .. } = event {
                         let keep = app.state::<Config>().0.lock().unwrap().keep_running;
