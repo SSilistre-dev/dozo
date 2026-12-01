@@ -1,4 +1,6 @@
+import { mkdirSync } from "node:fs";
 import { readWorld } from "../fixtures";
+import { outDir } from "../scan";
 import { openBot } from "../ui";
 import { expect, test } from "./flow";
 
@@ -57,6 +59,8 @@ test("a message with a large file shows at once and the page stays responsive", 
   // The file uploads inside the message, under the loading spinner.
   await expect(transcript.locator('[data-slot="spinner"]')).toBeVisible();
   await expect(page.getByTestId("composer-bar").getByText("Quarterly deck.pdf")).toHaveCount(0);
+  mkdirSync(`${outDir()}/shots`, { recursive: true });
+  await page.screenshot({ path: `${outDir()}/shots/attachment-send--uploading.png` });
 
   release();
   await expect(transcript.getByRole("button", { name: "Download Quarterly deck.pdf" })).toBeVisible(
