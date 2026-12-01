@@ -47,10 +47,10 @@ export function DozoSidebarStart({ chrome, mini }: { chrome: ReactNode; mini: bo
   const mark = useDozoOrganizationMark();
   const logo = mini ? null : mark?.logo;
   if (!logo || !mark) return chrome;
-  const spacer = windowChromeKind(desktopBridge()) === "spacer";
+  const noChrome = windowChromeKind(desktopBridge()) === "none";
   return (
     <div className="me-3 flex min-w-0 items-center gap-3" data-testid="organization-mark">
-      {spacer ? null : chrome}
+      {noChrome ? null : chrome}
       <DozoOrganizationLogoTile logo={logo} name={mark.name} />
     </div>
   );

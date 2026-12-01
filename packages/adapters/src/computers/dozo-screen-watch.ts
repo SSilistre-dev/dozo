@@ -22,6 +22,7 @@ const WATCHES_WITHOUT_WAKE: Readonly<Record<KnownSandboxKind, boolean>> = {
   boxd: false,
   instabox: false,
   railway: false,
+  digitalocean: false,
   kubernetes: false,
   incus: false,
   "local-vm": false,

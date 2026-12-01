@@ -54,6 +54,7 @@ const spaceRows = [
 
 function prisma(options: { spaceOverride?: boolean; runnersConnections?: string[] } = {}) {
   return {
+    aiDataDecline: { findMany: vi.fn(async () => []) },
     userModelRoleChoice: { findMany: vi.fn(async () => memberRows) },
     spaceModelRoleChoice: { findMany: vi.fn(async () => spaceRows) },
     spaceSettingOverride: {

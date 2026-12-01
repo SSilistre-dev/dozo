@@ -11,6 +11,7 @@ import {
   deviceHasPasswords,
   deviceOffers,
   offerUserBrowser,
+  pairedComputerOffers,
   parseDeviceCapabilities,
 } from "./dozo-device-capabilities.js";
 import {
@@ -168,6 +169,52 @@ describe("deviceOffers", () => {
     expect(
       deviceOffers({ deviceId: "d", name: "This", platform: "linux", screenOnly: true }),
     ).toEqual({ shell: false, screen: false, browser: false });
+  });
+});
+
+describe("pairedComputerOffers", () => {
+  const computer = { deviceId: "d", name: "Mac", platform: "darwin" };
+  const reading = (rows: unknown) =>
+    ({ $queryRaw: vi.fn(async () => rows) }) as unknown as PrismaClient;
+
+  it("offers what a paired computer declared when it last connected, offline or not", async () => {
+    const prisma = reading([{ capabilities: ["shell", "screen", "browser"] }]);
+    expect(await pairedComputerOffers(prisma, computer)).toEqual({
+      shell: true,
+      screen: true,
+      browser: true,
+    });
+  });
+
+  it("offers commands only to a computer that never declared anything", async () => {
+    expect(await pairedComputerOffers(reading([]), computer)).toEqual({
+      shell: true,
+      screen: false,
+      browser: false,
+    });
+  });
+
+  it("does not ask the database about the desktop server's own computer", async () => {
+    const prisma = reading([{ capabilities: ["shell", "screen"] }]);
+    expect(await pairedComputerOffers(prisma, { ...computer, screenOnly: true })).toEqual({
+      shell: false,
+      screen: false,
+      browser: false,
+    });
+    expect(prisma.$queryRaw).not.toHaveBeenCalled();
+  });
+
+  it("counts a declaration that cannot be read as none", async () => {
+    const prisma = {
+      $queryRaw: vi.fn(async () => {
+        throw new Error("database away");
+      }),
+    } as unknown as PrismaClient;
+    expect(await pairedComputerOffers(prisma, computer)).toEqual({
+      shell: true,
+      screen: false,
+      browser: false,
+    });
   });
 });
 

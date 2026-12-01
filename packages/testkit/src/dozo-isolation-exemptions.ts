@@ -474,6 +474,12 @@ export const ISOLATION_EXEMPTIONS: readonly IsolationExemption[] = [
       "The handler read the page's review settings as the caller first (aiConsentStatus with the page id, which only the page's owner or a reviewer passes); the generated scope and version are not the ones that review showed (\"AI data sharing changed. Review it again.\").",
   },
   {
+    path: "aiConsent/decline",
+    kind: "reached-409",
+    reason:
+      "The handler read the page's review settings as the caller first (aiConsentStatus with the page id, which only the page's owner or a reviewer passes); the generated scope, version and recipient keys are not the ones that review showed (\"AI data sharing changed. Review it again.\").",
+  },
+  {
     path: "organizations/invitations/accept",
     kind: "reached-409",
     reason:

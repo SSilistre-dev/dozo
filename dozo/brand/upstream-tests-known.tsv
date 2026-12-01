@@ -94,6 +94,10 @@ apps/web/src/lib/bots/logo-avatar-render.test.tsx	keeps static SVG artwork mount
 apps/web/src/lib/bots/logo-avatar-render.test.tsx	projects production feed events into the live avatar and subscribes only live Rakazo consumers	b	the Dozo avatar art replaces upstream's
 apps/web/src/lib/bots/logo-avatar-render.test.tsx	renders generic work elsewhere when the open chat is idle, preserving live detail	b	the Dozo avatar art replaces upstream's
 apps/web/src/lib/bots/logo-avatar-render.test.tsx	retains the live pose through overlapping feed hydration, hidden updates and reconnect	b	the Dozo avatar art replaces upstream's
+apps/web/src/pages/shell/sidebar/sidebar-header.test.tsx	clears the macOS traffic lights with the rail disabled	c	the fork's sidebar start reads the organization mark with a query, and the test renders no query client
+apps/web/src/pages/shell/sidebar/sidebar-header.test.tsx	shows frameless Linux controls with the rail disabled	c	the fork's sidebar start reads the organization mark with a query, and the test renders no query client
+apps/web/src/pages/shell/sidebar/sidebar-header.test.tsx	uses the compact header in a browser	c	the fork's sidebar start reads the organization mark with a query, and the test renders no query client
+apps/web/src/pages/shell/sidebar/sidebar-header.test.tsx	uses the compact header with a native Windows frame	c	the fork's sidebar start reads the organization mark with a query, and the test renders no query client
 packages/adapters/src/providers/billing/stripe/stripe-credits.test.ts	Stripe prepaid model credits names the tier in the price's lookup key, keeping Standard's keys	b	plans: Dozo sells three tiers, so upstream's Ultra is removed from the tier list (billing.ts rules) and its lookup key names no tier
 packages/i18n/src/user-error.test.ts	authErrorText keeps messages from older servers	b	error copy: the server's message is never shown as it is
 apps/web/src/pages/settings/AccountSettingsOverlay.test.tsx	keeps bot style available without a saved value and saves an explicit Original choice	b	the bot style choices are named Character and Simple
@@ -138,7 +142,8 @@ infra/sandboxes/supervisor/src/computer-loopback.test.ts	computer loopback provi
 infra/sandboxes/supervisor/src/computer-loopback.test.ts	computer loopback provision lifecycle matches publication on stopped container reuse: {"enabled":false,"hosts":["127.0.0.1"],"resumed":false}	a	the computer's home is /home/dozo
 infra/sandboxes/supervisor/src/computer-loopback.test.ts	computer loopback provision lifecycle matches publication on stopped container reuse: {"enabled":true,"hosts":["0.0.0.0","127.0.0.1"],"resumed":false}	a	the computer's home is /home/dozo
 infra/sandboxes/supervisor/src/computer-loopback.test.ts	computer loopback provision lifecycle matches publication on stopped container reuse: {"enabled":true,"hosts":[],"resumed":false}	a	the computer's home is /home/dozo
-infra/sandboxes/supervisor/src/computer-loopback.test.ts	provisioning network rollback provisions named-volume homes only with subpath support (1.45)	a	the computer's home is /home/dozo
+infra/sandboxes/supervisor/src/computer-loopback.test.ts	provisioning network rollback provisions named-volume homes with a subpath only when the API supports it (1.44)	a	the computer's home is /home/dozo
+infra/sandboxes/supervisor/src/computer-loopback.test.ts	provisioning network rollback provisions named-volume homes with a subpath only when the API supports it (1.45)	a	the computer's home is /home/dozo
 infra/sandboxes/supervisor/src/computer-spec.test.ts	computer home storage keeps named volumes native and exposes only the bot subdirectory	a	the computer's home is /home/dozo
 infra/sandboxes/supervisor/src/computer-spec.test.ts	graphical computer spec adds host mounts beside either kind of home	a	the computer's home is /home/dozo
 infra/sandboxes/supervisor/src/computer-spec.test.ts	graphical computer spec creates a VNC desktop, not an alpine sleep fallback	a	the computer's home is /home/dozo
@@ -248,6 +253,7 @@ packages/adapters/src/providers/computer/kubernetes/kubernetes-sandbox.test.ts	K
 packages/adapters/src/providers/computer/kubernetes/kubernetes-sandbox.test.ts	KubernetesSandboxProvider mounted home mounts only the bot's home directory and pins the pod beside the volume	a	the computer's home is /home/dozo
 packages/adapters/src/providers/computer/kubernetes/kubernetes-sandbox.test.ts	KubernetesSandboxProvider mounted home still sees a mounted home after the claim is removed from the configuration	a	the computer's home is /home/dozo
 packages/adapters/src/providers/computer/kubernetes/kubernetes-sandbox.test.ts	KubernetesSandboxProvider normalizes working directories, validates env names, and wraps timeouts	a	the computer's home is /home/dozo
+packages/adapters/src/providers/computer/kubernetes/kubernetes-sandbox.test.ts	KubernetesSandboxProvider exports real GNU tar long paths and hardlinks intact	a	the computer's home is /home/dozo
 packages/adapters/src/mcp/mcp-oauth.test.ts	MCP OAuth drives discovery, registration, PKCE, redirect, and token exchange for http://127.0.0.1:8080	a	the OAuth client name is Dozo
 packages/adapters/src/mcp/mcp-oauth.test.ts	MCP OAuth drives discovery, registration, PKCE, redirect, and token exchange for https://mcp.example.test	a	the OAuth client name is Dozo
 packages/adapters/src/mcp/mcp-oauth.test.ts	MCP OAuth registers and authenticates as a confidential client when the server offers no public method	a	the OAuth client name is Dozo
