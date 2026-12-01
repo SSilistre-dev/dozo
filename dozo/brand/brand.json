@@ -4656,6 +4656,17 @@
       "reason": "speed: the markdown renderer and its parser (about 200 kB) are part of the chat UI package, which declares no side effects, so the first load of every page carried them for the provider contexts the app imports from it; unused modules of that package now drop out of a chunk"
     },
     {
+      "file": "apps/web/index.html",
+      "find": "    <script type=\"module\" src=\"/src/main.tsx\"></script>",
+      "replace": "    <script type=\"module\" src=\"/src/dozo-entry.ts\"></script>",
+      "requires": [
+        "apps/web/src/dozo-entry.ts",
+        "apps/web/src/dozo-entry-stages.ts",
+        "apps/web/src/dozo-entry-framework.ts"
+      ],
+      "reason": "speed: the page starts at apps/web/src/dozo-entry.ts, which runs main.tsx's startup code one part per task (framework, zod settings, error reporting, boot reads, then main.tsx) instead of in one block of the main thread of about 300 ms on a slow phone; the build names the files so they still download together (server/dozo-shell-preload.ts)"
+    },
+    {
       "file": "apps/web/src/lib/query/rpc.ts",
       "find": "import { CLIENT_BUILD } from \"../platform/client-build\";\nimport { reportClientError }",
       "replace": "import { CLIENT_BUILD } from \"../platform/client-build\";\nimport { bootReadSignal } from \"../dozo-boot-deadline\";\nimport { reportClientError }",

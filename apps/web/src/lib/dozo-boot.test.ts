@@ -38,7 +38,6 @@ vi.mock("./platform/preload-recovery", () => ({ importChunk: overlays.loaded }))
 vi.mock("./dozo-lazy-surfaces", () => ({ preloadDozoSurfaces: async () => ({ screen: "panel" }) }));
 vi.mock("./platform/monitoring", () => ({ reportClientError: overlays.reported }));
 vi.mock("./locale/i18n", () => ({ bootstrapI18n: overlays.language }));
-vi.mock("../pages/dozo-signed-in", () => ({ screen: "shell" }));
 vi.mock("../pages/dozo-auth", () => ({ screen: "sign-in" }));
 
 import {
@@ -311,23 +310,17 @@ describe("boot", () => {
     expect(chat.requestIdleCallback).not.toHaveBeenCalled();
   });
 
-  it("starts the language catalog at boot and the shell for someone who signed in before", async () => {
-    window.localStorage.removeItem("rakazo.signed-in-before");
+  it("starts the language catalog at boot and leaves the shell to the app", async () => {
+    window.localStorage.setItem("rakazo.signed-in-before", "1");
+    window.history.pushState({}, "", "/app");
     page("");
     vi.resetModules();
     overlays.language.mockClear();
     overlays.loaded.mockClear();
     await import("./dozo-boot");
     expect(overlays.language).toHaveBeenCalledTimes(1);
-    // Only the overlay stylesheet: no shell on a signed-out visit.
+    // Only the overlay stylesheet: the shell's code runs when the app draws it.
     expect(overlays.loaded).toHaveBeenCalledTimes(1);
-
-    window.localStorage.setItem("rakazo.signed-in-before", "1");
-    window.history.pushState({}, "", "/app");
-    vi.resetModules();
-    overlays.loaded.mockClear();
-    await import("./dozo-boot");
-    expect(overlays.loaded).toHaveBeenCalledTimes(2);
     window.localStorage.removeItem("rakazo.signed-in-before");
     window.history.pushState({}, "", "/");
   });
