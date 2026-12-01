@@ -20,6 +20,22 @@
   } catch {}
 })();
 
+// Every page runs the startup code the entry script (src/dozo-entry.ts) loads one part at a time:
+// its files download beside the entry script all the same. The names are in a meta tag the build
+// adds (server/dozo-shell-preload.ts).
+(() => {
+  try {
+    const names = document.querySelector('meta[name="dozo-entry-preload"]')?.content ?? "";
+    for (const href of names.split(" ").filter(Boolean)) {
+      const link = document.createElement("link");
+      link.rel = "modulepreload";
+      link.crossOrigin = "";
+      link.href = href;
+      document.head.append(link);
+    }
+  } catch {}
+})();
+
 // Every page but the sign-in ones starts the app's own chunk (src/dozo-app.tsx) once the entry has run:
 // its files download beside the entry script. The names are in a meta tag the build adds
 // (server/dozo-shell-preload.ts). The addresses are the ones of AUTH_MODES in src/lib/dozo-auth-paths.ts, which

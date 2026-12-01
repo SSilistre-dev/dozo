@@ -67,6 +67,18 @@ describe("app preload", () => {
     expect(preloads()).toEqual([]);
   });
 
+  it("asks for the startup code's files first, on every page", () => {
+    document.head.insertAdjacentHTML(
+      "afterbegin",
+      '<meta name="dozo-entry-preload" content="/assets/react.js /assets/main.js">',
+    );
+    runAt("/sign-in");
+    expect(preloads()).toEqual(["/assets/react.js", "/assets/main.js"]);
+    for (const link of document.head.querySelectorAll("link")) link.remove();
+    runAt("/app");
+    expect(preloads()).toEqual(["/assets/react.js", "/assets/main.js", "/assets/app.js"]);
+  });
+
   it("asks for the app's file at an address that only looks like an auth one", () => {
     runAt("/sign-in/other");
     expect(preloads()).toEqual(["/assets/app.js"]);

@@ -53,6 +53,8 @@ vi.mock("./pages/dozo-auth", () => ({
     return <p>auth {mode}</p>;
   },
 }));
+vi.mock("./dozo-app-stage-contracts", () => ({}));
+vi.mock("./dozo-app-stage-markdown", () => ({}));
 vi.mock("./dozo-full-app", () => {
   parts.fullApp();
   return { default: () => <p>full app</p> };

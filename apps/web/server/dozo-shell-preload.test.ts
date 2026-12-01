@@ -34,6 +34,7 @@ const bundle = {
 
 it("names the app's chunk, and the signed-in chunk with what only it needs, dependencies first", () => {
   expect(preloadFiles(bundle, "assets/index.js")).toEqual({
+    entry: [],
     app: ["assets/router.js", "assets/app.js"],
     shell: ["assets/grid.js", "assets/panel.js", "assets/shell.js"],
   });
@@ -41,7 +42,32 @@ it("names the app's chunk, and the signed-in chunk with what only it needs, depe
 
 it("names nothing when the build has neither chunk", () => {
   expect(preloadFiles({ "assets/index.js": chunk("assets/index.js") }, "assets/index.js")).toEqual({
+    entry: [],
     app: [],
+    shell: [],
+  });
+});
+
+it("names the startup code the entry loads in stages, in their order, before the app's chunk", () => {
+  const staged = {
+    "assets/entry.js": chunk("assets/entry.js"),
+    "assets/framework.js": chunk(
+      "assets/framework.js",
+      ["assets/react.js"],
+      "/src/dozo-entry-framework.ts",
+    ),
+    "assets/react.js": chunk("assets/react.js"),
+    "assets/main.js": chunk(
+      "assets/main.js",
+      ["assets/react.js", "assets/router.js"],
+      "/src/main.tsx",
+    ),
+    "assets/router.js": chunk("assets/router.js"),
+    "assets/app.js": chunk("assets/app.js", ["assets/router.js"], "/src/dozo-full-app.tsx"),
+  };
+  expect(preloadFiles(staged, "assets/entry.js")).toEqual({
+    entry: ["assets/react.js", "assets/framework.js", "assets/router.js", "assets/main.js"],
+    app: ["assets/app.js"],
     shell: [],
   });
 });

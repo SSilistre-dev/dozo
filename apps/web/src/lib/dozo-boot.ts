@@ -1,7 +1,6 @@
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { authClient } from "./auth/auth";
 import { fetchAuthCapabilities } from "./auth/auth-capabilities";
-import { hasSignedInBefore } from "./auth/returning-user";
 import { initialBootstrapTarget } from "./bootstrap-target";
 import { preloadDozoSurfaces } from "./dozo-lazy-surfaces";
 import { bootstrapI18n } from "./locale/i18n";
@@ -101,8 +100,6 @@ type BootWindow = Pick<
   "addEventListener" | "clearTimeout" | "location" | "removeEventListener" | "setTimeout"
 > & {
   navigator?: Partial<Navigator> & { connection?: { saveData?: boolean } };
-  /** Set by `public/dozo-boot.js`: stops its watch for an app whose code never runs. */
-  dozoBootStarted?: () => void;
   requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
   rakazoDesktop?: unknown;
 };
@@ -156,7 +153,6 @@ function signedIn(): boolean {
  * browser is idle, unless the browser asks to save data.
  */
 export function boot(view: BootWindow, doc: Document): void {
-  view.dozoBootStarted?.();
   // Menus, dialogs and the settings windows are not on screen at the first paint, so their
   // stylesheet loads beside the app instead of in front of it. A failure is reported, not retried:
   // the browser keeps a failed import for the page's lifetime and Vite keeps the failed link, so a
@@ -165,17 +161,12 @@ export function boot(view: BootWindow, doc: Document): void {
   void importChunk(() => import("@rakazo/ui-web/dozo-overlays.css")).catch((error: unknown) =>
     reportClientError(error, "react.render", { stage: "dozo-overlay-styles" }),
   );
-  // The language catalog and, for someone who has signed in here before, the shell start loading
-  // beside the app's own code instead of after its first render and the session answer.
+  // The language catalog starts loading beside the app's own code instead of after its first render
+  // and the session answer. The shell's files are already downloading (public/dozo-boot.js); its
+  // code runs when the app first draws it, in a task of its own.
   void bestEffort("load the language catalog at boot", bootstrapI18n());
   const chatRoute = startBootReads(view.location.pathname, Boolean(view.rakazoDesktop));
   startAuthPageReads(view.location.pathname);
-  if (chatRoute && hasSignedInBefore()) {
-    void bestEffort(
-      "load the app shell at boot",
-      importChunk(() => import("../pages/dozo-signed-in")),
-    );
-  }
   releaseBootShell(doc, 10_000, () => {
     if (!chatRoute || view.navigator?.connection?.saveData || !signedIn()) return;
     whenEngaged(view, loadCommonScreens);
