@@ -27,7 +27,7 @@ pub fn page_takes_drops<'a, R: Runtime, M: Manager<R>>(
 
 /// What one drop may carry in all: the files are read into memory and sent to the page whole, and
 /// a server takes far less per message (10 MB a file by default). Files past it are left out.
-#[cfg(any(target_os = "linux", test))]
+#[cfg(target_os = "linux")]
 const MOST_BYTES: u64 = 64 * 1024 * 1024;
 
 #[cfg(any(target_os = "linux", test))]
