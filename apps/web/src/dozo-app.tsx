@@ -1,5 +1,6 @@
 import { bestEffort } from "@rakazo/logging/best-effort";
-import { Suspense, useEffect, useLayoutEffect, useState } from "react";
+import type { ComponentType } from "react";
+import { lazy, Suspense, useEffect, useLayoutEffect, useState } from "react";
 import { useLocation } from "react-router-dom";
 import { ErrorBoundary } from "./components/ErrorBoundary";
 import { PageLoading } from "./components/PageLoading";
@@ -7,18 +8,43 @@ import { authClient } from "./lib/auth/auth";
 import { holdAnonymousGate, sessionGate } from "./lib/auth/session-gate";
 import type { AuthPath } from "./lib/dozo-auth-paths";
 import { AUTH_MODES, authPath } from "./lib/dozo-auth-paths";
+import { noCatalog } from "./lib/dozo-boot-deadline";
 import { identifyMonitoringUser } from "./lib/platform/monitoring";
 import { markAfterPaint, markOnce } from "./lib/platform/performance";
-import { importChunk, lazyComponent } from "./lib/platform/preload-recovery";
+import { importChunk } from "./lib/platform/preload-recovery";
+
+/**
+ * What a chunk that does not arrive in time becomes. The entry has already started, so the boot
+ * shell's own stall watch is off: nothing else would leave the empty page, and a held chunk is
+ * held for the whole app too, so the app is not tried again. The shell says the server cannot be
+ * reached and offers a retry, as for a missing language catalog.
+ */
+function Unreachable() {
+  useEffect(() => {
+    void noCatalog();
+  }, []);
+  return null;
+}
+
+function lazyOrUnreachable<Props extends object>(load: () => Promise<ComponentType<Props>>) {
+  return lazy(() =>
+    importChunk(load).then(
+      (component) => ({ default: component }),
+      () => ({ default: Unreachable }),
+    ),
+  );
+}
 
 /** The whole app (`App.tsx` with the signed-in avatar activity): a chunk of its own. */
 const loadFullApp = () => import("./dozo-full-app");
-const FullApp = lazyComponent(() => loadFullApp().then((module) => module.default));
+const FullApp = lazyOrUnreachable(() => loadFullApp().then((module) => module.default));
 // Every other page needs it at once: it loads beside the language catalog, not after it.
 if (!authPath(window.location.pathname)) {
   void bestEffort("load the app at startup", importChunk(loadFullApp));
 }
-const AuthPage = lazyComponent(() => import("./pages/dozo-auth").then((module) => module.AuthPage));
+const AuthPage = lazyOrUnreachable(() =>
+  import("./pages/dozo-auth").then((module) => module.AuthPage),
+);
 
 function AnonymousAuth({ path }: { path: AuthPath }) {
   const mode = AUTH_MODES[path];
