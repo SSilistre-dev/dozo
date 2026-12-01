@@ -28,8 +28,14 @@ shell. Upstream's Electron app in `apps/desktop` is separate and is neither edit
 - Let Bots Use This Computer (in the Dozo menu): the person's own bots can run commands on this
   computer instead of a hosted one. See "Bots on this computer" below.
 - Links to other sites open in the default browser. Downloads go to the Downloads folder. File
-  inputs open the system file dialog. The session survives a restart: cookies and site storage are
-  kept by the system web view.
+  inputs open the system file dialog. Files dropped on the chat attach to the message
+  (`src/file_drop.rs`): on macOS and Windows the web view hands the page the drop, without
+  Tauri's own drop handler, which would take it. WebKitGTK gives a page's drop no files, so on
+  Linux the app reads the dropped files and drops them on the page under the pointer itself, up
+  to 64 MB a drop; it shows no drop outline while the files are dragged over. A file dropped
+  elsewhere does not replace the page. Linux is tried by `tests/linux_gate.py`; macOS and Windows
+  were read in Tauri's and wry's source, not tried by hand. The session survives a restart: cookies and site storage
+  are kept by the system web view.
 
 ## What it leaves out
 
@@ -955,8 +961,9 @@ dozo/desktop/build-linux.sh check   # cargo fmt --check, clippy, cargo test
   Background and no tray keeps it minimized. It also checks that the server's page gets
   notifications and a frame from another origin does not, that one reaches a stand-in for the
   desktop's notification service (`tests/fake_notifications.py`), that a click on it brings the
-  window back, and that titles with and without a count leave the app running. Nobody has run the
-  app on a desktop session yet.
+  window back, and that titles with and without a count leave the app running. A file dragged
+  in from another program (`tests/drag_source.py`) reaches the page as a drop, and one dropped
+  where the page takes none leaves the page in place. Nobody has run the app on a desktop session yet.
 - Differences from macOS (`tauri.linux.conf.json`, `#[cfg(target_os = "linux")]` in `src/`): the
   short menu Windows has, inside the window; links open with `xdg-open`; the frame gate above.
   The server address and window position are kept in `~/.config/dev.ssilistre.dozo/`, the web
