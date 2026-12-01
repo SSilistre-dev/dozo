@@ -161,6 +161,11 @@
       }
     ],
     "text": [
+      {
+        "file": "packages/adapters/src/providers/computer/digitalocean/digitalocean-sandbox.ts",
+        "text": "\"rakazo\", command]",
+        "reason": "the shell's own name ($0) while it runs the command on the remote computer; never shown"
+      },
       { "file": "apps/web/src/pages/settings/AccountSettingsOverlay.tsx", "text": "value=\"rakazo\"", "reason": "stored avatar-set enum value, never displayed" },
       { "file": "apps/web/src/pages/shell/bots/avatar-studio-popover.tsx", "text": "value=\"rakazo\"", "reason": "stored avatar-set enum value, never displayed" },
       { "file": "packages/contracts/src/clients/desktop.ts", "text": "extends RakazoDesktopPageApp {", "reason": "type name of the desktop bridge (RakazoDesktop is kept), in an extends clause the gate cannot tell from prose" },
@@ -4783,8 +4788,8 @@
     },
     {
       "file": "apps/web/src/pages/model-settings/ModelRoleSettings.tsx",
-      "find": "import { spaceQueries } from \"../../lib/query/query\";\nimport { useSpaceRpc }",
-      "replace": "import { spaceQueries } from \"../../lib/query/query\";\nimport { readRoleCatalog } from \"./dozo-model-catalog\";\nimport { useSpaceRpc }",
+      "find": "import { spaceQueries, useSave } from \"../../lib/query/query\";\nimport { useSpaceRpc }",
+      "replace": "import { spaceQueries, useSave } from \"../../lib/query/query\";\nimport { readRoleCatalog } from \"./dozo-model-catalog\";\nimport { useSpaceRpc }",
       "requires": [
         "apps/web/src/pages/model-settings/dozo-model-catalog.ts"
       ],
@@ -6416,8 +6421,8 @@
     },
     {
       "file": "packages/adapters/src/runs/assembly/run-assembly-capabilities.ts",
-      "find": "      userComputerShell = !device.screenOnly;\n      // The macOS and Windows desktops fetch a screen driver; Linux has none yet.\n      const computers = await deps.userDevices.list(userComputerOwnerId);\n      userComputerScreen = [device, ...computers.filter((computer) => computer.connected)].some(\n        (computer) => computer.platform === \"darwin\" || computer.platform === \"win32\",\n      );",
-      "replace": "      const offers = deviceOffers(device);\n      userComputerShell = offers.shell;\n      if (offers.browser && !graphical)\n        pageBrowserAllowed = offerUserBrowser(disabledBuiltinTools, bot.disabledBuiltinTools);\n      const gateway = deps.userDevices;\n      const computers = await gateway.list(userComputerOwnerId);\n      const others = await Promise.all(\n        computers\n          .filter((computer) => computer.connected && computer.deviceId !== device.deviceId)\n          .map(async (computer) => {\n            try {\n              return await gateway.connected(userComputerOwnerId, computer.deviceId);\n            } catch (error) {\n              getLogger().warn(\"device capabilities unavailable\", { error });\n              return null;\n            }\n          }),\n      );\n      userComputerScreen = [device, ...others].some(\n        (computer) => computer !== null && deviceOffers(computer).screen,\n      );",
+      "find": "      userComputerShell = computers.some((computer) => !computer.screenOnly);\n      userComputerScreen = computers.some((computer) => hasScreenControl(computer.platform));\n",
+      "replace": "      const offers = await Promise.all(\n        computers.map((computer) => pairedComputerOffers(deps.prisma, computer)),\n      );\n      userComputerShell = offers.some((offer) => offer.shell);\n      userComputerScreen = offers.some(\n        (offer, index) => offer.screen && hasScreenControl(computers[index]?.platform),\n      );\n      if (!graphical && offers.some((offer) => offer.browser))\n        pageBrowserAllowed = offerUserBrowser(disabledBuiltinTools, bot.disabledBuiltinTools);\n",
       "requires": [
         "packages/adapters/src/dozo-device-capabilities.ts"
       ],
@@ -6425,8 +6430,8 @@
     },
     {
       "file": "packages/adapters/src/runs/assembly/run-assembly-capabilities.ts",
-      "find": "import type { UserComputerState } from \"../tools/run-tools-user-computer.js\";\nimport { USER_COMPUTER_SHELL_TOOL, userComputerOwner } from \"../tools/run-tools-user-computer.js\";\n",
-      "replace": "import type { UserComputerState } from \"../tools/run-tools-user-computer.js\";\nimport { deviceOffers, offerUserBrowser } from \"../../dozo-device-capabilities.js\";\nimport { USER_COMPUTER_SHELL_TOOL, userComputerOwner } from \"../tools/run-tools-user-computer.js\";\n",
+      "find": "import type { UserComputerState } from \"../tools/run-tools-user-computer.js\";\nimport {\n  hasScreenControl,\n  USER_COMPUTER_SHELL_TOOL,\n",
+      "replace": "import type { UserComputerState } from \"../tools/run-tools-user-computer.js\";\nimport { offerUserBrowser, pairedComputerOffers } from \"../../dozo-device-capabilities.js\";\nimport {\n  hasScreenControl,\n  USER_COMPUTER_SHELL_TOOL,\n",
       "requires": [
         "packages/adapters/src/dozo-device-capabilities.ts"
       ],
@@ -6805,8 +6810,8 @@
     },
     {
       "file": "packages/adapters/src/runs/assembly/run-assembly-capabilities.ts",
-      "find": "    } else userComputer = \"offline\";\n  }\n  const cloudAgent = await cloudAgentPromise;\n",
-      "replace": "    } else userComputer = \"offline\";\n  }\n  if (userComputerOwnerId)\n    await offerPhoneTools(\n      deps,\n      run,\n      parts.records.thread,\n      userComputerOwnerId,\n      disabledBuiltinTools,\n      bot.disabledBuiltinTools,\n    );\n  const cloudAgent = await cloudAgentPromise;\n",
+      "find": "    } else if (computers) userComputer = \"unpaired\";\n  }\n  const cloudAgent = await cloudAgentPromise;\n",
+      "replace": "    } else if (computers) userComputer = \"unpaired\";\n  }\n  if (userComputerOwnerId)\n    await offerPhoneTools(\n      deps,\n      run,\n      parts.records.thread,\n      userComputerOwnerId,\n      disabledBuiltinTools,\n      bot.disabledBuiltinTools,\n    );\n  const cloudAgent = await cloudAgentPromise;\n",
       "requires": [
         "packages/adapters/src/dozo-phone.ts"
       ],
@@ -7744,8 +7749,8 @@
     },
     {
       "file": "packages/adapters/src/runs/tools/run-tool-gate.ts",
-      "find": "import { USER_COMPUTER_TOOLS, userComputerGate } from \"./run-tools-user-computer.js\";\n",
-      "replace": "import { USER_COMPUTER_TOOLS } from \"./run-tools-user-computer.js\";\n",
+      "find": "import {\n  USER_COMPUTER_TOOLS,\n  userComputerCallRefusal,\n  userComputerGate,\n} from \"./run-tools-user-computer.js\";\n",
+      "replace": "import { USER_COMPUTER_TOOLS, userComputerCallRefusal } from \"./run-tools-user-computer.js\";\n",
       "requires": [
         "packages/adapters/src/dozo-user-computer-gate.ts"
       ],
@@ -8496,8 +8501,8 @@
     },
     {
       "file": "apps/api/src/content/artifacts.test.ts",
-      "find": "      createdAt: new Date(0),\n    }));\n    const tx = {\n      $queryRaw: vi.fn().mockResolvedValue([]),\n",
-      "replace": "      createdAt: new Date(0),\n    }));\n    const tx = {\n      deploymentSettings: { findUnique: vi.fn(async () => null) },\n      $queryRaw: vi.fn().mockResolvedValue([]),\n",
+      "find": "      createdAt: new Date(0),\n    }));\n    const tx = {\n      $queryRaw: vi.fn(async (sql: { strings?: string[] }) =>\n",
+      "replace": "      createdAt: new Date(0),\n    }));\n    const tx = {\n      deploymentSettings: { findUnique: vi.fn(async () => null) },\n      $queryRaw: vi.fn(async (sql: { strings?: string[] }) =>\n",
       "reason": "upstream test fixture: the fork holds new files to the organization's shared space when the server bills (deployment_settings.modelCreditsEnabled); this fake database has no settings row, which reads as a server that does not bill, so no limit applies"
     },
     {
@@ -8520,8 +8525,8 @@
     },
     {
       "file": "packages/db/src/artifacts/artifact-versions.test.ts",
-      "find": "  const tx = { artifact: { findFirst: reading }, $queryRaw: queryRaw };",
-      "replace": "  const tx = { artifact: { findFirst: reading }, deploymentSettings: { findUnique: vi.fn(async () => null) }, $queryRaw: queryRaw };",
+      "find": "  const tx = { $queryRaw: queryRaw };",
+      "replace": "  const tx = { deploymentSettings: { findUnique: vi.fn(async () => null) }, $queryRaw: queryRaw };",
       "reason": "upstream test fixture: the fork holds new files to the organization's shared space when the server bills (deployment_settings.modelCreditsEnabled); this fake database has no settings row, which reads as a server that does not bill, so no limit applies"
     },
     {
@@ -8809,41 +8814,6 @@
       "find": "msgstr \"Bu bilgisayar botun dosyalarını taşıyamaz.\"\n\n#: apps/web/src/pages/dozo-hosted-login.tsx\nmsgid \"Sign in on this computer?\"",
       "replace": "msgstr \"Bu bilgisayar botun dosyalarını taşıyamaz.\"\n\n#: apps/web/src/pages/dozo-hosted-login.tsx\nmsgid \"Check this computer's date and time\"\nmsgstr \"Bu bilgisayarın tarih ve saatini denetleyin\"\n\n#: apps/web/src/components/dozo-hosted-link-row.tsx\nmsgid \"Dozo account\"\nmsgstr \"Dozo hesabı\"\n\n#: apps/web/src/pages/dozo-hosted-login.tsx\nmsgid \"Sign in on this computer?\"",
       "reason": "hosted account sign-in on a local server: the Turkish copy of the clock hint on the sign-in page and of the link row in Security"
-    },
-    {
-      "file": "packages/chat-ui/src/markdown.web.tsx",
-      "find": "\"./mermaid.web\";\nimport { PAGE_ICON }",
-      "replace": "\"./mermaid.web\";\nimport { mathComponents, mathSource, onMathLoaded, useMathReady, withChatMath } from \"./dozo-markdown-math.web\";\nimport { PAGE_ICON }",
-      "requires": [
-        "packages/chat-ui/src/dozo-markdown-math.ts",
-        "packages/chat-ui/src/dozo-markdown-math.web.tsx",
-        "packages/chat-ui/src/dozo-markdown-math.css"
-      ],
-      "reason": "chat math: import of the fork's math parsing and lazy KaTeX formula, used by the three rules below"
-    },
-    {
-      "file": "packages/chat-ui/src/markdown.web.tsx",
-      "find": "  pre: MarkdownPre,\n  table({",
-      "replace": "  pre: MarkdownPre,\n  ...mathComponents,\n  table({",
-      "reason": "chat math: draws each formula element the math plugins produce"
-    },
-    {
-      "file": "packages/chat-ui/src/markdown.web.tsx",
-      "find": "const remarkPlugins = [remarkGfm, remarkBreaks];",
-      "replace": "const remarkPlugins = withChatMath([remarkGfm, remarkBreaks]);",
-      "reason": "chat math: reads $…$ and $$…$$ as math through the renderer's own plugin list; the math plugins join the list once their chunk has loaded, so the first page does not carry them"
-    },
-    {
-      "file": "packages/chat-ui/src/markdown.web.tsx",
-      "find": "  const parsed = streaming ? closeUnterminatedFence(source) : source;",
-      "replace": "  useMathReady();\n  const parsed = mathSource(streaming ? closeUnterminatedFence(source) : source);",
-      "reason": "chat math: dollars that are prices, not math delimiters, stay text; same length, so parser offsets still match the source"
-    },
-    {
-      "file": "packages/chat-ui/src/markdown.web.tsx",
-      "find": "const CACHED_SOURCE_LIMIT = 50_000;\nlet renderedTextLength = 0;",
-      "replace": "const CACHED_SOURCE_LIMIT = 50_000;\nonMathLoaded(() => {\n  renderedSources.clear();\n  renderedTextLength = 0;\n});\nlet renderedTextLength = 0;",
-      "reason": "chat math: a message drawn as plain text before the math parser loaded is parsed again once it has, not served from the cache of finished text"
     },
     {
       "file": "packages/db/src/index.ts",
@@ -9862,7 +9832,7 @@
     {
       "file": "packages/adapters/src/runs/assembly/run-instructions.prompt.ts",
       "find": "    userComputerInstruction(parts.userComputer),\n    parts.groupContext,\n",
-      "replace": "    userComputerInstruction(parts.userComputer),\n    parts.userComputer === \"connected\"\n      ? connectedComputerInstruction(parts.disabledBuiltinTools)\n      : undefined,\n    parts.groupContext,\n",
+      "replace": "    userComputerInstruction(parts.userComputer),\n    parts.userComputer === \"paired\"\n      ? connectedComputerInstruction(parts.disabledBuiltinTools)\n      : undefined,\n    parts.groupContext,\n",
       "requires": [
         "packages/adapters/src/dozo-device-screen.prompt.ts"
       ],
@@ -9870,8 +9840,8 @@
     },
     {
       "file": "packages/adapters/src/runs/tools/run-tools-user-computer.ts",
-      "find": "import { nativeShellCommandArgv } from \"../../computers/host/native-shell.js\";\nimport {\n  USER_COMPUTER_ACT_TOOL,",
-      "replace": "import { nativeShellCommandArgv } from \"../../computers/host/native-shell.js\";\nimport { screenFailureMessage } from \"../../dozo-device-screen.js\";\nimport {\n  USER_COMPUTER_ACT_TOOL,",
+      "find": "import { nativeShellCommandArgv } from \"../../computers/host/native-shell.js\";\nimport {\n  hasScreenControl,\n  USER_COMPUTER_ACT_TOOL,",
+      "replace": "import { nativeShellCommandArgv } from \"../../computers/host/native-shell.js\";\nimport { screenFailureMessage } from \"../../dozo-device-screen.js\";\nimport {\n  hasScreenControl,\n  USER_COMPUTER_ACT_TOOL,",
       "requires": [
         "packages/adapters/src/dozo-device-screen.ts"
       ],
@@ -9888,8 +9858,8 @@
     },
     {
       "file": "packages/adapters/src/runs/executor/executor-readonly-approval.test.ts",
-      "find": "  it(\"is offered only with a connected Mac or Windows PC\", async () => {\n    for (const platform of [\"darwin\", \"win32\"]) {\n      const connected = fixture({ ...ownRun, userDevices: devices(platform).gateway });\n      await connected.run();\n      expect(connected.offeredTools()).toEqual(\n        expect.arrayContaining([\"user_computer_observe\", \"user_computer_act\"]),\n      );\n    }\n",
-      "replace": "  it(\"is offered to no connected computer: the Dozo desktop has no screen driver yet\", async () => {\n    for (const platform of [\"darwin\", \"win32\"]) {\n      const connected = fixture({ ...ownRun, userDevices: devices(platform).gateway });\n      await connected.run();\n      expect(connected.offeredTools()).toContain(\"user_computer_shell\");\n      expect(connected.offeredTools()).not.toContain(\"user_computer_observe\");\n      expect(connected.offeredTools()).not.toContain(\"user_computer_act\");\n    }\n",
+      "find": "  it(\"is offered only with a paired Mac or Windows PC\", async () => {\n    for (const platform of [\"darwin\", \"win32\"]) {\n      const connected = fixture({ ...ownRun, userDevices: devices(platform).gateway });\n      await connected.run();\n      expect(connected.offeredTools()).toEqual(\n        expect.arrayContaining([\"user_computer_observe\", \"user_computer_act\"]),\n      );\n    }\n",
+      "replace": "  it(\"is offered to no paired computer: the Dozo desktop has no screen driver yet\", async () => {\n    for (const platform of [\"darwin\", \"win32\"]) {\n      const connected = fixture({ ...ownRun, userDevices: devices(platform).gateway });\n      await connected.run();\n      expect(connected.offeredTools()).toContain(\"user_computer_shell\");\n      expect(connected.offeredTools()).not.toContain(\"user_computer_observe\");\n      expect(connected.offeredTools()).not.toContain(\"user_computer_act\");\n    }\n",
       "reason": "screen control: the server no longer offers the screen tools to a paired Mac or Windows computer, so the test asserts that instead of upstream's platform rule"
     },
     {
@@ -13260,8 +13230,8 @@
     },
     {
       "file": "apps/mobile/app/(settings)/skills.tsx",
-      "find": "  const skills = useQuery(rpcQuery(\"agentSkills/list\"), queryClient);\n",
-      "replace": "  const skills = useQuery(rpcQuery(\"agentSkills/list\", { manage: true }), queryClient);\n",
+      "find": "  const skills = useScreenQuery(rpcQuery(\"agentSkills/list\"));\n",
+      "replace": "  const skills = useScreenQuery(rpcQuery(\"agentSkills/list\", { manage: true }));\n",
       "requires": [
         "packages/db/src/dozo-organization-skills.ts"
       ],
@@ -13875,8 +13845,8 @@
     },
     {
       "file": "packages/adapters/src/runs/tools/run-tool-gate.ts",
-      "find": "    };\n  }\n  // A pay click counts against the user's spending limit, unless it pays with a wallet purchase,",
-      "replace": "    };\n  }\n  const lastingCard = await lastingWriteCard(ctx, request, lastingWriteGated);\n  if (lastingCard.error) return { result: lastingCard.error };\n  // A pay click counts against the user's spending limit, unless it pays with a wallet purchase,",
+      "find": "      return { result: refusal(\"user_computer_unsupported\", mismatch) };\n    }\n  }\n  // A pay click counts against the user's spending limit, unless it pays with a wallet purchase,",
+      "replace": "      return { result: refusal(\"user_computer_unsupported\", mismatch) };\n    }\n  }\n  const lastingCard = await lastingWriteCard(ctx, request, lastingWriteGated);\n  if (lastingCard.error) return { result: lastingCard.error };\n  // A pay click counts against the user's spending limit, unless it pays with a wallet purchase,",
       "reason": "lasting writes from outside the owner: the card shows the whole text that will be saved; one too long to show whole is refused before any effect is recorded, never asked with a cut card"
     },
     {
@@ -14121,8 +14091,8 @@
     },
     {
       "file": "packages/adapters/src/runs/turn/run-model-start.ts",
-      "find": "      : effectiveModelRole(deps.prisma, run, \"main\", defaults).then(",
-      "replace": "      : runBackupModels(deps.prisma, run, defaults).then(",
+      "find": "      : effectiveModelRole(deps.prisma, run, \"main\", defaults)\n",
+      "replace": "      : runBackupModels(deps.prisma, run, defaults)\n",
       "reason": "bot backups: a run of a bot with its own backup models moves to those, in their order, on the runner's own connections; a bot without any keeps the runner's backups exactly as before"
     },
     {
@@ -14250,8 +14220,8 @@
     },
     {
       "file": "packages/adapters/src/runs/turn/run-model-start.ts",
-      "find": "      : runBackupModels(deps.prisma, run, defaults).then(",
-      "replace": "      : runBackupModels(deps.prisma, run, defaults)\n          .then((role) => backupsPastRests(deps, run, role))\n          .then(",
+      "find": "      : runBackupModels(deps.prisma, run, defaults)\n            .then((role) => withoutDeclinedModels(deps, run, role.backups))\n",
+      "replace": "      : runBackupModels(deps.prisma, run, defaults)\n            .then((role) => backupsPastRests(deps, run, role))\n            .then((role) => withoutDeclinedModels(deps, run, role.backups))\n",
       "reason": "model rests: a backup whose model rests after its quota ran out or its key was refused goes to the end of the run's backups, read once per run with the start's own check"
     },
     {
@@ -15615,8 +15585,8 @@
     },
     {
       "file": "packages/adapters/src/runs/executor/executor-readonly-approval.test.ts",
-      "find": "  it(\"offers screen targeting when a different connected computer supports it\", async () => {\n    const { gateway } = devices(\"linux\");\n    gateway.list = async () => [\n      { deviceId: \"mac\", name: \"Laptop\", platform: \"darwin\", connected: true },\n    ];\n    const f = fixture({\n      name: \"user_computer_observe\",\n      builtin: true,\n      sourceRole: \"user\",\n      userDevices: gateway,\n    });\n    await f.run();\n    expect(f.offeredTools()).toContain(\"user_computer_observe\");",
-      "replace": "  it(\"offers no screen targeting to a connected computer that declared no screen\", async () => {\n    const { gateway } = devices(\"linux\");\n    gateway.list = async () => [\n      { deviceId: \"mac\", name: \"Laptop\", platform: \"darwin\", connected: true },\n    ];\n    const f = fixture({\n      name: \"user_computer_observe\",\n      builtin: true,\n      sourceRole: \"user\",\n      userDevices: gateway,\n    });\n    await f.run();\n    expect(f.offeredTools()).not.toContain(\"user_computer_observe\");\n    expect(f.offeredTools()).toContain(\"user_computer_shell\");",
+      "find": "  it(\"offers screen control while the paired Mac that supports it is offline\", async () => {\n    const { gateway } = devices(\"linux\");\n    gateway.list = async () => [\n      { deviceId: \"mac\", name: \"Laptop\", platform: \"darwin\", connected: false },\n    ];\n    const f = fixture({\n      name: \"user_computer_observe\",\n      builtin: true,\n      sourceRole: \"user\",\n      userDevices: gateway,\n    });\n    await f.run();\n    expect(f.offeredTools()).toContain(\"user_computer_observe\");",
+      "replace": "  it(\"offers no screen control to a paired computer that declared no screen\", async () => {\n    const { gateway } = devices(\"linux\");\n    gateway.list = async () => [\n      { deviceId: \"mac\", name: \"Laptop\", platform: \"darwin\", connected: false },\n    ];\n    const f = fixture({\n      name: \"user_computer_observe\",\n      builtin: true,\n      sourceRole: \"user\",\n      userDevices: gateway,\n    });\n    await f.run();\n    expect(f.offeredTools()).not.toContain(\"user_computer_observe\");\n    expect(f.offeredTools()).toContain(\"user_computer_shell\");",
       "requires": [
         "packages/adapters/src/dozo-device-capabilities.ts"
       ],

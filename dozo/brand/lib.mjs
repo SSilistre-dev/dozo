@@ -826,10 +826,12 @@ addStems(
     "-prepare",
     "-proxy",
     "-terminal",
+    "-upload-",
     "-user-env",
     "-worker-health",
     "-workspace-",
     "-workspace-archive-",
+    "-workspace-export-",
     "-xcapture",
   ],
   (alt) =>

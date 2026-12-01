@@ -128,7 +128,7 @@ describe("a phone among the user's devices", () => {
     pair("phone", "ios");
     connect("phone", ["calendar"]);
     expect(await gateway.list("user-1")).toEqual([
-      { deviceId: "mac", name: "mac", connected: false },
+      { deviceId: "mac", name: "mac", platform: "darwin", connected: false },
     ]);
   });
 

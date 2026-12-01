@@ -37,7 +37,7 @@ export function noCloudComputerInstruction(options: {
   const browser = options.offered.has("browser_navigate")
     ? " browser_navigate, browser_snapshot and browser_act use a browser of your own on the user's computer, in a window they can see."
     : "";
-  if (options.userComputer === "connected")
+  if (options.userComputer === "paired")
     return `You have no computer of your own in this run: ${why}. For work that needs a computer, use the user's computer.${browser}${web}`;
   const fix =
     options.reason === "payment"

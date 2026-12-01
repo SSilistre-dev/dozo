@@ -619,6 +619,8 @@ const SHAPE_CASES = {
       "/usr/local/lib/librakazo-xcapture.so",
       "/tmp/rakazo/rakazo-terminal.py",
       "/home/user/.rakazo-command-env",
+      "/tmp/rakazo-workspace-export-",
+      "const staged = `/tmp/rakazo-upload-`;",
     ],
     no: [
       "/srv/rakazo/x",

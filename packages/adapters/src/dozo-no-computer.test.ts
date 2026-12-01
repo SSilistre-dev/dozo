@@ -203,7 +203,7 @@ function fakePrisma(plan: Plan, reads: string[]) {
 async function ownerRun(options: {
   plan: Plan;
   billingEnabled: boolean;
-  userComputer?: "connected" | "offline";
+  userComputer?: "paired" | "unpaired";
   /** The connected computer's platform. */
   platform?: string;
   /** A tool the model calls before it answers. */
@@ -222,8 +222,10 @@ async function ownerRun(options: {
   const device = { deviceId: "device-1", name: "Laptop", platform: options.platform ?? "darwin" };
   const userDevices = options.userComputer
     ? {
-        connected: vi.fn(async () => (options.userComputer === "connected" ? device : null)),
-        list: vi.fn(async () => []),
+        connected: vi.fn(async () => (options.userComputer === "paired" ? device : null)),
+        list: vi.fn(async () =>
+          options.userComputer === "paired" ? [{ ...device, connected: true }] : [],
+        ),
         pairedSince: vi.fn(async () => null),
         async *request() {},
       }
@@ -312,7 +314,7 @@ describe("a run on a plan without computer hours, assembled as it ships", () => 
     const free = await ownerRun({
       plan: { kind: "free" },
       billingEnabled: true,
-      userComputer: "connected",
+      userComputer: "paired",
     });
     expect(free.tools).toContain("user_computer_shell");
     for (const name of CLOUD_COMPUTER_TOOL_NAMES) expect(free.tools).not.toContain(name);
@@ -329,7 +331,7 @@ describe("a run on a plan without computer hours, assembled as it ships", () => 
       const free = await ownerRun({
         plan: { kind: "free" },
         billingEnabled: true,
-        userComputer: "connected",
+        userComputer: "paired",
         platform,
       });
       expect(free.tools).toContain("user_computer_shell");
@@ -338,11 +340,11 @@ describe("a run on a plan without computer hours, assembled as it ships", () => 
     },
   );
 
-  it("on Free with the user's computer offline, says how to connect it, never to upgrade", async () => {
+  it("on Free with no computer paired, says how to connect it, never to upgrade", async () => {
     const free = await ownerRun({
       plan: { kind: "free" },
       billingEnabled: true,
-      userComputer: "offline",
+      userComputer: "unpaired",
     });
     expect(free.tools).not.toContain("user_computer_shell");
     expect(free.instructions).toContain(CONNECT_OWN);
