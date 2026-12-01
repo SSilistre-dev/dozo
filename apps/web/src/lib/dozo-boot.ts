@@ -100,8 +100,6 @@ type BootWindow = Pick<
   "addEventListener" | "clearTimeout" | "location" | "removeEventListener" | "setTimeout"
 > & {
   navigator?: Partial<Navigator> & { connection?: { saveData?: boolean } };
-  /** Set by `public/dozo-boot.js`: stops its watch for an app whose code never runs. */
-  dozoBootStarted?: () => void;
   requestIdleCallback?: (callback: () => void, options?: { timeout: number }) => number;
   rakazoDesktop?: unknown;
 };
@@ -155,7 +153,6 @@ function signedIn(): boolean {
  * browser is idle, unless the browser asks to save data.
  */
 export function boot(view: BootWindow, doc: Document): void {
-  view.dozoBootStarted?.();
   // Menus, dialogs and the settings windows are not on screen at the first paint, so their
   // stylesheet loads beside the app instead of in front of it. A failure is reported, not retried:
   // the browser keeps a failed import for the page's lifetime and Vite keeps the failed link, so a
