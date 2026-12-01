@@ -4661,6 +4661,24 @@
       "reason": "speed: the markdown renderer and its parser (about 200 kB) are part of the chat UI package, which declares no side effects, so the first load of every page carried them for the provider contexts the app imports from it; unused modules of that package now drop out of a chunk"
     },
     {
+      "file": "apps/web/src/pages/shell/sidebar/use-space-roster.ts",
+      "find": "import { useCallback, useEffect, useLayoutEffect, useRef, useState } from \"react\";",
+      "replace": "import { startTransition, useCallback, useEffect, useLayoutEffect, useRef, useState } from \"react\";",
+      "reason": "speed: the first roster and chat the server sends render as a transition, which the browser can interrupt every few milliseconds, instead of one block of the main thread of about half a second on a slow phone; the route and redirects stay urgent (import)"
+    },
+    {
+      "file": "apps/web/src/pages/shell/sidebar/use-space-roster.ts",
+      "find": "        const groupList = bootstrap.groups;\n        setBootstrapMe(bootstrap.me);\n        // Skip list/route writes only if a later refreshBots() successfully\n        // committed (failed refreshes bump epoch but not botsRefreshApplied).\n        const applyBotLists = appliedAtStart === botsRefreshApplied.current;\n",
+      "replace": "        const groupList = bootstrap.groups;\n        // Skip list/route writes only if a later refreshBots() successfully\n        // committed (failed refreshes bump epoch but not botsRefreshApplied).\n        const applyBotLists = appliedAtStart === botsRefreshApplied.current;\n        startTransition(() => {\n        setBootstrapMe(bootstrap.me);\n",
+      "reason": "speed: the first roster and chat the server sends render as a transition, which the browser can interrupt every few milliseconds, instead of one block of the main thread of about half a second on a slow phone; the route and redirects stay urgent (start)"
+    },
+    {
+      "file": "apps/web/src/pages/shell/sidebar/use-space-roster.ts",
+      "find": "          markOnce(\"rk:renderer:thread-response\");\n        }\n        // The user may have opened another chat while this loaded, so the route is read now.\n",
+      "replace": "          markOnce(\"rk:renderer:thread-response\");\n        }\n        });\n        // The user may have opened another chat while this loaded, so the route is read now.\n",
+      "reason": "speed: the first roster and chat the server sends render as a transition, which the browser can interrupt every few milliseconds, instead of one block of the main thread of about half a second on a slow phone; the route and redirects stay urgent (end)"
+    },
+    {
       "file": "apps/web/src/lib/query/rpc.ts",
       "find": "import { CLIENT_BUILD } from \"../platform/client-build\";\nimport { reportClientError }",
       "replace": "import { CLIENT_BUILD } from \"../platform/client-build\";\nimport { bootReadSignal } from \"../dozo-boot-deadline\";\nimport { reportClientError }",
