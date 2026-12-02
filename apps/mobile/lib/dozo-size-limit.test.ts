@@ -28,4 +28,12 @@ describe("the size the plan does not include", () => {
     expect(buttons().every((button) => button.onPress === undefined)).toBe(true);
     expect(openBilling).not.toHaveBeenCalled();
   });
+
+  it("another Space's plan: named with no buttons, as upstream does, and Close in the store build", () => {
+    showSizeNotInPlan(undefined, false);
+    expect(alert.mock.calls[0]?.[2]).toBeUndefined();
+    alert.mockClear();
+    showSizeNotInPlan(undefined, true);
+    expect(buttons().map((button) => button.text)).toEqual(["Close"]);
+  });
 });

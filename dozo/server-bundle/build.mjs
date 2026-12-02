@@ -169,12 +169,18 @@ step("install", () => run("pnpm", ["install", "--frozen-lockfile"]));
 step("db:generate", () =>
   run("pnpm", ["db:generate"], { DATABASE_URL: "postgres://build:build@127.0.0.1:5432/build" }),
 );
-step("web", () =>
-  run("pnpm", ["--filter", "@rakazo/web", "build"], {
+// The web package's own `build` script, one command at a time: its `cross-env` spawns vite through
+// cross-spawn, whose 7.1.0 cannot find pnpm's vite shim on Windows (it looks for apps/vite/bin/vite.js).
+// `pnpm exec` resolves the same binaries itself, and NODE_ENV is set here instead of by cross-env.
+step("web", () => {
+  const env = {
+    NODE_ENV: "production",
     RAKAZO_ALLOW_DEV_SECRETS: "1",
     NODE_OPTIONS: "--max-old-space-size=4096",
-  }),
-);
+  };
+  run("pnpm", ["--filter", "@rakazo/web", "exec", "lingui", "extract-template"], env);
+  run("pnpm", ["--filter", "@rakazo/web", "exec", "vite", "build"], env);
+});
 
 const work = fs.mkdtempSync(path.join(tmpdir(), "dozo-server-bundle-"));
 /**

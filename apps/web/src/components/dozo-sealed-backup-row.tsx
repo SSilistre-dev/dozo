@@ -1,9 +1,8 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { Button } from "@rakazo/ui-web";
+import { Button, toast } from "@rakazo/ui-web";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { queryClient } from "../lib/query/query";
-import { SuccessPop } from "./ai/primitives";
 import { SealDialog } from "./dozo-sealed-backup-dialog";
 import { SettingsRow } from "./settings/SettingsRows";
 
@@ -16,7 +15,6 @@ export function DozoSealedBackupRow({ onImported }: { onImported?: () => Promise
   const { t } = useLingui();
   const fileInput = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState<{ restore: File | null } | null>(null);
-  const [done, setDone] = useState(false);
   // The last download's URL stays readable until the next one or until settings close: WebKit
   // reads it after the click returns.
   const lastUrl = useRef<string | null>(null);
@@ -29,17 +27,13 @@ export function DozoSealedBackupRow({ onImported }: { onImported?: () => Promise
     link.download = name;
     link.click();
   };
-  const start = (restore: File | null) => {
-    setDone(false);
-    setOpen({ restore });
-  };
+  const start = (restore: File | null) => setOpen({ restore });
   return (
     <>
       <SettingsRow
         label={<Trans>Backup</Trans>}
         control={
           <>
-            {done ? <SuccessPop label={t`Done`} /> : null}
             <Button
               variant="secondary"
               size="sm"
@@ -88,7 +82,7 @@ export function DozoSealedBackupRow({ onImported }: { onImported?: () => Promise
                 });
               }
               setOpen(null);
-              setDone(true);
+              toast.success(t`Done`);
             }}
           />
         </QueryClientProvider>
