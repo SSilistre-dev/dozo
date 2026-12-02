@@ -286,6 +286,12 @@ export const ROUTE_DATA: readonly RouteData[] = [
     kind: "write",
     reason: "a public plugin submission",
   },
+  {
+    route: "POST /api/v1/plugin-submissions/preview",
+    kind: "write",
+    reason:
+      "a public preview of a GitHub repository's plugin details for the submission form: reads no Space or account data",
+  },
   { route: "POST /api/csp-report", kind: "write", reason: "logs a browser's report" },
   {
     route: "POST /api/monitoring/tunnel",

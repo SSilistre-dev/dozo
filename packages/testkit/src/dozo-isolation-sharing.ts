@@ -191,6 +191,10 @@ export const DESIGNED_SHARING: Readonly<Record<string, readonly string[]>> = {
   // The caller's own usage records in S (`usage.breakdown` reads by the caller's user id), named
   // by the bot and routine each was spent on: names the roster and `routines/list` show them too.
   "usage/breakdown": ["bot", "routine", "secondbot"],
+  // The bots (id, name, colour, avatar, archived or not) of each Space the caller belongs to, for
+  // limiting an account vault item to some of them (`accountVaultSpaces`, read as a named system
+  // read): what the roster (`bots/list`) already shows every member and guest of that Space.
+  "vault/bots": ["waitbot", "bot", "secondbot"],
 };
 
 /**
