@@ -298,6 +298,7 @@ packages/adapters/src/computers/sandbox/sandbox-kind-capabilities.test.ts	sandbo
 packages/adapters/src/providers/billing/stripe/stripe-billing.test.ts	Stripe billing HTTP boundary sends the checkout shape with a fresh session per attempt and pinned version	b	checkout shows no promotion code field
 packages/adapters/src/bots/teaching-session.test.ts	recordTeachingInputEvent keeps protected input out of the generated playbook	b	teaching: typed text becomes a secret placeholder, never stored
 packages/adapters/src/computers/host/user-device-gateway.test.ts	user device gateway in the holding process closes the socket and fails requests on revoke	a	the message names Dozo
+packages/adapters/src/computers/host/user-device-gateway.test.ts	user device gateway from another process reports a forwarding failure when the holding process is unreachable	a	the message names Dozo
 packages/auth/src/email.test.ts	account email templates escapes code content and includes a plain-text fallback	b	every account mail carries the Dozo footer's Privacy, Terms and contact links (dozo/README.md)
 packages/auth/src/email.test.ts	email languages greets by name in Spanish and keeps English as written	a	mail subjects name Dozo
 packages/auth/src/email.test.ts	email languages writes a code email in Spanish	a	mail subjects name Dozo
