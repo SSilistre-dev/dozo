@@ -15,6 +15,7 @@ const KDF: SealedKdf = { logN: 15, r: 8, p: 1 };
 const PASSWORD = "correct horse battery";
 const ZIP = new Uint8Array(70 * 1024).map((_, index) => (index * 7) % 251);
 
+const toastSuccess = vi.hoisted(() => vi.fn());
 const api = vi.hoisted(() => ({
   token: vi.fn(),
   confirmed: vi.fn(),
@@ -59,9 +60,6 @@ vi.mock("@lingui/react/macro", () => ({
   }),
   Trans: ({ children }: { children: ReactNode }) => children,
 }));
-vi.mock("./ai/primitives", () => ({
-  SuccessPop: ({ label }: { label: string }) => <span data-testid="success">{label}</span>,
-}));
 vi.mock("./settings/SettingsRows", () => ({
   SettingsRow: ({
     label,
@@ -80,6 +78,7 @@ vi.mock("./settings/SettingsRows", () => ({
   ),
 }));
 vi.mock("@rakazo/ui-web", () => ({
+  toast: { success: toastSuccess },
   Button: (props: ComponentProps<"button">) => <button type="button" {...props} />,
   Spinner: () => <span />,
   Dialog: ({
@@ -117,6 +116,7 @@ let downloads: { name: string; blob: Blob; revoked: boolean }[];
 let consoleCalls: unknown[][];
 
 beforeEach(() => {
+  toastSuccess.mockClear();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   // jsdom's Blob cannot stream; the page's can.
   vi.stubGlobal("Blob", NodeBlob);
@@ -234,7 +234,7 @@ describe("backing up the account into one sealed file", () => {
     const zip = await openAccountBackup(new NodeBlob([sealed]) as Blob, PASSWORD);
     expect(await bodyBytes(zip)).toEqual(ZIP);
     await vi.waitFor(() => expect(dialog()).toBeNull());
-    expect(byTestId("success")).not.toBeNull();
+    expect(toastSuccess).toHaveBeenCalledWith("Done");
     // The next backup lets the last one's URL go, and so does leaving the settings.
     api.fetch.mockResolvedValue(new Response(ZIP, { status: 200 }));
     await click(byTestId("dozo-backup-create"));
@@ -403,7 +403,7 @@ describe("restoring the account from a sealed file", () => {
     expect(Buffer.from(body).includes(Buffer.from(PASSWORD))).toBe(false);
     expect(api.recheck).toHaveBeenCalledWith(200);
     await vi.waitFor(() => expect(dialog()).toBeNull());
-    expect(byTestId("success")).not.toBeNull();
+    expect(toastSuccess).toHaveBeenCalledWith("Done");
   });
 
   it("still opens an older backup sealed with an 8-character password", async () => {
@@ -428,7 +428,7 @@ describe("restoring the account from a sealed file", () => {
     await pick(await sealedFile());
     await type("Password", PASSWORD);
     await click(submit());
-    await vi.waitFor(() => expect(byTestId("success")).not.toBeNull(), { timeout: 20_000 });
+    await vi.waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("Done"), { timeout: 20_000 });
     expect(dialog()).toBeNull();
     expect(consoleCalls.flat().map(String).join(" ")).toContain("refresh failed");
   });

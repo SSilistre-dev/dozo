@@ -8798,6 +8798,12 @@
       "reason": "repository checks on the branded tree: the fork's DozoCatalogSnapshot.data Json column made no-json-column-cast flag every `.data as T` on an HTTP answer in upstream's adapters (a property that only shares a column's name, which the rule's own message calls a false positive); the fork reads that column with readJsonColumn"
     },
     {
+      "file": "scripts/checks/ratchets/admin-ui-only-in-admin-pages.mjs",
+      "find": "export const exclude = [\"**/*.{test,spec}.*\", \"**/Admin*Page.tsx\", \"**/node_modules/**\"];",
+      "replace": "// Dozo: two fork files read isAdmin on purpose. dozo-admin.tsx is the hosted /admin page itself (named\n// dozo-* like every fork file in an upstream directory, not Admin…Page), and dozo-run-error-details.tsx\n// shows a failed run's technical details to a deployment admin only.\nexport const exclude = [\n  \"**/*.{test,spec}.*\",\n  \"**/Admin*Page.tsx\",\n  \"apps/web/src/pages/dozo-admin.tsx\",\n  \"apps/web/src/pages/shell/dozo-run-error-details.tsx\",\n  \"**/node_modules/**\",\n];",
+      "reason": "repository checks on the branded tree: upstream's new rule keeps admin-only UI in Admin…Page files; the fork's hosted admin page is dozo-admin.tsx (fork files are named dozo-*) and its run-error details are shown to admins only, so those two files are exempt, and no other file is"
+    },
+    {
       "file": "scripts/checks/import-boundaries.allowlist.json",
       "find": "wuying-screen-policy.ts\"\n  ],\n  \"vendor\": [",
       "replace": "wuying-screen-policy.ts\"\n  ],\n  \"unused\": [\"packages/auth/package.json -> @rakazo/ui-tokens\"],\n  \"vendor\": [",
