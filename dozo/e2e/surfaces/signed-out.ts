@@ -174,6 +174,9 @@ export const signedOut: Surface[] = [
     name: "signed-in routes sent to sign-in",
     group: "signed out",
     signedOut: true,
+    // Upstream's server defaults page keeps its own route (the Dozo admin page answers the rest); it
+    // is the signed-out visit that reaches it, since it needs a real admin and a member is sent away.
+    covers: ["route:/admin/defaults"],
     async reach({ page, goto }) {
       for (const path of [
         "/app",
@@ -182,6 +185,7 @@ export const signedOut: Surface[] = [
         "/invite/e2e-token",
         "/admin/access",
         "/admin/plugins",
+        "/admin/defaults",
         "/integrations/setup",
         "/mcp/oauth/callback",
         "/messaging/slack/callback",
