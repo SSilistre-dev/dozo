@@ -581,6 +581,7 @@ describe("the shipped config, in literal values", () => {
           "ru",
           "th",
           "tr",
+          "vi",
           "zh-CN",
           "zh-TW",
         ].map((locale) => [`packages/i18n/locales/${locale}/messages.po`, "support@rakazo.com", 2]),

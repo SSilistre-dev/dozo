@@ -1,4 +1,8 @@
-import { INTEGRATION_CLAIMS_PATH, PLUGIN_SUBMISSIONS_PATH } from "@rakazo/contracts";
+import {
+  INTEGRATION_CLAIMS_PATH,
+  PLUGIN_SUBMISSION_PREVIEW_PATH,
+  PLUGIN_SUBMISSIONS_PATH,
+} from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { describe, expect, it, vi } from "vitest";
 import { pluginSubmissionRoutes } from "./dozo-plugin-submissions.js";
@@ -34,6 +38,12 @@ describe("plugin submissions", () => {
     const response = await app.request(PLUGIN_SUBMISSIONS_PATH, submit(JSON.stringify(valid)));
     expect(response.status).toBe(403);
     expect(create).not.toHaveBeenCalled();
+  });
+
+  it("answers 403 to the preview while closed", async () => {
+    const { app } = routes(true);
+    const response = await app.request(PLUGIN_SUBMISSION_PREVIEW_PATH, submit("{}"));
+    expect(response.status).toBe(403);
   });
 
   it("keeps the other routes while closed", async () => {

@@ -315,6 +315,7 @@
       { "file": "packages/i18n/locales/ru/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
       { "file": "packages/i18n/locales/th/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
       { "file": "packages/i18n/locales/tr/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
+      { "file": "packages/i18n/locales/vi/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
       { "file": "packages/i18n/locales/zh-CN/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
       { "file": "packages/i18n/locales/zh-TW/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
       { "file": "packages/adapters/src/runtime/pi/pi-runtime-transcript.ts", "text": "void rakazoHistory;", "reason": "property names of the stored message tags, discarded before the provider sees the message; never shown" },
@@ -5292,8 +5293,8 @@
     },
     {
       "file": "apps/api/src/app.ts",
-      "find": "import { pluginSubmissionRoutes } from \"./integrations/plugin-submissions.js\";",
-      "replace": "import { pluginSubmissionRoutes } from \"./dozo-plugin-submissions.js\";",
+      "find": "import {\n  isPublicPluginSubmissionPath,\n  pluginSubmissionRoutes,\n} from \"./integrations/plugin-submissions.js\";",
+      "replace": "import { isPublicPluginSubmissionPath } from \"./integrations/plugin-submissions.js\";\nimport { pluginSubmissionRoutes } from \"./dozo-plugin-submissions.js\";",
       "requires": [
         "apps/api/src/dozo-plugin-submissions.ts"
       ],
@@ -7433,8 +7434,8 @@
     },
     {
       "file": "apps/web/src/pages/settings/AccountSettingsOverlay.tsx",
-      "find": "import { PasskeySettings } from \"../../components/account/PasskeySettings\";\nimport { SuccessPop }",
-      "replace": "import { PasskeySettings } from \"../../components/account/PasskeySettings\";\nimport { DozoActivityLogRow } from \"../../components/dozo-activity-log\";\nimport { SuccessPop }",
+      "find": "import { PasskeySettings } from \"../../components/account/PasskeySettings\";\nimport { ComputerProviderSettings }",
+      "replace": "import { PasskeySettings } from \"../../components/account/PasskeySettings\";\nimport { DozoActivityLogRow } from \"../../components/dozo-activity-log\";\nimport { ComputerProviderSettings }",
       "requires": [
         "apps/web/src/components/dozo-activity-log.tsx"
       ],
@@ -8822,8 +8823,8 @@
     },
     {
       "file": "apps/web/src/pages/settings/AccountSettingsOverlay.tsx",
-      "find": "import { DozoActivityLogRow } from \"../../components/dozo-activity-log\";\nimport { SuccessPop }",
-      "replace": "import { DozoActivityLogRow } from \"../../components/dozo-activity-log\";\nimport { DozoHostedLinkRow } from \"../../components/dozo-hosted-link-row\";\nimport { SuccessPop }",
+      "find": "import { DozoActivityLogRow } from \"../../components/dozo-activity-log\";\nimport { ComputerProviderSettings }",
+      "replace": "import { DozoActivityLogRow } from \"../../components/dozo-activity-log\";\nimport { DozoHostedLinkRow } from \"../../components/dozo-hosted-link-row\";\nimport { ComputerProviderSettings }",
       "requires": [
         "apps/web/src/components/dozo-hosted-link-row.tsx"
       ],
@@ -8945,8 +8946,8 @@
     },
     {
       "file": "apps/web/src/pages/settings/AccountSettingsOverlay.tsx",
-      "find": "import { DozoHostedLinkRow } from \"../../components/dozo-hosted-link-row\";\nimport { SuccessPop }",
-      "replace": "import { DozoHostedLinkRow } from \"../../components/dozo-hosted-link-row\";\nimport { DozoAccessTokensRow } from \"../../components/dozo-access-tokens\";\nimport { SuccessPop }",
+      "find": "import { DozoHostedLinkRow } from \"../../components/dozo-hosted-link-row\";\nimport { ComputerProviderSettings }",
+      "replace": "import { DozoHostedLinkRow } from \"../../components/dozo-hosted-link-row\";\nimport { DozoAccessTokensRow } from \"../../components/dozo-access-tokens\";\nimport { ComputerProviderSettings }",
       "requires": [
         "apps/web/src/components/dozo-access-tokens.tsx"
       ],
@@ -9470,8 +9471,8 @@
     },
     {
       "file": "apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx",
-      "find": "              panel={connectionAt === \"providers:add\" ? panelFor(true) : null}\n            />\n          )}\n          {scope === \"account\"",
-      "replace": "              panel={connectionAt === \"providers:add\" ? panelFor(true) : null}\n            />\n          )}\n          {scope === \"space\" ? null : <DozoCliAccounts />}\n          {scope === \"account\"",
+      "find": "              panel={connectionAt === \"providers:add\" ? panelFor(true) : null}\n            />\n          )}\n        </>",
+      "replace": "              panel={connectionAt === \"providers:add\" ? panelFor(true) : null}\n            />\n          )}\n          {scope === \"space\" ? null : <DozoCliAccounts />}\n        </>",
       "requires": [
         "apps/web/src/pages/model-settings/dozo-cli-accounts.tsx"
       ],
@@ -9971,12 +9972,12 @@
     },
     {
       "file": "apps/web/src/components/computers/ComputerDeviceSettings.tsx",
-      "find": "  if (devices.length === 0 && !devicesFailed && !thisComputer && !plainHttp) return null;",
-      "replace": "  if (\n    devices.length === 0 &&\n    !devicesFailed &&\n    !thisComputer &&\n    !plainHttp &&\n    !offersConnectThisComputer()\n  )\n    return null;",
+      "find": "      !thisComputer &&\n      !plainHttp ? (",
+      "replace": "      !thisComputer &&\n      !plainHttp &&\n      !offersConnectThisComputer() ? (",
       "requires": [
         "apps/web/src/components/dozo-desktop-app.tsx"
       ],
-      "reason": "desktop app settings: in an older desktop app (no bridge) the Computers group shows even before any computer is paired, so it can offer to connect this one (the rule below); a newer app has the switch in its Desktop app section"
+      "reason": "desktop app settings: in an older desktop app (no bridge) Computers offers to connect this one (the rule below), so the hint to sign in to the desktop app on a computer is not shown there; a newer app has the switch in its Desktop app section"
     },
     {
       "file": "apps/web/src/components/computers/ComputerDeviceSettings.tsx",
@@ -10350,18 +10351,18 @@
       "reason": "store build: without a plan-limit notice the hours sentence is still the shared one, but its Start plan now, Renew plan and Upgrade actions are dropped (App Review 3.1.1)"
     },
     {
-      "file": "apps/mobile/app/(settings)/computers.tsx",
-      "find": "      Alert.alert(t`Your plan does not include this size.`, undefined, [\n        { text: t`Cancel`, style: \"cancel\" },\n        { text: t`Upgrade`, onPress: () => router.push(\"/billing\") },\n      ]);\n",
-      "replace": "      showSizeNotInPlan(() => router.push(\"/billing\"));\n",
+      "file": "apps/mobile/components/computers/computer-size-row.tsx",
+      "find": "      Alert.alert(\n        t`Your plan does not include this size.`,\n        undefined,\n        billsHere\n          ? [\n              { text: t`Cancel`, style: \"cancel\" },\n              { text: t`Upgrade`, onPress: () => router.push(\"/billing\") },\n            ]\n          : undefined,\n      );\n",
+      "replace": "      showSizeNotInPlan(billsHere ? () => router.push(\"/billing\") : undefined);\n",
       "requires": [
         "apps/mobile/lib/dozo-size-limit.ts"
       ],
       "reason": "store build: a size the plan does not include is named with no Upgrade button to Billing (App Review 3.1.1)"
     },
     {
-      "file": "apps/mobile/app/(settings)/computers.tsx",
-      "find": "side-insets\";\nimport { native, useThemedStyles }",
-      "replace": "side-insets\";\nimport { showSizeNotInPlan } from \"../../lib/dozo-size-limit\";\nimport { native, useThemedStyles }",
+      "file": "apps/mobile/components/computers/computer-size-row.tsx",
+      "find": "import { selectedSpaceId } from \"../../lib/api/api\";\nimport { queryClient,",
+      "replace": "import { selectedSpaceId } from \"../../lib/api/api\";\nimport { showSizeNotInPlan } from \"../../lib/dozo-size-limit\";\nimport { queryClient,",
       "requires": [
         "apps/mobile/lib/dozo-size-limit.ts"
       ],
@@ -13340,8 +13341,8 @@
     },
     {
       "file": "apps/web/src/pages/space/KnowledgeSection.tsx",
-      "find": "import { useSave, useSpaceQueries } from \"../../lib/query/query\";\nimport { useSpaceRpc } from \"../../lib/query/space-rpc\";",
-      "replace": "import { useSave, useSpaceQueries } from \"../../lib/query/query\";\nimport {\n  DozoHiddenLibrarySkills,\n  DozoLibraryBadge,\n  DozoOrganizationLibrarySwitch,\n} from \"../../lib/dozo-lazy-surfaces\";\nimport { useSpaceRpc } from \"../../lib/query/space-rpc\";",
+      "find": "import { useSave, useSpaceQueries } from \"../../lib/query/query\";\nimport { SpaceRpcProvider, useSpaceRpc } from \"../../lib/query/space-rpc\";",
+      "replace": "import { useSave, useSpaceQueries } from \"../../lib/query/query\";\nimport {\n  DozoHiddenLibrarySkills,\n  DozoLibraryBadge,\n  DozoOrganizationLibrarySwitch,\n} from \"../../lib/dozo-lazy-surfaces\";\nimport { SpaceRpcProvider, useSpaceRpc } from \"../../lib/query/space-rpc\";",
       "requires": [
         "apps/web/src/lib/dozo-lazy-surfaces.tsx"
       ],
@@ -14048,8 +14049,8 @@
     },
     {
       "file": "apps/api/src/routes/memory.ts",
-      "find": "import { findSpaceMemoryConfig, IsolationError } from \"@rakazo/db\";\nimport {\n  disconnectMemoryProvider,",
-      "replace": "import { findSpaceMemoryConfig, IsolationError } from \"@rakazo/db\";\nimport { dozoOwnerEditedNotes } from \"@rakazo/adapters\";\nimport {\n  disconnectMemoryProvider,",
+      "find": "import { IsolationError } from \"@rakazo/db\";\nimport {\n  disconnectMemoryProvider,",
+      "replace": "import { IsolationError } from \"@rakazo/db\";\nimport { dozoOwnerEditedNotes } from \"@rakazo/adapters\";\nimport {\n  disconnectMemoryProvider,",
       "requires": [
         "packages/adapters/src/dozo-learning-apply.ts"
       ],
