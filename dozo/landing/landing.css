@@ -209,6 +209,8 @@ footer{border-top:1px solid var(--line);padding:20px 0 32px}
 .lede{margin-top:16px;max-width:620px;font-size:var(--fs-l);line-height:var(--lh-l);color:var(--muted)}
 .htx .cta{justify-content:flex-start;align-items:center;gap:24px;margin-top:28px;flex-wrap:nowrap}
 .tx{font-weight:500;text-underline-offset:4px;text-decoration-thickness:1px;text-decoration-color:var(--quiet)}
+/* the web app link: phones only, where Download cannot install anything */
+.web{display:none}
 #get{display:flex;align-items:center;gap:16px;margin-left:24px}
 #get .tx{padding:12px 0;font-size:var(--fs-s);line-height:var(--lh-s);color:var(--muted);text-decoration:none}
 #get .tx:hover{color:var(--text)}
@@ -502,6 +504,7 @@ footer{border-top:1px solid var(--line);padding:20px 0 32px}
  .htx .cta{margin-top:20px}
  .htx .dl{flex:1}
  .self,#get{display:none}
+ .web{display:block}
  .stage{width:calc(100% - 40px);margin-top:68px}
  .drg-m{right:-12px;top:-96px;width:240px}
  .win{grid-template-columns:minmax(0,1fr);grid-template-rows:56px 200px;height:auto}
