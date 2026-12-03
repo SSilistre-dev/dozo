@@ -302,6 +302,14 @@ test("under the plan cards, two short lines show and the three notes are behind 
 // the plans, one closing button. What the page it replaced had must not come back.
 test("every home page has one primary action, a readable hero scene and none of the old page", () => {
   const js = read("landing.js");
+  const css = read("landing.css");
+  // The hero's web app link shows on a phone only.
+  assert.match(css, /\n\.web\{display:none\}\n/, "landing.css: the web app link is hidden");
+  assert.match(
+    css,
+    /@media \(max-width:639px\)\{[^@]*\n \.self,#get\{display:none\}\n \.web\{display:block\}\n/,
+    "landing.css: the web app link shows on a phone",
+  );
   // Every word the script shows comes from the page, so each language's page carries its own.
   assert.doesNotMatch(
     js,
@@ -317,7 +325,8 @@ test("every home page has one primary action, a readable hero scene and none of 
       /<script src="(\.\.\/)?landing\.js" defer><\/script>/,
       `${file}: landing.js is deferred`,
     );
-    // One primary action, Download, in the hero and at the close; one hosted sign-up, on Free.
+    // One primary action, Download, in the hero and at the close; two hosted sign-ups, the hero's
+    // text link that only a phone shows (it cannot install the download) and Free's.
     const big = [...main.matchAll(/<a class="pill lg([^"]*)" href="([^"]*)"[^>]*>/g)];
     assert.deepEqual(
       big.map(([, cls]) => cls),
@@ -330,8 +339,15 @@ test("every home page has one primary action, a readable hero scene and none of 
     }
     assert.equal(
       (main.match(/href="https:\/\/app\.dozo\.bot\/sign-up/g) ?? []).length,
-      1,
-      `${file}: one sign-up`,
+      2,
+      `${file}: two sign-ups`,
+    );
+    assert.deepEqual(
+      [...main.matchAll(/<a class="([^"]*)" href="https:\/\/app\.dozo\.bot\/sign-up/g)].map(
+        ([, cls]) => cls,
+      ),
+      ["tx web", "pill sm"],
+      `${file}: the hero's text link, then Free's button`,
     );
     // The fixed release assets and the App Store listing, once each, under the hero.
     for (const asset of [

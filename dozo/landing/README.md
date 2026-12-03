@@ -85,7 +85,9 @@ words are motif, the same in every language, and hidden from screen readers.
   `Dozo-Linux-x86_64.AppImage`, and the App Store listing, the same address as `IOS_APP_STORE_URL` in
   `dozo/brand/brand.json`). Without the script Download opens the latest release page; `landing.js`
   points it at this system's build, at the App Store on iPhone and iPad, and on other phones turns it
-  into "Send to my computer" (the share sheet, else the address copied). A new release needs no edit
+  into "Send to my computer" (the share sheet, else the address copied). A phone hides "Self-host for
+  free" and `#get` and shows the text link "Use it in your browser" (`.web`, hosted sign-up in the
+  page's language) instead: it cannot install the download. A new release needs no edit
   here; renaming an asset breaks the links, which work only while the latest release is a published
   desktop release. The iOS pill (and on iPhone the App Store button) carries one bot (`.peek`) that
   rises over its edge once.
@@ -140,7 +142,8 @@ eyes in the two home pages; `vs/build.mjs` writes them in the comparison pages) 
 head to tail, `landing.css`), only with the script and with motion allowed.
 
 **Plans.** The "Hosted plans" band shows the two plans the server offers as cards, equal in weight.
-Free shows its monthly price and the page's only hosted sign-up link. Premium says "Coming soon" in
+Free shows its monthly price and a hosted sign-up button (the only other one is the hero's phone
+link). Premium says "Coming soon" in
 plain text beside an unstamped grey seal (近日, dashed, no red: the red seal means a real approval),
 its price muted with "Price may change before it opens.", and has no button or link; Premium Plus is
 not offered and has no card. Under the cards show only the model connection, running Dozo yourself
