@@ -1,11 +1,15 @@
 import { useLingui } from "@lingui/react/macro";
 import { useTimeout } from "@rakazo/chat-ui/hooks";
 import type { Bot, ComputerStatus, DozoComputerTile } from "@rakazo/contracts";
+import { planHasNoComputer } from "@rakazo/contracts";
 import { computerLabel } from "@rakazo/i18n/computer-usage";
 import { BotAvatar, Button } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { useBilling } from "../../../components/billing/SubscriptionGate";
+import { userDevicesQuery } from "../../../components/computers/ComputerDeviceSettings";
+import { inDesktopShell } from "../../../components/dozo-desktop-app";
 import {
   embeddableScreenUrl,
   isProxiedScreenUrl,
@@ -19,11 +23,14 @@ import {
   desktopBridge,
   windowChromeKind,
 } from "../../../lib/platform/desktop";
-import { useSpaceQueries } from "../../../lib/query/query";
+import { useQueryUserId, useSpaceQueries } from "../../../lib/query/query";
 import { useEventListener } from "../../../lib/use-event-listener";
 import type { DozoSurfaceProps } from "../../dozo-surfaces";
 import type { DozoWallShell } from "./dozo-use-computer-controls";
 import { useDozoWallShell } from "./dozo-use-computer-controls";
+
+/** The landing page's section that picks the desktop app for the visitor's system. */
+const GET_DESKTOP_APP = "https://dozo.bot/#get";
 
 /** At most this many screens stream at once; every other computer shows its bot. */
 export const DOZO_WALL_LIVE_MAX = 4;
@@ -87,6 +94,14 @@ export function DozoComputerWall({ onClose }: DozoSurfaceProps) {
   const queries = useSpaceQueries();
   const client = useQueryClient();
   const list = useQuery(queries.dozoComputerWall.list.queryOptions());
+  const devices = useQuery(userDevicesQuery(useQueryUserId()));
+  // A plan with no computer, nothing paired and no computer row: the bots have nowhere to work
+  // until the desktop app is signed in somewhere. Only once every read has answered.
+  const needsDesktopApp =
+    planHasNoComputer(useBilling().status) &&
+    list.data?.length === 0 &&
+    devices.data?.length === 0 &&
+    !inDesktopShell();
   const [dropped, setDropped] = useState<ReadonlySet<string>>(() => new Set());
   useEffect(() => {
     if (list.data) setDropped((current) => stillDropped(current, list.data));
@@ -135,20 +150,35 @@ export function DozoComputerWall({ onClose }: DozoSurfaceProps) {
             {t`No bots`}
           </p>
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {tiles.map((tile) => (
-              <WallTile
-                key={tile.bot.id}
-                tile={tile}
-                shell={shell}
-                onOpen={() => {
-                  onClose();
-                  shell.openComputer(tile.bot.id);
-                }}
-                onDropped={() => drop(tile.bot.id)}
-              />
-            ))}
-          </div>
+          <>
+            {needsDesktopApp ? (
+              <p className="mb-4 text-body text-muted-foreground" data-testid="computers-wall-hint">
+                {t`Sign in to the desktop app on a computer to let your bots use it.`}{" "}
+                <a
+                  href={GET_DESKTOP_APP}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-foreground underline underline-offset-4"
+                >
+                  {t`Download`}
+                </a>
+              </p>
+            ) : null}
+            <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {tiles.map((tile) => (
+                <WallTile
+                  key={tile.bot.id}
+                  tile={tile}
+                  shell={shell}
+                  onOpen={() => {
+                    onClose();
+                    shell.openComputer(tile.bot.id);
+                  }}
+                  onDropped={() => drop(tile.bot.id)}
+                />
+              ))}
+            </div>
+          </>
         )}
       </div>
     </div>

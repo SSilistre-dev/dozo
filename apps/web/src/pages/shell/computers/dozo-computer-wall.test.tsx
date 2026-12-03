@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import type { Bot, DozoComputerTile } from "@rakazo/contracts";
+import type { BillingStatus, Bot, DozoComputerTile } from "@rakazo/contracts";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ComponentProps } from "react";
 import { act } from "react";
@@ -17,7 +17,18 @@ const api = vi.hoisted(() => ({
   heartbeat: vi.fn(),
   takeover: vi.fn(),
   shell: null as DozoWallShell | null,
+  devices: vi.fn(),
+  billing: null as Partial<BillingStatus> | null,
+  desktop: false,
 }));
+
+vi.mock("../../../components/billing/SubscriptionGate", () => ({
+  useBilling: () => ({ status: api.billing }),
+}));
+vi.mock("../../../components/computers/ComputerDeviceSettings", () => ({
+  userDevicesQuery: () => ({ queryKey: ["userDevices"], queryFn: () => api.devices() }),
+}));
+vi.mock("../../../components/dozo-desktop-app", () => ({ inDesktopShell: () => api.desktop }));
 
 vi.mock("../../../lib/query/query", async (importOriginal) => ({
   ...(await importOriginal<typeof Query>()),
@@ -111,6 +122,9 @@ beforeEach(() => {
     fn.mockReset();
   }
   openComputer.mockReset();
+  api.devices.mockReset().mockResolvedValue([]);
+  api.billing = { state: "active", funding: "byok", byokTier: "standard" };
+  api.desktop = false;
   api.screenUrl.mockResolvedValue({ url: VIEW });
 });
 
@@ -338,4 +352,39 @@ it("shows nothing while no shell is open beneath it", async () => {
     ),
   );
   expect(container.innerHTML).toBe("");
+});
+
+const hint = () => container.querySelector('[data-testid="computers-wall-hint"]');
+
+it("points to the desktop app when the plan has no computer and none is paired", async () => {
+  api.list.mockResolvedValue([]);
+  await wall([bot("a")]);
+  await vi.waitFor(() =>
+    expect(hint()?.textContent).toBe(
+      "Sign in to the desktop app on a computer to let your bots use it. Download",
+    ),
+  );
+  const link = hint()!.querySelector("a")!;
+  expect([link.href, link.target, link.rel]).toEqual([
+    "https://dozo.bot/#get",
+    "_blank",
+    "noopener noreferrer",
+  ]);
+  expect(tiles()).toEqual([{ name: "A", state: "Off", frame: null, opens: null }]);
+});
+
+it.each([
+  ["inside the desktop app", () => void (api.desktop = true)],
+  ["with a paired device", () => void api.devices.mockResolvedValue([{ deviceId: "d" }])],
+  ["with a computer", () => void api.list.mockResolvedValue([tile("a", "stopped")])],
+  ["on a plan with a computer", () => void (api.billing = { ...api.billing, byokTier: "pro" })],
+  ["where nothing is billed", () => void (api.billing = null)],
+  ["when the devices fail to load", () => void api.devices.mockRejectedValue(new Error("down"))],
+])("does not point to the desktop app %s", async (_name, arrange) => {
+  api.list.mockResolvedValue([]);
+  arrange();
+  await wall([bot("a")]);
+  await vi.waitFor(() => expect(tiles()).toHaveLength(1));
+  await vi.waitFor(() => expect(client.isFetching()).toBe(0));
+  expect(hint()).toBeNull();
 });
