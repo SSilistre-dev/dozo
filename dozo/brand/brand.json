@@ -11459,6 +11459,42 @@
       "reason": "bot chats: the import of the rule above"
     },
     {
+      "file": "apps/web/src/pages/shell/composer/chat-composer-area.tsx",
+      "find": "import { ComposerModelPicker } from \"./composer-model-picker\";\nimport type { useComposerActions }",
+      "replace": "import { ComposerModelPicker } from \"./composer-model-picker\";\nimport { DozoModelNeeded } from \"./dozo-model-needed\";\nimport type { useComposerActions }",
+      "requires": [
+        "apps/web/src/pages/shell/composer/dozo-model-needed.tsx"
+      ],
+      "reason": "no model yet: the import of the rule below"
+    },
+    {
+      "file": "apps/web/src/pages/shell/composer/chat-composer-area.tsx",
+      "find": "      ) : null}\n      <Composer\n",
+      "replace": "      ) : null}\n      <DozoModelNeeded\n        bot={inGroup ? undefined : active}\n        said={Boolean(composer.sendError)}\n        onOpen={() => openSettings(\"models\")}\n      />\n      <Composer\n",
+      "requires": [
+        "apps/web/src/pages/shell/composer/dozo-model-needed.tsx"
+      ],
+      "reason": "no model yet: a person who skipped onboarding's model step sees above the composer, before typing, the sentence and link to Models a refused send shows; upstream says it only after the send"
+    },
+    {
+      "file": "apps/api/src/routes/onboarding.ts",
+      "find": "import {\n  chooseFocus,\n  dismissFocus,\n  markAppConnected,\n  promptFocus,\n  startOnboarding,\n} from \"../account/onboarding.js\";\n",
+      "replace": "import { dismissFocus, markAppConnected, startOnboarding } from \"../account/onboarding.js\";\nimport { dozoFocus } from \"../dozo-focus-model.js\";\n",
+      "requires": [
+        "apps/api/src/dozo-focus-model.ts"
+      ],
+      "reason": "no model yet: the import of the rule below"
+    },
+    {
+      "file": "apps/api/src/routes/onboarding.ts",
+      "find": "  const { deps, onboardingDeps, repos, authed } = ctx;\n  const firstBotDeps = {",
+      "replace": "  const { deps, onboardingDeps, repos, authed } = ctx;\n  const { chooseFocus, promptFocus } = dozoFocus(deps);\n  const firstBotDeps = {",
+      "requires": [
+        "apps/api/src/dozo-focus-model.ts"
+      ],
+      "reason": "no model yet: a first bot made without a model (onboarding's model step skipped) gets no scripted focus card, whose answer posts app cards as if the bot could work, and a card posted earlier is refused as a send is; the route's three calls keep their names"
+    },
+    {
       "file": "apps/web/src/lib/composer/composer-draft.ts",
       "find": "  return \"botId\" in target ? `bot:${target.botId}` : `group:${target.groupId}`;\n",
       "replace": "  return \"botId\" in target\n    ? dozoDraftKey(`bot:${target.botId}`, target.botId)\n    : `group:${target.groupId}`;\n",

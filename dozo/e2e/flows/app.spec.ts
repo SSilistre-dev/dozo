@@ -20,6 +20,9 @@ test("onboarding: the model step's 'Later' opens the app with the first bot", as
   await page.waitForURL(/\/app\/[^/?]+/);
   await expect(page.getByRole("button", { name: "Connect apps" })).toBeVisible();
   await expect(page.getByPlaceholder("Message Chief")).toBeVisible();
+  // No model yet: the chat says so before a send is tried, and posts no scripted focus card.
+  await expect(page.getByTestId("dozo-model-needed")).toBeVisible();
+  await expect(page.getByText("What do you want me on first?")).toHaveCount(0);
 });
 
 test("chat: a message gets the model's reply; a tool call waits for approval and runs once approved", async ({
