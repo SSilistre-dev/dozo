@@ -8392,6 +8392,24 @@
       "reason": "command approval: upstream test of Approvals; the fork's Commands list reads the server, which this test does not provide, so it is replaced as other fork rows are (dozo-command-rules.test.tsx covers the list)"
     },
     {
+      "file": "apps/web/src/components/settings/ApprovalRulesSettings.tsx",
+      "find": "      ? t`Add a model in Settings to use this.`\n",
+      "replace": "      ? `${t`A model approves routine actions and asks you about the rest.`} ${t`Add a model in Settings to use this.`}`\n",
+      "reason": "approval mode: Auto is the default, so someone without an approval model read only that a model was missing; the line now says what Auto does first, in upstream's two own sentences (no new message)"
+    },
+    {
+      "file": "apps/mobile/components/settings/approval-settings-rows.tsx",
+      "find": "      ? t`Add a model in Settings to use this.`\n",
+      "replace": "      ? `${t`A model approves routine actions and asks you about the rest.`} ${t`Add a model in Settings to use this.`}`\n",
+      "reason": "approval mode: the same line on mobile, as the web rule above"
+    },
+    {
+      "file": "apps/mobile/lib/settings/approval-settings.test.tsx",
+      "find": "  expect(row()).toBe(\"Approvals | Auto | Add a model in Settings to use this.\");\n  expect(spoken()).toBe(\"Approvals, Auto, Add a model in Settings to use this.\");\n",
+      "replace": "  expect(row()).toBe(\n    \"Approvals | Auto | A model approves routine actions and asks you about the rest. Add a model in Settings to use this.\",\n  );\n  expect(spoken()).toBe(\n    \"Approvals, Auto, A model approves routine actions and asks you about the rest. Add a model in Settings to use this.\",\n  );\n",
+      "reason": "approval mode: upstream test of the mobile row; it expects the line the rule above writes for Auto without an approval model"
+    },
+    {
       "file": "packages/auth/src/oidc.test.ts",
       "find": "  const prisma: Record<string, unknown> = {\n    deploymentSettings: {\n",
       "replace": "  const prisma: Record<string, unknown> = {\n    $queryRaw: vi.fn(async (sql: TemplateStringsArray) =>\n      sql.join(\"\").includes('\"rateLimit\"') ? [{ count: 1 }] : [],\n    ),\n    deploymentSettings: {\n",
