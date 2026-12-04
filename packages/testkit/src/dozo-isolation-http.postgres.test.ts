@@ -73,11 +73,13 @@ const FILE_ROUTE = /artifact|attachment|avatar|logo|upload|download|file|media|i
  * page's pictures, which only the page's own share token opens and only for a picture the page's
  * current version shows (the token is the bearer link; the image is looked up under that version),
  * an installed page app's pictures, which only its own token opens (the page is the token's, the
- * picture is looked up under it), and a page's app icon, drawn from the page's own icon and colour
- * for its owner's session only.
+ * picture is looked up under it), a page's app icon, drawn from the page's own icon and colour
+ * for its owner's session only, and a bot's photo, for a signed-in member of the bot's Space only
+ * (the test below calls it as the owner, as B and anonymously).
  */
 const REVIEWED_FILE_ROUTES = [
   "GET /api/dozo/catalog-images/:file",
+  "GET /api/v1/bot-avatars/:spaceId/:botId/:version",
   "GET /api/v1/page-app/images/:imageId",
   "GET /api/v1/pages/:pageId/app-icon/:file",
   "GET /api/v1/pages/shared/:token/images/:imageId",
@@ -1175,6 +1177,40 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
         });
         expect(answer.status).toBeGreaterThanOrEqual(400);
         expect(findCanaries(answer.text, P.canaries)).toEqual([]);
+      }
+      // A bot's photo is served as a file named by its Space, bot and the photo's hash, which the
+      // roster gives members (`spaces/list` with `avatarFiles`).
+      const photo = canary("P", "botphoto");
+      const system = asSystem(world.db);
+      const botId = P.ids.botId!;
+      const { color } = await system.bot.findUniqueOrThrow({ where: { id: botId } });
+      await system.bot.update({
+        where: { id: botId },
+        data: { color: `data:image/png;base64,${Buffer.from(photo).toString("base64")}` },
+      });
+      try {
+        const roster = await rpc<{ current: { bots: { id: string; color: string }[] } }>(
+          world,
+          A.cookie,
+          "spaces/list",
+          { avatarFiles: true },
+          P.spaceId,
+        );
+        const url = roster.current.bots.find((bot) => bot.id === botId)?.color ?? "";
+        expect(url.startsWith("/api/v1/bot-avatars/"), url.slice(0, 60)).toBe(true);
+        const own = await send(world, url, { headers: { cookie: A.cookie } });
+        expect(own.status, "A reads A's bot photo").toBe(200);
+        expect(own.text).toContain(photo);
+        for (const [name, cookie] of [
+          ["B", B.cookie],
+          ["anonymous", undefined],
+        ] as const) {
+          const answer = await send(world, url, { headers: cookie ? { cookie } : {} });
+          expect(answer.status, name).toBeGreaterThanOrEqual(400);
+          expect(answer.text, name).not.toContain(photo);
+        }
+      } finally {
+        await system.bot.update({ where: { id: botId }, data: { color } });
       }
     });
 

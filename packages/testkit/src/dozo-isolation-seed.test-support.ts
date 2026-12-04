@@ -1,6 +1,8 @@
 // What each Space of the isolation world holds: one of every kind of thing a person keeps, made
 // through the public API where one exists, every one named with a canary.
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
+import { createConnection, createSecretStore } from "@rakazo/adapters";
+import { CREDENTIAL_PROVIDER_LIMIT } from "@rakazo/contracts";
 import { callRequestClientNonce } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { createThreadMessageInTransaction } from "@rakazo/db";
@@ -13,6 +15,7 @@ import type {
 import {
   canary,
   confirmIdentity,
+  ISOLATION_ENCRYPTION_KEY,
   rand,
   rpc,
   sendAndWait,
@@ -497,6 +500,24 @@ export async function seedExtras(
     });
     ids.loginId = login.id;
   });
+  await step("password manager connection", async () => {
+    // No provider is configured in tests, so `credentialProviders.connect` refuses everyone: the
+    // connection is sealed into the owner's account as that procedure stores it.
+    const id = `c${randomBytes(12).toString("base64url")}`;
+    await createConnection(
+      { prisma: system, secretStore: createSecretStore(ISOLATION_ENCRYPTION_KEY) },
+      { userId: owner.userId, spaceId },
+      {
+        id,
+        v: 1,
+        label: mark("credential"),
+        origin: "https://iso-provider.test",
+        createdAt: new Date().toISOString(),
+      },
+      CREDENTIAL_PROVIDER_LIMIT,
+    );
+    ids.credentialProviderConnectionId = id;
+  });
   await step("agent computer", async () => {
     // A paired computer of the owner's that is connected and runs an agent now, so a connection to
     // it can be made (and another person's refused).
@@ -661,6 +682,8 @@ export async function seedExtras(
         spaceId,
         botId,
         userId: owner.userId,
+        // As the team-chat bridge makes one: a conversation always comes with its own chat.
+        thread: { create: { spaceId, userId: owner.userId } },
       },
     });
     ids.externalConversationId = conversation.id;

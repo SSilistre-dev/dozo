@@ -8474,6 +8474,54 @@
       "reason": "upstream test fixture: these router deps leave out env.webOrigin, which every running app has and the fork's plugin catalog route reads; the test's own env still wins"
     },
     {
+      "file": "apps/api/src/routes/models-preferences-signal.test.ts",
+      "find": "import { createRouter } from \"../router.js\";",
+      "replace": "import { createRouter as createAppRouter } from \"../router.js\";\n\n// Dozo: the app always has a web origin, which the fork's plugin catalog builds image links from.\nconst createRouter = (deps: RouterDeps) =>\n  createAppRouter({\n    ...deps,\n    env: { ...deps.env, webOrigin: deps.env?.webOrigin ?? \"http://127.0.0.1:5173\" },\n  } as RouterDeps);",
+      "reason": "upstream test fixture: these router deps leave out env.webOrigin, which every running app has and the fork's plugin catalog route reads; the test's own env still wins"
+    },
+    {
+      "file": "apps/api/src/bots/credential-providers.test.ts",
+      "find": "import { createRouter } from \"../router.js\";",
+      "replace": "import { createRouter as createAppRouter } from \"../router.js\";\n\n// Dozo: the app always has a web origin, which the fork's plugin catalog builds image links from.\nconst createRouter = (deps: RouterDeps) =>\n  createAppRouter({\n    ...deps,\n    env: { ...deps.env, webOrigin: deps.env?.webOrigin ?? \"http://127.0.0.1:5173\" },\n  } as RouterDeps);",
+      "reason": "upstream test fixture: these router deps leave out env.webOrigin, which every running app has and the fork's plugin catalog route reads; the test's own env still wins"
+    },
+    {
+      "file": "apps/api/src/cli/space-transfer/transfer-tables.ts",
+      "find": "  _deferred_migrations: { skip: INSTALL, optional: true },\n};",
+      "replace": "  _deferred_migrations: { skip: INSTALL, optional: true },\n  // Dozo's own tables in the Prisma schema.\n  dozo_plan_grants: { skip: BILLING },\n  dozo_plan_quotas: { skip: INSTALL },\n  dozo_catalog_snapshots: { skip: INSTALL },\n  dozo_catalog_images: { skip: INSTALL },\n};",
+      "reason": "space transfer: the fork's Prisma tables are placed, so the transfer does not stop on them: a hand-given plan stays with the install that granted it, as upstream's billing_accounts and computer_allowance_grants do, and the plan quotas and the plugin catalog cache are install-level"
+    },
+    {
+      "file": "packages/adapters/src/credential-providers/external-login-use.ts",
+      "find": "  \"message_agent\",\n]);",
+      "replace": "  \"message_agent\",\n  // Dozo: the sign-in opens a site in the person's own browser for them to sign in themselves, a\n  // port preview records a port for the person to open, and the phone tools read or add to a\n  // paired phone.\n  \"browser_sign_in\",\n  \"preview_port\",\n  \"phone_calendar_read\",\n  \"phone_contacts_search\",\n  \"phone_location\",\n  \"phone_reminders_read\",\n  \"phone_calendar_create\",\n  \"phone_reminder_create\",\n]);",
+      "reason": "strict login bots: the fork's built-in tools are classified, as the strict check requires of every built-in tool; none runs code, writes a file where it chooses or shows a screen on the bot's computer (or the person's), so a strict login bot may keep them: browser_sign_in only opens a site's home page in the person's own browser for them to sign in, preview_port only records a port of a server already running for the person to open, and the phone tools read or add events, reminders, contacts and location on a paired phone"
+    },
+    {
+      "file": "packages/adapters/src/models/model-context.test.ts",
+      "find": "import { describe, expect, it } from \"vitest\";\nimport { selectBuiltinToolsForRun }",
+      "replace": "import { describe, expect, it } from \"vitest\";\nimport { withoutCloudComputerTools } from \"../dozo-no-computer.js\";\nimport { selectBuiltinToolsForRun }",
+      "requires": [
+        "packages/adapters/src/dozo-no-computer.ts"
+      ],
+      "reason": "upstream test fixture: the import of the rule below"
+    },
+    {
+      "file": "packages/adapters/src/models/model-context.test.ts",
+      "find": "    messagingChannelRun: false,\n  }).map((tool) => ({",
+      "replace": "    messagingChannelRun: false,\n    // Dozo: as the run assembles it, with the fork's device tools off until a device offers them.\n    disabledBuiltinTools: [...withoutCloudComputerTools(new Set(), false)],\n  }).map((tool) => ({",
+      "requires": [
+        "packages/adapters/src/dozo-no-computer.ts"
+      ],
+      "reason": "upstream test fixture: the fork's run assembly turns its phone tools, the sign-in in the person's browser and the port preview off (withoutCloudComputerTools) until a paired phone, the person's browser or a computer that serves previews offers them, as upstream's selection leaves out phone_app_usage without a paired phone; this test calls the selection directly, so it gets the same off list a typical bot's run gets"
+    },
+    {
+      "file": "apps/mobile/lib/bots/bot-settings-login-bot.test.tsx",
+      "find": "  return { t, useI18n: () => ({ t }), useUiLocale: () => \"en\", useDateLocale: () => \"en-US\" };\n});",
+      "replace": "  return {\n    t,\n    useI18n: () => ({ t }),\n    useUiLocale: () => \"en\",\n    useDateLocale: () => \"en-US\",\n    dateLocaleForUi: () => \"en-US\",\n  };\n});\nvi.mock(\"../api/roster-signals\", () => ({\n  useLiveStream: vi.fn(),\n  useRosterSignals: vi.fn(),\n  useSpaceChanges: vi.fn(),\n}));",
+      "reason": "upstream test fixture: the fork's model rests line on the bot settings screen formats its time with the i18n module's dateLocaleForUi, which this test's i18n mock leaves out, and re-reads on roster signals, whose live stream loads real native packages this test does not stub; the date locale is given and the signals are stubbed as no-ops here, as bot-settings-voice.test.tsx's are"
+    },
+    {
       "file": "apps/api/src/router-test-support.ts",
       "find": "  withUnpausedSpaces(deps.prisma);\n  return deps;",
       "replace": "  withUnpausedSpaces(deps.prisma);\n  // Dozo: a running app always has a web origin, and its database the fork's catalog snapshot (here\n  // fresh and empty, so no refresh starts) and the group table the fork's delete check reads.\n  (deps as { env?: Record<string, unknown> }).env ??= {};\n  deps.env.webOrigin ??= \"http://127.0.0.1:5173\";\n  const db = deps.prisma as unknown as Record<string, unknown>;\n  db.dozoCatalogSnapshot ??= {\n    findUnique: async () => ({\n      key: \"plugin-marketplace\",\n      data: { entries: [], unavailableRegistries: [], skippedEntries: 0 },\n      refreshedAt: new Date(),\n      failures: 0,\n      retryAt: null,\n    }),\n  };\n  db.dozoCatalogImage ??= { findMany: async () => [] };\n  db.chatGroup ??= { findFirst: async () => null };\n  // A routine save records who wrote it in its own transaction (dozo-routine-writers.ts).\n  db.$transaction ??= async (work: unknown) =>\n    typeof work === \"function\" ? work(db) : Promise.all(work as unknown[]);\n  db.$executeRaw ??= async () => 1;\n  return deps;",
@@ -14564,8 +14612,8 @@
     {
       "file": "apps/api/src/threads/chat-alerts.test.ts",
       "find": "  createAppRouter({\n    ...deps,\n    env:",
-      "replace": "  createAppRouter({\n    ...deps,\n    // Dozo: a database that answers yes to the stream's check that the reader may still see the Space.\n    prisma: deps.prisma ?? ({ $queryRaw: async () => [{ allowed: true }] } as unknown as RouterDeps[\"prisma\"]),\n    env:",
-      "reason": "upstream test fixture: the notification stream checks that the reader may still see the Space before it passes alerts on (live stream checks), and these tests build the router with no database; the fixture above gains one that answers yes, and a test's own deps still win"
+      "replace": "  createAppRouter({\n    ...deps,\n    // Dozo: a database that answers yes to the stream's check that the reader may still see the Space.\n    prisma: { $queryRaw: async () => [{ allowed: true }], ...deps.prisma } as unknown as RouterDeps[\"prisma\"],\n    env:",
+      "reason": "upstream test fixture: the notification stream checks that the reader may still see the Space before it passes alerts on (live stream checks), and these tests build the router with no database or one without raw queries; the fixture above gives it one that answers yes, and a test's own database and its raw query still win"
     },
     {
       "file": "apps/api/src/threads/router-threads.test.ts",
@@ -14600,8 +14648,8 @@
     {
       "file": "apps/api/src/spaces/space-changes.test.ts",
       "find": "  createAppRouter({\n    ...deps,\n    env:",
-      "replace": "  createAppRouter({\n    ...deps,\n    // Dozo: a database that answers yes to the stream's check that the reader may still see the Space.\n    prisma: deps.prisma ?? ({ $queryRaw: async () => [{ allowed: true }] } as unknown as RouterDeps[\"prisma\"]),\n    env:",
-      "reason": "upstream test fixture: the notification stream checks that the reader may still see the Space before it passes signals on (live stream checks), and these tests build the router with no database; the fixture above gains one that answers yes, and a test's own deps still win"
+      "replace": "  createAppRouter({\n    ...deps,\n    // Dozo: a database that answers yes to the stream's check that the reader may still see the Space.\n    prisma: { $queryRaw: async () => [{ allowed: true }], ...deps.prisma } as unknown as RouterDeps[\"prisma\"],\n    env:",
+      "reason": "upstream test fixture: the notification stream checks that the reader may still see the Space before it passes signals on (live stream checks), and these tests build the router with no database or one without raw queries; the fixture above gives it one that answers yes, and a test's own database and its raw query still win"
     },
     {
       "file": "apps/api/src/calls/calls.test.ts",
