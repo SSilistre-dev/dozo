@@ -167,4 +167,11 @@ describe("the computers' limit", () => {
       expect.objectContaining({ id: next }),
     ]);
   });
+
+  it("counts no phone that upstream files under the computers' kind, as it does an iPhone", async () => {
+    const { pair, request } = setup();
+    await pair("user-1", "ios");
+    for (let index = 0; index < 10; index += 1) await pair("user-1", "darwin");
+    expect((await request("user-1", "linux")).status).toBe(409);
+  });
 });

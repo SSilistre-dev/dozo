@@ -100,7 +100,7 @@ export function DozoComputerWall({ onClose }: DozoSurfaceProps) {
   const needsDesktopApp =
     planHasNoComputer(useBilling().status) &&
     list.data?.length === 0 &&
-    devices.data?.length === 0 &&
+    devices.data?.devices.length === 0 &&
     !inDesktopShell();
   const [dropped, setDropped] = useState<ReadonlySet<string>>(() => new Set());
   useEffect(() => {

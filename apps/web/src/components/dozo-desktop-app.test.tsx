@@ -338,6 +338,8 @@ describe("DozoDesktopAppRow with the app's bridge", () => {
   });
 });
 
+type DeviceList = { devices: { deviceId: string; name: string; connected: boolean }[] };
+
 describe("DozoConnectThisComputer", () => {
   it("shows nothing in a browser and does not ask for the computers", async () => {
     await show(<DozoConnectThisComputer />);
@@ -347,22 +349,24 @@ describe("DozoConnectThisComputer", () => {
 
   it("offers to connect while no computer is connected, once the list is in", async () => {
     window.dozoDesktopShell = true;
-    const listed = deferred<{ deviceId: string; name: string; connected: boolean }[]>();
+    const listed = deferred<DeviceList>();
     api.devices.mockReturnValue(listed.promise);
     await show(<DozoConnectThisComputer />);
     expect(container.innerHTML).toBe("");
-    await act(async () => listed.resolve([{ deviceId: "d1", name: "Laptop", connected: false }]));
+    await act(async () =>
+      listed.resolve({ devices: [{ deviceId: "d1", name: "Laptop", connected: false }] }),
+    );
     expect(links()).toEqual([["Connect this computer", "dozo-app://settings"]]);
   });
 
   it("ignores a list that arrives after it is gone", async () => {
     window.dozoDesktopShell = true;
-    const first = deferred<{ deviceId: string; name: string; connected: boolean }[]>();
-    const second = deferred<{ deviceId: string; name: string; connected: boolean }[]>();
+    const first = deferred<DeviceList>();
+    const second = deferred<DeviceList>();
     api.devices.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
     await show(<DozoConnectThisComputer />);
     act(() => root.unmount());
-    await act(async () => first.resolve([]));
+    await act(async () => first.resolve({ devices: [] }));
     root = createRoot(container);
     await show(<DozoConnectThisComputer />);
     act(() => root.unmount());
@@ -373,7 +377,7 @@ describe("DozoConnectThisComputer", () => {
 
   it("leaves it to the section's switch in an app with the bridge", async () => {
     withBridge(SETTINGS);
-    api.devices.mockResolvedValue([]);
+    api.devices.mockResolvedValue({ devices: [] });
     await show(<DozoConnectThisComputer />);
     expect(container.innerHTML).toBe("");
     expect(api.devices).not.toHaveBeenCalled();
@@ -386,7 +390,9 @@ describe("DozoConnectThisComputer", () => {
 
   it("stays away while a computer is connected or the list fails", async () => {
     window.dozoDesktopShell = true;
-    api.devices.mockResolvedValue([{ deviceId: "d1", name: "Laptop", connected: true }]);
+    api.devices.mockResolvedValue({
+      devices: [{ deviceId: "d1", name: "Laptop", connected: true }],
+    });
     await show(<DozoConnectThisComputer />);
     expect(container.innerHTML).toBe("");
     act(() => root.unmount());

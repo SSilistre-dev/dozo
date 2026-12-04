@@ -977,9 +977,9 @@
     },
     {
       "file": "apps/mobile/app.json",
-      "find": "\"version\": \"1.0.22\",",
+      "find": "\"version\": \"1.0.23\",",
       "replace": "\"version\": \"1.0.25\",",
-      "reason": "the iOS app ships as 1.0.25, ahead of upstream's 1.0.22. When upstream bumps its version the anchor stops matching and the gate fails naming this rule: drop it if upstream's version is higher, else bump both numbers"
+      "reason": "the iOS app ships as 1.0.25, ahead of upstream's 1.0.23. When upstream bumps its version the anchor stops matching and the gate fails naming this rule: drop it if upstream's version is higher, else bump both numbers"
     },
     {
       "file": "apps/mobile/app.json",
@@ -1142,8 +1142,8 @@
     },
     {
       "file": "packages/auth/src/index.ts",
-      "find": "import { emailLocale, passwordResetEmail, signInCodeEmail, verificationEmail } from \"./email.js\";\nimport { hasRecentIdentityConfirmation",
-      "replace": "import { dozoEmailLink, sendVerificationMail } from \"./dozo-email-link.js\";\nimport { emailLocale, passwordResetEmail, signInCodeEmail } from \"./email.js\";\nimport { hasRecentIdentityConfirmation",
+      "find": "import { emailLocale, passwordResetEmail, signInCodeEmail, verificationEmail } from \"./email.js\";",
+      "replace": "import { dozoEmailLink, sendVerificationMail } from \"./dozo-email-link.js\";\nimport { emailLocale, passwordResetEmail, signInCodeEmail } from \"./email.js\";",
       "requires": [
         "packages/auth/src/dozo-email-link.ts"
       ],
@@ -1403,8 +1403,8 @@
     },
     {
       "file": "apps/api/src/auth/auth-capabilities.ts",
-      "find": "import type { AuthCapabilities } from \"@rakazo/contracts\";\nimport type { Hono } from \"hono\";",
-      "replace": "import type { AuthCapabilities } from \"@rakazo/contracts\";\nimport { readSiteSettings, signupsOpenFrom } from \"@rakazo/db\";\nimport type { PrismaClient } from \"@rakazo/db\";\nimport type { Hono } from \"hono\";",
+      "find": "import type { Db } from \"@rakazo/db\";\nimport type { Hono } from \"hono\";",
+      "replace": "import type { Db } from \"@rakazo/db\";\nimport { readSiteSettings, signupsOpenFrom } from \"@rakazo/db\";\nimport type { Hono } from \"hono\";",
       "requires": [
         "packages/db/src/dozo-site-settings.ts"
       ],
@@ -1529,39 +1529,12 @@
     },
     {
       "file": "apps/api/src/auth/auth-capabilities.ts",
-      "find": "  app.get(\"/api/auth/capabilities\", (c) => {",
-      "replace": "  app.get(\"/api/auth/capabilities\", async (c) => {\n    const dozoSite = await readSiteSettings(prisma);",
+      "find": "  app.get(\"/api/auth/capabilities\", async (c) => {\n    const registrationOpen = env.desktopStackToken",
+      "replace": "  app.get(\"/api/auth/capabilities\", async (c) => {\n    const dozoSite = await readSiteSettings(prisma);\n    const registrationOpen = env.desktopStackToken",
       "requires": [
         "packages/db/src/dozo-site-settings.ts"
       ],
       "reason": "site settings: the public capabilities say whether sign-up is open as the admin page or else the environment says, read on every request"
-    },
-    {
-      "file": "apps/api/src/auth/auth-capabilities.ts",
-      "find": "    billing,\n  }: {\n    env: AppEnv;",
-      "replace": "    billing,\n    prisma,\n  }: {\n    env: AppEnv;",
-      "requires": [
-        "packages/db/src/dozo-site-settings.ts"
-      ],
-      "reason": "site settings: the capabilities route takes the database to read the sign-up switch from"
-    },
-    {
-      "file": "apps/api/src/auth/auth-capabilities.ts",
-      "find": "    email: TransactionalEmailProvider | undefined;\n    billing: BillingService | undefined;",
-      "replace": "    email: TransactionalEmailProvider | undefined;\n    prisma: PrismaClient;\n    billing: BillingService | undefined;",
-      "requires": [
-        "packages/db/src/dozo-site-settings.ts"
-      ],
-      "reason": "site settings: the capabilities route takes the database to read the sign-up switch from (type)"
-    },
-    {
-      "file": "apps/api/src/app.ts",
-      "find": "mountAuthCapabilities(app, { env, auth, email, billing });",
-      "replace": "mountAuthCapabilities(app, { env, auth, email, billing, prisma });",
-      "requires": [
-        "packages/db/src/dozo-site-settings.ts"
-      ],
-      "reason": "site settings: the app hands the capabilities route its database"
     },
     {
       "file": "packages/contracts/src/rpc/app-contract.ts",
@@ -1592,8 +1565,8 @@
     },
     {
       "file": "apps/api/src/router.ts",
-      "find": "    ...spendingLimitRoutes(ctx),\n  });\n",
-      "replace": "    ...spendingLimitRoutes(ctx),\n    ...dozoSiteSettingsRoutes(ctx),\n  });\n",
+      "find": "    ...credentialProviderRoutes(ctx),\n  });\n",
+      "replace": "    ...credentialProviderRoutes(ctx),\n    ...dozoSiteSettingsRoutes(ctx),\n  });\n",
       "requires": [
         "apps/api/src/dozo-admin-settings.ts"
       ],
@@ -1628,8 +1601,8 @@
     },
     {
       "file": "apps/api/src/routes/account.ts",
-      "find": "            spaceChanges(signal, \"preferences\"),\n            organizationChanges(signal),",
-      "replace": "            spaceChanges(signal, \"preferences\"),\n            dozoSiteChanges(deps, signal),\n            organizationChanges(signal),",
+      "find": "[spaceChanges(signal, \"vault\")] : []),\n            organizationChanges(signal),",
+      "replace": "[spaceChanges(signal, \"vault\")] : []),\n            dozoSiteChanges(deps, signal),\n            organizationChanges(signal),",
       "requires": [
         "apps/api/src/dozo-admin-settings.ts"
       ],
@@ -1666,8 +1639,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/use-browser-notifications.ts",
-      "find": "      (frame) => {\n        if (frame.type === \"roster\") {\n          rosterRef.current?.changed();\n          void spaceChanged(\"capabilities\");",
-      "replace": "      (frame) => {\n        if (frame.type === \"site\") dozoSiteChanged();\n        else if (frame.type === \"roster\") {\n          rosterRef.current?.changed();\n          void spaceChanged(\"capabilities\");\n          void dozoPinsChanged();\n          void dozoModelPoolChanged();\n          void dozoCliAccountsChanged();",
+      "find": "      (frame) => {\n        if (frame.type === \"roster\") {\n          rosterRef.current?.changed();\n          void organizationUnreadMayHaveChanged();",
+      "replace": "      (frame) => {\n        if (frame.type === \"site\") dozoSiteChanged();\n        else if (frame.type === \"roster\") {\n          rosterRef.current?.changed();\n          void organizationUnreadMayHaveChanged();\n          void dozoPinsChanged();\n          void dozoModelPoolChanged();\n          void dozoCliAccountsChanged();",
       "requires": [
         "apps/web/src/lib/dozo-stream-changed.ts",
         "apps/web/src/pages/model-settings/dozo-cli-accounts.tsx"
@@ -2381,8 +2354,8 @@
     },
     {
       "file": "packages/adapters/src/index.ts",
-      "find": "export * from \"./secrets/wrapped-env.js\";\nexport * from \"./server/server-foundation.js\";",
-      "replace": "export * from \"./secrets/wrapped-env.js\";\nexport * from \"./dozo-payment-ledger.js\";\nexport * from \"./providers/billing/stripe/dozo-stripe-ledger.js\";\nexport * from \"./server/server-foundation.js\";",
+      "find": "export * from \"./secrets/wrapped-env.js\";\nexport * from \"./server/release-freshness.js\";",
+      "replace": "export * from \"./secrets/wrapped-env.js\";\nexport * from \"./dozo-payment-ledger.js\";\nexport * from \"./providers/billing/stripe/dozo-stripe-ledger.js\";\nexport * from \"./server/release-freshness.js\";",
       "requires": [
         "packages/adapters/src/dozo-payment-ledger.ts",
         "packages/adapters/src/providers/billing/stripe/dozo-stripe-ledger.ts"
@@ -2641,8 +2614,8 @@
     },
     {
       "file": "apps/api/src/email/email-inbound.ts",
-      "find": "  isUniqueViolation,\n  SpaceDeletionInProgressError,\n  storedEmailAttachments,\n} from \"@rakazo/db\";\n",
-      "replace": "  isUniqueViolation,\n  SharedSpaceFullError,\n  SpaceDeletionInProgressError,\n  storedEmailAttachments,\n} from \"@rakazo/db\";\n",
+      "find": "  isUniqueViolation,\n  SpaceDeletionInProgressError,\n",
+      "replace": "  isUniqueViolation,\n  SharedSpaceFullError,\n  SpaceDeletionInProgressError,\n",
       "requires": [
         "packages/db/src/dozo-shared-space.ts"
       ],
@@ -2876,8 +2849,8 @@
     },
     {
       "file": "apps/web/src/components/billing/ModelCredits.tsx",
-      "find": "import { ConfirmDialog } from \"../ConfirmDialog\";\nimport { ComputerUsage }",
-      "replace": "import { ConfirmDialog } from \"../ConfirmDialog\";\nimport { DozoSharedSpace } from \"../dozo-shared-space\";\nimport { ComputerUsage }",
+      "find": "import { ConfirmDialog } from \"../ConfirmDialog\";\nimport { SettingsCard }",
+      "replace": "import { ConfirmDialog } from \"../ConfirmDialog\";\nimport { DozoSharedSpace } from \"../dozo-shared-space\";\nimport { SettingsCard }",
       "requires": [
         "apps/web/src/components/dozo-shared-space.tsx"
       ],
@@ -3056,8 +3029,8 @@
     },
     {
       "file": "packages/i18n/src/computer-usage.ts",
-      "find": "import { COMPUTER_SIZE_SPECS, SANDBOX_SIZE_HOURLY_COST_MICROS } from \"@rakazo/contracts\";",
-      "replace": "import { offerComputerSpec, SANDBOX_SIZE_HOURLY_COST_MICROS } from \"@rakazo/contracts\";",
+      "find": "import { COMPUTER_SIZE_SPECS, computerSizeUsageRate } from \"@rakazo/contracts\";",
+      "replace": "import { computerSizeUsageRate, offerComputerSpec } from \"@rakazo/contracts\";",
       "requires": [
         "packages/contracts/src/dozo-computer-size.ts"
       ],
@@ -3348,8 +3321,8 @@
     },
     {
       "file": "apps/api/src/billing/billing.ts",
-      "find": "            cancelUrl: client === \"mobile\" ? mobileReturnUrl : appUrl,\n          });\n        } catch (error) {\n",
-      "replace": "            cancelUrl: client === \"mobile\" ? mobileReturnUrl : `${appUrl}?billing=canceled`,\n          });\n        } catch (error) {\n",
+      "find": "            cancelUrl: nativeReturnUrl(client) ?? appUrl,\n          });\n        } catch (error) {\n",
+      "replace": "            cancelUrl: nativeReturnUrl(client) ?? `${appUrl}?billing=canceled`,\n          });\n        } catch (error) {\n",
       "reason": "plans: a plan's checkout left unpaid says so on the way back, as a credit checkout does, so the web app reopens Billing"
     },
     {
@@ -3758,8 +3731,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/bots/avatar-studio-popover.tsx",
-      "find": "import { Button } from \"@rakazo/ui-web/components/ui/button\";\nimport { Check, Pencil, Upload, X } from \"lucide-react\";",
-      "replace": "import { Button } from \"@rakazo/ui-web/components/ui/button\";\nimport { botAvatarSetName } from \"@rakazo/i18n/run-error\";\nimport { Check, Pencil, Upload, X } from \"lucide-react\";",
+      "find": "import { Button } from \"@rakazo/ui-web/components/ui/button\";\nimport { Check, Pencil, Sparkles, Upload, X } from \"lucide-react\";",
+      "replace": "import { Button } from \"@rakazo/ui-web/components/ui/button\";\nimport { botAvatarSetName } from \"@rakazo/i18n/run-error\";\nimport { Check, Pencil, Sparkles, Upload, X } from \"lucide-react\";",
       "requires": [
         "packages/i18n/src/dozo-avatar-set-names.ts"
       ],
@@ -4053,8 +4026,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/computers/use-computer-controls.tsx",
-      "find": "import { isComputerAllowanceUsed } from \"@rakazo/contracts\";\nimport {\n  COMPUTER_CONTROL_HEARTBEAT_MS,",
-      "replace": "import {\n  COMPUTER_CONTROL_HEARTBEAT_MS,",
+      "find": "import { COMPUTER_BUSY_ERROR, isComputerAllowanceUsed } from \"@rakazo/contracts\";",
+      "replace": "import { COMPUTER_BUSY_ERROR } from \"@rakazo/contracts\";",
       "requires": [
         "apps/web/src/pages/shell/dozo-computer-allowance.ts"
       ],
@@ -4072,8 +4045,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/computers/use-computer-controls.tsx",
-      "find": "  const allowanceUsed = computer?.state !== \"running\" && isComputerAllowanceUsed(computerFailure);\n  const computerScreenError = computerFailure ? (\n",
-      "replace": "  const allowance = useComputerAllowance(computerFailure, computer?.state === \"running\");\n  const allowanceUsed = allowance.allowanceUsed;\n  const computerScreenError = computerFailure ? (\n",
+      "find": "  const allowanceUsed = computer?.state !== \"running\" && isComputerAllowanceUsed(computerFailure);\n",
+      "replace": "  const allowance = useComputerAllowance(computerFailure, computer?.state === \"running\");\n  const allowanceUsed = allowance.allowanceUsed;\n",
       "requires": [
         "apps/web/src/pages/shell/dozo-computer-allowance.ts"
       ],
@@ -4210,8 +4183,8 @@
     },
     {
       "file": "apps/web/src/components/billing/CreditChoice.tsx",
-      "find": "    } catch {\n      setError(t`Could not open billing`);",
-      "replace": "    } catch (error) {\n      setError(billingErrorText(error, t`Could not open billing`));",
+      "find": "    } catch {\n      toast.error(t`Could not open billing`);",
+      "replace": "    } catch (error) {\n      toast.error(billingErrorText(error, t`Could not open billing`));",
       "requires": [
         "apps/web/src/lib/dozo-plan-limit.ts"
       ],
@@ -4252,8 +4225,8 @@
     },
     {
       "file": "apps/web/src/components/billing/ModelCredits.tsx",
-      "find": "import { DozoSharedSpace } from \"../dozo-shared-space\";\nimport { ComputerUsage }",
-      "replace": "import { DozoSharedSpace } from \"../dozo-shared-space\";\nimport { DozoPlanEnd } from \"../dozo-plan-end\";\nimport { DozoPlanComingSoon } from \"../dozo-plan-coming-soon\";\nimport { ComputerUsage }",
+      "find": "import { DozoSharedSpace } from \"../dozo-shared-space\";\nimport { SettingsCard }",
+      "replace": "import { DozoSharedSpace } from \"../dozo-shared-space\";\nimport { DozoPlanEnd } from \"../dozo-plan-end\";\nimport { DozoPlanComingSoon } from \"../dozo-plan-coming-soon\";\nimport { SettingsCard }",
       "requires": [
         "apps/web/src/components/dozo-plan-end.tsx",
         "apps/web/src/components/dozo-plan-coming-soon.tsx"
@@ -4277,14 +4250,14 @@
     },
     {
       "file": "apps/web/src/components/billing/ModelCredits.tsx",
-      "find": "      <div className=\"rounded-xl border border-border p-5\">\n        <div className=\"flex items-center justify-between\">\n          <h3 className=\"text-body text-muted-foreground\">\n            <Trans>Available credits</Trans>\n          </h3>\n          <Button\n            size=\"icon-sm\"\n            variant=\"ghost\"\n            aria-label={t`Refresh credits`}\n            disabled={pending}\n            onClick={() => action(refresh)}\n          >\n            <RefreshCw />\n          </Button>\n        </div>\n        <p className=\"mt-2 text-display font-medium tabular-nums\">{balance}</p>\n        <p className=\"mt-2 text-body text-muted-foreground\">\n          {status.funding === \"byok\" && freeEnds ? (\n            <Trans>Using your API key. Free plan ends {freeUntil}.</Trans>\n          ) : status.funding === \"byok\" ? (\n            <Trans>Using your API key</Trans>\n          ) : (\n            <Trans>Monthly credits expire at renewal. Top-ups do not expire.</Trans>\n          )}\n        </p>\n        <DozoSharedSpace status={status} />\n        <DozoPlanEnd status={status} />\n        {status.canManage ? (\n          <div className=\"mt-5 flex flex-wrap items-center gap-3\">\n            {freeUntil && tiers.length > 1 ? (\n              <ByokTierSelect\n                tiers={tiers}\n                interval={interval}\n                value={checkoutTier}\n                disabled={pending}\n                onChange={(offer) => setCheckoutTier(offer.tier)}\n              />\n            ) : null}\n            {freeUntil && checkoutMonthlyCents && checkoutAnnualCents ? (\n              <ByokIntervalToggle\n                monthlyCents={checkoutMonthlyCents}\n                annualCents={checkoutAnnualCents}\n                value={interval}\n                onChange={setByokInterval}\n              />\n            ) : null}\n            {freeUntil && checkoutPrice ? (\n              <Button\n                disabled={pending}\n                onClick={() =>\n                  action(async (client) => {\n                    const { url } = await client.billing.checkout({\n                      interval: checkoutAnnualPrice ? interval : \"month\",\n                      ...(checkoutOffer ? { tier: checkoutTier } : {}),\n                    });\n                    window.location.assign(url);\n                  })\n                }\n              >\n                <SubscribeLabel\n                  price={checkoutPrice}\n                  annualPrice={interval === \"year\" ? checkoutAnnualPrice : null}\n                />\n              </Button>\n            ) : null}\n            <Button\n              variant={freeUntil ? \"secondary\" : \"default\"}\n              disabled={!status.creditPurchasesEnabled}\n              onClick={() => setPurchaseOpen(true)}\n            >\n              <Trans>Add credits</Trans>\n            </Button>\n          </div>\n        ) : null}\n      </div>\n",
-      "replace": "      {status.sharedSpace || status.planEnd || (status.canManage && freeUntil && checkoutPrice) ? (\n        <div data-testid=\"plan-card\" className=\"rounded-xl border border-border p-5\">\n          <h3 className=\"text-body text-muted-foreground\">\n            <Trans>Plan</Trans>\n          </h3>\n          <DozoSharedSpace status={status} />\n          <DozoPlanEnd status={status} />\n          {status.canManage && freeUntil && checkoutPrice && checkoutOffer?.comingSoon ? (\n            <div className=\"mt-5 flex flex-wrap items-center gap-3\">\n              <DozoPlanComingSoon plan={checkoutOffer.name} monthlyCents={checkoutOffer.monthlyPriceCents} />\n            </div>\n          ) : status.canManage && freeUntil && checkoutPrice ? (\n            <div className=\"mt-5 flex flex-wrap items-center gap-3\">\n              {freeUntil && tiers.length > 1 ? (\n                <ByokTierSelect\n                  tiers={tiers}\n                  interval={interval}\n                  value={checkoutTier}\n                  disabled={pending}\n                  onChange={(offer) => setCheckoutTier(offer.tier)}\n                />\n              ) : null}\n              {freeUntil && checkoutMonthlyCents && checkoutAnnualCents ? (\n                <ByokIntervalToggle\n                  monthlyCents={checkoutMonthlyCents}\n                  annualCents={checkoutAnnualCents}\n                  value={interval}\n                  onChange={setByokInterval}\n                />\n              ) : null}\n              {freeUntil && checkoutPrice ? (\n                <Button\n                  disabled={pending}\n                  onClick={() =>\n                    action(async (client) => {\n                      const { url } = await client.billing.checkout({\n                        interval: checkoutAnnualPrice ? interval : \"month\",\n                        ...(checkoutOffer ? { tier: checkoutTier } : {}),\n                      });\n                      window.location.assign(url);\n                    })\n                  }\n                >\n                  <SubscribeLabel\n                    price={checkoutPrice}\n                    annualPrice={interval === \"year\" ? checkoutAnnualPrice : null}\n                  />\n                </Button>\n              ) : null}\n            </div>\n          ) : null}\n        </div>\n      ) : null}\n      {status.creditPurchasesEnabled === false && !status.balanceUsd && !freeEnds ? null : (\n        <div className=\"rounded-xl border border-border p-5\">\n          <div className=\"flex items-center justify-between\">\n            <h3 className=\"text-body text-muted-foreground\">\n              <Trans>Available credits</Trans>\n            </h3>\n            <Button\n              size=\"icon-sm\"\n              variant=\"ghost\"\n              aria-label={t`Refresh credits`}\n              disabled={pending}\n              onClick={() => action(refresh)}\n            >\n              <RefreshCw />\n            </Button>\n          </div>\n          <p className=\"mt-2 text-display font-medium tabular-nums\">{balance}</p>\n          <p className=\"mt-2 text-body text-muted-foreground\">\n            {status.funding === \"byok\" && freeEnds ? (\n              <Trans>Using your API key. Free plan ends {freeUntil}.</Trans>\n            ) : status.funding === \"byok\" ? (\n              <Trans>Using your API key</Trans>\n            ) : (\n              <Trans>Monthly credits expire at renewal. Top-ups do not expire.</Trans>\n            )}\n          </p>\n          {status.canManage && status.creditPurchasesEnabled !== false ? (\n            <div className=\"mt-5 flex flex-wrap items-center gap-3\">\n              <Button\n                variant={freeUntil ? \"secondary\" : \"default\"}\n                disabled={!status.creditPurchasesEnabled}\n                onClick={() => setPurchaseOpen(true)}\n              >\n                <Trans>Add credits</Trans>\n              </Button>\n            </div>\n          ) : null}\n        </div>\n      )}\n",
+      "find": "      <SettingsCard>\n        <div className=\"flex items-center justify-between\">\n          <SectionHeading variant=\"label\">\n            <Trans>Available credits</Trans>\n          </SectionHeading>\n          <Button\n            size=\"icon\"\n            variant=\"ghost\"\n            aria-label={t`Refresh credits`}\n            disabled={pending}\n            onClick={() => action(refresh)}\n          >\n            <RefreshCw />\n          </Button>\n        </div>\n        <p className=\"mt-2 text-display font-medium tabular-nums\">{balance}</p>\n        <p className=\"mt-2 text-body text-muted-foreground\">\n          {status.funding === \"byok\" && freeEnds ? (\n            <Trans>Using your API key. Free plan ends {freeUntil}.</Trans>\n          ) : status.funding === \"byok\" ? (\n            <Trans>Using your API key</Trans>\n          ) : (\n            <Trans>Monthly credits expire at renewal. Top-ups do not expire.</Trans>\n          )}\n        </p>\n        <DozoSharedSpace status={status} />\n        <DozoPlanEnd status={status} />\n        {status.canManage ? (\n          <div className=\"mt-5 flex flex-wrap items-center gap-3\">\n            {freeUntil && tiers.length > 1 ? (\n              <ByokTierSelect\n                tiers={tiers}\n                interval={interval}\n                value={checkoutTier}\n                disabled={pending}\n                onChange={(offer) => setCheckoutTier(offer.tier)}\n              />\n            ) : null}\n            {freeUntil && checkoutMonthlyCents && checkoutAnnualCents ? (\n              <ByokIntervalToggle\n                monthlyCents={checkoutMonthlyCents}\n                annualCents={checkoutAnnualCents}\n                value={interval}\n                onChange={setByokInterval}\n              />\n            ) : null}\n            {freeUntil && checkoutPrice ? (\n              <Button\n                disabled={pending}\n                onClick={() =>\n                  action(async (client) => {\n                    const { url } = await client.billing.checkout({\n                      interval: checkoutAnnualPrice ? interval : \"month\",\n                      ...(checkoutOffer ? { tier: checkoutTier } : {}),\n                    });\n                    window.location.assign(url);\n                  })\n                }\n              >\n                <SubscribeLabel\n                  price={checkoutPrice}\n                  annualPrice={interval === \"year\" ? checkoutAnnualPrice : null}\n                />\n              </Button>\n            ) : null}\n            <Button\n              variant={freeUntil ? \"secondary\" : \"default\"}\n              disabled={!status.creditPurchasesEnabled}\n              onClick={() => setPurchaseOpen(true)}\n            >\n              <Trans>Add credits</Trans>\n            </Button>\n          </div>\n        ) : null}\n      </SettingsCard>\n",
+      "replace": "      {status.sharedSpace || status.planEnd || (status.canManage && freeUntil && checkoutPrice) ? (\n        <SettingsCard data-testid=\"plan-card\">\n          <SectionHeading variant=\"label\">\n            <Trans>Plan</Trans>\n          </SectionHeading>\n          <DozoSharedSpace status={status} />\n          <DozoPlanEnd status={status} />\n          {status.canManage && freeUntil && checkoutPrice && checkoutOffer?.comingSoon ? (\n            <div className=\"mt-5 flex flex-wrap items-center gap-3\">\n              <DozoPlanComingSoon plan={checkoutOffer.name} monthlyCents={checkoutOffer.monthlyPriceCents} />\n            </div>\n          ) : status.canManage && freeUntil && checkoutPrice ? (\n            <div className=\"mt-5 flex flex-wrap items-center gap-3\">\n              {freeUntil && tiers.length > 1 ? (\n                <ByokTierSelect\n                  tiers={tiers}\n                  interval={interval}\n                  value={checkoutTier}\n                  disabled={pending}\n                  onChange={(offer) => setCheckoutTier(offer.tier)}\n                />\n              ) : null}\n              {freeUntil && checkoutMonthlyCents && checkoutAnnualCents ? (\n                <ByokIntervalToggle\n                  monthlyCents={checkoutMonthlyCents}\n                  annualCents={checkoutAnnualCents}\n                  value={interval}\n                  onChange={setByokInterval}\n                />\n              ) : null}\n              {freeUntil && checkoutPrice ? (\n                <Button\n                  disabled={pending}\n                  onClick={() =>\n                    action(async (client) => {\n                      const { url } = await client.billing.checkout({\n                        interval: checkoutAnnualPrice ? interval : \"month\",\n                        ...(checkoutOffer ? { tier: checkoutTier } : {}),\n                      });\n                      window.location.assign(url);\n                    })\n                  }\n                >\n                  <SubscribeLabel\n                    price={checkoutPrice}\n                    annualPrice={interval === \"year\" ? checkoutAnnualPrice : null}\n                  />\n                </Button>\n              ) : null}\n            </div>\n          ) : null}\n        </SettingsCard>\n      ) : null}\n      {status.creditPurchasesEnabled === false && !status.balanceUsd && !freeEnds ? null : (\n        <SettingsCard>\n          <div className=\"flex items-center justify-between\">\n            <SectionHeading variant=\"label\">\n              <Trans>Available credits</Trans>\n            </SectionHeading>\n            <Button\n              size=\"icon\"\n              variant=\"ghost\"\n              aria-label={t`Refresh credits`}\n              disabled={pending}\n              onClick={() => action(refresh)}\n            >\n              <RefreshCw />\n            </Button>\n          </div>\n          <p className=\"mt-2 text-display font-medium tabular-nums\">{balance}</p>\n          <p className=\"mt-2 text-body text-muted-foreground\">\n            {status.funding === \"byok\" && freeEnds ? (\n              <Trans>Using your API key. Free plan ends {freeUntil}.</Trans>\n            ) : status.funding === \"byok\" ? (\n              <Trans>Using your API key</Trans>\n            ) : (\n              <Trans>Monthly credits expire at renewal. Top-ups do not expire.</Trans>\n            )}\n          </p>\n          {status.canManage && status.creditPurchasesEnabled !== false ? (\n            <div className=\"mt-5 flex flex-wrap items-center gap-3\">\n              <Button\n                variant={freeUntil ? \"secondary\" : \"default\"}\n                disabled={!status.creditPurchasesEnabled}\n                onClick={() => setPurchaseOpen(true)}\n              >\n                <Trans>Add credits</Trans>\n              </Button>\n            </div>\n          ) : null}\n        </SettingsCard>\n      )}\n",
       "reason": "billing: the plan (name, shared space, end, subscribe, or a disabled line for a plan that is coming soon) is its own card ahead of the model credits; credits that this server cannot sell (no managed models) show neither a dead Add credits button nor an empty balance"
     },
     {
       "file": "apps/web/src/components/billing/ModelCredits.tsx",
-      "find": "          <h3 className=\"font-medium\">\n            <Trans>Monthly credits</Trans>\n          </h3>\n          <div className=\"mt-4 flex flex-wrap items-center gap-3\">\n            <CreditAmountSelect\n              monthly\n              compact\n              value={amount}\n              onChange={(next) =>\n                setChosenAmount(ModelCreditAmountSchema.safeParse(next).data ?? null)\n              }\n            />\n            <Button\n              variant=\"secondary\"\n              disabled={\n                pending ||\n                !status.creditPurchasesEnabled ||\n                Boolean(recurring && amount === status.monthlyAmountCents)\n              }\n              onClick={() =>\n                action(async (client) => {\n                  if (recurring) {\n                    await client.billing.setMonthlyCredits({\n                      amountCents: ModelCreditAmountSchema.parse(amount),\n                    });\n                    await refresh();\n                  } else {\n                    const { url } = await client.billing.purchaseCredits({\n                      amountCents: ModelCreditAmountSchema.parse(amount),\n                      monthly: true,\n                    });\n                    window.location.assign(url);\n                  }\n                })\n              }\n            >\n              {recurring ? (\n                amount > (status.monthlyAmountCents ?? 0) ? (\n                  <Trans>Upgrade now</Trans>\n                ) : amount < (status.monthlyAmountCents ?? 0) ? (\n                  <Trans>Downgrade at renewal</Trans>\n                ) : (\n                  <Trans>Update</Trans>\n                )\n              ) : (\n                <Trans>Subscribe</Trans>\n              )}\n            </Button>\n          </div>\n",
-      "replace": "          {status.creditPurchasesEnabled === false ? null : (\n            <>\n              <h3 className=\"font-medium\">\n                <Trans>Monthly credits</Trans>\n              </h3>\n              <div className=\"mt-4 flex flex-wrap items-center gap-3\">\n                <CreditAmountSelect\n                  monthly\n                  compact\n                  value={amount}\n                  onChange={(next) =>\n                    setChosenAmount(ModelCreditAmountSchema.safeParse(next).data ?? null)\n                  }\n                />\n                <Button\n                  variant=\"secondary\"\n                  disabled={\n                    pending ||\n                    !status.creditPurchasesEnabled ||\n                    Boolean(recurring && amount === status.monthlyAmountCents)\n                  }\n                  onClick={() =>\n                    action(async (client) => {\n                      if (recurring) {\n                        await client.billing.setMonthlyCredits({\n                          amountCents: ModelCreditAmountSchema.parse(amount),\n                        });\n                        await refresh();\n                      } else {\n                        const { url } = await client.billing.purchaseCredits({\n                          amountCents: ModelCreditAmountSchema.parse(amount),\n                          monthly: true,\n                        });\n                        window.location.assign(url);\n                      }\n                    })\n                  }\n                >\n                  {recurring ? (\n                    amount > (status.monthlyAmountCents ?? 0) ? (\n                      <Trans>Upgrade now</Trans>\n                    ) : amount < (status.monthlyAmountCents ?? 0) ? (\n                      <Trans>Downgrade at renewal</Trans>\n                    ) : (\n                      <Trans>Update</Trans>\n                    )\n                  ) : (\n                    <Trans>Subscribe</Trans>\n                  )}\n                </Button>\n              </div>\n            </>\n          )}\n",
+      "find": "          <SectionHeading variant=\"label\">\n            <Trans>Monthly credits</Trans>\n          </SectionHeading>\n          <div className=\"mt-4 flex flex-wrap items-center gap-3\">\n            <CreditAmountSelect\n              monthly\n              compact\n              value={amount}\n              onChange={(next) =>\n                setChosenAmount(ModelCreditAmountSchema.safeParse(next).data ?? null)\n              }\n            />\n            <Button\n              variant=\"secondary\"\n              disabled={\n                pending ||\n                !status.creditPurchasesEnabled ||\n                Boolean(recurring && amount === status.monthlyAmountCents)\n              }\n              onClick={() =>\n                action(async (client) => {\n                  if (recurring) {\n                    await client.billing.setMonthlyCredits({\n                      amountCents: ModelCreditAmountSchema.parse(amount),\n                    });\n                    await refresh();\n                  } else {\n                    const { url } = await client.billing.purchaseCredits({\n                      amountCents: ModelCreditAmountSchema.parse(amount),\n                      monthly: true,\n                    });\n                    window.location.assign(url);\n                  }\n                })\n              }\n            >\n              {recurring ? (\n                amount > (status.monthlyAmountCents ?? 0) ? (\n                  <Trans>Upgrade now</Trans>\n                ) : amount < (status.monthlyAmountCents ?? 0) ? (\n                  <Trans>Downgrade at renewal</Trans>\n                ) : (\n                  <Trans>Update</Trans>\n                )\n              ) : (\n                <Trans>Subscribe</Trans>\n              )}\n            </Button>\n          </div>\n",
+      "replace": "          {status.creditPurchasesEnabled === false ? null : (\n            <>\n              <SectionHeading variant=\"label\">\n                <Trans>Monthly credits</Trans>\n              </SectionHeading>\n              <div className=\"mt-4 flex flex-wrap items-center gap-3\">\n                <CreditAmountSelect\n                  monthly\n                  compact\n                  value={amount}\n                  onChange={(next) =>\n                    setChosenAmount(ModelCreditAmountSchema.safeParse(next).data ?? null)\n                  }\n                />\n                <Button\n                  variant=\"secondary\"\n                  disabled={\n                    pending ||\n                    !status.creditPurchasesEnabled ||\n                    Boolean(recurring && amount === status.monthlyAmountCents)\n                  }\n                  onClick={() =>\n                    action(async (client) => {\n                      if (recurring) {\n                        await client.billing.setMonthlyCredits({\n                          amountCents: ModelCreditAmountSchema.parse(amount),\n                        });\n                        await refresh();\n                      } else {\n                        const { url } = await client.billing.purchaseCredits({\n                          amountCents: ModelCreditAmountSchema.parse(amount),\n                          monthly: true,\n                        });\n                        window.location.assign(url);\n                      }\n                    })\n                  }\n                >\n                  {recurring ? (\n                    amount > (status.monthlyAmountCents ?? 0) ? (\n                      <Trans>Upgrade now</Trans>\n                    ) : amount < (status.monthlyAmountCents ?? 0) ? (\n                      <Trans>Downgrade at renewal</Trans>\n                    ) : (\n                      <Trans>Update</Trans>\n                    )\n                  ) : (\n                    <Trans>Subscribe</Trans>\n                  )}\n                </Button>\n              </div>\n            </>\n          )}\n",
       "reason": "billing: a server with no managed models cannot sell monthly credits, so the card keeps only Manage billing instead of a Subscribe button that is always off"
     },
     {
@@ -4359,8 +4332,8 @@
     },
     {
       "file": "apps/api/src/app.ts",
-      "find": "  mountScriptAssets(app);\n  mountSharedPages(",
-      "replace": "  mountScriptAssets(app);\n  mountDozoPublicRoutes(app, prisma, requestClientIp, artifacts);\n  mountSharedPages(",
+      "find": "  mountScriptAssets(app);\n  mountBotAvatarFiles(",
+      "replace": "  mountScriptAssets(app);\n  mountDozoPublicRoutes(app, prisma, requestClientIp, artifacts);\n  mountBotAvatarFiles(",
       "requires": [
         "apps/api/src/dozo-public-routes.ts",
         "apps/api/src/dozo-plugin-catalog.ts"
@@ -4937,8 +4910,8 @@
     },
     {
       "file": "apps/api/src/app.ts",
-      "find": "from \"./bot-access/public-api-routes.js\";\nimport { createSpeechSummarizer }",
-      "replace": "from \"./bot-access/public-api-routes.js\";\nimport { dozoRefundReports } from \"./dozo-events.js\";\nimport { createSpeechSummarizer }",
+      "find": "from \"./bot-access/public-api-routes.js\";\nimport { mountBotAvatarFiles }",
+      "replace": "from \"./bot-access/public-api-routes.js\";\nimport { dozoRefundReports } from \"./dozo-events.js\";\nimport { mountBotAvatarFiles }",
       "requires": [
         "apps/api/src/dozo-events.ts"
       ],
@@ -5757,8 +5730,8 @@
     },
     {
       "file": "packages/contracts/src/rpc/app-contract.ts",
-      "find": "  ...computersRpc,\n  ...modelsRpc,",
-      "replace": "  ...computersRpc,\n  dozoFeedback: dozoFeedbackContract,\n  ...modelsRpc,",
+      "find": "  ...devicesRpc,\n  ...modelsRpc,",
+      "replace": "  ...devicesRpc,\n  dozoFeedback: dozoFeedbackContract,\n  ...modelsRpc,",
       "requires": [
         "packages/contracts/src/dozo-feedback.ts"
       ],
@@ -5831,8 +5804,8 @@
     },
     {
       "file": "apps/api/src/app.ts",
-      "find": "    analytics,\n    pluginRepoFetcher,\n",
-      "replace": "    analytics,\n    ...dozoAvatarGenerateWiring({ mediaGeneration, billingEnabled: modelCreditsEnabled }),\n    pluginRepoFetcher,\n",
+      "find": "    experiments,\n    pluginRepoFetcher,\n",
+      "replace": "    experiments,\n    ...dozoAvatarGenerateWiring({ mediaGeneration, billingEnabled: modelCreditsEnabled }),\n    pluginRepoFetcher,\n",
       "requires": [
         "apps/api/src/dozo-avatar-generate.ts"
       ],
@@ -5922,8 +5895,8 @@
     },
     {
       "file": "apps/mobile/app/bot-settings.tsx",
-      "find": "import { BotLookPicker } from \"../components/bots/bot-look-picker\";\nimport { ProfileEditDialog }",
-      "replace": "import { BotLookPicker } from \"../components/bots/bot-look-picker\";\nimport { DozoAvatarGenerate } from \"../components/dozo-avatar-generate\";\nimport { ProfileEditDialog }",
+      "find": "import { BotLookPicker } from \"../components/bots/bot-look-picker\";\nimport { LoginBotGroup }",
+      "replace": "import { BotLookPicker } from \"../components/bots/bot-look-picker\";\nimport { DozoAvatarGenerate } from \"../components/dozo-avatar-generate\";\nimport { LoginBotGroup }",
       "requires": [
         "apps/mobile/components/dozo-avatar-generate.tsx",
         "apps/mobile/lib/dozo-avatar-generate.test.tsx"
@@ -6039,8 +6012,8 @@
     },
     {
       "file": "apps/mobile/components/thread/message-row.tsx",
-      "find": "        if (id === \"unread\") markUnread();\n      },\n",
-      "replace": "        if (id === \"unread\") markUnread();\n        dozoActions.find((action) => action.name === id)?.onPress();\n      },\n",
+      "find": "        if (id === pinAction?.name) pinAction.onPress();\n      },\n",
+      "replace": "        if (id === pinAction?.name) pinAction.onPress();\n        dozoActions.find((action) => action.name === id)?.onPress();\n      },\n",
       "reason": "message actions on mobile: an iOS menu choice runs its action"
     },
     {
@@ -6213,8 +6186,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/bots/bot-panel.tsx",
-      "find": "import { PagesList } from \"../../../components/pages/PagesList\";\nimport { botProfilePatch }",
-      "replace": "import { PagesList } from \"../../../components/pages/PagesList\";\nimport { DozoBotBackups, DozoBotSkillsSection } from \"../../../lib/dozo-lazy-surfaces\";\nimport { botProfilePatch }",
+      "find": "import { PagesList } from \"../../../components/pages/PagesList\";\nimport { getLabs, subscribeLabs }",
+      "replace": "import { PagesList } from \"../../../components/pages/PagesList\";\nimport { DozoBotBackups, DozoBotSkillsSection } from \"../../../lib/dozo-lazy-surfaces\";\nimport { getLabs, subscribeLabs }",
       "requires": [
         "apps/web/src/lib/dozo-lazy-surfaces.tsx",
         "apps/web/src/pages/shell/dozo-bot-skills-section.tsx",
@@ -6399,8 +6372,8 @@
     },
     {
       "file": "packages/adapters/src/runs/assembly/run-assembly-capabilities.ts",
-      "find": "import { teamWorkspaceInstruction } from \"../../computers/screens/computer-support.prompt.js\";\nimport type { RunMediaSources }",
-      "replace": "import { teamWorkspaceInstruction } from \"../../computers/screens/computer-support.prompt.js\";\nimport type { NoComputerReason } from \"../../dozo-no-computer.js\";\nimport { withoutCloudComputerTools } from \"../../dozo-no-computer.js\";\nimport { noCloudComputerInstruction } from \"../../dozo-no-computer.prompt.js\";\nimport type { RunMediaSources }",
+      "find": "import { teamWorkspaceInstruction } from \"../../computers/screens/computer-support.prompt.js\";\nimport { grantedPhones }",
+      "replace": "import { teamWorkspaceInstruction } from \"../../computers/screens/computer-support.prompt.js\";\nimport type { NoComputerReason } from \"../../dozo-no-computer.js\";\nimport { withoutCloudComputerTools } from \"../../dozo-no-computer.js\";\nimport { noCloudComputerInstruction } from \"../../dozo-no-computer.prompt.js\";\nimport { grantedPhones }",
       "requires": [
         "packages/adapters/src/dozo-no-computer.ts",
         "packages/adapters/src/dozo-no-computer.prompt.ts"
@@ -6596,8 +6569,8 @@
     },
     {
       "file": "packages/adapters/src/secrets/vault/vault-login-fill.ts",
-      "find": "  code?: true;\n}): Promise<",
-      "replace": "  code?: true;\n  /** The user's own connected computer: the user's browser passes it, and it alone fills a login linked to it. */\n  deviceId?: string;\n}): Promise<",
+      "find": "  externalCode?: ProviderCode;\n}): Promise<",
+      "replace": "  externalCode?: ProviderCode;\n  /** The user's own connected computer: the user's browser passes it, and it alone fills a login linked to it. */\n  deviceId?: string;\n}): Promise<",
       "requires": [
         "packages/adapters/src/dozo-device-login.ts"
       ],
@@ -6614,12 +6587,12 @@
     },
     {
       "file": "packages/adapters/src/secrets/vault/vault-login-fill.ts",
-      "find": "  const { fields, otp } =\n    runLogin ?? decodeLoginSecret(await openVaultValue(input.prisma, input.secretStore, row!));",
-      "replace": "  const sealed = runLogin ? undefined : await openVaultValue(input.prisma, input.secretStore, row!);\n  // After the site and the approval above, so a linked login asks first when its policy says so.\n  const device = deviceLoginFill({\n    sealed,\n    deviceId: input.deviceId,\n    field: input.field,\n    code: Boolean(input.code),\n    origin,\n    sites: [destination.origin, ...(row?.alsoOn ?? [])],\n    used: row ? { id: row.id, name: row.name, spaceId: row.spaceId, kind: \"login\" } : undefined,\n  });\n  if (device) return device;\n  const { fields, otp } = runLogin ?? decodeLoginSecret(sealed!);",
+      "find": "  const plaintext = runLogin ? \"\" : await openVaultValue(input.prisma, input.secretStore, row!);\n  // A login whose values live with a credential provider has no typed fields or\n",
+      "replace": "  const plaintext = runLogin ? \"\" : await openVaultValue(input.prisma, input.secretStore, row!);\n  // After the site and the approval above, so a linked login asks first when its policy says so,\n  // and before the credential provider's fill, so the user's browser fills no provider login either.\n  const device = deviceLoginFill({\n    sealed: runLogin ? undefined : plaintext,\n    deviceId: input.deviceId,\n    field: input.field,\n    code: Boolean(input.code),\n    origin,\n    sites: [destination.origin, ...(row?.alsoOn ?? [])],\n    used: row ? { id: row.id, name: row.name, spaceId: row.spaceId, kind: \"login\" } : undefined,\n  });\n  if (device) return device;\n  // A login whose values live with a credential provider has no typed fields or\n",
       "requires": [
         "packages/adapters/src/dozo-device-login.ts"
       ],
-      "reason": "password manager link: a login linked to a computer is answered with its handle for that computer's browser, refused with one sentence everywhere else (the hosted computer, another computer), and the user's browser fills nothing else"
+      "reason": "password manager link: a login linked to a computer is answered with its handle for that computer's browser, refused with one sentence everywhere else (the hosted computer, another computer), and the user's browser fills nothing else: the check runs before the credential provider's fill, so a provider login is refused there too"
     },
     {
       "file": "packages/adapters/src/computers/host/host-computer-protocol.ts",
@@ -6732,8 +6705,8 @@
     },
     {
       "file": "packages/adapters/src/tools/builtin.tool-definition.ts",
-      "find": "import { FLEET_TOOL_NAMES } from \"@rakazo/contracts\";\nimport { meetingTranscriptTool }",
-      "replace": "import { FLEET_TOOL_NAMES } from \"@rakazo/contracts\";\nimport { browserSignInTool } from \"../dozo-browser-sign-in.tool-definition.js\";\nimport {\n  phoneCalendarCreateTool,\n  phoneCalendarReadTool,\n  phoneContactsSearchTool,\n  phoneLocationTool,\n  phoneReminderCreateTool,\n  phoneRemindersReadTool,\n} from \"../dozo-phone.tool-definition.js\";\nimport { meetingTranscriptTool }",
+      "find": "import { phoneAppUsageTool } from \"../devices/tools/phone-app-usage.tool-definition.js\";\nimport { meetingTranscriptTool }",
+      "replace": "import { phoneAppUsageTool } from \"../devices/tools/phone-app-usage.tool-definition.js\";\nimport { browserSignInTool } from \"../dozo-browser-sign-in.tool-definition.js\";\nimport {\n  phoneCalendarCreateTool,\n  phoneCalendarReadTool,\n  phoneContactsSearchTool,\n  phoneLocationTool,\n  phoneReminderCreateTool,\n  phoneRemindersReadTool,\n} from \"../dozo-phone.tool-definition.js\";\nimport { meetingTranscriptTool }",
       "requires": [
         "packages/adapters/src/dozo-browser-sign-in.tool-definition.ts",
         "packages/adapters/src/dozo-phone.tool-definition.ts"
@@ -6834,14 +6807,14 @@
     },
     {
       "file": "packages/contracts/src/devices/user-devices.ts",
-      "find": "  platform: z.enum([\"darwin\", \"win32\", \"linux\"]),\n",
+      "find": "  platform: z.enum([\"darwin\", \"win32\", \"linux\", \"android\"]),\n",
       "replace": "  platform: z.enum([\"darwin\", \"win32\", \"linux\", \"ios\", \"android\"]),\n",
       "reason": "phone: the phone app pairs as a user device of its own platform; the server keeps it apart from the computers (dozo-user-device-gateway.ts)"
     },
     {
       "file": "packages/adapters/src/runs/assembly/run-assembly-capabilities.ts",
-      "find": "    } else if (computers) userComputer = \"unpaired\";\n  }\n  const cloudAgent = await cloudAgentPromise;\n",
-      "replace": "    } else if (computers) userComputer = \"unpaired\";\n  }\n  if (userComputerOwnerId)\n    await offerPhoneTools(\n      deps,\n      run,\n      parts.records.thread,\n      userComputerOwnerId,\n      disabledBuiltinTools,\n      bot.disabledBuiltinTools,\n    );\n  const cloudAgent = await cloudAgentPromise;\n",
+      "find": "    } else if (computers) userComputer = \"unpaired\";\n  }\n  // Offered by the grant, like a paired computer: each call checks the phone again.\n",
+      "replace": "    } else if (computers) userComputer = \"unpaired\";\n  }\n  if (userComputerOwnerId)\n    await offerPhoneTools(\n      deps,\n      run,\n      parts.records.thread,\n      userComputerOwnerId,\n      disabledBuiltinTools,\n      bot.disabledBuiltinTools,\n    );\n  // Offered by the grant, like a paired computer: each call checks the phone again.\n",
       "requires": [
         "packages/adapters/src/dozo-phone.ts"
       ],
@@ -6873,8 +6846,8 @@
     },
     {
       "file": "apps/api/src/auth/user-devices.ts",
-      "find": "        const active = await tx.userDevice.count({ where: { userId, revokedAt: null } });\n        if (active >= USER_DEVICE_LIMIT) return null;\n",
-      "replace": "        const active = await tx.userDevice.count({ where: { userId, revokedAt: null } });\n        // A phone is not a computer: it takes no place under their limit, and an account has one.\n        const phones = await pairedPhones(tx, userId);\n        if (overComputerLimit(input.data.platform, active, phones, USER_DEVICE_LIMIT)) return null;\n        replaced = await replacePhones(tx, userId, input.data.platform, phones);\n",
+      "find": "        const active = await tx.userDevice.count({ where: { userId, revokedAt: null, kind } });\n        if (active >= USER_DEVICE_LIMIT) return null;\n",
+      "replace": "        const active = await tx.userDevice.count({ where: { userId, revokedAt: null, kind } });\n        // A phone is not a computer: it takes no place under their limit, and an account has one.\n        const phones = await pairedPhones(tx, userId);\n        if (overComputerLimit(input.data.platform, active, phones, USER_DEVICE_LIMIT)) return null;\n        replaced = await replacePhones(tx, userId, input.data.platform, phones);\n",
       "requires": [
         "apps/api/src/dozo-user-device-phones.ts"
       ],
@@ -6882,8 +6855,8 @@
     },
     {
       "file": "apps/api/src/auth/user-devices.ts",
-      "find": "    if (!device) return c.json({ error: \"Remove a computer before adding another\" }, 409);\n    if (\"sessionMismatch\"",
-      "replace": "    if (!device) return c.json({ error: \"Remove a computer before adding another\" }, 409);\n    await disconnectPhones(deps.devices, userId, replaced);\n    if (\"sessionMismatch\"",
+      "find": "        409,\n      );\n    if (\"sessionMismatch\" in device)",
+      "replace": "        409,\n      );\n    await disconnectPhones(deps.devices, userId, replaced);\n    if (\"sessionMismatch\" in device)",
       "requires": [
         "apps/api/src/dozo-user-device-phones.ts"
       ],
@@ -7374,8 +7347,8 @@
     },
     {
       "file": "packages/contracts/src/rpc/app-contract.ts",
-      "find": "import { computersRpc } from \"../computers/computers-rpc.js\";\nimport { integrationsRpc } from \"../integrations/integrations-rpc.js\";",
-      "replace": "import { computersRpc } from \"../computers/computers-rpc.js\";\nexport * from \"../dozo-daily-digest.js\";\nimport { dozoDailyDigestContract } from \"../dozo-daily-digest.js\";\nexport * from \"../dozo-quiet-hours.js\";\nimport { dozoQuietHoursContract } from \"../dozo-quiet-hours.js\";\nimport { integrationsRpc } from \"../integrations/integrations-rpc.js\";",
+      "find": "import { devicesRpc } from \"../devices/devices-rpc.js\";\nimport { integrationsRpc } from \"../integrations/integrations-rpc.js\";",
+      "replace": "import { devicesRpc } from \"../devices/devices-rpc.js\";\nexport * from \"../dozo-daily-digest.js\";\nimport { dozoDailyDigestContract } from \"../dozo-daily-digest.js\";\nexport * from \"../dozo-quiet-hours.js\";\nimport { dozoQuietHoursContract } from \"../dozo-quiet-hours.js\";\nimport { integrationsRpc } from \"../integrations/integrations-rpc.js\";",
       "requires": [
         "packages/contracts/src/dozo-quiet-hours.ts",
         "packages/contracts/src/dozo-daily-digest.ts"
@@ -7414,8 +7387,8 @@
     },
     {
       "file": "apps/web/src/pages/settings/AccountSettingsOverlay.tsx",
-      "find": "import { SettingsGroup, SettingsRow } from \"../../components/settings/SettingsRows\";\nimport { TrustedLinkSitesSettings }",
-      "replace": "import { SettingsGroup, SettingsRow } from \"../../components/settings/SettingsRows\";\nimport { DozoDailyDigestRow } from \"../../components/dozo-daily-digest-row\";\nimport { DozoQuietHoursRow } from \"../../components/dozo-quiet-hours-row\";\nimport { TrustedLinkSitesSettings }",
+      "find": "} from \"../../components/settings/SettingsRows\";\nimport { TrustedLinkSitesSettings }",
+      "replace": "} from \"../../components/settings/SettingsRows\";\nimport { DozoDailyDigestRow } from \"../../components/dozo-daily-digest-row\";\nimport { DozoQuietHoursRow } from \"../../components/dozo-quiet-hours-row\";\nimport { TrustedLinkSitesSettings }",
       "requires": [
         "apps/web/src/components/dozo-quiet-hours-row.tsx",
         "apps/web/src/components/dozo-daily-digest-row.tsx"
@@ -7479,8 +7452,8 @@
     },
     {
       "file": "apps/api/src/router.ts",
-      "find": "    ...botsRoutes(ctx),\n    ...threadsRoutes(ctx),\n",
-      "replace": "    ...botsRoutes(ctx),\n    ...dozoMessagesRoutes(ctx),\n    ...threadsRoutes(ctx),\n",
+      "find": "    ...botAvatarRoutes(ctx),\n    ...threadsRoutes(ctx),\n",
+      "replace": "    ...botAvatarRoutes(ctx),\n    ...dozoMessagesRoutes(ctx),\n    ...threadsRoutes(ctx),\n",
       "requires": [
         "apps/api/src/dozo-message-revision.ts"
       ],
@@ -7563,8 +7536,8 @@
     },
     {
       "file": "packages/core/src/threads/thread-snapshot-events.ts",
-      "find": "import { payloadAuthor, replyMetadata } from \"../messages/message-replies.js\";\nimport { isFeedbackReceiptMessage }",
-      "replace": "import { payloadAuthor, replyMetadata } from \"../messages/message-replies.js\";\nimport { dozoRemovedMessageId } from \"../dozo-removed-message.js\";\nimport { isFeedbackReceiptMessage }",
+      "find": "import { payloadAuthor, replyMetadata } from \"../messages/message-replies.js\";\nimport { isMidTurnCardMessage }",
+      "replace": "import { payloadAuthor, replyMetadata } from \"../messages/message-replies.js\";\nimport { dozoRemovedMessageId } from \"../dozo-removed-message.js\";\nimport { isMidTurnCardMessage }",
       "requires": [
         "packages/core/src/dozo-removed-message.ts"
       ],
@@ -7655,12 +7628,12 @@
     },
     {
       "file": "packages/auth/src/index.ts",
-      "find": "      expo(),\n      accountSecurity(",
-      "replace": "      expo(),\n      expireLegacyCookies(),\n      accountSecurity(",
+      "find": "      exactSignIn(),\n      accountSecurity(",
+      "replace": "      exactSignIn(),\n      expireLegacyCookies(),\n      accountSecurity(",
       "requires": [
         "packages/auth/src/dozo-host-cookies.ts"
       ],
-      "reason": "host cookies: a browser that still sends a cookie under an old __Secure- name gets it expired, so it stops riding along; after the phone plugin, so the app link it writes carries no expiry and gains the session under the old name for phone builds from before"
+      "reason": "host cookies: a browser that still sends a cookie under an old __Secure- name gets it expired, so it stops riding along; after the phone plugin, so the app link it writes carries no expiry and gains the session under the old name for phone builds from before; and after the Exact sign-in plugin, which has by then taken the cookies out of its own link, so that link gains no session"
     },
     {
       "file": "apps/mobile/lib/auth/passkey.ts",
@@ -7706,8 +7679,8 @@
     },
     {
       "file": "apps/api/src/app.ts",
-      "find": "  });\n  app.on([\"GET\", \"POST\"], \"/api/auth/*\", async (c) => {",
-      "replace": "  });\n  // Before the auth routes, and only with the relay agent's key: only the agent reaches these.\n  mountDozoRelaySessions(app, { auth, prisma });\n  app.on([\"GET\", \"POST\"], \"/api/auth/*\", async (c) => {",
+      "find": "  mountAuthCapabilities(app, { env, auth, email, billing, prisma });\n  app.on([\"GET\", \"POST\"], \"/api/auth/*\", async (c) => {",
+      "replace": "  mountAuthCapabilities(app, { env, auth, email, billing, prisma });\n  // Before the auth routes, and only with the relay agent's key: only the agent reaches these.\n  mountDozoRelaySessions(app, { auth, prisma });\n  app.on([\"GET\", \"POST\"], \"/api/auth/*\", async (c) => {",
       "requires": [
         "apps/api/src/dozo-relay-session.ts"
       ],
@@ -7733,8 +7706,8 @@
     },
     {
       "file": "packages/core/src/index.ts",
-      "find": "export * from \"./runs/action-approval.js\";\nexport * from \"./runs/activity-sections.js\";\n",
-      "replace": "export * from \"./runs/action-approval.js\";\nexport * from \"./dozo-shell-command.js\";\nexport * from \"./dozo-command-rule-match.js\";\nexport * from \"./runs/activity-sections.js\";\n",
+      "find": "export * from \"./runs/approval/action-approval.js\";\nexport * from \"./runs/given-arguments.js\";\n",
+      "replace": "export * from \"./runs/approval/action-approval.js\";\nexport * from \"./dozo-shell-command.js\";\nexport * from \"./dozo-command-rule-match.js\";\nexport * from \"./runs/given-arguments.js\";\n",
       "requires": [
         "packages/core/src/dozo-shell-command.ts",
         "packages/core/src/dozo-command-rule-match.ts"
@@ -7797,8 +7770,8 @@
     },
     {
       "file": "packages/adapters/src/runs/tools/run-tool-gate.ts",
-      "find": "    : planActionGate({\n        resolved: approvalResolved,\n        mode,\n        mandatory: mandatoryInAnyRun,\n        steerable:\n          guardedInNeverAsk && mode === \"never\"\n            ? !ctx.source.ownerStartedRun || (await isRunTainted(ctx))\n            : undefined,\n        consequential: requiresApprovalByDefault,\n        reviewOnly,\n        checkerConfigured,\n        newDestination: siteGate === \"new\",\n        purchase: paying,\n      });",
-      "replace": "    : await dozoSendLimitGate(ctx, { name, args, viaConnector, connectorChanges: !viaConnector || catalogControlRead ? 0 : Number(unidentifiedAction) + approvalToolNames.filter((toolName) => connectorToolRequiresApproval(toolName, declaredReadOnlyFor(toolName))).length, approved: nextApprovedTool === name || Boolean(approvedEffectKey) },\n        planActionGate({\n          resolved: approvalResolved,\n          mode,\n          mandatory: mandatoryInAnyRun,\n          steerable:\n            guardedInNeverAsk && mode === \"never\"\n              ? !ctx.source.ownerStartedRun || (await isRunTainted(ctx))\n              : undefined,\n          consequential: requiresApprovalByDefault,\n          reviewOnly,\n          checkerConfigured,\n          newDestination: siteGate === \"new\",\n          purchase: paying,\n        }),\n      );",
+      "find": "    : planActionGate({\n        resolved: approvalResolved,\n        mode,\n        mandatory: mandatoryInAnyRun,\n        steerable:\n          mode === \"never\" &&\n          (outsideScreenshot ||\n            (name === \"respond_agent_connection\" &&\n              (!ctx.source.ownerStartedRun || (await isRunTainted(ctx))))),\n        consequential: requiresApprovalByDefault,\n        reviewOnly,\n        checkerConfigured,\n        newDestination: siteGate === \"new\",\n        purchase: paying,\n      });",
+      "replace": "    : await dozoSendLimitGate(ctx, { name, args, viaConnector, connectorChanges: !viaConnector || catalogControlRead ? 0 : Number(unidentifiedAction) + approvalToolNames.filter((toolName) => connectorToolRequiresApproval(toolName, declaredReadOnlyFor(toolName))).length, approved: nextApprovedTool === name || Boolean(approvedEffectKey) },\n        planActionGate({\n          resolved: approvalResolved,\n          mode,\n          mandatory: mandatoryInAnyRun,\n          steerable:\n            mode === \"never\" &&\n            (outsideScreenshot ||\n              (name === \"respond_agent_connection\" &&\n                (!ctx.source.ownerStartedRun || (await isRunTainted(ctx))))),\n          consequential: requiresApprovalByDefault,\n          reviewOnly,\n          checkerConfigured,\n          newDestination: siteGate === \"new\",\n          purchase: paying,\n        }),\n      );",
       "requires": [
         "packages/adapters/src/dozo-send-limit.ts"
       ],
@@ -7851,8 +7824,8 @@
     },
     {
       "file": "apps/web/src/components/settings/ApprovalRulesSettings.tsx",
-      "find": "import { SpendingLimitSettings } from \"../billing/SpendingLimitSettings\";\nimport { SettingsGroup",
-      "replace": "import { SpendingLimitSettings } from \"../billing/SpendingLimitSettings\";\nimport { DozoHostedAsksRow } from \"../dozo-hosted-asks-row\";\nimport { DozoSendLimitRow } from \"../dozo-send-limit-row\";\nimport { SettingsGroup",
+      "find": "import { Notice } from \"../Notice\";\nimport { SettingsGroup",
+      "replace": "import { Notice } from \"../Notice\";\nimport { DozoHostedAsksRow } from \"../dozo-hosted-asks-row\";\nimport { DozoSendLimitRow } from \"../dozo-send-limit-row\";\nimport { SettingsGroup",
       "requires": [
         "apps/web/src/components/dozo-send-limit-row.tsx",
         "apps/web/src/components/dozo-hosted-asks-row.tsx"
@@ -7953,8 +7926,8 @@
     },
     {
       "file": "apps/web/src/components/settings/ApprovalRulesSettings.tsx",
-      "find": "      </section>\n      {error ? (",
-      "replace": "      </section>\n      <DozoCommandRules />\n      {error ? (",
+      "find": "      </section>\n      {loadFailed ? (",
+      "replace": "      </section>\n      <DozoCommandRules />\n      {loadFailed ? (",
       "requires": [
         "apps/web/src/components/dozo-command-rules.tsx"
       ],
@@ -7971,8 +7944,8 @@
     },
     {
       "file": "apps/web/src/components/messages/AskCard.tsx",
-      "find": "  if (id === \"always\") return site ? t`Always allow ${site}` : t`Always allow this tool`;",
-      "replace": "  if (id === \"always\")\n    return site\n      ? t`Always allow ${site}`\n      : (dozoAlwaysAllowLabel(fallback) ?? t`Always allow this tool`);",
+      "find": "  if (id === \"always\") return alwaysAllowActionLabel(fallback, site);",
+      "replace": "  if (id === \"always\")\n    return (\n      (site ? undefined : dozoAlwaysAllowLabel(fallback)) ?? alwaysAllowActionLabel(fallback, site)\n    );",
       "requires": [
         "apps/web/src/components/dozo-ask-label.ts"
       ],
@@ -7980,8 +7953,8 @@
     },
     {
       "file": "apps/mobile/lib/cards/ask-action-label.ts",
-      "find": "import { t } from \"@lingui/core/macro\";\n\n",
-      "replace": "import { t } from \"@lingui/core/macro\";\nimport { dozoAlwaysAllowLabel } from \"../dozo-ask-label\";\n\n",
+      "find": "import { alwaysAllowActionLabel } from \"@rakazo/i18n/approval-action\";\n\n",
+      "replace": "import { alwaysAllowActionLabel } from \"@rakazo/i18n/approval-action\";\nimport { dozoAlwaysAllowLabel } from \"../dozo-ask-label\";\n\n",
       "requires": [
         "apps/mobile/lib/dozo-ask-label.ts"
       ],
@@ -7989,8 +7962,8 @@
     },
     {
       "file": "apps/mobile/lib/cards/ask-action-label.ts",
-      "find": "  if (action.id === \"always\") return site ? t`Always allow ${site}` : t`Always allow this tool`;",
-      "replace": "  if (action.id === \"always\")\n    return site\n      ? t`Always allow ${site}`\n      : (dozoAlwaysAllowLabel(action.label) ?? t`Always allow this tool`);",
+      "find": "  if (action.id === \"always\") return alwaysAllowActionLabel(action.label, site);",
+      "replace": "  if (action.id === \"always\")\n    return site\n      ? alwaysAllowActionLabel(action.label, site)\n      : (dozoAlwaysAllowLabel(action.label) ?? alwaysAllowActionLabel(action.label));",
       "requires": [
         "apps/mobile/lib/dozo-ask-label.ts"
       ],
@@ -8243,8 +8216,8 @@
     },
     {
       "file": "apps/web/src/pages/model-settings/providers-section.tsx",
-      "find": "import { errorText } from \"../../lib/query/user-error\";\nimport type { ConnectableProvider }",
-      "replace": "import { errorText } from \"../../lib/query/user-error\";\nimport { DozoConnectionDetail } from \"./dozo-model-pool\";\nimport type { ConnectableProvider }",
+      "find": "import { useSave, useSpaceQueries } from \"../../lib/query/query\";\nimport type { ConnectableProvider }",
+      "replace": "import { useSave, useSpaceQueries } from \"../../lib/query/query\";\nimport { DozoConnectionDetail } from \"./dozo-model-pool\";\nimport type { ConnectableProvider }",
       "requires": [
         "apps/web/src/pages/model-settings/dozo-model-pool.tsx"
       ],
@@ -8489,8 +8462,8 @@
     },
     {
       "file": "apps/api/src/router-test-support.ts",
-      "find": "const withRoleDeps = (deps: RouterDeps) => {\n  withModelRoles(deps.prisma);\n  return deps;",
-      "replace": "const withRoleDeps = (deps: RouterDeps) => {\n  withModelRoles(deps.prisma);\n  // Dozo: a running app always has a web origin, and its database the fork's catalog snapshot (here\n  // fresh and empty, so no refresh starts) and the group table the fork's delete check reads.\n  (deps as { env?: Record<string, unknown> }).env ??= {};\n  deps.env.webOrigin ??= \"http://127.0.0.1:5173\";\n  const db = deps.prisma as unknown as Record<string, unknown>;\n  db.dozoCatalogSnapshot ??= {\n    findUnique: async () => ({\n      key: \"plugin-marketplace\",\n      data: { entries: [], unavailableRegistries: [], skippedEntries: 0 },\n      refreshedAt: new Date(),\n      failures: 0,\n      retryAt: null,\n    }),\n  };\n  db.dozoCatalogImage ??= { findMany: async () => [] };\n  db.chatGroup ??= { findFirst: async () => null };\n  // A routine save records who wrote it in its own transaction (dozo-routine-writers.ts).\n  db.$transaction ??= async (work: unknown) =>\n    typeof work === \"function\" ? work(db) : Promise.all(work as unknown[]);\n  db.$executeRaw ??= async () => 1;\n  return deps;",
+      "find": "  withUnpausedSpaces(deps.prisma);\n  return deps;",
+      "replace": "  withUnpausedSpaces(deps.prisma);\n  // Dozo: a running app always has a web origin, and its database the fork's catalog snapshot (here\n  // fresh and empty, so no refresh starts) and the group table the fork's delete check reads.\n  (deps as { env?: Record<string, unknown> }).env ??= {};\n  deps.env.webOrigin ??= \"http://127.0.0.1:5173\";\n  const db = deps.prisma as unknown as Record<string, unknown>;\n  db.dozoCatalogSnapshot ??= {\n    findUnique: async () => ({\n      key: \"plugin-marketplace\",\n      data: { entries: [], unavailableRegistries: [], skippedEntries: 0 },\n      refreshedAt: new Date(),\n      failures: 0,\n      retryAt: null,\n    }),\n  };\n  db.dozoCatalogImage ??= { findMany: async () => [] };\n  db.chatGroup ??= { findFirst: async () => null };\n  // A routine save records who wrote it in its own transaction (dozo-routine-writers.ts).\n  db.$transaction ??= async (work: unknown) =>\n    typeof work === \"function\" ? work(db) : Promise.all(work as unknown[]);\n  db.$executeRaw ??= async () => 1;\n  return deps;",
       "reason": "upstream test fixture: these router deps leave out env.webOrigin, the fork's plugin catalog tables and the group row the fork's group-delete check reads; each is given as an empty or fresh default only where the test has none; a transaction and a raw write for the routine save's writer record"
     },
     {
@@ -8528,12 +8501,6 @@
       "find": "    $queryRaw: vi.fn(async () => [{ kind: \"e2b\", hours: options.computerHours ?? 0 }]),\n    deploymentSettings: {\n      findUnique: vi.fn(async () => ({ modelCreditsEnabled: options.computerHours !== undefined })),\n",
       "replace": "    $queryRaw: vi.fn(async () => [{ kind: \"e2b\", hours: options.computerHours ?? 0 }]),\n    dozoPlanQuota: { findMany: vi.fn(async () => []) },\n    deploymentSettings: {\n      findUnique: vi.fn(async () => ({ modelCreditsEnabled: options.computerHours !== undefined })),\n",
       "reason": "upstream test fixture: the fork's computer allowance reads the plan quotas an admin set (dozo_plan_quotas); this fake database has none, so each plan keeps its terms"
-    },
-    {
-      "file": "apps/api/src/computers/computer-stop.test.ts",
-      "find": "      const prisma = {\n        spaceMember: { count: vi.fn(async () => 1) },\n",
-      "replace": "      const prisma = {\n        space: { findUnique: vi.fn(async () => null) },\n        spaceMember: { count: vi.fn(async () => 1) },\n",
-      "reason": "upstream test fixture: the fork counts every computer that does not run on the user's own machine against the allowance, so a start reads the computer's space; this fake database has no space row, which reads as no allowance to spend"
     },
     {
       "file": "apps/api/src/content/artifacts.test.ts",
@@ -8603,8 +8570,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/bots/bot-settings.test.tsx",
-      "find": "import { afterEach, beforeEach, describe, expect, it, vi } from \"vitest\";\n\nvi.mock(\"../../../lib/query/rpc\", () => {",
-      "replace": "import { afterEach, beforeEach, describe, expect, it, vi } from \"vitest\";\n\nvi.mock(\"../dozo-own-computer-row\", () => ({ OwnComputerRow: () => null }));\n\nvi.mock(\"../../../lib/query/rpc\", () => {",
+      "find": "import { subscribeComposerOffer } from \"../../../lib/composer/composer-draft\";\n\nvi.mock(\"../../../lib/query/rpc\", () => {",
+      "replace": "import { subscribeComposerOffer } from \"../../../lib/composer/composer-draft\";\n\nvi.mock(\"../dozo-own-computer-row\", () => ({ OwnComputerRow: () => null }));\n\nvi.mock(\"../../../lib/query/rpc\", () => {",
       "reason": "upstream test fixture: the fork's own-computer row reads the server, which this test does not provide, so it is left out as the test leaves out the other server-backed parts (dozo-own-computer-row.test.tsx covers it)"
     },
     {
@@ -9267,8 +9234,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/chat/message-view.tsx",
-      "find": "import { MessageHoverActions } from \"./message-hover-actions\";\nimport { RoutineEventRow } from \"./routine-event-row\";",
-      "replace": "import { MessageHoverActions } from \"./message-hover-actions\";\nimport { DozoTokenMark } from \"../dozo-token-mark\";\nimport { RoutineEventRow } from \"./routine-event-row\";",
+      "find": "import { MessageHoverActions } from \"./message-hover-actions\";\nimport { ProductsBlockView } from \"./products-block\";",
+      "replace": "import { MessageHoverActions } from \"./message-hover-actions\";\nimport { DozoTokenMark } from \"../dozo-token-mark\";\nimport { ProductsBlockView } from \"./products-block\";",
       "requires": [
         "apps/web/src/pages/shell/dozo-token-mark.tsx"
       ],
@@ -9585,8 +9552,8 @@
     },
     {
       "file": "packages/adapters/src/runs/tools/run-tools.ts",
-      "find": "import { argumentGiven } from \"../../bots/update-bot-patch.js\";\nimport { listChatTranscripts",
-      "replace": "import { argumentGiven } from \"../../bots/update-bot-patch.js\";\nimport { dozoTokenRunDone } from \"../../dozo-token-run.js\";\nimport { listChatTranscripts",
+      "find": "import { argumentGiven } from \"../../bots/update-bot-patch.js\";\nimport { phoneAppUsage }",
+      "replace": "import { argumentGiven } from \"../../bots/update-bot-patch.js\";\nimport { dozoTokenRunDone } from \"../../dozo-token-run.js\";\nimport { phoneAppUsage }",
       "requires": [
         "packages/adapters/src/dozo-token-run.ts"
       ],
@@ -9794,8 +9761,8 @@
     },
     {
       "file": "packages/adapters/src/runs/executor/executor-readonly-approval.test.ts",
-      "find": "MemoryRevisionConflictError } from \"@rakazo/adapter-kit\";\nimport type { ModelRoleSettings",
-      "replace": "MemoryRevisionConflictError } from \"@rakazo/adapter-kit\";\nimport { mkdtempSync, writeFileSync } from \"node:fs\";\nimport { tmpdir } from \"node:os\";\nimport { join } from \"node:path\";\nimport { fileURLToPath } from \"node:url\";\nimport { CODEX_AGENT_PROVIDER_ID, codexAgentDriver } from \"../../cli-models/codex/dozo-codex-agent.js\";\nimport { withAgentRuntime } from \"../../cli-models/dozo-agent.js\";\nimport type { ModelRoleSettings",
+      "find": "MemoryRevisionConflictError } from \"@rakazo/adapter-kit\";\nimport type {\n  ModelRoleSettings,",
+      "replace": "MemoryRevisionConflictError } from \"@rakazo/adapter-kit\";\nimport { mkdtempSync, writeFileSync } from \"node:fs\";\nimport { tmpdir } from \"node:os\";\nimport { join } from \"node:path\";\nimport { fileURLToPath } from \"node:url\";\nimport { CODEX_AGENT_PROVIDER_ID, codexAgentDriver } from \"../../cli-models/codex/dozo-codex-agent.js\";\nimport { withAgentRuntime } from \"../../cli-models/dozo-agent.js\";\nimport type {\n  ModelRoleSettings,",
       "requires": [
         "packages/adapters/src/cli-models/dozo-agent.ts"
       ],
@@ -9803,8 +9770,8 @@
     },
     {
       "file": "packages/adapters/src/runs/executor/executor-readonly-approval.test.ts",
-      "find": "      expect(isApprovalPausedResult(run.results[0])).toBe(true);\n    }\n  });\n});\n\ndescribe(\"Composio batches\", () => {",
-      "replace": "      expect(isApprovalPausedResult(run.results[0])).toBe(true);\n    }\n  });\n});\n\n// Agent mode (packages/adapters/src/cli-models/dozo-agent.ts): an outside agent calls Dozo's tools\n// through the MCP bridge, which hands each call to the run's own executor. Here a fake Codex calls\n// one through the real bridge into the real executor, so the token gate is the one that decides.\ndescribe.skipIf(process.platform === \"win32\")(\"agent mode and the token gate\", () => {\n  /** The person's computer with a fake codex that calls the `lookup` tool, agent mode on. */\n  function codexThatCallsLookup() {\n    const bin = mkdtempSync(join(tmpdir(), \"dozo-agent-gate-bin-\"));\n    const data = mkdtempSync(join(tmpdir(), \"dozo-agent-gate-data-\"));\n    const fake = fileURLToPath(\n      new URL(\"../../cli-models/codex/dozo-fake-app-server.test-support.mjs\", import.meta.url),\n    );\n    writeFileSync(\n      join(bin, \"codex\"),\n      `#!/bin/sh\\nexec \"${process.execPath}\" \"${fake}\" \"tool\" \"${join(bin, \"calls.log\")}\" \"$@\"\\n`,\n      { mode: 0o755 },\n    );\n    writeFileSync(join(data, \"dozo-agent-tools\"), `${CODEX_AGENT_PROVIDER_ID}\\n`);\n    vi.stubEnv(\"HOST_USER_HOME\", mkdtempSync(join(tmpdir(), \"dozo-agent-gate-home-\")));\n    vi.stubEnv(\"HOST_USER_PATH\", `${bin}:/usr/bin:/bin`);\n    vi.stubEnv(\"DATA_DIR\", data);\n  }\n\n  it(\"asks before a write an agent calls through the bridge in a run a token's message reached, and leaves no mark\", async () => {\n    codexThatCallsLookup();\n    try {\n      await callsThroughTheBridge();\n    } finally {\n      vi.unstubAllEnvs();\n    }\n  });\n});\n\nasync function callsThroughTheBridge() {\n  {\n    const f = fixture({ name: \"lookup\", readOnly: false, skipApprovals: true });\n    // The bot's chat holds a message sent with an access token (dozo-token-marks.ts).\n    f.prisma.$queryRaw.mockImplementation((async (...values: unknown[]) => {\n      const sql = String(values[0]);\n      if (sql.includes(\"dozo_token_taints\")) return [{ sourced: true }];\n      // The day's sends are far from the limit, so only the gate can make it ask.\n      if (sql.includes(\"dozo_daily_sends\")) return [{ count: 1 }];\n      return [];\n    }) as never);\n    const agent = withAgentRuntime(\n      { describe: () => ({}) as never, abort: vi.fn(), async *run() {} },\n      [codexAgentDriver],\n      { accessCheck: async () => undefined, runAllowed: async () => undefined },\n    );\n    f.runtimeRun.mockImplementation(async function* (request: AgentRunRequest) {\n      yield* agent.run({ ...request, model: { provider: CODEX_AGENT_PROVIDER_ID, id: \"gpt-6-luna\", apiKey: \"dozo-cli-account:home\" } }, {});\n    } as never);\n    await f.run();\n    // Never ask would have run it; the gate asked instead, and the call never reached the app.\n    expect(f.pauseRunForInput).toHaveBeenCalledOnce();\n    expect(f.execute).not.toHaveBeenCalled();\n    expect(f.effects[0]).toMatchObject({ kind: \"lookup\", status: \"intended\" });\n    const card = (f.pauseRunForInput.mock.calls[0] as unknown as [{ blocks: { detail?: string }[] }])[0]\n      .blocks[0]!;\n    expect(card.detail).toMatch(/^Asked by a message sent with an access token\\n\\nCity: Oslo/);\n    const marks = f.prisma.$executeRaw.mock.calls.filter((call) =>\n      String((call as unknown[])[0]).includes(\"dozo_token_taints\"),\n    );\n    expect(marks).toHaveLength(0);\n  }\n}\n\ndescribe(\"Composio batches\", () => {",
+      "find": "      expect(isApprovalPausedResult(run.results[0])).toBe(true);\n    }\n  });\n});\n\ndescribe(\"connection-scoped MCP batches\", () => {",
+      "replace": "      expect(isApprovalPausedResult(run.results[0])).toBe(true);\n    }\n  });\n});\n\n// Agent mode (packages/adapters/src/cli-models/dozo-agent.ts): an outside agent calls Dozo's tools\n// through the MCP bridge, which hands each call to the run's own executor. Here a fake Codex calls\n// one through the real bridge into the real executor, so the token gate is the one that decides.\ndescribe.skipIf(process.platform === \"win32\")(\"agent mode and the token gate\", () => {\n  /** The person's computer with a fake codex that calls the `lookup` tool, agent mode on. */\n  function codexThatCallsLookup() {\n    const bin = mkdtempSync(join(tmpdir(), \"dozo-agent-gate-bin-\"));\n    const data = mkdtempSync(join(tmpdir(), \"dozo-agent-gate-data-\"));\n    const fake = fileURLToPath(\n      new URL(\"../../cli-models/codex/dozo-fake-app-server.test-support.mjs\", import.meta.url),\n    );\n    writeFileSync(\n      join(bin, \"codex\"),\n      `#!/bin/sh\\nexec \"${process.execPath}\" \"${fake}\" \"tool\" \"${join(bin, \"calls.log\")}\" \"$@\"\\n`,\n      { mode: 0o755 },\n    );\n    writeFileSync(join(data, \"dozo-agent-tools\"), `${CODEX_AGENT_PROVIDER_ID}\\n`);\n    vi.stubEnv(\"HOST_USER_HOME\", mkdtempSync(join(tmpdir(), \"dozo-agent-gate-home-\")));\n    vi.stubEnv(\"HOST_USER_PATH\", `${bin}:/usr/bin:/bin`);\n    vi.stubEnv(\"DATA_DIR\", data);\n  }\n\n  it(\"asks before a write an agent calls through the bridge in a run a token's message reached, and leaves no mark\", async () => {\n    codexThatCallsLookup();\n    try {\n      await callsThroughTheBridge();\n    } finally {\n      vi.unstubAllEnvs();\n    }\n  });\n});\n\nasync function callsThroughTheBridge() {\n  {\n    const f = fixture({ name: \"lookup\", readOnly: false, skipApprovals: true });\n    // The bot's chat holds a message sent with an access token (dozo-token-marks.ts).\n    f.prisma.$queryRaw.mockImplementation((async (...values: unknown[]) => {\n      const sql = String(values[0]);\n      if (sql.includes(\"dozo_token_taints\")) return [{ sourced: true }];\n      // The day's sends are far from the limit, so only the gate can make it ask.\n      if (sql.includes(\"dozo_daily_sends\")) return [{ count: 1 }];\n      return [];\n    }) as never);\n    const agent = withAgentRuntime(\n      { describe: () => ({}) as never, abort: vi.fn(), async *run() {} },\n      [codexAgentDriver],\n      { accessCheck: async () => undefined, runAllowed: async () => undefined },\n    );\n    f.runtimeRun.mockImplementation(async function* (request: AgentRunRequest) {\n      yield* agent.run({ ...request, model: { provider: CODEX_AGENT_PROVIDER_ID, id: \"gpt-6-luna\", apiKey: \"dozo-cli-account:home\" } }, {});\n    } as never);\n    await f.run();\n    // Never ask would have run it; the gate asked instead, and the call never reached the app.\n    expect(f.pauseRunForInput).toHaveBeenCalledOnce();\n    expect(f.execute).not.toHaveBeenCalled();\n    expect(f.effects[0]).toMatchObject({ kind: \"lookup\", status: \"intended\" });\n    const card = (f.pauseRunForInput.mock.calls[0] as unknown as [{ blocks: { detail?: string }[] }])[0]\n      .blocks[0]!;\n    expect(card.detail).toMatch(/^Asked by a message sent with an access token\\n\\nCity: Oslo/);\n    const marks = f.prisma.$executeRaw.mock.calls.filter((call) =>\n      String((call as unknown[])[0]).includes(\"dozo_token_taints\"),\n    );\n    expect(marks).toHaveLength(0);\n  }\n}\n\ndescribe(\"connection-scoped MCP batches\", () => {",
       "requires": [
         "packages/adapters/src/cli-models/dozo-agent.ts",
         "packages/adapters/src/dozo-token-run.ts"
@@ -10005,8 +9972,8 @@
     },
     {
       "file": "apps/web/src/components/computers/ComputerDeviceSettings.tsx",
-      "find": "      ))}\n      {change.error ? (",
-      "replace": "      ))}\n      <DozoConnectThisComputer />\n      {change.error ? (",
+      "find": "      ))}\n    </SettingsGroup>",
+      "replace": "      ))}\n      <DozoConnectThisComputer />\n    </SettingsGroup>",
       "requires": [
         "apps/web/src/components/dozo-desktop-app.tsx"
       ],
@@ -10261,8 +10228,8 @@
     },
     {
       "file": "packages/adapters/src/runs/tools/run-tool-review.ts",
-      "find": "import { autoReviewCheckerProvider, includedAutoReviewChecker } from \"../turn/run-auto-review.js\";\nimport { currentRoutinePrompt",
-      "replace": "import { autoReviewCheckerProvider, includedAutoReviewChecker } from \"../turn/run-auto-review.js\";\nimport { dozoHostedReviewFacts } from \"../../dozo-command-gate.js\";\nimport { directHandoffReviewTask } from \"../../dozo-direct-handoff.prompt.js\";\nimport { currentRoutinePrompt",
+      "find": "import { autoReviewCheckerProvider, includedAutoReviewChecker } from \"../turn/run-auto-review.js\";\nimport { reviewOwnerContext, routinePromptsForReview }",
+      "replace": "import { autoReviewCheckerProvider, includedAutoReviewChecker } from \"../turn/run-auto-review.js\";\nimport { dozoHostedReviewFacts } from \"../../dozo-command-gate.js\";\nimport { directHandoffReviewTask } from \"../../dozo-direct-handoff.prompt.js\";\nimport { reviewOwnerContext, routinePromptsForReview }",
       "requires": [
         "packages/adapters/src/dozo-command-gate.ts",
         "packages/adapters/src/dozo-direct-handoff.prompt.ts"
@@ -10271,8 +10238,8 @@
     },
     {
       "file": "packages/adapters/src/runs/tools/run-tool-gate.ts",
-      "find": "    onceOnly: asksEveryTime || explicitApproval,\n",
-      "replace": "    onceOnly: asksEveryTime || explicitApproval || dozoHeldInputOnceOnly(name, args, dozoHostedHold),\n",
+      "find": "    onceOnly: asksEveryTime || explicitApproval || attachesScreenshot,\n",
+      "replace": "    onceOnly: asksEveryTime || explicitApproval || attachesScreenshot || dozoHeldInputOnceOnly(name, args, dozoHostedHold),\n",
       "requires": [
         "packages/adapters/src/dozo-command-gate.ts"
       ],
@@ -10610,8 +10577,8 @@
     },
     {
       "file": "apps/mobile/app/(settings)/account.tsx",
-      "find": "            icon: { ios: \"desktopcomputer\", android: \"desktop-outline\" },\n          })}\n          {me?.paymentWalletProvider",
-      "replace": "            icon: { ios: \"desktopcomputer\", android: \"desktop-outline\" },\n          })}\n          <DozoPhoneRow\n            key=\"dozo-phone\"\n            disabled={signingOut}\n            leading={icon({ ios: \"iphone\", android: \"phone-portrait-outline\" })}\n            onPress={() => router.push(\"/dozo-phone\")}\n          />\n          {me?.paymentWalletProvider",
+      "find": "            icon: { ios: \"desktopcomputer\", android: \"desktop-outline\" },\n          })}\n          {appUsageSupported",
+      "replace": "            icon: { ios: \"desktopcomputer\", android: \"desktop-outline\" },\n          })}\n          <DozoPhoneRow\n            key=\"dozo-phone\"\n            disabled={signingOut}\n            leading={icon({ ios: \"iphone\", android: \"phone-portrait-outline\" })}\n            onPress={() => router.push(\"/dozo-phone\")}\n          />\n          {appUsageSupported",
       "requires": [
         "apps/mobile/lib/dozo-phone-row.tsx",
         "apps/mobile/app/(settings)/dozo-phone.tsx"
@@ -10842,8 +10809,8 @@
     },
     {
       "file": "packages/adapters/src/runs/assembly/run-assembly-records.ts",
-      "find": "    deps.prisma.thread.findUniqueOrThrow({\n      where: { id: run.threadId },\n      include: {\n        space: { select: { _count: { select: { memberships: true } } } },\n      },\n    }),\n",
-      "replace": "    deps.prisma.thread\n      .findUniqueOrThrow({\n        where: { id: run.threadId },\n        include: {\n          space: { select: { _count: { select: { memberships: true } } } },\n        },\n      })\n      .then((thread) => withDozoChatBot(deps.prisma, run.threadId, thread)),\n",
+      "find": "    deps.prisma.thread.findUniqueOrThrow({\n      where: { id: run.threadId },\n      // Two members are enough to tell a shared Space from a personal one.\n      include: { space: { select: { memberships: { select: { id: true }, take: 2 } } } },\n    }),\n",
+      "replace": "    deps.prisma.thread\n      .findUniqueOrThrow({\n        where: { id: run.threadId },\n        // Two members are enough to tell a shared Space from a personal one.\n        include: { space: { select: { memberships: { select: { id: true }, take: 2 } } } },\n      })\n      .then((thread) => withDozoChatBot(deps.prisma, run.threadId, thread)),\n",
       "requires": [
         "packages/db/src/dozo-bot-chats.ts"
       ],
@@ -11004,8 +10971,8 @@
     },
     {
       "file": "packages/db/src/account/account-export.ts",
-      "find": "import type { Prisma, PrismaClient } from \"../database/client.js\";\nimport { runAsTenant } from \"../database/row-security.js\";\n",
-      "replace": "import type { Prisma, PrismaClient } from \"../database/client.js\";\nimport { dozoExportChat, dozoExportChats } from \"../dozo-bot-chats.js\";\nimport { runAsTenant } from \"../database/row-security.js\";\n",
+      "find": "import { runAsTenant } from \"../database/row-security.js\";\n\nconst PAGE",
+      "replace": "import { runAsTenant } from \"../database/row-security.js\";\nimport { dozoExportChat, dozoExportChats } from \"../dozo-bot-chats.js\";\n\nconst PAGE",
       "requires": [
         "packages/db/src/dozo-bot-chats.ts"
       ],
@@ -11040,8 +11007,8 @@
     },
     {
       "file": "apps/api/src/routes/threads.ts",
-      "find": "} from \"@rakazo/adapters\";\nimport type { Actor } from \"@rakazo/contracts\";",
-      "replace": "} from \"@rakazo/adapters\";\nimport {\n  dozoAssertOwnCallNonce,\n  dozoNotCallRecipient,\n  dozoSettleOwnCall,\n} from \"../dozo-call-recipient.js\";\nimport type { Actor } from \"@rakazo/contracts\";",
+      "find": "} from \"@rakazo/adapters\";\nimport type { Actor, CardAnswer } from \"@rakazo/contracts\";",
+      "replace": "} from \"@rakazo/adapters\";\nimport {\n  dozoAssertOwnCallNonce,\n  dozoNotCallRecipient,\n  dozoSettleOwnCall,\n} from \"../dozo-call-recipient.js\";\nimport type { Actor, CardAnswer } from \"@rakazo/contracts\";",
       "requires": [
         "apps/api/src/dozo-call-recipient.ts"
       ],
@@ -11121,12 +11088,12 @@
     },
     {
       "file": "apps/api/src/routes/threads.ts",
-      "find": "      answer: authed.threads.answer.handler(async ({ context, input }) => {\n        const target = await resolveThreadTarget(deps.prisma, context.actor, input);\n        const answered = await deps.events\n",
-      "replace": "      answer: authed.threads.answer.handler(async ({ context, input }) => {\n        const target = await resolveThreadTarget(deps.prisma, context.actor, input);\n        // Dozo: only the person on a call adds to its conversation.\n        await dozoAssertOwnCallNonce(\n          deps.prisma,\n          context.actor,\n          target.threadId,\n          input.clientNonce,\n        );\n        const answered = await deps.events\n",
+      "find": "  const answerCard = async (actor: Actor, threadId: string, input: CardAnswer) => {\n    const answered = await deps.events\n",
+      "replace": "  const answerCard = async (actor: Actor, threadId: string, input: CardAnswer) => {\n    // Dozo: only the person on a call adds to its conversation.\n    await dozoAssertOwnCallNonce(deps.prisma, actor, threadId, input.clientNonce);\n    const answered = await deps.events\n",
       "requires": [
         "apps/api/src/dozo-call-recipient.ts"
       ],
-      "reason": "call nonce: answer takes a call's nonce too and writes it on a message, so the same check as send applies"
+      "reason": "call nonce: answering a card takes a call's nonce too and writes it on a message, so the same check as send applies; it sits in the one function both a chat's answer and an outside conversation's answer go through"
     },
     {
       "file": "apps/api/src/routes/threads.ts",
@@ -11175,8 +11142,8 @@
     },
     {
       "file": "apps/web/src/pages/Shell.tsx",
-      "find": "        navigate(alert.groupId ? `/app/g/${alert.groupId}` : `/app/${alert.botId}`);\n",
-      "replace": "        navigate(\n          alert.groupId\n            ? `/app/g/${alert.groupId}`\n            : dozoChatPath(alert.botId, (alert as { threadId?: string }).threadId),\n        );\n",
+      "find": "        navigate(chatAlertRoute(alert));\n",
+      "replace": "        const route = chatAlertRoute(alert);\n        // Only a bot's own chat has extra chats: a group or a team-chat conversation keeps its route.\n        navigate(\n          route === `/app/${alert.botId}`\n            ? dozoChatPath(alert.botId, (alert as { threadId?: string }).threadId)\n            : route,\n        );\n",
       "requires": [
         "apps/web/src/pages/shell/dozo-bot-chats.tsx"
       ],
@@ -11364,8 +11331,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/use-browser-notifications.ts",
-      "find": "        : !activeGroupId.current && alert.botId === activeBotId.current;\n",
-      "replace": "        : !activeGroupId.current &&\n          alert.botId === activeBotId.current &&\n          dozoIsOpenChat(alert.botId, alert.threadId);\n",
+      "find": "          : !activeGroupId.current && alert.botId === activeBotId.current);\n",
+      "replace": "          : !activeGroupId.current &&\n            alert.botId === activeBotId.current &&\n            dozoIsOpenChat(alert.botId, alert.threadId));\n",
       "requires": [
         "apps/web/src/pages/shell/dozo-bot-chats.tsx"
       ],
@@ -11595,8 +11562,8 @@
     },
     {
       "file": "apps/web/src/pages/settings/PeerMessagesOverlay.tsx",
-      "find": "import { ArtifactImage, ChartBlockView } from \"../shell/chat/message-cards\";\n\n/**",
-      "replace": "import { ArtifactImage, ChartBlockView } from \"../shell/chat/message-cards\";\nimport { dozoChatTarget } from \"../shell/dozo-bot-chats\";\n\n/**",
+      "find": "import { ProductsBlockView } from \"../shell/chat/products-block\";\n\n/**",
+      "replace": "import { ProductsBlockView } from \"../shell/chat/products-block\";\nimport { dozoChatTarget } from \"../shell/dozo-bot-chats\";\n\n/**",
       "requires": [
         "apps/web/src/pages/shell/dozo-bot-chats.tsx"
       ],
@@ -11715,8 +11682,8 @@
     },
     {
       "file": "apps/mobile/components/thread/thread-screen.tsx",
-      "find": "  useThreadHeader({\n    botId,\n    groupId,\n    inGroup,\n    readOnly,\n    displayName,\n    titleBot,\n    titleName,",
-      "replace": "  useThreadHeader({\n    botId,\n    groupId,\n    inGroup,\n    readOnly,\n    displayName,\n    titleBot,\n    titleName: dozoTitleName(titleName, chatName),",
+      "find": "useThreadHeader({\n    botId,\n    groupId,\n    inGroup,\n    readOnly,\n    displayName,\n    titleBot,\n    titleName,",
+      "replace": "useThreadHeader({\n    botId,\n    groupId,\n    inGroup,\n    readOnly,\n    displayName,\n    titleBot,\n    titleName: dozoTitleName(titleName, chatName),",
       "requires": [
         "apps/mobile/lib/dozo-bot-chats.ts"
       ],
@@ -11850,8 +11817,8 @@
     },
     {
       "file": "apps/mobile/components/thread/thread-screen.tsx",
-      "find": "      void applyMessageJump({\n        botId,\n        groupId,\n        messageId: reactionView",
-      "replace": "      void applyMessageJump({\n        botId,\n        groupId,\n        chatId,\n        messageId: reactionView",
+      "find": "        applyMessageJump({\n          botId,\n          groupId,\n          messageId: reactionView.foldedInto.get(id) ?? id,\n        }),\n      );\n    },\n    [applyMessageJump, botId, groupId, reactionView.foldedInto],",
+      "replace": "        applyMessageJump({\n          botId,\n          groupId,\n          chatId,\n          messageId: reactionView.foldedInto.get(id) ?? id,\n        }),\n      );\n    },\n    [applyMessageJump, botId, groupId, chatId, reactionView.foldedInto],",
       "requires": [
         "apps/mobile/lib/dozo-chat-target.ts"
       ],
@@ -12067,8 +12034,8 @@
     },
     {
       "file": "apps/mobile/lib/thread/thread-sync.ts",
-      "find": "} from \"../inbox/saved-chats\";\nimport { onConversationCleared }",
-      "replace": "} from \"../inbox/saved-chats\";\nimport {\n  dozoChatKey,\n  dozoChatTarget,\n  dozoSavedChatTarget,\n  dozoSnapshotIs,\n} from \"../dozo-chat-target\";\nimport { onConversationCleared }",
+      "find": "} from \"../inbox/saved-chats\";\nimport { onNotificationThreadOpened }",
+      "replace": "} from \"../inbox/saved-chats\";\nimport {\n  dozoChatKey,\n  dozoChatTarget,\n  dozoSavedChatTarget,\n  dozoSnapshotIs,\n} from \"../dozo-chat-target\";\nimport { onNotificationThreadOpened }",
       "requires": [
         "apps/mobile/lib/dozo-chat-target.ts"
       ],
@@ -12895,8 +12862,8 @@
     },
     {
       "file": "apps/web/src/pages/settings/OrganizationSettingsPanel.tsx",
-      "find": "        </SettingsRow>\n        <button\n          type=\"button\"\n          className={settingsLinkClassName}",
-      "replace": "        </SettingsRow>\n        <DozoOrganizationLogoRow organizationId={organization.id} />\n        <button\n          type=\"button\"\n          className={settingsLinkClassName}",
+      "find": "        />\n        <button\n          type=\"button\"\n          className={settingsLinkClassName}",
+      "replace": "        />\n        <DozoOrganizationLogoRow organizationId={organization.id} />\n        <button\n          type=\"button\"\n          className={settingsLinkClassName}",
       "requires": [
         "apps/web/src/pages/dozo-organization-logo-row.tsx"
       ],
@@ -13214,16 +13181,6 @@
     },
     {
       "file": "apps/api/src/bots/agent-skills.ts",
-      "find": "  function listAvailableRows(actor: Actor) {",
-      "replace": "  async function listAvailableRows(actor: Actor) {",
-      "requires": [
-        "apps/api/src/dozo-organization-library.ts",
-        "packages/db/src/dozo-organization-skills.ts"
-      ],
-      "reason": "organization skill library: the shared list read (list, listWithContent, by name) is async because a person's list also holds their organization library's"
-    },
-    {
-      "file": "apps/api/src/bots/agent-skills.ts",
       "find": "        rows.map((row) => mapAgentSkill(row, managedId)),\n      ).map(({ content: _content, ...entry }) => entry);\n",
       "replace": "        preferOwnSkills(rows, actor.userId, BUILTIN_SKILL_NAMES, {\n          keepOrganization: Boolean(managedId) && options.manage === true,\n        }).map((row) => dozoSkillView(actor)(row, mapAgentSkill(row, managedId))),\n      ).map(({ content: _content, ...entry }) => entry);\n",
       "requires": [
@@ -13234,13 +13191,23 @@
     },
     {
       "file": "apps/api/src/bots/agent-skills.ts",
-      "find": "      where: personalOrOrganizationItemIn(actor),\n      omit: { files: true },",
-      "replace": "      where: await skillsReadableInSpace(prisma, actor),\n      omit: { files: true },",
+      "find": "      where: await personalOrOrganizationItemListIn(prisma, actor),\n      omit: { files: true },",
+      "replace": "      where: await skillsReadableInSpace(\n        prisma,\n        actor,\n        await personalOrOrganizationItemListIn(prisma, actor),\n      ),\n      omit: { files: true },",
       "requires": [
         "apps/api/src/dozo-organization-library.ts",
         "packages/db/src/dozo-organization-skills.ts"
       ],
-      "reason": "organization skill library: the shared list read (slash picker, skills page, /skill mention in a message or routine) reaches library skills too"
+      "reason": "organization skill library: the shared list read with content (listWithContent, a skill by name, /skill mention in a message or routine) reaches library skills too, beside upstream's own read of the person's and the organization's"
+    },
+    {
+      "file": "apps/api/src/bots/agent-skills.ts",
+      "find": "      where: await personalOrOrganizationItemListIn(prisma, actor),\n      omit: { files: true, content: true },",
+      "replace": "      where: await skillsReadableInSpace(\n        prisma,\n        actor,\n        await personalOrOrganizationItemListIn(prisma, actor),\n      ),\n      omit: { files: true, content: true },",
+      "requires": [
+        "apps/api/src/dozo-organization-library.ts",
+        "packages/db/src/dozo-organization-skills.ts"
+      ],
+      "reason": "organization skill library: the list read without content (slash picker, skills page), which upstream split from the read above, reaches library skills too"
     },
     {
       "file": "apps/api/src/bots/agent-skills.ts",
@@ -13347,8 +13314,8 @@
     },
     {
       "file": "packages/adapters/src/tools/skill-tools.ts",
-      "find": "  lockOwner,\n  personalOrOrganizationItemIn,\n  runAsSystemInTransaction,\n  spaceAvailability,",
-      "replace": "  lockOwner,\n  personalOrOrganizationItemIn,\n  preferOwnSkills,\n  runAsSystemInTransaction,\n  skillsReadableInSpace,\n  spaceAvailability,",
+      "find": "  personalOrOrganizationItemListIn,\n  runAsSystemInTransaction,\n  spaceAvailability,",
+      "replace": "  personalOrOrganizationItemListIn,\n  preferOwnSkills,\n  runAsSystemInTransaction,\n  skillsReadableInSpace,\n  spaceAvailability,",
       "requires": [
         "packages/db/src/dozo-organization-skills.ts"
       ],
@@ -13356,8 +13323,8 @@
     },
     {
       "file": "packages/adapters/src/tools/skill-tools.ts",
-      "find": "  const rows = await prisma.agentSkill.findMany({\n    ...visibleSkillQuery(owner),\n    // Reference files",
-      "replace": "  const rows = await prisma.agentSkill.findMany({\n    ...visibleSkillQuery(owner),\n    where: await skillsReadableInSpace(prisma, owner),\n    // Reference files",
+      "find": "  const rows = await prisma.agentSkill.findMany({\n    ...(await visibleSkillListQuery(prisma, owner)),\n    // Reference files",
+      "replace": "  const rows = await prisma.agentSkill.findMany({\n    ...(await visibleSkillListQuery(prisma, owner)),\n    where: await skillsReadableInSpace(prisma, owner),\n    // Reference files",
       "requires": [
         "packages/db/src/dozo-organization-skills.ts"
       ],
@@ -13383,8 +13350,8 @@
     },
     {
       "file": "packages/adapters/src/tools/skill-tools.ts",
-      "find": "  const keys = await prisma.agentSkill.findMany({\n    ...visibleSkillQuery(owner),\n    select: { id: true, name: true },",
-      "replace": "  const keys = await prisma.agentSkill.findMany({\n    ...visibleSkillQuery(owner),\n    where: await skillsReadableInSpace(prisma, owner),\n    select: { id: true, name: true, userId: true },",
+      "find": "  const keys = await prisma.agentSkill.findMany({\n    ...(await visibleSkillListQuery(prisma, owner)),\n    select: { id: true, name: true },",
+      "replace": "  const keys = await prisma.agentSkill.findMany({\n    ...(await visibleSkillListQuery(prisma, owner)),\n    where: await skillsReadableInSpace(prisma, owner),\n    select: { id: true, name: true, userId: true },",
       "requires": [
         "packages/db/src/dozo-organization-skills.ts"
       ],
@@ -13455,7 +13422,16 @@
     },
     {
       "file": "packages/adapters/src/runs/executor/executor.test.ts",
-      "find": "    // A routine resolves skills and claims the run as its owner.\n    expect(prisma.agentSkill.findMany).toHaveBeenCalledWith(\n      expect.objectContaining({\n        where: personalOrOrganizationItemIn({ userId: \"user-1\", spaceId: \"ws-1\" }),\n      }),\n    );",
+      "find": "import { personalOrManagedOrganizationItemIn, RunHistoryWriteError } from \"@rakazo/db\";",
+      "replace": "import { personalOrOrganizationItemIn, RunHistoryWriteError } from \"@rakazo/db\";",
+      "requires": [
+        "packages/db/src/dozo-organization-skills.ts"
+      ],
+      "reason": "organization skill library: the import of the rule below, whose assertion is the only use of upstream's import (upstream now lists skills by the organization's id; the fork's readable condition still names the organization by its Space and member)"
+    },
+    {
+      "file": "packages/adapters/src/runs/executor/executor.test.ts",
+      "find": "    // A routine resolves skills and claims the run as its owner.\n    expect(prisma.agentSkill.findMany).toHaveBeenCalledWith(\n      expect.objectContaining({\n        where: personalOrManagedOrganizationItemIn({ userId: \"user-1\", spaceId: \"ws-1\" }, \"org-1\"),\n      }),\n    );",
       "replace": "    // A routine resolves skills (its owner's organization library's too, a fork rule) and\n    // claims the run as its owner.\n    expect(prisma.agentSkill.findMany).toHaveBeenCalledWith(\n      expect.objectContaining({\n        where: {\n          OR: [\n            ...personalOrOrganizationItemIn({ userId: \"user-1\", spaceId: \"ws-1\" }).OR,\n            { source: \"user\", id: { in: [] } },\n          ],\n        },\n      }),\n    );",
       "requires": [
         "packages/db/src/dozo-organization-skills.ts"
@@ -13464,7 +13440,16 @@
     },
     {
       "file": "packages/adapters/src/runs/executor/executor-shared-space-authors.test.ts",
-      "find": "    expect(agentSkillQuery).toHaveBeenCalledWith(\n      expect.objectContaining({\n        where: personalOrOrganizationItemIn({ userId: \"user-b\", spaceId: \"space-1\" }),\n      }),\n    );",
+      "find": "import { personalOrManagedOrganizationItemIn } from \"@rakazo/db\";",
+      "replace": "import { personalOrOrganizationItemIn } from \"@rakazo/db\";",
+      "requires": [
+        "packages/db/src/dozo-organization-skills.ts"
+      ],
+      "reason": "organization skill library: the import of the rule below, whose assertion is the only use of upstream's import (upstream now lists skills by the organization's id; the fork's readable condition still names the organization by its Space and member)"
+    },
+    {
+      "file": "packages/adapters/src/runs/executor/executor-shared-space-authors.test.ts",
+      "find": "    expect(agentSkillQuery).toHaveBeenCalledWith(\n      expect.objectContaining({\n        where: personalOrManagedOrganizationItemIn(\n          { userId: \"user-b\", spaceId: \"space-1\" },\n          \"org-1\",\n        ),\n      }),\n    );",
       "replace": "    expect(agentSkillQuery).toHaveBeenCalledWith(\n      expect.objectContaining({\n        where: {\n          OR: [\n            ...personalOrOrganizationItemIn({ userId: \"user-b\", spaceId: \"space-1\" }).OR,\n            { source: \"user\", id: { in: [] } },\n          ],\n        },\n      }),\n    );",
       "requires": [
         "packages/db/src/dozo-organization-skills.ts"
@@ -13491,8 +13476,8 @@
     },
     {
       "file": "packages/adapters/src/tools/skill-tools.test.ts",
-      "find": "  const store = [...rows];\n  const client = {\n    agentSkill: {",
-      "replace": "  const store = [...rows];\n  /** The skill ids the organization library read returns for this person. */\n  const library: string[] = [];\n  const client = {\n    _library: library,\n    agentSkill: {",
+      "find": "  const store = [...rows];\n  const client = {\n    space: {",
+      "replace": "  const store = [...rows];\n  /** The skill ids the organization library read returns for this person. */\n  const library: string[] = [];\n  const client = {\n    _library: library,\n    space: {",
       "requires": [
         "packages/db/src/dozo-organization-skills.ts"
       ],
@@ -13527,8 +13512,8 @@
     },
     {
       "file": "apps/api/src/bots/agent-skills.test.ts",
-      "find": "  const prisma = { agentSkill, $transaction } as unknown as PrismaClient;",
-      "replace": "  // The fork's organization library read finds no library here.\n  const prisma = { agentSkill, $transaction, $queryRaw: tx.$queryRaw } as unknown as PrismaClient;",
+      "find": "  const prisma = { agentSkill, space, $transaction } as unknown as PrismaClient;",
+      "replace": "  // The fork's organization library read finds no library here.\n  const prisma = {\n    agentSkill,\n    space,\n    $transaction,\n    $queryRaw: tx.$queryRaw,\n  } as unknown as PrismaClient;",
       "requires": [
         "packages/db/src/dozo-organization-skills.ts"
       ],
@@ -13599,8 +13584,8 @@
     },
     {
       "file": "packages/adapters/src/routines/routine-scheduling.test.ts",
-      "find": "    bot: { findUnique: vi.fn(async () => ({ id: \"bot-1\", thread: { id: \"thread-1\" } })) },\n    agentSkill: { findMany: vi.fn(async () => []) },\n",
-      "replace": "    bot: { findUnique: vi.fn(async () => ({ id: \"bot-1\", thread: { id: \"thread-1\" } })) },\n    // The fork's organization library read finds no library here; no other raw read.\n    $queryRaw: vi.fn(async (sql: { strings?: string[] }) => {\n      if (sql.strings?.join(\"\").includes(\"dozo_organization_skills\")) return [];\n      throw new TypeError(\"prisma.$queryRaw is not a function\");\n    }),\n    agentSkill: { findMany: vi.fn(async () => []) },\n",
+      "find": "    bot: { findUnique: vi.fn(async () => ({ id: \"bot-1\", thread: { id: \"thread-1\" } })) },\n    space: { findFirst: vi.fn(async () => null) },\n",
+      "replace": "    bot: { findUnique: vi.fn(async () => ({ id: \"bot-1\", thread: { id: \"thread-1\" } })) },\n    // The fork's organization library read finds no library here; no other raw read.\n    $queryRaw: vi.fn(async (sql: { strings?: string[] }) => {\n      if (sql.strings?.join(\"\").includes(\"dozo_organization_skills\")) return [];\n      throw new TypeError(\"prisma.$queryRaw is not a function\");\n    }),\n    space: { findFirst: vi.fn(async () => null) },\n",
       "requires": [
         "packages/db/src/dozo-organization-skills.ts"
       ],
@@ -13608,8 +13593,8 @@
     },
     {
       "file": "packages/adapters/src/runs/tools/run-tools-tasks.test.ts",
-      "find": "        taughtSkill: { findMany: vi.fn(async () => []) },\n        agentSkill: { findMany: vi.fn(async () => []) },",
-      "replace": "        taughtSkill: { findMany: vi.fn(async () => []) },\n        // The fork's organization library read finds no library here; no other raw read.\n        $queryRaw: vi.fn(async (sql: { strings?: string[] }) => {\n          if (sql.strings?.join(\"\").includes(\"dozo_organization_skills\")) return [];\n          throw new TypeError(\"prisma.$queryRaw is not a function\");\n        }),\n        agentSkill: { findMany: vi.fn(async () => []) },",
+      "find": "        taughtSkill: { findMany: vi.fn(async () => []) },\n        space: { findFirst: vi.fn(async () => null) },",
+      "replace": "        taughtSkill: { findMany: vi.fn(async () => []) },\n        // The fork's organization library read finds no library here; no other raw read.\n        $queryRaw: vi.fn(async (sql: { strings?: string[] }) => {\n          if (sql.strings?.join(\"\").includes(\"dozo_organization_skills\")) return [];\n          throw new TypeError(\"prisma.$queryRaw is not a function\");\n        }),\n        space: { findFirst: vi.fn(async () => null) },",
       "requires": [
         "packages/db/src/dozo-organization-skills.ts"
       ],
@@ -13617,8 +13602,8 @@
     },
     {
       "file": "packages/adapters/src/tasks/task-catalog.test.ts",
-      "find": "          { id: \"taught-1\", name: \"Export report\", goal: \"Export the report\", status: \"saved\" },\n        ]),\n      },\n      agentSkill: {\n",
-      "replace": "          { id: \"taught-1\", name: \"Export report\", goal: \"Export the report\", status: \"saved\" },\n        ]),\n      },\n      // The fork's organization library read finds no library here; no other raw read.\n      $queryRaw: vi.fn(async (sql: { strings?: string[] }) => {\n        if (sql.strings?.join(\"\").includes(\"dozo_organization_skills\")) return [];\n        throw new TypeError(\"prisma.$queryRaw is not a function\");\n      }),\n      agentSkill: {\n",
+      "find": "      space: { findFirst: vi.fn(async () => null) },\n      agentSkill: {\n",
+      "replace": "      space: { findFirst: vi.fn(async () => null) },\n      // The fork's organization library read finds no library here; no other raw read.\n      $queryRaw: vi.fn(async (sql: { strings?: string[] }) => {\n        if (sql.strings?.join(\"\").includes(\"dozo_organization_skills\")) return [];\n        throw new TypeError(\"prisma.$queryRaw is not a function\");\n      }),\n      agentSkill: {\n",
       "requires": [
         "packages/db/src/dozo-organization-skills.ts"
       ],
@@ -13626,8 +13611,8 @@
     },
     {
       "file": "packages/adapters/src/tasks/task-catalog.test.ts",
-      "find": "      taughtSkill: { findMany: vi.fn(async () => []) },\n      agentSkill: { findMany: vi.fn(async () => []) },\n    };",
-      "replace": "      taughtSkill: { findMany: vi.fn(async () => []) },\n      // The fork's organization library read finds no library here; no other raw read.\n      $queryRaw: vi.fn(async (sql: { strings?: string[] }) => {\n        if (sql.strings?.join(\"\").includes(\"dozo_organization_skills\")) return [];\n        throw new TypeError(\"prisma.$queryRaw is not a function\");\n      }),\n      agentSkill: { findMany: vi.fn(async () => []) },\n    };",
+      "find": "      space: { findFirst: vi.fn(async () => null) },\n      agentSkill: { findMany: vi.fn(async () => []) },\n    };",
+      "replace": "      space: { findFirst: vi.fn(async () => null) },\n      // The fork's organization library read finds no library here; no other raw read.\n      $queryRaw: vi.fn(async (sql: { strings?: string[] }) => {\n        if (sql.strings?.join(\"\").includes(\"dozo_organization_skills\")) return [];\n        throw new TypeError(\"prisma.$queryRaw is not a function\");\n      }),\n      agentSkill: { findMany: vi.fn(async () => []) },\n    };",
       "requires": [
         "packages/db/src/dozo-organization-skills.ts"
       ],
@@ -13881,8 +13866,8 @@
     },
     {
       "file": "apps/mobile/lib/messages/message-presentation.ts",
-      "find": "      block.kind === \"tool_question\" ||\n      block.kind === \"import_setup\",",
-      "replace": "      block.kind === \"tool_question\" ||\n      block.kind === \"skill_draft\" ||\n      block.kind === \"import_setup\",",
+      "find": "      block.kind === \"tool_question\" ||\n      block.kind === \"import_setup\" ||",
+      "replace": "      block.kind === \"tool_question\" ||\n      block.kind === \"skill_draft\" ||\n      block.kind === \"import_setup\" ||",
       "requires": [
         "apps/mobile/components/thread/dozo-skill-draft-card.tsx"
       ],
@@ -13920,14 +13905,8 @@
     },
     {
       "file": "packages/adapters/src/runs/tools/run-tool-gate.ts",
-      "find": "  const guardedInNeverAsk = name === \"respond_agent_connection\";",
-      "replace": "  const guardedInNeverAsk = name === \"respond_agent_connection\" || lastingWriteGated;",
-      "reason": "lasting writes from outside the owner: Never ask refuses it with the existing never_asks message instead of running it"
-    },
-    {
-      "file": "packages/adapters/src/runs/tools/run-tool-gate.ts",
-      "find": "import { pagePaymentPrecheck, paysWithWallet } from \"../../billing/spending-gate.js\";\nimport { reportBotMessageWait }",
-      "replace": "import { pagePaymentPrecheck, paysWithWallet } from \"../../billing/spending-gate.js\";\nimport { lastingWriteCard, lastingWriteHeld, lastingWriteHistoryRefusal } from \"../../dozo-lasting-write-card.js\";\nimport { reportBotMessageWait }",
+      "find": "import { pagePaymentPrecheck, paysWithWallet } from \"../../billing/spending-gate.js\";\nimport { resumeDeviceInvocation }",
+      "replace": "import { pagePaymentPrecheck, paysWithWallet } from \"../../billing/spending-gate.js\";\nimport { lastingWriteCard, lastingWriteHeld, lastingWriteHistoryRefusal } from \"../../dozo-lasting-write-card.js\";\nimport { resumeDeviceInvocation }",
       "requires": [
         "packages/adapters/src/dozo-lasting-write-card.ts"
       ],
@@ -13947,8 +13926,8 @@
     },
     {
       "file": "packages/adapters/src/runs/tools/run-tool-gate.ts",
-      "find": "    onceOnly: asksEveryTime || explicitApproval || dozoHeldInputOnceOnly(name, args, dozoHostedHold),",
-      "replace": "    onceOnly:\n      asksEveryTime || explicitApproval || lastingWriteGated || dozoHeldInputOnceOnly(name, args, dozoHostedHold),",
+      "find": "    onceOnly: asksEveryTime || explicitApproval || attachesScreenshot || dozoHeldInputOnceOnly(name, args, dozoHostedHold),",
+      "replace": "    onceOnly:\n      asksEveryTime || explicitApproval || attachesScreenshot || lastingWriteGated || dozoHeldInputOnceOnly(name, args, dozoHostedHold),",
       "reason": "lasting writes from outside the owner: the card of a held write offers no Always allow also for skill_delete, which upstream now asks about by default (asksEveryTime only covers tools that need no approval), so one tap never saves a rule that would let later clean runs delete skills unasked"
     },
     {
@@ -14091,8 +14070,8 @@
     },
     {
       "file": "packages/adapters/src/memory/memory-context.prompt.ts",
-      "find": "import { byteLength, escapePromptData, truncateUtf8 } from \"@rakazo/core\";\n\n/** How much",
-      "replace": "import { byteLength, escapePromptData, truncateUtf8 } from \"@rakazo/core\";\nimport { dozoMemoryAsData } from \"../dozo-memory-as-data.js\";\n\n/** How much",
+      "find": "import { byteLength, escapePromptData, truncateUtf8 } from \"@rakazo/core\";\nimport { botMemoryMaxBytes }",
+      "replace": "import { byteLength, escapePromptData, truncateUtf8 } from \"@rakazo/core\";\nimport { dozoMemoryAsData } from \"../dozo-memory-as-data.js\";\nimport { botMemoryMaxBytes }",
       "requires": [
         "packages/adapters/src/dozo-memory-as-data.ts"
       ],
@@ -14274,8 +14253,8 @@
     },
     {
       "file": "packages/adapters/src/runs/tools/run-tool-gate.ts",
-      "find": "            guardedInNeverAsk && mode === \"never\"\n              ? !ctx.source.ownerStartedRun || (await isRunTainted(ctx))\n",
-      "replace": "            guardedInNeverAsk && mode === \"never\"\n              ? lastingWriteGated || !ctx.source.ownerStartedRun || (await isRunTainted(ctx))\n",
+      "find": "            (outsideScreenshot ||\n              (name === \"respond_agent_connection\" &&\n",
+      "replace": "            (outsideScreenshot ||\n              lastingWriteGated ||\n              (name === \"respond_agent_connection\" &&\n",
       "reason": "lasting writes: Never ask refuses every write the lasting-write rule holds, also one in a run that upstream counts as clean: another member's or a guest's message, a routine someone else last wrote, a run that read its history"
     },
     {
@@ -14526,8 +14505,8 @@
     },
     {
       "file": "apps/api/src/routes/account.ts",
-      "find": "        const frames = withHeartbeats(context, (signal) =>\n          mergeStreams(\n            followChatAlerts(userId, spaceId, signal),\n            rosterChanges(signal),\n            spaceChanges(signal),\n            spaceChanges(signal, \"meetingCalendar\"),\n            spaceChanges(signal, \"nativeCalendar\"),\n            spaceChanges(signal, \"pages\"),\n            spaceChanges(signal, \"deploymentModel\"),\n            spaceChanges(signal, \"preferences\"),\n            dozoSiteChanges(deps, signal),\n            organizationChanges(signal),\n          ),\n        );",
-      "replace": "        const frames = withHeartbeats(context, (signal) =>\n          dozoWhileAllowed(\n            deps.prisma,\n            context,\n            mergeStreams(\n              followChatAlerts(userId, spaceId, signal),\n              rosterChanges(signal),\n              spaceChanges(signal),\n              spaceChanges(signal, \"meetingCalendar\"),\n              spaceChanges(signal, \"nativeCalendar\"),\n              spaceChanges(signal, \"pages\"),\n              spaceChanges(signal, \"deploymentModel\"),\n              spaceChanges(signal, \"preferences\"),\n              dozoSiteChanges(deps, signal),\n              organizationChanges(signal),\n            ),\n          ),\n        );",
+      "find": "        const frames = withHeartbeats(context, (signal) =>\n          mergeStreams(\n            followChatAlerts(userId, spaceId, signal),\n            rosterChanges(signal),\n            spaceChanges(signal),\n            spaceChanges(signal, \"meetingCalendar\"),\n            spaceChanges(signal, \"nativeCalendar\"),\n            // Only a paired phone acts on it; it reads its work with its own credential.\n            ...(context.nativeSessionId ? [spaceChanges(signal, \"deviceWork\")] : []),\n            spaceChanges(signal, \"pages\"),\n            spaceChanges(signal, \"deploymentModel\"),\n            spaceChanges(signal, \"preferences\"),\n            // Only provider logins change the vault behind the person's back.\n            ...(credentialProviderOriginsFor(userId).length ? [spaceChanges(signal, \"vault\")] : []),\n            dozoSiteChanges(deps, signal),\n            organizationChanges(signal),\n          ),\n        );",
+      "replace": "        const frames = withHeartbeats(context, (signal) =>\n          dozoWhileAllowed(\n            deps.prisma,\n            context,\n            mergeStreams(\n              followChatAlerts(userId, spaceId, signal),\n              rosterChanges(signal),\n              spaceChanges(signal),\n              spaceChanges(signal, \"meetingCalendar\"),\n              spaceChanges(signal, \"nativeCalendar\"),\n              // Only a paired phone acts on it; it reads its work with its own credential.\n              ...(context.nativeSessionId ? [spaceChanges(signal, \"deviceWork\")] : []),\n              spaceChanges(signal, \"pages\"),\n              spaceChanges(signal, \"deploymentModel\"),\n              spaceChanges(signal, \"preferences\"),\n              // Only provider logins change the vault behind the person's back.\n              ...(credentialProviderOriginsFor(userId).length\n                ? [spaceChanges(signal, \"vault\")]\n                : []),\n              dozoSiteChanges(deps, signal),\n              organizationChanges(signal),\n            ),\n          ),\n        );",
       "requires": [
         "apps/api/src/dozo-stream-membership.ts"
       ],
@@ -14586,8 +14565,8 @@
     },
     {
       "file": "apps/api/src/calls/calls.test.ts",
-      "find": "          prisma: { message: { findMany } },\n",
-      "replace": "          // Dozo: the call stream's check that the reader may still see the Space, answering yes.\n          prisma: { message: { findMany }, $queryRaw: vi.fn(async () => [{ allowed: true }]) },\n",
+      "find": "          prisma: { message: { findMany }, space: unpausedSpace },\n",
+      "replace": "          // Dozo: the call stream's check that the reader may still see the Space, answering yes.\n          prisma: {\n            message: { findMany },\n            space: unpausedSpace,\n            $queryRaw: vi.fn(async () => [{ allowed: true }]),\n          },\n",
       "reason": "upstream test fixture: the call stream checks that the reader may still see the Space before it sends the calls it read (live stream checks), and this fake database had no answer for it; it answers yes, so the session re-check the test is about decides as before"
     },
     {
@@ -15098,8 +15077,8 @@
     },
     {
       "file": "packages/core/src/runs/action-approval.ts",
-      "find": "  if (input.mode === \"never\") return input.steerable ? \"deny\" : \"allow\";\n  if (input.purchase || input.mandatory) return \"ask\";",
-      "replace": "  // Dozo: a purchase and a saved card or login set to ask first ask a person in every mode,\n  // Never ask included, as before upstream let the mode alone decide.\n  if (input.purchase) return \"ask\";\n  if (input.mode === \"never\") return input.steerable ? \"deny\" : \"allow\";\n  if (input.mandatory) return \"ask\";",
+      "find": "  if (input.mode === \"never\")\n    return input.steerable || input.resolved.source === \"stale_connection\" ? \"deny\" : \"allow\";\n  if (input.purchase || input.mandatory) return \"ask\";",
+      "replace": "  // Dozo: a purchase and a saved card or login set to ask first ask a person in every mode,\n  // Never ask included, as before upstream let the mode alone decide.\n  if (input.purchase) return \"ask\";\n  if (input.mode === \"never\")\n    return input.steerable || input.resolved.source === \"stale_connection\" ? \"deny\" : \"allow\";\n  if (input.mandatory) return \"ask\";",
       "reason": "approval: a purchase, a saved card and a saved login set to ask first ask a person in every mode, Never ask included (Dozo's default before upstream's 4fa14367b let the approval mode alone decide); the owner's explicit 'ask first' on a credential is never overridden by the mode"
     },
     {
@@ -15440,15 +15419,15 @@
     },
     {
       "file": "apps/mobile/lib/models/chat-model-picker.test.tsx",
-      "find": "vi.mock(\"../platform/app-foreground\", () => ({ useAppForeground: () => true }));\nvi.mock(\"../api/api\", () => ({",
-      "replace": "vi.mock(\"../platform/app-foreground\", () => ({ useAppForeground: () => true }));\nvi.mock(\"../api/roster-signals\", () => ({ useLiveStream: vi.fn(), useRosterSignals: vi.fn(), useSpaceChanges: vi.fn() }));\nvi.mock(\"../api/api\", () => ({",
-      "reason": "upstream test fixture: the fork's model rests re-read on roster signals, whose live stream loads real native packages this test does not stub; the signals are stubbed as no-ops here"
+      "find": "vi.mock(\"../api/roster-signals\", () => ({ useSpaceChanges: () => {} }));",
+      "replace": "vi.mock(\"../api/roster-signals\", () => ({ useLiveStream: vi.fn(), useRosterSignals: vi.fn(), useSpaceChanges: () => {} }));",
+      "reason": "upstream test fixture: the fork's model rests re-read on roster signals, whose live stream loads real native packages this test does not stub; upstream's stub of the signals module carries only its own hook, so the fork's are added to it as no-ops"
     },
     {
       "file": "apps/mobile/lib/models/model-settings.test.tsx",
-      "find": "vi.mock(\"../platform/app-foreground\", () => ({ useAppForeground: () => true }));\nvi.mock(\"expo-router\", () => ({",
-      "replace": "vi.mock(\"../platform/app-foreground\", () => ({ useAppForeground: () => true }));\nvi.mock(\"../api/roster-signals\", () => ({ useLiveStream: vi.fn(), useRosterSignals: vi.fn(), useSpaceChanges: vi.fn() }));\nvi.mock(\"expo-router\", () => ({",
-      "reason": "upstream test fixture: the fork's model rests re-read on roster signals, whose live stream loads real native packages this test does not stub; the signals are stubbed as no-ops here"
+      "find": "vi.mock(\"../api/roster-signals\", () => ({\n  useSpaceChanges: (kind: string,",
+      "replace": "vi.mock(\"../api/roster-signals\", () => ({\n  useLiveStream: vi.fn(),\n  useRosterSignals: vi.fn(),\n  useSpaceChanges: (kind: string,",
+      "reason": "upstream test fixture: the fork's model rests re-read on roster signals, whose live stream loads real native packages this test does not stub; upstream's stub of the signals module carries only its own hook, so the fork's are added to it as no-ops"
     },
     {
       "file": "apps/mobile/lib/voice/bot-settings-voice.test.tsx",
@@ -15476,8 +15455,8 @@
     },
     {
       "file": "apps/mobile/lib/settings/server-screen.test.tsx",
-      "find": "vi.mock(\"../api/api-server\", () => ({ resetApiBase: api.reset, saveApiBase: api.save }));\nvi.mock(\"../api/endpoint\"",
-      "replace": "vi.mock(\"../api/api-server\", () => ({ resetApiBase: api.reset, saveApiBase: api.save }));\n// The Server screen checks an address with the fork's probe, which asks the server's capabilities first\n// and then runs upstream's probe; here it is that probe alone, so the test's own answers decide.\nvi.mock(\"../dozo-server-probe\", () => ({\n  probeDozoServer: (...args: unknown[]) => (api.probe as (...args: unknown[]) => unknown)(...args),\n}));\nvi.mock(\"../api/endpoint\"",
+      "find": "  saveApiBase: api.save,\n}));\nvi.mock(\"../api/endpoint\"",
+      "replace": "  saveApiBase: api.save,\n}));\n// The Server screen checks an address with the fork's probe, which asks the server's capabilities first\n// and then runs upstream's probe; here it is that probe alone, so the test's own answers decide.\nvi.mock(\"../dozo-server-probe\", () => ({\n  probeDozoServer: (...args: unknown[]) => (api.probe as (...args: unknown[]) => unknown)(...args),\n}));\nvi.mock(\"../api/endpoint\"",
       "requires": [
         "apps/mobile/lib/dozo-server-probe.ts"
       ],
@@ -15795,9 +15774,9 @@
     },
     {
       "file": "packages/adapters/src/providers/agent-cli/antigravity/antigravity-agent.ts",
-      "find": "privateFolder(\"rakazo-antigravity-home\", false)",
-      "replace": "privateFolder(\"dozo-antigravity-home\", false)",
-      "reason": "the agent CLI's private home on the person's computer, which the CLI can name to the model: the app's own name"
+      "find": "const PROFILE_DIRECTORY = \".rakazo-antigravity\";",
+      "replace": "const PROFILE_DIRECTORY = \".dozo-antigravity\";",
+      "reason": "the agent CLI's profile folder in the worker's home, named in the sign-in instruction and the error the operator reads, and which the CLI can name to the model: the app's own name"
     },
     {
       "file": "packages/adapters/src/providers/cli-model/claude-code/sessions.ts",
@@ -16483,9 +16462,15 @@
     },
     {
       "file": "apps/web/src/pages/settings/BillingSettingsPanel.tsx",
-      "find": "      {portal.error || error ? (\n        <p role=\"alert\" className=\"mt-3 text-body text-destructive\">\n          {portal.error ? t`Could not open billing` : t`Could not load billing`}\n        </p>\n      ) : null}\n",
-      "replace": "      {portal.error ? (\n        <p role=\"alert\" className=\"mt-3 text-body text-destructive\">\n          {t`Could not open billing`}\n        </p>\n      ) : error ? (\n        <div role=\"alert\" className=\"mt-3 flex items-center gap-3 text-body text-muted-foreground\">\n          {t`Could not load billing`}\n          <Button variant=\"secondary\" size=\"sm\" onClick={() => void statusRead.refetch()}>\n            <Trans>Retry</Trans>\n          </Button>\n        </div>\n      ) : null}\n",
+      "find": "      {error ? (\n        <Notice tone=\"error\" className=\"mt-3\">\n          {t`Could not load billing`}\n        </Notice>\n      ) : null}\n",
+      "replace": "      {error ? (\n        <div role=\"alert\" className=\"mt-3 flex items-center gap-3 text-body text-muted-foreground\">\n          {t`Could not load billing`}\n          <Button variant=\"secondary\" size=\"sm\" onClick={() => void statusRead.refetch()}>\n            <Trans>Retry</Trans>\n          </Button>\n        </div>\n      ) : null}\n",
       "reason": "billing: a read that failed is not a refusal of the person's action, so it is neutral text with a way to read again, not a red line with no way on"
+    },
+    {
+      "file": "apps/web/src/pages/settings/BillingSettingsPanel.tsx",
+      "find": "import { ModelCreditsSettings } from \"../../components/billing/ModelCredits\";\nimport { Notice } from \"../../components/Notice\";\n",
+      "replace": "import { ModelCreditsSettings } from \"../../components/billing/ModelCredits\";\n",
+      "reason": "billing: the read failure above no longer uses upstream's red notice, so its import goes with it"
     },
     {
       "file": "packages/adapters/src/index.ts",
@@ -16564,8 +16549,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/chat/message-view.tsx",
-      "find": "import { ReplyLine } from \"./chat-context\";\nimport { FALLBACK_BOT_COLOR, previewMessageText }",
-      "replace": "import { ReplyLine } from \"./chat-context\";\nimport { DozoHandoffMarker } from \"../dozo-handoff-marker-lazy\";\nimport { FALLBACK_BOT_COLOR, previewMessageText }",
+      "find": "import { QuoteWells, ReplyLine } from \"./chat-context\";\nimport { FALLBACK_BOT_COLOR, previewMessageText }",
+      "replace": "import { QuoteWells, ReplyLine } from \"./chat-context\";\nimport { DozoHandoffMarker } from \"../dozo-handoff-marker-lazy\";\nimport { FALLBACK_BOT_COLOR, previewMessageText }",
       "requires": [
         "apps/web/src/pages/shell/dozo-handoff-marker-lazy.tsx"
       ],
@@ -16582,8 +16567,8 @@
     },
     {
       "file": "apps/mobile/components/thread/message-bubble.tsx",
-      "find": "import { PeerReceiptLine } from \"./peer-receipt-line\";\nimport { RoutineEventRows }",
-      "replace": "import { PeerReceiptLine } from \"./peer-receipt-line\";\nimport { DozoHandoffMarker } from \"./dozo-handoff-marker\";\nimport { RoutineEventRows }",
+      "find": "import { PeerReceiptLine } from \"./peer-receipt-line\";\nimport { ProductsBlockView }",
+      "replace": "import { PeerReceiptLine } from \"./peer-receipt-line\";\nimport { DozoHandoffMarker } from \"./dozo-handoff-marker\";\nimport { ProductsBlockView }",
       "requires": [
         "apps/mobile/components/thread/dozo-handoff-marker.tsx"
       ],
@@ -17098,8 +17083,8 @@
     },
     {
       "file": "packages/adapters/src/computers/computer-lifecycle.ts",
-      "find": "import type { ComputerSize, ComputerUpdate } from \"@rakazo/contracts\";\nimport { COMPUTER_RECOVERY_REQUIRED_ERROR } from \"@rakazo/contracts\";",
-      "replace": "import type { ComputerSize, ComputerUpdate } from \"@rakazo/contracts\";\nimport { setupStages } from \"../dozo-computer-stages.js\";\nimport { COMPUTER_RECOVERY_REQUIRED_ERROR } from \"@rakazo/contracts\";",
+      "find": "import type { ComputerSize, ComputerUpdate } from \"@rakazo/contracts\";\nimport { COMPUTER_BUSY_ERROR,",
+      "replace": "import type { ComputerSize, ComputerUpdate } from \"@rakazo/contracts\";\nimport { setupStages } from \"../dozo-computer-stages.js\";\nimport { COMPUTER_BUSY_ERROR,",
       "requires": [
         "packages/adapters/src/dozo-computer-stages.ts"
       ],
@@ -17267,8 +17252,8 @@
     },
     {
       "file": "apps/web/src/lib/composer/attachment-picker-accept.ts",
-      "find": "    \".csv\",\n    \".xls\",\n    \".xlsx\",",
-      "replace": "    \".csv\",\n    ...DOZO_FILE_EXTENSIONS,\n    \".xls\",\n    \".xlsx\",",
+      "find": "    \".csv\",\n    \".log\",\n    \".xls\",",
+      "replace": "    \".csv\",\n    \".log\",\n    ...DOZO_FILE_EXTENSIONS,\n    \".xls\",",
       "reason": "more file types: the picker lists the fork's extensions"
     },
     {
@@ -17358,8 +17343,8 @@
     },
     {
       "file": "packages/adapters/src/providers/computer/docker/docker-computer.ts",
-      "find": "    offersHostComputer: true,\n  },\n  // Production without",
-      "replace": "    offersHostComputer: true,\n    portTarget: supervisorPortTarget,\n  },\n  // Production without",
+      "find": "    homeDeletionLeavesNothing: true,\n  },\n  // Production without",
+      "replace": "    homeDeletionLeavesNothing: true,\n    portTarget: supervisorPortTarget,\n  },\n  // Production without",
       "requires": [
         "packages/adapters/src/dozo-port-target.ts"
       ],
@@ -17857,8 +17842,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/composer/use-composer-actions.ts",
-      "find": "        !reroutedToGroup &&\n        attachments.length === 0 &&\n        trimmed &&\n        messageTextFits(trimmed)\n      ) {\n        const send = {\n          threadKey: originThreadKey!,\n          clientNonce,\n          text: trimmed,",
-      "replace": "        !reroutedToGroup &&\n        (attachments.length > 0 || trimmed) &&\n        messageTextFits(trimmed)\n      ) {\n        const send = {\n          threadKey: originThreadKey!,\n          clientNonce,\n          text: trimmed,\n          ...(attachments.length ? { attachments: pendingSendAttachments(attachments) } : {}),",
+      "find": "        !reroutedToGroup &&\n        attachments.length === 0 &&\n        (pendingText || sentQuotes.length) &&\n        messageTextFits(pendingText)\n      ) {\n        const send = {\n          threadKey: originThreadKey!,\n          clientNonce,\n          text: pendingText,\n",
+      "replace": "        !reroutedToGroup &&\n        (attachments.length > 0 || pendingText || sentQuotes.length) &&\n        messageTextFits(pendingText)\n      ) {\n        const send = {\n          threadKey: originThreadKey!,\n          clientNonce,\n          text: pendingText,\n          ...(attachments.length ? { attachments: pendingSendAttachments(attachments) } : {}),\n",
       "reason": "attachments at once: a send with files shows in the chat the moment it is sent, its files uploading inside it, instead of after every upload finished"
     },
     {
