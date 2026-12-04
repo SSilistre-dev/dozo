@@ -2,15 +2,12 @@ import type * as Db from "@rakazo/db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({
-  /** Member rows the previous release reads, which a switch still writes. */
-  members: new Map<string, Date | null>(),
   /** The latest rest of each connection that rested. */
   rests: new Map<string, Date>(),
   /** Providers whose pool the person turned off. */
   off: new Set<string>(),
   readConnectionRests: vi.fn(),
   modelPoolsTurnedOff: vi.fn(),
-  setModelPoolMember: vi.fn(),
   setModelPoolTurnedOff: vi.fn(),
 }));
 
@@ -18,7 +15,6 @@ vi.mock("@rakazo/db", async (importOriginal) => ({
   ...(await importOriginal<typeof Db>()),
   readConnectionRests: db.readConnectionRests,
   modelPoolsTurnedOff: db.modelPoolsTurnedOff,
-  setModelPoolMember: db.setModelPoolMember,
   setModelPoolTurnedOff: db.setModelPoolTurnedOff,
 }));
 
@@ -59,9 +55,7 @@ function deps(
       connection.secret ?? key(connection.id),
     ]),
   );
-  const tx = { tx: true };
   return {
-    tx,
     deps: {
       prisma: {
         userModelCredential: {
@@ -74,7 +68,6 @@ function deps(
             secrets[where.id] ? { id: where.id, ciphertext: `sealed-${where.id}` } : null,
           ),
         },
-        $transaction: vi.fn(async (work: (client: unknown) => Promise<unknown>) => work(tx)),
       },
       secretStore: { load: vi.fn(async (_ciphertext: string, id: string) => secrets[id]) },
     } as never,
@@ -82,7 +75,6 @@ function deps(
 }
 
 beforeEach(() => {
-  db.members = new Map();
   db.rests = new Map();
   db.off = new Set();
   db.modelPoolsTurnedOff.mockReset().mockImplementation(async () => [...db.off]);
@@ -98,13 +90,6 @@ beforeEach(() => {
       resetsAt: db.rests.get(id) ?? null,
     })),
   );
-  db.setModelPoolMember
-    .mockReset()
-    .mockImplementation(async (_tx, owner: { credentialId: string }, pooled: boolean) => {
-      if (pooled) db.members.set(owner.credentialId, db.members.get(owner.credentialId) ?? null);
-      else db.members.delete(owner.credentialId);
-      return true;
-    });
 });
 
 describe("readDozoModelPool", () => {
@@ -116,7 +101,6 @@ describe("readDozoModelPool", () => {
         { credentialId: "s", pooled: true },
       ],
     });
-    expect(db.setModelPoolMember).not.toHaveBeenCalled();
     expect(db.setModelPoolTurnedOff).not.toHaveBeenCalled();
   });
 
@@ -200,8 +184,9 @@ describe("readDozoModelPool", () => {
 });
 
 describe("setDozoModelPool", () => {
-  it("pools every offered connection of the provider in one transaction", async () => {
-    const { deps: poolDeps, tx } = deps([
+  it("pools every offered connection of the provider", async () => {
+    db.off = new Set(["provider-a"]);
+    const { deps: poolDeps } = deps([
       { id: "a", provider: "provider-a" },
       { id: "b", provider: "provider-a" },
       { id: "s", provider: "provider-a", secret: signedOut },
@@ -217,18 +202,12 @@ describe("setDozoModelPool", () => {
         ],
       },
     });
-    expect(db.setModelPoolMember.mock.calls).toEqual([
-      [tx, { userId: USER, credentialId: "a" }, true],
-      [tx, { userId: USER, credentialId: "b" }, true],
-      [tx, { userId: USER, credentialId: "s" }, false],
+    expect(db.setModelPoolTurnedOff.mock.calls).toEqual([
+      [expect.anything(), { userId: USER, provider: "provider-a" }, false],
     ]);
   });
 
   it("takes every connection of the provider out", async () => {
-    db.members = new Map([
-      ["a", null],
-      ["b", null],
-    ]);
     const result = await setDozoModelPool(
       deps().deps,
       USER,
@@ -236,7 +215,6 @@ describe("setDozoModelPool", () => {
       now,
     );
     expect(result.pool.connections.every((entry) => !entry.pooled)).toBe(true);
-    expect(db.members.size).toBe(0);
     expect(db.setModelPoolTurnedOff).toHaveBeenCalledWith(
       expect.anything(),
       { userId: USER, provider: "provider-a" },
@@ -259,6 +237,6 @@ describe("setDozoModelPool", () => {
     await expect(
       setDozoModelPool(deps().deps, USER, { credentialId: "theirs", pooled: true }, now),
     ).rejects.toMatchObject({ kind: "NOT_FOUND" });
-    expect(db.setModelPoolMember).not.toHaveBeenCalled();
+    expect(db.setModelPoolTurnedOff).not.toHaveBeenCalled();
   });
 });

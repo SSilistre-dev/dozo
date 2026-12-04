@@ -12497,8 +12497,8 @@
     },
     {
       "file": "apps/mobile/lib/api/api.ts",
-      "find": "      if (typeof snapshot?.threadId === \"string\" && typeof snapshot.cursor === \"number\")",
-      "replace": "      if (\n        typeof snapshot?.threadId === \"string\" &&\n        typeof snapshot.cursor === \"number\" &&\n        !dozoIsChatBody(body)\n      )",
+      "find": "      proc === \"threads/get\" &&\n      requestSessionGeneration === currentSessionGeneration() &&\n      requestApiBase === currentApiBase()\n    ) {\n      const snapshot = parsed.json as ThreadSnapshot;\n      if (typeof snapshot?.threadId === \"string\" && typeof snapshot.cursor === \"number\")\n        rememberMobileAvatarSnapshot(snapshot, avatarSnapshotOrder);\n    }",
+      "replace": "      proc === \"threads/get\" &&\n      !dozoIsChatBody(body) &&\n      requestSessionGeneration === currentSessionGeneration() &&\n      requestApiBase === currentApiBase()\n    ) {\n      const snapshot = parsed.json as ThreadSnapshot;\n      if (typeof snapshot?.threadId === \"string\" && typeof snapshot.cursor === \"number\")\n        rememberMobileAvatarSnapshot(snapshot, avatarSnapshotOrder);\n    }",
       "requires": [
         "apps/mobile/lib/dozo-chat-target.ts"
       ],
@@ -15353,6 +15353,60 @@
       "reason": "repository checks on the branded tree: upstream's action-approval.ts is 999 lines, and the anchored rules on it (the fork's approval gate wiring) take it a few lines past the 1000-line limit; upstream's own growth closed the gap the rules used to fit in, and the rules are unchanged"
     },
     {
+      "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
+      "find": "Shell.tsx\": 1,\n  \"apps/web/src/pages/space/",
+      "replace": "Shell.tsx\": 1,\n  \"apps/web/src/pages/auth/Auth.tsx\": 1,\n  \"apps/web/src/pages/space/",
+      "reason": "repository checks on the branded tree: upstream's Auth.tsx is 958 lines, and the anchored rules on it (email-first sign-in, the sign-up terms line and each field's error under that field) take it three lines past the 1000-line limit; upstream's own growth closed the gap the rules used to fit in, and the rules are unchanged"
+    },
+    {
+      "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
+      "find": "threads/events.ts\": 1,\n  \"packages/testkit/",
+      "replace": "threads/events.ts\": 1,\n  \"packages/db/src/threads/thread-ask.ts\": 1,\n  \"packages/testkit/",
+      "reason": "repository checks on the branded tree: upstream's thread-ask.ts is 991 lines, and the anchored rules on it (the fork's command approval rule and screen input for this run) take it two lines past the 1000-line limit; upstream's own growth closed the gap the rules used to fit in, and the rules are unchanged"
+    },
+    {
+      "file": "scripts/checks/ratchets/no-hand-error-text.baseline.json",
+      "find": "ProviderLogins.tsx\": 3,\n  \"apps/web/src/components/integrations/",
+      "replace": "ProviderLogins.tsx\": 3,\n  \"apps/web/src/components/dozo-activity-log.tsx\": 1,\n  \"apps/web/src/components/dozo-artifact-file-card.tsx\": 1,\n  \"apps/web/src/components/dozo-feedback-dialog.tsx\": 2,\n  \"apps/web/src/components/dozo-hosted-link-row.tsx\": 1,\n  \"apps/web/src/components/dozo-sealed-backup-dialog.tsx\": 1,\n  \"apps/web/src/components/integrations/",
+      "reason": "repository checks on the branded tree: upstream's new no-hand-error-text ratchet froze upstream's own files in this baseline; the fork's five component files (apps/web/src/components/dozo-*) predate it and get the same treatment, each frozen at its exact current count until it moves to the shared primitives (a toast, Notice or FieldError); a new fork file, or one more hit in a listed one, still fails"
+    },
+    {
+      "file": "scripts/checks/ratchets/no-hand-error-text.baseline.json",
+      "find": "TeachComputerOverlay.tsx\": 2,\n  \"apps/web/src/components/vault/",
+      "replace": "TeachComputerOverlay.tsx\": 2,\n  \"apps/web/src/components/teach/dozo-skill-draft-card.tsx\": 1,\n  \"apps/web/src/components/vault/",
+      "reason": "repository checks on the branded tree: upstream's new no-hand-error-text ratchet froze upstream's own files in this baseline; the fork's skill draft card predates it and gets the same treatment, frozen at its exact current count until it moves to the shared primitives (a toast, Notice or FieldError); one more hit in it still fails"
+    },
+    {
+      "file": "scripts/checks/ratchets/no-hand-error-text.baseline.json",
+      "find": "\"apps/web/src/pages/auth/Auth.tsx\": 5,",
+      "replace": "\"apps/web/src/pages/auth/Auth.tsx\": 7,",
+      "reason": "repository checks on the branded tree: upstream's Auth.tsx is in this baseline with 5 hand-styled error texts, and two anchored rules on it (an empty or malformed email or password said under its own field), which predate the no-hand-error-text ratchet, add one each; its entry is the exact total, 7, until those two lines move to FieldError"
+    },
+    {
+      "file": "scripts/checks/ratchets/no-hand-error-text.baseline.json",
+      "find": "Redeem.tsx\": 2,\n  \"apps/web/src/pages/onboarding/",
+      "replace": "Redeem.tsx\": 2,\n  \"apps/web/src/pages/dozo-admin-account.tsx\": 1,\n  \"apps/web/src/pages/dozo-admin-billing.tsx\": 3,\n  \"apps/web/src/pages/dozo-admin-funnel.tsx\": 1,\n  \"apps/web/src/pages/dozo-admin-panel.tsx\": 1,\n  \"apps/web/src/pages/dozo-admin-plans.tsx\": 1,\n  \"apps/web/src/pages/dozo-admin-settings.tsx\": 1,\n  \"apps/web/src/pages/dozo-code-sign-in.tsx\": 3,\n  \"apps/web/src/pages/dozo-email-link-expired.tsx\": 1,\n  \"apps/web/src/pages/dozo-hosted-login.tsx\": 2,\n  \"apps/web/src/pages/dozo-local-model-rows.tsx\": 1,\n  \"apps/web/src/pages/dozo-local-models-servers.tsx\": 1,\n  \"apps/web/src/pages/dozo-organization-logo-row.tsx\": 1,\n  \"apps/web/src/pages/onboarding/",
+      "reason": "repository checks on the branded tree: upstream's new no-hand-error-text ratchet froze upstream's own files in this baseline; the fork's twelve page files (apps/web/src/pages/dozo-*) predate it and get the same treatment, each frozen at its exact current count until it moves to the shared primitives (a toast, Notice or FieldError); a new fork file, or one more hit in a listed one, still fails"
+    },
+    {
+      "file": "scripts/checks/ratchets/no-hand-error-text.baseline.json",
+      "find": "create-delete-dialogs.tsx\": 4,\n  \"apps/web/src/pages/shell/host-computer-prompt",
+      "replace": "create-delete-dialogs.tsx\": 4,\n  \"apps/web/src/pages/shell/dozo-avatar-generate-panel.tsx\": 1,\n  \"apps/web/src/pages/shell/dozo-bot-skills-section.tsx\": 2,\n  \"apps/web/src/pages/shell/dozo-message-revision.tsx\": 1,\n  \"apps/web/src/pages/shell/dozo-own-computer-row.tsx\": 1,\n  \"apps/web/src/pages/shell/dozo-rename-chat-dialog.tsx\": 1,\n  \"apps/web/src/pages/shell/dozo-replay-surface.tsx\": 2,\n  \"apps/web/src/pages/shell/dozo-saved-values-review.tsx\": 1,\n  \"apps/web/src/pages/shell/dozo-site-sessions.tsx\": 2,\n  \"apps/web/src/pages/shell/host-computer-prompt",
+      "reason": "repository checks on the branded tree: upstream's new no-hand-error-text ratchet froze upstream's own files in this baseline; the fork's eight shell files (apps/web/src/pages/shell/dozo-*) predate it and get the same treatment, each frozen at its exact current count until it moves to the shared primitives (a toast, Notice or FieldError); a new fork file, or one more hit in a listed one, still fails"
+    },
+    {
+      "file": "scripts/checks/ratchets/no-hand-styled-headings.baseline.json",
+      "find": "\"apps/web/src/pages/auth/Auth.tsx\": 1,\n  \"apps/web/src/pages/onboarding/",
+      "replace": "\"apps/web/src/pages/auth/Auth.tsx\": 1,\n  \"apps/web/src/pages/dozo-admin-account.tsx\": 1,\n  \"apps/web/src/pages/dozo-admin-plans.tsx\": 1,\n  \"apps/web/src/pages/dozo-admin.tsx\": 1,\n  \"apps/web/src/pages/dozo-stats-card.tsx\": 1,\n  \"apps/web/src/pages/onboarding/",
+      "reason": "repository checks on the branded tree: upstream's new no-hand-styled-headings ratchet froze upstream's own files in this baseline; the fork's four page files (apps/web/src/pages/dozo-*) predate it and get the same treatment, each frozen at its exact current count until it moves to the shared primitives (SectionHeading, SettingsGroup title or DialogTitle); a new fork file, or one more hit in a listed one, still fails"
+    },
+    {
+      "file": "scripts/checks/ratchets/no-hand-styled-headings.baseline.json",
+      "find": "chat-context.tsx\": 1,\n  \"apps/web/src/pages/space/Artifacts",
+      "replace": "chat-context.tsx\": 1,\n  \"apps/web/src/pages/shell/computers/dozo-computer-wall.tsx\": 1,\n  \"apps/web/src/pages/space/Artifacts",
+      "reason": "repository checks on the branded tree: upstream's new no-hand-styled-headings ratchet froze upstream's own files in this baseline; the fork's computer wall predates it and gets the same treatment, frozen at its exact current count until it moves to the shared primitives (SectionHeading, SettingsGroup title or DialogTitle); one more hit in it still fails"
+    },
+    {
       "file": "scripts/feature-map/feature-map.mjs",
       "find": "        gap: \"The landing redirect and not-found page belong to the web.\",\n      },\n    ],\n  },\n];",
       "replace": "        gap: \"The landing redirect and not-found page belong to the web.\",\n      },\n    ],\n  },\n  {\n    area: \"Dozo\",\n    features: [\n      {\n        id: \"dozo-account-pages\",\n        name: \"Verify an email address and link a hosted account\",\n        web: [\"/verify-email\", \"/dozo/hosted-login\"],\n        mobile: [],\n        exact: [],\n        status: \"missing\",\n      },\n      {\n        id: \"dozo-admin\",\n        name: \"Operator admin pages\",\n        web: [\"/admin/*\"],\n        mobile: [],\n        exact: [],\n        status: \"n/a\",\n        gap: \"The operator uses the web.\",\n      },\n      {\n        id: \"dozo-mobile-settings\",\n        name: \"Access tokens, activity log, command rules, feedback, phone link and usage\",\n        web: [],\n        mobile: [\n          \"(settings)/dozo-access-tokens\",\n          \"(settings)/dozo-activity\",\n          \"(settings)/dozo-commands\",\n          \"(settings)/dozo-feedback\",\n          \"(settings)/dozo-phone\",\n          \"(settings)/dozo-usage\",\n        ],\n        exact: [],\n        status: \"missing\",\n      },\n      {\n        id: \"dozo-mobile-chat\",\n        name: \"Share a bot, edit a message, pins, replay and pairing a phone\",\n        web: [],\n        mobile: [\"dozo-bot-share\", \"dozo-edit-message\", \"dozo-pair\", \"dozo-pins\", \"dozo-replay\"],\n        exact: [],\n        status: \"missing\",\n      },\n    ],\n  },\n];",
@@ -18012,7 +18066,8 @@
     "apps/web/public/og-image.png": "og-image.png",
     "packages/ui-tokens/assets/Rakazo.icon/Assets/orange-bot.png": "shared/icon-layer.png",
     "infra/sandboxes/computer/dozo-desktop-background": "computer/dozo-desktop-background",
-    "infra/sandboxes/computer/dozo-desktop-background.png": "computer/background.png"
+    "infra/sandboxes/computer/dozo-desktop-background.png": "computer/background.png",
+    "scripts/checks/ratchets/settings-surfaces.baseline.json": "checks/settings-surfaces.baseline.json"
   },
   "literals": [
     {
