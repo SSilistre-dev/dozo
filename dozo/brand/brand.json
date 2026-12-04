@@ -14612,7 +14612,7 @@
     {
       "file": "apps/api/src/threads/chat-alerts.test.ts",
       "find": "  createAppRouter({\n    ...deps,\n    env:",
-      "replace": "  createAppRouter({\n    ...deps,\n    // Dozo: a database that answers yes to the stream's check that the reader may still see the Space.\n    prisma: { $queryRaw: async () => [{ allowed: true }], ...deps.prisma } as unknown as RouterDeps[\"prisma\"],\n    env:",
+      "replace": "  createAppRouter({\n    ...deps,\n    // Dozo: a database that answers yes to the stream's check that the reader may still see the Space.\n    prisma: { $queryRaw: async () => [{ allowed: true }], ...(deps.prisma as object) } as unknown as RouterDeps[\"prisma\"],\n    env:",
       "reason": "upstream test fixture: the notification stream checks that the reader may still see the Space before it passes alerts on (live stream checks), and these tests build the router with no database or one without raw queries; the fixture above gives it one that answers yes, and a test's own database and its raw query still win"
     },
     {
@@ -14648,7 +14648,7 @@
     {
       "file": "apps/api/src/spaces/space-changes.test.ts",
       "find": "  createAppRouter({\n    ...deps,\n    env:",
-      "replace": "  createAppRouter({\n    ...deps,\n    // Dozo: a database that answers yes to the stream's check that the reader may still see the Space.\n    prisma: { $queryRaw: async () => [{ allowed: true }], ...deps.prisma } as unknown as RouterDeps[\"prisma\"],\n    env:",
+      "replace": "  createAppRouter({\n    ...deps,\n    // Dozo: a database that answers yes to the stream's check that the reader may still see the Space.\n    prisma: { $queryRaw: async () => [{ allowed: true }], ...(deps.prisma as object) } as unknown as RouterDeps[\"prisma\"],\n    env:",
       "reason": "upstream test fixture: the notification stream checks that the reader may still see the Space before it passes signals on (live stream checks), and these tests build the router with no database or one without raw queries; the fixture above gives it one that answers yes, and a test's own database and its raw query still win"
     },
     {
