@@ -125,7 +125,7 @@ an empty `replace` or one that contains its `find`.
   redirects to `dozo-*` wrappers.
 - Add an asset: `"assets": { "apps/web/public/favicon.png": "web/favicon.png" }` copies
   `dozo/brand/assets/web/favicon.png` into the stage. The 7 web icons, `favicon.svg`, the desktop and
-  mobile icon, splash and widget images and the Icon Composer layer are mapped
+  mobile icon, splash and widget images, the desktop tray template and the Icon Composer layer are mapped
   (`favicon.svg` is linked from `apps/web/index.html` by an anchored rule; the table is in
   `assets/README.md`). One source may feed several targets (the mobile favicon is the web one).
 
@@ -134,7 +134,8 @@ an empty `replace` or one that contains its `find`.
 Kept (never renamed): a technical identifier that code, stored data or tooling refers to. The finite
 list is the `SHAPES` table in `lib.mjs`, one row per shape with its reason: the `@rakazo/*` scope,
 `RAKAZO_*` names, `x-rakazo-*` headers, `data-rakazo-*` attributes, `rakazo_*` and camelCase names
-(`RakazoDesktop`), `rakazo.key` and `rakazo:key` keys (and the `rakazo://` scheme), CSS names of the
+(`RakazoDesktop`), `rakazo.key` and `rakazo:key` keys (and the `rakazo://` scheme), the `rakazo-exact://` scheme of
+upstream's Exact client (the API sends callbacks there; Dozo builds no Exact client), CSS names of the
 avatars, computer-image executables and paths (`rakazo-browser`, `/tmp/rakazo`, `~/rakazo-home`),
 service and package names, persisted keys and key-derivation contexts, the `rakazo/computer` image
 name, and so on. Also kept: the `Rakazo.icon` directory, vendor-facing client names, cookies and storage

@@ -1,5 +1,5 @@
 # Writes the SVG masters of the desktop, mobile and mail images from mark.svg, mark-mono-dark.svg,
-# logo-dark.svg and the six avatar symbols of ../../design/dozo.js (standard library only; no
+# mark-small.svg, logo-dark.svg and the six avatar symbols of ../../design/dozo.js (standard library only; no
 # drawing by hand). Rasterise with build.sh. Sizes follow the files they replace.
 import re
 
@@ -40,6 +40,11 @@ svg("adaptive-foreground.svg", 1024, 1024, put(MARK, 512, 512, 520))
 svg("adaptive-monochrome.svg", 1024, 1024, put(MONO("#ffffff"), 512, 512, 520))
 svg("icon-background.svg", 1024, 1024, f'<rect width="1024" height="1024" fill="{TILE}"/>')
 svg("notification-icon.svg", 72, 72, put(MONO("#ffffff"), 36, 36, 60))
+# macOS tray template of upstream's desktop app, 18 points: the reduced mark (16 wide, the size rule
+# under 32 px) in one black ink, band included. The system reads a template image by its alpha only.
+svg("tray-template.svg", 18, 18,
+    '<g transform="translate(1 1)">'
+    + inner("mark-small.svg").replace("currentColor", "#000000").replace(RED, "#000000") + '</g>')
 # Layer of the shared Icon Composer bundle: centred, transparent; the system fill is the plate.
 svg("icon-layer.svg", 1024, 1024, put(MARK, 512, 512, 439))
 # DMG window 660x400; the app and Applications icons sit at x 170 and 490, y 175. Light on purpose:

@@ -140,7 +140,8 @@
         "files": [
           "packages/adapters/src/providers/computer/kubernetes/kubernetes-sandbox.ts",
           "packages/adapters/src/providers/computer/incus/incus-sandbox.ts",
-          "packages/adapters/src/providers/computer/local-vm/apple-container-sandbox.ts"
+          "packages/adapters/src/providers/computer/local-vm/apple-container-sandbox.ts",
+          "packages/adapters/src/providers/computer/exe/exe-sandbox.ts"
         ],
         "reason": "published container image name pulled at runtime; stays until Dozo publishes its own images"
       },
@@ -348,7 +349,15 @@
       { "file": "packages/core/src/agent-import/index.ts", "text": "return source === \"rakazo\"", "reason": "stored import-source value and the names of the bot-export reader" },
       { "file": "packages/core/src/agent-import/rakazo-bot.ts", "text": "type RakazoRoutine = RakazoBotImport[\"routines\"][number];", "reason": "type and function names of the bot-export reader (the module is named after its type)" },
       { "file": "packages/core/src/agent-import/rakazo-bot.ts", "text": "export function readRakazoBotExport(source: string): RakazoBotImport {", "reason": "type and function names of the bot-export reader (the module is named after its type)" },
-      { "file": "packages/core/src/node/desktop-stack-identity.ts", "text": "\"rakazo-desktop-stack-identity-v2\",", "reason": "key-derivation context of the stack identity; never shown, and changing it changes every derived identity" }
+      { "file": "packages/core/src/node/desktop-stack-identity.ts", "text": "\"rakazo-desktop-stack-identity-v2\",", "reason": "key-derivation context of the stack identity; never shown, and changing it changes every derived identity" },
+      { "file": "apps/mobile/ios-watch/WatchShortcuts.swift", "text": "struct RakazoShortcuts: AppShortcutsProvider", "reason": "Swift type name of the watch app's shortcuts; `struct` is not a keyword the camel-name row knows; never shown" },
+      { "file": "apps/mobile/lib/devices/app-usage.ts", "text": "\"RakazoAppUsage\"", "reason": "name of a local native module that JS looks up on Android only (no Android build is made); never shown" },
+      { "file": "apps/mobile/modules/rakazo-app-usage/expo-module.config.json", "text": "\"com.rakazo.appusage.RakazoAppUsageModule\"", "reason": "Android class of a local native module; Android is not built" },
+      { "file": "packages/adapters/src/providers/computer/exe/exe-client.ts", "text": "label: `rakazo-screen-${name}`", "reason": "label of the short-lived screen key on the operator's account at the VM vendor, built from the VM's kept name; operator-visible only" },
+      { "file": "packages/adapters/src/providers/computer/exe/exe-client.ts", "text": "`rakazo/<revision>`: the commit the image was built from", "reason": "developer comment on the client name below it" },
+      { "file": "packages/adapters/src/providers/computer/exe/exe-client.ts", "text": "`rakazo/${revision.slice(0, 12)}` : \"rakazo\"", "reason": "client name in the User-Agent sent to the VM vendor's API; operator-visible only, the vendor may key on it (AUDIT 20)" },
+      { "file": "packages/adapters/src/providers/computer/exe/exe-sandbox.ts", "text": "COMMENT_PREFIX = \"rakazo computer for bot \"", "reason": "comment the provider writes on a VM at the vendor and compares to recognise the bot's VM as its own; operator-visible only" },
+      { "file": "packages/adapters/src/providers/computer/exe/exe-sandbox.ts", "text": "NAME_PREFIX = \"rakazo-\"", "reason": "prefix of the generated VM names at the vendor, which the provider recognises its own VMs by, like the other providers' rakazo-<id> names; operator-visible only" }
     ],
     "paths": [
       {
@@ -531,6 +540,10 @@
       {
         "glob": "packages/core/src/agent-import/rakazo-bot.ts",
         "reason": "module of the bot-export reader, named after its type; file names are never renamed"
+      },
+      {
+        "glob": "apps/mobile/modules/rakazo-app-usage",
+        "reason": "local native module directory (Android only), named by its package and the autolinking config; never renamed"
       }
     ],
     "binary": []
@@ -15924,6 +15937,24 @@
       "reason": "bot access API: the sign-in challenge of the public API names Dozo"
     },
     {
+      "file": "apps/api/src/bots/bot-avatar-file.ts",
+      "find": "\"www-authenticate\": 'Bearer realm=\"rakazo\"',",
+      "replace": "\"www-authenticate\": 'Bearer realm=\"dozo\"',",
+      "reason": "the sign-in challenge of the bot avatar file route names Dozo, like the bot access API's two above"
+    },
+    {
+      "file": "apps/api/src/bot-access/openapi.ts",
+      "find": "  externalDocs: { url: \"https://rakazo.com/docs/bot-api/\" },\n  servers: [{ url: \"/api/v1\" }],",
+      "replace": "  servers: [{ url: \"/api/v1\" }],",
+      "reason": "Dozo has no docs site: the OpenAPI description of the public API carries no external documentation link"
+    },
+    {
+      "file": "apps/web/src/pages/auth/AdminPage.tsx",
+      "find": "href=\"https://rakazo.com/docs/self-host-upgrading/\"",
+      "replace": "href=\"https://github.com/SSilistre-dev/dozo\"",
+      "reason": "the admin page's \"How to upgrade\" link beside the release notice points at this repository, like the self-host link below, not at upstream's documentation site"
+    },
+    {
       "file": "packages/contracts/src/billing/billing.ts",
       "find": "export const SELF_HOST_URL = \"https://rakazo.com/docs/self-host\";",
       "replace": "export const SELF_HOST_URL = \"https://github.com/SSilistre-dev/dozo\";",
@@ -17913,6 +17944,8 @@
     "apps/desktop/assets/icon.ico": "desktop/icon.ico",
     "apps/desktop/assets/background.png": "desktop/background.png",
     "apps/desktop/assets/background@2x.png": "desktop/background@2x.png",
+    "apps/desktop/assets/app-icons/QuickAskTemplate.png": "desktop/tray-template.png",
+    "apps/desktop/assets/app-icons/QuickAskTemplate@2x.png": "desktop/tray-template@2x.png",
     "apps/mobile/assets/icon.png": "mobile/icon.png",
     "apps/mobile/assets/adaptive-icon.png": "mobile/adaptive-icon.png",
     "apps/mobile/assets/monochrome-icon.png": "mobile/monochrome-icon.png",
