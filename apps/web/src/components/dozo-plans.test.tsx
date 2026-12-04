@@ -51,6 +51,7 @@ vi.mock("@rakazo/ui-web", () => {
     AlertDialogCancel: Button,
     ToggleGroupItem: Button,
     cn: (...names: unknown[]) => names.filter(Boolean).join(" "),
+    toast: { error: vi.fn(), success: vi.fn() },
     SectionHeading: ({
       variant: _variant,
       ...props
