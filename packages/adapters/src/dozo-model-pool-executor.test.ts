@@ -106,6 +106,7 @@ async function runTurn() {
       // No message sent with an access token is in the bot's chat (dozo-token-run.ts).
       $queryRaw: vi.fn(async () => []),
       user: { findUnique: vi.fn(async () => null) },
+      space: { findUnique: vi.fn(async () => null), findFirst: vi.fn(async () => null) },
       spaceMember: { findUnique: async () => ({ id: "member-1" }) },
       run: {
         findUnique: vi.fn(async () => run),
@@ -196,7 +197,7 @@ async function runTurn() {
   );
   Object.assign(tx, {
     $queryRaw: vi.fn(async () => []),
-    space: { findUnique: vi.fn(async () => null) },
+    space: { findUnique: vi.fn(async () => null), findFirst: vi.fn(async () => null) },
     run: prisma.run,
   });
   const executor = createRunExecutor({

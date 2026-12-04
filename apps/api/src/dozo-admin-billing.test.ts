@@ -181,6 +181,7 @@ function setup(ledger?: DozoPaymentLedger) {
     { customerId: "cus_team", subscriptionId: null, ...billing("org-team", { byokTier: "max" }) },
   ];
   const prisma = {
+    space: { findUnique: async () => null },
     user: {
       findUnique: vi.fn(
         async ({ where }: { where: { id: string } }) =>

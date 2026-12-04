@@ -1,12 +1,12 @@
 // What a review's answer may change in the bot's notes, as pure functions on the notes' lines.
 import type { DozoLearningChange } from "@rakazo/contracts";
 import {
-  BOT_MEMORY_MAX_BYTES,
   DozoLearningNoteKind,
   DozoLearningNoteText,
   dozoLearningLine,
 } from "@rakazo/contracts";
 import { byteLength } from "@rakazo/core";
+import { botMemoryMaxBytes } from "@rakazo/core/node/bot-memory-limit";
 import * as z from "zod";
 import {
   LEARNING_MAX_CHANGES,
@@ -133,7 +133,7 @@ export function applyLearningOps(
   ops: LearningOp[],
   own: ReadonlyMap<string, string>,
   rejected: ReadonlySet<string> = new Set(),
-  maxBytes = BOT_MEMORY_MAX_BYTES,
+  maxBytes = botMemoryMaxBytes(),
 ): { content: string; applied: LearningChangeInput[] } {
   let lines = linesOf(content);
   const applied: LearningChangeInput[] = [];

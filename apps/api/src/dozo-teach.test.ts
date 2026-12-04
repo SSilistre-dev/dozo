@@ -97,6 +97,7 @@ function fakeDb(row: Row, stored: Stored | null) {
     return state.stored && !state.stored.due ? [state.stored] : [];
   });
   const prisma = {
+    space: { findUnique: async () => null },
     taughtSkill: {
       findFirst: vi.fn(async ({ where }: { where: { id: string; spaceId: string } }) =>
         where.id === row.id && where.spaceId === row.spaceId ? row : null,

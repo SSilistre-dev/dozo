@@ -36,6 +36,7 @@ function database() {
   const events: Record<string, unknown>[] = [];
   const sql = (strings: TemplateStringsArray) => strings.join("?");
   const prisma = {
+    space: { findUnique: async () => null },
     user: {
       findUnique: vi.fn(async ({ where }: { where: { id: string } }) =>
         users.find((user) => user.id === where.id),

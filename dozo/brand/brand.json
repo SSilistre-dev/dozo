@@ -12607,6 +12607,33 @@
       "reason": "bot chats on mobile: Retry on a failed run in an extra chat names that chat"
     },
     {
+      "file": "apps/mobile/components/thread/thread-pins.ts",
+      "find": "import { errorText } from \"../../lib/api/user-error\";\nimport { presentMessageActionSheet }",
+      "replace": "import { errorText } from \"../../lib/api/user-error\";\nimport { dozoChatTarget, useDozoChatId } from \"../../lib/dozo-chat-target\";\nimport { presentMessageActionSheet }",
+      "requires": [
+        "apps/mobile/lib/dozo-chat-target.ts"
+      ],
+      "reason": "bot chats on mobile: the import of the rules below"
+    },
+    {
+      "file": "apps/mobile/components/thread/thread-pins.ts",
+      "find": "export function useThreadPins({\n  target,\n",
+      "replace": "export function useThreadPins({\n  target: shown,\n",
+      "requires": [
+        "apps/mobile/lib/dozo-chat-target.ts"
+      ],
+      "reason": "bot chats on mobile: the screen's bot or group is not yet the chat the pins are asked about; the rule below names it"
+    },
+    {
+      "file": "apps/mobile/components/thread/thread-pins.ts",
+      "find": "  const colorScheme = useResolvedAppearance();\n  const read = rpcQuery(\"threads/pins\", target);\n",
+      "replace": "  const colorScheme = useResolvedAppearance();\n  const target = dozoChatTarget({ ...shown, chatId: useDozoChatId() });\n  const read = rpcQuery(\"threads/pins\", target);\n",
+      "requires": [
+        "apps/mobile/lib/dozo-chat-target.ts"
+      ],
+      "reason": "bot chats on mobile: an extra chat lists and pins its own messages, never the bot's main chat's; every use of the target in the hook reads this one"
+    },
+    {
       "file": "apps/mobile/app/peer-chat.tsx",
       "find": "import { mobileTokens } from \"../lib/appearance/appearance\";\nimport { openMobileArtifact } from \"../lib/artifacts/artifact-open\";",
       "replace": "import { mobileTokens } from \"../lib/appearance/appearance\";\nimport { dozoChatTarget } from \"../lib/dozo-chat-target\";\nimport { openMobileArtifact } from \"../lib/artifacts/artifact-open\";",

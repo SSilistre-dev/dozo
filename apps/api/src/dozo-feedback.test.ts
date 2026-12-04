@@ -38,7 +38,7 @@ const send = vi.fn<(mail: TransactionalEmail) => Promise<void>>();
 
 function routes(options: { email?: boolean; gitSha?: string } = {}) {
   const deps = {
-    prisma: { run: { findMany: findRuns } },
+    prisma: { run: { findMany: findRuns }, space: { findUnique: async () => null } },
     email: options.email === false ? undefined : { send },
     env: { gitSha: "gitSha" in options ? options.gitSha : "abc1234" },
   } as unknown as RouterDeps;

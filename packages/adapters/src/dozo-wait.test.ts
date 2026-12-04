@@ -505,7 +505,7 @@ describe("a wait woken by its routine", () => {
       },
       thread: { findFirst: async () => ({ id: "thread-1" }) },
       agentSkill: { findMany: async () => [] },
-      space: { findUnique: async () => ({ deletingAt: null }) },
+      space: { findUnique: async () => ({ deletingAt: null }), findFirst: async () => null },
       routine: {
         findUnique: async () => ({ ...routine, space: { deletingAt: null } }),
         updateMany: async ({ where, data }: { where: { nextRunAt?: Date }; data: object }) => {

@@ -23,7 +23,7 @@ const actor: Actor = {
 const findBots = vi.fn();
 
 function client() {
-  const deps = { prisma: { bot: { findMany: findBots } } } as unknown as RouterDeps;
+  const deps = { prisma: { bot: { findMany: findBots }, space: { findUnique: async () => null } } } as unknown as RouterDeps;
   const ctx = createRouterContext(deps);
   return createRouterClient(dozoChatExportRoutes(ctx), { context: { actor } });
 }

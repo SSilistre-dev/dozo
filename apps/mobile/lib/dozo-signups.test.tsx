@@ -87,7 +87,7 @@ vi.mock("./api/endpoint", async (importOriginal) => ({
   displayApiHost: () => "one.example.invalid",
   usesCustomApiBase: () => false,
 }));
-vi.mock("./api/session", () => ({ loadSessionToken: vi.fn().mockResolvedValue(null) }));
+vi.mock("./api/session", () => ({ settledSessionToken: vi.fn().mockResolvedValue(null) }));
 vi.mock("./auth/api-auth", () => ({
   passwordResetCapabilities: vi.fn(),
   requestPasswordReset: vi.fn(),

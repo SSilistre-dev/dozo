@@ -71,7 +71,7 @@ it("loads the signed-in app only when one of its routes renders, and passes chil
 it("serves every route of the signed-in chunk", async () => {
   const pages = [
     [<CallLayout key="a" />, "calls"],
-    [<AppRailLayout key="b" enabled />, "rail"],
+    [<AppRailLayout key="b" boardEnabled />, "rail"],
     [<IntegrationSetupPage key="d" />, "integration setup"],
     [<McpOAuthCallbackPage key="e" />, "mcp callback"],
     [<SlackInstallCallbackPage key="f" />, "slack callback"],

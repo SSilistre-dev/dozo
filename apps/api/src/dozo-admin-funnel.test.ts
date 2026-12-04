@@ -158,6 +158,7 @@ function database() {
   };
   const queries: { text: string; values: unknown[] }[] = [];
   const prisma = {
+    space: { findUnique: async () => null },
     user: {
       findUnique: vi.fn(async ({ where }: { where: { id: string } }) =>
         where.id === "admin"

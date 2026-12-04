@@ -197,6 +197,7 @@ function world(users: User[]) {
       },
     }));
   const prisma = {
+    space: { findUnique: vi.fn(async () => null) },
     member: {
       findMany: vi.fn(async ({ where }: Where) =>
         memberships.filter((row) =>

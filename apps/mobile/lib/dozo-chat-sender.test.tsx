@@ -92,7 +92,7 @@ async function chat(chatId?: string) {
       mentions: [],
       skill: null,
       replyTargetId: sender.replyTarget?.id,
-      replyQuote: sender.replyQuote,
+      replyQuotes: [],
       attachmentIds: [],
     }),
     addReply: (text: string) => {
