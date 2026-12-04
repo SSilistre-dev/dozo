@@ -1,12 +1,7 @@
 import type { DozoModelPool } from "@rakazo/contracts";
 import { canonicalPiProviderId, DOZO_MODEL_POOL_MAX } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
-import {
-  modelPoolsTurnedOff,
-  readConnectionRests,
-  setModelPoolMember,
-  setModelPoolTurnedOff,
-} from "@rakazo/db";
+import { modelPoolsTurnedOff, readConnectionRests, setModelPoolTurnedOff } from "@rakazo/db";
 import type { PoolDeps } from "./dozo-model-pool.js";
 import { livePoolConnections } from "./dozo-model-pool.js";
 
@@ -104,13 +99,6 @@ export async function setDozoModelPool(
       ? new ClientError("BAD_REQUEST", "This connection can't hand over to another.")
       : new ClientError("NOT_FOUND", "Connection not found.");
   }
-  await deps.prisma.$transaction(async (tx) => {
-    // compat-shim(after v0.16.0): the previous release reads who is pooled from these rows.
-    for (const credentialId of offer.offered)
-      await setModelPoolMember(tx, { userId, credentialId }, input.pooled);
-    for (const credentialId of offer.others)
-      await setModelPoolMember(tx, { userId, credentialId }, false);
-    await setModelPoolTurnedOff(tx, { userId, provider: offer.provider }, !input.pooled);
-  });
+  await setModelPoolTurnedOff(deps.prisma, { userId, provider: offer.provider }, !input.pooled);
   return { pool: await readPool(deps, userId, offers, now), provider: offer.provider };
 }

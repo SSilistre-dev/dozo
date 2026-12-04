@@ -27,6 +27,7 @@ function setup(quotas: QuotaRow[] = [], ledger?: DozoPaymentLedger) {
   const events: Record<string, unknown>[] = [];
   const sql = (strings: TemplateStringsArray) => strings.join("?");
   const prisma = {
+    space: { findUnique: async () => null },
     user: {
       findUnique: vi.fn(async ({ where }: { where: { id: string } }) =>
         where.id === "admin"

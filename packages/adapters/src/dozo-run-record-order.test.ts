@@ -3,7 +3,8 @@ import { loadRunRecords } from "./runs/assembly/run-assembly-records.js";
 
 type Input = Parameters<typeof loadRunRecords>;
 
-// Records every prisma query a run makes; each one answers nothing, so loading stops early.
+// Records every prisma query a run makes; each one fails, so loading stops early. The one that
+// answers is the Space read the connection list waits for: it finds no organization.
 function recordingPrisma() {
   const calls: Array<{ query: string; args: unknown }> = [];
   const model = (name: string) =>
@@ -12,6 +13,7 @@ function recordingPrisma() {
       {
         get: (_target, method: string) => (args: unknown) => {
           calls.push({ query: `${name}.${method}`, args });
+          if (name === "space" && method === "findFirst") return Promise.resolve(null);
           return Promise.reject(new Error("no database"));
         },
       },

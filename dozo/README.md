@@ -275,10 +275,12 @@ as before and never moves to another connection of the pool, and a run stays on 
   made again leaves the pool until it is, and a run whose chosen connection is one starts on the
   next. A usage window's reset is read from the provider's headers or its "try again in" words,
   else the default rest. No quota endpoint is called.
-- The pool lives in two fork tables with no model in `schema.prisma` (`dozo_model_pool_members`,
+- The pool lives in fork tables with no model in `schema.prisma` (`dozo_model_pool_off`,
   `dozo_model_connection_cooldowns`, `packages/db/src/dozo-model-pool-store.ts`). A connection
-  without a row runs exactly as upstream's does. The store's SQL and row security are tested in
-  `dozo-model-pool-store.postgres.test.ts`, which needs a migrated database (see Hosted plans).
+  without a row runs exactly as upstream's does. `dozo_model_pool_members` is no longer read or
+  written by the app and waits for a deferred migration to drop it. The store's SQL and row security
+  are tested in `dozo-model-pool-store.postgres.test.ts`, which needs a migrated database (see
+  Hosted plans).
 - When every connection rests, the run tries the one that opens first and fails with the
   provider's own message. A pinned run keeps the connection it asked for. Moving to another
   connection mid-run rebuilds the provider's prompt cache, so that call costs more.

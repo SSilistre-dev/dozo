@@ -276,7 +276,22 @@ export async function sweep(
             const missing = twin.streamed
               ? String(twin.status)
               : normalised(twin.status, twin.text, values);
-            if (existing !== missing) outcome.twin = { existing, missing };
+            // The caller's own concurrent writes (its settings, its labs) can change an answer
+            // between the two calls: a difference counts only when the existing id, asked again,
+            // still answers apart from the never-existing one.
+            if (existing !== missing) {
+              const again = await readAnswer(
+                app,
+                caller.cookie,
+                call.path,
+                call.input,
+                caller.spaceId,
+              );
+              const repeated = again.streamed
+                ? String(again.status)
+                : normalised(again.status, again.text, values);
+              if (repeated !== missing) outcome.twin = { existing, missing };
+            }
           }
           return outcome;
         },

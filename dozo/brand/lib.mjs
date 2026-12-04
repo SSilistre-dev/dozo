@@ -525,6 +525,12 @@ SHAPES.push({
   re: /(?<![A-Za-z0-9])rakazo:(?=[\w$/])/g,
   reason: "storage and id namespaces (rakazo:thread:1) and the rakazo:// URL scheme",
 });
+SHAPES.push({
+  name: "exact-scheme",
+  re: /(?<![\w-])rakazo-exact:\/\//g,
+  reason:
+    "the rakazo-exact:// URL scheme upstream's Exact client registers: the API sends its sign-in, billing and calendar callbacks there",
+});
 addStems(
   "dotted-key",
   "dotted attribute, label, metadata and storage keys (rakazo.botId) from a closed list, inside quotes, a URL or path, or before `=`; a public TLD is caught before this",
@@ -599,6 +605,10 @@ addStems(
     "store-review",
     "sso-auto-start-held",
     "call-auto-language",
+    "paired_phone",
+    "server_session",
+    // the web app: the first-account setup token kept in the browser's storage until the account is made
+    "firstAccountSetupToken",
   ],
   (alt) => String.raw`(?<![A-Za-z0-9])rakazo\.${alt}(?![A-Za-z0-9_])`,
   dottedInCode,
@@ -689,6 +699,7 @@ addStems(
     "pdf-view",
     "voice-chat",
     "calendar",
+    "app-usage",
   ],
   (alt) => String.raw`(?<![\w-])rakazo-${alt}(?![\w-])`,
   notProse,
@@ -726,6 +737,8 @@ addStems(
     "calendar-denied",
     "calendar-failed",
     "calendar-unavailable",
+    // the space-transfer CLI: the bundle format id and the sealed key-check value, which the source and the destination server must agree on, and the name of its database connections
+    "space-transfer",
   ],
   (alt) => String.raw`(?<![\w-])rakazo-${alt}(?![\w-])`,
   notProse,
@@ -816,8 +829,10 @@ addStems(
     "-computer",
     "-computer-control",
     "-desktop-prepare",
+    "-exe",
     "-focus-or-launch",
     "-home",
+    "-input-",
     "-local-bin",
     "-nss",
     "-page-browser",

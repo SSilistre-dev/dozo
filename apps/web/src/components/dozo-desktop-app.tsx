@@ -252,7 +252,7 @@ export function DozoConnectThisComputer() {
     if (!shell) return;
     let active = true;
     listUserDevices().then(
-      (devices) => {
+      ({ devices }) => {
         if (active) setConnected(devices.some((device) => device.connected));
       },
       () => {

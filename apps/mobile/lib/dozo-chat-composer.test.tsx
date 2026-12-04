@@ -247,7 +247,7 @@ const props: Omit<ComponentProps<typeof ThreadComposer>, "ref"> = {
   agentSkills: [],
   composerMentionTargets: [],
   composerPrompt: "Message…",
-  replyQuote: null,
+  replyQuotes: [],
   attachmentIds: [],
   botId: "bot-1",
   onCall: false,

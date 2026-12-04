@@ -28,7 +28,7 @@ vi.mock("@rakazo/db", async (importOriginal) => ({
 }));
 
 const publishRosterChange = vi.fn(async () => undefined);
-const prisma = {};
+const prisma = { space: { findUnique: async () => null } };
 const events = {
   notify: () => undefined,
   publishSpaceChange: () => undefined,

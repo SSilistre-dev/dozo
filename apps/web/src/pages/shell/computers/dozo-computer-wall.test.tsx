@@ -122,7 +122,7 @@ beforeEach(() => {
     fn.mockReset();
   }
   openComputer.mockReset();
-  api.devices.mockReset().mockResolvedValue([]);
+  api.devices.mockReset().mockResolvedValue({ devices: [], phones: [] });
   api.billing = { state: "active", funding: "byok", byokTier: "standard" };
   api.desktop = false;
   api.screenUrl.mockResolvedValue({ url: VIEW });
@@ -375,7 +375,10 @@ it("points to the desktop app when the plan has no computer and none is paired",
 
 it.each([
   ["inside the desktop app", () => void (api.desktop = true)],
-  ["with a paired device", () => void api.devices.mockResolvedValue([{ deviceId: "d" }])],
+  [
+    "with a paired device",
+    () => void api.devices.mockResolvedValue({ devices: [{ deviceId: "d" }], phones: [] }),
+  ],
   ["with a computer", () => void api.list.mockResolvedValue([tile("a", "stopped")])],
   ["on a plan with a computer", () => void (api.billing = { ...api.billing, byokTier: "pro" })],
   ["where nothing is billed", () => void (api.billing = null)],

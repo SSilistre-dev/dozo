@@ -67,6 +67,10 @@ vi.mock("@rakazo/ui-web", () => ({
       ))}
     </select>
   ),
+  SectionHeading: ({
+    variant: _variant,
+    ...props
+  }: ComponentProps<"h3"> & { variant?: string }) => <h3 {...props} />,
   toast: { error: api.toastError },
 }));
 

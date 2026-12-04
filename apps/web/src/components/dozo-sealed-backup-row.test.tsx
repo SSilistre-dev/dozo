@@ -481,7 +481,8 @@ describe("restoring the account from a sealed file", () => {
       await vi.waitFor(() => expect(alertText()).toBe(message), { timeout: 20_000 });
     }
     expect(api.onImported).not.toHaveBeenCalled();
-  });
+    // Three restores, each deriving the key again: more than the default limit on a busy runner.
+  }, 60_000);
 
   it("forgets the password when the dialog closes, and stays open while it works", async () => {
     await render();

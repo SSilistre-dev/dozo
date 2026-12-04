@@ -62,7 +62,10 @@ describe("the event schema", () => {
 
 describe("the apps' reports", () => {
   function setup(sink?: ProductAnalytics, clock = () => Date.now()) {
-    const prisma = { user: { findUnique: vi.fn(async () => ({ createdAt })) } };
+    const prisma = {
+      space: { findUnique: async () => null },
+      user: { findUnique: vi.fn(async () => ({ createdAt })) },
+    };
     const deps = { prisma, ...(sink ? { analytics: sink } : {}) } as unknown as RouterDeps;
     const client = createRouterClient(dozoEventsRoutes(createRouterContext(deps), clock), {
       context: { actor },

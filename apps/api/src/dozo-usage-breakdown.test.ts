@@ -277,6 +277,7 @@ describe("who sees the breakdown", () => {
   it("reads only the caller's own records in the current Space, on screen and as CSV", async () => {
     const asked: unknown[][] = [];
     const prisma = {
+      space: { findUnique: async () => null },
       $queryRaw: async (_sql: TemplateStringsArray, ...values: unknown[]) => {
         asked.push(values);
         return [cell({ ...chef })];
@@ -312,6 +313,7 @@ describe("who may group by person", () => {
     const asked: string[] = [];
     type Key = { spaceId_userId: { spaceId: string; userId: string } };
     const prisma = {
+      space: { findUnique: async () => null },
       spaceMember: {
         // The role belongs to this caller in this Space only: any other key finds nobody.
         findUnique: async ({ where }: { where: Key }) =>

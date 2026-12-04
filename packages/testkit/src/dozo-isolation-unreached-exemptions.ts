@@ -148,6 +148,17 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     reason:
       "P's messages live in the bot's chats, none in the group's, so the message is not found for its owner either (404); the botId and chat inputs reach it.",
   },
+  ...["threads/send", "threads/sendWithRoutines"].map(
+    (path): IsolationExemption => ({
+      path,
+      kind: "unreached",
+      variant: "groupId",
+      verifiedByCode:
+        "apps/api/src/threads/thread-send.ts:37 \"const target = await resolveThreadTarget(deps.prisma, actor, input);\" \u2014 the group's chat is resolved in the caller's Space",
+      reason:
+        "The input's only words are a quote of P's message, which lives in the bot's chat, none in the group's: the quote is left out, so the send carries nothing for its owner either (400); the botId input reaches it.",
+    }),
+  ),
   {
     path: "threads/markUnread",
     kind: "unreached",
@@ -312,7 +323,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     kind: "unreached",
 
     verifiedByCode:
-      'apps/api/src/routes/messaging.ts:73 "space: { memberships: { some: { userId: context.actor.userId } } }," \u2014 the bot must be the caller\'s, in a Space the caller is in',
+      'apps/api/src/routes/messaging.ts:19 "space: { memberships: { some: { userId } } }," \u2014 the bot must be the caller\'s (`ownedMessagingBots`), in a Space the caller is in',
     reason:
       "The world already linked the bot to a messaging identity, so its owner is told to unlink it first (400).",
   },
@@ -340,6 +351,37 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
       "apps/api/src/integrations/connection-flows.ts:540 \"const snapshot = await findManagedConnection(deps.prisma, context.actor, input.connectionId);\" — the connection is the caller's own in the caller's Space, or one of the organization the caller manages",
     reason: "Revoking reaches the connection's provider, which tests do not configure (400).",
   },
+  ...[
+    "credentialProviders/createPairing",
+    "credentialProviders/sync",
+    "credentialProviders/saveLogin",
+  ].map(
+    (path): IsolationExemption => ({
+      path,
+      kind: "unreached",
+      verifiedByCode:
+        'apps/api/src/routes/credential-providers.ts:99 "const connection = await loadConnection(store, actor.userId, connectionId);" — the connection is read from the caller\'s own account',
+      reason:
+        "No password manager provider is configured in tests, so every caller is refused before the connection is looked up (404).",
+    }),
+  ),
+  {
+    path: "bots/update",
+    kind: "unreached",
+    variant: "modelCredentialId",
+    verifiedByCode:
+      'packages/db/src/models/model-credentials.ts:317 "where: { id: credentialId, userId: scope.userId," — the connection is one of the caller\'s own',
+    reason:
+      "The handler found the owner's model connection; the world's connection reaches no endpoint that lists models, so the generated model is refused after that (400 \"Unknown model for that provider\").",
+  },
+  {
+    path: "credentialProviders/makeLoginBot",
+    kind: "unreached",
+    verifiedByCode:
+      'packages/adapters/src/credential-providers/strict-login-bot.ts:63 "where: { id: botId, spaceId: actor.spaceId, userId: actor.userId, archivedAt: null }," — the bot is one the caller made, in the caller\'s Space',
+    reason:
+      "No password manager provider is configured in tests, so every caller is refused before the bot is looked up (404).",
+  },
   {
     path: "messaging/installations/remove",
     kind: "unreached",
@@ -348,14 +390,6 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
       'apps/api/src/routes/messaging.ts:43 "deps.messagingInstallations.remove(context.actor, input.id)" \u2014 the provider gets the caller\'s actor',
     reason:
       "No messaging app installation provider is configured in tests, so every caller is refused before the installation is looked up (400).",
-  },
-  {
-    path: "cloudComputers/setSize",
-    kind: "unreached",
-    verifiedByCode:
-      'apps/api/src/routes/account.ts:108 "await billing.setComputerSize(context.actor, input.computerId, input.size);" — the computer is looked up for the caller\'s actor, after the billing check',
-    reason:
-      "No billing provider is configured in tests, so every caller is refused before the computer is looked up (404).",
   },
   {
     path: "computer/restoreHomeVersion",

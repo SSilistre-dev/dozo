@@ -14,6 +14,7 @@ const WATCHES_WITHOUT_WAKE: Readonly<Record<KnownSandboxKind, boolean>> = {
   none: false,
   docker: true,
   wuying: false,
+  exe: false,
   e2b: false,
   novita: false,
   daytona: false,

@@ -66,6 +66,7 @@ function instance(
   const scripts: { op: string; hosts?: string[]; url?: string; botId?: string }[] = [];
   const deleteReplies = [...(options.deleteReplies ?? [])];
   const prisma = {
+    space: { findUnique: async () => null },
     run: {
       findFirst: vi.fn(async () => (options.waiting ? { id: "run-1", userId: "ada" } : null)),
     },

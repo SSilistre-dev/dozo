@@ -43,7 +43,8 @@ function legacyCookieNames(cookie: string): Set<string> {
  * and is never a cookie in any browser.
  */
 function withSessionForOlderPhones(location: string): string | null {
-  // compat-shim(after v0.16.0): phone builds from before the __Host- name read only the old one.
+  // Installed phone builds outlive server releases, so this follows them, not a deploy: it goes
+  // when no supported phone build predates the `__Host-` name.
   let link: URL;
   try {
     link = new URL(location);

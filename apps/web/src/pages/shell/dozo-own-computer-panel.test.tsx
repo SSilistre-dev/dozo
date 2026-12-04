@@ -27,6 +27,7 @@ vi.mock("../../lib/query/rpc", () => {
       forRole: vi.fn(async () => []),
     },
     dozoBotModelBackups: { get: vi.fn(async () => ({ backups: [] })) },
+    botAvatars: { generation: vi.fn(async () => ({ available: false })) },
     me: vi.fn(async () => null),
   };
   return { rpc, rpcForSpace: () => rpc, createSpaceRpc: () => rpc, selectedSpaceId: () => null };

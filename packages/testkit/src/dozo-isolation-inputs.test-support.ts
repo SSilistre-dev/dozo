@@ -68,6 +68,7 @@ const FIELD_KEYS: Record<string, PoolKey> = {
   versionId: "versionId",
   computerId: "computerId",
   leaseId: "leaseId",
+  controlLeaseId: "leaseId",
   serverId: "mcpServerId",
   sessionId: "mcpSessionId",
   identityId: "identityId",
@@ -109,7 +110,13 @@ const PATH_FIELD_KEYS: Record<string, Record<string, PoolKey>> = {
   "meetings/deleteTranscript": { id: "deleteMeetingId" },
   // The target's model connection, which the person's voice may use.
   "voice/connect": { modelCredentialId: "credentialId" },
+  "bots/update": { modelCredentialId: "credentialId" },
   "messaging/connections/respond": { connectionId: "messagingConnectionId" },
+  // The owner's password manager connection.
+  "credentialProviders/createPairing": { connectionId: "credentialProviderConnectionId" },
+  "credentialProviders/sync": { connectionId: "credentialProviderConnectionId" },
+  "credentialProviders/disconnect": { connectionId: "credentialProviderConnectionId" },
+  "credentialProviders/saveLogin": { connectionId: "credentialProviderConnectionId" },
   "messaging/connections/revoke": { connectionId: "messagingConnectionId" },
   "messaging/installations/remove": { id: "messagingInstallationId" },
   "computer/dismissUpdate": { id: "computerUpdateId" },
@@ -128,6 +135,9 @@ const PATH_FIELD_KEYS: Record<string, Record<string, PoolKey>> = {
 };
 /** Values a procedure's own field needs, where the plain string of the generic ones is refused. */
 const PATH_FIELD_VALUES: Record<string, Record<string, string>> = {
+  // A quoted passage is checked against its message: the seed's first message ends in "hello".
+  "threads/send": { text: "hello" },
+  "threads/sendWithRoutines": { text: "hello" },
   // An agent a paired computer can run, so the owner's own call connects it.
   "dozoCliAccounts/connect": { provider: "codex-agent" },
   // A link's token in its own shape: no live link has it, so both are refused as not found.
@@ -152,6 +162,18 @@ for (const [kind, pool] of Object.entries(SHARE_KIND_TARGETS)) {
   PATH_FIELD_VALUES[shareCase(kind)] = { kind };
 }
 
+/**
+ * An optional id sent only in a variant of its own, with the fields it needs beside it: with it the
+ * owner's own call cannot get through (an `unreached` exemption names the variant), and the other
+ * variants must still reach the target.
+ */
+const OWN_VARIANT: Record<string, { field: string; with: Record<string, string> }> = {
+  // A model connection needs its model; the world's connection lists none, so the owner is refused.
+  "bots/update": {
+    field: "modelCredentialId",
+    with: { modelProvider: "openai-compatible", modelId: "iso-model" },
+  },
+};
 /** A field whose name says it names something; each one must be filled from the target's things. */
 const ID_FIELD = /Id$|Ids$|^id$/;
 const ID_BY_NAMESPACE: Record<string, PoolKey> = {
@@ -562,7 +584,18 @@ function inputsAs(procedure: Procedure, as: string, resolve: Resolve): Variant[]
     if (variants.length) return variants;
   }
 
-  add("all ids", (generator) => generator.fill(schema));
+  const apart = OWN_VARIANT[as];
+  const withoutApart = (value: Filled) => {
+    if (!apart || !value || typeof value !== "object") return value;
+    const { [apart.field]: _left, ...rest } = value as Record<string, unknown>;
+    return rest;
+  };
+  add("all ids", (generator) => withoutApart(generator.fill(schema)));
+  if (apart)
+    add(apart.field, (generator) => {
+      const value = generator.fill(schema);
+      return value && typeof value === "object" ? { ...value, ...apart.with } : value;
+    });
   if (variants.length) return variants;
   const optional = optionalIdFields(as, schema);
   const without = (keep: string[]) => (generator: Generator) => {

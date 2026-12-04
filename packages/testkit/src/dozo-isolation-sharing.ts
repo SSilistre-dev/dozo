@@ -124,7 +124,6 @@ export const DESIGNED_SHARING: Readonly<Record<string, readonly string[]>> = {
     "botdescription",
     "group",
     "instructionsnext",
-    "routineprompt",
     "secondbot",
     "section",
   ],
@@ -189,8 +188,8 @@ export const DESIGNED_SHARING: Readonly<Record<string, readonly string[]>> = {
   "tickets/list": ["ticket"],
   "tickets/move": ["ticket"],
   // The caller's own usage records in S (`usage.breakdown` reads by the caller's user id), named
-  // by the bot and routine each was spent on: names the roster and `routines/list` show them too.
-  "usage/breakdown": ["bot", "routine", "secondbot"],
+  // by the bot each was spent on: names the roster shows too. The routine's name: below.
+  "usage/breakdown": ["bot", "secondbot"],
   // The bots (id, name, colour, avatar, archived or not) of each Space the caller belongs to, for
   // limiting an account vault item to some of them (`accountVaultSpaces`, read as a named system
   // read): what the roster (`bots/list`) already shows every member and guest of that Space.
@@ -303,6 +302,36 @@ export const DESIGNED_SHARING_SOMETIMES: Readonly<Record<string, readonly Someti
         'The group send with the artifact (`threads/send` with `groupId` and `artifactIds`) is in flight: its run\'s thread has a group (`groupName`) and its task prompt is `User attached file "<name>"` (`buildSendPrompt`, apps/api/src/threads/thread-target.ts).',
       hiddenWhen:
         "That run has ended or has not begun. The sends that name the artifact in a bot's own chat answer 409 in the sweep, so no other run carries the artifact's name.",
+    },
+  ],
+  // The roster rows of `bots/list` above, read for every Space of the caller
+  // (`memberSpaceNavigation`, apps/api/src/routes/spaces.ts): each bot's `preview` is the newest
+  // visible text message of its chat (`botThreadPreviews`, packages/db/src/bots/bot-previews.ts),
+  // so it names whichever run of the shared bot replied last. Members read every one of those
+  // replies in the chat itself (`threads/messages`).
+  "spaces/list": [
+    {
+      kinds: ["routineprompt"],
+      shownWhen:
+        "The newest message of the bot's chat is its reply to a routine run C or D started (`threads/sendWithRoutines`, `routines/testRun`), which the scripted runtime writes as `done. i handled: <prompt>` (`inferScript`, packages/adapters/src/runtime/scripted-runtime.ts).",
+      hiddenWhen:
+        "No such run has replied yet, or a newer reply is the preview. Routine runs wait for their chat to be free (`claimWaitsForChat`, packages/adapters/src/runs/lifecycle/chat-wait.ts): behind the runs queued before them in the bot's chat, such as the seed's queued routine run, and behind a person's turns, which since upstream's change go first (#7687). When one runs depends on how the sweep's sends land, so a read can come before or after it.",
+    },
+    {
+      kinds: ["queued"],
+      shownWhen:
+        "The newest message of the bot's chat is its reply to the seed's queued routine run, whose task prompt is the canary (the same reply `threads/messages` shows members).",
+      hiddenWhen:
+        "That run has not run yet, or a newer reply (to a routine run of C's or D's, to a send of the sweep) is the preview. Routine runs wait for their chat to be free (`claimWaitsForChat`, packages/adapters/src/runs/lifecycle/chat-wait.ts): behind the runs queued before them in the bot's chat, such as the seed's queued routine run, and behind a person's turns, which since upstream's change go first (#7687). When one runs depends on how the sweep's sends land, so a read can come before or after it.",
+    },
+  ],
+  "usage/breakdown": [
+    {
+      kinds: ["routine"],
+      shownWhen:
+        "One of the caller's own usage records in S was spent by a routine run the caller started (`threads/sendWithRoutines`, `routines/testRun`) and is named by its routine: a name `routines/list` shows members too.",
+      hiddenWhen:
+        "The caller's routine run has not run its model yet at the read. Routine runs wait for their chat to be free (`claimWaitsForChat`, packages/adapters/src/runs/lifecycle/chat-wait.ts): behind the runs queued before them in the bot's chat, such as the seed's queued routine run, and behind a person's turns, which since upstream's change go first (#7687). When one runs depends on how the sweep's sends land, so a read can come before or after it.",
     },
   ],
   "threads/get": [

@@ -57,6 +57,7 @@ const roles: Record<string, string> = { creator: "member", owner: "owner", membe
 function client(userId: string) {
   const ctx = createRouterContext({
     prisma: {
+      space: { findUnique: async () => null },
       bot: {
         findFirst: async ({ where }: { where: { id: string } }) =>
           bots[where.id] ? { ...bots[where.id], thread: null, computer: null } : null,

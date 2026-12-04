@@ -67,11 +67,17 @@ export async function organizationLibrarySkillIds(db: Raw, scope: Scope): Promis
  * The skills a person reads in a Space: their own and their organization's, as
  * `personalOrOrganizationItemIn` reads them, and the organization library's. For reading only:
  * changing a skill keeps the owner's lookup, so only the owner ever changes a library skill.
+ * `own` is the same read of their own and their organization's in the shape a list uses
+ * (`personalOrOrganizationItemListIn`), when the caller already has it.
  */
-export async function skillsReadableInSpace(db: Raw, scope: Scope) {
+export async function skillsReadableInSpace(
+  db: Raw,
+  scope: Scope,
+  own: { OR: Prisma.AgentSkillWhereInput[] } = personalOrOrganizationItemIn(scope),
+) {
   const library = await organizationLibrarySkillIds(db, scope);
   return {
-    OR: [...personalOrOrganizationItemIn(scope).OR, { source: "user", id: { in: library } }],
+    OR: [...own.OR, { source: "user", id: { in: library } }],
   } satisfies Prisma.AgentSkillWhereInput;
 }
 

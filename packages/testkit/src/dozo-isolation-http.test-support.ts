@@ -257,6 +257,7 @@ export type HttpRequest = { route: string; method: string; url: string; body?: s
 export function requestsFor(route: string, ids: TargetIds): HttpRequest[] {
   const [method = "", path = ""] = route.split(" ");
   const param: Record<string, string | undefined> = {
+    spaceId: ids.spaceId,
     botId: ids.botId,
     runId: ids.runId,
     deviceId: ids.deviceId,

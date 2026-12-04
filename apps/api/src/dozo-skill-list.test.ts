@@ -33,7 +33,10 @@ function serviceAs(role: string) {
   const rows = [skill("own", null), skill("organization", "org-1")];
   const prisma = {
     agentSkill: { findMany: vi.fn(async () => rows.map((row) => ({ ...row }))) },
-    space: { findUnique: vi.fn(async () => ({ organizationId: "org-1" })) },
+    space: {
+      findUnique: vi.fn(async () => ({ organizationId: "org-1" })),
+      findFirst: vi.fn(async () => ({ organizationId: "org-1" })),
+    },
     member: { findFirst: vi.fn(async () => ({ role })) },
     $queryRaw: vi.fn(async () => []),
   } as unknown as PrismaClient;

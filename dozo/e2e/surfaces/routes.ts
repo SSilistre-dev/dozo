@@ -60,12 +60,14 @@ export const routes: Surface[] = [
     },
   },
   {
-    name: "shared-link redirect and unknown bot",
+    name: "shared-link redirect, unknown bot and unknown team-chat conversation",
     group: "routes",
-    covers: ["route:/app/x/:linkId"],
+    covers: ["route:/app/x/:linkId", "route:/app/c/:conversationId"],
     async reach({ goto, scan }) {
       await goto("/app/x/e2e-no-such-link");
       await scan("after /app/x/<unknown>");
+      await goto("/app/c/e2e-no-such-conversation");
+      await scan("unknown team-chat conversation");
       await goto("/app/e2e-no-such-bot");
       await scan("unknown bot");
     },

@@ -36,6 +36,7 @@ function setup(initial: Grant[], modelCreditsEnabled = true) {
   const events: Record<string, unknown>[] = [];
   const failEvent = { next: false };
   const prisma = {
+    space: { findUnique: async () => null },
     user: {
       findUnique: vi.fn(async ({ where }: { where: { id: string } }) => ({
         id: where.id,

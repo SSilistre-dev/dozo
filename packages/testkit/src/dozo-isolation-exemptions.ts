@@ -160,6 +160,12 @@ export const ISOLATION_EXEMPTIONS: readonly IsolationExemption[] = [
       "The handler found the bot's computer in the caller's Space; it is still busy with the owner's previous call (\"Computer is busy\").",
   },
   {
+    path: "externalConversations/answer",
+    kind: "reached-409",
+    reason:
+      "The handler found the conversation's chat for the member who linked it (`ownThread`); no run of that chat waits for an answer, so the owner is told the prompt no longer awaits one (\"This prompt is no longer awaiting an answer\").",
+  },
+  {
     path: "agentSkills/update",
     kind: "reached-409",
     reason:
@@ -248,6 +254,13 @@ export const ISOLATION_EXEMPTIONS: readonly IsolationExemption[] = [
     fields: ["id"],
     reason:
       "A request for the calendar of the caller's own phone, bound to one native session of that phone and to a running chat of the caller's: the world signs in on the web, which has no native session, so no request can exist (apps/api/src/routes/threads.ts, calendarDevice).",
+  },
+  {
+    path: "devices/result",
+    kind: "no-target",
+    fields: ["invocationId"],
+    reason:
+      "A bot's request to the caller's own paired phone, answered by that phone with its own credential (`deviceToken`), bound to the native sign-in that paired it: the world signs in on the web and pairs no phone, so no request can exist. The request is looked up under the phone the credential names (`submitDeviceResult`, packages/adapters/src/devices/execution/device-invocations.ts).",
   },
   {
     path: "meetingCalendar/select",

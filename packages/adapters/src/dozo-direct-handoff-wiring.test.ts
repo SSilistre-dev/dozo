@@ -21,7 +21,7 @@ vi.mock("./runs/turn/run-auto-review.js", () => ({
   includedAutoReviewChecker: async () => null,
 }));
 vi.mock("./runs/tools/run-review-context.js", () => ({
-  currentRoutinePrompt: async () => undefined,
+  routinePromptsForReview: async () => ({}),
   reviewOwnerContext: async () => ({}),
 }));
 vi.mock("./runs/tools/run-tool-audit.js", () => ({ auditToolCall: async () => undefined }));

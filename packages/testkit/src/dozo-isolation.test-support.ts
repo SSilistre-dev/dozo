@@ -74,6 +74,7 @@ export type PoolKey =
   | "declineCallId"
   | "incomingCallId"
   | "credentialId"
+  | "credentialProviderConnectionId"
   | "loginId"
   | "deviceId"
   | "versionId"
@@ -194,6 +195,9 @@ export function findCanaries(text: string, canaries: readonly string[]): string[
   );
 }
 
+/** The world's key for sealed values, so a seed can seal one as the app would. */
+export const ISOLATION_ENCRYPTION_KEY = "offline-isolation-encryption-key";
+
 /**
  * The app on `databaseUrl`: the runtime login (row-level security on) by default, or the table
  * owner's, which bypasses it, so only the app's own filters keep tenants apart.
@@ -225,7 +229,7 @@ export async function startIsolationApp(
     const { createApp } = await import("@rakazo/api/app");
     handles = await createApp({
       databaseUrl,
-      encryptionKey: "offline-isolation-encryption-key",
+      encryptionKey: ISOLATION_ENCRYPTION_KEY,
       dataDir,
       sandboxProvider: "fake",
       agentRuntime: "scripted",

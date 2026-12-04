@@ -17,6 +17,8 @@
   {"svg": "favicon-tile-large.svg", "w": 256, "h": 256, "out": ".tmp/icon-256.png"},
   {"svg": "dmg-background.svg", "w": 660, "h": 400, "out": "desktop/background.png"},
   {"svg": "dmg-background.svg", "w": 1320, "h": 800, "out": "desktop/background@2x.png"},
+  {"svg": "tray-template.svg", "w": 18, "h": 18, "out": "desktop/tray-template.png"},
+  {"svg": "tray-template.svg", "w": 36, "h": 36, "out": "desktop/tray-template@2x.png"},
   {"svg": "app-icon-fullbleed.svg", "w": 1024, "h": 1024, "out": "mobile/icon.png"},
   {"svg": "adaptive-foreground.svg", "w": 1024, "h": 1024, "out": "mobile/adaptive-icon.png"},
   {"svg": "adaptive-monochrome.svg", "w": 1024, "h": 1024, "out": "mobile/monochrome-icon.png"},

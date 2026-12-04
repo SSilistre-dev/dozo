@@ -54,7 +54,7 @@ const actor: Actor = {
   email: "user@example.test",
   isDeploymentOwner: false,
 };
-const prisma = {} as RouterDeps["prisma"];
+const prisma = { space: { findUnique: async () => null } } as unknown as RouterDeps["prisma"];
 
 function client(withEmail = true) {
   const email = withEmail ? { send: spies.send } : undefined;

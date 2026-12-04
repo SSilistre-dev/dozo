@@ -209,6 +209,12 @@ export const ROUTE_DATA: readonly RouteData[] = [
       "a picture drawn from the page's icon and colour, named only by its file; the page is looked up under the caller's own tenant, so a foreign page's id is a 404",
   },
   {
+    route: "GET /api/v1/bot-avatars/:spaceId/:botId/:version",
+    kind: "real-arguments",
+    reason:
+      "a bot's photo, for a signed-in member of the Space the path names (the bot is looked up in that Space under the caller's membership) and only under the photo's own hash, which a generated request cannot carry: the file route test reads it as the owner, as B and anonymously",
+  },
+  {
     route: "GET /api/v1/integration-claims/confirm",
     kind: "bearer-link",
     reason: "a one-time token from an emailed link",
@@ -340,6 +346,11 @@ export const ROUTE_DATA: readonly RouteData[] = [
     reason: "the MCP endpoint's metadata, a constant",
   },
   { route: "GET /api/auth/capabilities", kind: "public", reason: "sign-in options" },
+  {
+    route: "GET /api/v1/openapi.json",
+    kind: "public",
+    reason: "the public API's description, the same for every caller",
+  },
   { route: "GET /api/monitoring/config", kind: "public", reason: "where error reports go" },
   { route: "GET /api/v1/assets/mermaid.js", kind: "public", reason: "a constant script" },
   { route: "GET /api/v1/assets/page-runtime.js", kind: "public", reason: "a constant script" },

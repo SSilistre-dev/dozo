@@ -389,6 +389,17 @@ const SHAPE_CASES = {
     no: ['{ rakazo: "computer" }', "rakazo: a name", "rakazo:"],
     left: ["rakazo:thread:1"],
   },
+  "exact-scheme": {
+    yes: ['"rakazo-exact://sign-in"', 'new URL("rakazo-exact://billing-checkout")'],
+    no: [
+      "rakazo-exact",
+      "Open rakazo-exact today",
+      "rakazo-exact-pro://x",
+      "my-rakazo-exact://x",
+      "rakazo-exact:",
+    ],
+    left: ["rakazo-exact://sign-in"],
+  },
   "dotted-key": {
     yes: [
       'localStorage.getItem("rakazo.uiAppearance")',

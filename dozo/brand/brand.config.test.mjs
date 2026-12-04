@@ -542,6 +542,7 @@ describe("the shipped config, in literal values", () => {
         "apps/mobile/modules/rakazo-composer-keyboard/ios/RakazoComposerKeyboard.podspec",
         "apps/mobile/modules/rakazo-composer-keyboard/ios/RakazoComposerKeyboardModule.swift",
         "packages/core/src/agent-import/rakazo-bot.ts",
+        "apps/mobile/modules/rakazo-app-usage",
       ],
     );
     assert.deepEqual(

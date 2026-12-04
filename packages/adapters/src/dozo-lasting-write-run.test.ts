@@ -46,14 +46,17 @@ vi.mock("./runs/tools/run-tool-request.js", async (importOriginal) => ({
   })),
   prepareToolRequest: vi.fn(async () => undefined),
 }));
-const write = (name: string) => async () => {
-  seen.order.push(name);
-  return seen.result ?? { ok: true, routineId: "routine-9" };
-};
+const write =
+  (name: string, extra: object = {}) =>
+  async () => {
+    seen.order.push(name);
+    return seen.result ?? { ok: true, routineId: "routine-9", ...extra };
+  };
 vi.mock("./tools/schedule-tools.js", async (importOriginal) => ({
   ...(await importOriginal<object>()),
   createScheduleFromTool: vi.fn(async () => write("schedule_create")()),
-  updateScheduleFromTool: vi.fn(async () => write("schedule_update")()),
+  // An update answers with what it changed, which the handler reads.
+  updateScheduleFromTool: vi.fn(async () => write("schedule_update", { changes: {} })()),
 }));
 vi.mock("./tools/fleet-tools.js", async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -199,7 +202,7 @@ describe("runToolNoted: a record that cannot be saved", () => {
   it("does not fail a write that was saved", async () => {
     seen.recordFails = true;
     for (const [name, args] of ROUTINE_WRITES) {
-      expect(await applyTool(context() as never, name, args, "call-1")).toEqual({
+      expect(await applyTool(context() as never, name, args, "call-1")).toMatchObject({
         ok: true,
         routineId: "routine-9",
       });
