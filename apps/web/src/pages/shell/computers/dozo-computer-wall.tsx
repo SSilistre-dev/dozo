@@ -117,7 +117,7 @@ export function DozoComputerWall({ onClose }: DozoSurfaceProps) {
     void list.refetch();
   };
   return (
-    <div className="fixed inset-0 z-30 flex flex-col bg-background" data-testid="computers-wall">
+    <div className="fixed inset-0 z-50 flex flex-col bg-background" data-testid="computers-wall">
       <div
         className="app-no-drag flex items-center justify-between gap-4 border-b border-sidebar-border px-[18px] py-3.5"
         style={
