@@ -43,6 +43,8 @@ const OWNER_INPUT: Record<(typeof RUN_TRIGGERS)[number], boolean> = {
   cloud_agent: false,
   purchase: false,
   media: false,
+  // What the other side of a call said starts it.
+  phone_call: false,
   created: false,
   tickets: false,
   helper: false,
