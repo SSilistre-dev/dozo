@@ -13,6 +13,7 @@ mobile-ios-simulator.yml
 model-catalog-bump.yml
 nightly-verification.yml
 playwright.yml
+pr-metadata.yml
 pr-screenshots-manual.yml
 pr-screenshots.yml
 preview-build.yml
