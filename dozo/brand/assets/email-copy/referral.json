@@ -41,6 +41,13 @@
     "afterLink": "और अपना लिंक पाने के लिए दोस्तों को आमंत्रित करें चुनें।",
     "signature": "Dozo"
   },
+  "it": {
+    "subject": "Invita un amico",
+    "body": "Invita un amico su Dozo: riceve {weeks} settimane gratis e tu ottieni un mese gratis quando avvia un abbonamento idoneo con una nuova carta.",
+    "link": "Apri Dozo",
+    "afterLink": "e scegli Invita amici per avere il tuo link.",
+    "signature": "Dozo"
+  },
   "ja": {
     "subject": "友だちを招待",
     "body": "友だちをDozoに招待しましょう。友だちは{weeks}週間無料で使え、新しいカードで対象のサブスクリプションを始めると、あなたは1か月無料になります。",
@@ -88,6 +95,13 @@
     "body": "Bir arkadaşınızı Dozo’ya davet edin: {weeks} hafta ücretsiz kullanır, yeni bir kartla uygun bir aboneliğe başladığında da siz bir ay ücretsiz kazanırsınız.",
     "link": "Dozo’yu açın",
     "afterLink": "ve bağlantınızı almak için Arkadaşlarını davet et’i seçin.",
+    "signature": "Dozo"
+  },
+  "uk": {
+    "subject": "Запросіть друга",
+    "body": "Запросіть друга до Dozo: він отримає {weeks} тижні безкоштовно, а ви — безкоштовний місяць, коли він оформить відповідну підписку з новою карткою.",
+    "link": "Відкрийте Dozo",
+    "afterLink": "і виберіть «Запросити друзів», щоб отримати посилання.",
     "signature": "Dozo"
   },
   "zh-CN": {

@@ -77,6 +77,19 @@
     "closing": "कोई सवाल? बस जवाब दें। मैं हर ईमेल पढ़ता हूँ।",
     "signature": "Dozo"
   },
+  "it": {
+    "subject": "Ti diamo il benvenuto in Dozo",
+    "intro": "Ti diamo il benvenuto in Dozo.",
+    "appsTitle": "Scarica le app",
+    "apps": "Dozo funziona su {platforms}, così i tuoi bot possono raggiungerti ovunque tu sia.",
+    "communityTitle": "Unisciti alla community",
+    "community": "Scopri cosa creano gli altri, ricevi aiuto in fretta e dicci cosa creare dopo su {discord}.",
+    "starTitle": "Lasciaci una stella su GitHub",
+    "star": "{star} aiuta più persone a trovare Dozo.",
+    "starLink": "Una stella su GitHub",
+    "closing": "Domande? Rispondi a questa email. Le leggo tutte.",
+    "signature": "Dozo"
+  },
   "ja": {
     "subject": "Dozoへようこそ",
     "intro": "Dozoへようこそ.",
@@ -166,6 +179,19 @@
     "star": "{star}, Dozo’yu daha çok kişinin bulmasına yardımcı olur.",
     "starLink": "GitHub'da bir yıldız",
     "closing": "Sorunuz mu var? Yanıtlamanız yeterli. Her birini okuyorum.",
+    "signature": "Dozo"
+  },
+  "uk": {
+    "subject": "Ласкаво просимо до Dozo",
+    "intro": "Ласкаво просимо до Dozo.",
+    "appsTitle": "Установіть застосунки",
+    "apps": "Dozo працює на {platforms}, тож ваші боти можуть зв'язатися з вами будь-де.",
+    "communityTitle": "Приєднуйтеся до спільноти",
+    "community": "Дивіться, що створюють інші, швидко отримуйте допомогу та підкажіть нам у {discord}, що зробити далі.",
+    "starTitle": "Поставте нам зірку на GitHub",
+    "star": "{star} допомагає більшій кількості людей знайти Dozo.",
+    "starLink": "Зірка на GitHub",
+    "closing": "Маєте запитання? Просто дайте відповідь. Я читаю кожен лист.",
     "signature": "Dozo"
   },
   "zh-CN": {

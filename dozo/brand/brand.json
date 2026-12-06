@@ -701,7 +701,7 @@
       "requires": [
         "apps/web/src/pages/shell/dozo-screen-wait.ts"
       ],
-      "reason": "computer wait: a boot that never answers ends as Computer failed to boot, with Retry screen"
+      "reason": "computer wait: a boot that never answers ends as Computer failed to boot, with the retry button"
     },
     {
       "file": "apps/web/src/pages/shell/computers/use-computer-controls.tsx",
@@ -728,7 +728,7 @@
       "requires": [
         "apps/web/src/pages/shell/dozo-screen-wait.ts"
       ],
-      "reason": "screen wait: past the wait the window shows the screen's error with Retry screen"
+      "reason": "screen wait: past the wait the window shows the screen's error with the retry button"
     },
     {
       "file": "apps/web/src/pages/shell/computers/use-computer-controls.tsx",
@@ -746,7 +746,7 @@
       "requires": [
         "apps/web/src/pages/shell/dozo-screen-wait.ts"
       ],
-      "reason": "screen wait: Retry screen waits again from the start"
+      "reason": "screen wait: the retry button waits again from the start"
     },
     {
       "file": "packages/adapters/src/runtime/pi/tools/pi-runtime-tools.ts",
@@ -11722,7 +11722,7 @@
     {
       "file": "apps/mobile/components/thread/thread-screen.tsx",
       "find": "import { useContentBottomInset } from \"../../lib/layout/content-bottom-inset\";\nimport { useSplitView }",
-      "replace": "import { useContentBottomInset } from \"../../lib/layout/content-bottom-inset\";\nimport { dozoEchoedSeqs, useDozoChatId } from \"../../lib/dozo-chat-target\";\nimport { useSplitView }",
+      "replace": "import { useContentBottomInset } from \"../../lib/layout/content-bottom-inset\";\nimport { dozoChatTarget, dozoEchoedSeqs, useDozoChatId } from \"../../lib/dozo-chat-target\";\nimport { useSplitView }",
       "requires": [
         "apps/mobile/lib/dozo-chat-target.ts"
       ],
@@ -11736,6 +11736,15 @@
         "apps/mobile/lib/dozo-chat-target.ts"
       ],
       "reason": "bot chats on mobile: the screen reads which chat its route holds (a bot's extra chat, or none)"
+    },
+    {
+      "file": "apps/mobile/components/thread/thread-screen.tsx",
+      "find": "      send(\"threads/skipImage\", { ...(groupId ? { groupId } : { botId }), ...input }),",
+      "replace": "      send(\"threads/skipImage\", { ...dozoChatTarget({ botId, groupId, chatId }), ...input }),",
+      "requires": [
+        "apps/mobile/lib/dozo-chat-target.ts"
+      ],
+      "reason": "bot chats on mobile: skipping an image of a message in an extra chat asks about that chat, never the bot's main chat, which does not hold the message"
     },
     {
       "file": "apps/mobile/components/thread/thread-screen.tsx",

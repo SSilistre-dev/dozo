@@ -108,6 +108,8 @@ const shown = () => container.textContent ?? "";
 const frame = () => container.querySelector("iframe");
 const button = (name: string) =>
   [...container.querySelectorAll("button")].find((element) => element.textContent === name);
+/** Upstream's one retry button: Reconnect on a running computer, Restart computer otherwise. */
+const retry = () => button("Reconnect") ?? button("Restart computer");
 
 async function render(computer: ComputerStatus | null) {
   await act(async () => root.render(<Window />));
@@ -191,10 +193,10 @@ it("ends a screen read that never answers in the screen's error with Retry", asy
   expect(shown()).toBe("Booting live desktop…");
   await wait(SCREEN_WAIT_MS);
   expect(shown()).toContain("Could not connect to the computer screen");
-  expect(button("Retry screen")).toBeDefined();
+  expect(retry()).toBeDefined();
   // Retry reads again and waits from the start.
   await act(async () => {
-    button("Retry screen")!.click();
+    retry()!.click();
     await settle();
   });
   expect(screenUrl).toHaveBeenCalledTimes(2);
@@ -207,14 +209,14 @@ it("waits again from the start after Retry", async () => {
   await wake();
   await wait(SCREEN_WAIT_MS);
   await act(async () => {
-    button("Retry screen")!.click();
+    retry()!.click();
     await settle();
   });
   expect(shown()).toBe("Booting live desktop…");
   await wait(SCREEN_WAIT_MS - 1_000);
   expect(shown()).toBe("Booting live desktop…");
   await wait(1_000);
-  expect(button("Retry screen")).toBeDefined();
+  expect(retry()).toBeDefined();
 });
 
 it("still shows a screen that answers after the wait ran out", async () => {
@@ -223,7 +225,7 @@ it("still shows a screen that answers after the wait ran out", async () => {
   await render(computerIn("suspended"));
   await wake();
   await wait(SCREEN_WAIT_MS);
-  expect(button("Retry screen")).toBeDefined();
+  expect(retry()).toBeDefined();
   await act(async () => {
     late.resolve({ url: SCREEN });
     await settle();
@@ -238,7 +240,7 @@ it("shows a failed screen read at once, with Retry", async () => {
   await render(computerIn("suspended"));
   await wake();
   expect(shown()).toContain("Could not connect to the computer screen");
-  expect(button("Retry screen")).toBeDefined();
+  expect(retry()).toBeDefined();
 });
 
 it("shows a failed wake with Retry, and Retry wakes it", async () => {
@@ -249,7 +251,7 @@ it("shows a failed wake with Retry, and Retry wakes it", async () => {
   await wake();
   expect(shown()).toContain("Computer failed to boot");
   await act(async () => {
-    button("Retry screen")!.click();
+    retry()!.click();
     await settle();
   });
   expect(boot).toHaveBeenCalledTimes(2);
@@ -311,10 +313,10 @@ it("ends a wake that never answers in Computer failed to boot with Retry, and no
   expect(shown()).toBe("Booting live desktop…");
   await wait(1_000);
   expect(shown()).toContain("Computer failed to boot");
-  expect(button("Retry screen")).toBeDefined();
+  expect(retry()).toBeDefined();
   // Retry joins the boot still out, reads the computer and waits again from the start.
   await act(async () => {
-    button("Retry screen")!.click();
+    retry()!.click();
     await settle();
   });
   expect(boot).toHaveBeenCalledTimes(1);
@@ -330,7 +332,7 @@ it("ends a computer stuck booting in Computer failed to boot with Retry", async 
   expect(shown()).toBe("Booting live desktop…");
   await wait(BOOT_WAIT_MS);
   expect(shown()).toContain("Computer failed to boot");
-  expect(button("Retry screen")).toBeDefined();
+  expect(retry()).toBeDefined();
 });
 
 it("shows progress for a wake whose computer is not known yet", async () => {
@@ -351,7 +353,7 @@ it("gives another bot's computer its own wait, never the spent one", async () =>
   await render(computerIn("suspended"));
   await wake();
   await wait(SCREEN_WAIT_MS);
-  expect(button("Retry screen")).toBeDefined();
+  expect(retry()).toBeDefined();
   // The window stays open on the other bot, whose computer runs without a screen read yet.
   boot.mockImplementation(() => new Promise(() => undefined));
   await act(async () =>

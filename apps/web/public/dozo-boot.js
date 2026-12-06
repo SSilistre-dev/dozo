@@ -79,7 +79,7 @@
       }
     }
   } catch {}
-  const [DEFAULT, MIN, MAX, MINI, CHAT] = [288, 240, 480, 72, 320];
+  const [DEFAULT, MIN, MAX, MINI, CHAT] = [288, 256, 480, 72, 320];
   // Saved per user, and the user is not known yet: only a browser with one saved value is read.
   const saved = (prefix) => {
     const values = [];
@@ -91,8 +91,10 @@
     } catch {}
     return values.length === 1 ? values[0] : null;
   };
-  const stored = Number(saved("rakazo:bots-sidebar-width:"));
-  const preferred = Number.isFinite(stored) && stored >= MIN ? stored : DEFAULT;
+  // Nothing saved is the default (Number(null) and Number("") are 0); a saved number is clamped.
+  const raw = saved("rakazo:bots-sidebar-width:");
+  const stored = raw === null || raw.trim() === "" ? Number.NaN : Number(raw);
+  const preferred = Number.isFinite(stored) ? stored : DEFAULT;
   const widest = Math.max(MIN, Math.min(MAX, window.innerWidth - CHAT));
   const side =
     saved("rakazo:bots-sidebar-collapsed:") === "1"
@@ -118,6 +120,7 @@
     fr: ["Impossible d'atteindre le serveur.", "Réessayer maintenant"],
     he: ["אין גישה לשרת.", "לנסות שוב עכשיו"],
     hi: ["सर्वर तक नहीं पहुंचा जा सका।", "अभी पुनः प्रयास करें"],
+    it: ["Impossibile raggiungere il server.", "Riprova ora"],
     ja: ["サーバーに接続できません。", "今すぐ再試行"],
     ko: ["서버에 연결할 수 없습니다.", "지금 다시 시도"],
     nl: ["De server is niet bereikbaar.", "Nu opnieuw proberen"],
@@ -126,6 +129,7 @@
     ru: ["Не удаётся связаться с сервером.", "Повторить попытку сейчас"],
     th: ["เชื่อมต่อเซิร์ฟเวอร์ไม่ได้", "ลองอีกครั้งตอนนี้"],
     tr: ["Sunucuya ulaşılamıyor.", "Şimdi tekrar dene"],
+    uk: ["Не вдається зв'язатися із сервером.", "Повторити зараз"],
     vi: ["Không kết nối được máy chủ.", "Thử lại ngay"],
     "zh-CN": ["无法连接服务器。", "立即重试"],
     "zh-TW": ["無法連線伺服器。", "立即重試"],
