@@ -47,6 +47,15 @@ export const routes: Surface[] = [
     },
   },
   {
+    name: "the account's API keys page",
+    group: "routes",
+    covers: ["route:/account/api-keys"],
+    async reach({ page, goto }) {
+      await goto("/account/api-keys");
+      await expect(page.getByText("Use your bots from scripts and other agents")).toBeVisible();
+    },
+  },
+  {
     name: "join, redeem and review links that name nothing",
     group: "routes",
     covers: ["route:/join/:invitationId", "route:/redeem/:code?", "route:/review/:pageId?"],
