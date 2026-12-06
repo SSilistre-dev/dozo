@@ -279,5 +279,5 @@ packages/adapters/src/dozo-usage-limit.ts	fn usageLimitCall	let seen: UsageLimit
 packages/adapters/src/dozo-usage-limit.ts	fn relayModelStream	const outer = createAssistantMessageEventStream();	local	per-call local, dies with the call
 packages/adapters/src/dozo-account-outs.ts	module	const ends = new WeakMap<AgentRunRequest, AccountOut | { reason: "answered" }>();	run	how the run's last model call ended, keyed by the run's own request object identity
 packages/adapters/src/dozo-account-wait.ts	fn waitForAccount	const spent = accountOutsOf(hold).filter((out) => out.reason === "exhausted");	local	per-call local, dies with the call
-packages/adapters/src/runs/lifecycle/run-lifecycle.ts	fn claimRun	const parked = Object.keys(chatWait).length ? await parkedRunIds(deps.prisma, run.botId, now) : [];	local	per-call local, dies with the call
+packages/adapters/src/runs/lifecycle/run-lifecycle.ts	fn claimRun	const parked = waitsForChat ? await parkedRunIds(deps.prisma, run.botId, new Date()) : [];	local	per-call local, dies with the call
 packages/adapters/src/runs/lifecycle/run-lifecycle.ts	fn claimRun	const chatHold: ChatHold = {};	local	per-claim local, filled inside the claim's transaction and read once after it
