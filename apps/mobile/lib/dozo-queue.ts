@@ -1,6 +1,7 @@
 import { t } from "@lingui/core/macro";
 import type { DozoQueueItem } from "@rakazo/contracts";
 import { opensAtTime, queueLine as queueLineOf, queueRows } from "@rakazo/core";
+import { runStatusLabel } from "@rakazo/i18n/activity";
 import { Alert } from "react-native";
 import { useSpaceChanges } from "./api/roster-signals";
 import { errorText } from "./api/user-error";
@@ -26,7 +27,7 @@ export function queueSheet(items: readonly DozoQueueItem[]): {
   message: string;
   own: DozoQueueItem[];
 } {
-  const { shown, hidden } = queueRows(items, t`Queued`);
+  const { shown, hidden } = queueRows(items, runStatusLabel("queued"));
   const rows = shown.map(({ item, text }) => `${item.position}  ${text}`);
   if (hidden > 0) rows.push(`+${hidden}`);
   return {

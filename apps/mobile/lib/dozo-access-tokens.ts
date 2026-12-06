@@ -4,7 +4,7 @@ import type { DozoAccessToken } from "@rakazo/contracts";
 /**
  * The words a token's row adds about its dates, the same lines as the web app's token list.
  * They carry placeholders and no catalog lists them yet, so a release build fills them through
- * the fallback compiler (`dozo-i18n-fallback.ts`).
+ * the message compiler the app's i18n setup registers (`i18n/i18n.ts`).
  */
 export function tokenDates(
   token: Pick<DozoAccessToken, "lastUsedAt" | "expiresAt">,

@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import type { DozoQueueItem } from "@rakazo/contracts";
 import { opensAtTime, queueLine, queueRows } from "@rakazo/core";
+import { runStatusLabel } from "@rakazo/i18n/activity";
 import { Button, Popover, PopoverContent, PopoverTrigger } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
@@ -45,7 +46,7 @@ export function DozoWaitingGlyph({ bots, label, target }: GlyphProps & { target:
     },
   });
   if (!line) return <ActiveBotGlyph bots={bots} label={label} />;
-  const { shown, hidden } = queueRows(items, t`Queued`);
+  const { shown, hidden } = queueRows(items, runStatusLabel("queued"));
   return (
     <Popover>
       <PopoverTrigger className="block max-w-full cursor-pointer text-start">

@@ -543,6 +543,8 @@ describe("the shipped config, in literal values", () => {
         "apps/mobile/modules/rakazo-composer-keyboard/ios/RakazoComposerKeyboardModule.swift",
         "packages/core/src/agent-import/rakazo-bot.ts",
         "apps/mobile/modules/rakazo-app-usage",
+        "apps/mobile/modules/rakazo-install-source",
+        "packages/core/src/agent-import/rakazo-export.ts",
       ],
     );
     assert.deepEqual(
@@ -574,6 +576,7 @@ describe("the shipped config, in literal values", () => {
           "fr",
           "he",
           "hi",
+          "it",
           "ja",
           "ko",
           "nl",
@@ -582,11 +585,14 @@ describe("the shipped config, in literal values", () => {
           "ru",
           "th",
           "tr",
+          "uk",
           "vi",
           "zh-CN",
           "zh-TW",
         ].map((locale) => [`packages/i18n/locales/${locale}/messages.po`, "support@rakazo.com", 2]),
-        ["packages/core/src/agent-import/index.ts", '} from "./rakazo-bot.js";', 2],
+        ["packages/core/src/agent-import/index.ts", '} from "./rakazo-bot.js";', 3],
+        ["packages/core/src/agent-import/rakazo-bot.ts", 'from "./rakazo-export.js";', 2],
+        ["packages/core/package.json", '"./src/agent-import/rakazo-export.ts"', 3],
       ],
     );
     const { scanPath } = buildScanner(config);

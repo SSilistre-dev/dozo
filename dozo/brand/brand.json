@@ -308,6 +308,7 @@
       { "file": "packages/i18n/locales/fr/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
       { "file": "packages/i18n/locales/he/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
       { "file": "packages/i18n/locales/hi/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
+      { "file": "packages/i18n/locales/it/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
       { "file": "packages/i18n/locales/ja/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
       { "file": "packages/i18n/locales/ko/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
       { "file": "packages/i18n/locales/nl/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
@@ -316,6 +317,7 @@
       { "file": "packages/i18n/locales/ru/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
       { "file": "packages/i18n/locales/th/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
       { "file": "packages/i18n/locales/tr/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
+      { "file": "packages/i18n/locales/uk/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
       { "file": "packages/i18n/locales/vi/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
       { "file": "packages/i18n/locales/zh-CN/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
       { "file": "packages/i18n/locales/zh-TW/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
@@ -342,17 +344,27 @@
       { "file": "packages/contracts/src/integrations/agent-import.ts", "text": "export const RAKAZO_BOT_EXPORT_PATH = \"rakazo-bot-export.json\";", "reason": "file name of a bot export and the stored import-source value, read from files other servers made" },
       { "file": "packages/contracts/src/integrations/agent-import.ts", "text": "\"rakazo\",", "reason": "file name of a bot export and the stored import-source value, read from files other servers made" },
       { "file": "packages/core/src/agent-import/index.ts", "text": "import { parseRakazoBot, readRakazoBotImportJson } from \"./rakazo-bot.js\";", "reason": "stored import-source value and the names of the bot-export reader" },
-      { "file": "packages/core/src/agent-import/index.ts", "text": "} from \"./rakazo-bot.js\";", "count": 2, "reason": "stored import-source value and the names of the bot-export reader" },
+      { "file": "packages/core/src/agent-import/index.ts", "text": "} from \"./rakazo-bot.js\";", "count": 3, "reason": "stored import-source value and the names of the bot-export reader" },
       { "file": "packages/core/src/agent-import/index.ts", "text": "source: Exclude<AgentImportSource, \"document\" | \"template\" | \"grok_bot\" | \"rakazo\">;", "reason": "stored import-source value and the names of the bot-export reader" },
       { "file": "packages/core/src/agent-import/index.ts", "text": "return exported ? plan(\"rakazo\", parseRakazoBot(exported)) : { error: AGENT_IMPORT_NOT_FOUND };", "reason": "stored import-source value and the names of the bot-export reader" },
       { "file": "packages/core/src/agent-import/index.ts", "text": "): Exclude<AgentImportSource, \"document\" | \"template\" | \"grok_bot\" | \"rakazo\"> | null {", "reason": "stored import-source value and the names of the bot-export reader" },
       { "file": "packages/core/src/agent-import/index.ts", "text": "return source === \"rakazo\"", "reason": "stored import-source value and the names of the bot-export reader" },
       { "file": "packages/core/src/agent-import/rakazo-bot.ts", "text": "type RakazoRoutine = RakazoBotImport[\"routines\"][number];", "reason": "type and function names of the bot-export reader (the module is named after its type)" },
-      { "file": "packages/core/src/agent-import/rakazo-bot.ts", "text": "export function readRakazoBotExport(source: string): RakazoBotImport {", "reason": "type and function names of the bot-export reader (the module is named after its type)" },
+      { "file": "packages/core/src/agent-import/rakazo-bot.ts", "text": "from \"./rakazo-export.js\";", "count": 2, "reason": "type and function names of the bot-export reader (the module is named after its type)" },
+      { "file": "packages/core/src/agent-import/rakazo-bot.ts", "text": "const entries: RakazoBotArchiveEntry[] = [];", "reason": "type and function names of the bot-export reader (the module is named after its type)" },
+      { "file": "packages/core/src/agent-import/rakazo-export.ts", "text": "export function readRakazoBotExport(source: string): RakazoBotImport {", "reason": "type and function names of the bot-export reader (the module is named after its type)" },
+      { "file": "packages/core/src/agent-import/index.ts", "text": "export type { RakazoBotArchiveEntry", "reason": "stored import-source value and the names of the bot-export reader" },
+      { "file": "packages/core/package.json", "text": "\"./agent-import-rakazo-export\": {", "reason": "export path of the bot-export reader's module, named after its file; an import specifier, never shown" },
+      { "file": "packages/core/package.json", "text": "\"./src/agent-import/rakazo-export.ts\"", "count": 3, "reason": "export path of the bot-export reader's module, named after its file; an import specifier, never shown" },
       { "file": "packages/core/src/node/desktop-stack-identity.ts", "text": "\"rakazo-desktop-stack-identity-v2\",", "reason": "key-derivation context of the stack identity; never shown, and changing it changes every derived identity" },
       { "file": "apps/mobile/ios-watch/WatchShortcuts.swift", "text": "struct RakazoShortcuts: AppShortcutsProvider", "reason": "Swift type name of the watch app's shortcuts; `struct` is not a keyword the camel-name row knows; never shown" },
       { "file": "apps/mobile/lib/devices/app-usage.ts", "text": "\"RakazoAppUsage\"", "reason": "name of a local native module that JS looks up on Android only (no Android build is made); never shown" },
       { "file": "apps/mobile/modules/rakazo-app-usage/expo-module.config.json", "text": "\"com.rakazo.appusage.RakazoAppUsageModule\"", "reason": "Android class of a local native module; Android is not built" },
+      { "file": "apps/mobile/lib/api/client-update.ts", "text": "\"RakazoInstallSource\"", "reason": "name of a local native module that JS looks up on Android only, to tell a Play install from an APK; never shown" },
+      { "file": "apps/mobile/modules/rakazo-install-source/expo-module.config.json", "text": "\"com.rakazo.installsource.RakazoInstallSourceModule\"", "reason": "Android class of a local native module; never shown" },
+      { "file": "apps/web/public/mcp-app-viewer.html", "text": "id: \"rakazo-teardown-exact\"", "reason": "request id of the teardown message the viewer posts to the app's frame; a protocol value, never shown" },
+      { "file": "packages/core/src/integrations/mcp-app.ts", "text": "id: \"rakazo-teardown-exact\"", "reason": "request id of the teardown message the viewer posts to the app's frame; a protocol value, never shown" },
+      { "file": "apps/web/src/pages/settings/AppearanceAgentPilot.tsx", "text": "name: \"rakazo-appearance\",", "reason": "primitive name of upstream's appearance pilot, behind upstream's picker, which Dozo's own picker replaces (anchored rule in AccountSettingsOverlay.tsx); never shown" },
       { "file": "packages/adapters/src/providers/computer/exe/exe-client.ts", "text": "label: `rakazo-screen-${name}`", "reason": "label of the short-lived screen key on the operator's account at the VM vendor, built from the VM's kept name; operator-visible only" },
       { "file": "packages/adapters/src/providers/computer/exe/exe-client.ts", "text": "`rakazo/<revision>`: the commit the image was built from", "reason": "developer comment on the client name below it" },
       { "file": "packages/adapters/src/providers/computer/exe/exe-client.ts", "text": "`rakazo/${revision.slice(0, 12)}` : \"rakazo\"", "reason": "client name in the User-Agent sent to the VM vendor's API; operator-visible only, the vendor may key on it (AUDIT 20)" },
@@ -544,6 +556,14 @@
       {
         "glob": "apps/mobile/modules/rakazo-app-usage",
         "reason": "local native module directory (Android only), named by its package and the autolinking config; never renamed"
+      },
+      {
+        "glob": "apps/mobile/modules/rakazo-install-source",
+        "reason": "local native module directory (Android only), named by its package and the autolinking config; never renamed"
+      },
+      {
+        "glob": "packages/core/src/agent-import/rakazo-export.ts",
+        "reason": "module of the bot-export reader, named after its type; file names are never renamed"
       }
     ],
     "binary": []
@@ -778,8 +798,8 @@
     },
     {
       "file": "packages/adapters/src/runs/wakeups/background-job-handlers.ts",
-      "find": "import { pollPurchase } from \"../../payments/purchase-poll.js\";\nimport { compactHistory }",
-      "replace": "import { pollPurchase } from \"../../payments/purchase-poll.js\";\nimport { compactWithRoleModel } from \"../../dozo-compaction-model.js\";\nimport { compactHistory }",
+      "find": "import { pollPurchase } from \"../../payments/purchase-poll.js\";\nimport type { PhoneCallService }",
+      "replace": "import { pollPurchase } from \"../../payments/purchase-poll.js\";\nimport { compactWithRoleModel } from \"../../dozo-compaction-model.js\";\nimport type { PhoneCallService }",
       "requires": [
         "packages/adapters/src/dozo-compaction-model.ts"
       ],
@@ -990,9 +1010,9 @@
     },
     {
       "file": "apps/mobile/app.json",
-      "find": "\"version\": \"1.0.23\",",
+      "find": "\"version\": \"1.0.24\",",
       "replace": "\"version\": \"1.0.25\",",
-      "reason": "the iOS app ships as 1.0.25, ahead of upstream's 1.0.23. When upstream bumps its version the anchor stops matching and the gate fails naming this rule: drop it if upstream's version is higher, else bump both numbers"
+      "reason": "the iOS app ships as 1.0.25, ahead of upstream's 1.0.24. When upstream bumps its version the anchor stops matching and the gate fails naming this rule: drop it if upstream's version is higher, else bump both numbers"
     },
     {
       "file": "apps/mobile/app.json",
@@ -1020,21 +1040,6 @@
       "find": "  return isShare ? \"/share\" : stripSettingsReturn(path);",
       "replace": "  return isShare ? \"/share\" : stripSettingsReturn(pairingRoute(path));",
       "reason": "the pairing link dozo://pair opens the pairing screen (the router would read its host as a route named pair)"
-    },
-    {
-      "file": "apps/mobile/lib/i18n/i18n.ts",
-      "find": "from \"./plural-rules\";\nimport type { UiLocale }",
-      "replace": "from \"./plural-rules\";\nimport { compileMissingMessages } from \"../dozo-i18n-fallback\";\nimport type { UiLocale }",
-      "requires": [
-        "apps/mobile/lib/dozo-i18n-fallback.ts"
-      ],
-      "reason": "a release build showed a string its catalogs do not list with its placeholders unfilled (\"Uses the relay at {0}.\")"
-    },
-    {
-      "file": "apps/mobile/lib/i18n/i18n.ts",
-      "find": "installPluralRules();\ni18n.load(catalogs);",
-      "replace": "installPluralRules();\ncompileMissingMessages(i18n);\ni18n.load(catalogs);",
-      "reason": "compile the English fallback of an unlisted string when it is used, so its placeholders are filled in"
     },
     {
       "file": "apps/web/index.html",
@@ -1233,8 +1238,8 @@
     },
     {
       "file": "apps/web/src/App.tsx",
-      "find": "              <Route path=\"/reset-password\" element={<PasswordResetPage />} />\n              <Route path=\"/p/:slugToken\"",
-      "replace": "              <Route path=\"/reset-password\" element={<PasswordResetPage />} />\n              <Route path=\"/verify-email\" element={<VerifyEmailPage />} />\n              <Route path=\"/p/:slugToken\"",
+      "find": "              <Route path=\"/reset-password\" element={<PasswordResetPage />} />\n              {(",
+      "replace": "              <Route path=\"/reset-password\" element={<PasswordResetPage />} />\n              <Route path=\"/verify-email\" element={<VerifyEmailPage />} />\n              {(",
       "reason": "emailed links: where a verification link lands, signed in or not: verified, expired (with a new link), or not valid"
     },
     {
@@ -2017,8 +2022,8 @@
     },
     {
       "file": "apps/web/src/pages/settings/AccountSettingsOverlay.tsx",
-      "find": "import { getUiAppearancePreference, setUiAppearance } from \"../../lib/preferences/ui-appearance\";\nimport { useQueryUserId",
-      "replace": "import { getUiAppearancePreference, setUiAppearance } from \"../../lib/preferences/ui-appearance\";\nimport { DozoAppearancePicker, DozoMessageColorPicker } from \"../../components/dozo-appearance\";\nimport { useQueryUserId",
+      "find": "import { AppearancePicker } from \"./AppearancePicker\";",
+      "replace": "import { DozoAppearancePicker, DozoMessageColorPicker } from \"../../components/dozo-appearance\";",
       "requires": [
         "apps/web/src/components/dozo-appearance.tsx"
       ],
@@ -2026,8 +2031,8 @@
     },
     {
       "file": "apps/web/src/pages/settings/AccountSettingsOverlay.tsx",
-      "find": "            <AppearancePicker\n              value={appearance}\n              onChange={(next) => {\n                setAppearance(next);\n                setUiAppearance(next);\n              }}\n            />\n          }\n        />",
-      "replace": "            <DozoAppearancePicker\n              value={appearance}\n              onChange={(next) => {\n                setAppearance(next);\n                setUiAppearance(next);\n              }}\n            />\n          }\n        />\n        <SettingsRow label={<Trans>Message color</Trans>} control={<DozoMessageColorPicker />} />",
+      "find": "<SettingsRow label={<Trans>Appearance</Trans>} control={<AppearancePicker />} />",
+      "replace": "<SettingsRow label={<Trans>Appearance</Trans>} control={<DozoAppearancePicker />} />\n        <SettingsRow label={<Trans>Message color</Trans>} control={<DozoMessageColorPicker />} />",
       "requires": [
         "apps/web/src/components/dozo-appearance.tsx"
       ],
@@ -2035,12 +2040,21 @@
     },
     {
       "file": "apps/web/src/pages/shell/use-palette-actions.ts",
-      "find": "import { getUiAppearancePreference, setUiAppearance } from \"../../lib/preferences/ui-appearance\";",
-      "replace": "import { getUiAppearancePreference, setUiAppearance } from \"../../lib/dozo-ui-theme\";",
+      "find": "onSelect: () => uiAppearancePreference.set(value),",
+      "replace": "onSelect: () => setUiAppearance(value),",
       "requires": [
         "apps/web/src/lib/dozo-ui-theme.ts"
       ],
       "reason": "themes: System, Light or Dark from the command menu also lets go of a named theme, as the settings row does"
+    },
+    {
+      "file": "apps/web/src/pages/shell/use-palette-actions.ts",
+      "find": "import type { AppearancePreference } from \"../../lib/preferences/ui-appearance\";\nimport { uiAppearancePreference }",
+      "replace": "import type { AppearancePreference } from \"../../lib/preferences/ui-appearance\";\nimport { setUiAppearance } from \"../../lib/dozo-ui-theme\";\nimport { uiAppearancePreference }",
+      "requires": [
+        "apps/web/src/lib/dozo-ui-theme.ts"
+      ],
+      "reason": "themes: the import of the rule above"
     },
     {
       "file": "apps/web/src/lib/preferences/bots-sidebar-pref.ts",
@@ -2266,8 +2280,8 @@
     },
     {
       "file": "apps/api/src/app.ts",
-      "find": "  const routerDeps: RouterDeps = {\n    organizationLoginBrowser:",
-      "replace": "  const routerDeps: RouterDeps = {\n    ...dozoAdminWiring({\n      devices: deviceSessions,\n      directoryProvisioning: Boolean(env.scimBearerToken),\n      signupsEnabled: env.signupsEnabled,\n      auth,\n      realtime,\n      ...(stripeBilling ? { payments: new DozoStripeLedger(stripeBilling) } : {}),\n      ...(dozoBilling ? { planChanged: dozoBilling.afterPlanChange } : {}),\n    }),\n    organizationLoginBrowser:",
+      "find": "  const routerDeps: RouterDeps = {\n    phoneCalls: phoneCalls.service,",
+      "replace": "  const routerDeps: RouterDeps = {\n    ...dozoAdminWiring({\n      devices: deviceSessions,\n      directoryProvisioning: Boolean(env.scimBearerToken),\n      signupsEnabled: env.signupsEnabled,\n      auth,\n      realtime,\n      ...(stripeBilling ? { payments: new DozoStripeLedger(stripeBilling) } : {}),\n      ...(dozoBilling ? { planChanged: dozoBilling.afterPlanChange } : {}),\n    }),\n    phoneCalls: phoneCalls.service,",
       "requires": [
         "apps/api/src/dozo-admin.ts",
         "packages/adapters/src/providers/billing/stripe/dozo-stripe-ledger.ts",
@@ -2784,7 +2798,7 @@
     {
       "file": "apps/api/src/billing/billing.ts",
       "find": "  syncCreditPurchases,\n  unexpiredCreditAccount,\n} from \"@rakazo/db\";\n",
-      "replace": "  syncCreditPurchases,\n  readPlanLimits,\n  tierInForce,\n  unexpiredCreditAccount,\n} from \"@rakazo/db\";\n",
+      "replace": "  syncCreditPurchases,\n  tierInForce,\n  unexpiredCreditAccount,\n} from \"@rakazo/db\";\n",
       "requires": [
         "packages/db/src/dozo-plan-grant.ts",
         "packages/db/src/dozo-plan-quotas.ts"
@@ -2792,13 +2806,22 @@
       "reason": "plans: a plan an admin grants by hand counts beside the subscription: the import of the status rules below"
     },
     {
-      "file": "apps/api/src/billing/billing.ts",
-      "find": "      const allowanceCents = BYOK_TIERS[to.tier].computerAllowanceCents;\n      if (allowanceCents < BYOK_TIERS[from.tier].computerAllowanceCents && deps.sandbox) {\n",
-      "replace": "      const planLimits = await readPlanLimits(prisma);\n      const allowanceCents = planLimits[to.tier].computerAllowanceCents;\n      if (allowanceCents < planLimits[from.tier].computerAllowanceCents && deps.sandbox) {\n",
+      "file": "apps/api/src/billing/byok-plan-changes.ts",
+      "find": "import { BYOK_TIERS } from \"@rakazo/contracts\";\nimport { ClientError } from \"@rakazo/core\";\nimport type { PrismaClient } from \"@rakazo/db\";\nimport { billingAccountForOrganization, MICROS_PER_DOLLAR } from \"@rakazo/db\";",
+      "replace": "import { ClientError } from \"@rakazo/core\";\nimport type { PrismaClient } from \"@rakazo/db\";\nimport { billingAccountForOrganization, MICROS_PER_DOLLAR, readPlanLimits } from \"@rakazo/db\";",
+      "reason": "plan quotas: the import of the rule below, which reads the plans' allowances from the admin's quotas instead of the plan terms",
       "requires": [
         "packages/db/src/dozo-plan-quotas.ts"
-      ],
-      "reason": "plan quotas: a plan change is held to the hours an admin set for both plans, as the allowance it leads to is"
+      ]
+    },
+    {
+      "file": "apps/api/src/billing/byok-plan-changes.ts",
+      "find": "      const allowanceCents = BYOK_TIERS[to.tier].computerAllowanceCents;\n      if (allowanceCents < BYOK_TIERS[from.tier].computerAllowanceCents && sandbox) {\n",
+      "replace": "      const planLimits = await readPlanLimits(prisma);\n      const allowanceCents = planLimits[to.tier].computerAllowanceCents;\n      if (allowanceCents < planLimits[from.tier].computerAllowanceCents && sandbox) {\n",
+      "reason": "plan quotas: a plan change is held to the hours an admin set for both plans, as the allowance it leads to is",
+      "requires": [
+        "packages/db/src/dozo-plan-quotas.ts"
+      ]
     },
     {
       "file": "apps/api/src/billing/billing.ts",
@@ -2811,8 +2834,8 @@
     },
     {
       "file": "apps/api/src/billing/billing.ts",
-      "find": "          byokTier: tier,\n          ...(offers.length ? { byokTiers: offers } : {}),\n",
-      "replace": "          byokTier: planTier,\n          ...(offers.length ? { byokTiers: offers } : {}),\n",
+      "find": "          byokTier: tier,\n",
+      "replace": "          byokTier: planTier,\n",
       "requires": [
         "packages/db/src/dozo-plan-grant.ts"
       ],
@@ -2836,11 +2859,11 @@
     {
       "file": "apps/api/src/billing/billing.ts",
       "find": "import { applyAccessGrants, grantCreditCode } from \"../auth/access-grants.js\";\nimport type { ScheduleLifecycleEmail }",
-      "replace": "import { applyAccessGrants, grantCreditCode } from \"../auth/access-grants.js\";\nimport { soldPlan, soldPrice, statusSharedSpace, withPlanOffers } from \"../dozo-billing.js\";\nimport type { ScheduleLifecycleEmail }",
+      "replace": "import { applyAccessGrants, grantCreditCode } from \"../auth/access-grants.js\";\nimport { soldPrice, statusSharedSpace, withPlanOffers } from \"../dozo-billing.js\";\nimport type { ScheduleLifecycleEmail }",
       "requires": [
         "apps/api/src/dozo-billing.ts"
       ],
-      "reason": "plans: the refusal of a plan that is not sold (a checkout or plan change), and the status's read of the shared space"
+      "reason": "plans: the refusal of a plan that is not sold (a checkout; a plan change imports its own in byok-plan-changes.ts), and the status's read of the shared space"
     },
     {
       "file": "apps/api/src/billing/billing.ts",
@@ -2852,13 +2875,22 @@
       "reason": "plans: a checkout of a plan that is not sold is refused with why (Free is free; a paid plan is coming soon), instead of a bare not found or a checkout. Line for line, so the file stays within its length limit"
     },
     {
-      "file": "apps/api/src/billing/billing.ts",
-      "find": "      const to = target(from);\n",
-      "replace": "      const to = soldPlan(target(from));\n",
+      "file": "apps/api/src/billing/byok-plan-changes.ts",
+      "find": "import { subscribedByokPrice } from \"./byok-terms.js\";\nimport { withCheckoutLease }",
+      "replace": "import { subscribedByokPrice } from \"./byok-terms.js\";\nimport { soldPlan } from \"../dozo-billing.js\";\nimport { withCheckoutLease }",
+      "reason": "plans: the import of the rule below",
       "requires": [
         "apps/api/src/dozo-billing.ts"
-      ],
-      "reason": "plans: a tier change, a switch to yearly or a renewed trial to a plan that is not on sale is refused before the payment provider bills it"
+      ]
+    },
+    {
+      "file": "apps/api/src/billing/byok-plan-changes.ts",
+      "find": "      const to = target(from);\n",
+      "replace": "      const to = soldPlan(target(from));\n",
+      "reason": "plans: a tier change, a switch to yearly or a renewed trial to a plan that is not on sale is refused before the payment provider bills it",
+      "requires": [
+        "apps/api/src/dozo-billing.ts"
+      ]
     },
     {
       "file": "apps/web/src/components/billing/ModelCredits.tsx",
@@ -3388,15 +3420,15 @@
     },
     {
       "file": "packages/contracts/src/integrations/plugins.ts",
-      "find": "export const SUBMIT_PLUGIN_URL = \"https://rakazo.com/plugins/submit/\";\nexport const integrationPageUrl = (slug: string) => `https://rakazo.com/integrations/${slug}/`;",
-      "replace": "export const integrationPageUrl = (slug: string) => `https://rakazo.com/integrations/${slug}/`;",
+      "find": "export const SUBMIT_PLUGIN_URL = \"https://rakazo.com/plugins/submit/\";\nexport const INTEGRATIONS_DIRECTORY_URL",
+      "replace": "export const INTEGRATIONS_DIRECTORY_URL",
       "reason": "Dozo has no plugin submission page; the web and mobile links to it are removed"
     },
     {
       "file": "packages/contracts/src/integrations/plugins.ts",
-      "find": "export const integrationPageUrl = (slug: string) => `https://rakazo.com/integrations/${slug}/`;",
-      "replace": "export const integrationPageUrl = (_slug: string) => \"/app?integrations\";",
-      "reason": "Dozo has no public integration pages: a claim points at the app's own integrations view"
+      "find": "export const INTEGRATIONS_DIRECTORY_URL = \"https://rakazo.com/integrations/\";\nexport const integrationPageUrl = (slug: string) => `${INTEGRATIONS_DIRECTORY_URL}${slug}/`;",
+      "replace": "export const INTEGRATIONS_DIRECTORY_URL = \"/app?integrations\";\nexport const integrationPageUrl = (_slug: string) => INTEGRATIONS_DIRECTORY_URL;",
+      "reason": "Dozo has no public integration pages: a claim, and the directory link upstream now keeps beside it, point at the app's own integrations view"
     },
     {
       "file": "apps/web/src/pages/plugins/plugin-browse.tsx",
@@ -3457,13 +3489,13 @@
     },
     {
       "file": "packages/adapters/src/tools/builtin-skills.prompt.ts",
-      "find": "const RAKAZO_DOCS: ReadonlyArray<readonly [topics: string, url: string]> = [\n  [\"Getting started, first bot, what Rakazo does\", \"https://rakazo.com/docs.md\"],\n  [\n    \"Creating bots, chatting, bot settings, sidebar, search\",\n    \"https://rakazo.com/docs/bots-and-chats.md\",\n  ],\n  [\n    \"Importing an OpenClaw, Hermes, Grok Bot or ChatGPT agent\",\n    \"https://rakazo.com/docs/import-an-agent.md\",\n  ],\n  [\n    \"Connecting apps and integrations (Gmail, GitHub, MCP tools)\",\n    \"https://rakazo.com/docs/integrations.md\",\n  ],\n  [\"Slack, Telegram, WhatsApp and other chat apps\", \"https://rakazo.com/docs/messaging-apps.md\"],\n  [\"Routines, schedules and triggers\", \"https://rakazo.com/docs/routines.md\"],\n  [\"The bot's computer, files, using your own computer\", \"https://rakazo.com/docs/computer.md\"],\n  [\"Memory\", \"https://rakazo.com/docs/memory.md\"],\n  [\"Skills\", \"https://rakazo.com/docs/skills.md\"],\n  [\"Approvals, Allow and Block lists\", \"https://rakazo.com/docs/approvals.md\"],\n  [\"Group chats, bots working together, subagents\", \"https://rakazo.com/docs/groups.md\"],\n  [\"Voice, calls, spoken replies\", \"https://rakazo.com/docs/voice-and-calls.md\"],\n  [\"Models, providers, API keys, fallbacks, usage\", \"https://rakazo.com/docs/models.md\"],\n  [\"Spaces\", \"https://rakazo.com/docs/spaces.md\"],\n  [\"Saved credentials and website logins\", \"https://rakazo.com/docs/bot-secrets.md\"],\n  [\n    \"Account, preferences, data export, credits, plans, billing\",\n    \"https://rakazo.com/docs/account.md\",\n  ],\n  [\"Desktop app\", \"https://rakazo.com/docs/desktop-app.md\"],\n  [\"Mobile app\", \"https://rakazo.com/docs/mobile-app.md\"],\n  [\"Bots that create and manage bots\", \"https://rakazo.com/docs/fleet-management.md\"],\n  [\"Building a plugin\", \"https://rakazo.com/docs/build-a-plugin.md\"],\n  [\"Self-hosting\", \"https://rakazo.com/docs/self-host.md\"],\n  [\"Self-hosted server configuration\", \"https://rakazo.com/docs/self-host-configuration.md\"],\n];",
+      "find": "const RAKAZO_DOCS: ReadonlyArray<readonly [topics: string, url: string]> = [\n  [\"Getting started, first bot, what Rakazo does\", \"https://rakazo.com/docs.md\"],\n  [\n    \"Creating bots, chatting, bot settings, sidebar, search\",\n    \"https://rakazo.com/docs/bots-and-chats.md\",\n  ],\n  [\n    \"Importing an OpenClaw, Hermes, Grok Bot or ChatGPT agent\",\n    \"https://rakazo.com/docs/import-an-agent.md\",\n  ],\n  [\n    \"Connecting apps and integrations (Gmail, GitHub, MCP tools)\",\n    \"https://rakazo.com/docs/integrations.md\",\n  ],\n  [\"Slack, Telegram, WhatsApp and other chat apps\", \"https://rakazo.com/docs/messaging-apps.md\"],\n  [\"Routines, schedules and triggers\", \"https://rakazo.com/docs/routines.md\"],\n  [\"The bot's computer, files, using your own computer\", \"https://rakazo.com/docs/computer.md\"],\n  [\"Memory\", \"https://rakazo.com/docs/memory.md\"],\n  [\"Skills\", \"https://rakazo.com/docs/skills.md\"],\n  [\"Approvals, Allow and Block lists\", \"https://rakazo.com/docs/approvals.md\"],\n  [\"Group chats, bots working together, subagents\", \"https://rakazo.com/docs/groups.md\"],\n  [\"Voice, calls, spoken replies\", \"https://rakazo.com/docs/voice-and-calls.md\"],\n  [\"Models, providers, API keys, fallbacks, usage\", \"https://rakazo.com/docs/models.md\"],\n  [\"Spaces\", \"https://rakazo.com/docs/spaces.md\"],\n  [\"Saved credentials and website logins\", \"https://rakazo.com/docs/bot-secrets.md\"],\n  [\n    \"Account, preferences, data export, credits, plans, billing\",\n    \"https://rakazo.com/docs/account.md\",\n  ],\n  [\"Desktop app\", \"https://rakazo.com/docs/desktop-app.md\"],\n  [\"Mobile app\", \"https://rakazo.com/docs/mobile-app.md\"],\n  [\"Bots that create and manage bots\", \"https://rakazo.com/docs/fleet-management.md\"],\n  [\"Building a plugin\", \"https://rakazo.com/docs/build-a-plugin.md\"],\n  [\"Self-hosting\", \"https://rakazo.com/docs/self-host.md\"],\n  [\"Self-hosted server configuration\", \"https://rakazo.com/docs/self-host-configuration.md\"],\n  [\"Release notes, what changed in each version\", \"https://rakazo.com/changelog.md\"],\n];",
       "replace": "const RAKAZO_DOCS: ReadonlyArray<readonly [topics: string, url: string]> = [];",
       "reason": "Dozo has no docs site: the bot gets no docs links to fetch or hand out"
     },
     {
       "file": "packages/adapters/src/tools/builtin-skills.prompt.ts",
-      "find": "  {\n    name: \"Rakazo\",\n    description: \"What Rakazo is and how to use it: chat apps, computers, billing, hosting\",\n    body: `Answer questions about Rakazo itself from its docs. Fetch the matching page with web_fetch before answering, then answer briefly in your own words and link the page. If fetching fails or is unavailable, answer only what this index says and link the page. Never invent menus, buttons, or steps the page doesn't show. Account-specific facts (credit balance, plan, usage) aren't in the docs: point to the screen that shows them.\n\n${RAKAZO_DOCS.map(([topics, url]) => `- ${topics}: ${url}`).join(\"\\n\")}\n\nRakazo is open source; its code is at github.com/elie222/rakazo.`,\n  },\n];",
+      "find": "  {\n    name: \"Rakazo\",\n    description: \"What Rakazo is and how to use it: chat apps, computers, billing, hosting\",\n    body: `Answer questions about Rakazo itself from its docs. Fetch the matching page with web_fetch before answering, then answer briefly in your own words and link the page. If fetching fails or is unavailable, answer only what this index says and link the page. Never invent menus, buttons, or steps the page doesn't show. Account-specific facts (credit balance, plan, usage) aren't in the docs: point to the screen that shows them.\n\n${RAKAZO_DOCS.map(([topics, url]) => `- ${topics}: ${url}`).join(\"\\n\")}\n\nIn the release notes, entries under Unreleased are not in a release yet, and a self-hosted server may run an older release than the newest one listed.\n\nRakazo is open source; its code is at github.com/elie222/rakazo.`,\n  },\n];",
       "replace": "];",
       "reason": "the product docs skill only fetched and linked the docs pages, which Dozo does not have"
     },
@@ -3999,8 +4031,8 @@
     },
     {
       "file": "apps/mobile/components/thread/thread-run-error.ts",
-      "find": "import { computerHoursOut } from \"@rakazo/contracts\";\nimport { canRetryRun }",
-      "replace": "import { computerHoursOut, planLimitNotice, planLimitOf } from \"@rakazo/contracts\";\nimport { canRetryRun }",
+      "find": "import { computerHoursOut } from \"@rakazo/contracts\";",
+      "replace": "import { computerHoursOut, planLimitNotice, planLimitOf } from \"@rakazo/contracts\";",
       "requires": [
         "packages/contracts/src/dozo-plan-limits.ts",
         "packages/i18n/src/dozo-plan-limits.ts"
@@ -4302,8 +4334,8 @@
     },
     {
       "file": "packages/adapters/src/index.ts",
-      "find": "export * from \"./integrations/plugin-marketplace.js\";\nexport * from \"./integrations/third-party-connector-emulator.js\";",
-      "replace": "export * from \"./integrations/plugin-marketplace.js\";\nexport * from \"./dozo-plugin-catalog.js\";\nexport * from \"./integrations/third-party-connector-emulator.js\";",
+      "find": "export * from \"./integrations/plugin-marketplace.js\";\nexport * from \"./integrations/remote-mcp-details.js\";",
+      "replace": "export * from \"./integrations/plugin-marketplace.js\";\nexport * from \"./dozo-plugin-catalog.js\";\nexport * from \"./integrations/remote-mcp-details.js\";",
       "requires": [
         "packages/adapters/src/dozo-plugin-catalog.ts"
       ],
@@ -4373,8 +4405,8 @@
     },
     {
       "file": "apps/api/src/routes/connections.ts",
-      "find": "  const { deps, authed } = ctx;\n  const healthChecks = new Map<",
-      "replace": "  const { deps, authed } = ctx;\n  const ownLogos = dozoConnectionLogos(deps);\n  const healthChecks = new Map<",
+      "find": "    : [];\n  const healthChecks = new Map<",
+      "replace": "    : [];\n  const ownLogos = dozoConnectionLogos(deps);\n  const healthChecks = new Map<",
       "requires": [
         "apps/api/src/dozo-connection-logos.ts"
       ],
@@ -4959,8 +4991,8 @@
     },
     {
       "file": "apps/api/src/account/account-import.ts",
-      "find": "import type { AdapterContext } from \"@rakazo/adapter-kit\";",
-      "replace": "import type { AdapterContext, ProductAnalytics } from \"@rakazo/adapter-kit\";",
+      "find": "import type { AdapterContext, RealtimeFanout } from \"@rakazo/adapter-kit\";",
+      "replace": "import type { AdapterContext, ProductAnalytics, RealtimeFanout } from \"@rakazo/adapter-kit\";",
       "requires": [
         "apps/api/src/dozo-events.ts"
       ],
@@ -4995,8 +5027,8 @@
     },
     {
       "file": "apps/api/src/app.ts",
-      "find": "{ ...spaceDeletionDeps, maxArtifactBytes: env.maxUploadSizeBytes },",
-      "replace": "{ ...spaceDeletionDeps, maxArtifactBytes: env.maxUploadSizeBytes, analytics },",
+      "find": "{ ...spaceDeletionDeps, maxArtifactBytes: env.maxUploadSizeBytes, realtime },",
+      "replace": "{ ...spaceDeletionDeps, maxArtifactBytes: env.maxUploadSizeBytes, realtime, analytics },",
       "requires": [
         "apps/api/src/dozo-events.ts"
       ],
@@ -5279,8 +5311,8 @@
     },
     {
       "file": "apps/api/src/app.ts",
-      "find": "import {\n  isPublicPluginSubmissionPath,\n  pluginSubmissionRoutes,\n} from \"./integrations/plugin-submissions.js\";",
-      "replace": "import { isPublicPluginSubmissionPath } from \"./integrations/plugin-submissions.js\";\nimport { pluginSubmissionRoutes } from \"./dozo-plugin-submissions.js\";",
+      "find": "import {\n  isPublicPluginSubmissionPath,\n  pluginSubmissionRoutes,\n  withListedServers,\n} from \"./integrations/plugin-submissions.js\";",
+      "replace": "import {\n  isPublicPluginSubmissionPath,\n  withListedServers,\n} from \"./integrations/plugin-submissions.js\";\nimport { pluginSubmissionRoutes } from \"./dozo-plugin-submissions.js\";",
       "requires": [
         "apps/api/src/dozo-plugin-submissions.ts"
       ],
@@ -5462,12 +5494,12 @@
       "requires": [
         "apps/api/src/routes/dozo-bot-routes.ts"
       ],
-      "reason": "bots route: the one import of every fork helper the rules below call, on a single line so the generated file stays under the 1000-line limit of scripts/checks"
+      "reason": "bots route: the one import of every fork helper the rules below call, on a single line to add as few lines as it can to a file upstream keeps at the 1000-line limit of scripts/checks (the baseline rule for routes/bots.ts covers the rest)"
     },
     {
       "file": "apps/api/src/routes/bots.ts",
-      "find": "const existing = await repos.getBot(context.actor, input.botId);\n        if (input.sectionId) {",
-      "replace": "const existing = await requireBotRunEditor(deps.prisma, context.actor, await repos.getBot(context.actor, input.botId), input);\n        if (input.sectionId) {",
+      "find": "const existing = await repos.getBot(context.actor, input.botId);\n        const expectedTools",
+      "replace": "const existing = await requireBotRunEditor(deps.prisma, context.actor, await repos.getBot(context.actor, input.botId), input);\n        const expectedTools",
       "requires": [
         "apps/api/src/routes/dozo-bot-routes.ts"
       ],
@@ -5817,8 +5849,8 @@
     },
     {
       "file": "apps/api/src/app.ts",
-      "find": "    experiments,\n    pluginRepoFetcher,\n",
-      "replace": "    experiments,\n    ...dozoAvatarGenerateWiring({ mediaGeneration, billingEnabled: modelCreditsEnabled }),\n    pluginRepoFetcher,\n",
+      "find": "    experiments,\n    pluginRepoFetcher:",
+      "replace": "    experiments,\n    ...dozoAvatarGenerateWiring({ mediaGeneration, billingEnabled: modelCreditsEnabled }),\n    pluginRepoFetcher:",
       "requires": [
         "apps/api/src/dozo-avatar-generate.ts"
       ],
@@ -5908,8 +5940,8 @@
     },
     {
       "file": "apps/mobile/app/bot-settings.tsx",
-      "find": "import { BotLookPicker } from \"../components/bots/bot-look-picker\";\nimport { LoginBotGroup }",
-      "replace": "import { BotLookPicker } from \"../components/bots/bot-look-picker\";\nimport { DozoAvatarGenerate } from \"../components/dozo-avatar-generate\";\nimport { LoginBotGroup }",
+      "find": "import { BotLookPicker } from \"../components/bots/bot-look-picker\";\nimport { ProfileEditDialog }",
+      "replace": "import { BotLookPicker } from \"../components/bots/bot-look-picker\";\nimport { DozoAvatarGenerate } from \"../components/dozo-avatar-generate\";\nimport { ProfileEditDialog }",
       "requires": [
         "apps/mobile/components/dozo-avatar-generate.tsx",
         "apps/mobile/lib/dozo-avatar-generate.test.tsx"
@@ -5946,17 +5978,17 @@
     },
     {
       "file": "apps/web/src/pages/shell/chat/bot-context-menu.tsx",
-      "find": "        {t`Duplicate`}\n      </ContextMenuItem>\n      <ContextMenuSeparator />\n      <ContextMenuItem onClick={onClear}>",
-      "replace": "        {t`Duplicate`}\n      </ContextMenuItem>\n      {dozoExport ? <DozoChatExportMenu {...dozoExport} /> : null}\n      <ContextMenuSeparator />\n      <ContextMenuItem onClick={onClear}>",
+      "find": "      <ContextMenuItem onClick={onExportChat}>\n        <Download />\n        {t`Export chat`}\n      </ContextMenuItem>\n      <ContextMenuSeparator />",
+      "replace": "      {dozoExport ? null : (\n        <ContextMenuItem onClick={onExportChat}>\n          <Download />\n          {t`Export chat`}\n        </ContextMenuItem>\n      )}\n      {dozoExport ? <DozoChatExportMenu {...dozoExport} /> : null}\n      <ContextMenuSeparator />",
       "requires": [
         "apps/web/src/pages/shell/dozo-chat-export-menu.tsx"
       ],
-      "reason": "chat export: one Export submenu in a chat's roster menu copies or saves the chat as Markdown"
+      "reason": "chat export: one Export submenu in a chat's roster menu copies or saves the chat as Markdown, whole or by period; it stands in for upstream's Export chat item, which saves the whole chat only, so the menu has one export"
     },
     {
       "file": "apps/web/src/pages/shell/chat/chat-context-menu.tsx",
-      "find": "        });\n      }}\n      onClear={() => {\n",
-      "replace": "        });\n      }}\n      dozoExport={{\n        rpc,\n        target: bot ? { botId: bot.id } : { groupId: group!.id },\n        name: chat.name,\n        onClose,\n      }}\n      onClear={() => {\n",
+      "find": "          );\n      }}\n      onClear={() => {\n",
+      "replace": "          );\n      }}\n      dozoExport={{\n        rpc,\n        target: bot ? { botId: bot.id } : { groupId: group!.id },\n        name: chat.name,\n        onClose,\n      }}\n      onClear={() => {\n",
       "requires": [
         "apps/web/src/pages/shell/dozo-chat-export-menu.tsx"
       ],
@@ -6007,8 +6039,8 @@
     },
     {
       "file": "apps/mobile/components/thread/message-row.tsx",
-      "find": "    });\n    const openSheet = (event: GestureResponderEvent) =>\n",
-      "replace": "    });\n    menu.push(...dozoMenuEntries(dozoActions));\n    const openSheet = (event: GestureResponderEvent) =>\n",
+      "find": "    menu.push(...imageActions.map(({ name, text }) => ({ id: name, title: text })));\n    const openSheet = (event: GestureResponderEvent) =>\n",
+      "replace": "    menu.push(...imageActions.map(({ name, text }) => ({ id: name, title: text })));\n    menu.push(...dozoMenuEntries(dozoActions));\n    const openSheet = (event: GestureResponderEvent) =>\n",
       "requires": [
         "apps/mobile/lib/dozo-message-actions.ts"
       ],
@@ -6088,8 +6120,8 @@
     },
     {
       "file": "apps/mobile/app/group-settings.tsx",
-      "find": "            onPress={() => router.push({ pathname: \"/pages\", params: { groupId } })}\n            style={{ marginTop: 16 }}\n          />\n        ) : null}\n        <NativeActionButton\n          label={t`Delete group`}",
-      "replace": "            onPress={() => router.push({ pathname: \"/pages\", params: { groupId } })}\n            style={{ marginTop: 16 }}\n          />\n        ) : null}\n        {groupId && group ? <DozoGroupChatActions groupId={groupId} name={group.name} /> : null}\n        <NativeActionButton\n          label={t`Delete group`}",
+      "find": "        ) : null}\n        <NativeActionButton\n          label={t`Delete group`}",
+      "replace": "        ) : null}\n        {groupId && group ? <DozoGroupChatActions groupId={groupId} name={group.name} /> : null}\n        <NativeActionButton\n          label={t`Delete group`}",
       "requires": [
         "apps/mobile/components/dozo-group-chat-actions.tsx"
       ],
@@ -6199,8 +6231,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/bots/bot-panel.tsx",
-      "find": "import { PagesList } from \"../../../components/pages/PagesList\";\nimport { getLabs, subscribeLabs }",
-      "replace": "import { PagesList } from \"../../../components/pages/PagesList\";\nimport { DozoBotBackups, DozoBotSkillsSection } from \"../../../lib/dozo-lazy-surfaces\";\nimport { getLabs, subscribeLabs }",
+      "find": "import { PagesList } from \"../../../components/pages/PagesList\";\nimport { botProfilePatch }",
+      "replace": "import { PagesList } from \"../../../components/pages/PagesList\";\nimport { DozoBotBackups, DozoBotSkillsSection } from \"../../../lib/dozo-lazy-surfaces\";\nimport { botProfilePatch }",
       "requires": [
         "apps/web/src/lib/dozo-lazy-surfaces.tsx",
         "apps/web/src/pages/shell/dozo-bot-skills-section.tsx",
@@ -6841,8 +6873,8 @@
     },
     {
       "file": "packages/adapters/src/runs/assembly/run-assembly-capabilities.ts",
-      "find": "import { paymentWalletConnected } from \"../../payments/payment-wallets.js\";\nimport { backOffRoutineAfterAccountError } from \"../../routines/routine-backoff.js\";\n",
-      "replace": "import { paymentWalletConnected } from \"../../payments/payment-wallets.js\";\nimport { offerPhoneTools } from \"../../dozo-phone.js\";\nimport { backOffRoutineAfterAccountError } from \"../../routines/routine-backoff.js\";\n",
+      "find": "import { paymentWalletConnected } from \"../../payments/payment-wallets.js\";\nimport { phoneCallToolAccess }",
+      "replace": "import { paymentWalletConnected } from \"../../payments/payment-wallets.js\";\nimport { offerPhoneTools } from \"../../dozo-phone.js\";\nimport { phoneCallToolAccess }",
       "requires": [
         "packages/adapters/src/dozo-phone.ts"
       ],
@@ -6923,8 +6955,8 @@
     },
     {
       "file": "apps/web/src/App.tsx",
-      "find": "<Route path=\"/p/:slugToken\" element={<SharedPagePage />} />\n              {[\"/page/:pageId\", \"/page/:pageId/email\"].map(",
-      "replace": "<Route path=\"/p/:slugToken\" element={<SharedPagePage />} />\n              <Route\n                path=\"/dozo/hosted-login\"\n                element={\n                  user ? (\n                    <HostedLoginPage />\n                  ) : (\n                    <Navigate\n                      to={`/sign-in?next=${encodeURIComponent(pathname + search)}`}\n                      replace\n                    />\n                  )\n                }\n              />\n              {[\"/page/:pageId\", \"/page/:pageId/email\"].map(",
+      "find": "<Route path=\"/p/:slugToken\" element={<SharedPagePage />} />\n              {[",
+      "replace": "<Route path=\"/p/:slugToken\" element={<SharedPagePage />} />\n              <Route\n                path=\"/dozo/hosted-login\"\n                element={\n                  user ? (\n                    <HostedLoginPage />\n                  ) : (\n                    <Navigate\n                      to={`/sign-in?next=${encodeURIComponent(pathname + search)}`}\n                      replace\n                    />\n                  )\n                }\n              />\n              {[",
       "requires": [
         "apps/web/src/pages/dozo-hosted-login.tsx"
       ],
@@ -7242,8 +7274,8 @@
     },
     {
       "file": "apps/api/src/routines/routines.ts",
-      "find": "import { IsolationError } from \"@rakazo/db\";\nimport type { RouterDeps }",
-      "replace": "import { dozoBotChatOf, IsolationError } from \"@rakazo/db\";\nimport type { RouterDeps }",
+      "find": "import { IsolationError, readJsonColumn } from \"@rakazo/db\";",
+      "replace": "import { dozoBotChatOf, IsolationError, readJsonColumn } from \"@rakazo/db\";",
       "requires": [
         "packages/db/src/dozo-bot-chats.ts"
       ],
@@ -7260,8 +7292,8 @@
     },
     {
       "file": "apps/api/src/routes/threads.ts",
-      "find": "} from \"../routines/routines.js\";\nimport { purgeClearedThreadMemory }",
-      "replace": "} from \"../routines/routines.js\";\nimport { dozoMentionedRoutine } from \"../dozo-routine-chat.js\";\nimport { purgeClearedThreadMemory }",
+      "find": "} from \"../routines/routines.js\";\nimport { exportChat }",
+      "replace": "} from \"../routines/routines.js\";\nimport { dozoMentionedRoutine } from \"../dozo-routine-chat.js\";\nimport { exportChat }",
       "requires": [
         "apps/api/src/dozo-routine-chat.ts"
       ],
@@ -7558,8 +7590,8 @@
     },
     {
       "file": "packages/core/src/threads/thread-snapshot-events.ts",
-      "find": "    return { ...prev, cursor, messages: [], olderCursor: null, run: null, activeRuns: [] };\n  }\n  if (event.type === \"run.started\") {\n",
-      "replace": "    return { ...prev, cursor, messages: [], olderCursor: null, run: null, activeRuns: [] };\n  }\n  const dozoRemovedId = dozoRemovedMessageId(event);\n  if (dozoRemovedId) {\n    return { ...prev, cursor, messages: prev.messages.filter(({ id }) => id !== dozoRemovedId) };\n  }\n  if (event.type === \"run.started\") {\n",
+      "find": "    return { ...rest, cursor, messages: [], olderCursor: null, run: null, activeRuns: [] };\n  }\n  if (event.type === \"run.started\") {\n",
+      "replace": "    return { ...rest, cursor, messages: [], olderCursor: null, run: null, activeRuns: [] };\n  }\n  const dozoRemovedId = dozoRemovedMessageId(event);\n  if (dozoRemovedId) {\n    return { ...prev, cursor, messages: prev.messages.filter(({ id }) => id !== dozoRemovedId) };\n  }\n  if (event.type === \"run.started\") {\n",
       "requires": [
         "packages/core/src/dozo-removed-message.ts"
       ],
@@ -7586,8 +7618,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/chat/message-hover-actions.tsx",
-      "find": "            ) : null}\n            <DropdownMenuItem onClick={copyMessage}>\n",
-      "replace": "            ) : null}\n            {dozoRevision.items}\n            <DozoPinMenuItem message={message} menuOpen={moreOpen} />\n            <DropdownMenuItem onClick={copyMessage}>\n",
+      "find": "              : null}\n            <DropdownMenuItem onClick={copyMessage}>\n",
+      "replace": "              : null}\n            {dozoRevision.items}\n            <DozoPinMenuItem message={message} menuOpen={moreOpen} />\n            <DropdownMenuItem onClick={copyMessage}>\n",
       "requires": [
         "apps/web/src/pages/shell/dozo-message-revision.tsx",
         "apps/web/src/pages/shell/dozo-message-pins.tsx"
@@ -7783,8 +7815,8 @@
     },
     {
       "file": "packages/adapters/src/runs/tools/run-tool-gate.ts",
-      "find": "    : planActionGate({\n        resolved: approvalResolved,\n        mode,\n        mandatory: mandatoryInAnyRun,\n        steerable:\n          mode === \"never\" &&\n          (outsideScreenshot ||\n            (name === \"respond_agent_connection\" &&\n              (!ctx.source.ownerStartedRun || (await isRunTainted(ctx))))),\n        consequential: requiresApprovalByDefault,\n        reviewOnly,\n        checkerConfigured,\n        newDestination: siteGate === \"new\",\n        purchase: paying,\n      });",
-      "replace": "    : await dozoSendLimitGate(ctx, { name, args, viaConnector, connectorChanges: !viaConnector || catalogControlRead ? 0 : Number(unidentifiedAction) + approvalToolNames.filter((toolName) => connectorToolRequiresApproval(toolName, declaredReadOnlyFor(toolName))).length, approved: nextApprovedTool === name || Boolean(approvedEffectKey) },\n        planActionGate({\n          resolved: approvalResolved,\n          mode,\n          mandatory: mandatoryInAnyRun,\n          steerable:\n            mode === \"never\" &&\n            (outsideScreenshot ||\n              (name === \"respond_agent_connection\" &&\n                (!ctx.source.ownerStartedRun || (await isRunTainted(ctx))))),\n          consequential: requiresApprovalByDefault,\n          reviewOnly,\n          checkerConfigured,\n          newDestination: siteGate === \"new\",\n          purchase: paying,\n        }),\n      );",
+      "find": "    : planActionGate({\n        resolved: approvalResolved,\n        mode,\n        mandatory: mandatoryInAnyRun,\n        steerable:\n          mode === \"never\" &&\n          (outsideScreenshot ||\n            ((name === \"respond_agent_connection\" || name === \"place_call\") &&\n              (!ctx.source.ownerStartedRun || (await isRunTainted(ctx))))),\n        consequential: requiresApprovalByDefault,\n        reviewOnly,\n        checkerConfigured,\n        newDestination: siteGate === \"new\",\n        purchase: paying,\n      });",
+      "replace": "    : await dozoSendLimitGate(ctx, { name, args, viaConnector, connectorChanges: !viaConnector || catalogControlRead ? 0 : Number(unidentifiedAction) + approvalToolNames.filter((toolName) => connectorToolRequiresApproval(toolName, declaredReadOnlyFor(toolName))).length, approved: nextApprovedTool === name || Boolean(approvedEffectKey) },\n        planActionGate({\n          resolved: approvalResolved,\n          mode,\n          mandatory: mandatoryInAnyRun,\n          steerable:\n            mode === \"never\" &&\n            (outsideScreenshot ||\n              ((name === \"respond_agent_connection\" || name === \"place_call\") &&\n                (!ctx.source.ownerStartedRun || (await isRunTainted(ctx))))),\n          consequential: requiresApprovalByDefault,\n          reviewOnly,\n          checkerConfigured,\n          newDestination: siteGate === \"new\",\n          purchase: paying,\n        }),\n      );",
       "requires": [
         "packages/adapters/src/dozo-send-limit.ts"
       ],
@@ -7801,8 +7833,8 @@
     },
     {
       "file": "packages/contracts/src/rpc/app-contract.ts",
-      "find": "import { modelsRpc } from \"../models/models-rpc.js\";\nimport { routinesRpc } from \"../routines/routines-rpc.js\";",
-      "replace": "import { modelsRpc } from \"../models/models-rpc.js\";\nexport * from \"../dozo-send-limit.js\";\nimport { dozoSendLimitContract } from \"../dozo-send-limit.js\";\nimport { routinesRpc } from \"../routines/routines-rpc.js\";",
+      "find": "import { modelsRpc } from \"../models/models-rpc.js\";\nimport { phoneCallsRpc }",
+      "replace": "import { modelsRpc } from \"../models/models-rpc.js\";\nexport * from \"../dozo-send-limit.js\";\nimport { dozoSendLimitContract } from \"../dozo-send-limit.js\";\nimport { phoneCallsRpc }",
       "requires": [
         "packages/contracts/src/dozo-send-limit.ts"
       ],
@@ -7810,8 +7842,8 @@
     },
     {
       "file": "packages/contracts/src/rpc/app-contract.ts",
-      "find": "  ...meetingCalendarRpc,\n  ...routinesRpc,",
-      "replace": "  ...meetingCalendarRpc,\n  dozoSendLimit: dozoSendLimitContract,\n  ...routinesRpc,",
+      "find": "  ...meetingCalendarRpc,\n  ...phoneCallsRpc,",
+      "replace": "  ...meetingCalendarRpc,\n  dozoSendLimit: dozoSendLimitContract,\n  ...phoneCallsRpc,",
       "requires": [
         "packages/contracts/src/dozo-send-limit.ts"
       ],
@@ -8492,12 +8524,6 @@
       "reason": "space transfer: the fork's Prisma tables are placed, so the transfer does not stop on them: a hand-given plan stays with the install that granted it, as upstream's billing_accounts and computer_allowance_grants do, and the plan quotas and the plugin catalog cache are install-level"
     },
     {
-      "file": "packages/adapters/src/credential-providers/external-login-use.ts",
-      "find": "  \"message_agent\",\n]);",
-      "replace": "  \"message_agent\",\n  // Dozo: the sign-in opens a site in the person's own browser for them to sign in themselves, a\n  // port preview records a port for the person to open, and the phone tools read or add to a\n  // paired phone.\n  \"browser_sign_in\",\n  \"preview_port\",\n  \"phone_calendar_read\",\n  \"phone_contacts_search\",\n  \"phone_location\",\n  \"phone_reminders_read\",\n  \"phone_calendar_create\",\n  \"phone_reminder_create\",\n]);",
-      "reason": "strict login bots: the fork's built-in tools are classified, as the strict check requires of every built-in tool; none runs code, writes a file where it chooses or shows a screen on the bot's computer (or the person's), so a strict login bot may keep them: browser_sign_in only opens a site's home page in the person's own browser for them to sign in, preview_port only records a port of a server already running for the person to open, and the phone tools read or add events, reminders, contacts and location on a paired phone"
-    },
-    {
       "file": "packages/adapters/src/models/model-context.test.ts",
       "find": "import { describe, expect, it } from \"vitest\";\nimport { selectBuiltinToolsForRun }",
       "replace": "import { describe, expect, it } from \"vitest\";\nimport { withoutCloudComputerTools } from \"../dozo-no-computer.js\";\nimport { selectBuiltinToolsForRun }",
@@ -8514,12 +8540,6 @@
         "packages/adapters/src/dozo-no-computer.ts"
       ],
       "reason": "upstream test fixture: the fork's run assembly turns its phone tools, the sign-in in the person's browser and the port preview off (withoutCloudComputerTools) until a paired phone, the person's browser or a computer that serves previews offers them, as upstream's selection leaves out phone_app_usage without a paired phone; this test calls the selection directly, so it gets the same off list a typical bot's run gets"
-    },
-    {
-      "file": "apps/mobile/lib/bots/bot-settings-login-bot.test.tsx",
-      "find": "  return { t, useI18n: () => ({ t }), useUiLocale: () => \"en\", useDateLocale: () => \"en-US\" };\n});",
-      "replace": "  return {\n    t,\n    useI18n: () => ({ t }),\n    useUiLocale: () => \"en\",\n    useDateLocale: () => \"en-US\",\n    dateLocaleForUi: () => \"en-US\",\n  };\n});\nvi.mock(\"../api/roster-signals\", () => ({\n  useLiveStream: vi.fn(),\n  useRosterSignals: vi.fn(),\n  useSpaceChanges: vi.fn(),\n}));",
-      "reason": "upstream test fixture: the fork's model rests line on the bot settings screen formats its time with the i18n module's dateLocaleForUi, which this test's i18n mock leaves out, and re-reads on roster signals, whose live stream loads real native packages this test does not stub; the date locale is given and the signals are stubbed as no-ops here, as bot-settings-voice.test.tsx's are"
     },
     {
       "file": "apps/api/src/router-test-support.ts",
@@ -9499,8 +9519,8 @@
     },
     {
       "file": "packages/adapters/src/runs/turn/run-model-turn.ts",
-      "find": "import type { AssembledTurn } from \"../assembly/run-assembly.js\";\nimport {\n  botEmailInstruction,",
-      "replace": "import type { AssembledTurn } from \"../assembly/run-assembly.js\";\nimport { markReadOutsideContent } from \"../assembly/run-context.js\";\nimport {\n  botEmailInstruction,",
+      "find": "import { saveTurnCheckpoint } from \"../assembly/run-context.js\";",
+      "replace": "import { markReadOutsideContent, saveTurnCheckpoint } from \"../assembly/run-context.js\";",
       "reason": "agent mode on a paired computer: the import of the rule above"
     },
     {
@@ -9859,8 +9879,8 @@
     },
     {
       "file": "apps/api/src/routes/bots.ts",
-      "find": "            color: input.color,\n            avatarSet: input.avatarSet,\n",
-      "replace": "            color: await dozoAvatarForSave(input.color, existing.color),\n            avatarSet: input.avatarSet,\n",
+      "find": "            color: input.color,\n            avatarSet,\n",
+      "replace": "            color: await dozoAvatarForSave(input.color, existing.color),\n            avatarSet,\n",
       "requires": [
         "apps/api/src/routes/dozo-bot-routes.ts"
       ],
@@ -11088,12 +11108,6 @@
       "reason": "upstream test fixture: the fixture bot's chat is the test actor's own, as a bot's chat is its owner's, and the fork rings only that person (call recipient rule in repos.ts)"
     },
     {
-      "file": "apps/api/src/threads/router-threads.test.ts",
-      "find": "          thread: { spaceId: \"space-1\" },",
-      "replace": "          thread: { spaceId: \"space-1\", userId: \"user-1\" },",
-      "reason": "upstream test fixture: the bot's call card in these tests sits in the caller's own chat, as every bot call does, and the fork reads whose chat that is before it settles the call (dozo-call-recipient.ts)"
-    },
-    {
       "file": "apps/api/src/routes/threads.ts",
       "find": "        const answered = await settleCallRequest(deps, {\n",
       "replace": "        const answered = await dozoSettleOwnCall(deps, context.actor, {\n",
@@ -11275,8 +11289,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/sidebar/sidebar-roster.tsx",
-      "find": "import type { RosterDropAction, RosterDropTarget } from \"./roster-drop\";\nimport type { sidebarGroupsForSpaces } from \"./space-sidebar\";\n",
-      "replace": "import type { RosterDropAction, RosterDropTarget } from \"./roster-drop\";\nimport { DozoBotChatRows, dozoExtraChatOpen } from \"../dozo-bot-chats\";\nimport type { sidebarGroupsForSpaces } from \"./space-sidebar\";\n",
+      "find": "import { useRedrawAtMidnight } from \"../chat/use-redraw-at-midnight\";\nimport type { sidebarGroupsForSpaces } from \"./space-sidebar\";\n",
+      "replace": "import { useRedrawAtMidnight } from \"../chat/use-redraw-at-midnight\";\nimport { DozoBotChatRows, dozoExtraChatOpen } from \"../dozo-bot-chats\";\nimport type { sidebarGroupsForSpaces } from \"./space-sidebar\";\n",
       "requires": [
         "apps/web/src/pages/shell/dozo-bot-chats.tsx"
       ],
@@ -11560,8 +11574,8 @@
     },
     {
       "file": "apps/api/src/routes/content.ts",
-      "find": "import { listSpaceRuns } from \"../threads/runs.js\";\nimport { loadAllMessages }",
-      "replace": "import { listSpaceRuns } from \"../threads/runs.js\";\nimport { dozoBotOrGroupOnly } from \"../dozo-chat-target.js\";\nimport { loadAllMessages }",
+      "find": "import { listSpaceRuns } from \"../threads/runs.js\";\nimport type { RouterContext }",
+      "replace": "import { listSpaceRuns } from \"../threads/runs.js\";\nimport { dozoBotOrGroupOnly } from \"../dozo-chat-target.js\";\nimport type { RouterContext }",
       "requires": [
         "apps/api/src/dozo-chat-target.ts"
       ],
@@ -13031,7 +13045,7 @@
     },
     {
       "file": "apps/mobile/app/new-bot.tsx",
-      "find": "    void modelCheck.current.then((asked) => {\n      if (asked && !gone.current) router.back();\n    });\n",
+      "find": "    void modelCheck.current.then((asked) => {\n      if (asked && !cancelled && !gone.current) router.back();\n    });\n",
       "replace": "    // A needed model replaces this screen with the model screen: nothing to close here.\n",
       "requires": [
         "apps/mobile/lib/dozo-model-step.ts"
@@ -14176,8 +14190,8 @@
     },
     {
       "file": "apps/api/src/routes/memory.ts",
-      "find": "import { IsolationError } from \"@rakazo/db\";\nimport {\n  disconnectMemoryProvider,",
-      "replace": "import { IsolationError } from \"@rakazo/db\";\nimport { dozoOwnerEditedNotes } from \"@rakazo/adapters\";\nimport {\n  disconnectMemoryProvider,",
+      "find": "import { accountPreferencesChangesScope, IsolationError } from \"@rakazo/db\";\nimport {\n  disconnectMemoryProvider,",
+      "replace": "import { accountPreferencesChangesScope, IsolationError } from \"@rakazo/db\";\nimport { dozoOwnerEditedNotes } from \"@rakazo/adapters\";\nimport {\n  disconnectMemoryProvider,",
       "requires": [
         "packages/adapters/src/dozo-learning-apply.ts"
       ],
@@ -14323,8 +14337,8 @@
     },
     {
       "file": "apps/api/src/routes/routines.ts",
-      "find": "        const writesActive = input.active !== undefined || scheduleChanged || watchChanged;\n        // Re-check the parent",
-      "replace": "        const writesActive = input.active !== undefined || scheduleChanged || watchChanged;\n        const writer = routineWriterFor(context.actor, bot, input);\n        // Re-check the parent",
+      "find": "          input.active !== undefined || scheduleChanged || watchChanged || watchFilterChanged;\n        // Re-check the parent",
+      "replace": "          input.active !== undefined || scheduleChanged || watchChanged || watchFilterChanged;\n        const writer = routineWriterFor(context.actor, bot, input);\n        // Re-check the parent",
       "requires": [
         "apps/api/src/dozo-routine-writers.ts"
       ],
@@ -14341,8 +14355,8 @@
     },
     {
       "file": "packages/adapters/src/runs/tools/run-tool-gate.ts",
-      "find": "            (outsideScreenshot ||\n              (name === \"respond_agent_connection\" &&\n",
-      "replace": "            (outsideScreenshot ||\n              lastingWriteGated ||\n              (name === \"respond_agent_connection\" &&\n",
+      "find": "            (outsideScreenshot ||\n              ((name === \"respond_agent_connection\" || name === \"place_call\") &&\n",
+      "replace": "            (outsideScreenshot ||\n              lastingWriteGated ||\n              ((name === \"respond_agent_connection\" || name === \"place_call\") &&\n",
       "reason": "lasting writes: Never ask refuses every write the lasting-write rule holds, also one in a run that upstream counts as clean: another member's or a guest's message, a routine someone else last wrote, a run that read its history"
     },
     {
@@ -14383,8 +14397,8 @@
     },
     {
       "file": "apps/api/src/routes/models.ts",
-      "find": "        const settings = await updateModelRole(\n          deps.prisma,\n          { userId: context.actor.userId, spaceId: context.actor.spaceId, scope },\n          role,\n          { primary, backups },\n        );",
-      "replace": "        const settings = await dozoPicked(\n          await updateModelRole(\n            deps.prisma,\n            { userId: context.actor.userId, spaceId: context.actor.spaceId, scope },\n            role,\n            { primary, backups },\n          ),\n        );",
+      "find": "        const settings = await updateModelRole(\n          deps.prisma,\n          {\n            userId: context.actor.userId,\n            spaceId: context.actor.spaceId,\n            scope,\n            requireActiveOverride: input.requireActiveOverride,\n          },\n          role,\n          { primary, backups },\n        );",
+      "replace": "        const settings = await dozoPicked(\n          await updateModelRole(\n            deps.prisma,\n            {\n              userId: context.actor.userId,\n              spaceId: context.actor.spaceId,\n              scope,\n              requireActiveOverride: input.requireActiveOverride,\n            },\n            role,\n            { primary, backups },\n          ),\n        );",
       "reason": "model rests: a main model saved in place of another ends its rests once the save went through, so the next run tries it at once"
     },
     {
@@ -15561,8 +15575,8 @@
     },
     {
       "file": "apps/mobile/lib/models/chat-model-picker.test.tsx",
-      "find": "vi.mock(\"../api/roster-signals\", () => ({ useSpaceChanges: () => {} }));",
-      "replace": "vi.mock(\"../api/roster-signals\", () => ({ useLiveStream: vi.fn(), useRosterSignals: vi.fn(), useSpaceChanges: () => {} }));",
+      "find": "vi.mock(\"../api/roster-signals\", () => ({\n  useSpaceChanges: (kind: string,",
+      "replace": "vi.mock(\"../api/roster-signals\", () => ({\n  useLiveStream: vi.fn(),\n  useRosterSignals: vi.fn(),\n  useSpaceChanges: (kind: string,",
       "reason": "upstream test fixture: the fork's model rests re-read on roster signals, whose live stream loads real native packages this test does not stub; upstream's stub of the signals module carries only its own hook, so the fork's are added to it as no-ops"
     },
     {
@@ -16073,8 +16087,8 @@
     },
     {
       "file": "apps/api/src/bot-access/openapi.ts",
-      "find": "  externalDocs: { url: \"https://rakazo.com/docs/bot-api/\" },\n  servers: [{ url: \"/api/v1\" }],",
-      "replace": "  servers: [{ url: \"/api/v1\" }],",
+      "find": "    externalDocs: { url: \"https://rakazo.com/docs/bot-api/\" },\n    servers: [{ url: \"/api/v1\" }],",
+      "replace": "    servers: [{ url: \"/api/v1\" }],",
       "reason": "Dozo has no docs site: the OpenAPI description of the public API carries no external documentation link"
     },
     {
@@ -16328,8 +16342,8 @@
     },
     {
       "file": "apps/web/src/pages/space/GroupPanel.tsx",
-      "find": "variant=\"ghost\"\n          size=\"icon\"\n          aria-label={t`Cancel new group`}",
-      "replace": "variant=\"floating\"\n          size=\"icon\"\n          aria-label={t`Cancel new group`}",
+      "find": "variant=\"ghost\"\n          size=\"icon-lg\"\n          aria-label={t`Cancel new group`}",
+      "replace": "variant=\"floating\"\n          size=\"icon-lg\"\n          aria-label={t`Cancel new group`}",
       "reason": "new group panel: its close button is the floating one the group settings panel uses, not a bare X"
     },
     {
@@ -16376,8 +16390,8 @@
     },
     {
       "file": "apps/web/src/App.tsx",
-      "find": "\"./lib/auth/sso-flow\";\nimport { getLabs",
-      "replace": "\"./lib/auth/sso-flow\";\nimport { DozoCallbackResult } from \"./pages/dozo-result-lazy\";\nimport { getLabs",
+      "find": "\"./lib/auth/sso-flow\";\nimport { syncWebLogoAvatarIdentity",
+      "replace": "\"./lib/auth/sso-flow\";\nimport { DozoCallbackResult } from \"./pages/dozo-result-lazy\";\nimport { syncWebLogoAvatarIdentity",
       "requires": [
         "apps/web/src/pages/dozo-result-lazy.tsx",
         "apps/web/src/pages/dozo-result.tsx"
@@ -17316,8 +17330,8 @@
     },
     {
       "file": "packages/contracts/src/index.ts",
-      "find": "export * from \"./threads/attachments.js\";\nexport * from \"./threads/events.js\";",
-      "replace": "export * from \"./threads/attachments.js\";\nexport * from \"./threads/dozo-file-types.js\";\nexport * from \"./threads/events.js\";",
+      "find": "export * from \"./threads/attachments.js\";\nexport * from \"./threads/chart-limits.js\";",
+      "replace": "export * from \"./threads/attachments.js\";\nexport * from \"./threads/dozo-file-types.js\";\nexport * from \"./threads/chart-limits.js\";",
       "requires": [
         "packages/contracts/src/threads/dozo-file-types.ts"
       ],
@@ -17503,8 +17517,8 @@
     },
     {
       "file": "packages/adapters/src/providers/computer/docker/docker-computer.ts",
-      "find": "    homeDeletionLeavesNothing: true,\n  },\n  // Production without",
-      "replace": "    homeDeletionLeavesNothing: true,\n    portTarget: supervisorPortTarget,\n  },\n  // Production without",
+      "find": "    offersHostComputer: true,\n  },",
+      "replace": "    offersHostComputer: true,\n    portTarget: supervisorPortTarget,\n  },",
       "requires": [
         "packages/adapters/src/dozo-port-target.ts"
       ],
@@ -17755,8 +17769,8 @@
     },
     {
       "file": "packages/adapters/src/runs/lifecycle/chat-wait.ts",
-      "find": "  now: Date,\n): Prisma.RunWhereInput {\n  if (!waitsForChat(run) || run.startedAt) return {};\n  const chatFree: Prisma.RunWhereInput = { thread: { runs: { none: busyRunWhere(run, now) } } };",
-      "replace": "  now: Date,\n  parked: readonly string[] = [],\n): Prisma.RunWhereInput {\n  if (!waitsForChat(run) || run.startedAt) return {};\n  const chatFree: Prisma.RunWhereInput = {\n    thread: { runs: { none: busyRunWhere(run, now, parked) } },\n  };",
+      "find": "  now: Date,\n): Prisma.RunWhereInput {\n  const chatFree: Prisma.RunWhereInput = { thread: { runs: { none: busyRunWhere(run, now) } } };",
+      "replace": "  now: Date,\n  parked: readonly string[] = [],\n): Prisma.RunWhereInput {\n  const chatFree: Prisma.RunWhereInput = {\n    thread: { runs: { none: busyRunWhere(run, now, parked) } },\n  };",
       "requires": [
         "packages/adapters/src/dozo-chat-hold.ts"
       ],
@@ -17782,17 +17796,17 @@
     },
     {
       "file": "packages/adapters/src/runs/lifecycle/run-lifecycle.ts",
-      "find": "import { claimWaitsForChat, startRunsWaitingOnChat } from \"./chat-wait.js\";\nimport { notifyRun }",
-      "replace": "import { claimWaitsForChat, startRunsWaitingOnChat } from \"./chat-wait.js\";\nimport type { ChatHold } from \"../../dozo-chat-hold.js\";\nimport { afterChatHold, holdForChat, parkedRunIds } from \"../../dozo-chat-hold.js\";\nimport { notifyRun }",
+      "find": "} from \"./chat-wait.js\";\nimport { notifyRun }",
+      "replace": "} from \"./chat-wait.js\";\nimport type { ChatHold } from \"../../dozo-chat-hold.js\";\nimport { afterChatHold, holdForChat, parkedRunIds } from \"../../dozo-chat-hold.js\";\nimport { notifyRun }",
       "requires": [
         "packages/adapters/src/dozo-chat-hold.ts"
       ],
-      "reason": "account waits: the import of the four rules below"
+      "reason": "account waits: the import of the three rules below and the one after them"
     },
     {
       "file": "packages/adapters/src/runs/lifecycle/run-lifecycle.ts",
-      "find": "  const fence = nextFence(run.leaseFence);\n  const now = new Date();\n  // A Space",
-      "replace": "  const fence = nextFence(run.leaseFence);\n  const now = new Date();\n  // A run that waits for its chat leaves out the bot's runs that wait for a model account and are\n  // not due; one woken from such a wait waits for a run working in its chat (holdForChat).\n  const chatWait = claimWaitsForChat(run, now);\n  const chatHold: ChatHold = {};\n  const parked = Object.keys(chatWait).length ? await parkedRunIds(deps.prisma, run.botId, now) : [];\n  // A Space",
+      "find": "  const waitsForChat = isWaitingForFirstChatTurn(run);\n  const leaseRun = () =>",
+      "replace": "  const waitsForChat = isWaitingForFirstChatTurn(run);\n  // A run that waits for its chat leaves out the bot's runs that wait for a model account and are\n  // not due; one woken from such a wait waits for a run working in its chat (holdForChat).\n  const chatHold: ChatHold = {};\n  const parked = waitsForChat ? await parkedRunIds(deps.prisma, run.botId, new Date()) : [];\n  const leaseRun = () =>",
       "requires": [
         "packages/adapters/src/dozo-chat-hold.ts"
       ],
@@ -17800,8 +17814,8 @@
     },
     {
       "file": "packages/adapters/src/runs/lifecycle/run-lifecycle.ts",
-      "find": "              claimWaitsForChat(run, now),",
-      "replace": "              claimWaitsForChat(run, now, parked),",
+      "find": "[claimWaitsForChat(run, now)]",
+      "replace": "[claimWaitsForChat(run, now, parked)]",
       "requires": [
         "packages/adapters/src/dozo-chat-hold.ts"
       ],
@@ -17827,12 +17841,12 @@
     },
     {
       "file": "packages/adapters/src/runs/lifecycle/run-lifecycle.ts",
-      "find": "    !(await spaceTakesWork(tx, run.spaceId))\n      ? { count: 0 }\n      : tx.run.updateMany({\n          where: {\n            id: run.id,\n            ...continueRunClaimFence(run),",
-      "replace": "    !(await spaceTakesWork(tx, run.spaceId)) ||\n    (await holdForChat(tx, run, now, chatWait, chatHold))\n      ? { count: 0 }\n      : tx.run.updateMany({\n          where: {\n            id: run.id,\n            ...continueRunClaimFence(run),",
+      "find": "        const now = new Date();\n        return tx.run.updateMany({\n          where: {\n            id: run.id,\n            ...continueRunClaimFence(run),",
+      "replace": "        const now = new Date();\n        if (await holdForChat(tx, run, now, chatHold)) return { count: 0 };\n        return tx.run.updateMany({\n          where: {\n            id: run.id,\n            ...continueRunClaimFence(run),",
       "requires": [
         "packages/adapters/src/dozo-chat-hold.ts"
       ],
-      "reason": "account waits: in the claim's own transaction, under the chat's lock, a run woken from a wait for a model account waits for another run working in its chat, so the two never answer at once"
+      "reason": "account waits: in the claim's own transaction, under the chat's lock (the one upstream's claim takes for a run that waits for its chat), a run woken from a wait for a model account waits for another run working in its chat, so the two never answer at once"
     },
     {
       "file": "packages/adapters/src/runs/lifecycle/run-lifecycle.ts",
@@ -18053,6 +18067,39 @@
       "find": "      response = await fetch(request, {\n        headers,",
       "replace": "      response = await fetch(await withBlobBody(request, options.context.keepalive), {\n        headers,",
       "reason": "attachments at once: a JSON request goes to the network as a Blob, so the page's main thread no longer copies its text when it is sent, which held the page for a few hundred milliseconds per large attachment"
+    },
+    {
+      "file": "apps/api/src/bots/bot-export.ts",
+      "find": "filename=\"rakazo-bots-${",
+      "replace": "filename=\"dozo-bots-${",
+      "reason": "bot export: the archive of a member's bots downloads under Dozo's name"
+    },
+    {
+      "file": "apps/api/src/integrations/plugin-submissions.ts",
+      "find": "const LISTED_SERVER_SOURCE = \"https://rakazo.com/mcp/\";",
+      "replace": "const LISTED_SERVER_SOURCE = \"https://dozo.bot/mcp/\";",
+      "reason": "listed MCP servers: the source an approved listing installs under is stored with the plugin and linked from its details, so it carries Dozo's host, not upstream's. A stored value: never change it again"
+    },
+    {
+      "file": "apps/mobile/app/group-settings.tsx",
+      "find": "        {group ? (\n          <NativeActionButton\n            label={exportChat.label}\n            busy={exportChat.pending}\n            onPress={exportChat.run}\n            style={{ marginTop: 16 }}\n          />\n        ) : null}\n        {groupId && group ? <DozoGroupChatActions",
+      "replace": "        {groupId && group ? <DozoGroupChatActions",
+      "requires": [
+        "apps/mobile/components/dozo-group-chat-actions.tsx"
+      ],
+      "reason": "group chat export on mobile: the fork's Export, with its period, stands in for upstream's Export chat button, which saves the whole chat only, so the screen has one export"
+    },
+    {
+      "file": "apps/api/src/integrations/plugin-submissions.ts",
+      "find": "  const integrationUrl =\n    claim?.status === \"approved\" && claim.claim\n      ? integrationPageUrl(claim.claim)\n      : INTEGRATIONS_DIRECTORY_URL;",
+      "replace": "  const integrationUrl = new URL(\n    claim?.status === \"approved\" && claim.claim\n      ? integrationPageUrl(claim.claim)\n      : INTEGRATIONS_DIRECTORY_URL,\n    deps.env.webOrigin,\n  ).href;",
+      "reason": "the review email's link is a full address: Dozo's integration links are paths of the app (rules in contracts' plugins.ts), which an email cannot follow"
+    },
+    {
+      "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
+      "find": "messaging-inbound.ts\": 1,\n  \"apps/api/src/threads/",
+      "replace": "messaging-inbound.ts\": 1,\n  \"apps/api/src/routes/bots.ts\": 1,\n  \"apps/api/src/threads/",
+      "reason": "repository checks on the branded tree: upstream's routes/bots.ts is exactly 1000 lines, and the anchored rules on it (who may edit a bot, the avatar a bot keeps) take it past the limit; it held this baseline entry"
     }
   ],
   "assets": {

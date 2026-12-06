@@ -5,19 +5,17 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const upstream = vi.hoisted(() => ({
-  set: vi.fn((preference: string) => (preference === "light" ? "light" : "dark")),
+  set: vi.fn((preference: string) => preference),
   apply: vi.fn(() => "dark"),
 }));
 vi.mock("./preferences/ui-appearance", () => ({
-  getUiAppearancePreference: () => "dark",
-  setUiAppearance: upstream.set,
+  uiAppearancePreference: { set: upstream.set },
   applyUiAppearance: upstream.apply,
 }));
 
 import {
   dozoBubblePreference,
   dozoThemePreference,
-  getUiAppearancePreference,
   setDozoBubble,
   setDozoTheme,
   setUiAppearance,
@@ -57,11 +55,10 @@ describe("named theme", () => {
 
   it("goes when System, Light or Dark is chosen, from settings or the command menu", () => {
     setDozoTheme({ id: "yoru", tone: "dark" });
-    expect(setUiAppearance("system")).toBe("dark");
+    setUiAppearance("system");
     expect(localStorage.getItem("dozo.uiTheme")).toBeNull();
     expect(root.dataset.skin).toBeUndefined();
     expect(upstream.set).toHaveBeenLastCalledWith("system");
-    expect(getUiAppearancePreference()).toBe("dark");
   });
 });
 

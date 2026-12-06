@@ -1,14 +1,9 @@
 import { createStoredPreference } from "./preferences/stored-preference";
 import type { AppearancePreference, ResolvedAppearance } from "./preferences/ui-appearance";
-import {
-  applyUiAppearance,
-  setUiAppearance as setUpstreamAppearance,
-} from "./preferences/ui-appearance";
+import { applyUiAppearance, uiAppearancePreference } from "./preferences/ui-appearance";
 
 // The named theme and the message colour of Settings > Appearance, per device like upstream's
 // Light and Dark. public/dozo-boot.js applies both before first paint; this applies a change.
-
-export { getUiAppearancePreference } from "./preferences/ui-appearance";
 
 // Here, not beside the theme list in @rakazo/ui-tokens/dozo-themes: the startup code reads these,
 // and importing that module would bring the list into the startup bundle. public/dozo-boot.js
@@ -35,13 +30,13 @@ export const dozoThemePreference = createStoredPreference<string | null>({
 export function setDozoTheme(theme: { id: string; tone: ResolvedAppearance }): void {
   dozoThemePreference.set(theme.id);
   // After the mark, so the browser's theme colour reads the theme's background.
-  setUpstreamAppearance(theme.tone);
+  uiAppearancePreference.set(theme.tone);
 }
 
 /** System, Light or Dark: any named theme goes first. The command menu calls this too. */
-export function setUiAppearance(preference: AppearancePreference): ResolvedAppearance {
+export function setUiAppearance(preference: AppearancePreference): void {
   dozoThemePreference.set(null);
-  return setUpstreamAppearance(preference);
+  uiAppearancePreference.set(preference);
 }
 
 export type DozoBubble = "bot" | "neutral";

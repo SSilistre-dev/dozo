@@ -28,21 +28,18 @@ export async function parkedRunIds(
 
 /**
  * Inside a claim's transaction: whether the run, waking from a wait for an account, waits a while
- * longer for another run working in its chat (filling `hold`). A run that waits for its chat
- * (`chatWait` is its claim's condition) takes the chat's lock too, so the two claims take turns. A
- * fresh run asks nothing. A hold that cannot be read fails the claim.
+ * longer for another run working in its chat (filling `hold`). It takes the chat's lock first, the
+ * one a run that waits for its chat takes in its own claim, so the two claims take turns. A fresh
+ * run asks nothing and locks nothing here. A hold that cannot be read fails the claim.
  */
 export async function holdForChat(
   tx: Prisma.TransactionClient,
   run: { id: string; status: string; startedAt: Date | null },
   now: Date,
-  chatWait: object,
   hold: ChatHold,
 ): Promise<boolean> {
-  const woken = run.status === "queued" && run.startedAt !== null;
-  if (!woken && !Object.keys(chatWait).length) return false;
+  if (run.status !== "queued" || run.startedAt === null) return false;
   await lockRunChat(tx, run.id);
-  if (!woken) return false;
   const until = new Date(now.getTime() + CHAT_WAIT_MS);
   const moved = await holdParkedRunForChat(tx, run.id, now, until);
   if (!moved) return false;

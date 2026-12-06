@@ -21,6 +21,7 @@ import {
   setUiAppearance,
 } from "../lib/dozo-ui-theme";
 import type { AppearancePreference } from "../lib/preferences/ui-appearance";
+import { uiAppearancePreference } from "../lib/preferences/ui-appearance";
 
 // Settings > General > Appearance and Message color (dozo/design/settings-v2.html). Both load
 // with the settings window, never before the app's first paint.
@@ -56,14 +57,9 @@ function ChoiceLabel({ choice }: { choice: Choice }) {
  * System, Light, Dark, then the named themes. A named theme shows as chosen only while upstream's
  * stored choice is still its tone; any other stored name reads as the plain choice.
  */
-export function DozoAppearancePicker({
-  value,
-  onChange,
-}: {
-  value: AppearancePreference;
-  onChange: (next: AppearancePreference) => void;
-}) {
+export function DozoAppearancePicker() {
   const { t } = useLingui();
+  const value = uiAppearancePreference.use();
   const stored = dozoTheme(dozoThemePreference.use());
   const current = stored && stored.tone === value ? stored.id : value;
   const basics: Choice[] = [
@@ -96,13 +92,10 @@ export function DozoAppearancePicker({
         const theme = dozoTheme(next);
         if (theme) {
           setDozoTheme(theme);
-          onChange(theme.tone);
           return;
         }
         const basic = basics.find((choice) => choice.value === next);
-        if (!basic) return;
-        setUiAppearance(basic.value as AppearancePreference);
-        onChange(basic.value as AppearancePreference);
+        if (basic) setUiAppearance(basic.value as AppearancePreference);
       }}
     >
       <SelectTrigger
