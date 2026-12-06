@@ -15938,6 +15938,24 @@
       "reason": "an agent CLI turn's working folder, which the CLI tells the model as its folder: the app's own name"
     },
     {
+      "file": "packages/adapters/src/runtime/acp/fake-acp-agent.test-support.mjs",
+      "find": "    name: `rakazo_${name}`,",
+      "replace": "    name: `dozo_${name}`,",
+      "reason": "the agent CLI tool server is named dozo (ACP_TOOL_SERVER rule on acp-runtime.ts): upstream's fake agent calls the app's tools under that server's name, so the runtime takes them for its own and not for a tool of the CLI it must stop"
+    },
+    {
+      "file": "packages/adapters/src/runtime/acp/acp-runtime.test.ts",
+      "find": "expect(start.argv.slice(1)).toEqual([\"You are Pip.\", \"rakazo\"]);",
+      "replace": "expect(start.argv.slice(1)).toEqual([\"You are Pip.\", \"dozo\"]);",
+      "reason": "the agent CLI tool server is named dozo (ACP_TOOL_SERVER rule on acp-runtime.ts): the test expects the name the agent is started with"
+    },
+    {
+      "file": "packages/adapters/src/runtime/acp/acp-runtime.test.ts",
+      "find": "const meta = { fake: { instructions: \"You are Pip.\", toolServer: \"rakazo\" } };",
+      "replace": "const meta = { fake: { instructions: \"You are Pip.\", toolServer: \"dozo\" } };",
+      "reason": "the agent CLI tool server is named dozo (ACP_TOOL_SERVER rule on acp-runtime.ts): the test expects the name every session request carries"
+    },
+    {
       "file": "packages/adapters/src/providers/agent-cli/antigravity/antigravity-agent.ts",
       "find": "const PROFILE_DIRECTORY = \".rakazo-antigravity\";",
       "replace": "const PROFILE_DIRECTORY = \".dozo-antigravity\";",
@@ -18103,6 +18121,24 @@
       "find": "  const integrationUrl =\n    claim?.status === \"approved\" && claim.claim\n      ? integrationPageUrl(claim.claim)\n      : INTEGRATIONS_DIRECTORY_URL;",
       "replace": "  const integrationUrl = new URL(\n    claim?.status === \"approved\" && claim.claim\n      ? integrationPageUrl(claim.claim)\n      : INTEGRATIONS_DIRECTORY_URL,\n    deps.env.webOrigin,\n  ).href;",
       "reason": "the review email's link is a full address: Dozo's integration links are paths of the app (rules in contracts' plugins.ts), which an email cannot follow"
+    },
+    {
+      "file": "apps/api/src/integrations/plugin-submissions.test.ts",
+      "find": "      env: {} as never,\n    };\n    return { rows, prisma, email, deps };",
+      "replace": "      env: { webOrigin: \"https://app.example.test\" } as never,\n    };\n    return { rows, prisma, email, deps };",
+      "reason": "upstream's test reviews a submission with an empty environment; the fork's review email links into the app (rule on plugin-submissions.ts), so the fixture names the app's address"
+    },
+    {
+      "file": "apps/api/src/integrations/plugin-submissions.test.ts",
+      "find": "      env: {} as never,\n    };\n  }\n",
+      "replace": "      env: { webOrigin: \"https://app.example.test\" } as never,\n    };\n  }\n",
+      "reason": "upstream's test reviews a claim with an empty environment; the fork's review email links into the app (rule on plugin-submissions.ts), so the fixture names the app's address"
+    },
+    {
+      "file": "apps/api/src/integrations/plugin-submissions.test.ts",
+      "find": "parsePluginSource(\"https://rakazo.com/mcp/sub-1\")",
+      "replace": "parsePluginSource(\"https://dozo.bot/mcp/sub-1\")",
+      "reason": "listed MCP servers: an approved listing installs under Dozo's host (LISTED_SERVER_SOURCE rule on plugin-submissions.ts), so the test asks for the listing there"
     },
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",

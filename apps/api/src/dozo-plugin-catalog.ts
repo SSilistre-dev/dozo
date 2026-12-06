@@ -10,16 +10,24 @@ import type { RouterDeps } from "./router.js";
 /** Where catalog logos and site icons are served from, on the app's own domain. */
 export const CATALOG_IMAGE_PATH = "/api/dozo/catalog-images";
 
+/**
+ * A stored image's address. Absolute, because the mobile app draws it without a page to resolve it
+ * against. The origin is read when a picture is named, so a router built without an environment
+ * (upstream's tests) still builds.
+ */
+export const catalogImageUrl =
+  (deps: Pick<RouterDeps, "env">) =>
+  (file: string): string =>
+    `${deps.env.webOrigin.replace(/\/+$/, "")}${CATALOG_IMAGE_PATH}/${file}`;
+
 /** The plugin catalog the Apps page browses, kept in Postgres and warmed when the API starts. */
 export function dozoPluginMarketplace(
   deps: Pick<RouterDeps, "prisma" | "pluginMarketplaceRead" | "env">,
 ) {
-  const origin = deps.env.webOrigin.replace(/\/+$/, "");
   return createPersistentPluginMarketplace({
     prisma: deps.prisma,
     read: deps.pluginMarketplaceRead,
-    // Absolute, because the mobile app draws it without a page to resolve it against.
-    imageUrl: (file) => `${origin}${CATALOG_IMAGE_PATH}/${file}`,
+    imageUrl: catalogImageUrl(deps),
   });
 }
 
