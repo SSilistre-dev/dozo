@@ -67,6 +67,7 @@ const FIELD_KEYS: Record<string, PoolKey> = {
   loginId: "loginId",
   versionId: "versionId",
   computerId: "computerId",
+  expectedComputerId: "computerId",
   leaseId: "leaseId",
   controlLeaseId: "leaseId",
   serverId: "mcpServerId",
@@ -126,12 +127,21 @@ const PATH_FIELD_KEYS: Record<string, Record<string, PoolKey>> = {
   "threads/sendWithRoutines": { id: "botId" },
   // The organization's own app connection, model connection and shared logins.
   "connections/reconnectOrganization": { connectionId: "organizationConnectionId" },
-  "models/organizationConnections/select": { id: "organizationModelConnectionId" },
+  "models/organizationConnections/select": {
+    id: "organizationModelConnectionId",
+    expectedId: "organizationModelConnectionId",
+  },
   "models/organizationConnections/remove": { id: "organizationModelConnectionId" },
   "organizations/vault/signIn": { loginId: "organizationLoginId" },
   "organizations/vault/revokeSession": { loginId: "organizationLoginId" },
   "organizations/vault/setAgents": { loginId: "organizationLoginId" },
   "organizations/vault/remove": { loginId: "organizationLoginId" },
+  // A picture the owner sent in the bot's main chat, and its message.
+  "threads/skipImage": { messageId: "imageMessageId", artifactId: "imageArtifactId" },
+  // A phone call the bot placed for the owner: a row of its own, not a call card in the chat.
+  "phoneCalls/transcript": { callId: "phoneCallId" },
+  "phoneCalls/say": { callId: "phoneCallId" },
+  "phoneCalls/end": { callId: "phoneCallId" },
 };
 /** Values a procedure's own field needs, where the plain string of the generic ones is refused. */
 const PATH_FIELD_VALUES: Record<string, Record<string, string>> = {
@@ -173,6 +183,9 @@ const OWN_VARIANT: Record<string, { field: string; with: Record<string, string> 
     field: "modelCredentialId",
     with: { modelProvider: "openai-compatible", modelId: "iso-model" },
   },
+  // The model the caller says was chosen before: a conflict while the owner has chosen none, so
+  // the owner's call without it goes first and chooses the one this variant then names.
+  "models/organizationConnections/select": { field: "expectedId", with: {} },
 };
 /** A field whose name says it names something; each one must be filled from the target's things. */
 const ID_FIELD = /Id$|Ids$|^id$/;
@@ -250,6 +263,9 @@ const FIELD_VALUES: Record<string, string | boolean> = {
   origin: "https://example.test",
   crons: "0 9 * * 1",
   optionId: "day",
+  // The key a client picks a call up with: the same in every call procedure, so the owner's
+  // pickup is the one its confirmation names.
+  answerKey: "00000000-0000-4000-8000-000000000000",
   value: "placeholder-not-a-secret",
   content: "---\nname: iso-probe\ndescription: iso-probe\n---\niso-probe\n",
 };

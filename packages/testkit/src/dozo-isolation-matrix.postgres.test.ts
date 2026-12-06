@@ -151,11 +151,14 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
     const prefix = `[isolation ${login.name}]`;
 
     beforeAll(async () => {
+      // Upstream's offline telephony provider, so the phone call procedures are served and swept.
+      vi.stubEnv("TELEPHONY_PROVIDER", "emulator");
       world = await buildIsolationWorld(login.url(), { extended: true });
     }, 240_000);
 
     afterAll(async () => {
       await world?.stop();
+      vi.unstubAllEnvs();
     });
 
     it("plants canaries the designed readers see (the matrix is not vacuous)", async () => {

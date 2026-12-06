@@ -147,6 +147,29 @@ export const DESIGNED_SHARING: Readonly<Record<string, readonly string[]>> = {
     "secondbot",
     "sharedmemory",
   ],
+  // Upstream's whole-chat export: the chat `threads/messages` shows the same member or guest
+  // (the same `resolveThreadTarget` for the caller's actor), written out as Markdown under the
+  // names of the bot or group it belongs to.
+  "threads/exportMarkdown": [
+    "artifact",
+    "attachment",
+    "attachmentmessage",
+    "bot",
+    "callreason",
+    "chatmessage",
+    "draftskill",
+    "file",
+    "group",
+    "memory",
+    "message",
+    "page",
+    "pagebody",
+    "queued",
+    "routine",
+    "routineprompt",
+    "secondbot",
+    "sharedmemory",
+  ],
   "threads/messages": [
     "artifact",
     "attachment",

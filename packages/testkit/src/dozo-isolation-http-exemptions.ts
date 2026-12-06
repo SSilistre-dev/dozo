@@ -154,6 +154,18 @@ export const ROUTE_DATA: readonly RouteData[] = [
       "sends with the chat in the query and only text in the body: the bot API test sends as the owner and as B",
   },
   {
+    route: "POST /api/bots/export",
+    kind: "real-arguments",
+    reason:
+      "checks the bots a `botIds` list names and answers a one-time link: the bots export test asks as the owner, as B and as a member of another Space",
+  },
+  {
+    route: "GET /api/bots/export",
+    kind: "bearer-link",
+    reason:
+      "a one-time bots export token issued to a signed-in member for bots of that member's Space; the bots export test uses real ones",
+  },
+  {
     route: "GET /api/account/export",
     kind: "bearer-link",
     reason: "a one-time export token issued to the signed-in user; the export test uses real ones",
@@ -352,6 +364,7 @@ export const ROUTE_DATA: readonly RouteData[] = [
     reason: "the public API's description, the same for every caller",
   },
   { route: "GET /api/monitoring/config", kind: "public", reason: "where error reports go" },
+  { route: "GET /api/v1/assets/chart-runtime.js", kind: "public", reason: "a constant script" },
   { route: "GET /api/v1/assets/mermaid.js", kind: "public", reason: "a constant script" },
   { route: "GET /api/v1/assets/page-runtime.js", kind: "public", reason: "a constant script" },
   {
