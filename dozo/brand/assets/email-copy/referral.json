@@ -6,6 +6,13 @@
     "afterLink": "and choose Invite friends for your link.",
     "signature": "Dozo"
   },
+  "ar": {
+    "subject": "ادعُ صديقًا",
+    "body": "ادعُ صديقًا إلى Dozo: يحصل على {weeks} أسابيع مجانًا، وتكسب أنت شهرًا مجانيًا عندما يبدأ اشتراكًا مؤهلًا ببطاقة جديدة.",
+    "link": "افتح Dozo",
+    "afterLink": "واختر ادعُ أصدقاء للحصول على رابطك.",
+    "signature": "Dozo"
+  },
   "de": {
     "subject": "Lade einen Freund ein",
     "body": "Lade einen Freund zu Dozo ein: Er bekommt {weeks} Wochen gratis, und du erhältst einen Gratismonat, wenn er ein qualifizierendes Abo mit einer neuen Karte abschließt.",

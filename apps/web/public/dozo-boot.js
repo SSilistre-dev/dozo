@@ -114,6 +114,7 @@
   const STALL_MS = 15_000;
   const RELOADED_KEY = "dozo:boot-reload";
   const TEXT = {
+    ar: ["يتعذّر الوصول إلى الخادم.", "إعادة المحاولة الآن"],
     de: ["Server nicht erreichbar.", "Jetzt erneut versuchen"],
     en: ["Can't reach the server.", "Retry now"],
     es: ["No se puede alcanzar el servidor.", "Reintentar ahora"],
