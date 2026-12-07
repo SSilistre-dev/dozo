@@ -1003,15 +1003,48 @@ only on the Mac that built it; a downloaded copy is blocked by Gatekeeper.
   `%LOCALAPPDATA%\dev.ssilistre.dozo\logs\`, `~/.local/share/dev.ssilistre.dozo/logs/`).
 - Linux: the AppImage replaces itself, so its folder must be writable; the .deb asks for an
   administrator password through the system's prompt.
-- Release: push a `desktop-v<version>` tag on a commit already on `main`, whose version matches
-  `tauri.conf.json` and `Cargo.toml`; the workflow stops otherwise. The `dozo-desktop-release`
-  workflow builds all three systems in the `desktop-release` environment, signs every update
-  package with the updater key (secrets `TAURI_SIGNING_PRIVATE_KEY` and
-  `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, given only to the steps that sign), writes `latest.json`
-  (`latest-json.sh`) and checksums, and leaves a draft release.
-- Publish the draft as the repository's latest release (`gh release edit <tag> --draft=false
-  --latest`): the apps read `releases/latest`, so if any other release became the latest, every
-  app would find no manifest and stop updating until a desktop release is latest again.
+- Release: the `dozo-desktop-release` workflow runs on a `desktop-v<version>` tag whose commit is
+  already on `main`. The version is the tag's: each build writes it into its own checkout
+  (`release-ci.sh stamp`: `tauri.conf.json`, `Cargo.toml`, `Cargo.lock`, and `SERVER_VERSION` and
+  the manifest's address in `src/stack.rs` when the run names a server), so a release needs no
+  commit. The versions in the tree are what a build outside a release gets, and the floor: a tag
+  older than the tree's version is refused. So is a release whose local server is not the newest
+  published one with a manifest to download: a tag pushed by hand builds the tree's
+  `SERVER_VERSION`, which the scheduled releases leave behind, so raise it first or start the
+  scheduled workflow instead. The workflow builds all three systems in the
+  `desktop-release` environment, signs every update package with the updater key (secrets
+  `TAURI_SIGNING_PRIVATE_KEY` and `TAURI_SIGNING_PRIVATE_KEY_PASSWORD`, given only to the steps
+  that sign), writes `latest.json` (`latest-json.sh`) and checksums, and puts them on a draft.
+- It then publishes the draft as the repository's latest release (`release-ci.sh publish`), which
+  is what ships it, only when all three systems built, every file and signature is on the draft
+  and the Mac app carries Apple's notarization ticket. Otherwise the draft stays a draft and the
+  run is red; its last line (`DESKTOP-RELEASE: FAIL (...)`, also in the run's summary) names the
+  system whose build failed.
+  The apps read `releases/latest`, so no other release may become the latest: every app would find
+  no manifest and stop updating until a desktop release is latest again.
+- Every week, with nobody at a keyboard (`dozo-desktop-auto-release`; off until the repository
+  variable `DOZO_AUTO_DESKTOP_RELEASE` is `on`, and "Run workflow" on `main` runs it whatever the
+  variable says). `release-ci.sh plan` takes the commit production runs, the one of the last
+  successful `dozo-deploy` run, never the tip of `main`, and stops quietly when nothing new would
+  ship: no file the app is built from (`dozo/desktop/` but its README and tests) and none the
+  local server is built from (`apps/api`, `apps/worker`, `apps/web`, `packages/`, the lockfile,
+  `dozo/brand`, `dozo/deps`, `dozo/theme`, `dozo/server-bundle`, `dozo/relay`; the list is
+  `SERVER_PATHS` in the script) differs between the last published desktop release and that
+  commit. Otherwise the version is the next patch after the newest `desktop-v*` tag, or the
+  tree's when a person raised it further (that is how a minor version is released).
+- The local server goes first. When what it is built from changed since the last published
+  `server-v*` release, the run tags the same commit `server-v<upstream version>-<next revision>`,
+  starts `dozo-server-bundle` on that tag, waits for its builds and end-to-end tests and publishes
+  that release (never as the latest). Only then does it tag `desktop-v<version>` and start the
+  desktop release with that server version. A server that did not build stops the run before any
+  desktop tag exists. Its last line is `DESKTOP-AUTO: PASS|FAIL|SKIP (...)`.
+- The scheduled run holds no secret: on `main` it is refused by the `desktop-release` environment,
+  which takes only `desktop-v*` tags. It makes the tags and starts the two workflows with its own
+  short-lived token (a tag made that way starts nothing by itself, a workflow started by name
+  runs), and those runs sign and publish as for a tag a person pushes.
+- After a failed run: fix the cause and use "Re-run failed jobs" on the release run, or leave it;
+  the next scheduled run starts from the last published release again and takes the next number
+  (a tag's number is never used twice, so a failed release leaves a gap).
 - The private key and its password are kept only in those secrets and offline by the owner:
   without them no installed app can be updated again.
 - Platform signing in that workflow is optional. With `APPLE_CERTIFICATE`,
@@ -1019,9 +1052,11 @@ only on the Mac that built it; a downloaded copy is blocked by Gatekeeper.
   an App Store Connect API key (`APPLE_API_ISSUER`, `APPLE_API_KEY` and `APPLE_API_KEY_P8`, the
   .p8 file's contents) or `APPLE_ID`, `APPLE_PASSWORD` and `APPLE_TEAM_ID` also notarized; with `WINDOWS_CERTIFICATE` (a
   base64 .pfx) and `WINDOWS_CERTIFICATE_PASSWORD` the Windows installer is signed. Without them
-  the packages are built unsigned (the Mac app ad hoc) and the run still succeeds: an ad-hoc Mac
-  disk image is blocked by Gatekeeper when downloaded, so replace it in the draft with one from
-  `build.sh` until the Apple secrets are set. All these secrets live in the `desktop-release`
+  the packages are built unsigned (the Mac app ad hoc): a Mac app that is not notarized is never
+  published, as its disk image is blocked by Gatekeeper when downloaded, so the run ends red with
+  the draft kept. A person can still replace the disk image in the draft with one from `build.sh`
+  and publish it by hand (`gh release edit <tag> --draft=false --latest`). The Windows installer
+  ships unsigned until its certificate is set. All these secrets live in the `desktop-release`
   environment. Its disk image is not signed itself either way.
 
 ## Where it keeps things

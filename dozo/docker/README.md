@@ -168,6 +168,10 @@ a failure in any of them fails the gate:
   deploy makes them, through a real `traefik:v3.5.0` with two stand-in servers. Previews off, no
   host reaches it; on, only the preview hosts do. Needs Docker, `traefik:v3.5.0` and `nginx:alpine`
   (CI pulls them; a local run without them fails with the pull command). About 5 seconds.
+- The unattended desktop release (`dozo/desktop/release-ci.test.sh`): `release-ci.sh` in a scratch
+  repository with a stub `gh`, and the guards of the two workflows that run it. It stamps copies of
+  the tree's own version files, so a change of their layout fails here and not in a release. Needs
+  `git`. A few seconds.
 - The upstream workflow list: a workflow file under `.github/workflows`, not named `dozo-*`, that
   `dozo/upstream-workflows.txt` does not list fails the gate, so a sync that brings one stays red
   until it is reviewed (`dozo/SYNC.md`, Upstream's GitHub workflows).

@@ -34,8 +34,13 @@ const TRIM = [
 
 // The bundle's version is upstream's with this revision after it: a change to what the fork adds
 // (the agent, the trim) makes a new version, so the desktop app installs it as a new folder.
-// Raise it with every such change; the release tag is server-v<version>.
-const REVISION = 13;
+// Raise it with every such change; the release tag is server-v<version>. A release names it by
+// its tag instead (DOZO_SERVER_REVISION, set by dozo-server-bundle.yml), so the scheduled release
+// needs no commit; this one is what every other build gets.
+const REVISION = process.env.DOZO_SERVER_REVISION ?? "13";
+if (!/^(0|[1-9]\d*)$/.test(REVISION)) {
+  throw new Error(`DOZO_SERVER_REVISION must be a whole number, not "${REVISION}"`);
+}
 const AGENT = "dozo-relay-agent.mjs";
 // Windows only: the links of the bundle, which an archive made there cannot carry (pnpm makes
 // junctions), as { "<link>": "<target, relative to the link's folder>" }, forward slashes. The

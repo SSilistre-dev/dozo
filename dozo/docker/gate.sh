@@ -179,7 +179,7 @@ syntax_check() { # $1 = script
 # `olc` runs its independent steps side by side (each in a subshell with its output in a file) and
 # prints them in the order they started, so the gate takes as long as its slowest step, not the sum.
 # A step's failures travel back in a file, since a subshell cannot add to FAILS. No check is dropped.
-OLC_STEPS=(syntax compose previewrouter deploylock hosthealth buildlimit deployship deployci imageprune tunnel nodecheck brandtests e2ehelpers mobilecfg deps cli verdict threadsowner bundle rules leak)
+OLC_STEPS=(syntax compose previewrouter deploylock hosthealth buildlimit deployship deployci desktoprelease imageprune tunnel nodecheck brandtests e2ehelpers mobilecfg deps cli verdict threadsowner bundle rules leak)
 OLC_NODE_STEPS=(nodecheck brandtests e2ehelpers mobilecfg deps cli verdict threadsowner bundle rules leak)
 olc_job_end() { # $1 = step name, last line of its subshell: hands its failures to the parent
   # Written whole to a temporary file and moved into place: a failed write (full disk) leaves no
@@ -263,6 +263,13 @@ olc() {
   if out=$(bash dozo/deploy/deploy-ci.test.sh 2>&1); then echo "[olc] deploy ci ok (dozo/deploy/deploy-ci.test.sh)"
   else printf '%s\n' "$out"; fail "deploy ci (dozo/deploy/deploy-ci.test.sh)"; fi
     olc_job_end deployci) > "$OLC_TMP/deployci.out" 2>&1 &
+  # The unattended desktop release (dozo-desktop-auto-release and dozo-desktop-release): what is
+  # released and under which versions, the server before the app, the version written into the
+  # tree's own files, when a draft is published, the workflows' own guards (stub gh, a few seconds).
+  ( FAILS=()
+  if out=$(bash dozo/desktop/release-ci.test.sh 2>&1); then echo "[olc] desktop release ok (dozo/desktop/release-ci.test.sh)"
+  else printf '%s\n' "$out"; fail "desktop release (dozo/desktop/release-ci.test.sh)"; fi
+    olc_job_end desktoprelease) > "$OLC_TMP/desktoprelease.out" 2>&1 &
   # The host's old-image cleanup after a release: newest N kept, containers' images (stopped too)
   # kept, other projects untouched, never forced, a failure never fails the release (stub docker).
   ( FAILS=()
