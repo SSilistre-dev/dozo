@@ -38,6 +38,8 @@ cat >"$WORK/bin/gh" <<STUB
 #!/usr/bin/env bash
 echo "\$*" >>"$WORK/calls"
 case "\$1 \$2" in
+  # The jobs of one attempt of a run: "<steps>\t<conclusion>\t<name>" lines, as the query asks.
+  "api repos/o/r/actions/runs/"*) f=\${2%/jobs*}; cat "$WORK/jobs.\${f##*/}" ;;
   "api repos/o/r/actions/"*) cat "$WORK/deployed" ;;
   "api repos/o/r/releases"*) cat "$WORK/published" ;;
   "api repos/o/r/git/refs") [ ! -e "$WORK/no-tag" ] ;;
@@ -49,6 +51,7 @@ case "\$1 \$2" in
     head -n 1 "\$f"
     [ "\$(wc -l <"\$f")" -le 1 ] || { tail -n +2 "\$f" >"\$f.next" && mv "\$f.next" "\$f"; }
     ;;
+  "run rerun") [ ! -e "$WORK/no-rerun" ] ;;
   "release view") cat "$WORK/assets" ;;
   "release edit") [ ! -e "$WORK/no-edit" ] ;;
   *) exit 1 ;;
@@ -129,13 +132,13 @@ runs() { # <case> <server state> <desktop state> [NAME=value...]: prints the out
   local server=$1 desktop=$2
   shift 2
   : >"$WORK/calls"
-  printf '%s\n' "in_progress " "$server" >"$WORK/state.1"
-  printf '%s\n' "queued " "in_progress " "$desktop" >"$WORK/state.2"
+  printf '%s\n' "in_progress 1 " "$server" >"$WORK/state.1"
+  printf '%s\n' "queued 1 " "in_progress 1 " "$desktop" >"$WORK/state.2"
   ci "SHA=$SHA" DESKTOP=1.2.3 SERVER=1.2.0-9 "$@" run
 }
-calls() { grep -vE '^run (list|view) ' "$WORK/calls" | cut -d' ' -f1-3 | tr '\n' '|'; }
+calls() { grep -vE '^run (list|view) |/jobs' "$WORK/calls" | cut -d' ' -f1-3 | tr '\n' '|'; }
 
-out=$(runs "completed success" "completed success" SERVER_NEW=yes) || bad "run: failed on two good runs: $out"
+out=$(runs "completed 1 success" "completed 1 success" SERVER_NEW=yes) || bad "run: failed on two good runs: $out"
 [ "$(tail -n 1 <<<"$out")" = "DESKTOP-AUTO: PASS (desktop 1.2.3 with local server 1.2.0-9, from ${SHA:0:12}, is the latest release)" ] || bad "run: wrong last line: $out"
 want="api repos/o/r/git/refs --silent|workflow run dozo-server-bundle.yml|release edit server-v1.2.0-9|api repos/o/r/git/refs --silent|workflow run dozo-desktop-release.yml|"
 [ "$(calls)" = "$want" ] || bad "run: the server is not tagged, built and published before the app: $(calls)"
@@ -148,14 +151,14 @@ grep -qxF "workflow run dozo-desktop-release.yml --repo o/r --ref desktop-v1.2.3
   bad "run: the desktop release is not started on its tag with the server version"
 ! grep -q 'release edit desktop-v' "$WORK/calls" || bad "run: it publishes the desktop release itself (the release workflow's checks do)"
 
-out=$(runs "completed failure" "completed success" SERVER_NEW=yes) && bad "run: a server that did not build passed: $out"
+out=$(runs "completed 1 failure" "completed 1 success" SERVER_NEW=yes) && bad "run: a server that did not build passed: $out"
 case "$(tail -n 1 <<<"$out")" in
   "DESKTOP-AUTO: FAIL (local server 1.2.0-9: https://github.com/o/r/actions/runs/1 ended failure; no desktop release was started)") ;;
   *) bad "run: a failed server build is not named: $out" ;;
 esac
 ! grep -q 'desktop-v\|release edit' "$WORK/calls" || bad "run: after a failed server build something else was tagged or published: $(cat "$WORK/calls")"
 
-out=$(runs "completed success" "completed failure") && bad "run: a failed desktop release passed: $out"
+out=$(runs "completed 1 success" "completed 1 failure") && bad "run: a failed desktop release passed: $out"
 case "$(tail -n 1 <<<"$out")" in
   "DESKTOP-AUTO: FAIL (desktop 1.2.3: https://github.com/o/r/actions/runs/2 ended failure; the latest release is unchanged)") ;;
   *) bad "run: a failed desktop release is not named: $out" ;;
@@ -163,10 +166,56 @@ esac
 ! grep -q 'server-v\|dozo-server-bundle' "$WORK/calls" || bad "run: a published server was tagged or built again: $(cat "$WORK/calls")"
 
 touch "$WORK/no-tag"
-out=$(runs "completed success" "completed success") && bad "run: a tag that could not be made passed: $out"
+out=$(runs "completed 1 success" "completed 1 success") && bad "run: a tag that could not be made passed: $out"
 grep -q "tag desktop-v1.2.3 could not be made" <<<"$out" || bad "run: a refused tag is not named: $out"
 ! grep -q '^workflow run' "$WORK/calls" || bad "run: a workflow was started on a tag that does not exist"
 rm -f "$WORK/no-tag"
+
+# A job no runner took ends without a step: only then are the failed jobs run again.
+T=$(printf '\t')
+jobs() { # <attempt> <line...>: what the jobs of that attempt of the desktop run were
+  local attempt=$1
+  shift
+  printf '%s\n' "9${T}success${T}Linux" "$@" "5${T}failure${T}Verdict" "0${T}skipped${T}Release" >"$WORK/jobs.$attempt"
+}
+reruns() { grep -c '^run rerun 2 --repo o/r --failed$' "$WORK/calls"; }
+# retried <state after the server's and the first desktop line...>: a run with no server to build
+retried() {
+  : >"$WORK/calls"
+  printf '%s\n' "$@" >"$WORK/state.2"
+  ci "SHA=$SHA" DESKTOP=1.2.3 SERVER=1.2.0-9 run
+}
+jobs 1 "0${T}cancelled${T}macOS"
+out=$(retried "completed 1 failure" "queued 2 " "in_progress 2 " "completed 2 success") || bad "run: a run whose Mac job no runner took was not run again to a pass: $out"
+[ "$(reruns)" = 1 ] || bad "run: a job no runner took must be run again once here, was $(reruns) times: $out"
+grep -q "no runner took macOS (no step ran): running the failed jobs again, attempt 2 of 4" <<<"$out" || bad "run: the second attempt is not said: $out"
+[ "$(tail -n 1 <<<"$out")" = "DESKTOP-AUTO: PASS (desktop 1.2.3 with local server 1.2.0-9, from ${SHA:0:12}, is the latest release)" ] || bad "run: wrong last line after a second attempt: $out"
+
+jobs 1 "7${T}failure${T}macOS"
+out=$(retried "completed 1 failure") && bad "run: a Mac build that failed passed: $out"
+[ "$(reruns)" = 0 ] || bad "run: a job in which a step ran was run again (a notarization could be sent twice)"
+grep -q "runs/2 ended failure; the latest release is unchanged" <<<"$out" || bad "run: a build that failed is not said plainly: $out"
+jobs 1 "0${T}cancelled${T}macOS" "10${T}failure${T}Windows"
+out=$(retried "completed 1 failure") && bad "run: a failed Windows build beside an untaken Mac job passed: $out"
+[ "$(reruns)" = 0 ] || bad "run: the failed jobs were run again although one of them had run steps"
+jobs 1 "0${T}timed_out${T}macOS" "0${T}cancelled${T}Windows"
+jobs 2 "0${T}cancelled${T}macOS"
+out=$(retried "completed 1 failure" "queued 2 " "completed 2 failure" "queued 3 " "completed 3 success") || bad "run: two attempts no runner took, then a pass, failed: $out"
+[ "$(reruns)" = 2 ] || bad "run: each attempt no runner took is run again, was $(reruns) times"
+grep -q "no runner took macOS, Windows (no step ran)" <<<"$out" || bad "run: both jobs no runner took are not named: $out"
+# Bounded: the fourth attempt is the last.
+for n in 1 2 3 4; do jobs "$n" "0${T}cancelled${T}macOS"; done
+out=$(retried "completed 1 failure" "queued 2 " "completed 2 failure" "queued 3 " "completed 3 failure" "queued 4 " "completed 4 failure") && bad "run: a job no runner ever took passed: $out"
+[ "$(reruns)" = 3 ] || bad "run: a run is started again at most 3 times, was $(reruns)"
+[ "$(tail -n 1 <<<"$out")" = "DESKTOP-AUTO: FAIL (desktop 1.2.3: https://github.com/o/r/actions/runs/2: no runner took macOS in 4 attempts; the latest release is unchanged)" ] || bad "run: giving up is not said: $out"
+# The run cannot be started again (the attempt never moves), and the jobs cannot be read.
+jobs 1 "0${T}cancelled${T}macOS"
+touch "$WORK/no-rerun"
+out=$(retried "completed 1 failure") && bad "run: a run that could not be started again passed: $out"
+grep -q "no runner took macOS, and the run could not be started again" <<<"$out" || bad "run: a refused second attempt is not said: $out"
+rm -f "$WORK/no-rerun" "$WORK"/jobs.*
+out=$(retried "completed 1 failure") && bad "run: a failed run whose jobs cannot be read passed: $out"
+[ "$(reruns)" = 0 ] || bad "run: a run whose jobs cannot be read was run again"
 out=$(ci SHA=main DESKTOP=1.2.3 SERVER=1.2.0-9 run) && bad "run: a commit that is not a full id was accepted: $out"
 
 # --- tag ---
@@ -269,6 +318,20 @@ out=$(ci "${ALL[@]}" "GITHUB_STEP_SUMMARY=$WORK/summary" verdict) || bad "verdic
 out=$(ci "${ALL[@]}" WINDOWS_RESULT=failure RELEASE_RESULT=skipped GITHUB_ACTIONS=true verdict) && bad "verdict: a failed Windows build passed"
 [ "$(tail -n 1 <<<"$out")" = "DESKTOP-RELEASE: FAIL (desktop-v1.2.3: the Windows build failed, so nothing was published)" ] || bad "verdict: the failed system is not named: $out"
 grep -q '^::error title=DESKTOP-RELEASE::' <<<"$out" || bad "verdict: a failure is not an annotation"
+# A job no runner took is told from a build that failed: the first can be run again as it is.
+jobs 3 "0${T}cancelled${T}macOS"
+out=$(ci "${ALL[@]}" MACOS_RESULT=cancelled RELEASE_RESULT=skipped GITHUB_RUN_ID=2 GITHUB_RUN_ATTEMPT=3 verdict) && bad "verdict: a Mac job no runner took passed"
+case "$out" in
+  "DESKTOP-RELEASE: FAIL (desktop-v1.2.3: no runner took the macOS job and no step of it ran, so nothing was published; "*) ;;
+  *) bad "verdict: a job no runner took is not told from a failed build: $out" ;;
+esac
+jobs 3 "7${T}cancelled${T}macOS"
+out=$(ci "${ALL[@]}" MACOS_RESULT=cancelled RELEASE_RESULT=skipped GITHUB_RUN_ID=2 GITHUB_RUN_ATTEMPT=3 verdict) && bad "verdict: a cancelled Mac build passed"
+grep -q "the macOS build failed" <<<"$out" || bad "verdict: a Mac build cancelled after a step is called untaken: $out"
+jobs 3 "0${T}cancelled${T}macOS" "10${T}failure${T}Windows"
+out=$(ci "${ALL[@]}" MACOS_RESULT=cancelled WINDOWS_RESULT=failure RELEASE_RESULT=skipped GITHUB_RUN_ID=2 GITHUB_RUN_ATTEMPT=3 verdict) && bad "verdict: a failed Windows build passed"
+grep -q "the Windows build failed" <<<"$out" || bad "verdict: a failed build beside an untaken job is not the one named: $out"
+rm -f "$WORK"/jobs.*
 out=$(ci "${ALL[@]}" MACOS_RESULT=cancelled LINUX_RESULT=failure RELEASE_RESULT=skipped verdict) && bad "verdict: two failed builds passed"
 grep -q "the macOS, Linux build failed" <<<"$out" || bad "verdict: two failed systems are not both named: $out"
 out=$(ci "${ALL[@]}" RELEASE_RESULT=failure verdict) && bad "verdict: a release that was not published passed"
@@ -307,6 +370,9 @@ for job in version release verdict; do
   ! sed -n "/^  $job:\$/,/^  [a-z]*:\$/p" <<<"$release" | grep -q 'secrets\.' || bad "release: the $job job reads a secret"
 done
 [ "$(grep -c 'contents: write' <<<"$release")" = 1 ] || bad "release: more than the Release job can write"
+! grep -q 'actions: write' <<<"$release" || bad "release: a job of the release can start or re-run workflows (only the scheduled run does)"
+sed -n '/^  verdict:$/,$p' <<<"$release" | grep -qx '      actions: read' || bad "release: the verdict cannot tell a job no runner took from a failed build"
+[ "$(grep -c 'actions: write' <<<"$auto")" = 1 ] || bad "auto: exactly the release job starts and re-runs workflows"
 # The Mac build's answer has to reach the publish step: the stapled ticket, the step's output, the
 # job's output, and the Release job reading it.
 # shellcheck disable=SC2016 # the workflow's own text, not this shell's variables
