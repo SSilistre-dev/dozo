@@ -17977,6 +17977,12 @@
       "reason": "more file types: FLAC is an attachment type, so the test's unsupported audio is AMR"
     },
     {
+      "file": "apps/api/src/content/artifact-routes.test.ts",
+      "find": "    $executeRaw: vi.fn().mockResolvedValue(1),\n    bot: {",
+      "replace": "    $executeRaw: vi.fn().mockResolvedValue(1),\n    deploymentSettings: { findUnique: vi.fn(async () => null) },\n    bot: {",
+      "reason": "upstream test fixture: the fork holds new files to the organization's shared space when the server bills (deployment_settings.modelCreditsEnabled); this fake database has no settings row, which reads as a server that does not bill, so no limit applies"
+    },
+    {
       "file": "apps/web/src/pages/shell/computers/computer-overlay.tsx",
       "find": "            ) : null}\n            {canSaveScreenshot ? (",
       "replace": "            ) : null}\n            <DozoPortPreviewButton\n              key={`ports-${bot.id}`}\n              botId={bot.id}\n              running={canSaveScreenshot}\n            />\n            {canSaveScreenshot ? (",
