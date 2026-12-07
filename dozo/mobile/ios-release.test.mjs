@@ -12,13 +12,19 @@ import { nextVersion, plan, profiles, submit } from "./ios-release.mjs";
 const APP = "dev.ssilistre.dozo";
 const here = path.dirname(fileURLToPath(import.meta.url));
 
-/** Apple's side: the app's versions as [version, state] pairs, and every request it was sent. */
-function appStore(versions) {
+/**
+ * Apple's side: the app's versions as [version, state] pairs, and every request it was sent.
+ * `oldName: false` leaves out the older name of the state. `lag` is how many readings of the
+ * versions after a submission still show the state from before it. `refuse` turns the submission
+ * down, and `deaf` stops answering for the versions once it was accepted.
+ */
+function appStore(versions, { oldName = true, lag = 0, refuse = false, deaf = false } = {}) {
+  // Apple sends the state under both names; upstream's code reads the older one.
+  const states = (state) => ({ appVersionState: state, ...(oldName ? { appStoreState: state } : {}) });
   const store = {
-    versions: versions.map(([versionString, appVersionState], index) => ({
+    versions: versions.map(([versionString, state], index) => ({
       id: `V${index}`,
-      // Apple sends the state under both names; upstream's code reads the older one.
-      attributes: { versionString, appVersionState, appStoreState: appVersionState, platform: "IOS" },
+      attributes: { versionString, ...states(state), platform: "IOS" },
     })),
     localizations: [
       { id: "L-en", attributes: {} },
@@ -40,6 +46,9 @@ function appStore(versions) {
         ],
       };
     if (at === "GET /v1/apps/A1/appStoreVersions") {
+      if (store.sent && deaf) throw new Error("GET /v1/apps/A1/appStoreVersions failed with 503");
+      if (store.sent && store.sent.readings-- <= 0)
+        Object.assign(store.sent.attributes, states("WAITING_FOR_REVIEW"));
       const wanted = new URLSearchParams(query).get("filter[versionString]");
       return {
         data: store.versions.filter((entry) => !wanted || entry.attributes.versionString === wanted),
@@ -50,11 +59,7 @@ function appStore(versions) {
     if (at === "POST /v1/appStoreVersions") {
       const made = {
         id: `V${store.versions.length}`,
-        attributes: {
-          ...data.attributes,
-          appVersionState: "PREPARE_FOR_SUBMISSION",
-          appStoreState: "PREPARE_FOR_SUBMISSION",
-        },
+        attributes: { ...data.attributes, ...states("PREPARE_FOR_SUBMISSION") },
         build: data.relationships.build.data.id,
       };
       store.versions.push(made);
@@ -81,8 +86,8 @@ function appStore(versions) {
       return {};
     }
     if (at === "PATCH /v1/reviewSubmissions/S1" && data.attributes.submitted) {
-      const sent = version(store.submitted).attributes;
-      sent.appVersionState = sent.appStoreState = "WAITING_FOR_REVIEW";
+      if (refuse) throw new Error("PATCH /v1/reviewSubmissions/S1 failed with 409: not ready");
+      store.sent = { attributes: version(store.submitted).attributes, readings: lag };
       return {};
     }
     throw new Error(`the stand-in has no answer for ${at}`);
@@ -120,6 +125,23 @@ describe("the version a release takes", () => {
     const got = await plan(store.request);
     assert.equal(got.action, "release");
     assert.equal(got.version, "1.1.0");
+  });
+
+  it("stops before any build for a version a review draft holds, saying what to clear", async () => {
+    const store = appStore([
+      ["1.0.25", "READY_FOR_DISTRIBUTION"],
+      ["1.0.26", "READY_FOR_REVIEW"],
+    ]);
+    const got = await plan(store.request);
+    assert.equal(got.action, "blocked");
+    assert.match(got.detail, /^1\.0\.26 is READY_FOR_REVIEW \(a review draft .* submit that draft or remove the version from it\)$/);
+    // Upstream would refuse it after the build: that it still does is why the plan stops here.
+    store.request = ((inner) => async (method, url, data) =>
+      method === "GET" && url.endsWith("/build") ? { data: { id: "B-other" } } : inner(method, url, data))(store.request);
+    await assert.rejects(
+      submit(store.request, { version: "1.0.26", buildNumber: "7", notes: "x", sleep: async () => {}, timeoutMs: 1000 }),
+      /different build attached/,
+    );
   });
 
   it("does not stack a version on one that is on its way", async () => {
@@ -166,7 +188,7 @@ describe("the submission", () => {
       sleep: async () => {},
       timeoutMs: 1000,
     });
-    assert.equal(detail, "1.0.26 is WAITING_FOR_REVIEW");
+    assert.deepEqual(detail, { confirmed: true, detail: "1.0.26 is WAITING_FOR_REVIEW" });
     const made = store.versions.find((entry) => entry.attributes.versionString === "1.0.26");
     assert.equal(made.build, "B1");
     assert.equal(made.attributes.releaseType, "AFTER_APPROVAL");
@@ -184,12 +206,54 @@ describe("the submission", () => {
       ["1.0.26", "PREPARE_FOR_SUBMISSION"],
     ]);
     const options = { version: "1.0.26", buildNumber: "7", notes: "x", sleep: async () => {}, timeoutMs: 1000 };
-    assert.equal(await submit(store.request, options), "1.0.26 is WAITING_FOR_REVIEW");
+    assert.equal((await submit(store.request, options)).detail, "1.0.26 is WAITING_FOR_REVIEW");
     assert.equal(store.versions.length, 2);
     assert.equal(store.versions[1].build, "B1");
   });
 
-  it("fails when the version is not on its way afterwards", async () => {
+  const options = { version: "1.0.26", buildNumber: "7", notes: "x", timeoutMs: 1000 };
+  const live = ["1.0.25", "READY_FOR_DISTRIBUTION"];
+
+  it("submits an open version when Apple leaves out the state's older name, which upstream reads", async () => {
+    const store = appStore([live, ["1.0.26", "PREPARE_FOR_SUBMISSION"]], { oldName: false });
+    const got = await submit(store.request, { ...options, sleep: async () => {} });
+    assert.deepEqual(got, { confirmed: true, detail: "1.0.26 is WAITING_FOR_REVIEW" });
+    assert.equal(store.versions[1].build, "B1");
+  });
+
+  it("looks again while Apple still shows the state from before the submission", async () => {
+    const store = appStore([live], { lag: 3 });
+    const waits = [];
+    const got = await submit(store.request, { ...options, sleep: async (ms) => waits.push(ms) });
+    assert.deepEqual(got, { confirmed: true, detail: "1.0.26 is WAITING_FOR_REVIEW" });
+    assert.deepEqual(waits, [10_000, 10_000, 10_000]);
+  });
+
+  it("calls an accepted submission released when the look after it never shows it, or fails", async () => {
+    const slow = appStore([live], { lag: Infinity });
+    const waits = [];
+    const got = await submit(slow.request, { ...options, looks: 4, sleep: async (ms) => waits.push(ms) });
+    assert.deepEqual(got, { confirmed: false, detail: "1.0.26 is PREPARE_FOR_SUBMISSION" });
+    // Bounded: four looks, three waits between them.
+    assert.equal(waits.length, 3);
+    const deaf = appStore([live], { deaf: true });
+    assert.deepEqual(await submit(deaf.request, { ...options, looks: 2, sleep: async () => {} }), {
+      confirmed: false,
+      detail: "GET /v1/apps/A1/appStoreVersions failed with 503",
+    });
+  });
+
+  it("fails, without waiting, when Apple turned the submission down", async () => {
+    const store = appStore([live], { refuse: true });
+    const waits = [];
+    await assert.rejects(
+      submit(store.request, { ...options, sleep: async (ms) => waits.push(ms) }),
+      /1\.0\.26 was not submitted \(1\.0\.26 is PREPARE_FOR_SUBMISSION\): PATCH .* failed with 409/,
+    );
+    assert.deepEqual(waits, []);
+  });
+
+  it("fails when nothing was submitted", async () => {
     // A version in a state upstream's code leaves alone: nothing is submitted.
     const store = appStore([
       ["1.0.25", "READY_FOR_DISTRIBUTION"],
@@ -197,7 +261,7 @@ describe("the submission", () => {
     ]);
     await assert.rejects(
       submit(store.request, { version: "1.0.26", buildNumber: "1", notes: "x", sleep: async () => {}, timeoutMs: 1000 }),
-      /not waiting for review/,
+      /1\.0\.26 was not submitted \(1\.0\.26 is REPLACED_WITH_NEW_VERSION\)$/,
     );
     assert.ok(!store.calls.some((call) => call.startsWith("POST /v1/reviewSubmission")));
   });

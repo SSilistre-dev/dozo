@@ -2,11 +2,14 @@
 # Builds the Dozo iOS app for the simulator. It runs on the host: Docker cannot build an iOS app.
 # The app is upstream's Expo app (apps/mobile), built from the branded staged tree, never from the
 # source tree. No Apple account, signing, device or cloud build is involved (README.md).
-# Usage: dozo/mobile/build.sh check|sim|archive|upload|clean
+# Usage: dozo/mobile/build.sh check|sim|prepare|archive|upload|clean
 #   check   stage and brand, install the JavaScript dependencies, resolve the Expo config and fail
 #           unless it carries the Dozo values and nothing of upstream's accounts
 #   sim     check, then prebuild, pod install, a Release build for the simulator, and install and
 #           launch it on a simulator this script creates ("Dozo build")
+#   prepare Mac only: check, then everything of archive that needs no secret (CocoaPods, the
+#           native project, the build number). archive does this itself; it is a step of its own
+#           so that a machine can run other people's install scripts before any key is on it
 #   archive Mac only: check, then a signed Release archive and an .ipa for the App Store
 #           (.build/ipa), signed through an App Store Connect API key (below)
 #   upload  Mac only: upload that .ipa to TestFlight with the same key
@@ -31,6 +34,8 @@
 # For a machine that is not the owner's Mac (the dozo-mobile-ios workflow; README, Release):
 # DOZO_MOBILE_STAGE_READY=1: the branded tree is already in .build/stage; Docker is not needed.
 # DOZO_IOS_VERSION: the version the app ships as, instead of the staged app.json's.
+# DOZO_IOS_PREPARED=1: `prepare` already ran with the same DOZO_IOS_VERSION and
+# DOZO_IOS_BUILD_NUMBER; archive only signs, archives and exports what it left.
 # DOZO_IOS_KEYCHAIN: a keychain file holding the team's distribution identity. archive then signs
 # by hand with it and with App Store profiles it takes from App Store Connect, and Xcode is not
 # allowed to create a certificate or a profile.
@@ -66,6 +71,7 @@ RELAY_URL="${DOZO_MOBILE_RELAY_URL:-https://relay.dozo.bot}"
 DEVICE_TYPE="${DOZO_MOBILE_DEVICE:-iPhone 17}"
 DEVICE_NAME="Dozo build"
 MIN_FREE_GB=15
+NUMBER="${DOZO_IOS_BUILD_NUMBER:-$(date -u +%y%m%d%H%M)}"
 # A stage of this build's own: the shared dozo/.stage belongs to the Docker stack.
 export DOZO_STAGE_DIR="$OUT/stage"
 # Like `make`: the stage is HEAD plus the uncommitted and untracked working tree (DOZO_STAGE_WORKTREE= for HEAD only).
@@ -300,16 +306,29 @@ asc_key() {
     || die "DOZO_ASC_KEY_P8 is neither a .p8 file nor its base64 text"
 }
 
+# What archive needs before it signs, none of it with a secret: CocoaPods, the generated project
+# with its pods, the build number. Other people's code runs here (config plugins, podspecs).
+prepare() {
+  xcrun --find xcodebuild >/dev/null 2>&1 || die "Xcode not found"
+  cocoapods
+  native_project
+  set_build_number "$NUMBER"
+  echo "${DOZO_IOS_VERSION:-} $NUMBER" >"$OUT/prepared"
+}
+
+# DOZO_IOS_PREPARED=1: only for the build `prepare` was run for.
+prepared() {
+  [ "${DOZO_IOS_PREPARED:-}" = 1 ] || return 1
+  [ "$(cat "$OUT/prepared" 2>/dev/null)" = "${DOZO_IOS_VERSION:-} $NUMBER" ] \
+    || die "DOZO_IOS_PREPARED=1, but .build was not prepared for this version and build number (run prepare with the same DOZO_IOS_VERSION and DOZO_IOS_BUILD_NUMBER)"
+}
+
 # A signed Release archive, exported as an .ipa for the App Store. Xcode creates and renews the
 # certificate and profiles itself through the API key (-allowProvisioningUpdates); the key needs
 # the App Manager or Admin role. Every build needs a higher build number than the last upload.
 archive() {
-  local number="${DOZO_IOS_BUILD_NUMBER:-$(date -u +%y%m%d%H%M)}"
+  local number="$NUMBER"
   local auth=() sign=() export_signing ipa
-  xcrun --find xcodebuild >/dev/null 2>&1 || die "Xcode not found"
-  cocoapods
-  native_project
-  set_build_number "$number"
   asc_key
   if [ -n "${DOZO_IOS_KEYCHAIN:-}" ]; then
     # No signing setting and no key on the command line: each target carries its own profile, and
@@ -387,10 +406,11 @@ manual_signing() {
   security list-keychains -d user -s "$kc" >/dev/null && security default-keychain -d user -s "$kc" >/dev/null \
     || die "cannot make DOZO_IOS_KEYCHAIN the keychain to search"
   pem=$(security find-certificate -c Distribution -p "$kc" 2>/dev/null) || pem=""
-  serial=$(openssl x509 -noout -serial 2>/dev/null <<<"$pem" | cut -d= -f2)
+  # `|| true`: with nothing to read openssl fails, and the line below is what says so.
+  serial=$(openssl x509 -noout -serial 2>/dev/null <<<"$pem" | cut -d= -f2) || true
   # The certificate's SHA-1 is the identity Xcode signs with: a team's certificates share their name
   # ("Apple Distribution", or "iPhone Distribution" for an older one), the hash names this one.
-  SIGN_SHA1=$(openssl x509 -noout -fingerprint -sha1 2>/dev/null <<<"$pem" | cut -d= -f2 | tr -d :)
+  SIGN_SHA1=$(openssl x509 -noout -fingerprint -sha1 2>/dev/null <<<"$pem" | cut -d= -f2 | tr -d :) || true
   [ -n "$serial" ] && [[ "$SIGN_SHA1" =~ ^[0-9A-F]{40}$ ]] || die "DOZO_IOS_KEYCHAIN holds no distribution certificate"
   PROFILES="$OUT/profiles"
   rm -rf "$PROFILES"; mkdir -p "$PROFILES"; : >"$PROFILES/installed"
@@ -451,8 +471,11 @@ clean() {
 case "${1:-}" in
   check) preflight; mkdir -p "$OUT"; timed stage; seal; toolchain; version; timed deps; check_config; say "check PASS" ;;
   sim) preflight; mkdir -p "$OUT"; timed stage; seal; toolchain; version; timed deps; check_config; timed build; say "sim PASS" ;;
-  archive) asc_credentials archive || exit 0; export DOZO_MOBILE_STORE_BUILD=1; preflight; mkdir -p "$OUT"; timed stage; seal; toolchain; version; timed deps; check_config; timed archive; say "archive PASS" ;;
+  prepare) export DOZO_MOBILE_STORE_BUILD=1; preflight; mkdir -p "$OUT"; timed stage; seal; toolchain; version; timed deps; check_config; timed prepare; say "prepare PASS" ;;
+  archive) asc_credentials archive || exit 0; export DOZO_MOBILE_STORE_BUILD=1; preflight; mkdir -p "$OUT"
+    if prepared; then seal; else timed stage; seal; toolchain; version; timed deps; check_config; timed prepare; fi
+    timed archive; say "archive PASS" ;;
   upload) asc_credentials upload || exit 0; preflight; mkdir -p "$OUT"; upload; say "upload PASS" ;;
   clean) clean ;;
-  *) echo "usage: $0 check|sim|archive|upload|clean" >&2; exit 64 ;;
+  *) echo "usage: $0 check|sim|prepare|archive|upload|clean" >&2; exit 64 ;;
 esac

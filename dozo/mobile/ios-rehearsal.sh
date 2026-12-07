@@ -3,8 +3,9 @@
 # App Store Connect key and a self-signed certificate named like a distribution one, as far as they
 # go before only a real Apple account can answer. It proves what no offline test can: the run's own
 # keychain is found by a build whose HOME is the toolchain's, the certificate's serial is read, the
-# generated project's targets are found and take manual signing, and the first question to Apple
-# is asked (and refused: the key is nobody's). Nothing is signed, uploaded or submitted.
+# generated project's targets are found and take manual signing, the archive builds on what
+# prepare left before any key was there, and the first question to Apple is asked (and refused:
+# the key is nobody's). Nothing is signed, uploaded or submitted.
 # Only for the dozo-mobile-ios-sim workflow's throwaway runner: it trusts the made-up certificate
 # for the whole machine (sudo) and leaves that trust behind, since taking it back waits for a person.
 # Usage: ios-rehearsal.sh. Exit 0, 2 when a step did not go as far as it should.
@@ -39,8 +40,30 @@ sudo security add-trusted-cert -d -r trustRoot -p codeSign -k /Library/Keychains
 
 export DOZO_ASC_KEY_ID=REHEARSAL0 DOZO_ASC_ISSUER_ID=00000000-0000-0000-0000-000000000000 DOZO_APPLE_TEAM_ID=ABCDE12345
 before=$(security list-keychains -d user)
+head=$(git -C "$here" rev-parse --short=12 HEAD)
+
+# The plan is the first thing a release asks Apple: this key is refused, the run says so, and the
+# key is not a file any more when the step has ended.
+out=$(DOZO_ASC_KEY_P8=$(base64 -i "$work/key.p8") "$here/release-ci.sh" plan 2>&1) && die "release-ci.sh plan passed with a key Apple has never seen"
+echo "$out"
+grep -q 'failed with 401' <<<"$out" || die "the plan did not reach App Store Connect"
+[ "$(tail -n 1 <<<"$out")" = "IOS-RELEASE: FAIL ($head: App Store Connect did not say what is live; nothing was built)" ] ||
+  die "release-ci.sh plan did not end with its verdict"
+[ ! -e "$DOZO_CI_DIR/AuthKey.p8" ] || die "plan left the key file behind"
+
+# The plan Apple would not give, by hand. Then the steps in the release's order: prepare with no
+# key and no keychain on the machine, setup, run.
+number=$(date -u +%y%m%d%H%M)
+printf 'VERSION=9.8.7\nNUMBER=%s\n' "$number" >"$DOZO_CI_DIR/plan.conf"
+out=$("$here/release-ci.sh" prepare 2>&1) || { echo "$out"; die "release-ci.sh prepare failed"; }
+echo "$out"
+grep -qx '\[mobile\] version: 9.8.7 (DOZO_IOS_VERSION)' <<<"$out" || die "the version was not taken"
+grep -qx '\[mobile\] prepare PASS' <<<"$out" || die "build.sh prepare did not pass"
+
 DOZO_ASC_KEY_P8=$(base64 -i "$work/key.p8") DOZO_IOS_DIST_CERT_P12=$(base64 -i "$work/id.p12") \
   DOZO_IOS_DIST_CERT_PASSWORD=rehearsal "$here/release-ci.sh" setup
+out=$("$here/release-ci.sh" prepare 2>&1) && die "release-ci.sh prepare ran with the key and the keychain on the machine"
+grep -q 'prepare runs before setup' <<<"$out" || die "prepare did not say why it refused: $out"
 
 # codesign signs with the run's keychain and waits for nobody: a key the keychain does not hand
 # to codesign would open a dialog here and the job would stand still.
@@ -50,26 +73,21 @@ codesign --force --sign "$sha1" --keychain "$DOZO_CI_DIR/signing.keychain-db" "$
 codesign --display --verbose=2 "$work/signed" 2>&1 | grep -q '^Authority=Apple Distribution: Rehearsal Holder' ||
   die "codesign did not sign with the certificate in the run's keychain"
 
-# The plan is the first thing a release asks Apple: this key is refused, and the run says so.
-out=$("$here/release-ci.sh" run 2>&1) && die "release-ci.sh run passed with a key Apple has never seen"
+# run: the archive takes what prepare left (no second install, no second prebuild) and stops where
+# it asks Apple for the profiles.
+out=$("$here/release-ci.sh" run 2>&1) && die "release-ci.sh run passed without a profile"
 echo "$out"
-grep -q 'failed with 401' <<<"$out" || die "the plan did not reach App Store Connect"
-[ "$(tail -n 1 <<<"$out")" = "IOS-RELEASE: FAIL ($(git -C "$here" rev-parse --short=12 HEAD): App Store Connect did not say what is live; nothing was built)" ] ||
-  die "release-ci.sh run did not end with its verdict"
-
-# The archive, as release-ci.sh run starts it, stops where it asks Apple for the profiles.
-out=$(DOZO_ASC_KEY_P8="$DOZO_CI_DIR/AuthKey.p8" DOZO_IOS_KEYCHAIN="$DOZO_CI_DIR/signing.keychain-db" \
-  DOZO_MOBILE_STAGE_READY=1 DOZO_IOS_VERSION=9.8.7 "$here/build.sh" archive 2>&1) && die "build.sh archive passed without a profile"
-echo "$out"
-grep -qx '\[mobile\] version: 9.8.7 (DOZO_IOS_VERSION)' <<<"$out" || die "the version was not taken"
+! grep -qE '^\[mobile\] (deps|prepare|stage): [0-9]+s$' <<<"$out" || die "the archive did the prepared work again"
 grep -q '^\[mobile\] signing by hand: [0-9]* targets (dev\.ssilistre\.dozo ' <<<"$out" ||
   die "the keychain's certificate or the project's targets were not read"
 grep -q 'GET /v1/certificates.* failed with 401' <<<"$out" || die "the profiles step did not reach App Store Connect"
+[ "$(tail -n 1 <<<"$out")" = "IOS-RELEASE: FAIL ($head as 9.8.7 ($number): build.sh archive failed; nothing was uploaded)" ] ||
+  die "release-ci.sh run did not end with its verdict"
 [ "$(security list-keychains -d user)" = "$before" ] || die "the build changed the user's own keychain list"
 [ -z "$(find "$HOME/Library/MobileDevice" "$HOME/Library/Developer/Xcode/UserData/Provisioning Profiles" -name '*.mobileprovision' 2>/dev/null)" ] ||
   die "a profile was left in the home directory"
 
-# Manual signing on the project that archive just generated, read back through Xcode.
+# Manual signing on the project that prepare generated, read back through Xcode.
 tc="$here/.toolchain"
 awk -F '\t' '{ print $2 "\tDozo release " $2 }' <(GEM_HOME="$tc/gems" GEM_PATH="$tc/gems" "$tc/ruby/bin/ruby" "$here/ios-signing.rb" "$project" list) >"$work/names"
 GEM_HOME="$tc/gems" GEM_PATH="$tc/gems" "$tc/ruby/bin/ruby" "$here/ios-signing.rb" "$project" set ABCDE12345 "$sha1" "$work/names"

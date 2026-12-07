@@ -14,6 +14,8 @@ on:
     paths:
       - dozo/mobile/build.sh
       - dozo/mobile/ios-*
+      - dozo/mobile/release-ci*
+      - .github/workflows/dozo-mobile-ios.yml
       - .github/workflows/dozo-mobile-ios-sim.yml
 
 permissions: {}

@@ -163,22 +163,40 @@ What a run does, in order (`release-ci.sh`, `ios-release.mjs`):
    that builds runs that commit's own scripts, so a change to those takes effect once it is
    deployed. A rollback made by hand on the host is not seen.
 2. The branded tree of that commit, made on Ubuntu without any secret.
-3. What the App Store allows. A version waiting for review, in review or waiting for its release:
-   the run ends green with nothing built, and says which. A rejected version, one a person
-   withdrew, or a state the script does not know: the run fails with nothing built, so a person
-   sees it and acts in App Store Connect. No version live: fails too.
+3. What the App Store allows, asked before anything is installed or built. A version waiting for
+   review, in review or waiting for its release: the run ends green with nothing built, and says
+   which. A rejected version, one a person withdrew, or a state the script does not know: the run
+   fails with nothing built, so a person sees it and acts in App Store Connect. So does a version
+   that sits in a review draft (`READY_FOR_REVIEW`): the draft holds a build of its own and the
+   submission refuses to replace it, so the run says to submit that draft or to remove the version
+   from it. No version live: fails too.
 4. The version: the one live on the App Store with its last number raised by one (1.0.25 gives
    1.0.26), or the version already open in App Store Connect if a person or an earlier run made
    one. It goes to `build.sh` as `DOZO_IOS_VERSION`, which writes it into the staged `app.json`,
    so a release needs no commit. The `version` rule in `dozo/brand/brand.json` is only what a build
-   without that variable carries. The build number is `build.sh`'s own (the UTC time).
-5. `build.sh archive` and `build.sh upload`, the same two steps a person runs, signed as below.
+   without that variable carries. The build number is the UTC time of this step.
+5. `build.sh prepare`: the dependencies, CocoaPods and the generated project, with no key and no
+   keychain on the runner. Then the key and the keychain are written, and `build.sh archive` and
+   `build.sh upload` follow, the same two steps a person runs, signed as below.
 6. The submission. It waits until Apple has processed the upload (up to 45 minutes), creates the
    App Store version or takes the open one, attaches the build, writes `store/whats-new.txt` as
    "What's New" in every language the listing has, and submits it for review with release after
    approval. The code that does this is upstream's (`.github/scripts/app-store-review.mjs`), used
-   as it is. Then it reads the state back: a version that is not on its way fails the run.
-7. The tag `ios-v<version>` on the commit, which is what step 1 of the next run reads.
+   as it is; it reads a version's state under Apple's older name only, so the wrapper fills that
+   name in from the newer one. Then the state is read back, for up to two minutes. Once Apple has
+   accepted the submission the release counts, whatever that look says: the run is green and its
+   verdict carries a `WARNING` to look in App Store Connect. Only a submission Apple did not
+   accept fails the run.
+7. The tag `ios-v<version>` on the commit, which is what step 1 of the next run reads. If the tag
+   cannot be written the run fails and its summary gives the command
+   (`git tag ios-v<version> <commit> && git push origin ios-v<version>`). Run it before the next
+   scheduled run, or that run releases the same commit again as the next version.
+
+A hosted macOS runner is sometimes not there: the release job then ends without a runner and
+without a step. Only then the run starts the workflow again by itself, at most three tries in all.
+A release job of which any step ran is never tried again, and neither is a run a person cancelled.
+The job that does this may start a workflow and nothing else; it has no secret, no environment and
+runs nothing of the repository.
 
 A run that fails after the upload and before the submission leaves a build in TestFlight; the next
 run builds and submits again under the same version with a higher build number.
@@ -240,17 +258,30 @@ The job with the secrets has read access to the repository only, builds only the
 1, and gets a missing secret named by its first step. The key and the keychain are files only the
 runner's user can read and are removed at the end of the job, however it ends. Xcode's logs stay
 on the runner; on a failure the end of the failing one is shown, with the certificate holder's
-name masked. What signing during the build cannot avoid: the build's own dependencies (npm
-packages and pods at their locked versions, Xcode's script phases) run in the job that holds the
-key file and the unlocked keychain. The private key is imported so that it can sign and cannot be
-exported again; the API key is a file the job's user can read.
+name masked.
 
-Unverified: no run has had the secrets, so nothing was signed, uploaded or submitted by this
-workflow. What ran: the simulator build on the hosted image; `ios-rehearsal.sh` there, which takes
-the release's own steps with a made-up team, key and certificate up to the first answer only Apple
-can give (codesign signs with the run's keychain, the six targets take manual signing, the key
-is refused); and the offline tests (`release-ci.test.sh`, `ios-release.test.mjs`) in `make olc`. The first real run may need
-adjusting where only Apple can answer: the profiles, the signed archive and its export.
+When other people's code runs. The install scripts of the npm packages, the config plugins of the
+prebuild and the podspecs of `pod install` all run in `build.sh prepare`, when the runner holds no
+secret: the question of step 3 gets the App Store Connect key alone, runs only this repository's
+scripts and removes the key file as it ends, and the certificate arrives after `prepare`. What
+still runs with the key file and the unlocked keychain present is `xcodebuild archive`: it compiles
+the pods, runs their script phases and the JavaScript bundler, and signs in the same invocation,
+so the identity has to be there, and Xcode has no separate "sign only" step that keeps
+entitlements (see cloud-managed signing above). Code that `prepare` installed runs again there, so
+the split takes away the install-time scripts, not the trust in the locked dependencies. The
+private key is imported so that it can sign and cannot be exported again; the API key is a file
+the job's user can read.
+
+Unverified: this workflow has not run with the secrets, so nothing was signed, uploaded or
+submitted by it. What ran: the simulator build on the hosted image; `ios-rehearsal.sh` there, which
+takes the release's own steps in their order with a made-up team, key and certificate up to the
+first answer only Apple can give (the key is refused, `prepare` runs without a key, codesign signs
+with the run's keychain, the six targets take manual signing, the archive builds on what `prepare`
+left); and the offline tests (`release-ci.test.sh`, `ios-release.test.mjs`) in `make olc`, which
+also run the tag and the retry scripts as written. The first real run may need adjusting where
+only Apple can answer: the profiles, the signed archive and its export. The retry was never seen
+for real: what a job without a runner looks like was read from such jobs of the pull-request
+workflow.
 
 ### iOS (a Mac)
 

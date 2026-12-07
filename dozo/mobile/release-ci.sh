@@ -7,17 +7,28 @@
 #            which needs GH_TOKEN and GITHUB_REPOSITORY), so the app never runs ahead of the server.
 #            It must be on main. When a tag ios-v* already holds it, there is nothing to do. Writes
 #            sha= and release=true|false to $GITHUB_OUTPUT.
-#   setup    On the macOS runner. Writes the App Store Connect key and the settings, each 0600, and
-#            a keychain of this run's own with the distribution identity, into $DOZO_CI_DIR (default
-#            $RUNNER_TEMP/dozo-ios). Input is the environment, under the names of
-#            dozo/mobile/README.md, Release; no value is printed or kept in the repository.
-#   run      Asks the App Store what is live. A version on its way to customers: nothing to do. A
-#            rejected one: fails, for a person. Otherwise the live version with its last number
-#            raised by one (or a version already open there), build.sh archive and upload with
-#            that version, and the submission for review, released when approved. Writes
-#            released=true and version= to $GITHUB_OUTPUT. Needs no secret in its environment.
-#   cleanup  removes what setup and run wrote, the keychain included.
-# Last line of commit and run: IOS-RELEASE: PASS|NOTHING TO DO|FAIL (...). Exit 0, 2 failure, 64 usage.
+#   plan     On the macOS runner, with the App Store Connect key in its environment and no other
+#            secret. Asks the App Store what is live. A version on its way to customers: nothing
+#            to do. A rejected one, or one a review draft holds: fails, for a person. Otherwise
+#            the live version with its last number raised by one (or a version already open
+#            there) and a build number, written to $DOZO_CI_DIR (default $RUNNER_TEMP/dozo-ios)
+#            for the steps after it, and build=true to $GITHUB_OUTPUT. The key is a file only
+#            while this step runs. It runs nothing but this repository's own scripts.
+#   prepare  build.sh prepare for that version: the dependencies, CocoaPods, the native project.
+#            Everything of the build that runs other people's install scripts, and it runs
+#            before setup, with no key and no keychain on the machine; it refuses to run after.
+#   setup    Writes the App Store Connect key and the settings, each 0600, and a keychain of
+#            this run's own with the distribution identity, into $DOZO_CI_DIR. Input is the
+#            environment, under the names of dozo/mobile/README.md, Release; no value is
+#            printed or kept in the repository.
+#   run      build.sh archive and upload for the prepared build, and the submission for review,
+#            released when approved. Once Apple accepted the submission the release is recorded
+#            (released=true and version= to $GITHUB_OUTPUT), even when App Store Connect does
+#            not show it waiting for review yet: that is a warning in the verdict. Needs no
+#            secret in its environment.
+#   cleanup  removes what plan, setup and run wrote, the keychain included.
+# Last line of commit, plan (when it ends the run) and run:
+# IOS-RELEASE: PASS|NOTHING TO DO|FAIL (...). Exit 0, 2 failure, 64 usage.
 set -Eeuo pipefail
 export LC_ALL=C
 
@@ -47,7 +58,7 @@ verdict() {
 }
 
 commit() {
-  local slug=${GITHUB_REPOSITORY:-} runs id candidate sha="" tag
+  local slug=${GITHUB_REPOSITORY:-} runs id candidate deployed sha="" tag
   [ -n "$slug" ] || die "GITHUB_REPOSITORY is not set"
   runs=$(gh api "repos/$slug/actions/workflows/dozo-deploy.yml/runs?branch=main&status=success&per_page=20" \
     --jq '.workflow_runs[] | "\(.id) \(.head_sha)"') || die "the dozo-deploy runs could not be listed"
@@ -55,8 +66,12 @@ commit() {
   # all skipped (DOZO_AUTO_DEPLOY off) deployed nothing.
   while read -r id candidate; do
     [ -n "$id" ] || continue
-    if [ "$(gh api "repos/$slug/actions/runs/$id/jobs?per_page=100" \
-      --jq '[.jobs[] | select(.name == "deploy to production" and .conclusion == "success")] | length')" = 1 ]; then
+    # A call that failed is not "this run deployed nothing": the loop would go on to an older
+    # commit, one production no longer runs.
+    deployed=$(gh api "repos/$slug/actions/runs/$id/jobs?per_page=100" \
+      --jq '[.jobs[] | select(.name == "deploy to production" and .conclusion == "success")] | length') && [[ $deployed =~ ^[0-9]+$ ]] ||
+      verdict FAIL "the jobs of dozo-deploy run $id could not be read, so the commit production runs is not known; nothing was built"
+    if [ "$deployed" -ge 1 ]; then
       sha=$candidate
       break
     fi
@@ -80,14 +95,13 @@ commit() {
   verdict PASS "the commit to release is ${sha:0:12}, the one production runs"
 }
 
-setup() {
-  local name pass v
+# The App Store Connect key from the environment as a file of this run's own (the .p8 file's text
+# or its base64), after a look at the two ids that go with it.
+write_key() {
   [[ ${DOZO_ASC_KEY_ID:-} =~ ^[A-Z0-9]{10}$ ]] || die "DOZO_ASC_KEY_ID is not a 10-character key id"
   [[ ${DOZO_ASC_ISSUER_ID:-} =~ ^[0-9a-fA-F-]{36}$ ]] || die "DOZO_ASC_ISSUER_ID is not an issuer id (a UUID)"
-  [[ ${DOZO_APPLE_TEAM_ID:-} =~ ^[A-Z0-9]{10}$ ]] || die "DOZO_APPLE_TEAM_ID is not a 10-character team id"
   umask 077
   mkdir -p "$dir"
-  # The key as the .p8 file's text or as its base64.
   case ${DOZO_ASC_KEY_P8:-} in
     -----BEGIN*) printf '%s\n' "$DOZO_ASC_KEY_P8" | tr -d '\r' >"$dir/AuthKey.p8" ;;
     *) printf '%s' "${DOZO_ASC_KEY_P8:-}" | tr -d ' \r\n' | base64 --decode >"$dir/AuthKey.p8" 2>/dev/null || true ;;
@@ -96,6 +110,57 @@ setup() {
     rm -f "$dir/AuthKey.p8"
     die "DOZO_ASC_KEY_P8 is neither a .p8 file's text nor its base64"
   }
+}
+
+plan() {
+  local sha plan action version detail number
+  write_key
+  # However this step ends: the steps after it install other people's code.
+  trap 'rm -f "$dir/AuthKey.p8"' EXIT
+  sha=$(git -C "$repo" rev-parse --short=12 HEAD)
+  plan=$(DOZO_ASC_KEY_P8="$dir/AuthKey.p8" node "$here/ios-release.mjs" plan) ||
+    verdict FAIL "$sha: App Store Connect did not say what is live; nothing was built"
+  action=$(sed -n 's/^action=//p' <<<"$plan")
+  version=$(sed -n 's/^version=//p' <<<"$plan")
+  detail=$(sed -n 's/^detail=//p' <<<"$plan")
+  case $action in
+    wait)
+      out build=false
+      verdict "NOTHING TO DO" "$detail on the App Store; a second version is not stacked on it"
+      ;;
+    blocked) verdict FAIL "$detail on the App Store: a person has to act in App Store Connect; nothing was built" ;;
+    release) [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || verdict FAIL "$sha: the plan names no version; nothing was built" ;;
+    *) verdict FAIL "$sha: the plan could not be read; nothing was built" ;;
+  esac
+  number=$(date -u +%y%m%d%H%M)
+  printf 'VERSION=%s\nNUMBER=%s\n' "$version" "$number" >"$dir/plan.conf"
+  out build=true
+  say "$detail: releasing $sha as $version ($number)"
+}
+
+# The version and build number plan chose, for this run's build.
+planned() {
+  [ -r "$dir/plan.conf" ] || die "no plan at $dir/plan.conf: run plan first"
+  # shellcheck source=/dev/null
+  . "$dir/plan.conf"
+  export DOZO_IOS_VERSION=$VERSION DOZO_IOS_BUILD_NUMBER=$NUMBER DOZO_MOBILE_STAGE_READY=1
+}
+
+prepare() {
+  local sha
+  # The point of this step is that nothing worth stealing exists while it runs.
+  [ ! -e "$dir/AuthKey.p8" ] && [ ! -e "$keychain" ] ||
+    die "the key or the keychain is on this machine already: prepare runs before setup"
+  unset DOZO_ASC_KEY_ID DOZO_ASC_ISSUER_ID DOZO_ASC_KEY_P8 DOZO_APPLE_TEAM_ID DOZO_IOS_DIST_CERT_P12 DOZO_IOS_DIST_CERT_PASSWORD
+  planned
+  sha=$(git -C "$repo" rev-parse --short=12 HEAD)
+  build prepare || verdict FAIL "$sha as $VERSION ($NUMBER): build.sh prepare failed (the dependencies, the native project); nothing was signed or uploaded"
+}
+
+setup() {
+  local name pass v
+  [[ ${DOZO_APPLE_TEAM_ID:-} =~ ^[A-Z0-9]{10}$ ]] || die "DOZO_APPLE_TEAM_ID is not a 10-character team id"
+  write_key
   printf '%s' "${DOZO_IOS_DIST_CERT_P12:-}" | tr -d ' \r\n' | base64 --decode >"$dir/cert.p12" 2>/dev/null && [ -s "$dir/cert.p12" ] || {
     rm -f "$dir/cert.p12"
     die "DOZO_IOS_DIST_CERT_P12 is not the base64 of a .p12 file"
@@ -136,42 +201,39 @@ build() {
   "$here/build.sh" "$1" 2>&1 | tee "$log" || rc=$?
   if [ "$rc" -ne 0 ] || ! grep -qxF "[mobile] $1 PASS" "$log"; then
     # Xcode's own log says why; a secret in it is masked by the runner.
-    last=$(find "$here/.build" -maxdepth 1 -name '*.log' -newer "$dir/release.conf" -exec ls -t {} + 2>/dev/null | head -n 1)
+    last=$(find "$here/.build" -maxdepth 1 -name '*.log' -newer "$dir/plan.conf" -exec ls -t {} + 2>/dev/null | head -n 1)
     [ -z "$last" ] || { say "the end of $last:"; tail -n 80 "$last"; }
     return 1
   fi
 }
 
 run() {
-  local conf=$dir/release.conf sha plan action version detail number
+  local conf=$dir/release.conf sha version number rc=0
   [ -r "$conf" ] || die "no settings at $conf: run setup first"
   # shellcheck source=/dev/null
   . "$conf"
   export DOZO_ASC_KEY_ID DOZO_ASC_ISSUER_ID DOZO_APPLE_TEAM_ID DOZO_ASC_KEY_P8="$dir/AuthKey.p8"
   # The build gets the key as a file and the certificate in the keychain, never as text.
   unset DOZO_IOS_DIST_CERT_P12 DOZO_IOS_DIST_CERT_PASSWORD
+  planned
+  version=$VERSION number=$NUMBER
+  export DOZO_IOS_PREPARED=1 DOZO_IOS_KEYCHAIN=$keychain
   sha=$(git -C "$repo" rev-parse --short=12 HEAD)
 
-  plan=$(node "$here/ios-release.mjs" plan) || verdict FAIL "$sha: App Store Connect did not say what is live; nothing was built"
-  action=$(sed -n 's/^action=//p' <<<"$plan")
-  version=$(sed -n 's/^version=//p' <<<"$plan")
-  detail=$(sed -n 's/^detail=//p' <<<"$plan")
-  case $action in
-    wait) verdict "NOTHING TO DO" "$detail on the App Store; a second version is not stacked on it" ;;
-    blocked) verdict FAIL "$detail on the App Store: a person has to act in App Store Connect; nothing was built" ;;
-    release) [[ $version =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || verdict FAIL "$sha: the plan names no version; nothing was built" ;;
-    *) verdict FAIL "$sha: the plan could not be read; nothing was built" ;;
-  esac
-  say "$detail: releasing $sha as $version"
-
-  number=$(date -u +%y%m%d%H%M)
-  export DOZO_IOS_VERSION=$version DOZO_IOS_BUILD_NUMBER=$number DOZO_MOBILE_STAGE_READY=1 DOZO_IOS_KEYCHAIN=$keychain
   build archive || verdict FAIL "$sha as $version ($number): build.sh archive failed; nothing was uploaded"
   build upload || verdict FAIL "$sha as $version ($number): build.sh upload failed; nothing was submitted"
-  node "$here/ios-release.mjs" submit "$version" "$number" ||
+  node "$here/ios-release.mjs" submit "$version" "$number" || rc=$?
+  # 3: Apple accepted the submission, and App Store Connect did not show the version waiting for
+  # review in time. The release went out, so it is recorded: a run that called this a failure
+  # would leave no tag, and the next one would release the same commit again as the next version.
+  [ "$rc" -eq 0 ] || [ "$rc" -eq 3 ] ||
     verdict FAIL "$sha as $version ($number): uploaded to TestFlight but not submitted for review; the next run builds and submits again"
   out released=true
   out "version=$version"
+  [ "$rc" -eq 0 ] || {
+    [ "$actions" != true ] || printf '::warning title=dozo-mobile-ios::%s\n' "$version was submitted, but App Store Connect did not show it waiting for review within two minutes: look there"
+    verdict PASS "$sha is $version ($number), submitted for App Review; WARNING: App Store Connect did not show it waiting for review within two minutes, look there"
+  }
   verdict PASS "$sha is $version ($number), submitted for App Review and released when approved"
 }
 
@@ -184,13 +246,13 @@ cleanup() {
   fi
   rm -rf "$here"/.build/asc.* "$here/.build/profiles"
   # By name, never the folder whole: DOZO_CI_DIR may be a folder that holds other things.
-  rm -f "$dir/AuthKey.p8" "$dir/cert.p12" "$dir/release.conf" "$dir/build.log"
+  rm -f "$dir/AuthKey.p8" "$dir/cert.p12" "$dir/release.conf" "$dir/plan.conf" "$dir/build.log"
   rmdir "$dir" 2>/dev/null || true
 }
 
 # shellcheck disable=SC2015 # usage is printed when the count or the action is wrong, as intended
-[ $# -eq 1 ] && case $1 in commit | setup | run | cleanup) true ;; *) false ;; esac || {
-  echo "usage: release-ci.sh commit | setup | run | cleanup" >&2
+[ $# -eq 1 ] && case $1 in commit | plan | prepare | setup | run | cleanup) true ;; *) false ;; esac || {
+  echo "usage: release-ci.sh commit | plan | prepare | setup | run | cleanup" >&2
   exit 64
 }
 [ "$1" = commit ] || [ -n "$dir" ] || die "set DOZO_CI_DIR (a runner sets RUNNER_TEMP)"

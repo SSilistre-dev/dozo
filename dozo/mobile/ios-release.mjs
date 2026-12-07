@@ -11,7 +11,8 @@
  *   node ios-release.mjs submit <version> <build number>
  *       Waits for the uploaded build, puts it on the App Store version with the What's New text of
  *       store/whats-new.txt in every language of the listing, and submits it for review, released
- *       when approved.
+ *       when approved. Exit 3 when it was submitted and App Store Connect did not show it waiting
+ *       for review within two minutes: released, and worth a look.
  *
  * Environment: DOZO_ASC_KEY_ID, DOZO_ASC_ISSUER_ID and DOZO_ASC_KEY_P8 (the .p8 file's path).
  * The token, the client and the submission are upstream's (.github/scripts/app-store-review.mjs).
@@ -38,7 +39,15 @@ const WAITING = new Set([
   "PROCESSING_FOR_APP_STORE",
 ]);
 /** Created and not yet sent: the release takes this version instead of making another. */
-const OPEN = new Set(["PREPARE_FOR_SUBMISSION", "READY_FOR_REVIEW"]);
+const OPEN = new Set(["PREPARE_FOR_SUBMISSION"]);
+/**
+ * Needs a person, and what to do. A version in a review draft carries that draft's build, and the
+ * submission refuses to change it, so a release would build for an hour and then stop, every run.
+ */
+const HINTS = {
+  READY_FOR_REVIEW:
+    "a review draft in App Store Connect holds it with a build of its own: submit that draft or remove the version from it",
+};
 /** History. Every state not named in one of the four sets needs a person (a rejection, say). */
 const PAST = new Set([
   "REPLACED_WITH_NEW_VERSION",
@@ -72,16 +81,21 @@ export function nextVersion(version) {
   return [parts[0], parts[1], Number(parts[2]) + 1].join(".");
 }
 
-/** What the App Store's versions allow: { action, version?, detail }. */
-export async function plan(request, bundleId = DOZO_ID) {
-  const app = await appFor(request, bundleId);
-  const versions = (
+/** The app's versions as { version, state }, under whichever name Apple sends the state. */
+async function versionsOf(request, app) {
+  return (
     await all(request, `/v1/apps/${app.id}/appStoreVersions?filter[platform]=IOS&limit=200`)
   ).map(({ attributes }) => ({
     version: attributes.versionString,
     state: attributes.appVersionState ?? attributes.appStoreState,
   }));
-  const said = ({ version, state }) => `${version} is ${state}`;
+}
+
+/** What the App Store's versions allow: { action, version?, detail }. */
+export async function plan(request, bundleId = DOZO_ID) {
+  const versions = await versionsOf(request, await appFor(request, bundleId));
+  const said = ({ version, state }) =>
+    `${version} is ${state}${HINTS[state] ? ` (${HINTS[state]})` : ""}`;
   const stuck = versions.filter(
     ({ state }) => ![LIVE, WAITING, OPEN, PAST].some((set) => set.has(state)),
   );
@@ -168,14 +182,65 @@ export async function profiles(request, bundleIds, serial, { now = Date.now(), w
   return out;
 }
 
-/** Submits, then looks again: the version must now be on its way, or the run did not release. */
-export async function submit(request, { version, buildNumber, notes, sleep, timeoutMs }) {
+/**
+ * Submits with upstream's code, then looks whether the version is on its way. Once the submission
+ * itself was accepted the release went out, whatever the look says: Apple's state can lag, and a
+ * run that then called itself failed would release the same commit again as the next version. So
+ * the look is repeated (`looks` times, ten seconds apart) and only reports: { confirmed, detail }.
+ * It throws when nothing was submitted.
+ */
+export async function submit(
+  request,
+  { version, buildNumber, notes, sleep, timeoutMs, looks = 12 },
+) {
   const app = await appFor(request, DOZO_ID);
-  await submitForReview(request, { appId: app.id, version, buildNumber, notes, sleep, timeoutMs });
-  const after = await plan(request);
-  if (after.action !== "wait" || !after.detail.startsWith(`${version} is `))
-    throw new Error(`after the submission ${version} is not waiting for review (${after.detail})`);
-  return after.detail;
+  let sent = false;
+  // Upstream's file is used as it is; two things happen on the way through. It reads a version's
+  // state only under the older name, and with that name missing it returns without submitting:
+  // the newer name fills in (the states it acts on are spelled the same under both). And the
+  // request that submits is noted when Apple accepted it.
+  const watched = async (method, path, data) => {
+    const answer = await request(method, path, data);
+    if (method === "GET" && path.startsWith(`/v1/apps/${app.id}/appStoreVersions`))
+      for (const { attributes } of answer.data ?? [])
+        attributes.appStoreState ??= attributes.appVersionState;
+    if (
+      method === "PATCH" &&
+      path.startsWith("/v1/reviewSubmissions/") &&
+      data?.attributes?.submitted === true
+    )
+      sent = true;
+    return answer;
+  };
+  let failure;
+  try {
+    await submitForReview(watched, {
+      appId: app.id,
+      version,
+      buildNumber,
+      notes,
+      sleep,
+      timeoutMs,
+    });
+  } catch (error) {
+    failure = error;
+  }
+  let seen;
+  for (let look = 1; ; look++) {
+    try {
+      const found = (await versionsOf(request, app)).find((entry) => entry.version === version);
+      seen = found ? `${version} is ${found.state}` : `${version} is not listed`;
+      if (found && WAITING.has(found.state)) return { confirmed: true, detail: seen };
+    } catch (error) {
+      seen = error.message;
+    }
+    if (!sent || look >= looks) break;
+    await sleep(10_000);
+  }
+  if (sent) return { confirmed: false, detail: seen };
+  throw new Error(
+    `${version} was not submitted (${seen})${failure ? `: ${failure.message}` : ""}`,
+  );
 }
 
 const isMain = () => {
@@ -216,14 +281,15 @@ if (isMain()) {
       }
     } else if (command === "submit" && args.length === 2) {
       const [version, buildNumber] = args;
-      const detail = await submit(request, {
+      const { confirmed, detail } = await submit(request, {
         version,
         buildNumber,
         notes: fs.readFileSync(path.join(here, "store/whats-new.txt"), "utf8").trim(),
         sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
         timeoutMs: 45 * 60_000,
       });
-      console.log(`[ios-release] ${detail}`);
+      console.log(`[ios-release] submitted; ${detail}`);
+      if (!confirmed) process.exit(3);
     } else {
       console.error("usage: ios-release.mjs plan | profiles <serial> <dir> <bundle id>... | submit <version> <build>");
       process.exit(64);
