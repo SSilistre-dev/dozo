@@ -421,17 +421,59 @@ for path in dozo/mobile/build.sh 'dozo/mobile/ios-*' 'dozo/mobile/release-ci*' .
 done
 
 # --- build.sh ---
-# A keychain without a distribution certificate: build.sh says so. Its options (set -euo pipefail)
-# end it at the first failing assignment, before the line that explains.
+# manual_signing and on_exit as build.sh has them, with stubs for security (the user's search list
+# and the identities on it), openssl and ruby; HOME is the build's own, HOST_HOME the user's.
 {
   echo 'set -euo pipefail'
-  echo 'security() { :; }; openssl() { return 1; }; die() { echo "FAILED: $1"; exit 2; }'
-  sed -n '/^manual_signing() {$/,/^}$/p' "$HERE/build.sh"
-  echo 'manual_signing'
+  echo 'KEYDIR="" PROFILES="" SIGN_SHA1="" SEARCH_BEFORE="" XCODE_HOME="" HERE=/nowhere APP=/nowhere OUT=/nowhere'
+  echo 'say() { echo "[mobile] $*"; }; die() { echo "FAILED: $1"; exit 2; }'
+  echo 'ruby() { exit 7; }'
+  sed -n '/^on_exit() {$/,/^}$/p;/^manual_signing() {$/,/^}$/p' "$HERE/build.sh"
+  echo 'trap on_exit EXIT; manual_signing'
 } >"$WORK/signing.sh"
+mkdir -p "$WORK/sign"
+cat >"$WORK/sign/security" <<STUB
+#!/usr/bin/env bash
+echo "HOME=\$HOME \$*" >>"$WORK/sign.calls"
+case "\$1 \${2:-} \${3:-} \${4:-}" in
+  "list-keychains -d user -s") ;;
+  "list-keychains -d user ") [ "\$HOME" = /host ] && echo '    "/host/Library/Keychains/login.keychain-db"' ;;
+  find-certificate*) [ -f "$WORK/no.cert" ] || echo pem ;;
+  find-identity*) [ "\$HOME" = /host ] || exit 0
+    printf '  1) %s "Apple Distribution: Someone Else (ZZZZZ99999)"\n' 1111111111111111111111111111111111111111
+    [ ! -f "$WORK/identity" ] || printf '  2) %s "Apple Distribution: Example Holder (ABCDE12345)"\n' "\$(cat "$WORK/identity")"
+    echo "     \$((1 + \$([ -f "$WORK/identity" ] && echo 1 || echo 0))) valid identities found" ;;
+esac
+STUB
+cat >"$WORK/sign/openssl" <<STUB
+#!/usr/bin/env bash
+[ "\$(cat)" = pem ] || exit 1
+case "\$*" in *-serial*) echo serial=0A1B ;; *-sha1*) echo "sha1 Fingerprint=AB:CD:EF:01:23:45:67:89:AB:CD:EF:01:23:45:67:89:AB:CD:EF:01" ;; esac
+STUB
+chmod +x "$WORK/sign"/*
+SHA=ABCDEF0123456789ABCDEF0123456789ABCDEF01
+signing() { : >"$WORK/sign.calls"; env -i PATH="$WORK/sign:$PATH" HOME="$WORK/tc-home" HOST_HOME=/host DOZO_IOS_KEYCHAIN="$WORK/kc" bash "$WORK/signing.sh" 2>&1; }
 : >"$WORK/kc"
-out=$(env -i PATH="$PATH" DOZO_IOS_KEYCHAIN="$WORK/kc" bash "$WORK/signing.sh" 2>&1); rc=$?
+# A keychain without a distribution certificate: build.sh says so. Its options (set -euo pipefail)
+# end it at the first failing assignment, before the line that explains.
+: >"$WORK/no.cert"
+out=$(signing); rc=$?
 [ "$rc" = 2 ] && [ "$out" = "FAILED: DOZO_IOS_KEYCHAIN holds no distribution certificate" ] || bad "build.sh, a keychain without a certificate: rc=$rc, $out"
+rm "$WORK/no.cert"
+# The search list xcodebuild reads is the user's own: under the build's HOME it is empty and cannot
+# be set (a macOS runner: "No certificate for team ... matching <SHA-1> found"). The run's keychain
+# goes first on the user's list, the identity must be valid there, and the list is put back.
+out=$(signing); rc=$?
+[ "$rc" = 2 ] && [ "$(tail -n 1 <<<"$out")" = "FAILED: xcodebuild will not find the signing identity $SHA: the keychain search list shows 1 valid signing identities, not this one" ] || bad "build.sh, an identity xcodebuild cannot find: rc=$rc, $out"
+echo "$SHA" >"$WORK/identity"
+out=$(signing); rc=$?
+[ "$rc" = 2 ] && grep -qx "\[mobile\] signing identity $SHA: valid on the keychain search list (2 valid identities)" <<<"$out" || bad "build.sh, a valid identity: rc=$rc, $out"
+grep -qx "HOME=/host list-keychains -d user -s $WORK/kc /host/Library/Keychains/login.keychain-db" "$WORK/sign.calls" || bad "build.sh: the run's keychain was not put first on the user's own search list: $(cat "$WORK/sign.calls")"
+[ "$(grep 'list-keychains -d user -s' "$WORK/sign.calls" | tail -n 1)" = "HOME=/host list-keychains -d user -s /host/Library/Keychains/login.keychain-db" ] || bad "build.sh: the user's search list was not put back: $(cat "$WORK/sign.calls")"
+grep -qx 'HOME=/host find-identity -v -p codesigning' "$WORK/sign.calls" || bad "build.sh: the identity was not looked for on the user's search list"
+rm "$WORK/identity"
+# xcodebuild archives and exports with the HOME whose list holds the keychain.
+[ "$(grep -c 'HOME="${XCODE_HOME:-$HOME}" xcodebuild ' "$HERE/build.sh")" = 2 ] && grep -qx '  XCODE_HOME=$HOST_HOME' "$HERE/build.sh" || bad "build.sh: xcodebuild does not archive and export with the user's HOME when it signs by hand"
 grep -qx 'set -euo pipefail' "$HERE/build.sh" || bad "build.sh: its options are not the ones this test runs manual_signing with"
 # The wrapper runs in LC_ALL=C, which wins over LANG: the build sets both, or CocoaPods stops
 # ("Unicode Normalization not appropriate for ASCII-8BIT").
