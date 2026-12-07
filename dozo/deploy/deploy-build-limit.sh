@@ -13,6 +13,12 @@
 # is "dozo/build") while Docker makes the directory at the top, so the two would disagree.
 
 build_limit_mode=on build_limit_high=4G build_limit_max=6G build_limit_cpu=20 build_limit_io=20
+# A build prints nothing while it passes. When a step fails, this many lines from the end of its
+# output are shown, here and for a build on the deploying machine (deploy-ship.sh). BuildKit ends a
+# failed build with about 25 lines of its own (the step's last ten again, the Dockerfile lines, the
+# error), so 200 leaves some 170 of what the step itself printed: room for a bundler's or a type
+# checker's errors with their stack, and still short to read in a log.
+build_tail=200
 
 build_limit_refuse() {
   printf '[deploy] FAIL: %s must be %s, got "%s"\n' "$1" "$2" "$3" >&2
@@ -39,12 +45,12 @@ build_limit_validate() {
 }
 
 # The host side. $1 dir, $2 tag, $3 on|off, $4 memory high, $5 memory max, $6 cpu weight, $7 io
-# weight. Setting the limits never fails the run: any problem prints one "NOT limited" line and the
+# weight, $8 lines of a failed build's output to show. Setting the limits never fails the run: any problem prints one "NOT limited" line and the
 # build goes on as before. DOZO_CGROUP_ROOT and DOZO_SYSTEMD_DIR exist for the offline test only.
 build_host_script() {
   cat <<'HOST'
 set -euo pipefail
-dir=$1 tag=$2 mode=$3 high=$4 max=$5 cpu=$6 io=$7
+dir=$1 tag=$2 mode=$3 high=$4 max=$5 cpu=$6 io=$7 tail=$8
 slice=dozobuild.slice
 cgroot=${DOZO_CGROUP_ROOT:-/sys/fs/cgroup}
 sysd=${DOZO_SYSTEMD_DIR:-/run/systemd/system}
@@ -104,20 +110,32 @@ if [ -n "$cgflag" ]; then
   trap 'rc=$?; [ "$rc" -eq 0 ] || oom_note' EXIT
 fi
 cd "$dir/src"
-{
-  docker build -q $cgflag -f infra/sandboxes/supervisor/Dockerfile -t "dozo/supervisor:$tag" .
-  docker build -q $cgflag -t "rakazo/computer:$tag" infra/sandboxes/computer
-  docker build -q $cgflag --build-arg "GIT_SHA=$tag" -f infra/compose/Dockerfile -t "dozo/app:$tag-base" .
-  # The theme ships inside the image, so a tag is one artefact and a rollback restores it too.
-  printf 'FROM dozo/app:%s-base\nCOPY theme.json /theme/theme.json\n' "$tag" |
-    docker build -q $cgflag -t "dozo/app:$tag" -f - "$dir/theme"
-  docker image rm "dozo/app:$tag-base"
-} >/dev/null
+# No -q: off a terminal the build then prints every step's output, which is kept and shown only
+# when a step fails. Each line gets a prefix, so nothing a step prints can pass for a line of the
+# deploy itself or for a command to the log's reader; a carriage return ends a line for that
+# reader, so it becomes a line end first. LC_ALL=C: the output is bytes, which a sed that expects
+# valid UTF-8 refuses. The build takes no secret (one build argument, the commit), so its output
+# holds none.
+build_all() {
+  # Chained with &&: `set -e` does not apply inside a command whose status is tested.
+  docker build $cgflag -f infra/sandboxes/supervisor/Dockerfile -t "dozo/supervisor:$tag" . &&
+    docker build $cgflag -t "rakazo/computer:$tag" infra/sandboxes/computer &&
+    docker build $cgflag --build-arg "GIT_SHA=$tag" -f infra/compose/Dockerfile -t "dozo/app:$tag-base" . &&
+    # The theme ships inside the image, so a tag is one artefact and a rollback restores it too.
+    printf 'FROM dozo/app:%s-base\nCOPY theme.json /theme/theme.json\n' "$tag" |
+    docker build $cgflag -t "dozo/app:$tag" -f - "$dir/theme" &&
+    docker image rm "dozo/app:$tag-base"
+}
+if ! out=$(build_all 2>&1); then
+  echo "[deploy] host: a build step failed; the end of the build's output ($tail lines at most):" >&2
+  LC_ALL=C tr '\r' '\n' <<<"$out" | tail -n "$tail" | LC_ALL=C sed 's/^/[deploy] build: /' >&2
+  exit 1
+fi
 HOST
 }
 
 # build_images <dir> <tag>: needs build_limit_validate to have run.
 build_images() {
   remote bash -s -- "$1" "$2" "$build_limit_mode" "$build_limit_high" "$build_limit_max" \
-    "$build_limit_cpu" "$build_limit_io" <<<"$(build_host_script)" || die "the image build failed"
+    "$build_limit_cpu" "$build_limit_io" "$build_tail" <<<"$(build_host_script)" || die "the image build failed"
 }

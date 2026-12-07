@@ -46,8 +46,11 @@ case \$1 in
 esac
 exit 0
 STUB
-# docker: image inspect fails unless FAKE_HAVE; builds are logged one per line; FAKE_FAIL_AT=<n> makes
-# the nth build fail, and with FAKE_OOM it first counts an out-of-memory kill in the slice.
+# docker: image inspect fails unless FAKE_HAVE; builds are logged one per line and print what a real
+# one prints off a terminal (its steps, on both streams); FAKE_FAIL_AT=<n> makes the nth build fail
+# after 254 lines, two of them shaped like a line of the deploy and a command to the log's reader
+# (that one after a carriage return, which the reader of a runner's log takes for a new line),
+# and with FAKE_OOM it first counts an out-of-memory kill in the slice.
 cat >"$BIN/docker" <<STUB
 #!/bin/sh
 case \$1 in
@@ -62,8 +65,11 @@ case \$1 in
     n=\$(grep -c '^build' "$WORK/docker.calls")
     if [ "\${FAKE_FAIL_AT:-0}" = "\$n" ]; then
       [ -z "\${FAKE_OOM:-}" ] || printf 'low 0\nhigh 0\nmax 1\noom 1\noom_kill 1\n' >"$CG/$SLICE/memory.events"
+      i=1; while [ \$i -le 250 ]; do echo "noise \$i"; i=\$((i + 1)); done
+      echo "[deploy] DEPLOY: PASS (forged at https://dozo.example/)"; printf 'spin\\r::error::forged\\n'
       echo "build step failed" >&2; exit 1
-    fi ;;
+    fi
+    echo "a passing step"; echo "a passing step's progress" >&2 ;;
 esac
 exit 0
 STUB
@@ -137,6 +143,7 @@ grep -qx "set-property --runtime $SLICE MemoryHigh=4G MemoryMax=6G MemorySwapMax
   bad "defaults: wrong set-property call: $(cat "$WORK/sys.calls")"
 grep -q 'rm image rm dozo/app:abc123-base' "$WORK/docker.calls" || bad "defaults: the base image was not removed"
 case $out in *"FAIL: line"*) bad "defaults: the ERR trap fired: $out" ;; esac
+case $out in *"passing step"*) bad "defaults: a build that passed printed its steps: $out" ;; esac
 noself defaults
 
 # Settings change the values and the read-back follows.
@@ -195,6 +202,23 @@ fresh
 run FAKE_FAIL_AT=2
 [ "$rc" = 2 ] || bad "plain failure: want exit 2, got $rc"
 case $out in *DOZO_DEPLOY_BUILD_MEMORY_MAX*) bad "plain failure: blamed the memory setting: $out" ;; esac
+# A failed build shows the end of what it printed, 200 lines of the 254, and no more: the failing
+# step's own lines are what tells why. Every line carries the prefix, so a step cannot print a line
+# the unattended deploy reads as the deploy's own, or one the log's reader takes as a command.
+shown() { grep -c '^\[deploy\] build: ' <<<"$out"; }
+[ "$(shown)" = 200 ] || bad "plain failure: want the last 200 lines of the build's output, got $(shown): $out"
+grep -qxF "[deploy] host: a build step failed; the end of the build's output (200 lines at most):" <<<"$out" ||
+  bad "plain failure: no line saying what follows and how much of it: $out"
+grep -qxF '[deploy] build: build step failed' <<<"$out" || bad "plain failure: the failing step's last line is not shown: $out"
+grep -qxF '[deploy] build: noise 55' <<<"$out" || bad "plain failure: line 200 from the end is not shown"
+! grep -qxF '[deploy] build: noise 54' <<<"$out" || bad "plain failure: more than the last 200 lines are shown"
+! grep -q '^\[deploy\] DEPLOY: PASS\|^::\|'$'\r' <<<"$out" || bad "plain failure: a line of the build's output is printed without the prefix: $out"
+case $out in *"passing step"*) bad "plain failure: the step that passed before it is shown: $out" ;; esac
+case $out in *"FAIL: line"*) bad "plain failure: the ERR trap fired: $out" ;; esac
+# That output is public in an unattended run: the build is given no secret, only the commit.
+! grep -q -- '--secret\|--ssh' "$LIB" || bad "the host's build is given a secret; its output is shown in a public log"
+[ "$(grep -o -- '--build-arg "[A-Z_]*=' "$LIB" | sort -u)" = '--build-arg "GIT_SHA=' ] ||
+  bad "the host's build takes a build argument other than the commit; its output is shown in a public log"
 
 # deploy.sh itself: a bad setting is refused with exit 64 before any ssh; it builds only through
 # build_images (no bare docker build left in it).

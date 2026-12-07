@@ -70,8 +70,10 @@ GOOD=(DOZO_DEPLOY_SSH=deployer@host.example DOZO_DEPLOY_SSH_PORT=2222 "DOZO_DEPL
   "DOKPLOY_API_KEY=$API" DOZO_DEPLOY_DOMAIN=dozo.example DOZO_DEPLOY_BUILD=host)
 
 out=$(ci setup GITHUB_ACTIONS=true "${GOOD[@]}") || bad "setup: failed on good settings: $out"
-got=$(env -i bash -c '. "$1"; printf "%s|" "$DOZO_DEPLOY_SSH" "$DOZO_DEPLOY_DOMAIN" "$DOKPLOY_URL" "$DOKPLOY_COMPOSE_ID" "$DOKPLOY_API_KEY" "$DOZO_DEPLOY_BUILD" "$DOZO_DEPLOY_PUBLIC_LOG"' _ "$CI/deploy.conf" 2>&1)
-[ "$got" = "dozo-production|dozo.example|https://panel.example:3000|cmp1|$API|host|1|" ] ||
+got=$(env -i bash -c '. "$1"; printf "%s|" "$DOZO_DEPLOY_SSH" "$DOZO_DEPLOY_DOMAIN" "$DOKPLOY_URL" "$DOKPLOY_COMPOSE_ID" "$DOKPLOY_API_KEY" "$DOZO_DEPLOY_BUILD" "$DOZO_DEPLOY_PUBLIC_LOG" "$DOZO_DEPLOY_BUILD_RETRY"' _ "$CI/deploy.conf" 2>&1)
+# The last two are not passed in: an unattended run always keeps the host's container logs out of
+# its public log and asks deploy.sh to try a failed image build once more.
+[ "$got" = "dozo-production|dozo.example|https://panel.example:3000|cmp1|$API|host|1|1|" ] ||
   bad "setup: the settings file does not read back as given: $got"
 [ ! -e "$WORK/pwned" ] || bad "setup: reading the settings file ran a command from a value"
 ! grep -q '^DOZO_DEPLOY_DIR=' "$CI/deploy.conf" || bad "setup: an unset optional setting was written (deploy.sh's default would be lost)"
@@ -160,6 +162,12 @@ grep -qxF "DOZO_DEPLOY_CONF=$CI/deploy.conf" "$WORK/env.seen" || bad "run: deplo
 ! grep -qE '^(DOKPLOY_|DOZO_DEPLOY_(SSH|DOMAIN))' "$WORK/env.seen" || bad "run: a setting was exported into deploy.sh's environment: $(grep -oE '^(DOKPLOY_|DOZO_DEPLOY_)[A-Z_]+' "$WORK/env.seen" | tr '\n' ' ')"
 grep -q '^\[deploy-ci\] \[probe\] longest outage' <<<"$LAST" || bad "run: the look from outside is not in the log: $LAST"
 
+# A build that failed once and passed on deploy.sh's second try is a release like any other, and the
+# verdict says so: the cause of a failure that nobody reads comes back.
+case_run "a release whose build passed on the second try" \
+  "echo '[deploy] the image build failed, trying once more (DOZO_DEPLOY_BUILD_RETRY=1)'; $STARTED; $PASSED" "exit 9" 200 \
+  0 "deploy," "PASS ($TAG live at https://dozo.example/, was $PREV; the image build failed once and passed on its second try, the log has the first try's output)"
+
 # One lost request, even the last one, is not an outage: a healthy release is never rolled back for it.
 case_run "a healthy release behind a link that loses requests" "$STARTED; $PASSED" "exit 9" flaky 0 "deploy," "PASS ($TAG live"
 
@@ -214,6 +222,10 @@ grep -qF 'say "panel: deploying $tag (was ${previous:-nothing})"' "$HERE/deploy.
 # shellcheck disable=SC2016
 grep -qF 'say "DEPLOY: PASS ($tag at https://$DOZO_DEPLOY_DOMAIN/)"' "$HERE/deploy.sh" ||
   bad "deploy.sh no longer ends with 'DEPLOY: PASS (<tag> at https://<domain>/)': deploy-ci.sh takes a release as live from that line"
+
+# shellcheck disable=SC2016
+grep -qF 'say "the image build failed, trying once more (DOZO_DEPLOY_BUILD_RETRY=1)"' "$HERE/deploy-ship.sh" ||
+  bad "deploy-ship.sh no longer prints 'the image build failed, trying once more (DOZO_DEPLOY_BUILD_RETRY=1)': deploy-ci.sh's verdict names a second try from that line"
 
 # The health check deploy.sh runs on the host, with a service that is not running: a container's
 # last log lines are shown to a person and never in a public log.

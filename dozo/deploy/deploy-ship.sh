@@ -3,7 +3,8 @@
 # default), so a build never competes with the running app for the host's memory and CPU. They are
 # built here for the host's platform, sent over ssh with only the layers the host does not already
 # hold, loaded, and their ids checked against what was built before anything on the host is
-# replaced. Sourced by deploy.sh; needs say, die, `remote` and $stage. Tested offline with `remote`
+# replaced. Sourced by deploy.sh after deploy-build-limit.sh; needs say, die, `remote`, $stage and
+# $build_tail. Tested offline with `remote`
 # pointed at the local shell and stub docker: dozo/deploy/deploy-ship.test.sh; against the host's
 # Docker version in a throwaway docker-in-docker: dozo/deploy/deploy-ship.dind.sh. Settings and what
 # it prints: dozo/deploy/README.md, Where the images are built.
@@ -23,6 +24,10 @@ ship_repos="dozo/supervisor rakazo/computer dozo/app"
 ship_keep=3
 ship_label=dozo.deploy.build=local
 ship_skip=""
+# DOZO_DEPLOY_BUILD_RETRY=1: a failed build here is tried once more. Off for a person, who reads
+# the failure and decides; the unattended deploy sets it (deploy-ci.sh), where the gate built the
+# same commit minutes before and nobody is there to run it again.
+ship_retry=0
 # A capture that may fail starts with `trap - ERR`: bash 3.2 (macOS) runs the ERR trap inside a
 # command substitution even when the caller tests its status, which would print a second, wrong
 # failure line before the caller's own.
@@ -34,6 +39,14 @@ ship_validate() {
     local | host) ;;
     *)
       printf '[deploy] FAIL: DOZO_DEPLOY_BUILD must be local or host, got "%s"\n' "$ship_mode" >&2
+      exit 64
+      ;;
+  esac
+  ship_retry=${DOZO_DEPLOY_BUILD_RETRY:-0}
+  case $ship_retry in
+    0 | 1) ;;
+    *)
+      printf '[deploy] FAIL: DOZO_DEPLOY_BUILD_RETRY must be 0 or 1, got "%s"\n' "$ship_retry" >&2
       exit 64
       ;;
   esac
@@ -121,11 +134,30 @@ ship_order_check() {
     die "the host already runs $running, which $tag does not contain (a newer or another line of work); nothing was replaced. Deploy a commit that contains it, or go back on purpose with deploy.sh rollback $tag"
 }
 
+# ship_build_run <tag> <platform>: the four builds. No -q: off a terminal a build then prints every
+# step's output, which ship_build keeps and shows only when a step fails (its last $build_tail
+# lines, each with a prefix: the host's script in deploy-build-limit.sh says why). The build takes no secret (one build
+# argument, the commit), so its output holds none.
+ship_build_run() {
+  local tag=$1 flags=(--platform "$2" --provenance=false --label "$ship_label" --label "dozo.deploy.input=$ship_input")
+  # Chained with &&: `set -e` does not apply inside a command whose status is tested.
+  (cd "$stage/src" &&
+    docker build "${flags[@]}" -f infra/sandboxes/supervisor/Dockerfile -t "dozo/supervisor:$tag" . &&
+    docker build "${flags[@]}" -t "rakazo/computer:$tag" infra/sandboxes/computer &&
+    docker build "${flags[@]}" --build-arg "GIT_SHA=$tag" -f infra/compose/Dockerfile -t "dozo/app:$tag-base" .) &&
+    # The theme ships inside the image, so a tag is one artefact and a rollback restores it too.
+    mkdir -p "$stage/theme" && cp "$stage/theme.json" "$stage/theme/theme.json" &&
+    printf 'FROM dozo/app:%s-base\nCOPY theme.json /theme/theme.json\n' "$tag" |
+    docker build "${flags[@]}" -t "dozo/app:$tag" -f - "$stage/theme" &&
+    docker image rm "dozo/app:$tag-base"
+}
+
 # ship_build <tag>: before the lock (nothing on the host changes). Builds the three images here,
 # unless the host already has them (as a deploy on the host found them: nothing to build or send)
-# or this machine still has them from an earlier run of the same commit.
+# or this machine still has them from an earlier run of the same commit. A failed build is tried
+# once more when DOZO_DEPLOY_BUILD_RETRY=1; nothing else of a deploy is ever tried twice.
 ship_build() {
-  local tag=$1 want here_platform store base
+  local tag=$1 want here_platform store base out try=1
   ship_host_facts
   if ship_host_has "$tag"; then
     say "host: the images of $tag are there, nothing to build"
@@ -151,19 +183,15 @@ ship_build() {
   fi
   say "build the images here ($want)"
   base=$(date +%s)
-  # Chained with &&: `set -e` does not apply inside a command whose status is tested.
-  local flags=(-q --platform "$want" --provenance=false --label "$ship_label" --label "dozo.deploy.input=$ship_input")
-  {
-    (cd "$stage/src" &&
-      docker build "${flags[@]}" -f infra/sandboxes/supervisor/Dockerfile -t "dozo/supervisor:$tag" . &&
-      docker build "${flags[@]}" -t "rakazo/computer:$tag" infra/sandboxes/computer &&
-      docker build "${flags[@]}" --build-arg "GIT_SHA=$tag" -f infra/compose/Dockerfile -t "dozo/app:$tag-base" .) &&
-      # The theme ships inside the image, so a tag is one artefact and a rollback restores it too.
-      mkdir -p "$stage/theme" && cp "$stage/theme.json" "$stage/theme/theme.json" &&
-      printf 'FROM dozo/app:%s-base\nCOPY theme.json /theme/theme.json\n' "$tag" |
-      docker build "${flags[@]}" -t "dozo/app:$tag" -f - "$stage/theme" &&
-      docker image rm "dozo/app:$tag-base"
-  } >/dev/null || die "the image build failed (nothing on the host was changed)"
+  until out=$(trap - ERR; ship_build_run "$tag" "$want" 2>&1); do
+    # shellcheck disable=SC2154 # $build_tail is set by deploy-build-limit.sh, sourced before this file
+    say "a build step failed; the end of the build's output ($build_tail lines at most):" >&2
+    LC_ALL=C tr '\r' '\n' <<<"$out" | tail -n "$build_tail" | LC_ALL=C sed 's/^/[deploy] build: /' >&2
+    [ "$try" -le "$ship_retry" ] || die "the image build failed (nothing on the host was changed)"
+    # deploy-ci.sh reads this line to say in its verdict that the first try failed.
+    say "the image build failed, trying once more (DOZO_DEPLOY_BUILD_RETRY=1)"
+    try=$((try + 1))
+  done
   say "built in $(($(date +%s) - base))s"
   ship_prune_local "$tag"
 }
