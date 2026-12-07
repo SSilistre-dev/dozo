@@ -45,7 +45,7 @@ function UploadingFileCard({ name }: { name: string }) {
   );
 }
 
-function CalendarFileCard({ target, artifactId, name: storedName, mimeType }: Props) {
+function CalendarFileCard({ target, artifactId, name: storedName }: Props) {
   const { t } = useLingui();
   const userId = useQueryUserId();
   const [failed, setFailed] = useState(false);
@@ -70,9 +70,7 @@ function CalendarFileCard({ target, artifactId, name: storedName, mimeType }: Pr
         aria-label={t`Download ${name}`}
         onClick={() => {
           setFailed(false);
-          void downloadArtifact(target, artifactId, storedName, mimeType).catch(() =>
-            setFailed(true),
-          );
+          void downloadArtifact(target, artifactId, storedName).catch(() => setFailed(true));
         }}
         className="flex min-w-[280px] max-w-full items-center gap-3 rounded-2xl bg-card px-4 py-3 text-start text-foreground hover:bg-accent"
       >

@@ -221,6 +221,18 @@ export const ROUTE_DATA: readonly RouteData[] = [
       "a picture drawn from the page's icon and colour, named only by its file; the page is looked up under the caller's own tenant, so a foreign page's id is a 404",
   },
   {
+    route: "GET /api/artifacts/:artifactId",
+    kind: "real-arguments",
+    reason:
+      "a file's bytes, for a member of the Space of the bot or group the query names (looked up for the caller's actor, then the file under that Space and bot or group), which a generated request cannot carry: the file route test reads it as the owner, as B and anonymously",
+  },
+  {
+    route: "POST /api/artifacts",
+    kind: "real-arguments",
+    reason:
+      "stores an upload for the bot or group the query names, looked up for the caller's actor before a byte is read: the file route test uploads as the owner, as B and anonymously",
+  },
+  {
     route: "GET /api/v1/bot-avatars/:spaceId/:botId/:version",
     kind: "real-arguments",
     reason:
@@ -466,6 +478,18 @@ export const AUTH_ENDPOINT_DATA: readonly RouteData[] = [
     route: "POST /api/auth/organization/remove-member",
     kind: "write",
     reason: "removes a member; the owner's call would remove A",
+  },
+  {
+    route: "GET /api/auth/account-switching/accounts",
+    kind: "nameless",
+    reason:
+      "the other accounts this browser is signed in to, read from its own signed cookies; the world's people each hold one",
+  },
+  {
+    route: "POST /api/auth/account-switching/switch",
+    kind: "write",
+    reason:
+      "makes another account this browser is signed in to its session; the account switching test asks for A's as B",
   },
   { route: "POST /api/auth/unlink-account", kind: "write", reason: "unlinks a sign-in method" },
   { route: "POST /api/auth/revoke-session", kind: "write", reason: "ends one session" },

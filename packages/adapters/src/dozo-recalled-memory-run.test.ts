@@ -49,7 +49,7 @@ async function turn(recalledMemory: string) {
     computer: { modelSeesImages: false },
     capabilities: { disabledBuiltinTools: new Set() },
     tools: { approvedEffects: [], tools: [], teammates: [] },
-    ctx: {},
+    ctx: { tools: {} },
   } as unknown as Input[1];
   const built = await buildTurnPrompt(hold, parts);
   // As run-model-turn builds the system prompt from it.

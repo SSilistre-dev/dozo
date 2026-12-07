@@ -384,6 +384,14 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
       "No messaging app installation provider is configured in tests, so every caller is refused before the installation is looked up (400).",
   },
   {
+    path: "messaging/installations/setBot",
+    kind: "unreached",
+    verifiedByCode:
+      'apps/api/src/routes/messaging.ts:59 "deps.messagingInstallations.setBot(context.actor, input.id, input.botId)" \u2014 the provider gets the caller\'s actor: the workspace is looked up under the caller\'s own account and the bot among the caller\'s own in that workspace\'s Space',
+    reason:
+      "No messaging app installation provider is configured in tests, so every caller is refused before the installation is looked up (400).",
+  },
+  {
     path: "computer/restoreHomeVersion",
     kind: "unreached",
     verifiedByCode:
@@ -419,7 +427,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "mcp/servers/save",
     kind: "unreached",
     verifiedByCode:
-      "apps/api/src/routes/mcp.ts:204 \"async function updateMcpServer( actor: Actor, input: | { id: string; config: McpServerConfigInput; expectedRevision?: number } | { id: string; secret: string }, access?: { allBots: boolean; botIds: string[] }, ) { const viewer = await mcpViewer(deps.prisma, actor); const managed = personalOrManagedOrganizationItemIn(actor, viewer.managedOrganizationId);\" — the server is found among those available in the caller's Space and, for an admin, the organization's",
+      "apps/api/src/routes/mcp.ts:205 \"async function updateMcpServer( actor: Actor, input: | { id: string; config: McpServerConfigInput; expectedRevision?: number } | { id: string; secret: string }, access?: { allBots: boolean; botIds: string[] }, ) { const viewer = await mcpViewer(deps.prisma, actor, deps.env.webOrigin); const managed = personalOrManagedOrganizationItemIn(actor, viewer.managedOrganizationId);\" — the server is found among those available in the caller's Space and, for an admin, the organization's",
     reason:
       "The handler found the owner's server; the generated address names a host that does not exist, so the save is refused when the address is checked (400).",
   },

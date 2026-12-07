@@ -80,6 +80,12 @@ vi.mock("../components/dozo-auth-mark", () => ({
 }));
 vi.mock("react-native-svg", () => ({ default: () => null, Path: () => null }));
 vi.mock("./api/api-server", () => ({}));
+vi.mock("./api/server-headers", () => ({ serverHeaders: () => ({}) }));
+const noParkedAccounts: never[] = [];
+vi.mock("./api/server-sessions", () => ({
+  parkedAccounts: () => noParkedAccounts,
+  subscribeParkedAccounts: () => () => undefined,
+}));
 vi.mock("./api/api-live", () => ({}));
 vi.mock("./api/api", () => ({ currentApiBase: () => server.base, rpc: vi.fn() }));
 vi.mock("./api/endpoint", async (importOriginal) => ({

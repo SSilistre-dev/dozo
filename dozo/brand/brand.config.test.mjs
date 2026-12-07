@@ -576,6 +576,7 @@ describe("the shipped config, in literal values", () => {
           "fr",
           "he",
           "hi",
+          "id",
           "it",
           "ja",
           "ko",

@@ -65,13 +65,6 @@ function request(path: string, init: { method?: string; body?: unknown } = {}) {
   });
 }
 
-async function events(response: Response) {
-  return (await response.text())
-    .split("\n")
-    .filter(Boolean)
-    .map((line) => JSON.parse(line) as { type: string; data?: string; code?: number });
-}
-
 beforeEach(() => {
   mock.exec.mockReset();
   mock.inspect.mockReset();
@@ -88,7 +81,7 @@ beforeEach(() => {
 describe("commandOutputSink", () => {
   it("returns a command's output whole when it fits", () => {
     const content = randomBytes(100_000).toString("base64");
-    const sink = commandOutputSink(false, 1_000_000);
+    const sink = commandOutputSink(1_000_000);
     for (let at = 0; at < content.length; at += 16_384) {
       sink.push(frame("stdout", content.slice(at, at + 16_384)));
     }
@@ -96,106 +89,35 @@ describe("commandOutputSink", () => {
   });
 
   it("fails, never cuts, a command whose output passes the limit", () => {
-    const sink = commandOutputSink(false, 100);
+    const sink = commandOutputSink(100);
     for (let part = 0; part < 5; part += 1) sink.push(frame("stdout", "x".repeat(30)));
     expect(() => sink.result()).toThrow(CommandOutputTooLargeError);
   });
 
-  it("puts the timeout note after a kept command's stderr as it always has", () => {
-    const note = "command timed out after 5 ms\n";
-    const open = commandOutputSink(false);
-    open.push(frame("stderr", "partial"));
-    expect(open.result(note).stderr).toBe(`partial\n${note}`);
-    const closed = commandOutputSink(false);
-    closed.push(frame("stderr", "whole line\n"));
-    expect(closed.result(note).stderr).toBe(`whole line\n${note}`);
-    expect(commandOutputSink(false).result(note).stderr).toBe(note);
-  });
-
-  it("does not read the upload size for a streamed command, and falls back to the floor for a bad one", () => {
+  it("falls back to the floor for an upload size it cannot read", () => {
     vi.stubEnv("MAX_UPLOAD_SIZE_MB", "10.5");
     try {
-      expect(() => commandOutputSink(true)).not.toThrow();
-      const sink = commandOutputSink(false);
+      const sink = commandOutputSink();
       sink.push(frame("stdout", "ok"));
       expect(sink.result().stdout).toBe("ok");
-      const over = commandOutputSink(false);
+      const over = commandOutputSink();
       over.push(frame("stdout", "x".repeat(bufferedCommandOutputLimit(0) + 1)));
       expect(() => over.result()).toThrow(CommandOutputTooLargeError);
     } finally {
       vi.unstubAllEnvs();
     }
   });
-
-  it("holds nothing of a streamed command", () => {
-    const sink = commandOutputSink(true, 10);
-    for (let part = 0; part < 50; part += 1) sink.push(frame("stdout", "x".repeat(1000)));
-    expect(sink.result()).toEqual({ stdout: "", stderr: "" });
-  });
-
-  it("starts the timeout note on a new line only where streamed stderr left one open", () => {
-    const note = "command timed out after 5 ms\n";
-    const open = commandOutputSink(true);
-    open.push(frame("stderr", "partial"));
-    expect(open.result(note).stderr).toBe(`\n${note}`);
-    const closed = commandOutputSink(true);
-    closed.push(frame("stderr", "whole line\n"));
-    expect(closed.result(note).stderr).toBe(note);
-    expect(commandOutputSink(true).result(note).stderr).toBe(note);
-  });
 });
 
-describe("a command with live output", () => {
-  it("sends every byte as it arrives and returns none of it", async () => {
-    const chunks = Array.from({ length: 300 }, (_, i) => frame("stdout", `${i}:`.repeat(5_000)));
-    answerWith(chunks);
-    const received: string[] = [];
-    const result = await runContainerCommand(mock as never, ["yes"], {
-      onOutput: (chunk) => received.push(chunk.data),
-    });
-    expect(result).toEqual({ stdout: "", stderr: "", code: 0 });
-    expect(received.join("")).toBe(
-      Array.from({ length: 300 }, (_, i) => `${i}:`.repeat(5_000)).join(""),
-    );
-  });
-
-  it("streams its output and exit code through the route", async () => {
-    answerWith([frame("stdout", "out"), frame("stderr", "err")], 3);
-    const response = await request("/computers/computer/exec", {
-      method: "POST",
-      body: { argv: ["sh"] },
-    });
-    expect(await events(response)).toEqual([
-      { type: "stdout", data: "out" },
-      { type: "stderr", data: "err" },
-      { type: "exit", code: 3 },
-    ]);
-  });
-
-  it("adds the timeout note on its own line after stderr that stopped mid-line", async () => {
+describe("a command that is not streamed", () => {
+  it("keeps the timeout note upstream adds after its output", async () => {
     timesOutAfter([frame("stderr", "partial")]);
-    const response = await request("/computers/computer/exec", {
-      method: "POST",
-      body: { argv: ["sleep", "9"], timeoutMs: 1000 },
+    const result = await runContainerCommand(mock as never, ["sleep", "9"], { timeoutMs: 1000 });
+    expect(result).toEqual({
+      stdout: "",
+      stderr: "partial\ncommand timed out after 1000 ms\n",
+      code: 124,
     });
-    expect(await events(response)).toEqual([
-      { type: "stderr", data: "partial" },
-      { type: "stderr", data: "\ncommand timed out after 1000 ms\n" },
-      { type: "exit", code: 124 },
-    ]);
-  });
-
-  it("adds the timeout note as it is when nothing was streamed on stderr", async () => {
-    timesOutAfter([frame("stdout", "out")]);
-    const response = await request("/computers/computer/exec", {
-      method: "POST",
-      body: { argv: ["sleep", "9"], timeoutMs: 1000 },
-    });
-    expect(await events(response)).toEqual([
-      { type: "stdout", data: "out" },
-      { type: "stderr", data: "command timed out after 1000 ms\n" },
-      { type: "exit", code: 124 },
-    ]);
   });
 });
 

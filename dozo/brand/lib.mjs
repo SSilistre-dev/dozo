@@ -607,8 +607,11 @@ addStems(
     "call-auto-language",
     "paired_phone",
     "server_session",
+    "parked_accounts",
     // the web app: the first-account setup token kept in the browser's storage until the account is made
     "firstAccountSetupToken",
+    // the web app: the signed-in account the sign-in page was opened from to add another
+    "addingAccountFrom",
   ],
   (alt) => String.raw`(?<![A-Za-z0-9])rakazo\.${alt}(?![A-Za-z0-9_])`,
   dottedInCode,

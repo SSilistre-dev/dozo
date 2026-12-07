@@ -209,7 +209,8 @@ export function rawRoutes(world: IsolationWorld): string[] {
 
 /**
  * Auth endpoints called one by one: the session, account and Space readers, and the ones that take
- * an id a foreign caller could swap in. `{org}`, `{account}` and `{session}` become the target's.
+ * an id a foreign caller could swap in. `{org}`, `{account}`, `{owner}` and `{session}` become the
+ * target's.
  */
 export const AUTH_ENDPOINTS: {
   method: "GET" | "POST";
@@ -228,6 +229,7 @@ export const AUTH_ENDPOINTS: {
   { method: "GET", path: "/api/auth/organization/get-active-member" },
   { method: "GET", path: "/api/auth/dozo/email-link?v={account}" },
   { method: "GET", path: "/api/auth/dozo/hosted-login/keys" },
+  { method: "GET", path: "/api/auth/account-switching/accounts" },
   { method: "POST", path: "/api/auth/organization/set-active", body: { organizationId: "{org}" } },
   {
     method: "POST",
@@ -239,6 +241,7 @@ export const AUTH_ENDPOINTS: {
     path: "/api/auth/unlink-account",
     body: { providerId: "credential", accountId: "{account}" },
   },
+  { method: "POST", path: "/api/auth/account-switching/switch", body: { userId: "{owner}" } },
   { method: "POST", path: "/api/auth/revoke-session", body: { token: "{session}" } },
   { method: "POST", path: "/api/auth/passkey/delete-passkey", body: { id: "{account}" } },
   { method: "POST", path: "/api/auth/request-identity-code" },

@@ -83,12 +83,7 @@ it("shows a calendar file as its event and downloads it on tap", async () => {
   await act(async () =>
     container.querySelector<HTMLButtonElement>('button[aria-label="Download Hotel.ics"]')?.click(),
   );
-  expect(mocks.download).toHaveBeenCalledWith(
-    { botId: "bot-1" },
-    "cal-1",
-    "Hotel.ics",
-    "text/calendar",
-  );
+  expect(mocks.download).toHaveBeenCalledWith({ botId: "bot-1" }, "cal-1", "Hotel.ics");
 });
 
 it("reads the file once however often the card is shown again", async () => {
