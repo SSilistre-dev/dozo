@@ -189,8 +189,10 @@ certificate on each one, and a team holds only a few. So here `build.sh archive`
 - The team's Apple Distribution certificate and its private key come from a secret into a
   keychain made for the run, with a password nobody keeps, removed when the job ends. The runner's
   own keychain is not used.
-- `ios-signing.rb` reads the targets that take a profile from the generated project (the app and
-  each extension). `ios-release.mjs profiles` gets an App Store profile for each through the App
+- `ios-signing.rb` reads the targets that take a profile from the generated project: today the
+  app, `.notifications`, `.widgets`, `.expo-sharing-extension`, `.watchkitapp` and
+  `.watchkitapp.complications`. Each needs its app id in the developer portal (Xcode registered
+  them when a Mac archived); a missing one stops the run, named. `ios-release.mjs profiles` gets an App Store profile for each through the App
   Store Connect API, named `Dozo release <bundle id>`: an active one made with this certificate is
   reused, one of that name that is not is replaced, and no other profile is touched. A profile
   carries what its app id has in the developer portal (push, which calls use too, the app group,
@@ -231,8 +233,10 @@ key file and the unlocked keychain. The private key is imported so that it can s
 exported again; the API key is a file the job's user can read.
 
 Unverified: no run has had the secrets, so nothing was signed, uploaded or submitted by this
-workflow. What ran: the simulator build on the hosted image, and the offline tests
-(`release-ci.test.sh`, `ios-release.test.mjs`) in `make olc`. The first real run may need
+workflow. What ran: the simulator build on the hosted image; `ios-rehearsal.sh` there, which takes
+the release's own steps with a made-up team, key and certificate up to the first answer only Apple
+can give (the run's keychain is found by the build, the six targets take manual signing, the key
+is refused); and the offline tests (`release-ci.test.sh`, `ios-release.test.mjs`) in `make olc`. The first real run may need
 adjusting where only Apple can answer: the profiles, the signed archive and its export.
 
 ### iOS (a Mac)

@@ -5,21 +5,18 @@
 # keychain is found by a build whose HOME is the toolchain's, the certificate's serial is read, the
 # generated project's targets are found and take manual signing, and the first question to Apple
 # is asked (and refused: the key is nobody's). Nothing is signed, uploaded or submitted.
-# Run by the dozo-mobile-ios-sim workflow. Needs sudo, to trust the certificate for the run.
+# Only for the dozo-mobile-ios-sim workflow's throwaway runner: it trusts the made-up certificate
+# for the whole machine (sudo) and leaves that trust behind, since taking it back waits for a person.
 # Usage: ios-rehearsal.sh. Exit 0, 2 when a step did not go as far as it should.
 set -euo pipefail
+[ "${GITHUB_ACTIONS:-}" = true ] || { echo "[rehearsal] FAILED: this is for a throwaway CI runner, not a person's Mac" >&2; exit 2; }
 here=$(cd "$(dirname "$0")" && pwd)
 work=$(mktemp -d "${RUNNER_TEMP:-/tmp}/dozo-ios-rehearsal.XXXXXX")
 export DOZO_CI_DIR="$work/ci"
 project="$here/.build/stage/src/apps/mobile/ios/Dozo.xcodeproj"
 say() { echo "[rehearsal] $*"; }
 die() { echo "[rehearsal] FAILED: $*" >&2; exit 2; }
-cleanup() {
-  "$here/release-ci.sh" cleanup || true
-  sudo security remove-trusted-cert -d "$work/cert.pem" >/dev/null 2>&1 || true
-  rm -rf "$work"
-}
-trap cleanup EXIT
+trap '"$here/release-ci.sh" cleanup || true; rm -rf "$work"' EXIT
 
 # macOS's own openssl: `security import` reads the .p12 it writes.
 cat >"$work/req.cnf" <<'CNF'
@@ -38,7 +35,6 @@ CNF
   -keyout "$work/key.pem" -out "$work/cert.pem"
 /usr/bin/openssl pkcs12 -export -inkey "$work/key.pem" -in "$work/cert.pem" -out "$work/id.p12" -passout pass:rehearsal
 /usr/bin/openssl ecparam -name prime256v1 -genkey -noout | /usr/bin/openssl pkcs8 -topk8 -nocrypt -out "$work/key.p8"
-sudo security authorizationdb write com.apple.trust-settings.admin allow || true
 sudo security add-trusted-cert -d -r trustRoot -p codeSign -k /Library/Keychains/System.keychain "$work/cert.pem"
 
 export DOZO_ASC_KEY_ID=REHEARSAL0 DOZO_ASC_ISSUER_ID=00000000-0000-0000-0000-000000000000 DOZO_APPLE_TEAM_ID=ABCDE12345
@@ -74,4 +70,6 @@ while IFS=$'\t' read -r id name; do
   grep -qx "    PROVISIONING_PROFILE_SPECIFIER = $name" <<<"$settings" || die "Xcode does not read the profile of $id from the project"
 done <"$work/names"
 [ "$(grep -c '^    CODE_SIGN_STYLE = Manual$' <<<"$settings")" -ge "$(wc -l <"$work/names")" ] || die "a target is not signed by hand"
+"$here/release-ci.sh" cleanup
+[ ! -e "$DOZO_CI_DIR" ] || die "cleanup left files of the run: $(ls -A "$DOZO_CI_DIR" | tr '\n' ' ')"
 say "PASS: $(wc -l <"$work/names" | tr -d ' ') targets ($(cut -f1 "$work/names" | tr '\n' ' '))"

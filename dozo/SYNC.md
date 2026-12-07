@@ -181,7 +181,7 @@ Must disable:
 Irrelevant (disable to save runner minutes and noise):
 - `preview-build.yml`: builds an image only `preview-deploy.yml` consumes.
 - `desktop-macos-screenshot.yml`, `mobile-android-screenshots.yml`: desktop/mobile are out of phase 1.
-- `mobile-ios-simulator.yml`: unsigned iOS Simulator build on pull requests that touch the mobile app or the lockfile; it asks for a runner label (`xcode-27`) this repository does not have, so its job would wait until it times out.
+- `mobile-ios-simulator.yml`: unsigned iOS Simulator build of upstream's unbranded app on pull requests that touch the mobile app or the lockfile. The Dozo build has its own, `dozo-mobile-ios-sim`, on the same hosted `xcode-27` image.
 - `dependency-security.yml`: `pnpm audit` on pull requests that touch the lockfile and nightly; the nightly half scans images published under this repository's name on ghcr, which do not exist. No secrets.
 - `security.yml`: dependency review and CodeQL on every pull request, on main and nightly. No secrets; it writes code-scanning results. Re-enable it if we want upstream's scanning on our pull requests.
 - `review-bot.yml`: hands off between Qodo/CodeRabbit/Greptile, which we do not use.
