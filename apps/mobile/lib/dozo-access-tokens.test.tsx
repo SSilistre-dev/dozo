@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { i18n } from "@lingui/core";
+import { compileMessage } from "@lingui/message-utils/compileMessage";
 import { flush } from "@rakazo/core/test-async";
 import type { ReactNode } from "react";
 import { act } from "react";
@@ -191,7 +192,6 @@ vi.mock("../components/settings/settings-group", () => ({
 
 import DozoAccessTokens from "../app/(settings)/dozo-access-tokens";
 import { revokeTitle, tokenDates } from "./dozo-access-tokens";
-import { compileMissingMessages } from "./dozo-i18n-fallback";
 import { queryClient } from "./query/query";
 
 let answers: Record<string, unknown>;
@@ -228,7 +228,7 @@ const token = (extra = {}) => ({
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  compileMissingMessages(i18n);
+  i18n.setMessagesCompiler(compileMessage);
   i18n.load("en", {});
   i18n.activate("en");
   queryClient.clear();

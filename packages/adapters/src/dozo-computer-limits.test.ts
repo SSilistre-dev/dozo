@@ -50,7 +50,8 @@ describe("the computer instruction of a run", () => {
       records: { bot: { id: "bot-1" } },
       connected: { context: { signal: new AbortController().signal } },
       computer: {
-        computerKind: "docker",
+        computerAvailable: true,
+      computerKind: "docker",
         computerMode: "dedicated",
         graphical: true,
         storedComputer: { id: "c1", homeKey: "bot-1", size: "large" },

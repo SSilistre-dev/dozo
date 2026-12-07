@@ -249,7 +249,10 @@ describe("a run's start (run-model-start.ts through its rules)", () => {
       backups(onBackup),
       () => undefined,
     );
-    expect(started).toEqual({ start: onBackup });
+    // Upstream stamps every start, a backup's too, with whether the chosen connection is fixed.
+    expect(started).toEqual({
+      start: { ...onBackup, resolved: { fixedPersonalConnection: undefined } },
+    });
     expect(model.resolve).not.toHaveBeenCalled();
   });
 

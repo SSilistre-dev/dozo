@@ -18,6 +18,7 @@ async function workspaceInstruction(computerMode: ComputerMode): Promise<string>
     records: { bot: { id: "bot-1" } },
     connected: { context: { signal: new AbortController().signal } },
     computer: {
+      computerAvailable: true,
       computerKind: "docker",
       computerMode,
       graphical: true,

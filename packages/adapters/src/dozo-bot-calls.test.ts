@@ -117,6 +117,7 @@ describe("whose turn a run is, for every trigger there is", () => {
     cloud_agent: ["none", person],
     purchase: ["none", person],
     media: ["none", person],
+    phone_call: ["none", person],
     created: ["none", person],
     tickets: ["none", person],
     helper: ["none", person],

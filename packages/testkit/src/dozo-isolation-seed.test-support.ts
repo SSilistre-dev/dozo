@@ -21,6 +21,7 @@ import {
   sendAndWait,
   waitUntilBotIdle,
 } from "./dozo-isolation.test-support.js";
+import { seedImageMessage, seedPhoneCall } from "./dozo-isolation-seed-calls.test-support.js";
 import { asSystem } from "./system-db.js";
 
 const pageSource = (heading: string) =>
@@ -150,6 +151,7 @@ export async function seedTarget(
       spaceId,
     );
   });
+  await sendStep("picture", () => seedImageMessage(world, owner, spaceId, ids));
   // A bot's remember only edits shared documents that exist (MEMORY.md here), and no public
   // procedure makes a new one, so the removable document is a system insert like the one a
   // Space's MEMORY.md gets.
@@ -459,6 +461,7 @@ export async function seedExtras(
     });
   }
   notes(target, "calls: ringing call cards inserted through the system client (no voice provider)");
+  await step("phone call", () => seedPhoneCall(db, owner, target, mark));
 
   await step("waiting work", async () => {
     // On a bot of its own, in no group and named by no other seed, so nothing else wakes it.
@@ -856,6 +859,12 @@ export async function seedOrganizationItems(
       data: { organizationId, name: `iso login ${rand()}`, origin: "https://example.test" },
     });
     ids.organizationLoginId = login.id;
+    // The login's agents as the owner's next change expects them: the first Space's bots.
+    await system.organizationLoginGrant.createMany({
+      data: [first!.ids.botId, first!.ids.secondBotId]
+        .filter((botId): botId is string => Boolean(botId))
+        .map((botId) => ({ loginId: login.id, botId })),
+    });
   });
   for (const target of targets) {
     Object.assign(target.ids, ids);

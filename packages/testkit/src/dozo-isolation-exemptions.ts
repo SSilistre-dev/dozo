@@ -319,6 +319,20 @@ export const ISOLATION_EXEMPTIONS: readonly IsolationExemption[] = [
       "A model's name in a provider's catalog (what to run), not a stored record of anyone's. A hosted-credit offering is one the server's own configuration lists, not a stored record of anyone's.",
   },
   {
+    path: "models/replaceFallback",
+    kind: "no-target",
+    fields: ["modelId", "creditOfferingId"],
+    reason:
+      "A model's name in a provider's catalog (what to run), not a stored record of anyone's; `credentialId` names the target's connection. A hosted-credit offering is one the server's own configuration lists, not a stored record of anyone's.",
+  },
+  {
+    path: "mcp/defaultClients/save",
+    kind: "no-target",
+    fields: ["clientId"],
+    reason:
+      "The OAuth client id a server admin types in for a provider, kept in the server's own settings: an outside provider's value, owned by no Space or person in the world.",
+  },
+  {
     path: "models/setBackups",
     kind: "no-target",
     fields: ["modelId", "creditOfferingId"],

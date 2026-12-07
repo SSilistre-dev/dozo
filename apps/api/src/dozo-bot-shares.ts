@@ -9,7 +9,8 @@ import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { IsolationError, runAsSystem } from "@rakazo/db";
 import type { AgentImportServices } from "./bots/agent-import.js";
-import { requestDigest, savedTimeZone, writeImportedBot } from "./bots/agent-import.js";
+import { savedTimeZone, writeImportedBot } from "./bots/agent-import.js";
+import { requestDigest } from "./bots/agent-import-digest.js";
 import { templatePlan } from "./bots/bot-templates.js";
 import { botShareKind, closeBotShare, ownsBot, readBotShare } from "./dozo-bot-share-kind.js";
 import {

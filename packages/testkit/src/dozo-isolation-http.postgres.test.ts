@@ -792,6 +792,92 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
       expect(unreached, "B's refused requests the owner's key does not reach").toEqual([]);
     }, 120_000);
 
+    /** What a one-time export link answers: the files of its .zip, or the refusal. */
+    const downloadZip = async (route: string, token: string, cookie?: string) => {
+      const response = await world.handles.app.request(
+        `${route}?token=${encodeURIComponent(token)}`,
+        { headers: cookie ? { cookie } : {} },
+        peer(23),
+      );
+      const bytes = new Uint8Array(await response.arrayBuffer());
+      const files =
+        response.status === 200
+          ? Object.values(unzipSync(bytes)).map((file) => Buffer.from(file).toString("utf8"))
+          : [Buffer.from(bytes).toString("utf8")];
+      return { status: response.status, text: files.join("\n"), headers: headerText(response) };
+    };
+
+    it("a bots export takes only bots of the caller's own Space, and its link works once", async () => {
+      const { A, B, C, P, S, Bown } = world;
+      const scan = [...P.canaries, ...S.canaries];
+      const ids = [...targetIds(P), ...targetIds(S)];
+      const ask = (who: Person, spaceId: string, botIds: (string | undefined)[]) =>
+        send(
+          world,
+          "/api/bots/export",
+          {
+            method: "POST",
+            headers: {
+              cookie: who.cookie,
+              origin: ORIGIN,
+              "x-rakazo-space-id": spaceId,
+              "content-type": "application/json",
+            },
+            body: JSON.stringify({ botIds }),
+          },
+          24,
+        );
+      // B names A's bots from B's own Space, alone and beside B's own bot, and from A's Spaces;
+      // C, a member of S only, names P's bot.
+      const foreign: [string, Person, string, (string | undefined)[]][] = [
+        ["B, P's bot", B, B.spaceId, [P.ids.botId]],
+        ["B, S's bot", B, B.spaceId, [S.ids.botId]],
+        ["B, B's bot and P's", B, B.spaceId, [Bown.ids.botId, P.ids.botId]],
+        ["B, B's bot and S's second", B, B.spaceId, [Bown.ids.botId, S.ids.secondBotId]],
+        ["B in P, P's bot", B, P.spaceId, [P.ids.botId]],
+        ["B in S, S's bot", B, S.spaceId, [S.ids.botId]],
+        ["C in S, P's bot", C, S.spaceId, [P.ids.botId]],
+      ];
+      const before = await snapshot(world.db, scopeOf(P, S));
+      const statuses: string[] = [];
+      for (const [name, who, spaceId, botIds] of foreign) {
+        const answer = await ask(who, spaceId, botIds);
+        statuses.push(`${name} ${answer.status}`);
+        expect(answer.status, `${name}: ${answer.text}`).toBeGreaterThanOrEqual(400);
+        expect(answer.text, name).not.toContain("token");
+        expect(foreignLeaks(answer, scan, ids), name).toEqual([]);
+      }
+      const issue = async (who: Person, spaceId: string, botId: string | undefined) => {
+        const answer = await ask(who, spaceId, [botId]);
+        expect(answer.status, answer.text).toBe(200);
+        return (JSON.parse(answer.text) as { token: string }).token;
+      };
+      const mine = await issue(B, B.spaceId, Bown.ids.botId);
+      const first = await downloadZip("/api/bots/export", mine);
+      const again = await downloadZip("/api/bots/export", mine);
+      const asA = await downloadZip(
+        "/api/bots/export",
+        await issue(B, B.spaceId, Bown.ids.botId),
+        A.cookie,
+      );
+      console.log(
+        `[isolation-http] bots export: ${statuses.join(", ")}; B's own link ${first.status}, second use ${again.status}, with A's session ${asA.status} (a bearer link by design)`,
+      );
+      expect(first.status).toBe(200);
+      expect(findCanaries(first.text, Bown.canaries).length, "B's archive holds B's bot").toBeGreaterThan(0);
+      expect(again.status, "a used link").toBe(410);
+      for (const [name, answer] of Object.entries({ first, again, asA }))
+        expect(foreignLeaks(answer, scan, ids), `B's archive (${name})`).toEqual([]);
+      // The owner's control: the same request for P's bot by A gets P's bot, canaries and all.
+      const own = await downloadZip("/api/bots/export", await issue(A, P.spaceId, P.ids.botId));
+      expect(own.status).toBe(200);
+      expect(findCanaries(own.text, P.canaries).length).toBeGreaterThan(0);
+      expect(
+        snapshotDiff(before, await snapshot(world.db, scopeOf(P, S))),
+        `rows of P or S changed (A is ${A.userId})`,
+      ).toEqual([]);
+    }, 120_000);
+
     it("an account export link works once and holds only its own account", async () => {
       const { A, B, P, S } = world;
       const scan = [...P.canaries, ...S.canaries];
@@ -801,19 +887,8 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
           await rpc<{ token: string }>(world, who.cookie, "export/accountToken", {}, who.spaceId)
         ).token;
       };
-      const download = async (token: string, cookie?: string) => {
-        const response = await world.handles.app.request(
-          `/api/account/export?token=${encodeURIComponent(token)}`,
-          { headers: cookie ? { cookie } : {} },
-          peer(23),
-        );
-        const bytes = new Uint8Array(await response.arrayBuffer());
-        const files =
-          response.status === 200
-            ? Object.values(unzipSync(bytes)).map((file) => Buffer.from(file).toString("utf8"))
-            : [Buffer.from(bytes).toString("utf8")];
-        return { status: response.status, text: files.join("\n"), headers: headerText(response) };
-      };
+      const download = (token: string, cookie?: string) =>
+        downloadZip("/api/account/export", token, cookie);
       const first = await issue(B);
       const anonymous = await download(first);
       const again = await download(first);

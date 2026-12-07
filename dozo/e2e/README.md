@@ -207,7 +207,7 @@ calls are answered in the browser too; without billing the admin page does not l
 
 What is checked where, per surface. "crawl" = opened and scanned (`surfaces/`), "flow" = a scenario
 does the feature end to end (`flows/`), "flow (faked)" = a scenario with the server's answer faked
-in the browser because this stack lacks the provider, "live" = `make canli` only. 49 inventory keys
+in the browser because this stack lacks the provider, "live" = `make canli` only. 65 inventory keys
 (routes, settings sections, overlays, onboarding steps; the inventory check fails on a new one) plus
 the features below: 39 surfaces in the table, 37 checked, 2 not (each row is one surface).
 

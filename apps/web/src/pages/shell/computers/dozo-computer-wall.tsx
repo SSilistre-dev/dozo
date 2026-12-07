@@ -2,6 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { useTimeout } from "@rakazo/chat-ui/hooks";
 import type { Bot, ComputerStatus, DozoComputerTile } from "@rakazo/contracts";
 import { planHasNoComputer } from "@rakazo/contracts";
+import { runStatusLabel } from "@rakazo/i18n/activity";
 import { computerLabel } from "@rakazo/i18n/computer-usage";
 import { BotAvatar, Button } from "@rakazo/ui-web";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -228,7 +229,7 @@ function WallTile({
   );
   const label: Record<State, string> = {
     running: t`Running`,
-    booting: t`Starting`,
+    booting: runStatusLabel("leased"),
     suspended: t`Asleep`,
     stopped: t`Off`,
     error: t`Error`,

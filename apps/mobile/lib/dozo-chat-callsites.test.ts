@@ -51,6 +51,8 @@ const MAIN_ONLY: Record<string, string> = {
     "the avatar reads the answer of a read the screen named; consent reads the target's bot",
   "lib/dozo-bot-chats.ts": "names the chat it changes itself, as chatBotId with chatId",
   "lib/dozo-chat-export.ts": "takes the target the caller built, an extra chat's included",
+  "lib/thread/chat-export.ts":
+    "upstream's whole-chat export of a bot or group; the fork's Export stands in for it in every menu",
   "lib/dozo-chat-route.ts":
     "asks which thread is the bot's main chat, to tell a notification's chat; it names no chat of its own",
   "lib/dozo-queue.ts":
@@ -69,9 +71,21 @@ const MAIN_ONLY: Record<string, string> = {
   "app/(settings)/archived-bots.tsx": "opens an archived bot's main chat to restore it",
 };
 
+/**
+ * The screen asks once itself, to skip an image, and names the chat through the helper there. Its
+ * other bot-or-group pairs are the pins hook's input and route params, not requests.
+ */
+const SCREEN = "components/thread/thread-screen.tsx";
+
 it("counts every place the app asks about a chat, each migrated or main-chat-only", () => {
   expect(Object.keys(asking).sort()).toEqual(
-    [...Object.keys(MIGRATED), ...Object.keys(MAIN_ONLY)].sort(),
+    [...Object.keys(MIGRATED), ...Object.keys(MAIN_ONLY), SCREEN].sort(),
+  );
+});
+
+it("skips an image in the chat on screen, an extra chat's own", () => {
+  expect(asking[SCREEN]).toContain(
+    'send("threads/skipImage", { ...dozoChatTarget({ botId, groupId, chatId }), ...input })',
   );
 });
 

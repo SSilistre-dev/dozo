@@ -146,7 +146,7 @@ General) before the first push, disable the workflows below in Settings > Action
 files causes modify/delete conflicts on every sync. Disabled workflows keep merging cleanly. Keep
 `dozo-gate.yml` and `dozo-sync.yml` enabled.
 
-Upstream ships 32 workflows, listed in `dozo/upstream-workflows.txt`. A new upstream workflow
+Upstream ships 33 workflows, listed in `dozo/upstream-workflows.txt`. A new upstream workflow
 arrives enabled and would run on the first push, so `make olc` fails (exit 2) on any file under
 `.github/workflows` not named `dozo-*` and not in that list, naming it. Sort the new one into the
 groups below, disable it the same way before the sync branch is pushed, then add its name to the
@@ -157,6 +157,7 @@ Safe to leave on (no secrets, no publishing):
 - `protected-browser.yml`: path-filtered browser-image tests on a stock runner; builds images locally only, no secrets, publishes nothing.
 - `topology-verification.yml`: manual only, no secrets.
 - `test-suites.yml`: reusable only (`workflow_call`), no secrets; nothing starts it while `ci.yml` is off.
+- `pr-metadata.yml`: on every pull request a person opens, checks the title, the `## What`, `## Why`, `## Changes`, `## Tested` sections and the absence of local paths and email addresses (`scripts/checks/pr-metadata.mjs`). Read-only, no secrets. Not a required check.
 
 Must disable:
 - `ci.yml`: on main it publishes images to ghcr, can deploy over SSH (`PRODUCTION_DEPLOY_ENABLED`), pushes EAS updates.

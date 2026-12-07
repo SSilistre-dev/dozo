@@ -10,6 +10,8 @@ packages/adapters/src/mcp/mcp-server-removal.ts	const eventBotId = message.botId
 packages/adapters/src/meetings/meeting-chat.ts	thread.botId === run.botId &&
 packages/adapters/src/memory/conversation-memory.ts	if (!thread || thread.spaceId !== run.spaceId || (thread.botId !== run.botId && !thread.groupId))
 packages/adapters/src/runs/lifecycle/run-complete.ts	threadBotId: thread.botId,
+packages/adapters/src/runs/lifecycle/run-complete.ts	thread.botId === bot.id
+packages/adapters/src/runs/lifecycle/run-complete.ts	thread.botId !== bot.id ||
 packages/adapters/src/runtime/context/history-compaction.ts	if (!thread.botId) return;
 packages/adapters/src/runtime/context/history-compaction.ts	? (message.botId ?? thread.botId!)
 packages/adapters/src/runtime/context/history-compaction.ts	botId: thread.botId,

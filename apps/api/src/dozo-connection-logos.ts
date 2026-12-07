@@ -1,5 +1,5 @@
 import { createConnectionLogos } from "@rakazo/adapters";
-import { CATALOG_IMAGE_PATH } from "./dozo-plugin-catalog.js";
+import { catalogImageUrl } from "./dozo-plugin-catalog.js";
 import type { RouterDeps } from "./router.js";
 
 /**
@@ -8,12 +8,7 @@ import type { RouterDeps } from "./router.js";
  * client.
  */
 export function dozoConnectionLogos(deps: Pick<RouterDeps, "prisma" | "env">) {
-  const origin = deps.env.webOrigin.replace(/\/+$/, "");
-  const logos = createConnectionLogos({
-    prisma: deps.prisma,
-    // Absolute, because the mobile app draws it without a page to resolve it against.
-    imageUrl: (file) => `${origin}${CATALOG_IMAGE_PATH}/${file}`,
-  });
+  const logos = createConnectionLogos({ prisma: deps.prisma, imageUrl: catalogImageUrl(deps) });
   return <T extends { logo?: string | null }>(items: T[]) => logos.own(items);
 }
 

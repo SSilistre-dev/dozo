@@ -18,6 +18,10 @@ export const SKIPS: Record<string, string> = {
     "a page installed as an app on a computer or phone: the window opens only from an installed page's own address with a page the person made, and this stack's offline model makes none",
   "route:/page/:pageId/email":
     "the sign-in step of the installed page app above, reached only from it",
+  "route:/page/:pageId/print":
+    "the print view of the installed page app above, opened only from its own Print action on a page the person made",
+  "route:/page/:pageId/print/email":
+    "the sign-in step of the print view above, reached only from it",
   "route:/mcp/connect":
     "the consent page of the bot MCP endpoint: reached only from an MCP client's authorization request with its own signed parameters, which this stack has none of",
   "settings:updates":

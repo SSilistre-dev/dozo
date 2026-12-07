@@ -33,22 +33,16 @@ describe("parkedRunIds", () => {
 });
 
 describe("holdForChat", () => {
-  it("asks nothing for a run that starts fresh and waits for no chat", async () => {
-    expect(await holdForChat(tx, fresh, now, {}, {})).toBe(false);
+  it("asks nothing and locks nothing for a run that starts fresh", async () => {
+    expect(await holdForChat(tx, fresh, now, {})).toBe(false);
     expect(db.lock).not.toHaveBeenCalled();
-    expect(db.hold).not.toHaveBeenCalled();
-  });
-
-  it("takes the chat's lock for a run that waits for its chat, and holds nothing", async () => {
-    expect(await holdForChat(tx, fresh, now, { thread: {} }, {})).toBe(false);
-    expect(db.lock).toHaveBeenCalledWith(tx, "run-1");
     expect(db.hold).not.toHaveBeenCalled();
   });
 
   it("holds a run waking from an account wait while its chat is busy, under the lock", async () => {
     db.hold.mockResolvedValue({ spaceId: "space-1" });
     const hold: ChatHold = {};
-    expect(await holdForChat(tx, woken, now, {}, hold)).toBe(true);
+    expect(await holdForChat(tx, woken, now, hold)).toBe(true);
     const until = new Date(now.getTime() + CHAT_WAIT_MS);
     expect(db.lock).toHaveBeenCalledWith(tx, "run-1");
     expect(db.hold).toHaveBeenCalledWith(tx, "run-1", now, until);
@@ -56,9 +50,9 @@ describe("holdForChat", () => {
   });
 
   it("lets it start when nothing holds it, and fails when the hold cannot be read", async () => {
-    expect(await holdForChat(tx, woken, now, {}, {})).toBe(false);
+    expect(await holdForChat(tx, woken, now, {})).toBe(false);
     db.hold.mockRejectedValue(new Error("down"));
-    await expect(holdForChat(tx, woken, now, {}, {})).rejects.toThrow("down");
+    await expect(holdForChat(tx, woken, now, {})).rejects.toThrow("down");
   });
 });
 

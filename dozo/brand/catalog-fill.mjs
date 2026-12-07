@@ -2,7 +2,9 @@
  * The fork's Turkish catalog holds every string the fork adds (brand rules put them there), and
  * the other language catalogs do not. This step, run by `apply.mjs` on the tree it brands, gives
  * each id (with its context) that Turkish has and another catalog lacks an entry whose
- * translation is the English source, with the comments and flags of the Turkish one.
+ * translation is the English source, with the comments and flags of the Turkish one. An id only
+ * some upstream catalogs hold (upstream extracted a language it just added later than the rest)
+ * is filled the same way, in Turkish too.
  *
  * Then the fork's own translations (`translations/<language>.json`, an object from the English
  * source, or `context` + U+0004 + source, to the translation) replace every entry still English:
@@ -164,14 +166,22 @@ export function fillCatalogs(root, read, translations = loadTranslations()) {
   const source = path.join(dir, SOURCE_LANGUAGE, "messages.po");
   if (!fs.existsSync(source)) return { changed: new Map(), added: 0, translated: 0 };
   const rel = (language) => `${LOCALES}/${language}/messages.po`;
-  const fromSource = catalogEntries(read(rel(SOURCE_LANGUAGE)));
+  const languages = fs
+    .readdirSync(dir)
+    .sort()
+    .filter((language) => fs.existsSync(path.join(dir, language, "messages.po")));
+  const texts = new Map(languages.map((language) => [language, read(rel(language))]));
+  // Every id a catalog holds: Turkish's first, in its order, then the ones a single upstream
+  // catalog got from a newer extraction than the others (a language upstream just added).
+  const fromSource = new Map();
+  for (const language of [SOURCE_LANGUAGE, ...languages])
+    for (const [key, entry] of catalogEntries(texts.get(language)))
+      if (!fromSource.has(key)) fromSource.set(key, entry);
   const changed = new Map();
   let added = 0;
   let translated = 0;
-  for (const language of fs.readdirSync(dir).sort()) {
-    if (language === SOURCE_LANGUAGE || !fs.existsSync(path.join(dir, language, "messages.po")))
-      continue;
-    const text = read(rel(language));
+  for (const language of languages) {
+    const text = texts.get(language);
     const have = catalogEntries(text);
     const blocks = [];
     for (const [key, entry] of fromSource) {

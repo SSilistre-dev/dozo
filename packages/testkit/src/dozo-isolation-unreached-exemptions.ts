@@ -375,14 +375,6 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
       "The handler found the owner's model connection; the world's connection reaches no endpoint that lists models, so the generated model is refused after that (400 \"Unknown model for that provider\").",
   },
   {
-    path: "credentialProviders/makeLoginBot",
-    kind: "unreached",
-    verifiedByCode:
-      'packages/adapters/src/credential-providers/strict-login-bot.ts:63 "where: { id: botId, spaceId: actor.spaceId, userId: actor.userId, archivedAt: null }," — the bot is one the caller made, in the caller\'s Space',
-    reason:
-      "No password manager provider is configured in tests, so every caller is refused before the bot is looked up (404).",
-  },
-  {
     path: "messaging/installations/remove",
     kind: "unreached",
 
@@ -427,7 +419,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "mcp/servers/save",
     kind: "unreached",
     verifiedByCode:
-      "apps/api/src/routes/mcp.ts:198 \"async function updateMcpServer( actor: Actor, input: { id: string; config: McpServerConfigInput } | { id: string; secret: string }, access?: { allBots: boolean; botIds: string[] }, ) { const viewer = await mcpViewer(deps.prisma, actor); const managed = personalOrManagedOrganizationItemIn(actor, viewer.managedOrganizationId);\" — the server is found among those available in the caller's Space and, for an admin, the organization's",
+      "apps/api/src/routes/mcp.ts:204 \"async function updateMcpServer( actor: Actor, input: | { id: string; config: McpServerConfigInput; expectedRevision?: number } | { id: string; secret: string }, access?: { allBots: boolean; botIds: string[] }, ) { const viewer = await mcpViewer(deps.prisma, actor); const managed = personalOrManagedOrganizationItemIn(actor, viewer.managedOrganizationId);\" — the server is found among those available in the caller's Space and, for an admin, the organization's",
     reason:
       "The handler found the owner's server; the generated address names a host that does not exist, so the save is refused when the address is checked (400).",
   },
@@ -486,6 +478,40 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
       'apps/api/src/routes/context.ts:94 "throw new ORPCError("BAD_REQUEST", { message: "Connect that model provider first" });" — the connection is looked up with findConnectedModelCredential for the caller\'s actor just above',
     reason:
       "The world's model connection is a stored row the generated provider does not match, so its owner is told to connect that provider first (400).",
+  },
+  {
+    path: "models/replaceFallback",
+    kind: "unreached",
+    verifiedByCode:
+      'apps/api/src/routes/context.ts:579 "throw new ORPCError("BAD_REQUEST", { message: "Connect that model provider first" });" — the connection is looked up with findConnectedModelCredential for the caller\'s actor just above',
+    reason:
+      "The world's model connection is a stored row the generated provider does not match, so its owner is told to connect that provider first (400). The change itself is to the caller's own model settings only.",
+  },
+  {
+    path: "mcp/servers/tools",
+    kind: "unreached",
+    verifiedByCode:
+      'apps/api/src/routes/mcp.ts:674 "tools: authed.mcp.servers.tools.handler(async ({ context, input }) => { const { actor } = context; const server = await deps.prisma.mcpServer.findFirst({ where: { id: input.id, ...personalOrManagedOrganizationItemIn(" — the server is looked up among the caller\'s own and those of the organization the caller manages, before it is asked for its tools',
+    reason:
+      "The handler found the owner's server; its address names a host that does not exist in a test with no network, so asking it for its tools fails for its owner too (503).",
+  },
+  {
+    path: "threads/skipImage",
+    kind: "unreached",
+    variant: "groupId",
+    verifiedByCode:
+      'apps/api/src/routes/threads.ts:364 "skipImage: authed.threads.skipImage.handler(async ({ context, input }) => { const { actor } = context; const target = await resolveThreadTarget(deps.prisma, actor, input);" — the group\'s chat is resolved in the caller\'s Space',
+    reason:
+      "The owner's picture is in the bot's main chat, none in the group's, so it is not found for its owner either (404); the botId input reaches it.",
+  },
+  {
+    path: "threads/skipImage",
+    kind: "unreached",
+    variant: "chatBotId+chatId",
+    verifiedByCode:
+      'apps/api/src/threads/thread-images.ts:22 "const message = await tx.message.findFirst({ where: { id: input.messageId, threadId: target.threadId, role: "user", authorUserId: actor.userId, }," — the message is one the caller wrote, in the chat resolved for the caller',
+    reason:
+      "The owner's picture is in the bot's main chat, none in the extra chat, so it is not found for its owner either (404); the botId input reaches it.",
   },
   {
     path: "models/setMedia",

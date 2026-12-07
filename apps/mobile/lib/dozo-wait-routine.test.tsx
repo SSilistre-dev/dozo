@@ -64,6 +64,7 @@ const wait = (extra: Partial<Routine> = {}): Routine => ({
   githubEnabled: false,
   messageProvider: null,
   emailSenders: null,
+  eventFilters: {},
   modelProvider: null,
   modelId: null,
   thinkingLevel: null,

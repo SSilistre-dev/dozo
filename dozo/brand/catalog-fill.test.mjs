@@ -88,6 +88,17 @@ describe("fillCatalogs", () => {
       assert.equal(withPluralCategories(message, "pl"), message);
   });
 
+  it("gives an id only one upstream catalog has to the others, Turkish included", () => {
+    const fresh = '#: e.tsx\nmsgid "Fresh"\nmsgstr "Frisch"';
+    const german = catalog('#: a.tsx\nmsgid "Shared"\nmsgstr "Gemeinsam"', fresh);
+    const root = tree({ ...files, [po("de")]: german });
+    const { changed } = fillCatalogs(root, readFrom(root));
+    const english = '\n#: e.tsx\nmsgid "Fresh"\nmsgstr "Fresh"\n';
+    assert.ok(changed.get(po("tr")).endsWith(english));
+    assert.ok(changed.get(po("en")).endsWith(english));
+    assert.ok(!changed.get(po("de")).includes('msgstr "Fresh"'));
+  });
+
   it("finds nothing to do on a catalog it already filled, and on one that has the id with its own words", () => {
     const root = tree(files);
     const { changed } = fillCatalogs(root, readFrom(root));

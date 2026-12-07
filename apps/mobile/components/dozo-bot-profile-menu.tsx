@@ -39,6 +39,7 @@ export function useBotProfileActions(botId: string, name: string): BotProfileAct
       : []),
     ...trust,
     ...featureActions,
-    ...actions,
+    // Upstream's own Export chat saves the whole chat only; the Export above stands in for it.
+    ...actions.filter((action) => action.id !== "export"),
   ];
 }

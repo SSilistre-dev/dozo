@@ -134,6 +134,7 @@ vi.mock("../components/media/audio-attachment", () => ({ AudioAttachment: () => 
 vi.mock("../components/cards/ChoiceCard", () => ({ ChoiceCard: () => null }));
 vi.mock("../components/cards/ImportSetupCard", () => ({ ImportSetupCard: () => null }));
 vi.mock("../components/cards/ComputerCard", () => ({ ComputerCard: () => null }));
+vi.mock("../components/cards/PhoneCallCard", () => ({ PhoneCallCard: () => null }));
 vi.mock("./pages/page-card", () => ({ PageCard: () => null }));
 vi.mock("../components/thread/mcp-app-card", () => ({ McpAppCard: () => null }));
 vi.mock("../components/media/inline-image-attachment", () => ({

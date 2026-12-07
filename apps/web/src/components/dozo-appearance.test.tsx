@@ -5,14 +5,14 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({
-  upstream: vi.fn((preference: string) => (preference === "light" ? "light" : "dark")),
+  value: "dark",
+  upstream: vi.fn((preference: string) => preference),
   select: undefined as undefined | ((value: string) => void),
   toggle: undefined as undefined | ((value: string[]) => void),
 }));
 
 vi.mock("../lib/preferences/ui-appearance", () => ({
-  getUiAppearancePreference: () => "dark",
-  setUiAppearance: api.upstream,
+  uiAppearancePreference: { use: () => api.value, set: api.upstream },
   applyUiAppearance: () => "dark",
 }));
 vi.mock("@lingui/react/macro", () => ({
@@ -98,16 +98,15 @@ import { DozoAppearancePicker, DozoMessageColorPicker } from "./dozo-appearance"
 
 let container: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
-const onChange = vi.fn();
-
 const byTestId = (id: string) => container.querySelector<HTMLElement>(`[data-testid="${id}"]`);
 const trigger = () => byTestId("ui-appearance-select")?.textContent;
 
 async function show(value: "system" | "light" | "dark") {
+  api.value = value;
   await act(async () =>
     root.render(
       <>
-        <DozoAppearancePicker value={value} onChange={onChange} />
+        <DozoAppearancePicker />
         <DozoMessageColorPicker />
       </>,
     ),
@@ -118,7 +117,6 @@ beforeEach(() => {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  onChange.mockClear();
   api.upstream.mockClear();
 });
 
@@ -162,7 +160,7 @@ it("picks a named theme: its tone goes to upstream's choice and the name beside 
   await act(async () => byTestId("ui-appearance-washi")?.click());
   expect(localStorage.getItem("dozo.uiTheme")).toBe("washi");
   expect(document.documentElement.dataset.skin).toBe("washi");
-  expect(onChange).toHaveBeenCalledWith("light");
+  expect(api.upstream).toHaveBeenCalledWith("light");
   await show("light");
   expect(trigger()).toBe("Washi");
 });
@@ -177,7 +175,7 @@ it("lets go of a named theme when System, Light or Dark is picked", async () => 
   await act(async () => byTestId("ui-appearance-system")?.click());
   expect(localStorage.getItem("dozo.uiTheme")).toBeNull();
   expect(document.documentElement.dataset.skin).toBeUndefined();
-  expect(onChange).toHaveBeenCalledWith("system");
+  expect(api.upstream).toHaveBeenCalledWith("system");
 });
 
 it("reads a theme stored under the other tone, or an unknown one, as the plain choice", async () => {
@@ -198,7 +196,6 @@ it("reads a theme stored under the other tone, or an unknown one, as the plain c
 it("ignores a value that is no choice", async () => {
   await show("dark");
   await act(async () => api.select?.("neon"));
-  expect(onChange).not.toHaveBeenCalled();
   expect(api.upstream).not.toHaveBeenCalled();
 });
 
