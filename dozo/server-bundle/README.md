@@ -61,8 +61,11 @@ makes the addresses in the manifest live.
 ```
 
 Platforms: `linux-x64`, `darwin-arm64`, `darwin-x64`, `win-x64`; one is missing when its build
-failed. The version is upstream's with the fork's revision after it (`REVISION` in `build.mjs`,
-`0.16.0-13`): raise it when what the fork adds changes, and tag the release `server-v<version>`.
+failed. The version is upstream's (`apps/desktop/package.json`) with the fork's revision after it,
+like `0.16.0-13`, and the release's tag is `server-v<version>`. A release takes its revision from
+its tag (the workflow passes it as `DOZO_SERVER_REVISION`), so the scheduled desktop release
+(`dozo/desktop/README.md`, "Updates") raises it without a commit, and the workflow refuses a
+manifest whose version is not the tag's. `REVISION` in `build.mjs` is what every other build gets.
 The app reads the manifest of the server version it was built for
 (`releases/download/<tag>/manifest.json`), downloads the three parts, checks size and sha256 before
 unpacking, and unpacks Node and Postgres one folder down (their archives hold one top folder). The

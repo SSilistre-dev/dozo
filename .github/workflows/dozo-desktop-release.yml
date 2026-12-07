@@ -2,9 +2,17 @@ name: dozo-desktop-release
 
 # On a `desktop-v<version>` tag, builds the fork's desktop app (dozo/desktop, Tauri 2) for macOS,
 # Windows and Linux, signs each update package with the updater key and puts everything, with the
-# update manifest latest.json, on a DRAFT GitHub release. Publishing the draft is what ships it:
-# the apps read releases/latest/download/latest.json (dozo/desktop/README.md, "Updates").
-# The tag must match the version in tauri.conf.json and Cargo.toml.
+# update manifest latest.json, on a draft GitHub release, then publishes it as the latest release.
+# Publishing is what ships it: the apps read releases/latest/download/latest.json
+# (dozo/desktop/README.md, "Updates"). It is published only when all three built, every file is on
+# the draft and the Mac app is notarized; otherwise the draft stays a draft and the run is red.
+# Last line, in the run's summary: DESKTOP-RELEASE: PASS|FAIL (...), naming the system whose build
+# failed.
+# The version is the tag's: each build writes it into its own checkout (release-ci.sh stamp), so a
+# release needs no commit. The tag must be on main and not older than the version in the tree, and
+# the local server the app is built for must be the newest published one.
+# Started by a pushed tag, or by dozo-desktop-auto-release on a tag it made (a tag made with a
+# workflow's own token starts nothing), which also names the local server version to build in.
 # Platform signing is optional: without the Apple or Windows certificate secrets the packages are
 # built unsigned (macOS ad hoc) and the run still succeeds; with them they are signed. The Mac app
 # is notarized with an App Store Connect API key (APPLE_API_ISSUER, APPLE_API_KEY, APPLE_API_KEY_P8,
@@ -15,16 +23,24 @@ on:
   push:
     tags:
       - desktop-v*
+  # Run it on a desktop-v<version> tag: on any other ref the version job stops it, and the
+  # `desktop-release` environment refuses the builds.
+  workflow_dispatch:
+    inputs:
+      server:
+        description: Local server version to build in, like 1.2.3-4 (empty = the one in src/stack.rs)
+        required: false
+        default: ""
 
-permissions:
-  contents: read
+permissions: {}
 
 concurrency:
   group: dozo-desktop-release-${{ github.ref }}
   cancel-in-progress: false
 
 # The updater key reaches only the three Build steps, which sign. Those jobs run in the
-# `desktop-release` environment, which the owner protects (required reviewer, desktop-v* tags).
+# `desktop-release` environment, which the owner limits to desktop-v* tags: a run on a branch, the
+# scheduled one on main included, gets none of its secrets.
 env:
   # Build the signed update packages next to the installers.
   UPDATER: '{"bundle":{"createUpdaterArtifacts":true}}'
@@ -35,9 +51,11 @@ env:
 
 jobs:
   version:
-    name: Tag is on main and matches the app version
+    name: Tag is on main, its version and local server can be released
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    permissions:
+      contents: read
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -48,20 +66,25 @@ jobs:
         run: |
           git merge-base --is-ancestor "$GITHUB_SHA" origin/main \
             || { echo "$GITHUB_REF_NAME is not on main: tag a merged commit"; exit 1; }
-      - name: Tag matches the app version
-        run: |
-          tag=${GITHUB_REF_NAME#desktop-v}
-          conf=$(jq -r .version dozo/desktop/tauri.conf.json)
-          crate=$(sed -n 's/^version = "\(.*\)"$/\1/p' dozo/desktop/Cargo.toml | head -n1)
-          [ "$tag" = "$conf" ] && [ "$tag" = "$crate" ] \
-            || { echo "tag $tag, tauri.conf.json $conf, Cargo.toml $crate: they must match"; exit 1; }
+      # The builds take the version from the tag. The tree's is the floor: tauri.conf.json and
+      # Cargo.toml must agree, and a tag below them is a mistake. The local server the app will be
+      # built for (the run's, or the tree's) must be the newest published one, with its manifest.
+      - name: Tag is a version, not older than the tree's, for the newest local server
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SERVER: ${{ inputs.server }}
+        run: dozo/desktop/release-ci.sh tag "$GITHUB_REF_NAME"
 
   macos:
     name: macOS
     needs: version
     environment: desktop-release
     runs-on: macos-latest
+    permissions:
+      contents: read
     timeout-minutes: 90
+    outputs:
+      notarized: ${{ steps.build.outputs.notarized }}
     defaults:
       run:
         shell: bash
@@ -79,7 +102,12 @@ jobs:
         run: |
           cargo tauri icon ../brand/assets/desktop/icon-macos.png --output icons
           cp ../brand/assets/logo-dark.svg ui/logo.svg
+      - name: Version from the tag
+        env:
+          SERVER: ${{ inputs.server }}
+        run: bash release-ci.sh stamp "${GITHUB_REF_NAME#desktop-v}" "$SERVER"
       - name: Build
+        id: build
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
@@ -114,6 +142,12 @@ jobs:
           fi
           cargo tauri build --target universal-apple-darwin --bundles app --config "$UPDATER" -- --locked
           out=target/universal-apple-darwin/release/bundle/macos
+          # Publishing waits on this: Apple's ticket is stapled to the app only once it is notarized.
+          if xcrun stapler validate "$out/Dozo.app"; then
+            echo "notarized=yes" >> "$GITHUB_OUTPUT"
+          else
+            echo "not notarized: the release will stay a draft"
+          fi
           mkdir -p dist dmg
           cp "$out/Dozo.app.tar.gz" dist/Dozo-macOS.app.tar.gz
           cp "$out/Dozo.app.tar.gz.sig" dist/Dozo-macOS.app.tar.gz.sig
@@ -132,6 +166,8 @@ jobs:
     needs: version
     environment: desktop-release
     runs-on: windows-latest
+    permissions:
+      contents: read
     timeout-minutes: 60
     defaults:
       run:
@@ -165,6 +201,10 @@ jobs:
           $cert = Import-PfxCertificate -FilePath $pfx -CertStoreLocation Cert:\CurrentUser\My -Password $password
           Remove-Item $pfx
           "WINDOWS_THUMBPRINT=$($cert.Thumbprint)" >> $env:GITHUB_ENV
+      - name: Version from the tag
+        env:
+          SERVER: ${{ inputs.server }}
+        run: bash release-ci.sh stamp "${GITHUB_REF_NAME#desktop-v}" "$SERVER"
       - name: Build
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -191,6 +231,8 @@ jobs:
     needs: version
     environment: desktop-release
     runs-on: ubuntu-22.04
+    permissions:
+      contents: read
     timeout-minutes: 60
     defaults:
       run:
@@ -210,6 +252,10 @@ jobs:
         run: |
           cargo tauri icon ../brand/assets/desktop/icon.png --output icons --png 32,128,256,512
           cp ../brand/assets/logo-dark.svg ui/logo.svg
+      - name: Version from the tag
+        env:
+          SERVER: ${{ inputs.server }}
+        run: bash release-ci.sh stamp "${GITHUB_REF_NAME#desktop-v}" "$SERVER"
       - name: Build
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -230,7 +276,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    name: Draft release
+    name: Release
     needs: [macos, windows, linux]
     runs-on: ubuntu-latest
     timeout-minutes: 15
@@ -258,3 +304,31 @@ jobs:
             --title "Dozo desktop ${GITHUB_REF_NAME#desktop-v}" \
             --notes "Dozo desktop for macOS, Windows and Linux. Checksums are in SHA256SUMS.txt." \
             dist/*
+      # What ships it to every installed app. Any refusal leaves the draft as it is.
+      - name: Publish as the latest release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTARIZED: ${{ needs.macos.outputs.notarized }}
+        run: dozo/desktop/release-ci.sh publish "$GITHUB_REF_NAME" dist
+
+  verdict:
+    name: Verdict
+    if: always()
+    needs: [version, macos, windows, linux, release]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          sparse-checkout: dozo/desktop
+      - name: One line for the run
+        env:
+          VERSION_RESULT: ${{ needs.version.result }}
+          MACOS_RESULT: ${{ needs.macos.result }}
+          WINDOWS_RESULT: ${{ needs.windows.result }}
+          LINUX_RESULT: ${{ needs.linux.result }}
+          RELEASE_RESULT: ${{ needs.release.result }}
+        run: dozo/desktop/release-ci.sh verdict

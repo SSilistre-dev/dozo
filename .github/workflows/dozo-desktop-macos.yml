@@ -42,6 +42,17 @@ jobs:
           rustup toolchain install
           rustup target add x86_64-apple-darwin
 
+      # A release writes its version into the tree with this script, on this system's own shell
+      # and awk (dozo-desktop-release), and builds with --locked: both have to work here before a
+      # release depends on them.
+      - name: Release version stamp
+        run: |
+          bash release-ci.sh stamp 99.0.0 9.9.9-99
+          git diff --stat -- .
+          [ "$(git diff --name-only -- . | wc -l)" -eq 4 ]
+          cargo metadata --locked --format-version 1 > /dev/null
+          git checkout -- .
+
       - name: Tauri CLI
         run: cargo install tauri-cli --version "$(sed -n 's/^TAURI_CLI=//p' build.sh)" --locked
 

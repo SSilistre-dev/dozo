@@ -11,7 +11,9 @@ name: dozo-server-bundle
 # archives runtimes.json pins (downloaded from where they are published and checked against their
 # sha256 first) and manifest.json go on a DRAFT release with that tag, never marked latest (the
 # desktop app's own updates read the latest release). The manifest points at that release for all
-# three parts. Pull requests only build and smoke.
+# three parts. A `server-v<version>` tag names the bundle's revision (the number after the last
+# dash), so a release needs no commit to raise it, and the manifest must name the tag's version.
+# Pull requests only build and smoke.
 # Third-party actions are pinned to a full commit SHA with the version in a comment (the same SHAs
 # the upstream workflows use).
 on:
@@ -109,8 +111,13 @@ jobs:
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24.22.0
+      # A release's revision is its tag's; any other run builds the one build.mjs has.
       - name: Build
-        run: node dozo/server-bundle/build.mjs "$RUNNER_TEMP/tree" dist
+        env:
+          TAG: ${{ inputs.tag || github.ref_name }}
+        run: |
+          case "$TAG" in server-v*-*) export DOZO_SERVER_REVISION="${TAG##*-}" ;; esac
+          node dozo/server-bundle/build.mjs "$RUNNER_TEMP/tree" dist
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: bundle-${{ matrix.platform }}
@@ -344,8 +351,15 @@ jobs:
           node-version: 24.22.0
       - name: Node and Postgres
         run: node dozo/server-bundle/runtimes.mjs dist
+      # The desktop app asks for the version its tag names: a release under another name is a mistake.
       - name: Manifest
-        run: node dozo/server-bundle/manifest.mjs dist "https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}"
+        run: |
+          node dozo/server-bundle/manifest.mjs dist "https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}"
+          version=$(jq -r .version dist/manifest.json)
+          case "$TAG" in
+            "server-v$version") ;;
+            server-v*) echo "::error title=version::the bundles are version $version, the tag is $TAG"; exit 1 ;;
+          esac
       - name: Upload to the draft release
         env:
           GH_TOKEN: ${{ github.token }}
