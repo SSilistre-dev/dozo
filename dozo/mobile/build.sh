@@ -70,7 +70,15 @@ preflight() {
 }
 
 # Docker's context and credentials live in the real home: stage and brand before HOME moves.
+# DOZO_MOBILE_STAGE_READY=1: the branded tree is already in .build/stage, made where Docker runs
+# (a hosted macOS runner has none). The config check and the generated project's check still run.
 stage() {
+  if [ "${DOZO_MOBILE_STAGE_READY:-}" = 1 ]; then
+    [ -f "$DOZO_STAGE_DIR/stage.complete" ] || die "DOZO_MOBILE_STAGE_READY=1, but $DOZO_STAGE_DIR holds no complete stage"
+    need_stage
+    say "stage: the branded tree given in $DOZO_STAGE_DIR"
+    return 0
+  fi
   "$ROOT/dozo/docker/build.sh" stage
   "$ROOT/dozo/docker/build.sh" brand
 }
