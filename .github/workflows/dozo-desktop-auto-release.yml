@@ -1,0 +1,90 @@
+name: dozo-desktop-auto-release
+
+# Releases the desktop app once a week with nobody at a keyboard: the next patch version, built
+# from the commit production runs (the last successful dozo-deploy run, which passed make qa),
+# never from main's own tip. With nothing new for the app or its local server since the last
+# published desktop release it stops quietly. The whole path, how "nothing new" is decided and what
+# a failed run leaves behind: dozo/desktop/README.md, "Updates".
+#
+# Off by default. The schedule releases only while the repository variable
+# DOZO_AUTO_DESKTOP_RELEASE is `on`. "Run workflow" on main releases whatever the variable says: it
+# is a person asking. Any other branch is skipped.
+#
+# It holds no secret and reaches none. The signing keys live in the `desktop-release` environment,
+# which takes only runs on a desktop-v* tag, so this run on main is refused there. It makes the
+# tags on the deployed commit and starts dozo-server-bundle and dozo-desktop-release on them, which
+# sign and publish as they do for a tag a person pushes. Both with this run's own token: a tag it
+# makes starts no workflow by itself, a workflow it starts by name does run, and no
+# longer-lived token is involved. The plan job only reads; the release job may write tags and
+# releases (contents) and start workflows (actions).
+# This workflow has no trigger that a fork or a pull request can reach, and must never get one.
+#
+# One at a time: the release job waits for the runs it starts, so a second run waits for the whole
+# release before it. A running release is never cancelled.
+# Actions are pinned to a full commit SHA with the version in a comment (the same SHAs the other
+# dozo-* workflows use).
+on:
+  schedule:
+    - cron: "23 7 * * 2"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: dozo-desktop-auto-release
+  cancel-in-progress: false
+
+jobs:
+  plan:
+    name: Anything to release
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.DOZO_AUTO_DESKTOP_RELEASE == 'on')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      release: ${{ steps.plan.outputs.release }}
+      sha: ${{ steps.plan.outputs.sha }}
+      desktop: ${{ steps.plan.outputs.desktop }}
+      server: ${{ steps.plan.outputs.server }}
+      server_new: ${{ steps.plan.outputs.server_new }}
+    steps:
+      # The whole history and the tags: the versions come from the tags, and "nothing new" is a
+      # comparison of two commits.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      # Last line: DESKTOP-AUTO: PLAN|SKIP|FAIL (...), also in the run's summary.
+      - name: Plan
+        id: plan
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: dozo/desktop/release-ci.sh plan
+
+  release:
+    name: Tag, build and publish
+    needs: plan
+    if: needs.plan.outputs.release == 'yes'
+    runs-on: ubuntu-latest
+    # It waits for the runs it starts: the server bundle with its end-to-end tests, then the three
+    # desktop builds with the Mac notarization.
+    timeout-minutes: 300
+    permissions:
+      contents: write
+      actions: write
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+          sparse-checkout: dozo/desktop
+      # Last line: DESKTOP-AUTO: PASS|FAIL (...), also in the run's summary.
+      - name: Tag, start the builds and wait for them
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.plan.outputs.sha }}
+          DESKTOP: ${{ needs.plan.outputs.desktop }}
+          SERVER: ${{ needs.plan.outputs.server }}
+          SERVER_NEW: ${{ needs.plan.outputs.server_new }}
+        run: dozo/desktop/release-ci.sh run

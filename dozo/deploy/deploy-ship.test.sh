@@ -22,7 +22,8 @@ for t in jq zstd; do command -v "$t" >/dev/null || { echo "[ship.test] FAIL: $t 
 # An image is a file: its id, its layers as JSON, its label, a creation counter. Layers are named
 # by the build (FAKE layer names below) and their digest is that of the name, so two builds of the
 # same step give the same layer, as a build cache does. Knobs: FAKE_HOST_PLATFORM, FAKE_HOST_STORE,
-# FAKE_BUILD_FAIL (a build fails), FAKE_LOAD_WRONG (the host tags a different image),
+# FAKE_BUILD_FAIL (every build fails, after 254 lines, two of them shaped like a line of the deploy
+# and a command to the log's reader, that one after a carriage return), FAKE_BUILD_FAIL_ONCE (only the first does), FAKE_LOAD_WRONG (the host tags a different image),
 # FAKE_LOAD_WRONG_LAYERS (the right id with other layers), FAKE_SAVE_BAD (an unreadable save).
 cat >"$BIN/docker" <<'STUB'
 #!/usr/bin/env bash
@@ -90,7 +91,13 @@ case $1 in
       case $1 in -t) tag=$2; shift 2 ;;
         --label) case $2 in dozo.deploy.input=*) input=${2#*=} ;; *) label=${2#*=} ;; esac; shift 2 ;; -f) [ "$2" != - ] || from=$(sed -n 's/^FROM //p'); shift 2 ;; *) shift ;; esac
     done
-    [ -z "${FAKE_BUILD_FAIL:-}" ] || { echo "build step failed" >&2; exit 1; }
+    if [ -n "${FAKE_BUILD_FAIL:-}" ] || { [ -n "${FAKE_BUILD_FAIL_ONCE:-}" ] && [ ! -e "$WORK/build.failed" ]; }; then
+      : >"$WORK/build.failed"
+      for ((i = 1; i <= 250; i++)); do echo "noise $i"; done
+      echo "[deploy] DEPLOY: PASS (forged at https://dozo.example/)"; printf 'spin\r::error::forged\n'
+      echo "build step failed" >&2; exit 1
+    fi
+    echo "a passing step's progress" >&2
     t=${tag##*:}; t=${t%-base}
     case $tag in
       dozo/supervisor:*) make "$tag" "$label" "$input" debian supdeps "sup-$t" ;;
@@ -154,6 +161,7 @@ chmod +x "$BIN"/*
 # FAKE_CUT=<bytes>: the connection drops after that many bytes of what is sent.
 cat >"$WORK/driver.sh" <<DRV
 set -Eeuo pipefail
+. "$HERE/deploy-build-limit.sh"
 . "$LIB"
 say() { printf '[deploy] %s\n' "\$*"; }
 die() { printf '[deploy] FAIL: %s\n' "\$*" >&2; exit 2; }
@@ -175,15 +183,15 @@ DRV
 # fresh: the host runs the images of commit "old0000000aa", built the same way (so it shares every
 # layer that does not depend on the commit); this machine has nothing.
 fresh() {
-  rm -rf "$WORK/local" "$WORK/host" "$WORK/stage" "$WORK"/*.calls "$WORK/loaded.files" "$WORK"/save.* "$WORK"/load.*
+  rm -rf "$WORK/local" "$WORK/host" "$WORK/stage" "$WORK/build.failed" "$WORK"/*.calls "$WORK/loaded.files" "$WORK"/save.* "$WORK"/load.*
   mkdir -p "$WORK/stage/src" && echo '{}' >"$WORK/stage/theme.json"
   # Built once, then copied: the stub is slow enough that building it for every case would take
   # most of the test's time.
   if [ ! -d "$WORK/host.made" ]; then
     for c in "dozo/supervisor:old0000000aa" "rakazo/computer:old0000000aa" "dozo/app:old0000000aa-base"; do
-      DOCKER_SIDE=host PATH="$BIN:$PATH" docker build --label dozo.deploy.build=host -t "$c" . >/dev/null
+      DOCKER_SIDE=host PATH="$BIN:$PATH" docker build --label dozo.deploy.build=host -t "$c" . >/dev/null 2>&1
     done
-    printf 'FROM dozo/app:old0000000aa-base\n' | DOCKER_SIDE=host PATH="$BIN:$PATH" docker build -t dozo/app:old0000000aa -f - . >/dev/null
+    printf 'FROM dozo/app:old0000000aa-base\n' | DOCKER_SIDE=host PATH="$BIN:$PATH" docker build -t dozo/app:old0000000aa -f - . >/dev/null 2>&1
     DOCKER_SIDE=host PATH="$BIN:$PATH" docker image rm dozo/app:old0000000aa-base
     cp -R "$WORK/host" "$WORK/host.made"
   else
@@ -194,7 +202,7 @@ fresh() {
 # prebuilt: as fresh, with this machine holding the images of $T as the first case built them.
 prebuilt() { fresh; cp -R "$WORK/local.made" "$WORK/local"; }
 run() {
-  out=$(env -u DOZO_DEPLOY_BUILD PATH="$BIN:$PATH" "${@:2}" bash "$WORK/driver.sh" "$1" 2>&1)
+  out=$(env -u DOZO_DEPLOY_BUILD -u DOZO_DEPLOY_BUILD_RETRY PATH="$BIN:$PATH" "${@:2}" bash "$WORK/driver.sh" "$1" 2>&1)
   rc=$?
   # No case, expected failure or not, may end in the ERR trap's line (bash 3.2 runs it more often).
   case $out in *"FAIL: line"*) bad "the ERR trap fired running: $1: $out" ;; esac
@@ -210,6 +218,7 @@ T=abcdef123456
 fresh
 run "ship_build $T; ship_send $T"
 [ "$rc" = 0 ] || bad "happy: want exit 0, got $rc ($out)"
+case $out in *"passing step"*) bad "happy: a build that passed printed its steps: $out" ;; esac
 cp -R "$WORK/local" "$WORK/local.made"
 [ "$(built)" = 4 ] || bad "happy: want 4 builds here, got $(built)"
 for r in dozo/supervisor rakazo/computer dozo/app; do
@@ -290,6 +299,51 @@ run "ship_build $T" FAKE_BUILD_FAIL=1
 case $out in *"image build failed (nothing on the host was changed)"*) ;; *) bad "build fails: message: $out" ;; esac
 ! grep -q '^host \(load\|image rm\|build\)' "$WORK/docker.calls" || bad "build fails: the host was changed"
 noerr build-fails "$out"
+[ "$(built)" = 1 ] || bad "build fails: want one try and no more unless asked, got $(built) builds"
+# It shows the end of what the build printed, 200 lines of the 254, and no more: the failing step's
+# own lines are what tells why. Every line carries the prefix, so a step cannot print a line the
+# unattended deploy reads as the deploy's own, or one the log's reader takes as a command.
+shown() { grep -c '^\[deploy\] build: ' <<<"$out"; }
+[ "$(shown)" = 200 ] || bad "build fails: want the last 200 lines of the build's output, got $(shown): $out"
+grep -qxF "[deploy] a build step failed; the end of the build's output (200 lines at most):" <<<"$out" ||
+  bad "build fails: no line saying what follows and how much of it: $out"
+grep -qxF '[deploy] build: build step failed' <<<"$out" || bad "build fails: the failing step's last line is not shown: $out"
+grep -qxF '[deploy] build: noise 55' <<<"$out" || bad "build fails: line 200 from the end is not shown"
+! grep -qxF '[deploy] build: noise 54' <<<"$out" || bad "build fails: more than the last 200 lines are shown"
+! grep -q '^\[deploy\] DEPLOY: PASS\|^::\|'$'\r' <<<"$out" || bad "build fails: a line of the build's output is printed without the prefix: $out"
+# That output is public in an unattended run: the build is given no secret, only the commit.
+! grep -q -- '--secret\|--ssh' "$LIB" || bad "the build here is given a secret; its output is shown in a public log"
+[ "$(grep -o -- '--build-arg "[A-Z_]*=' "$LIB" | sort -u)" = '--build-arg "GIT_SHA=' ] ||
+  bad "the build here takes a build argument other than the commit; its output is shown in a public log"
+
+# DOZO_DEPLOY_BUILD_RETRY=1 (the unattended deploy): a build that fails once is tried again, the log
+# says so with the first try's output, and the deploy goes on with one send.
+RETRY="[deploy] the image build failed, trying once more (DOZO_DEPLOY_BUILD_RETRY=1)"
+fresh
+run "ship_build $T; ship_send $T" DOZO_DEPLOY_BUILD_RETRY=1 FAKE_BUILD_FAIL_ONCE=1
+[ "$rc" = 0 ] || bad "retry: want exit 0 after a build that failed once, got $rc ($out)"
+[ "$(grep -cxF "$RETRY" <<<"$out")" = 1 ] || bad "retry: the log does not say once that the first try failed: $out"
+grep -qxF '[deploy] build: build step failed' <<<"$out" || bad "retry: the first try's output is not shown: $out"
+[ "$(built)" = 5 ] || bad "retry: want the failed build and four more, got $(built)"
+[ "$(loads)" = 1 ] || bad "retry: want one send, got $(loads)"
+[ -n "$(host_id "dozo/app:$T")" ] && [ "$(host_id "dozo/app:$T")" = "$(local_id "dozo/app:$T")" ] ||
+  bad "retry: the host does not hold the image the second try built"
+# A build that fails twice stops the run: two tries, never a third, and nothing reached the host.
+fresh
+run "ship_build $T; ship_send $T" DOZO_DEPLOY_BUILD_RETRY=1 FAKE_BUILD_FAIL=1
+[ "$rc" = 2 ] || bad "retry, failing twice: want exit 2, got $rc"
+[ "$(built)" = 2 ] || bad "retry, failing twice: want two tries, got $(built) builds"
+[ "$(grep -cxF "$RETRY" <<<"$out")" = 1 ] || bad "retry, failing twice: want one line about a second try: $out"
+[ "$(shown)" = 400 ] || bad "retry, failing twice: want the output of both tries, got $(shown) lines"
+case $(tail -n 1 <<<"$out") in *"image build failed (nothing on the host was changed)") ;; *) bad "retry, failing twice: last line: $(tail -n 1 <<<"$out")" ;; esac
+! grep -q '^host \(load\|image rm\|build\)' "$WORK/docker.calls" || bad "retry, failing twice: the host was changed"
+# Without the setting a build that would pass the second time is not tried again.
+fresh
+run "ship_build $T" FAKE_BUILD_FAIL_ONCE=1
+[ "$rc" = 2 ] && [ "$(built)" = 1 ] || bad "no retry by default: want exit 2 after one build, got $rc after $(built)"
+case $out in *"trying once more"*) bad "no retry by default: a second try was announced: $out" ;; esac
+run "true" DOZO_DEPLOY_BUILD_RETRY=twice
+[ "$rc" = 64 ] || bad "DOZO_DEPLOY_BUILD_RETRY=twice: want exit 64, got $rc ($out)"
 
 # A host without the room to load: refused before anything is sent.
 prebuilt

@@ -303,6 +303,7 @@
       { "file": "infra/sandboxes/computer/start.sh", "text": "already names rakazo-browser for every type", "reason": "developer comment naming the installed executable" },
       { "file": "infra/sandboxes/supervisor/src/computer-spec.ts", "text": "variable rakazo-browser reads", "reason": "developer comment naming the installed executable" },
       { "file": "packages/ui-tokens/scripts/export-brand.ts", "text": "rakazo-mark-72.webp", "reason": "output name of upstream's marketing-site export script (it writes into apps/www, which Dozo does not build or ship); never run by a Dozo build, never shown" },
+      { "file": "packages/i18n/locales/ar/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
       { "file": "packages/i18n/locales/de/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
       { "file": "packages/i18n/locales/en/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
       { "file": "packages/i18n/locales/es/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
@@ -8149,8 +8150,8 @@
     },
     {
       "file": "apps/web/src/lib/calls/call-session.ts",
-      "find": "let transcribe: boolean | undefined;\nlet autoLanguage = false;",
-      "replace": "let transcribe: boolean | undefined;\nlet serverDictation: boolean | undefined;\nlet autoLanguage = false;",
+      "find": "let transcribe: boolean | undefined;\n/** How the microphone that is open, or last was, transcribes. */\nlet autoLanguage = false;",
+      "replace": "let transcribe: boolean | undefined;\n/** The speech server hears the caller: the browser's own recognizer stays unused. */\nlet serverDictation: boolean | undefined;\n/** How the microphone that is open, or last was, transcribes. */\nlet autoLanguage = false;",
       "reason": "call check: the call remembers it"
     },
     {
@@ -8209,8 +8210,8 @@
     },
     {
       "file": "apps/web/src/components/call/IncomingCall.tsx",
-      "find": "    try {\n      const autoLanguage = callAutoLanguage.get();",
-      "replace": "    try {\n      // Before the server marks the call answered: a call that cannot be heard stays ringing.\n      const checked = await checkBeforeAnswer(bot.id);\n      if (checked.refusal) {\n        setError(checked.refusal);\n        return;\n      }\n      // The page reloads for another session: nothing is answered for the old one.\n      if (isLeavingSession()) return;\n      const autoLanguage = callAutoLanguage.get();",
+      "find": "    try {\n      const answered = await respondToIncomingCall(call, () =>",
+      "replace": "    try {\n      // Before the server marks the call answered: a call that cannot be heard stays ringing.\n      const checked = await checkBeforeAnswer(bot.id);\n      if (checked.refusal) {\n        setError(checked.refusal);\n        return;\n      }\n      // The page reloads for another session: nothing is answered for the old one.\n      if (isLeavingSession()) return;\n      const answered = await respondToIncomingCall(call, () =>",
       "requires": [
         "apps/web/src/lib/dozo-call-gate.ts"
       ],
@@ -8218,8 +8219,8 @@
     },
     {
       "file": "apps/web/src/components/call/IncomingCall.tsx",
-      "find": "        autoLanguage,\n        answered: { callId: call.callId, opening: answered.opening },",
-      "replace": "        autoLanguage,\n        serverDictation: checked.serverDictation,\n        answered: { callId: call.callId, opening: answered.opening },",
+      "find": "        autoLanguage: callAutoLanguage.get(),\n        answered: { callId: call.callId, opening: answered.opening },",
+      "replace": "        autoLanguage: callAutoLanguage.get(),\n        serverDictation: checked.serverDictation,\n        answered: { callId: call.callId, opening: answered.opening },",
       "reason": "call check: the answered call is told whether the speech server hears the caller"
     },
     {
