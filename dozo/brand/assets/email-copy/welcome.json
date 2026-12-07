@@ -12,6 +12,19 @@
     "closing": "Questions? Just reply. I read every one.",
     "signature": "Dozo"
   },
+  "ar": {
+    "subject": "مرحبًا بك في Dozo",
+    "intro": "مرحبًا بك في Dozo.",
+    "appsTitle": "احصل على التطبيقات",
+    "apps": "يعمل Dozo على {platforms}، لتصل إليك روبوتاتك أينما كنت.",
+    "communityTitle": "انضم إلى المجتمع",
+    "community": "شاهد ما يبنيه الآخرون، واحصل على المساعدة بسرعة، وأخبرنا بما نبنيه لاحقًا عبر {discord}.",
+    "starTitle": "امنحنا نجمة على GitHub",
+    "star": "يساعد {star} المزيد من الأشخاص على اكتشاف Dozo.",
+    "starLink": "نجمة على GitHub",
+    "closing": "لديك أسئلة؟ ردّ فحسب. أقرأ كل رسالة.",
+    "signature": "Dozo"
+  },
   "de": {
     "subject": "Willkommen bei Dozo",
     "intro": "Willkommen bei Dozo.",

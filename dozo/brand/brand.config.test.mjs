@@ -570,6 +570,7 @@ describe("the shipped config, in literal values", () => {
         ["apps/mobile/components/composer/composer-keyboard.tsx", '"RakazoComposerKeyboard"', 2],
         // the self-hosted support prompt is switched off; its catalog entries (msgid and msgstr) can never show
         ...[
+          "ar",
           "de",
           "en",
           "es",
