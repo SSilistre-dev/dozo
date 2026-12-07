@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { Blob as NodeBlob, File as NodeFile } from "node:buffer";
+import { scrypt } from "node:crypto";
 import type { SealedKdf } from "@rakazo/core/dozo-sealed-file";
 import {
   SEALED_ACCOUNT_FILE_MAX_BYTES,
@@ -42,6 +43,20 @@ vi.mock("./account/ConfirmIdentityDialog", () => ({
     },
     identityDialog: null,
   }),
+}));
+// Node's scrypt in place of the page's script one: the same key (the codec's own test holds the two
+// equal) in a fraction of the time, which under coverage ran each derivation to the test's limit.
+vi.mock("@noble/hashes/scrypt.js", () => ({
+  scryptAsync: (
+    password: Uint8Array,
+    salt: Uint8Array,
+    { N, r, p, dkLen }: { N: number; r: number; p: number; dkLen: number },
+  ) =>
+    new Promise<Uint8Array>((resolve, reject) => {
+      scrypt(password, salt, dkLen, { N, r, p, maxmem: 256 * N * r }, (error, key) =>
+        error ? reject(error) : resolve(key),
+      );
+    }),
 }));
 vi.mock("./dozo-sealed-backup-codec", async (importOriginal) => {
   const codec = await importOriginal<typeof Codec>();
