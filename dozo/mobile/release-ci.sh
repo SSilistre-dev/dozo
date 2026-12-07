@@ -68,7 +68,7 @@ commit() {
     verdict FAIL "the deployed commit ${sha:0:12} is not on main; nothing was built"
   while read -r tag; do
     [ -n "$tag" ] || continue
-    if git -C "$repo" merge-base --is-ancestor "$sha" "$tag"; then
+    if git -C "$repo" merge-base --is-ancestor "$sha" "refs/tags/$tag"; then
       out release=false
       verdict "NOTHING TO DO" "production runs ${sha:0:12}, which $tag already released"
     fi
@@ -105,7 +105,8 @@ setup() {
   security create-keychain -p "$pass" "$keychain"
   security set-keychain-settings -lut 21600 "$keychain"
   security unlock-keychain -p "$pass" "$keychain"
-  security import "$dir/cert.p12" -k "$keychain" -f pkcs12 -P "${DOZO_IOS_DIST_CERT_PASSWORD:-}" \
+  # -x: the private key can sign in this job and cannot be read back out of the keychain.
+  security import "$dir/cert.p12" -k "$keychain" -f pkcs12 -x -P "${DOZO_IOS_DIST_CERT_PASSWORD:-}" \
     -T /usr/bin/codesign -T /usr/bin/security >/dev/null 2>&1 || {
     rm -f "$dir/cert.p12"
     die "DOZO_IOS_DIST_CERT_PASSWORD does not open the .p12 in DOZO_IOS_DIST_CERT_P12"
@@ -117,6 +118,9 @@ setup() {
   # Valid means not expired and issued by Apple: an expired certificate stops here, before any build.
   name=$(security find-identity -v -p codesigning "$keychain" | sed -n 's/.*"\(.* Distribution: .*\)"$/\1/p' | head -n 1)
   [ -n "$name" ] || die "DOZO_IOS_DIST_CERT_P12 holds no valid distribution identity (the Apple Distribution certificate with its private key; an expired one is not valid): export the current one"
+  # build.sh reads the serial of the keychain's distribution certificate: there must be one to read.
+  [ "$(security find-certificate -a -c Distribution "$keychain" | grep -c '"alis"')" = 1 ] ||
+    die "DOZO_IOS_DIST_CERT_P12 holds more than one distribution certificate: export only the current one"
   if [ "$actions" = true ]; then
     # The identity carries the account holder's name, and Xcode prints it.
     name=${name#*: }

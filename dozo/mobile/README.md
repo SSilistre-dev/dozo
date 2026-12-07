@@ -157,8 +157,9 @@ What a run does, in order (`release-ci.sh`, `ios-release.mjs`):
 1. The commit. Not the tip of `main`: the commit of the last `dozo-deploy` run whose deploy job
    succeeded, so the app never runs ahead of the server and never ships a commit whose gate failed.
    It must be on `main`. When a tag `ios-v*` already holds that commit it was released, and the run
-   ends green with nothing built. The scripts that run are that commit's own, so a change to them
-   takes effect once it is deployed. A rollback made by hand on the host is not seen.
+   ends green with nothing built. This choice is made by the script at the tip of `main`; the job
+   that builds runs that commit's own scripts, so a change to those takes effect once it is
+   deployed. A rollback made by hand on the host is not seen.
 2. The branded tree of that commit, made on Ubuntu without any secret.
 3. What the App Store allows. A version waiting for review, in review or waiting for its release:
    the run ends green with nothing built, and says which. A rejected version, one a person
@@ -213,7 +214,8 @@ Setup, once:
   - `DOZO_APPLE_TEAM_ID`: the team id, 10 characters.
   - `DOZO_IOS_DIST_CERT_P12`: base64 of a `.p12` that holds the Apple Distribution certificate and
     its private key (Keychain Access, My Certificates, export; `base64 -i dist.p12`).
-  - `DOZO_IOS_DIST_CERT_PASSWORD`: the password that `.p12` was exported with.
+  - `DOZO_IOS_DIST_CERT_PASSWORD`: the password that `.p12` was exported with (not an empty one).
+    The `.p12` holds that one certificate only.
 - The repository variable `DOZO_AUTO_IOS_RELEASE=on` for the weekly run.
 - Optional: a tag `ios-v<version>` on the commit the last release by hand was built from
   (`git tag ios-v1.0.25 <commit> && git push origin ios-v1.0.25`). Without one the first run
@@ -223,7 +225,10 @@ The job with the secrets has read access to the repository only, builds only the
 1, and gets a missing secret named by its first step. The key and the keychain are files only the
 runner's user can read and are removed at the end of the job, however it ends. Xcode's logs stay
 on the runner; on a failure the end of the failing one is shown, with the certificate holder's
-name masked.
+name masked. What signing during the build cannot avoid: the build's own dependencies (npm
+packages and pods at their locked versions, Xcode's script phases) run in the job that holds the
+key file and the unlocked keychain. The private key is imported so that it can sign and cannot be
+exported again; the API key is a file the job's user can read.
 
 Unverified: no run has had the secrets, so nothing was signed, uploaded or submitted by this
 workflow. What ran: the simulator build on the hosted image, and the offline tests

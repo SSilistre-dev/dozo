@@ -397,6 +397,7 @@ manual_signing() {
   DOZO_ASC_KEY_P8="$ASC_KEY" node "$HERE/ios-release.mjs" profiles "$serial" "$PROFILES" $ids >"$PROFILES/names" \
     || die "no App Store profile for every target (the line above says why)"
   for home in "$HOST_HOME" "$HOME"; do
+    [ -n "$home" ] || continue
     for sub in "Library/MobileDevice/Provisioning Profiles" "Library/Developer/Xcode/UserData/Provisioning Profiles"; do
       mkdir -p "$home/$sub"
       for f in "$PROFILES"/*.mobileprovision; do

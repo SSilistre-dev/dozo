@@ -169,7 +169,8 @@ jobs:
   tag:
     name: remember the released commit
     needs: [commit, release]
-    if: needs.release.outputs.released == 'true'
+    # always(): a release that was submitted is remembered even when a later step of its job failed.
+    if: always() && needs.release.outputs.released == 'true'
     runs-on: ubuntu-latest
     permissions:
       contents: write

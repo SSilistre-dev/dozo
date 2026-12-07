@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# On a macOS runner, after `build.sh sim`: the release's own steps with a made-up team, a made-up
+# On a macOS runner with the branded tree in .build/stage: the release's own steps with a made-up team, a made-up
 # App Store Connect key and a self-signed certificate named like a distribution one, as far as they
 # go before only a real Apple account can answer. It proves what no offline test can: the run's own
 # keychain is found by a build whose HOME is the toolchain's, the certificate's serial is read, the
@@ -35,10 +35,10 @@ keyUsage = critical, digitalSignature
 extendedKeyUsage = critical, codeSigning
 CNF
 /usr/bin/openssl req -x509 -newkey rsa:2048 -nodes -days 2 -config "$work/req.cnf" \
-  -keyout "$work/key.pem" -out "$work/cert.pem" 2>/dev/null
+  -keyout "$work/key.pem" -out "$work/cert.pem"
 /usr/bin/openssl pkcs12 -export -inkey "$work/key.pem" -in "$work/cert.pem" -out "$work/id.p12" -passout pass:rehearsal
 /usr/bin/openssl ecparam -name prime256v1 -genkey -noout | /usr/bin/openssl pkcs8 -topk8 -nocrypt -out "$work/key.p8"
-sudo security authorizationdb write com.apple.trust-settings.admin allow >/dev/null 2>&1
+sudo security authorizationdb write com.apple.trust-settings.admin allow || true
 sudo security add-trusted-cert -d -r trustRoot -p codeSign -k /Library/Keychains/System.keychain "$work/cert.pem"
 
 export DOZO_ASC_KEY_ID=REHEARSAL0 DOZO_ASC_ISSUER_ID=00000000-0000-0000-0000-000000000000 DOZO_APPLE_TEAM_ID=ABCDE12345

@@ -64,6 +64,8 @@ case "\$1" in
   delete-keychain) rm -f "\${@: -1}" ;;
   import) [ ! -f "$WORK/bad.password" ] || exit 1 ;;
   find-identity) [ -f "$WORK/no.identity" ] || echo '  1) 0123456789ABCDEF "Apple Distribution: Example Holder (ABCDE12345)"' ;;
+  find-certificate) echo '    "alis"<blob>="Apple Distribution: Example Holder (ABCDE12345)"'
+    [ ! -f "$WORK/two.certificates" ] || echo '    "alis"<blob>="Apple Distribution: Example Holder (ABCDE12345)"' ;;
 esac
 STUB
 chmod +x "$WORK"/bin/*
@@ -112,6 +114,10 @@ out=$(ci commit); rc=$?
 [ "$rc" = 2 ] && [ ! -s "$WORK/output" ] || bad "commit, gh down: rc=$rc, $out"
 rm -f "$WORK/gh.down"
 
+# The stub never runs the jq filter: the job it names must be the one dozo-deploy has.
+grep -qx '    name: deploy to production' "$ROOT/.github/workflows/dozo-deploy.yml" && grep -q 'select(.name == "deploy to production" and .conclusion == "success")' "$HERE/release-ci.sh" ||
+  bad "commit: dozo-deploy's deploy job is not named as release-ci.sh asks for it"
+
 # --- setup ---
 KEY=$'-----BEGIN PRIVATE KEY-----\nMIGTAgEAMBMGByqGSM49AgEGCCqGSM49AwEHBHkwdwIBAQQg\n-----END PRIVATE KEY-----'
 SECRETS=(DOZO_ASC_KEY_ID=ABCDE12345 DOZO_ASC_ISSUER_ID=01234567-89ab-cdef-0123-456789abcdef
@@ -122,7 +128,7 @@ out=$(ci setup GITHUB_ACTIONS=true "${SECRETS[@]}"); rc=$?
 [ "$(cat "$CI/AuthKey.p8" 2>/dev/null)" = "$KEY" ] && is600 "$CI/AuthKey.p8" || bad "setup: the key file is not the key, or not 0600"
 is600 "$CI/release.conf" && [ "$(sort "$CI/release.conf" | tr '\n' ' ')" = "DOZO_APPLE_TEAM_ID=ABCDE12345 DOZO_ASC_ISSUER_ID=01234567-89ab-cdef-0123-456789abcdef DOZO_ASC_KEY_ID=ABCDE12345 " ] || bad "setup: the settings are $(cat "$CI/release.conf" 2>/dev/null)"
 [ ! -e "$CI/cert.p12" ] || bad "setup: the .p12 was left on disk"
-[ -f "$CI/signing.keychain-db" ] && grep -q "^import $CI/cert.p12 -k $CI/signing.keychain-db " "$WORK/security.calls" || bad "setup: the certificate did not go into the run's own keychain"
+[ -f "$CI/signing.keychain-db" ] && grep -q "^import $CI/cert.p12 -k $CI/signing.keychain-db -f pkcs12 -x " "$WORK/security.calls" || bad "setup: the certificate did not go into the run's own keychain"
 grep -q '^set-key-partition-list ' "$WORK/security.calls" || bad "setup: codesign would wait for a dialog"
 ! grep -qE 'login\.keychain|default-keychain|list-keychains' "$WORK/security.calls" || bad "setup: it touched the user's keychains"
 # The holder's name is masked; no secret's value is printed.
@@ -145,7 +151,10 @@ out=$(ci setup "${SECRETS[@]}"); rc=$?
 rm -rf "$CI" "$WORK/bad.password"; : >"$WORK/no.identity"
 out=$(ci setup "${SECRETS[@]}"); rc=$?
 [ "$rc" = 2 ] && grep -q 'no valid distribution identity' <<<"$out" && [ ! -e "$CI/release.conf" ] || bad "setup, an expired certificate: rc=$rc, $out"
-rm -rf "$CI" "$WORK/no.identity"
+rm -rf "$CI" "$WORK/no.identity"; : >"$WORK/two.certificates"
+out=$(ci setup "${SECRETS[@]}"); rc=$?
+[ "$rc" = 2 ] && grep -q 'more than one distribution certificate' <<<"$out" && [ ! -e "$CI/release.conf" ] || bad "setup, two certificates: rc=$rc, $out"
+rm -rf "$CI" "$WORK/two.certificates"
 
 # --- run ---
 out=$(ci run); rc=$?
@@ -253,6 +262,7 @@ grep -B3 'release-ci.sh cleanup' <<<"$release" | grep -qx '        if: always()'
 sed -n '/^  release:$/,/^    steps:$/p' <<<"$release" | grep -A1 '^    permissions:$' | grep -qx '      contents: read' || bad "workflow: the job with the secrets may do more than read the repository"
 # The one job that may write (a tag) has no secret, no environment and runs nothing of the repository.
 tag=$(sed -n '/^  tag:$/,$p' <<<"$wf")
+grep -qx "    if: always() && needs.release.outputs.released == 'true'" <<<"$tag" || bad "workflow: a submitted release is not tagged when a later step of its job failed"
 ! grep -qE 'checkout|environment:|release-ci|build\.sh' <<<"$tag" || bad "workflow: the tag job checks out or runs the repository, or has an environment"
 [ "$(grep -c 'contents: write' <<<"$wf")" = 1 ] && grep -q 'contents: write' <<<"$tag" || bad "workflow: a job other than the tag job may write to the repository"
 

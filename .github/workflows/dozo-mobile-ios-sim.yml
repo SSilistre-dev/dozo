@@ -51,11 +51,7 @@ jobs:
     name: Simulator build (unsigned)
     needs: stage
     # The app needs the iOS 27 SDK; `xcode-27` is GitHub's hosted macOS image that carries Xcode 27.
-    runs-on: ${{ matrix.image }}
-    strategy:
-      fail-fast: false
-      matrix:
-        image: [xcode-27, macos-26]
+    runs-on: xcode-27
     permissions:
       contents: read
     timeout-minutes: 120
@@ -77,13 +73,33 @@ jobs:
         run: |
           xcodebuild -version
           dozo/mobile/build.sh sim
-      # The release's own steps with a made-up team and key, as far as they go without Apple:
-      # the run's keychain, the project's targets, manual signing (dozo/mobile/ios-rehearsal.sh).
-      - name: Rehearse the release's signing
-        run: dozo/mobile/ios-rehearsal.sh
       - name: Show the failing log
         if: failure()
         run: |
           cd dozo/mobile/.build 2>/dev/null || exit 0
           log=$(ls -t ./*.log 2>/dev/null | head -n 1)
           [ -z "$log" ] || { echo "== $log"; tail -n 150 "$log"; }
+
+  # The release's own steps with a made-up team and key, as far as they go without Apple: the
+  # run's keychain, the project's targets, manual signing (dozo/mobile/ios-rehearsal.sh).
+  rehearsal:
+    name: Signing rehearsal (no Apple account)
+    needs: stage
+    runs-on: xcode-27
+    permissions:
+      contents: read
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: dozo-ios-stage
+          path: ${{ runner.temp }}
+      - name: Unpack the branded tree
+        run: |
+          mkdir -p dozo/mobile/.build/stage
+          tar -C dozo/mobile/.build/stage -xzf "$RUNNER_TEMP/stage.tgz"
+      - name: Rehearse the release's signing
+        run: dozo/mobile/ios-rehearsal.sh
