@@ -13,7 +13,7 @@ export async function* dozoCheckedUpload(
   mimeType: string,
   name: string,
 ): AsyncGenerator<Uint8Array> {
-  if (!dozoFileCheck(mimeType.split(";")[0]?.trim().toLowerCase() ?? "")) {
+  if (!dozoFileCheck(mimeType.replace(/;.*$/s, "").trim().toLowerCase())) {
     yield* bytes;
     return;
   }

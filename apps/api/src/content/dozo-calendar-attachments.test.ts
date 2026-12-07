@@ -171,6 +171,7 @@ describe("an upload sent as a stream", () => {
 
   it.each([
     ["evil.ics", "text/calendar", html],
+    ["evil.ics", "Text/Calendar; charset=utf-8", html],
     ["photo.svg", "application/octet-stream", html],
     ["backup.gz", "application/gzip", png],
   ])("gives storage no byte of %s sent as %s when its bytes are something else", async (name, mimeType, content) => {
