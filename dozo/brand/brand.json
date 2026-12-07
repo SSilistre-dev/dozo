@@ -12588,8 +12588,8 @@
     },
     {
       "file": "apps/mobile/lib/api/api.ts",
-      "find": "      proc === \"threads/get\" &&\n      requestSessionGeneration === currentSessionGeneration() &&\n      requestApiBase === currentApiBase()\n    ) {\n      const snapshot = parsed.json as ThreadSnapshot;\n      if (typeof snapshot?.threadId === \"string\" && typeof snapshot.cursor === \"number\")\n        rememberMobileAvatarSnapshot(snapshot, avatarSnapshotOrder);\n    }",
-      "replace": "      proc === \"threads/get\" &&\n      !dozoIsChatBody(body) &&\n      requestSessionGeneration === currentSessionGeneration() &&\n      requestApiBase === currentApiBase()\n    ) {\n      const snapshot = parsed.json as ThreadSnapshot;\n      if (typeof snapshot?.threadId === \"string\" && typeof snapshot.cursor === \"number\")\n        rememberMobileAvatarSnapshot(snapshot, avatarSnapshotOrder);\n    }",
+      "find": "      const snapshot = parsed.json as ThreadSnapshot;\n      if (typeof snapshot?.threadId",
+      "replace": "      const snapshot = dozoIsChatBody(body) ? null : (parsed.json as ThreadSnapshot);\n      if (typeof snapshot?.threadId",
       "requires": [
         "apps/mobile/lib/dozo-chat-target.ts"
       ],

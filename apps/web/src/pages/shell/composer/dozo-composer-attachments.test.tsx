@@ -7,6 +7,7 @@ import type { Bot, ComputerStatus, ThreadSnapshot } from "@rakazo/contracts";
 import { deferred, flush } from "@rakazo/core/test-async";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { uploadArtifactFile } from "../../../lib/pages/artifact-open";
 import { createPageSession } from "../../../lib/pages/pages";
 import { createQueryRoot } from "../../../lib/query/query-root.test-support";
 import type { createSpaceRpc } from "../../../lib/query/rpc";
@@ -22,16 +23,14 @@ vi.mock("../../../lib/query/rpc", async (importOriginal) => ({
   rpcForSpace: () => rpc,
   createSpaceRpc: () => rpc,
 }));
+vi.mock("../../../lib/pages/artifact-open", () => ({ uploadArtifactFile: vi.fn() }));
 vi.mock("../../../lib/composer/prepare-image", () => ({
   canPrepareImage: () => false,
   prepareImage: async (file: File) => file,
 }));
 
 const ref = <T,>(current: T) => ({ current });
-const rpc = {
-  artifacts: { create: vi.fn() },
-  threads: { send: vi.fn() },
-};
+const rpc = { threads: { send: vi.fn() } };
 let latest: ReturnType<typeof useComposerActions>;
 let root: ReturnType<typeof createQueryRoot>;
 const props = {
@@ -64,7 +63,7 @@ function Harness() {
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  rpc.artifacts.create.mockReset();
+  vi.mocked(uploadArtifactFile).mockReset();
   rpc.threads.send.mockReset();
   root = createQueryRoot(document.createElement("div"));
   act(() => root.render(<Harness />));
@@ -77,7 +76,7 @@ afterEach(() => {
 
 async function sendWhileUploadHeld() {
   const upload = deferred<{ id: string }>();
-  rpc.artifacts.create.mockReturnValue(upload.promise);
+  vi.mocked(uploadArtifactFile).mockReturnValue(upload.promise);
   const file = new File(["%PDF-1.4"], "report.pdf", { type: "application/pdf" });
   act(() => void latest.onAttachmentPick([file]));
   let sent!: Promise<boolean>;
@@ -85,7 +84,7 @@ async function sendWhileUploadHeld() {
     sent = latest.sendMessage("the report", [], "nonce-1");
   });
   await act(flush);
-  await vi.waitFor(() => expect(rpc.artifacts.create).toHaveBeenCalled());
+  await vi.waitFor(() => expect(uploadArtifactFile).toHaveBeenCalled());
   return { upload, sent };
 }
 
