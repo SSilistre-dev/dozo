@@ -51,7 +51,11 @@ jobs:
     name: Simulator build (unsigned)
     needs: stage
     # The app needs the iOS 27 SDK; `xcode-27` is GitHub's hosted macOS image that carries Xcode 27.
-    runs-on: xcode-27
+    runs-on: ${{ matrix.image }}
+    strategy:
+      fail-fast: false
+      matrix:
+        image: [xcode-27, macos-26]
     permissions:
       contents: read
     timeout-minutes: 120
@@ -73,6 +77,10 @@ jobs:
         run: |
           xcodebuild -version
           dozo/mobile/build.sh sim
+      # The release's own steps with a made-up team and key, as far as they go without Apple:
+      # the run's keychain, the project's targets, manual signing (dozo/mobile/ios-rehearsal.sh).
+      - name: Rehearse the release's signing
+        run: dozo/mobile/ios-rehearsal.sh
       - name: Show the failing log
         if: failure()
         run: |

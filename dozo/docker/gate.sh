@@ -179,7 +179,7 @@ syntax_check() { # $1 = script
 # `olc` runs its independent steps side by side (each in a subshell with its output in a file) and
 # prints them in the order they started, so the gate takes as long as its slowest step, not the sum.
 # A step's failures travel back in a file, since a subshell cannot add to FAILS. No check is dropped.
-OLC_STEPS=(syntax compose previewrouter deploylock hosthealth buildlimit deployship deployci imageprune tunnel nodecheck brandtests e2ehelpers mobilecfg deps cli verdict threadsowner bundle rules leak)
+OLC_STEPS=(syntax compose previewrouter deploylock hosthealth buildlimit deployship deployci iosrelease imageprune tunnel nodecheck brandtests e2ehelpers mobilecfg deps cli verdict threadsowner bundle rules leak)
 OLC_NODE_STEPS=(nodecheck brandtests e2ehelpers mobilecfg deps cli verdict threadsowner bundle rules leak)
 olc_job_end() { # $1 = step name, last line of its subshell: hands its failures to the parent
   # Written whole to a temporary file and moved into place: a failed write (full disk) leaves no
@@ -263,6 +263,12 @@ olc() {
   if out=$(bash dozo/deploy/deploy-ci.test.sh 2>&1); then echo "[olc] deploy ci ok (dozo/deploy/deploy-ci.test.sh)"
   else printf '%s\n' "$out"; fail "deploy ci (dozo/deploy/deploy-ci.test.sh)"; fi
     olc_job_end deployci) > "$OLC_TMP/deployci.out" 2>&1 &
+  # The unattended iOS release (dozo-mobile-ios workflow): which commit it takes, when it builds
+  # nothing, that a skipped build is no pass, what it leaves on disk, the workflow's own guards (stubs).
+  ( FAILS=()
+  if out=$(bash dozo/mobile/release-ci.test.sh 2>&1); then echo "[olc] ios release ok (dozo/mobile/release-ci.test.sh)"
+  else printf '%s\n' "$out"; fail "ios release (dozo/mobile/release-ci.test.sh)"; fi
+    olc_job_end iosrelease) > "$OLC_TMP/iosrelease.out" 2>&1 &
   # The host's old-image cleanup after a release: newest N kept, containers' images (stopped too)
   # kept, other projects untouched, never forced, a failure never fails the release (stub docker).
   ( FAILS=()
@@ -322,8 +328,8 @@ olc() {
     # nothing of upstream's Expo account, EAS project, update channel or domain. No build, no stage.
     ( FAILS=()
     if [ -f dozo/mobile/check-config.test.mjs ]; then
-      if out=$(drun mobile-config-test --user "$(id -u):$(id -g)" -v "$ROOT:/r:ro" -w /r "$NODE_IMAGE" node --test dozo/mobile/check-config.test.mjs dozo/mobile/android/check-manifest.test.mjs 2>&1); then
-        echo "[olc] mobile config ok (app.json after the brand rules: Dozo ids, no upstream account, project or update channel; the Android manifest check)"
+      if out=$(drun mobile-config-test --user "$(id -u):$(id -g)" -v "$ROOT:/r:ro" -w /r "$NODE_IMAGE" node --test dozo/mobile/check-config.test.mjs dozo/mobile/android/check-manifest.test.mjs dozo/mobile/ios-release.test.mjs 2>&1); then
+        echo "[olc] mobile config ok (app.json after the brand rules: Dozo ids, no upstream account, project or update channel; the Android manifest check; the iOS release's App Store steps)"
       else printf '%s\n' "$out"; fail "mobile config (dozo/mobile/check-config.test.mjs)"; fi
     else fail "dozo/mobile/check-config.test.mjs missing: the iOS app's config is not checked"; fi
       olc_job_end mobilecfg) > "$OLC_TMP/mobilecfg.out" 2>&1 &
