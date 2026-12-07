@@ -51,7 +51,10 @@ case "\$1 \$2" in
     head -n 1 "\$f"
     [ "\$(wc -l <"\$f")" -le 1 ] || { tail -n +2 "\$f" >"\$f.next" && mv "\$f.next" "\$f"; }
     ;;
-  "run rerun") [ ! -e "$WORK/no-rerun" ] ;;
+  "run rerun")
+    [ ! -e "$WORK/no-rerun" ] || exit 1
+    [ ! -e "$WORK/rerun-fails-once" ] || { rm -f "$WORK/rerun-fails-once"; exit 1; }
+    ;;
   "release view") cat "$WORK/assets" ;;
   "release edit") [ ! -e "$WORK/no-edit" ] ;;
   *) exit 1 ;;
@@ -203,6 +206,16 @@ jobs 2 "0${T}cancelled${T}macOS"
 out=$(retried "completed 1 failure" "queued 2 " "completed 2 failure" "queued 3 " "completed 3 success") || bad "run: two attempts no runner took, then a pass, failed: $out"
 [ "$(reruns)" = 2 ] || bad "run: each attempt no runner took is run again, was $(reruns) times"
 grep -q "no runner took macOS, Windows (no step ran)" <<<"$out" || bad "run: both jobs no runner took are not named: $out"
+# A run a person cancelled leaves the same jobs without a step: it stays stopped.
+jobs 1 "0${T}cancelled${T}macOS" "0${T}cancelled${T}Windows"
+out=$(retried "completed 1 cancelled") && bad "run: a cancelled release passed: $out"
+[ "$(reruns)" = 0 ] || bad "run: a release a person cancelled was started again"
+grep -q "runs/2 ended cancelled" <<<"$out" || bad "run: a cancelled release is not said: $out"
+# One refusal to start it again is asked again, not the end of the release.
+jobs 1 "0${T}cancelled${T}macOS"
+touch "$WORK/rerun-fails-once"
+out=$(retried "completed 1 failure" "completed 1 failure" "queued 2 " "completed 2 success") || bad "run: one refused second start ended the release: $out"
+[ "$(reruns)" = 2 ] || bad "run: a refused second start must be asked once more, was asked $(reruns) times"
 # Bounded: the fourth attempt is the last.
 for n in 1 2 3 4; do jobs "$n" "0${T}cancelled${T}macOS"; done
 out=$(retried "completed 1 failure" "queued 2 " "completed 2 failure" "queued 3 " "completed 3 failure" "queued 4 " "completed 4 failure") && bad "run: a job no runner ever took passed: $out"

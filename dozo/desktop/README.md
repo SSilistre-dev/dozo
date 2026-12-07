@@ -1047,6 +1047,7 @@ only on the Mac that built it; a downloaded copy is blocked by Gatekeeper.
   at most 3 times, for the server bundle's run and the desktop release's alike, only when every
   job that did not pass ran no step: a build that failed on its merits is not tried again, and a
   notarization that was sent is not sent twice. Verdict, which only reports, runs again with them.
+  A run a person cancelled is left stopped.
   A release started by hand has nobody waiting on it, so its last line says which job no runner
   took and that "Re-run failed jobs" repeats nothing.
 - After a failed run: fix the cause and use "Re-run failed jobs" on the release run, or leave it;

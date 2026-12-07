@@ -176,6 +176,9 @@ start() {
     [ "${state##* }" != success ] || return 0
     attempt=${state#completed } attempt=${attempt%% *}
     why="$url ended ${state##* }"
+    # A run a person cancelled also leaves jobs without a step, and stays stopped: a job no runner
+    # took fails its run, it does not cancel it.
+    [ "${state##* }" = failure ] || return 1
     # Again only when every job that did not pass ran no step: a build that failed on its merits
     # fails again, and a notarization that was sent must not be sent a second time unseen.
     jobs=$(not_run "$id" "$attempt") && [ -n "$jobs" ] && ! grep -qv "^0$(printf '\t')" <<<"$jobs" || return 1
@@ -183,10 +186,11 @@ start() {
     why="$url: no runner took $idle in $attempt attempts"
     [ "$attempt" -le "$RETRIES" ] || return 1
     say "no runner took $idle (no step ran): running the failed jobs again, attempt $((attempt + 1)) of $((RETRIES + 1))"
-    # Whether it took or not is read from the run: a person may have started it again meanwhile.
-    gh run rerun "$id" --repo "$R" --failed >/dev/null || true
+    # Asked until the run's attempt moves: one refusal (GitHub busy) must not end the release, a
+    # person may have started it again meanwhile, and a run that is running refuses a second start.
     tries=0
-    until state=$(run_state "$id") && [ "$(cut -d' ' -f2 <<<"$state")" -gt "$attempt" ]; do
+    until gh run rerun "$id" --repo "$R" --failed >/dev/null 2>&1 || true
+      state=$(run_state "$id") && [ "$(cut -d' ' -f2 <<<"$state")" -gt "$attempt" ]; do
       tries=$((tries + 1))
       [ "$tries" -lt 20 ] || { why="$url: no runner took $idle, and the run could not be started again"; return 1; }
       sleep "$poll"
