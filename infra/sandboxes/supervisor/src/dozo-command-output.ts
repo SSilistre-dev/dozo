@@ -1,7 +1,7 @@
 import { uploadSizeFromEnv } from "@rakazo/core";
 import { bufferedCommandOutputLimit } from "@rakazo/core/dozo-sandbox-output-limit";
 import { getLogger } from "@rakazo/logging";
-import { createDockerStreamDemuxer, demuxDockerStream } from "./supervisor-logic.js";
+import { demuxDockerStream } from "./supervisor-logic.js";
 
 export class CommandOutputTooLargeError extends Error {
   constructor(readonly limitBytes: number) {
@@ -27,32 +27,19 @@ function configuredLimit(): number {
   }
 }
 
-interface CommandResult {
-  stdout: string;
-  stderr: string;
-}
-
 /**
- * Where a command's raw Docker output goes. A streamed command has already sent every byte to
- * its caller, so nothing is kept but whether stderr ended on a newline (the timeout note starts a
- * line); its stdout and stderr come back empty. Any other command is kept whole up to `limitBytes`
- * and then fails, never cut: the bytes past the limit are dropped as they arrive, so memory stays
+ * Where the raw Docker output of a command that is not streamed goes (upstream caps what it keeps
+ * of a streamed one). It is kept whole up to `limitBytes` and then fails, never cut, because a cut
+ * file read is a corrupt file: the bytes past the limit are dropped as they arrive, so memory stays
  * bounded, and `result` throws.
  */
-export function commandOutputSink(streamed: boolean, limitBytes?: number) {
-  const limit = streamed ? 0 : (limitBytes ?? configuredLimit());
+export function commandOutputSink(limitBytes = configuredLimit()) {
   const chunks: Buffer[] = [];
   let kept = 0;
   let exceeded = false;
-  const demuxer = streamed ? createDockerStreamDemuxer() : undefined;
-  let stderrOpenLine = false;
   return {
     push(bytes: Buffer) {
-      if (demuxer) {
-        for (const piece of demuxer.push(bytes)) noteStderr(piece);
-        return;
-      }
-      if (exceeded || kept + bytes.length > limit) {
+      if (exceeded || kept + bytes.length > limitBytes) {
         exceeded = true;
         chunks.length = 0;
         return;
@@ -60,21 +47,9 @@ export function commandOutputSink(streamed: boolean, limitBytes?: number) {
       kept += bytes.length;
       chunks.push(bytes);
     },
-    result(timedOutNote?: string): CommandResult {
-      if (demuxer) for (const piece of demuxer.finish()) noteStderr(piece);
-      if (exceeded) throw new CommandOutputTooLargeError(limit);
-      const output = demuxer
-        ? { stdout: "", stderr: "" }
-        : demuxDockerStream(Buffer.concat(chunks));
-      if (timedOutNote === undefined) return output;
-      const openLine = demuxer
-        ? stderrOpenLine
-        : output.stderr !== "" && !output.stderr.endsWith("\n");
-      return { ...output, stderr: `${output.stderr}${openLine ? "\n" : ""}${timedOutNote}` };
+    result(): { stdout: string; stderr: string } {
+      if (exceeded) throw new CommandOutputTooLargeError(limitBytes);
+      return demuxDockerStream(Buffer.concat(chunks));
     },
   };
-
-  function noteStderr(piece: { stream: string; data: string }) {
-    if (piece.stream === "stderr" && piece.data) stderrOpenLine = !piece.data.endsWith("\n");
-  }
 }

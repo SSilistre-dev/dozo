@@ -16,6 +16,14 @@ export async function dozoChatBotId(db: Db, threadId: string): Promise<string | 
   return row?.botId ?? null;
 }
 
+/** The bot of the extra chat a run is in, or null when the run's thread is not an extra chat. */
+export async function dozoRunChatBotId(db: Db, runId: string): Promise<string | null> {
+  const [row] = await db.$queryRaw<{ botId: string }[]>`
+    SELECT dc."botId" FROM dozo_bot_chats dc
+    JOIN runs r ON r."threadId" = dc."threadId" WHERE r.id = ${runId}`;
+  return row?.botId ?? null;
+}
+
 /**
  * The thread as the runtime reads it, with an extra chat's bot in `botId`, so a turn, its memory
  * and its summary treat the chat as that bot's own, as they treat its main chat. Only for

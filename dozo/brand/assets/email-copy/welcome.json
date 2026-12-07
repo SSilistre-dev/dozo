@@ -77,6 +77,19 @@
     "closing": "कोई सवाल? बस जवाब दें। मैं हर ईमेल पढ़ता हूँ।",
     "signature": "Dozo"
   },
+  "id": {
+    "subject": "Selamat datang di Dozo",
+    "intro": "Selamat datang di Dozo.",
+    "appsTitle": "Dapatkan aplikasinya",
+    "apps": "Dozo berjalan di {platforms}, sehingga bot Anda dapat menghubungi Anda di mana pun Anda berada.",
+    "communityTitle": "Bergabunglah dengan komunitas",
+    "community": "Lihat apa yang dibuat orang lain, dapatkan bantuan dengan cepat, dan beri tahu kami apa yang perlu dibuat berikutnya di {discord}.",
+    "starTitle": "Beri kami bintang di GitHub",
+    "star": "{star} membantu lebih banyak orang menemukan Dozo.",
+    "starLink": "Bintang di GitHub",
+    "closing": "Ada pertanyaan? Cukup balas. Saya membaca semuanya.",
+    "signature": "Dozo"
+  },
   "it": {
     "subject": "Ti diamo il benvenuto in Dozo",
     "intro": "Ti diamo il benvenuto in Dozo.",

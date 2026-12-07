@@ -120,6 +120,7 @@
     fr: ["Impossible d'atteindre le serveur.", "Réessayer maintenant"],
     he: ["אין גישה לשרת.", "לנסות שוב עכשיו"],
     hi: ["सर्वर तक नहीं पहुंचा जा सका।", "अभी पुनः प्रयास करें"],
+    id: ["Tidak dapat menjangkau server.", "Coba lagi sekarang"],
     it: ["Impossibile raggiungere il server.", "Riprova ora"],
     ja: ["サーバーに接続できません。", "今すぐ再試行"],
     ko: ["서버에 연결할 수 없습니다.", "지금 다시 시도"],

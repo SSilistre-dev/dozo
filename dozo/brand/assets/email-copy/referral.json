@@ -41,6 +41,13 @@
     "afterLink": "और अपना लिंक पाने के लिए दोस्तों को आमंत्रित करें चुनें।",
     "signature": "Dozo"
   },
+  "id": {
+    "subject": "Undang teman",
+    "body": "Undang teman ke Dozo: mereka mendapat {weeks} minggu gratis, dan Anda mendapat satu bulan gratis saat mereka memulai langganan yang memenuhi syarat dengan kartu baru.",
+    "link": "Buka Dozo",
+    "afterLink": "lalu pilih Undang teman untuk mendapatkan tautan Anda.",
+    "signature": "Dozo"
+  },
   "it": {
     "subject": "Invita un amico",
     "body": "Invita un amico su Dozo: riceve {weeks} settimane gratis e tu ottieni un mese gratis quando avvia un abbonamento idoneo con una nuova carta.",

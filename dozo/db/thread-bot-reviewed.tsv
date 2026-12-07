@@ -28,4 +28,5 @@ packages/db/src/history/history-retrieval.ts	AND (t."botId" = ${scope.botId} OR 
 packages/db/src/history/history-retrieval.ts	? Prisma.sql`AND (t."botId" = ${input.botId} OR EXISTS (
 packages/db/src/history/history-retrieval.ts	LEFT JOIN bots b ON b.id = t."botId" LEFT JOIN chat_groups g ON g.id = t."groupId"
 packages/db/src/history/history-retrieval.ts	SELECT ${columns}, t."botId" FROM messages m JOIN threads t ON t.id = m."threadId"
+packages/db/src/runs/routine-items.ts	run.thread.botId !== run.botId ||
 packages/db/src/threads/unread-inbox-chats.ts	EXISTS (SELECT 1 FROM bots b WHERE b.id = t."botId"

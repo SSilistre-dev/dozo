@@ -2,7 +2,7 @@ import type { ArtifactStore } from "@rakazo/adapter-kit";
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { describe, expect, it, vi } from "vitest";
-import { createOwnedArtifact, storeInboundAttachment } from "./artifacts.js";
+import { createOwnedArtifact, createOwnedArtifactStream, storeInboundAttachment } from "./artifacts.js";
 
 const actor: Actor = {
   userId: "user-1",
@@ -130,5 +130,58 @@ describe("other added types", () => {
       }),
     ).rejects.toThrow(/does not match|not valid/);
     expect(put).not.toHaveBeenCalled();
+  });
+});
+
+describe("an upload sent as a stream", () => {
+  /** Storage that reads the stream to its end, as the real stores do, and keeps what arrived. */
+  function streamed(name: string, mimeType: string, parts: Array<string | Uint8Array>) {
+    const arrived: Uint8Array[] = [];
+    const putStream = vi.fn(async (artifact: { bytes: AsyncIterable<Uint8Array> }) => {
+      for await (const chunk of artifact.bytes) arrived.push(chunk);
+      throw reachedStorage;
+    });
+    const deps = {
+      prisma: { artifact: { findFirst: vi.fn(async () => null) } } as unknown as PrismaClient,
+      artifacts: { putStream } as unknown as ArtifactStore,
+      maxUploadSizeBytes: 1024 * 1024,
+    };
+    const bytes = (async function* () {
+      for (const part of parts) yield typeof part === "string" ? Buffer.from(part) : part;
+    })();
+    const store = createOwnedArtifactStream(deps, actor, {
+      botId: "bot-1",
+      name,
+      mimeType,
+      bytes,
+      signal: new AbortController().signal,
+    });
+    return { arrived, store };
+  }
+
+  it("stores a calendar that arrives in pieces", async () => {
+    const half = Math.floor(calendar.length / 2);
+    const { arrived, store } = streamed("Hotel.ics", "text/calendar", [
+      calendar.slice(0, half),
+      calendar.slice(half),
+    ]);
+    await expect(store).rejects.toBe(reachedStorage);
+    expect(Buffer.concat(arrived).toString()).toBe(calendar);
+  });
+
+  it.each([
+    ["evil.ics", "text/calendar", html],
+    ["photo.svg", "application/octet-stream", html],
+    ["backup.gz", "application/gzip", png],
+  ])("gives storage no byte of %s sent as %s when its bytes are something else", async (name, mimeType, content) => {
+    const { arrived, store } = streamed(name, mimeType, [content, content]);
+    await expect(store).rejects.toThrow(/not a calendar|does not match|not valid/);
+    expect(arrived).toEqual([]);
+  });
+
+  it("passes a type the fork did not add through piece by piece", async () => {
+    const { arrived, store } = streamed("photo.png", "image/png", [png, png]);
+    await expect(store).rejects.toBe(reachedStorage);
+    expect(arrived).toEqual([png, png]);
   });
 });

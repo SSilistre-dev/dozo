@@ -53,6 +53,7 @@ describe("the fork's added attachment types", () => {
     expect(dozoDownloadMimeType("text/x-python")).toBe("text/plain; charset=utf-8");
     expect(dozoDownloadMimeType("application/xml")).toBe("text/plain; charset=utf-8");
     expect(dozoDownloadMimeType("image/svg+xml")).toBe("application/octet-stream");
+    expect(dozoDownloadMimeType("Image/SVG+XML; charset=utf-8")).toBe("application/octet-stream");
     expect(dozoDownloadMimeType("text/calendar")).toBe("text/calendar");
     expect(dozoDownloadMimeType("text/html")).toBe("text/html");
   });

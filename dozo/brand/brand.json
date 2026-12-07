@@ -299,6 +299,7 @@
       { "file": "apps/mobile/modules/rakazo-calendar/ios/RakazoCalendar.podspec", "text": "'RakazoCalendar'", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
       { "file": "apps/mobile/modules/rakazo-calendar/ios/RakazoCalendarModule.swift", "text": "\"RakazoCalendar\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
       { "file": "packages/core/src/node/sealed-box.ts", "text": "rakazo sealed box v1", "reason": "key-derivation info string: changing it breaks decryption of stored data" },
+      { "file": "packages/db/src/runs/routine-items.ts", "text": "\"rakazo/routine-items/v1\"", "reason": "key-derivation info string of the index a routine keeps of the items it reported or skipped: never shown, and changing it stops every stored item from matching" },
       { "file": "infra/sandboxes/computer/start.sh", "text": "already names rakazo-browser for every type", "reason": "developer comment naming the installed executable" },
       { "file": "infra/sandboxes/supervisor/src/computer-spec.ts", "text": "variable rakazo-browser reads", "reason": "developer comment naming the installed executable" },
       { "file": "packages/ui-tokens/scripts/export-brand.ts", "text": "rakazo-mark-72.webp", "reason": "output name of upstream's marketing-site export script (it writes into apps/www, which Dozo does not build or ship); never run by a Dozo build, never shown" },
@@ -308,6 +309,7 @@
       { "file": "packages/i18n/locales/fr/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
       { "file": "packages/i18n/locales/he/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
       { "file": "packages/i18n/locales/hi/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
+      { "file": "packages/i18n/locales/id/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
       { "file": "packages/i18n/locales/it/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
       { "file": "packages/i18n/locales/ja/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
       { "file": "packages/i18n/locales/ko/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
@@ -3348,8 +3350,8 @@
     },
     {
       "file": "apps/web/src/pages/auth/Auth.tsx",
-      "find": "components/WindowChrome\";\nimport { authClient }",
-      "replace": "components/WindowChrome\";\nimport { DozoSignupTerms } from \"../dozo-signup-terms\";\nimport { authClient }",
+      "find": "components/WindowChrome\";\nimport { cancelAddingAccount }",
+      "replace": "components/WindowChrome\";\nimport { DozoSignupTerms } from \"../dozo-signup-terms\";\nimport { cancelAddingAccount }",
       "requires": [
         "apps/web/src/pages/dozo-signup-terms.tsx"
       ],
@@ -4228,8 +4230,8 @@
     },
     {
       "file": "apps/web/src/components/billing/CreditChoice.tsx",
-      "find": "    } catch {\n      toast.error(t`Could not open billing`);",
-      "replace": "    } catch (error) {\n      toast.error(billingErrorText(error, t`Could not open billing`));",
+      "find": "        go(url);\n      }\n    } catch {\n      toast.error(t`Could not open billing`);",
+      "replace": "        go(url);\n      }\n    } catch (error) {\n      toast.error(billingErrorText(error, t`Could not open billing`));",
       "requires": [
         "apps/web/src/lib/dozo-plan-limit.ts"
       ],
@@ -7673,8 +7675,8 @@
     },
     {
       "file": "packages/auth/src/index.ts",
-      "find": "      exactSignIn(),\n      accountSecurity(",
-      "replace": "      exactSignIn(),\n      expireLegacyCookies(),\n      accountSecurity(",
+      "find": "      exactSignIn(),\n      accountSwitching(),",
+      "replace": "      exactSignIn(),\n      expireLegacyCookies(),\n      accountSwitching(),",
       "requires": [
         "packages/auth/src/dozo-host-cookies.ts"
       ],
@@ -10451,8 +10453,8 @@
     },
     {
       "file": "apps/mobile/app/(settings)/account.tsx",
-      "find": "          {me?.billingEnabled\n            ? settingsLink({\n                title: t`Billing`,",
-      "replace": "          {me?.billingEnabled && !storeBuild\n            ? settingsLink({\n                title: t`Billing`,",
+      "find": "        {me?.billingEnabled || parseLabs(me?.labsAvailable).length ? (\n          <SettingsGroup>\n            {me?.billingEnabled",
+      "replace": "        {(me?.billingEnabled && !storeBuild) || parseLabs(me?.labsAvailable).length ? (\n          <SettingsGroup>\n            {me?.billingEnabled && !storeBuild",
       "requires": [
         "apps/mobile/lib/dozo-store-build.ts"
       ],
@@ -11661,6 +11663,24 @@
         "packages/db/src/dozo-bot-chats.ts"
       ],
       "reason": "bot chats: the import of the rule above"
+    },
+    {
+      "file": "packages/db/src/runs/routine-items.ts",
+      "find": "import { runAsSystem } from \"../database/row-security.js\";\nimport { contentEncryptionOf }",
+      "replace": "import { runAsSystem } from \"../database/row-security.js\";\nimport { dozoRunChatBotId } from \"../dozo-bot-chats.js\";\nimport { contentEncryptionOf }",
+      "requires": [
+        "packages/db/src/dozo-bot-chats.ts"
+      ],
+      "reason": "bot chats: the import of the rule below"
+    },
+    {
+      "file": "packages/db/src/runs/routine-items.ts",
+      "find": "    run.thread.botId !== run.botId ||",
+      "replace": "    (run.thread.botId ?? (await dozoRunChatBotId(tx, runId))) !== run.botId ||",
+      "requires": [
+        "packages/db/src/dozo-bot-chats.ts"
+      ],
+      "reason": "bot chats: a routine that posts in one of its bot's extra chats remembers the items it reported or skipped there, as in the main chat; the run already reads them there"
     },
     {
       "file": "packages/testkit/src/screenshots/ios-screenshot-seed.ts",
@@ -13009,12 +13029,21 @@
     },
     {
       "file": "apps/mobile/app/index.tsx",
-      "find": "  const headerTitle = useMemo(() => {\n    if (hasServerMenu) {\n      return () => (\n        <ServerTitleMenu current={currentServer} servers={servers} organizations={organizations} />\n      );\n    }\n    if (hasOrganizationMenu) return () => <OrganizationTitleMenu list={organizations} />;\n  }, [hasServerMenu, currentServer, servers, hasOrganizationMenu, organizations]);\n",
-      "replace": "  const dozoMark = useDozoOrganizationMark(hasSession && !onShareSelect);\n  const upstreamHeaderTitle = useMemo(() => {\n    if (hasServerMenu) {\n      return () => (\n        <ServerTitleMenu current={currentServer} servers={servers} organizations={organizations} />\n      );\n    }\n    if (hasOrganizationMenu) return () => <OrganizationTitleMenu list={organizations} />;\n  }, [hasServerMenu, currentServer, servers, hasOrganizationMenu, organizations]);\n  const headerTitle = useMemo(\n    () => dozoHomeTitle(dozoMark, upstreamHeaderTitle),\n    [dozoMark, upstreamHeaderTitle],\n  );\n",
+      "find": "  const headerTitle = useMemo(() => {\n    if (hasServerMenu) {\n",
+      "replace": "  const dozoMark = useDozoOrganizationMark(hasSession && !onShareSelect);\n  const upstreamHeaderTitle = useMemo(() => {\n    if (hasServerMenu) {\n",
       "requires": [
         "apps/mobile/lib/dozo-organization-mark.tsx"
       ],
       "reason": "organization logo: the home header shows the selected Space's organization logo before the organization menu; mobile only shows it, the web and desktop apps upload it"
+    },
+    {
+      "file": "apps/mobile/app/index.tsx",
+      "find": "hasOrganizationMenu, organizations]);\n\n  useInboxHeader({",
+      "replace": "hasOrganizationMenu, organizations]);\n  const headerTitle = useMemo(\n    () => dozoHomeTitle(dozoMark, upstreamHeaderTitle),\n    [dozoMark, upstreamHeaderTitle],\n  );\n\n  useInboxHeader({",
+      "requires": [
+        "apps/mobile/lib/dozo-organization-mark.tsx"
+      ],
+      "reason": "organization logo: the header title upstream built, with the logo before it"
     },
     {
       "file": "apps/mobile/app/index.tsx",
@@ -16923,8 +16952,8 @@
     },
     {
       "file": "packages/i18n/locales/tr/messages.po",
-      "find": "msgstr \"Arama sesleri\"\n\n#. placeholder {0}: call.botName",
-      "replace": "msgstr \"Arama sesleri\"\n\n#: apps/web/src/pages/shell/dozo-bot-calls-row.tsx\n#: apps/mobile/components/dozo-bot-calls-row.tsx\nmsgid \"Can call me\"\nmsgstr \"Beni arayabilir\"\n\n#. placeholder {0}: call.botName",
+      "find": "msgstr \"Arama sesleri\"\n\n#.",
+      "replace": "msgstr \"Arama sesleri\"\n\n#: apps/web/src/pages/shell/dozo-bot-calls-row.tsx\n#: apps/mobile/components/dozo-bot-calls-row.tsx\nmsgid \"Can call me\"\nmsgstr \"Beni arayabilir\"\n\n#.",
       "reason": "bot calls: the Turkish copy of the one new line, the switch that lets a bot call from its routines"
     },
     {
@@ -17184,8 +17213,8 @@
     },
     {
       "file": "infra/sandboxes/supervisor/src/exec.ts",
-      "find": "import { warnNearLimits } from \"./computer-limits.js\";\nimport type { computerActionSchema } from \"./supervisor-logic.js\";",
-      "replace": "import { warnNearLimits } from \"./computer-limits.js\";\nimport { commandOutputSink } from \"./dozo-command-output.js\";\nimport type { computerActionSchema } from \"./supervisor-logic.js\";",
+      "find": "import { warnNearLimits } from \"./computer-limits.js\";\nimport type { computerActionSchema, DockerStreamChunk }",
+      "replace": "import { warnNearLimits } from \"./computer-limits.js\";\nimport { commandOutputSink } from \"./dozo-command-output.js\";\nimport type { computerActionSchema, DockerStreamChunk }",
       "requires": [
         "infra/sandboxes/supervisor/src/dozo-command-output.ts"
       ],
@@ -17193,48 +17222,12 @@
     },
     {
       "file": "infra/sandboxes/supervisor/src/exec.ts",
-      "find": "  const chunks: Buffer[] = [];\n  const demuxer = options.onOutput",
-      "replace": "  const chunks = commandOutputSink(Boolean(options.onOutput));\n  const demuxer = options.onOutput",
+      "find": "      const chunks: Buffer[] = [];\n      for await (const chunk of stream) {\n        chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));\n      }\n      output = demuxDockerStream(Buffer.concat(chunks));",
+      "replace": "      const chunks = commandOutputSink();\n      for await (const chunk of stream) {\n        chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));\n      }\n      output = chunks.result();",
       "requires": [
         "infra/sandboxes/supervisor/src/dozo-command-output.ts"
       ],
-      "reason": "command output: a streamed command keeps nothing, and any other keeps its output up to the server's own limit, then fails"
-    },
-    {
-      "file": "infra/sandboxes/supervisor/src/exec.ts",
-      "find": "  const output = demuxDockerStream(Buffer.concat(chunks));\n  return {\n    stdout: output.stdout,\n    stderr: timedOut\n      ? `${output.stderr}${output.stderr.endsWith(\"\\n\") || output.stderr === \"\" ? \"\" : \"\\n\"}command timed out after ${timeoutMs} ms\\n`\n      : output.stderr,\n    code,\n  };\n",
-      "replace": "  return {\n    ...chunks.result(timedOut ? `command timed out after ${timeoutMs} ms\\n` : undefined),\n    code,\n  };\n",
-      "requires": [
-        "infra/sandboxes/supervisor/src/dozo-command-output.ts"
-      ],
-      "reason": "command output: the result, with the timeout note placed as before"
-    },
-    {
-      "file": "infra/sandboxes/supervisor/src/routes.ts",
-      "find": "        let streamedStderr = \"\";\n        const result = await runContainerCommand(\n",
-      "replace": "        const result = await runContainerCommand(\n",
-      "requires": [
-        "infra/sandboxes/supervisor/src/dozo-command-output.ts"
-      ],
-      "reason": "command output: a streamed command no longer returns its output, so the route keeps none of it either"
-    },
-    {
-      "file": "infra/sandboxes/supervisor/src/routes.ts",
-      "find": "              if (!chunk.data) return;\n              if (chunk.stream === \"stderr\") streamedStderr += chunk.data;\n",
-      "replace": "              if (!chunk.data) return;\n",
-      "requires": [
-        "infra/sandboxes/supervisor/src/dozo-command-output.ts"
-      ],
-      "reason": "command output: the route's own copy of the streamed stderr"
-    },
-    {
-      "file": "infra/sandboxes/supervisor/src/routes.ts",
-      "find": "        const timeoutNote = `command timed out after ${timeoutMs} ms\\n`;\n        if (result.stderr.startsWith(streamedStderr)) {\n          const extra = result.stderr.slice(streamedStderr.length);\n          if (extra) send({ type: \"stderr\", data: extra });\n        } else if (result.stderr.endsWith(timeoutNote) && !streamedStderr.endsWith(timeoutNote)) {\n          send({ type: \"stderr\", data: timeoutNote });\n        }\n",
-      "replace": "        // A streamed command returns only what it did not stream: the timeout note.\n        if (result.stderr) send({ type: \"stderr\", data: result.stderr });\n",
-      "requires": [
-        "infra/sandboxes/supervisor/src/dozo-command-output.ts"
-      ],
-      "reason": "command output: what the command did not stream is sent as it comes back"
+      "reason": "command output: a command that is not streamed keeps its output up to the server's own limit, then fails instead of being cut (a streamed one is capped by upstream)"
     },
     {
       "file": "packages/adapters/src/providers/computer/docker/docker-sandbox.ts",
@@ -17423,9 +17416,27 @@
     },
     {
       "file": "apps/api/src/content/artifacts.ts",
-      "find": "  const { mimeType, bytes } = input;\n  // An Office file keeps its type's own extension (attachmentStoredName).\n  input = {",
-      "replace": "  const { mimeType, bytes } = input;\n  validateAttachmentContent(mimeType, bytes, input.name);\n  // An Office file keeps its type's own extension (attachmentStoredName).\n  input = {",
+      "find": "  const { mimeType, bytes } = input;\n  // An Office file keeps",
+      "replace": "  const { mimeType, bytes } = input;\n  validateAttachmentContent(mimeType, bytes, input.name);\n  // An Office file keeps",
       "reason": "more file types: a person's upload and a chat channel's file are stored only when the bytes are the type (HTML or binary renamed .ics, a PNG named .zip, is refused before storage)"
+    },
+    {
+      "file": "apps/api/src/content/artifacts.ts",
+      "find": "    { name: storedName, mimeType, bytes: bounded() },",
+      "replace": "    { name: storedName, mimeType, bytes: dozoCheckedUpload(bounded(), mimeType, input.name) },",
+      "requires": [
+        "apps/api/src/content/dozo-checked-upload.ts"
+      ],
+      "reason": "more file types: a file sent as a stream is held to the same check as any other upload: one of an added type reaches storage only once all its bytes are that type, every other type streams through untouched"
+    },
+    {
+      "file": "apps/api/src/content/artifacts.ts",
+      "find": "import type { DownloadBudget } from \"../messaging/intake/download-budget.js\";\n\nfunction resolveOwnedAttachmentMimeType",
+      "replace": "import type { DownloadBudget } from \"../messaging/intake/download-budget.js\";\nimport { dozoCheckedUpload } from \"./dozo-checked-upload.js\";\n\nfunction resolveOwnedAttachmentMimeType",
+      "requires": [
+        "apps/api/src/content/dozo-checked-upload.ts"
+      ],
+      "reason": "more file types: the import of the rule below"
     },
     {
       "file": "packages/adapters/src/storage/thread-artifacts.ts",
@@ -17459,15 +17470,15 @@
     },
     {
       "file": "apps/web/src/lib/pages/artifact-open.ts",
-      "find": "import { rpc } from \"../query/rpc\";\n\nexport type ArtifactTarget",
-      "replace": "import { dozoDownloadMimeType } from \"@rakazo/contracts\";\nimport { rpc } from \"../query/rpc\";\nexport type ArtifactTarget",
+      "find": "import { bestEffort } from \"@rakazo/logging/best-effort\";\nimport { recheckSessionOnUnauthorized, withSpaceHeaders } from \"../query/rpc\";\n\nexport type ArtifactTarget",
+      "replace": "import { dozoDownloadMimeType } from \"@rakazo/contracts\";\nimport { bestEffort } from \"@rakazo/logging/best-effort\";\nimport { recheckSessionOnUnauthorized, withSpaceHeaders } from \"../query/rpc\";\nexport type ArtifactTarget",
       "reason": "more file types: import of the download type"
     },
     {
       "file": "apps/web/src/lib/pages/artifact-open.ts",
-      "find": "  const blob = new Blob([new Uint8Array(bytes)], { type: mimeType });",
-      "replace": "  const blob = new Blob([new Uint8Array(bytes)], { type: dozoDownloadMimeType(mimeType) });",
-      "reason": "more file types: a download is handed over as plain text for added text types and as an opaque file for a vector image, never as a type a browser would run or render"
+      "find": "function downloadBlob(name: string, blob: Blob): void {\n  const url = URL.createObjectURL(blob);",
+      "replace": "function downloadBlob(name: string, blob: Blob): void {\n  const url = URL.createObjectURL(blob.slice(0, blob.size, dozoDownloadMimeType(blob.type)));",
+      "reason": "more file types: a download, fetched or made from bytes, is handed over as plain text for added text types and as an opaque file for a vector image, never as a type a browser would run or render"
     },
     {
       "file": "apps/web/src/pages/shell/chat/message-view.tsx",
@@ -17643,8 +17654,8 @@
     },
     {
       "file": "apps/api/src/app.ts",
-      "find": "import { mountScreenTarget } from \"./computers/screen-proxy.js\";\nimport { storeInboundAttachment }",
-      "replace": "import { mountScreenTarget } from \"./computers/screen-proxy.js\";\nimport { mountDozoPortPreview, portPreviewOriginGuard } from \"./dozo-port-preview.js\";\nimport { storeInboundAttachment }",
+      "find": "import { mountScreenTarget } from \"./computers/screen-proxy.js\";\nimport { mountArtifactHttpRoutes }",
+      "replace": "import { mountScreenTarget } from \"./computers/screen-proxy.js\";\nimport { mountDozoPortPreview, portPreviewOriginGuard } from \"./dozo-port-preview.js\";\nimport { mountArtifactHttpRoutes }",
       "requires": [
         "apps/api/src/dozo-port-preview.ts"
       ],
@@ -18049,8 +18060,8 @@
     },
     {
       "file": "apps/web/src/lib/pages/use-artifact-image.ts",
-      "find": "import { useEffect, useLayoutEffect, useState } from \"react\";\nimport { rpc } from",
-      "replace": "import { useEffect, useLayoutEffect, useState } from \"react\";\nimport { isPendingArtifactId, pendingArtifactSrc } from \"../composer/dozo-pending-send\";\nimport { rpc } from",
+      "find": "import { useEffect, useLayoutEffect, useState } from \"react\";\nimport type { ArtifactTarget }",
+      "replace": "import { useEffect, useLayoutEffect, useState } from \"react\";\nimport { isPendingArtifactId, pendingArtifactSrc } from \"../composer/dozo-pending-send\";\nimport type { ArtifactTarget }",
       "requires": [
         "apps/web/src/lib/composer/dozo-pending-send.ts"
       ],
@@ -18070,15 +18081,6 @@
         "apps/web/src/pages/shell/chat/dozo-pending-images.tsx"
       ],
       "reason": "attachments at once: a picture still uploading is dimmed under the loading spinner; every other picture keeps upstream's view"
-    },
-    {
-      "file": "apps/web/src/pages/shell/composer/use-composer-actions.ts",
-      "find": "import {\n  readFileAsBase64,\n  revokePendingAttachmentPreviews,\n  usePendingAttachmentPreviewCleanup,\n} from \"../../../lib/composer/pending-attachments\";",
-      "replace": "import { readFileAsBase64 } from \"../../../lib/composer/dozo-file-base64\";\nimport {\n  revokePendingAttachmentPreviews,\n  usePendingAttachmentPreviewCleanup,\n} from \"../../../lib/composer/pending-attachments\";",
-      "requires": [
-        "apps/web/src/lib/composer/dozo-file-base64.ts"
-      ],
-      "reason": "attachments at once: a file is encoded with the browser's native base64 where it has one, which holds the page's main thread far shorter than a data URL for a large file"
     },
     {
       "file": "apps/web/src/lib/query/rpc.ts",

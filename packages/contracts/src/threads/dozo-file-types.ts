@@ -110,7 +110,8 @@ export function dozoFileCheck(mimeType: string): DozoFileCheck | undefined {
  * offered to a browser or another app as something it would run or render.
  */
 export function dozoDownloadMimeType(mimeType: string): string {
-  const check = dozoFileCheck(mimeType);
+  // A fetched file's type arrives as the browser wrote it, parameters included.
+  const check = dozoFileCheck(mimeType.split(";")[0]?.trim().toLowerCase() ?? "");
   if (check === "text" || check === "xml") return "text/plain; charset=utf-8";
   if (check === "svg") return "application/octet-stream";
   return mimeType;
