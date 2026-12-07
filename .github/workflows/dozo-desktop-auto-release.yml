@@ -19,6 +19,10 @@ name: dozo-desktop-auto-release
 # releases (contents) and start workflows (actions).
 # This workflow has no trigger that a fork or a pull request can reach, and must never get one.
 #
+# A job of a started run that no runner took (it ended without a step, as when GitHub has no Mac
+# free) fails that run without having built anything: the release job then runs the failed jobs
+# again, at most 3 times. A job in which a step ran is never run again.
+#
 # One at a time: the release job waits for the runs it starts, so a second run waits for the whole
 # release before it. A running release is never cancelled.
 # Actions are pinned to a full commit SHA with the version in a comment (the same SHAs the other
@@ -69,8 +73,8 @@ jobs:
     if: needs.plan.outputs.release == 'yes'
     runs-on: ubuntu-latest
     # It waits for the runs it starts: the server bundle with its end-to-end tests, then the three
-    # desktop builds with the Mac notarization.
-    timeout-minutes: 300
+    # desktop builds with the Mac notarization, and for each the attempts no runner took.
+    timeout-minutes: 360
     permissions:
       contents: write
       actions: write

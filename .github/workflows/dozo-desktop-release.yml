@@ -7,7 +7,8 @@ name: dozo-desktop-release
 # (dozo/desktop/README.md, "Updates"). It is published only when all three built, every file is on
 # the draft and the Mac app is notarized; otherwise the draft stays a draft and the run is red.
 # Last line, in the run's summary: DESKTOP-RELEASE: PASS|FAIL (...), naming the system whose build
-# failed.
+# failed, or the job no runner took: that one ran no step and can be run again ("Re-run failed
+# jobs"), which the scheduled release does by itself, a few times.
 # The version is the tag's: each build writes it into its own checkout (release-ci.sh stamp), so a
 # release needs no commit. The tag must be on main and not older than the version in the tree, and
 # the local server the app is built for must be the newest published one.
@@ -317,8 +318,10 @@ jobs:
     needs: [version, macos, windows, linux, release]
     runs-on: ubuntu-latest
     timeout-minutes: 5
+    # actions: read tells a build that failed from a job no runner took (it ended without a step).
     permissions:
       contents: read
+      actions: read
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
@@ -326,6 +329,7 @@ jobs:
           sparse-checkout: dozo/desktop
       - name: One line for the run
         env:
+          GH_TOKEN: ${{ github.token }}
           VERSION_RESULT: ${{ needs.version.result }}
           MACOS_RESULT: ${{ needs.macos.result }}
           WINDOWS_RESULT: ${{ needs.windows.result }}

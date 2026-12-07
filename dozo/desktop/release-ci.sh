@@ -8,7 +8,9 @@
 #            Last line: DESKTOP-AUTO: PLAN|SKIP|FAIL (...).
 #   run      Tags $SHA and starts the workflows on the tags, one after the other: the local server
 #            (only when SERVER_NEW=yes; its release is then published, never as the latest), then
-#            the desktop app. Waits for each. Last line: DESKTOP-AUTO: PASS|FAIL (...).
+#            the desktop app. Waits for each. A run that failed only because no runner took a
+#            job (the job ended without a step) has its failed jobs run again, at most 3 times; a
+#            job in which a step ran is never run again. Last line: DESKTOP-AUTO: PASS|FAIL (...).
 #   tag <ref name>
 #            The run's ref is desktop-v<x.y.z>, not older than the version in the tree, and the
 #            local server the app will be built for (SERVER, or the tree's) is the newest published
@@ -21,7 +23,8 @@
 #            Makes the draft the latest release, only when the Mac app is notarized (NOTARIZED=yes),
 #            every file is on the draft and <dir>/latest.json names the version.
 #   verdict  One line from the release workflow's job results (VERSION_RESULT, MACOS_RESULT,
-#            WINDOWS_RESULT, LINUX_RESULT, RELEASE_RESULT): DESKTOP-RELEASE: PASS|FAIL (...).
+#            WINDOWS_RESULT, LINUX_RESULT, RELEASE_RESULT): DESKTOP-RELEASE: PASS|FAIL (...). It
+#            tells a build that failed from a job no runner took (GITHUB_RUN_ID, GITHUB_RUN_ATTEMPT).
 # Needs git and gh; no value it handles is secret. Exit 0 ok, 2 failed, 64 usage.
 set -Eeuo pipefail
 export LC_ALL=C
@@ -33,6 +36,9 @@ R=${GITHUB_REPOSITORY:-}
 poll=${DOZO_RELEASE_POLL:-30}
 SEMVER='^[0-9]+\.[0-9]+\.[0-9]+$'
 SERVER_RE='^[0-9]+\.[0-9]+\.[0-9]+-[0-9]+$'
+# How often a run whose jobs no runner took is started again (about a quarter of an hour each:
+# that is how long GitHub looks for a runner before it gives the job up).
+RETRIES=3
 
 # What the app is built from: this folder, but not its notes and tests.
 DESKTOP_PATHS=(dozo/desktop ':!dozo/desktop/README.md' ':!dozo/desktop/tests' ':!dozo/desktop/release-ci.test.sh')
@@ -131,11 +137,25 @@ plan() {
   verdict DESKTOP-AUTO PLAN "desktop $desktop with local server $server ($([ "$server_new" = yes ] && echo new || echo as published)) from ${sha:0:12}"
 }
 
+# not_run <run id> <attempt>: of that attempt's jobs that did not pass, "<steps run>\t<name>" each.
+# No step means no runner took the job: nothing of it ran, so running it again repeats nothing.
+# Left out: jobs skipped for another's failure, and Verdict, which only reports the others.
+not_run() {
+  gh api "repos/$R/actions/runs/$1/attempts/$2/jobs?per_page=100" --paginate \
+    --jq '.jobs[] | "\(.steps | length)\t\(.conclusion)\t\(.name)"' |
+    awk -F'\t' '$2 != "success" && $2 != "skipped" && $3 != "Verdict" { print $1 "\t" $3 }'
+}
+
+# run_state <run id>: "<status> <attempt> <conclusion>", the conclusion empty until it has ended.
+run_state() {
+  gh run view "$1" --repo "$R" --json status,attempt,conclusion --jq '"\(.status) \(.attempt) \(.conclusion)"'
+}
+
 # start <workflow> <tag> [input...]: the tag on $SHA, a run of the workflow on that tag, and its
 # end. Fails with the reason in $why unless the run succeeded.
 why=""
 start() {
-  local workflow=$1 tag=$2 id="" tries=0 state url
+  local workflow=$1 tag=$2 id="" tries=0 state url attempt jobs idle
   shift 2
   # Made with the job's own token, a tag starts no workflow by itself, so nothing runs twice.
   gh api "repos/$R/git/refs" --silent -f "ref=refs/tags/$tag" -f "sha=$SHA" ||
@@ -150,12 +170,32 @@ start() {
   done
   url="https://github.com/$R/actions/runs/$id"
   say "$workflow on $tag: $url"
-  # No limit of its own: the job's timeout is the limit. A question that fails is asked again.
-  until state=$(gh run view "$id" --repo "$R" --json status,conclusion --jq '.status + " " + .conclusion') &&
-    [ "${state%% *}" = completed ]; do
-    sleep "$poll"
+  while :; do
+    # No limit of its own: the job's timeout is the limit. A question that fails is asked again.
+    until state=$(run_state "$id") && [ "${state%% *}" = completed ]; do sleep "$poll"; done
+    [ "${state##* }" != success ] || return 0
+    attempt=${state#completed } attempt=${attempt%% *}
+    why="$url ended ${state##* }"
+    # A run a person cancelled also leaves jobs without a step, and stays stopped: a job no runner
+    # took fails its run, it does not cancel it.
+    [ "${state##* }" = failure ] || return 1
+    # Again only when every job that did not pass ran no step: a build that failed on its merits
+    # fails again, and a notarization that was sent must not be sent a second time unseen.
+    jobs=$(not_run "$id" "$attempt") && [ -n "$jobs" ] && ! grep -qv "^0$(printf '\t')" <<<"$jobs" || return 1
+    idle=$(cut -f2 <<<"$jobs" | tr '\n' ',' | sed 's/,$//; s/,/, /g')
+    why="$url: no runner took $idle in $attempt attempts"
+    [ "$attempt" -le "$RETRIES" ] || return 1
+    say "no runner took $idle (no step ran): running the failed jobs again, attempt $((attempt + 1)) of $((RETRIES + 1))"
+    # Asked until the run's attempt moves: one refusal (GitHub busy) must not end the release, a
+    # person may have started it again meanwhile, and a run that is running refuses a second start.
+    tries=0
+    until gh run rerun "$id" --repo "$R" --failed >/dev/null 2>&1 || true
+      state=$(run_state "$id") && [ "$(cut -d' ' -f2 <<<"$state")" -gt "$attempt" ]; do
+      tries=$((tries + 1))
+      [ "$tries" -lt 20 ] || { why="$url: no runner took $idle, and the run could not be started again"; return 1; }
+      sleep "$poll"
+    done
   done
-  [ "$state" = "completed success" ] || { why="$url ended ${state#completed }"; return 1; }
 }
 
 run() {
@@ -253,14 +293,19 @@ publish() {
 }
 
 conclude() {
-  local tag=${GITHUB_REF_NAME:-the tag} name result failed=""
+  local tag=${GITHUB_REF_NAME:-the tag} name result failed="" idle="" jobs
+  # Unknown (the question failed) reads as a failed build: the safe side, nothing is run again.
+  jobs=$(not_run "${GITHUB_RUN_ID:-}" "${GITHUB_RUN_ATTEMPT:-}" 2>/dev/null) || jobs=""
   [ "${VERSION_RESULT:-}" = success ] ||
     verdict DESKTOP-RELEASE FAIL "$tag: the tag check failed, so nothing was built or published"
   for name in macOS Windows Linux; do
     result=$(printf '%s_RESULT' "$name" | tr '[:lower:]' '[:upper:]')
-    [ "${!result:-}" = success ] || failed+="${failed:+, }$name"
+    [ "${!result:-}" != success ] || continue
+    if grep -qxF "0$(printf '\t')$name" <<<"$jobs"; then idle+="${idle:+, }$name"; else failed+="${failed:+, }$name"; fi
   done
   [ -z "$failed" ] || verdict DESKTOP-RELEASE FAIL "$tag: the $failed build failed, so nothing was published"
+  [ -z "$idle" ] ||
+    verdict DESKTOP-RELEASE FAIL "$tag: no runner took the $idle job and no step of it ran, so nothing was published; \"Re-run failed jobs\" runs it without repeating anything (the scheduled release does that by itself)"
   [ "${RELEASE_RESULT:-}" = success ] ||
     verdict DESKTOP-RELEASE FAIL "$tag: all three built, but the release was not published (the Release job says why); a draft stays a draft"
   verdict DESKTOP-RELEASE PASS "$tag is the latest release"
