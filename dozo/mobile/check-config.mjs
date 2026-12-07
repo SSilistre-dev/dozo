@@ -21,7 +21,7 @@ const KEPT = [
 ];
 
 /** The application id and iOS bundle id (the `com.rakazo.app` literal rule in brand.json). */
-const DOZO_ID = "dev.ssilistre.dozo";
+export const DOZO_ID = "dev.ssilistre.dozo";
 
 /** Purpose strings the app's own features need, each naming the app (the plugins add the rest). */
 const PURPOSE_STRINGS = [

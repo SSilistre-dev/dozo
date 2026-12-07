@@ -5,9 +5,9 @@ built from the branded staged tree: nothing here is a second app, and `apps/mobi
 or built in place. This directory holds the build script and the check of its config.
 
 The simulator build needs no Apple account, certificate, provisioning profile, App Store Connect,
-real device or cloud build. The release steps (`archive`, `upload`, and the Android `release` job)
-need the owner's accounts and keys and do nothing without them. `build.sh` never runs `eas`.
-Release: below. Store texts and review notes: `store/`.
+real device or cloud build. The release steps (`archive`, `upload`, the `dozo-mobile-ios` workflow
+and the Android `release` job) need the owner's accounts and keys and do nothing without them.
+`build.sh` never runs `eas`. Release: below. Store texts and review notes: `store/`.
 
 ## Build
 
@@ -63,7 +63,13 @@ One-time setup in the Apple Developer portal before the first archive, for the a
 - the App Group `group.dev.ssilistre.dozo`, assigned to the app and to the sharing extension;
 - Communication Notifications on `dev.ssilistre.dozo.notifications`.
 
-There is no CI job: an iOS build needs a macOS runner.
+CI: the `dozo-mobile-ios-sim` workflow runs `build.sh sim` on GitHub's hosted `xcode-27` image, on
+pull requests that touch `build.sh`, an `ios-*` file here or the workflow, and by hand. It needs no
+secret. The release workflow builds on the same image with the same script, so an image or an Xcode
+that stops building the app fails there first. A hosted macOS runner has no Docker, which staging
+and branding need: an Ubuntu job makes the branded tree and hands it over as an artifact, and
+`DOZO_MOBILE_STAGE_READY=1` tells `build.sh` to take the tree in `.build/stage` as it is. The
+config check and the check of the generated project still run on it.
 
 ## Android
 
@@ -137,6 +143,149 @@ git tag mobile-v1.0.14 && git push origin mobile-v1.0.14
 - The first Play upload is made by hand in the Play Console (an app must exist there before any API
   takes a bundle); Play App Signing keeps the app key and this keystore is the upload key.
 
+### iOS (GitHub Actions)
+
+The `dozo-mobile-ios` workflow releases the app with nobody's Mac: it builds, uploads to TestFlight
+and submits for App Review, with release as soon as Apple approves. It runs about every two weeks,
+on the 1st and the 15th of each month at 06:23 UTC (App Review tends to take that long; cron has
+no "every other week", and days of the month need no rule for a year's end), and by hand (Actions,
+run workflow, on `main`), never on a pull request. The scheduled run does nothing unless the
+repository variable `DOZO_AUTO_IOS_RELEASE` is `on`; a run by hand on `main`
+releases whatever the variable says. One run at a time, and a running one is never cancelled.
+Last line of the run, also in its summary: `IOS-RELEASE: PASS|NOTHING TO DO|FAIL (...)`.
+
+What a run does, in order (`release-ci.sh`, `ios-release.mjs`):
+
+1. The commit. Not the tip of `main`: the commit of the last `dozo-deploy` run whose deploy job
+   succeeded, so the app never runs ahead of the server and never ships a commit whose gate failed.
+   It must be on `main`. When a tag `ios-v*` already holds that commit it was released, and the run
+   ends green with nothing built. This choice is made by the script at the tip of `main`; the job
+   that builds runs that commit's own scripts, so a change to those takes effect once it is
+   deployed. A rollback made by hand on the host is not seen.
+2. The branded tree of that commit, made on Ubuntu without any secret.
+3. What the App Store allows, asked before anything is installed or built. A version waiting for
+   review, in review or waiting for its release: the run ends green with nothing built, and says
+   which. A rejected version, one a person withdrew, or a state the script does not know: the run
+   fails with nothing built, so a person sees it and acts in App Store Connect. So does a version
+   that sits in a review draft (`READY_FOR_REVIEW`): the draft holds a build of its own and the
+   submission refuses to replace it, so the run says to submit that draft or to remove the version
+   from it. No version live: fails too.
+4. The version: the one live on the App Store with its last number raised by one (1.0.25 gives
+   1.0.26), or the version already open in App Store Connect if a person or an earlier run made
+   one. It goes to `build.sh` as `DOZO_IOS_VERSION`, which writes it into the staged `app.json`,
+   so a release needs no commit. The `version` rule in `dozo/brand/brand.json` is only what a build
+   without that variable carries. The build number is the UTC time of this step.
+5. `build.sh prepare`: the dependencies, CocoaPods and the generated project, with no key and no
+   keychain on the runner. Then the key and the keychain are written, and `build.sh archive` and
+   `build.sh upload` follow, the same two steps a person runs, signed as below.
+6. The submission. It waits until Apple has processed the upload (up to 45 minutes), creates the
+   App Store version or takes the open one, attaches the build, writes `store/whats-new.txt` as
+   "What's New" in every language the listing has, and submits it for review with release after
+   approval. The code that does this is upstream's (`.github/scripts/app-store-review.mjs`), used
+   as it is; it reads a version's state under Apple's older name only, so the wrapper fills that
+   name in from the newer one. Then the state is read back, for up to two minutes. Once Apple has
+   accepted the submission the release counts, whatever that look says: the run is green and its
+   verdict carries a `WARNING` to look in App Store Connect. A request to submit that failed
+   counts too when the version is then seen on its way (the answer was lost); otherwise the run
+   fails.
+7. The tag `ios-v<version>` on the commit, which is what step 1 of the next run reads. If the tag
+   cannot be written the run fails and its summary gives the command
+   (`git tag ios-v<version> <commit> && git push origin ios-v<version>`). Run it before the next
+   scheduled run, or that run releases the same commit again as the next version.
+
+A hosted macOS runner is sometimes not there: GitHub then cancels the release job, without a
+runner and without a step. Only then the run starts the workflow again by itself, at most three tries in all.
+A release job of which any step ran is never tried again, and neither is a run a person cancelled.
+The job that does this may start a workflow and nothing else; it has no secret, no environment and
+runs nothing of the repository.
+
+A run that fails after the upload and before the submission leaves a build in TestFlight; the next
+run builds and submits again under the same version with a higher build number.
+
+Signing. A hosted runner is new on every run. With automatic signing Xcode would create a
+certificate on each one, and a team holds only a few. So here `build.sh archive` signs by hand
+(`DOZO_IOS_KEYCHAIN`), and Xcode is never allowed to create anything
+(no `-allowProvisioningUpdates`):
+
+- One of the team's distribution certificates and its private key come from a secret into a
+  keychain made for the run, with a password nobody keeps, removed when the job ends. The runner's
+  own keychain is not used. The targets are signed with that certificate's SHA-1, since a team's
+  certificates share their name. No certificate is created or revoked, and no development
+  certificate is needed.
+- `ios-signing.rb` reads the targets that take a profile from the generated project: today the
+  app, `.notifications`, `.widgets`, `.expo-sharing-extension`, `.watchkitapp` and
+  `.watchkitapp.complications`. Each needs its app id in the developer portal (Xcode registered
+  them when a Mac archived); a missing one stops the run, named. `ios-release.mjs profiles` gets an App Store profile for each through the App
+  Store Connect API, named `Dozo release <bundle id>`: an active one made with this certificate is
+  reused, one of that name that is not is replaced, and no other profile is touched. A profile
+  carries what its app id has in the developer portal (push, which calls use too, the app group,
+  Communication Notifications), so the one-time portal setup above is all the capabilities need.
+- The certificate lasts a year. An expired one fails the job's setup step before anything is built
+  ("no valid distribution identity"); one that was revoked fails the archive before it compiles
+  ("not one the team holds"). In its last 30 days every run carries a warning. Then: create a new
+  Apple Distribution certificate, export it with its key as a `.p12`, replace the two secrets.
+  The profiles follow by themselves.
+
+Why not Xcode's cloud-managed signing, which needs no certificate in a secret: it signs the export
+only. Signed automatically, the archive wants a development certificate, which a new runner does
+not have, so Xcode would create one on every run. Left unsigned, the archive carries no
+entitlements and the export would drop push, the app group and the rest. This was not tried here;
+it is what other projects' release logs report.
+
+Xcode: the image's default, 27.1 today, which is what the simulator job proves on every pull
+request (the image also carries 27.0 and 27.2).
+
+Setup, once:
+
+- A GitHub Environment named `mobile-release`, limited to the `main` branch (Settings,
+  Environments, deployment branches), or any branch's copy of the workflow could ask for the
+  secrets. Its secrets:
+  - `DOZO_ASC_KEY_ID`: the App Store Connect API key's id, 10 characters.
+  - `DOZO_ASC_ISSUER_ID`: the issuer id, a UUID.
+  - `DOZO_ASC_KEY_P8`: the key's `.p8` file, as its text or as base64 (`base64 -i AuthKey_XXXX.p8`).
+    The key needs the App Manager role (Admin works too): it reads certificates and app ids,
+    creates profiles, uploads, and submits for review.
+  - `DOZO_APPLE_TEAM_ID`: the team id, 10 characters.
+  - `DOZO_IOS_DIST_CERT_P12`: base64 of a `.p12` that holds the Apple Distribution certificate and
+    its private key (Keychain Access, My Certificates, export; `base64 -i dist.p12`).
+  - `DOZO_IOS_DIST_CERT_PASSWORD`: the password that `.p12` was exported with (not an empty one).
+    The `.p12` holds that one certificate only.
+- The repository variable `DOZO_AUTO_IOS_RELEASE=on` for the scheduled run.
+- Optional: a tag `ios-v<version>` on the commit the last release by hand was built from
+  (`git tag ios-v1.0.25 <commit> && git push origin ios-v1.0.25`). Without one the first run
+  releases the deployed commit even if that release already had it.
+
+The job with the secrets has read access to the repository only, builds only the commit of step
+1, and gets a missing secret named by its first step. The key and the keychain are files only the
+runner's user can read and are removed at the end of the job, however it ends. Xcode's logs stay
+on the runner; on a failure the end of the failing one is shown, with the certificate holder's
+name masked.
+
+When other people's code runs. The install scripts of the npm packages, the config plugins of the
+prebuild and the podspecs of `pod install` all run in `build.sh prepare`, when the runner holds no
+secret: the question of step 3 gets the App Store Connect key alone, runs only this repository's
+scripts and removes the key file as it ends, and the certificate arrives after `prepare`. What
+still runs with the key file and the unlocked keychain present is `xcodebuild archive`: it compiles
+the pods, runs their script phases and the JavaScript bundler, and signs in the same invocation,
+so the identity has to be there, and Xcode has no separate "sign only" step that keeps
+entitlements (see cloud-managed signing above). Code that `prepare` installed runs again there,
+and a process an install script left running is not stopped before the key arrives, so the split
+takes away what an install script can reach while it runs, not the trust in the locked
+dependencies. The
+private key is imported so that it can sign and cannot be exported again; the API key is a file
+the job's user can read.
+
+Unverified: this workflow has not run with the secrets, so nothing was signed, uploaded or
+submitted by it. What ran: the simulator build on the hosted image; `ios-rehearsal.sh` there, which
+takes the release's own steps in their order with a made-up team, key and certificate up to the
+first answer only Apple can give (the key is refused, `prepare` runs without a key, codesign signs
+with the run's keychain, the six targets take manual signing, the archive builds on what `prepare`
+left); and the offline tests (`release-ci.test.sh`, `ios-release.test.mjs`) in `make olc`, which
+also run the tag and the retry scripts as written. The first real run may need adjusting where
+only Apple can answer: the profiles, the signed archive and its export. The retry was never seen
+for real: what a job without a runner looks like was read from such jobs of the pull-request
+workflow.
+
 ### iOS (a Mac)
 
 ```
@@ -155,7 +304,8 @@ DOZO_APPLE_TEAM_ID=... dozo/mobile/build.sh archive
 - Variables: `DOZO_ASC_KEY_ID` (10 characters), `DOZO_ASC_ISSUER_ID` (a UUID),
   `DOZO_ASC_KEY_P8` (the .p8 file's path, or its base64 text), `DOZO_APPLE_TEAM_ID` (10 characters),
   and `DOZO_IOS_BUILD_NUMBER` (optional; every upload needs a higher one than the last; the default
-  is the UTC time as `yymmddHHMM`). The version shown is the Expo config's `version`.
+  is the UTC time as `yymmddHHMM`). The version shown is the Expo config's `version`, or
+  `DOZO_IOS_VERSION` when set.
 - With any of the four secrets unset, both steps print `skipped: not set: <names>` and exit 0.
   A set but malformed value exits 2. Nothing but the names is printed.
 - The key is copied for the run into a private directory under `.build` (where `altool` looks for
@@ -186,8 +336,9 @@ Decisions
 - The export-compliance answer (`ios.config.usesNonExemptEncryption`), whether to add a report
   action for user content, the age rating and content declarations, and which sign-in providers the
   hosted server offers (Sign in with Apple when Google is offered): all in `store/review-checklist.md`.
-- The version: it comes from the anchored `version` rule in `dozo/brand/brand.json` while that rule
-  exists, otherwise from upstream's `app.json`.
+- The version: the `dozo-mobile-ios` workflow counts it up from the one live on the App Store. A
+  build by hand takes it from the anchored `version` rule in `dozo/brand/brand.json` while that
+  rule exists, otherwise from upstream's `app.json`.
 
 Keys and secrets
 - Android, repository secrets: `DOZO_ANDROID_KEYSTORE_BASE64`, `DOZO_ANDROID_KEYSTORE_PASSWORD`,
@@ -196,7 +347,8 @@ Keys and secrets
   keep an offline copy: losing the upload key means a Play support request.
 - iOS, in the shell of the Mac that archives: `DOZO_ASC_KEY_ID`, `DOZO_ASC_ISSUER_ID`,
   `DOZO_ASC_KEY_P8`, `DOZO_APPLE_TEAM_ID` (an App Store Connect API key with the App Manager or
-  Admin role).
+  Admin role). For the release from GitHub Actions: the same four and the distribution
+  certificate, in the GitHub Environment `mobile-release` (`## Release`, iOS (GitHub Actions)).
 - On the server: `PASSKEY_APPLE_APP_IDS=<team id>.dev.ssilistre.dozo` and
   `PASSKEY_ANDROID_CERT_SHA256` (the digest the release job prints; for a Play install, Play's app
   signing key digest from the Play Console instead), and the `APNS_VOIP_*` values for calls

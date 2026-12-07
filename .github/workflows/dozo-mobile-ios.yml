@@ -1,0 +1,268 @@
+name: dozo-mobile-ios
+
+# Releases the iOS app with nobody's Mac involved: builds the commit production runs, uploads it to
+# TestFlight and submits it for App Review, released when Apple approves it. Setup, the secrets,
+# signing and what a person still does: dozo/mobile/README.md, Release.
+#
+# Off by default. The scheduled run does nothing unless the repository variable DOZO_AUTO_IOS_RELEASE
+# is `on`. "Run workflow" on main releases whatever the variable says: it is a person asking. Any
+# other branch is skipped.
+#
+# What it builds is not the tip of main but the commit of the last dozo-deploy run whose deploy job
+# succeeded, so the app never runs ahead of the server and never ships a commit whose gate failed.
+# A commit a tag ios-v* already holds was released: the run ends there, green. So does a run that
+# finds a version waiting for review. A rejected version fails the run, for a person to see.
+#
+# The secrets live in the GitHub Environment "mobile-release" and only the release job names it;
+# limit that environment to the main branch in the repository settings, or any branch's copy of
+# this file could ask for them. That job builds only the commit named above, from the branded tree
+# the first job made of it without any secret. The tag job, the only one that may write, runs
+# nothing of the repository. This workflow has no trigger that a fork or a pull request can reach,
+# and must never get one.
+#
+# Other people's code (the app's dependencies and their install scripts, config plugins, podspecs)
+# runs in the release job before the signing identity is on the runner; the App Store Connect key
+# is a file only for the one question asked before that, and again from the signing step on.
+#
+# A hosted macOS runner is sometimes not there: the release job then ends without having run a
+# step. The retry job, which has no secret and runs nothing of the repository, then starts this
+# workflow once more, at most three times, and never when a step of the release job ran.
+#
+# One at a time: a newer run waits for the one before it and a running release is never cancelled.
+# A run that will be skipped gets a group of its own: the group's condition and the first job's `if`
+# are the same expression and change together.
+# Third-party actions are pinned to a full commit SHA with the version in a comment (the same
+# SHAs the other dozo-* workflows use).
+# About every two weeks, which is how long App Review tends to take: the 1st and the 15th of each
+# month. Cron has no "every other week", and days of the month need no rule for a year's end.
+on:
+  schedule:
+    - cron: "23 6 1,15 * *"
+  workflow_dispatch:
+    inputs:
+      attempt:
+        description: Which try this is. The run sets it when it starts itself again; leave it at 1.
+        default: "1"
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: ${{ (github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.DOZO_AUTO_IOS_RELEASE == 'on')) && 'dozo-mobile-ios' || format('dozo-mobile-ios-skipped-{0}', github.run_id) }}
+  cancel-in-progress: false
+
+jobs:
+  commit:
+    name: the commit production runs, branded
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.DOZO_AUTO_IOS_RELEASE == 'on')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: read
+    timeout-minutes: 20
+    outputs:
+      sha: ${{ steps.commit.outputs.sha }}
+      release: ${{ steps.commit.outputs.release }}
+    steps:
+      # The whole history and the tags: the deployed commit must be on main, and a tag ios-v* says
+      # what was released.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          fetch-tags: true
+          persist-credentials: false
+
+      # Last line: IOS-RELEASE: PASS|NOTHING TO DO|FAIL (...), also in the run's summary.
+      - name: Find the commit production runs
+        id: commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: dozo/mobile/release-ci.sh commit
+
+      # Staging and branding need Docker, which a hosted macOS runner does not have. The stage is
+      # the commit itself (no working-tree overlay).
+      - name: Stage and brand that commit
+        if: steps.commit.outputs.release == 'true'
+        env:
+          SHA: ${{ steps.commit.outputs.sha }}
+          DOZO_STAGE_DIR: ${{ runner.temp }}/stage
+          DOZO_STAGE_WORKTREE: ""
+        run: |
+          git checkout --quiet --detach "$SHA"
+          dozo/docker/build.sh stage
+          dozo/docker/build.sh brand
+          git rev-parse HEAD > "$DOZO_STAGE_DIR/commit"
+          tar -C "$DOZO_STAGE_DIR" -czf "$RUNNER_TEMP/stage.tgz" src stage.complete commit
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: steps.commit.outputs.release == 'true'
+        with:
+          name: dozo-ios-stage
+          path: ${{ runner.temp }}/stage.tgz
+          retention-days: 1
+          if-no-files-found: error
+
+  release:
+    name: build, upload, submit for review
+    needs: commit
+    if: needs.commit.outputs.release == 'true'
+    # The app needs the iOS 27 SDK; `xcode-27` is GitHub's hosted macOS image that carries Xcode 27
+    # (dozo-mobile-ios-sim builds on the same image on pull requests).
+    runs-on: xcode-27
+    environment: mobile-release
+    permissions:
+      contents: read
+    # A build takes about an hour and Apple may take most of another to process the upload.
+    timeout-minutes: 180
+    outputs:
+      released: ${{ steps.run.outputs.released }}
+      version: ${{ steps.run.outputs.version }}
+    steps:
+      - name: Require the release secrets
+        env:
+          DOZO_ASC_KEY_ID: ${{ secrets.DOZO_ASC_KEY_ID }}
+          DOZO_ASC_ISSUER_ID: ${{ secrets.DOZO_ASC_ISSUER_ID }}
+          DOZO_ASC_KEY_P8: ${{ secrets.DOZO_ASC_KEY_P8 }}
+          DOZO_APPLE_TEAM_ID: ${{ secrets.DOZO_APPLE_TEAM_ID }}
+          DOZO_IOS_DIST_CERT_P12: ${{ secrets.DOZO_IOS_DIST_CERT_P12 }}
+          DOZO_IOS_DIST_CERT_PASSWORD: ${{ secrets.DOZO_IOS_DIST_CERT_PASSWORD }}
+        run: |
+          missing=0
+          for name in DOZO_ASC_KEY_ID DOZO_ASC_ISSUER_ID DOZO_ASC_KEY_P8 DOZO_APPLE_TEAM_ID \
+            DOZO_IOS_DIST_CERT_P12 DOZO_IOS_DIST_CERT_PASSWORD; do
+            if [ -z "${!name}" ]; then
+              echo "::error title=$name missing::Set $name in the GitHub Environment \"mobile-release\" (dozo/mobile/README.md, Release). Nothing was built."
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ needs.commit.outputs.sha }}
+          persist-credentials: false
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: dozo-ios-stage
+          path: ${{ runner.temp }}
+
+      - name: Unpack the branded tree of that commit
+        run: |
+          mkdir -p dozo/mobile/.build/stage
+          tar -C dozo/mobile/.build/stage -xzf "$RUNNER_TEMP/stage.tgz"
+          [ "$(cat dozo/mobile/.build/stage/commit)" = "$(git rev-parse HEAD)" ] ||
+            { echo "::error title=dozo-mobile-ios::The branded tree is not of the commit checked out. Nothing was built."; exit 2; }
+
+      # What the App Store allows and the version to release. It sees the App Store Connect key
+      # only, runs this repository's own scripts only, and removes the key file when it ends.
+      # A version waiting for review ends the job here, green: IOS-RELEASE: NOTHING TO DO (...).
+      - name: Ask the App Store what to release
+        id: plan
+        env:
+          DOZO_ASC_KEY_ID: ${{ secrets.DOZO_ASC_KEY_ID }}
+          DOZO_ASC_ISSUER_ID: ${{ secrets.DOZO_ASC_ISSUER_ID }}
+          DOZO_ASC_KEY_P8: ${{ secrets.DOZO_ASC_KEY_P8 }}
+        run: dozo/mobile/release-ci.sh plan
+
+      # No secret in this step and none on the runner: the dependencies with their install
+      # scripts, CocoaPods and the native project are other people's code.
+      - name: Install and generate the project, before any key is here
+        if: steps.plan.outputs.build == 'true'
+        run: dozo/mobile/release-ci.sh prepare
+
+      # It writes the key and the settings to files only the runner's user can read, puts the
+      # distribution identity into a keychain of this run's own and prints no value.
+      - name: Write the key, the settings and the keychain
+        if: steps.plan.outputs.build == 'true'
+        env:
+          DOZO_ASC_KEY_ID: ${{ secrets.DOZO_ASC_KEY_ID }}
+          DOZO_ASC_ISSUER_ID: ${{ secrets.DOZO_ASC_ISSUER_ID }}
+          DOZO_ASC_KEY_P8: ${{ secrets.DOZO_ASC_KEY_P8 }}
+          DOZO_APPLE_TEAM_ID: ${{ secrets.DOZO_APPLE_TEAM_ID }}
+          DOZO_IOS_DIST_CERT_P12: ${{ secrets.DOZO_IOS_DIST_CERT_P12 }}
+          DOZO_IOS_DIST_CERT_PASSWORD: ${{ secrets.DOZO_IOS_DIST_CERT_PASSWORD }}
+        run: dozo/mobile/release-ci.sh setup
+
+      # build.sh archive and upload, the submission. Last line:
+      # IOS-RELEASE: PASS|FAIL (...), also in the run's summary.
+      - name: Sign, upload and submit for review
+        id: run
+        if: steps.plan.outputs.build == 'true'
+        run: dozo/mobile/release-ci.sh run
+
+      - name: Remove the key, the settings and the keychain
+        if: always()
+        run: |
+          [ ! -x dozo/mobile/release-ci.sh ] || dozo/mobile/release-ci.sh cleanup
+
+  # What the next run reads to know this commit was released. No checkout: nothing of the
+  # repository runs with the token that may write.
+  tag:
+    name: remember the released commit
+    needs: [commit, release]
+    # always(): a release that was submitted is remembered even when a later step of its job failed.
+    if: always() && needs.release.outputs.released == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    timeout-minutes: 5
+    steps:
+      - name: Tag the commit ios-v<version>
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SHA: ${{ needs.commit.outputs.sha }}
+          VERSION: ${{ needs.release.outputs.version }}
+        run: |
+          [[ $VERSION =~ ^[0-9]+\.[0-9]+\.[0-9]+$ && $SHA =~ ^[0-9a-f]{40}$ ]] || { echo "::error::no version or commit to tag"; exit 2; }
+          # A version submitted a second time (the first was withdrawn) moves its tag.
+          gh api --silent -X POST "repos/$GITHUB_REPOSITORY/git/refs" -f "ref=refs/tags/ios-v$VERSION" -f "sha=$SHA" ||
+            gh api --silent -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/tags/ios-v$VERSION" -f "sha=$SHA" -F force=true || {
+            line="$VERSION was submitted for review, but the tag ios-v$VERSION could not be written. Write it by hand before the next run, or that run releases the same commit again as the next version: git tag ios-v$VERSION $SHA && git push origin ios-v$VERSION"
+            echo "::error title=dozo-mobile-ios::$line"
+            echo "$line" >> "$GITHUB_STEP_SUMMARY"
+            exit 2
+          }
+          echo "ios-v$VERSION is ${SHA:0:12}" >> "$GITHUB_STEP_SUMMARY"
+
+  # A hosted macOS runner that never came: the release job is cancelled by GitHub, with no runner
+  # and not one step. Only then, and at most three times, the workflow is started again. A job the
+  # environment turned away fails, and is left alone. A job of which a step ran is
+  # never tried again: a build that failed failed on its merits, and an upload may have gone out.
+  # No checkout, no secret, no environment: nothing of the repository runs with the permission to
+  # start a workflow.
+  retry:
+    name: try again when no runner took the release job
+    needs: [commit, release]
+    # !cancelled(): a run a person cancelled is never started again.
+    if: ${{ !cancelled() && needs.commit.outputs.release == 'true' && needs.release.result == 'cancelled' }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    timeout-minutes: 5
+    steps:
+      - name: Start the workflow again if the release job never ran
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ATTEMPT: ${{ inputs.attempt || '1' }}
+        run: |
+          MAX=3
+          [[ $ATTEMPT =~ ^[1-9]$ ]] || { echo "::error title=dozo-mobile-ios::attempt is not a number from 1 to 9"; exit 2; }
+          # One line per release job of this run's last try: its runner, and how many steps it has.
+          job=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?filter=latest&per_page=100" \
+            --jq '.jobs[] | select(.name == "build, upload, submit for review") | "\(.runner_name // "" | length) \(.steps | length)"') ||
+            { echo "::error title=dozo-mobile-ios::The release job could not be read, so nothing is tried again."; exit 2; }
+          if [ "$job" != "0 0" ]; then
+            echo "The release job ran on a runner (runner name length and steps: ${job:-no such job}): it is not tried again." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if [ "$ATTEMPT" -ge "$MAX" ]; then
+            line="No hosted macOS runner took the release job in $MAX tries. Nothing was built; start the workflow by hand, or the next scheduled run tries again."
+            echo "::error title=dozo-mobile-ios::$line"
+            echo "$line" >> "$GITHUB_STEP_SUMMARY"
+            exit 2
+          fi
+          gh api --silent -X POST "repos/$GITHUB_REPOSITORY/actions/workflows/dozo-mobile-ios.yml/dispatches" \
+            -f ref=main -f "inputs[attempt]=$((ATTEMPT + 1))"
+          echo "No hosted macOS runner took the release job (try $ATTEMPT of $MAX): the workflow was started again." >> "$GITHUB_STEP_SUMMARY"

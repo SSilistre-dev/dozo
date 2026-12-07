@@ -1,0 +1,107 @@
+name: dozo-mobile-ios-sim
+
+# Proves that a hosted runner still builds the Dozo iOS app, with no Apple account, certificate or
+# secret: the unsigned simulator build of dozo/mobile/build.sh, from the branded tree. The release
+# workflow (dozo-mobile-ios) builds on the same image with the same script, so a runner image or
+# Xcode that stops building the app fails here first, on a pull request, not in a release.
+# Staging and branding need Docker, which a hosted macOS runner does not have: an Ubuntu job makes
+# the branded tree and hands it over as an artifact (dozo/mobile/README.md, Release).
+# Third-party actions are pinned to a full commit SHA with the version in a comment (the same
+# SHAs the other dozo-* workflows use).
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - dozo/mobile/build.sh
+      - dozo/mobile/ios-*
+      - dozo/mobile/release-ci*
+      - .github/workflows/dozo-mobile-ios.yml
+      - .github/workflows/dozo-mobile-ios-sim.yml
+
+permissions: {}
+
+concurrency:
+  group: dozo-mobile-ios-sim-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  stage:
+    name: Branded tree
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Stage and brand
+        env:
+          DOZO_STAGE_DIR: ${{ runner.temp }}/stage
+        run: |
+          dozo/docker/build.sh stage
+          dozo/docker/build.sh brand
+          tar -C "$DOZO_STAGE_DIR" -czf "$RUNNER_TEMP/stage.tgz" src stage.complete
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: dozo-ios-stage
+          path: ${{ runner.temp }}/stage.tgz
+          retention-days: 1
+          if-no-files-found: error
+
+  sim:
+    name: Simulator build (unsigned)
+    needs: stage
+    # The app needs the iOS 27 SDK; `xcode-27` is GitHub's hosted macOS image that carries Xcode 27.
+    runs-on: xcode-27
+    permissions:
+      contents: read
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: dozo-ios-stage
+          path: ${{ runner.temp }}
+      - name: Unpack the branded tree
+        run: |
+          mkdir -p dozo/mobile/.build/stage
+          tar -C dozo/mobile/.build/stage -xzf "$RUNNER_TEMP/stage.tgz"
+      - name: Build for the simulator
+        env:
+          DOZO_MOBILE_STAGE_READY: "1"
+        run: |
+          xcodebuild -version
+          dozo/mobile/build.sh sim
+      - name: Show the failing log
+        if: failure()
+        run: |
+          cd dozo/mobile/.build 2>/dev/null || exit 0
+          log=$(ls -t ./*.log 2>/dev/null | head -n 1)
+          [ -z "$log" ] || { echo "== $log"; tail -n 150 "$log"; }
+
+  # The release's own steps with a made-up team and key, as far as they go without Apple: the
+  # run's keychain, the project's targets, manual signing (dozo/mobile/ios-rehearsal.sh).
+  rehearsal:
+    name: Signing rehearsal (no Apple account)
+    needs: stage
+    runs-on: xcode-27
+    permissions:
+      contents: read
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: dozo-ios-stage
+          path: ${{ runner.temp }}
+      - name: Unpack the branded tree
+        run: |
+          mkdir -p dozo/mobile/.build/stage
+          tar -C dozo/mobile/.build/stage -xzf "$RUNNER_TEMP/stage.tgz"
+      - name: Rehearse the release's signing
+        run: dozo/mobile/ios-rehearsal.sh

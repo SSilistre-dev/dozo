@@ -2,11 +2,14 @@
 # Builds the Dozo iOS app for the simulator. It runs on the host: Docker cannot build an iOS app.
 # The app is upstream's Expo app (apps/mobile), built from the branded staged tree, never from the
 # source tree. No Apple account, signing, device or cloud build is involved (README.md).
-# Usage: dozo/mobile/build.sh check|sim|archive|upload|clean
+# Usage: dozo/mobile/build.sh check|sim|prepare|archive|upload|clean
 #   check   stage and brand, install the JavaScript dependencies, resolve the Expo config and fail
 #           unless it carries the Dozo values and nothing of upstream's accounts
 #   sim     check, then prebuild, pod install, a Release build for the simulator, and install and
 #           launch it on a simulator this script creates ("Dozo build")
+#   prepare Mac only: check, then everything of archive that needs no secret (CocoaPods, the
+#           native project, the build number). archive does this itself; it is a step of its own
+#           so that a machine can run other people's install scripts before any key is on it
 #   archive Mac only: check, then a signed Release archive and an .ipa for the App Store
 #           (.build/ipa), signed through an App Store Connect API key (below)
 #   upload  Mac only: upload that .ipa to TestFlight with the same key
@@ -28,10 +31,29 @@
 # DOZO_IOS_BUILD_NUMBER: the build number a TestFlight upload must raise (default: the UTC time as
 # yymmddHHMM). The key is copied for the length of the run into a private directory under .build and
 # removed on exit; it is never printed or kept in the repository.
+# For a machine that is not the owner's Mac (the dozo-mobile-ios workflow; README, Release):
+# DOZO_MOBILE_STAGE_READY=1: the branded tree is already in .build/stage; Docker is not needed.
+# DOZO_IOS_VERSION: the version the app ships as, instead of the staged app.json's.
+# DOZO_IOS_PREPARED=1: `prepare` already ran with the same DOZO_IOS_VERSION and
+# DOZO_IOS_BUILD_NUMBER; archive only signs, archives and exports what it left.
+# DOZO_IOS_KEYCHAIN: a keychain file holding the team's distribution identity. archive then signs
+# by hand with it and with App Store profiles it takes from App Store Connect, and Xcode is not
+# allowed to create a certificate or a profile.
 # Exit 0 ok, 2 failed, 64 usage.
 set -euo pipefail
 KEYDIR=""
-on_exit() { local rc=$?; [ -z "$KEYDIR" ] || rm -rf "$KEYDIR"; [ "$rc" -eq 0 ] || [ "$rc" -eq 64 ] || exit 2; }
+PROFILES=""
+SIGN_SHA1=""
+on_exit() {
+  local rc=$? f
+  [ -z "$KEYDIR" ] || rm -rf "$KEYDIR"
+  # The profiles manual signing installed for Xcode, by name: the folders may hold a person's own.
+  if [ -n "$PROFILES" ] && [ -f "$PROFILES/installed" ]; then
+    while IFS= read -r f; do rm -f "$f"; done <"$PROFILES/installed"
+    rm -rf "$PROFILES"
+  fi
+  [ "$rc" -eq 0 ] || [ "$rc" -eq 64 ] || exit 2
+}
 trap on_exit EXIT
 
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -49,6 +71,7 @@ RELAY_URL="${DOZO_MOBILE_RELAY_URL:-https://relay.dozo.bot}"
 DEVICE_TYPE="${DOZO_MOBILE_DEVICE:-iPhone 17}"
 DEVICE_NAME="Dozo build"
 MIN_FREE_GB=15
+NUMBER="${DOZO_IOS_BUILD_NUMBER:-$(date -u +%y%m%d%H%M)}"
 # A stage of this build's own: the shared dozo/.stage belongs to the Docker stack.
 export DOZO_STAGE_DIR="$OUT/stage"
 # Like `make`: the stage is HEAD plus the uncommitted and untracked working tree (DOZO_STAGE_WORKTREE= for HEAD only).
@@ -70,7 +93,15 @@ preflight() {
 }
 
 # Docker's context and credentials live in the real home: stage and brand before HOME moves.
+# DOZO_MOBILE_STAGE_READY=1: the branded tree is already in .build/stage, made where Docker runs
+# (a hosted macOS runner has none). The config check and the generated project's check still run.
 stage() {
+  if [ "${DOZO_MOBILE_STAGE_READY:-}" = 1 ]; then
+    [ -f "$DOZO_STAGE_DIR/stage.complete" ] || die "DOZO_MOBILE_STAGE_READY=1, but $DOZO_STAGE_DIR holds no complete stage"
+    need_stage
+    say "stage: the branded tree given in $DOZO_STAGE_DIR"
+    return 0
+  fi
   "$ROOT/dozo/docker/build.sh" stage
   "$ROOT/dozo/docker/build.sh" brand
 }
@@ -87,7 +118,8 @@ seal() {
   export XDG_STATE_HOME="$TC/home/.local/state" XDG_CONFIG_HOME="$TC/home/.config"
   export GEM_HOME="$TC/gems" GEM_PATH="$TC/gems" GEM_SPEC_CACHE="$TC/cache/gem-specs"
   export CP_HOME_DIR="$TC/cache/cocoapods" CP_CACHE_DIR="$TC/cache/cocoapods-downloads"
-  export COCOAPODS_DISABLE_STATS=1 LANG=en_US.UTF-8
+  # LC_ALL too: it wins over LANG, and CocoaPods stops in a caller's LC_ALL=C.
+  export COCOAPODS_DISABLE_STATS=1 LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
   # No telemetry, no Expo account, no upload to a crash-report account.
   export EXPO_NO_TELEMETRY=1 EXPO_OFFLINE=1 DO_NOT_TRACK=1 CI=1 SENTRY_DISABLE_AUTO_UPLOAD=true
   unset EXPO_TOKEN EAS_BUILD_PROFILE SENTRY_AUTH_TOKEN SENTRY_ORG SENTRY_PROJECT SENTRY_URL \
@@ -156,6 +188,20 @@ deps() {
 
 need_stage() { [ -f "$APP/app.json" ] || die "no staged tree at $SRC"; }
 
+# DOZO_IOS_VERSION goes into the staged app.json, which the config, the native project and the
+# JavaScript bundle are all made from; the repository's files are not touched. The unattended
+# release counts the version up from the one live on the App Store, so no commit has to pin it.
+version() {
+  [ -n "${DOZO_IOS_VERSION:-}" ] || return 0
+  [[ "$DOZO_IOS_VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]] || die "DOZO_IOS_VERSION is not a version like 1.2.3"
+  need_stage
+  node -e 'const fs = require("node:fs"); const [file, version] = process.argv.slice(1);
+    const json = JSON.parse(fs.readFileSync(file, "utf8")); json.expo.version = version;
+    fs.writeFileSync(file, JSON.stringify(json, null, 2) + "\n");' "$APP/app.json" "$DOZO_IOS_VERSION" \
+    || die "cannot write the version into $APP/app.json"
+  say "version: $DOZO_IOS_VERSION (DOZO_IOS_VERSION)"
+}
+
 # The resolved Expo config is what the native project is generated from: it must carry the Dozo
 # values and nothing that ties the build to upstream's accounts. The old name may remain only in
 # the identifiers the brand overlay keeps on purpose (dozo/brand/README.md, "Identifiers").
@@ -163,6 +209,9 @@ check_config() {
   ( cd "$APP" && pnpm exec expo config --type public --json ) >"$OUT/expo-config.json" 2>"$OUT/expo-config.log" \
     || die "expo config failed ($OUT/expo-config.log)"
   node "$HERE/check-config.mjs" "$OUT/expo-config.json" "$API_URL"
+  [ -z "${DOZO_IOS_VERSION:-}" ] \
+    || [ "$(node -p 'require(process.argv[1]).version' "$OUT/expo-config.json")" = "$DOZO_IOS_VERSION" ] \
+    || die "the resolved Expo config does not carry the version $DOZO_IOS_VERSION"
 }
 
 # One simulator of this script's own, so nobody else's device is booted, changed or shut down.
@@ -258,28 +307,51 @@ asc_key() {
     || die "DOZO_ASC_KEY_P8 is neither a .p8 file nor its base64 text"
 }
 
+# What archive needs before it signs, none of it with a secret: CocoaPods, the generated project
+# with its pods, the build number. Other people's code runs here (config plugins, podspecs).
+prepare() {
+  xcrun --find xcodebuild >/dev/null 2>&1 || die "Xcode not found"
+  cocoapods
+  native_project
+  set_build_number "$NUMBER"
+  echo "${DOZO_IOS_VERSION:-} $NUMBER" >"$OUT/prepared"
+}
+
+# DOZO_IOS_PREPARED=1: only for the build `prepare` was run for.
+prepared() {
+  [ "${DOZO_IOS_PREPARED:-}" = 1 ] || return 1
+  [ "$(cat "$OUT/prepared" 2>/dev/null)" = "${DOZO_IOS_VERSION:-} $NUMBER" ] \
+    || die "DOZO_IOS_PREPARED=1, but .build was not prepared for this version and build number (run prepare with the same DOZO_IOS_VERSION and DOZO_IOS_BUILD_NUMBER)"
+}
+
 # A signed Release archive, exported as an .ipa for the App Store. Xcode creates and renews the
 # certificate and profiles itself through the API key (-allowProvisioningUpdates); the key needs
 # the App Manager or Admin role. Every build needs a higher build number than the last upload.
 archive() {
-  local number="${DOZO_IOS_BUILD_NUMBER:-$(date -u +%y%m%d%H%M)}"
-  local auth ipa
-  xcrun --find xcodebuild >/dev/null 2>&1 || die "Xcode not found"
-  cocoapods
-  native_project
-  set_build_number "$number"
+  local number="$NUMBER"
+  local auth=() sign=() export_signing ipa
   asc_key
-  keychains
-  auth=(-allowProvisioningUpdates -authenticationKeyPath "$ASC_KEY"
-    -authenticationKeyID "$DOZO_ASC_KEY_ID" -authenticationKeyIssuerID "$DOZO_ASC_ISSUER_ID")
+  if [ -n "${DOZO_IOS_KEYCHAIN:-}" ]; then
+    # No signing setting and no key on the command line: each target carries its own profile, and
+    # without -allowProvisioningUpdates Xcode can create neither a certificate nor a profile.
+    manual_signing
+    export_signing="<key>signingStyle</key><string>manual</string><key>signingCertificate</key><string>$SIGN_SHA1</string><key>provisioningProfiles</key><dict>$(
+      awk -F '\t' '{ printf "<key>%s</key><string>%s</string>", $1, $2 }' "$PROFILES/names")</dict>"
+  else
+    keychains
+    sign=(DEVELOPMENT_TEAM="$DOZO_APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic)
+    auth=(-allowProvisioningUpdates -authenticationKeyPath "$ASC_KEY"
+      -authenticationKeyID "$DOZO_ASC_KEY_ID" -authenticationKeyIssuerID "$DOZO_ASC_ISSUER_ID")
+    export_signing='<key>signingStyle</key><string>automatic</string>'
+  fi
   rm -rf "$OUT/Dozo.xcarchive" "$OUT/ipa"
   say "xcodebuild archive (build number $number): the log is $OUT/archive.log"
   xcodebuild archive -workspace "$APP/ios/Dozo.xcworkspace" -scheme Dozo -configuration Release \
     -destination "generic/platform=iOS" -archivePath "$OUT/Dozo.xcarchive" \
     -derivedDataPath "$OUT/derived" -clonedSourcePackagesDirPath "$OUT/derived/SourcePackages" \
     CLANG_MODULE_CACHE_PATH="$OUT/derived/ModuleCache.noindex" COMPILER_INDEX_STORE_ENABLE=NO \
-    DEVELOPMENT_TEAM="$DOZO_APPLE_TEAM_ID" CODE_SIGN_STYLE=Automatic CURRENT_PROJECT_VERSION="$number" \
-    "${auth[@]}" >"$OUT/archive.log" 2>&1 || die "xcodebuild archive failed ($OUT/archive.log)"
+    CURRENT_PROJECT_VERSION="$number" ${sign[@]+"${sign[@]}"} \
+    ${auth[@]+"${auth[@]}"} >"$OUT/archive.log" 2>&1 || die "xcodebuild archive failed ($OUT/archive.log)"
   store_archive_fields "$number"
   printf '%s\n' '<?xml version="1.0" encoding="UTF-8"?>' \
     '<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">' \
@@ -287,10 +359,10 @@ archive() {
     '<key>method</key><string>app-store-connect</string>' \
     '<key>destination</key><string>export</string>' \
     "<key>teamID</key><string>$DOZO_APPLE_TEAM_ID</string>" \
-    '<key>signingStyle</key><string>automatic</string>' \
+    "$export_signing" \
     '</dict></plist>' >"$OUT/ExportOptions.plist"
   xcodebuild -exportArchive -archivePath "$OUT/Dozo.xcarchive" -exportPath "$OUT/ipa" \
-    -exportOptionsPlist "$OUT/ExportOptions.plist" "${auth[@]}" >"$OUT/export.log" 2>&1 \
+    -exportOptionsPlist "$OUT/ExportOptions.plist" ${auth[@]+"${auth[@]}"} >"$OUT/export.log" 2>&1 \
     || die "xcodebuild -exportArchive failed ($OUT/export.log)"
   ipa=$(find "$OUT/ipa" -name '*.ipa' | head -n 1)
   [ -n "$ipa" ] || die "the export left no .ipa ($OUT/export.log)"
@@ -305,6 +377,9 @@ store_archive_fields() {
     found=1
     [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$plist")" = "$1" ] \
       || die "$plist: CFBundleVersion is not the build number $1"
+    [ -z "${DOZO_IOS_VERSION:-}" ] \
+      || [ "$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$plist")" = "$DOZO_IOS_VERSION" ] \
+      || die "$plist: CFBundleShortVersionString is not the version $DOZO_IOS_VERSION"
   done < <(find "$OUT/Dozo.xcarchive/Products/Applications" -maxdepth 4 \( -path '*.app/Info.plist' -o -path '*.appex/Info.plist' \) -print0)
   [ "$found" = 1 ] || die "no Info.plist in the archive"
   [ "$EXPO_PUBLIC_DOZO_STORE_BUILD" = 1 ] || die "the archive was not bundled as the store build"
@@ -318,6 +393,46 @@ keychains() {
   [ -L "$link" ] || [ ! -e "$link" ] || die "$link exists and is not a link: move it away"
   mkdir -p "$TC/home/Library"
   ln -sfn "$HOST_HOME/Library/Keychains" "$link"
+}
+
+# Signing on a machine that is not the owner's Mac (DOZO_IOS_KEYCHAIN). The keychain becomes the
+# only one this HOME searches, so the user's own list is neither read nor changed. Each target that
+# is signed with a profile (ios-signing.rb names them from the generated project) gets an App Store
+# profile from App Store Connect, made with the certificate in the keychain (ios-release.mjs); a
+# profile carries what its app id has in the developer portal (push, the app group). The profiles
+# go where Xcode looks, under this HOME and the real one, and on_exit removes them.
+manual_signing() {
+  local kc="$DOZO_IOS_KEYCHAIN" pem serial ids home sub f
+  [ -f "$kc" ] || die "DOZO_IOS_KEYCHAIN is not a keychain file"
+  security list-keychains -d user -s "$kc" >/dev/null && security default-keychain -d user -s "$kc" >/dev/null \
+    || die "cannot make DOZO_IOS_KEYCHAIN the keychain to search"
+  pem=$(security find-certificate -c Distribution -p "$kc" 2>/dev/null) || pem=""
+  # `|| true`: with nothing to read openssl fails, and the line below is what says so.
+  serial=$(openssl x509 -noout -serial 2>/dev/null <<<"$pem" | cut -d= -f2) || true
+  # The certificate's SHA-1 is the identity Xcode signs with: a team's certificates share their name
+  # ("Apple Distribution", or "iPhone Distribution" for an older one), the hash names this one.
+  SIGN_SHA1=$(openssl x509 -noout -fingerprint -sha1 2>/dev/null <<<"$pem" | cut -d= -f2 | tr -d :) || true
+  [ -n "$serial" ] && [[ "$SIGN_SHA1" =~ ^[0-9A-F]{40}$ ]] || die "DOZO_IOS_KEYCHAIN holds no distribution certificate"
+  PROFILES="$OUT/profiles"
+  rm -rf "$PROFILES"; mkdir -p "$PROFILES"; : >"$PROFILES/installed"
+  ruby "$HERE/ios-signing.rb" "$APP/ios/Dozo.xcodeproj" list >"$PROFILES/targets" \
+    || die "cannot read the targets of the generated project"
+  ids=$(cut -f2 "$PROFILES/targets" | sort -u | tr '\n' ' ')
+  say "signing by hand: $(wc -l <"$PROFILES/targets" | tr -d ' ') targets ($ids)"
+  # shellcheck disable=SC2086 # one argument per bundle id
+  DOZO_ASC_KEY_P8="$ASC_KEY" node "$HERE/ios-release.mjs" profiles "$serial" "$PROFILES" $ids >"$PROFILES/names" \
+    || die "no App Store profile for every target (the line above says why)"
+  for home in "$HOST_HOME" "$HOME"; do
+    [ -n "$home" ] || continue
+    for sub in "Library/MobileDevice/Provisioning Profiles" "Library/Developer/Xcode/UserData/Provisioning Profiles"; do
+      mkdir -p "$home/$sub"
+      for f in "$PROFILES"/*.mobileprovision; do
+        cp "$f" "$home/$sub/"; echo "$home/$sub/$(basename "$f")" >>"$PROFILES/installed"
+      done
+    done
+  done
+  ruby "$HERE/ios-signing.rb" "$APP/ios/Dozo.xcodeproj" set "$DOZO_APPLE_TEAM_ID" "$SIGN_SHA1" "$PROFILES/names" \
+    || die "cannot set the profiles in the generated project"
 }
 
 # Sets the build number in every generated Info.plist (the app and each extension) before the
@@ -355,10 +470,13 @@ clean() {
 }
 
 case "${1:-}" in
-  check) preflight; mkdir -p "$OUT"; timed stage; seal; toolchain; timed deps; check_config; say "check PASS" ;;
-  sim) preflight; mkdir -p "$OUT"; timed stage; seal; toolchain; timed deps; check_config; timed build; say "sim PASS" ;;
-  archive) asc_credentials archive || exit 0; export DOZO_MOBILE_STORE_BUILD=1; preflight; mkdir -p "$OUT"; timed stage; seal; toolchain; timed deps; check_config; timed archive; say "archive PASS" ;;
+  check) preflight; mkdir -p "$OUT"; timed stage; seal; toolchain; version; timed deps; check_config; say "check PASS" ;;
+  sim) preflight; mkdir -p "$OUT"; timed stage; seal; toolchain; version; timed deps; check_config; timed build; say "sim PASS" ;;
+  prepare) export DOZO_MOBILE_STORE_BUILD=1; preflight; mkdir -p "$OUT"; timed stage; seal; toolchain; version; timed deps; check_config; timed prepare; say "prepare PASS" ;;
+  archive) asc_credentials archive || exit 0; export DOZO_MOBILE_STORE_BUILD=1; preflight; mkdir -p "$OUT"
+    if prepared; then seal; else timed stage; seal; toolchain; version; timed deps; check_config; timed prepare; fi
+    timed archive; say "archive PASS" ;;
   upload) asc_credentials upload || exit 0; preflight; mkdir -p "$OUT"; upload; say "upload PASS" ;;
   clean) clean ;;
-  *) echo "usage: $0 check|sim|archive|upload|clean" >&2; exit 64 ;;
+  *) echo "usage: $0 check|sim|prepare|archive|upload|clean" >&2; exit 64 ;;
 esac
