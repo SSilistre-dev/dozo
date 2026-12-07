@@ -209,7 +209,12 @@ certificate on each one, and a team holds only a few. So here `build.sh archive`
 
 - One of the team's distribution certificates and its private key come from a secret into a
   keychain made for the run, with a password nobody keeps, removed when the job ends. The runner's
-  own keychain is not used. The targets are signed with that certificate's SHA-1, since a team's
+  own keychain is not used. Xcode finds an identity only through the keychain search list of
+  the user it runs as (a HOME of the build's own has an empty one that cannot be set), so for the
+  archive and the export that keychain goes first on the user's list and `xcodebuild` runs with
+  the user's HOME; the list is put back when the build ends. Before any profile is asked for,
+  the build stops unless that list shows the certificate as a valid identity, naming only the
+  SHA-1 and the number of valid identities. The targets are signed with that certificate's SHA-1, since a team's
   certificates share their name. No certificate is created or revoked, and no development
   certificate is needed.
 - `ios-signing.rb` reads the targets that take a profile from the generated project: today the

@@ -38,15 +38,24 @@
 # DOZO_IOS_BUILD_NUMBER; archive only signs, archives and exports what it left.
 # DOZO_IOS_KEYCHAIN: a keychain file holding the team's distribution identity. archive then signs
 # by hand with it and with App Store profiles it takes from App Store Connect, and Xcode is not
-# allowed to create a certificate or a profile.
+# allowed to create a certificate or a profile. For the build the keychain goes first on the
+# user's keychain search list, which is put back when it ends.
 # Exit 0 ok, 2 failed, 64 usage.
 set -euo pipefail
 KEYDIR=""
 PROFILES=""
 SIGN_SHA1=""
+# The user's keychain search list before manual signing put the run's keychain first ("" = untouched).
+SEARCH_BEFORE=""
+# The HOME xcodebuild archives and exports with: manual signing needs the user's own (below).
+XCODE_HOME=""
 on_exit() {
   local rc=$? f
   [ -z "$KEYDIR" ] || rm -rf "$KEYDIR"
+  if [ -n "$SEARCH_BEFORE" ]; then
+    # shellcheck disable=SC2086 # one argument per keychain; their paths have no spaces
+    HOME="$HOST_HOME" security list-keychains -d user -s $SEARCH_BEFORE >/dev/null 2>&1 || true
+  fi
   # The profiles manual signing installed for Xcode, by name: the folders may hold a person's own.
   if [ -n "$PROFILES" ] && [ -f "$PROFILES/installed" ]; then
     while IFS= read -r f; do rm -f "$f"; done <"$PROFILES/installed"
@@ -346,7 +355,7 @@ archive() {
   fi
   rm -rf "$OUT/Dozo.xcarchive" "$OUT/ipa"
   say "xcodebuild archive (build number $number): the log is $OUT/archive.log"
-  xcodebuild archive -workspace "$APP/ios/Dozo.xcworkspace" -scheme Dozo -configuration Release \
+  HOME="${XCODE_HOME:-$HOME}" xcodebuild archive -workspace "$APP/ios/Dozo.xcworkspace" -scheme Dozo -configuration Release \
     -destination "generic/platform=iOS" -archivePath "$OUT/Dozo.xcarchive" \
     -derivedDataPath "$OUT/derived" -clonedSourcePackagesDirPath "$OUT/derived/SourcePackages" \
     CLANG_MODULE_CACHE_PATH="$OUT/derived/ModuleCache.noindex" COMPILER_INDEX_STORE_ENABLE=NO \
@@ -361,7 +370,7 @@ archive() {
     "<key>teamID</key><string>$DOZO_APPLE_TEAM_ID</string>" \
     "$export_signing" \
     '</dict></plist>' >"$OUT/ExportOptions.plist"
-  xcodebuild -exportArchive -archivePath "$OUT/Dozo.xcarchive" -exportPath "$OUT/ipa" \
+  HOME="${XCODE_HOME:-$HOME}" xcodebuild -exportArchive -archivePath "$OUT/Dozo.xcarchive" -exportPath "$OUT/ipa" \
     -exportOptionsPlist "$OUT/ExportOptions.plist" ${auth[@]+"${auth[@]}"} >"$OUT/export.log" 2>&1 \
     || die "xcodebuild -exportArchive failed ($OUT/export.log)"
   ipa=$(find "$OUT/ipa" -name '*.ipa' | head -n 1)
@@ -395,17 +404,20 @@ keychains() {
   ln -sfn "$HOST_HOME/Library/Keychains" "$link"
 }
 
-# Signing on a machine that is not the owner's Mac (DOZO_IOS_KEYCHAIN). The keychain becomes the
-# only one this HOME searches, so the user's own list is neither read nor changed. Each target that
+# Signing on a machine that is not the owner's Mac (DOZO_IOS_KEYCHAIN). Xcode finds a signing
+# identity through the keychain search list of the HOME it runs with, and under the HOME of the
+# build's own (seal) that list is empty and cannot be set: a macOS runner showed it, where only a
+# keychain on the user's own list, with xcodebuild running under the user's own HOME, signed. So
+# the keychain goes first on the user's list for the length of the build (on_exit puts the list
+# back) and xcodebuild archives and exports with that HOME; the build stops here, before any
+# profile is asked for, unless that list shows the certificate as a valid identity. Each target that
 # is signed with a profile (ios-signing.rb names them from the generated project) gets an App Store
 # profile from App Store Connect, made with the certificate in the keychain (ios-release.mjs); a
 # profile carries what its app id has in the developer portal (push, the app group). The profiles
 # go where Xcode looks, under this HOME and the real one, and on_exit removes them.
 manual_signing() {
-  local kc="$DOZO_IOS_KEYCHAIN" pem serial ids home sub f
+  local kc="$DOZO_IOS_KEYCHAIN" pem serial ids home sub f identities count
   [ -f "$kc" ] || die "DOZO_IOS_KEYCHAIN is not a keychain file"
-  security list-keychains -d user -s "$kc" >/dev/null && security default-keychain -d user -s "$kc" >/dev/null \
-    || die "cannot make DOZO_IOS_KEYCHAIN the keychain to search"
   pem=$(security find-certificate -c Distribution -p "$kc" 2>/dev/null) || pem=""
   # `|| true`: with nothing to read openssl fails, and the line below is what says so.
   serial=$(openssl x509 -noout -serial 2>/dev/null <<<"$pem" | cut -d= -f2) || true
@@ -413,6 +425,18 @@ manual_signing() {
   # ("Apple Distribution", or "iPhone Distribution" for an older one), the hash names this one.
   SIGN_SHA1=$(openssl x509 -noout -fingerprint -sha1 2>/dev/null <<<"$pem" | cut -d= -f2 | tr -d :) || true
   [ -n "$serial" ] && [[ "$SIGN_SHA1" =~ ^[0-9A-F]{40}$ ]] || die "DOZO_IOS_KEYCHAIN holds no distribution certificate"
+  [ -n "$HOST_HOME" ] || die "HOME is not set, so there is no keychain search list to put DOZO_IOS_KEYCHAIN on"
+  SEARCH_BEFORE=$(HOME="$HOST_HOME" security list-keychains -d user | tr -d '"' | tr '\n' ' ')
+  [ -n "${SEARCH_BEFORE// /}" ] || SEARCH_BEFORE=" "
+  # shellcheck disable=SC2086 # one argument per keychain; their paths have no spaces
+  HOME="$HOST_HOME" security list-keychains -d user -s "$kc" $SEARCH_BEFORE >/dev/null \
+    || die "cannot put DOZO_IOS_KEYCHAIN on the keychain search list"
+  XCODE_HOME=$HOST_HOME
+  identities=$(HOME="$HOST_HOME" security find-identity -v -p codesigning 2>/dev/null) || identities=""
+  count=$(sed -n 's/^ *\([0-9][0-9]*\) valid identities found$/\1/p' <<<"$identities" | tail -n 1)
+  grep -q "^ *[0-9][0-9]*) $SIGN_SHA1 " <<<"$identities" \
+    || die "xcodebuild will not find the signing identity $SIGN_SHA1: the keychain search list shows ${count:-0} valid signing identities, not this one"
+  say "signing identity $SIGN_SHA1: valid on the keychain search list (${count:-0} valid identities)"
   PROFILES="$OUT/profiles"
   rm -rf "$PROFILES"; mkdir -p "$PROFILES"; : >"$PROFILES/installed"
   ruby "$HERE/ios-signing.rb" "$APP/ios/Dozo.xcodeproj" list >"$PROFILES/targets" \

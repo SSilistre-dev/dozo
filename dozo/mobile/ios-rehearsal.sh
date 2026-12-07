@@ -2,7 +2,7 @@
 # On a macOS runner with the branded tree in .build/stage: the release's own steps with a made-up team, a made-up
 # App Store Connect key and a self-signed certificate named like a distribution one, as far as they
 # go before only a real Apple account can answer. It proves what no offline test can: the run's own
-# keychain is found by a build whose HOME is the toolchain's, the certificate's serial is read, the
+# keychain is on the search list xcodebuild reads, the certificate's serial is read, the
 # generated project's targets are found and take manual signing, the archive builds on what
 # prepare left before any key was there, and the first question to Apple is asked (and refused:
 # the key is nobody's). Nothing is signed, uploaded or submitted.
@@ -78,6 +78,9 @@ codesign --display --verbose=2 "$work/signed" 2>&1 | grep -q '^Authority=Apple D
 out=$("$here/release-ci.sh" run 2>&1) && die "release-ci.sh run passed without a profile"
 echo "$out"
 ! grep -qE '^\[mobile\] (deps|prepare|stage): [0-9]+s$' <<<"$out" || die "the archive did the prepared work again"
+# The identity is valid on the search list xcodebuild reads (the user's own, not the build's HOME).
+grep -qE "^\[mobile\] signing identity $sha1: valid on the keychain search list \([0-9]+ valid identities\)$" <<<"$out" ||
+  die "the run's identity is not valid on the keychain search list xcodebuild reads"
 grep -q '^\[mobile\] signing by hand: [0-9]* targets (dev\.ssilistre\.dozo ' <<<"$out" ||
   die "the keychain's certificate or the project's targets were not read"
 grep -q 'GET /v1/certificates.* failed with 401' <<<"$out" || die "the profiles step did not reach App Store Connect"
