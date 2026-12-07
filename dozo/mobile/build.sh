@@ -118,7 +118,8 @@ seal() {
   export XDG_STATE_HOME="$TC/home/.local/state" XDG_CONFIG_HOME="$TC/home/.config"
   export GEM_HOME="$TC/gems" GEM_PATH="$TC/gems" GEM_SPEC_CACHE="$TC/cache/gem-specs"
   export CP_HOME_DIR="$TC/cache/cocoapods" CP_CACHE_DIR="$TC/cache/cocoapods-downloads"
-  export COCOAPODS_DISABLE_STATS=1 LANG=en_US.UTF-8
+  # LC_ALL too: it wins over LANG, and CocoaPods stops in a caller's LC_ALL=C.
+  export COCOAPODS_DISABLE_STATS=1 LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8
   # No telemetry, no Expo account, no upload to a crash-report account.
   export EXPO_NO_TELEMETRY=1 EXPO_OFFLINE=1 DO_NOT_TRACK=1 CI=1 SENTRY_DISABLE_AUTO_UPLOAD=true
   unset EXPO_TOKEN EAS_BUILD_PROFILE SENTRY_AUTH_TOKEN SENTRY_ORG SENTRY_PROJECT SENTRY_URL \

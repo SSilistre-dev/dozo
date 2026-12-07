@@ -185,15 +185,16 @@ What a run does, in order (`release-ci.sh`, `ios-release.mjs`):
    as it is; it reads a version's state under Apple's older name only, so the wrapper fills that
    name in from the newer one. Then the state is read back, for up to two minutes. Once Apple has
    accepted the submission the release counts, whatever that look says: the run is green and its
-   verdict carries a `WARNING` to look in App Store Connect. Only a submission Apple did not
-   accept fails the run.
+   verdict carries a `WARNING` to look in App Store Connect. A request to submit that failed
+   counts too when the version is then seen on its way (the answer was lost); otherwise the run
+   fails.
 7. The tag `ios-v<version>` on the commit, which is what step 1 of the next run reads. If the tag
    cannot be written the run fails and its summary gives the command
    (`git tag ios-v<version> <commit> && git push origin ios-v<version>`). Run it before the next
    scheduled run, or that run releases the same commit again as the next version.
 
-A hosted macOS runner is sometimes not there: the release job then ends without a runner and
-without a step. Only then the run starts the workflow again by itself, at most three tries in all.
+A hosted macOS runner is sometimes not there: GitHub then cancels the release job, without a
+runner and without a step. Only then the run starts the workflow again by itself, at most three tries in all.
 A release job of which any step ran is never tried again, and neither is a run a person cancelled.
 The job that does this may start a workflow and nothing else; it has no secret, no environment and
 runs nothing of the repository.
@@ -267,8 +268,10 @@ scripts and removes the key file as it ends, and the certificate arrives after `
 still runs with the key file and the unlocked keychain present is `xcodebuild archive`: it compiles
 the pods, runs their script phases and the JavaScript bundler, and signs in the same invocation,
 so the identity has to be there, and Xcode has no separate "sign only" step that keeps
-entitlements (see cloud-managed signing above). Code that `prepare` installed runs again there, so
-the split takes away the install-time scripts, not the trust in the locked dependencies. The
+entitlements (see cloud-managed signing above). Code that `prepare` installed runs again there,
+and a process an install script left running is not stopped before the key arrives, so the split
+takes away what an install script can reach while it runs, not the trust in the locked
+dependencies. The
 private key is imported so that it can sign and cannot be exported again; the API key is a file
 the job's user can read.
 

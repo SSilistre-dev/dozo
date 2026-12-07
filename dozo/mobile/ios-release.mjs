@@ -187,29 +187,32 @@ export async function profiles(request, bundleIds, serial, { now = Date.now(), w
  * itself was accepted the release went out, whatever the look says: Apple's state can lag, and a
  * run that then called itself failed would release the same commit again as the next version. So
  * the look is repeated (`looks` times, ten seconds apart) and only reports: { confirmed, detail }.
- * It throws when nothing was submitted.
+ * A request to submit that failed may still have been taken (an answer that was lost): the look
+ * is repeated then too, and a version seen on its way is a release. It throws when nothing was
+ * submitted.
  */
 export async function submit(
   request,
   { version, buildNumber, notes, sleep, timeoutMs, looks = 12 },
 ) {
   const app = await appFor(request, DOZO_ID);
+  let asked = false;
   let sent = false;
   // Upstream's file is used as it is; two things happen on the way through. It reads a version's
   // state only under the older name, and with that name missing it returns without submitting:
   // the newer name fills in (the states it acts on are spelled the same under both). And the
-  // request that submits is noted when Apple accepted it.
+  // request that submits is noted when it goes out (asked) and when Apple accepted it (sent).
   const watched = async (method, path, data) => {
+    const submits =
+      method === "PATCH" &&
+      path.startsWith("/v1/reviewSubmissions/") &&
+      data?.attributes?.submitted === true;
+    if (submits) asked = true;
     const answer = await request(method, path, data);
     if (method === "GET" && path.startsWith(`/v1/apps/${app.id}/appStoreVersions`))
       for (const { attributes } of answer.data ?? [])
         attributes.appStoreState ??= attributes.appVersionState;
-    if (
-      method === "PATCH" &&
-      path.startsWith("/v1/reviewSubmissions/") &&
-      data?.attributes?.submitted === true
-    )
-      sent = true;
+    if (submits) sent = true;
     return answer;
   };
   let failure;
@@ -234,7 +237,7 @@ export async function submit(
     } catch (error) {
       seen = error.message;
     }
-    if (!sent || look >= looks) break;
+    if (!asked || look >= looks) break;
     await sleep(10_000);
   }
   if (sent) return { confirmed: false, detail: seen };

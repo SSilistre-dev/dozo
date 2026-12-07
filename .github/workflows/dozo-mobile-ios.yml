@@ -226,8 +226,9 @@ jobs:
           }
           echo "ios-v$VERSION is ${SHA:0:12}" >> "$GITHUB_STEP_SUMMARY"
 
-  # A hosted macOS runner that never came: the release job has no runner and not one step. Only
-  # then, and at most three times, the workflow is started again. A job of which a step ran is
+  # A hosted macOS runner that never came: the release job is cancelled by GitHub, with no runner
+  # and not one step. Only then, and at most three times, the workflow is started again. A job the
+  # environment turned away fails, and is left alone. A job of which a step ran is
   # never tried again: a build that failed failed on its merits, and an upload may have gone out.
   # No checkout, no secret, no environment: nothing of the repository runs with the permission to
   # start a workflow.
@@ -235,7 +236,7 @@ jobs:
     name: try again when no runner took the release job
     needs: [commit, release]
     # !cancelled(): a run a person cancelled is never started again.
-    if: ${{ !cancelled() && needs.commit.outputs.release == 'true' && (needs.release.result == 'failure' || needs.release.result == 'cancelled') }}
+    if: ${{ !cancelled() && needs.commit.outputs.release == 'true' && needs.release.result == 'cancelled' }}
     runs-on: ubuntu-latest
     permissions:
       actions: write

@@ -409,7 +409,8 @@ grep -qx '    name: build, upload, submit for review' <<<"$release" && grep -qF 
 # the repository; a run a person cancelled is left alone; the try comes from the run's own input.
 grep -A1 '^    permissions:$' <<<"$retry" | grep -qx '      actions: write' && [ "$(grep -c 'actions: write' <<<"$wf")" = 1 ] && [ "$(grep -cE '^      [a-z-]+: (read|write)$' <<<"$retry")" = 1 ] || bad "retry: its permissions are not exactly actions: write, or another job has it"
 ! grep -qE 'checkout|environment:|secrets\.|release-ci|build\.sh|uses:' <<<"$retry" || bad "retry: it checks out or runs the repository, uses an action, or has a secret or an environment"
-grep -qxF "    if: \${{ !cancelled() && needs.commit.outputs.release == 'true' && (needs.release.result == 'failure' || needs.release.result == 'cancelled') }}" <<<"$retry" || bad "retry: it does not wait for a release job that ended badly in a run nobody cancelled"
+# GitHub cancels a job no runner took; a job the environment's rules turned away fails instead.
+grep -qxF "    if: \${{ !cancelled() && needs.commit.outputs.release == 'true' && needs.release.result == 'cancelled' }}" <<<"$retry" || bad "retry: it does not wait for a release job GitHub cancelled in a run nobody cancelled"
 grep -qxF "          ATTEMPT: \${{ inputs.attempt || '1' }}" <<<"$retry" && [ "$(sed -n '/^  workflow_dispatch:$/,/^permissions:/p' <<<"$wf" | grep -c '^      attempt:$')" = 1 ] || bad "retry: the try is not the workflow's attempt input"
 
 # --- the pull-request build ---
@@ -432,6 +433,11 @@ done
 out=$(env -i PATH="$PATH" DOZO_IOS_KEYCHAIN="$WORK/kc" bash "$WORK/signing.sh" 2>&1); rc=$?
 [ "$rc" = 2 ] && [ "$out" = "FAILED: DOZO_IOS_KEYCHAIN holds no distribution certificate" ] || bad "build.sh, a keychain without a certificate: rc=$rc, $out"
 grep -qx 'set -euo pipefail' "$HERE/build.sh" || bad "build.sh: its options are not the ones this test runs manual_signing with"
+# The wrapper runs in LC_ALL=C, which wins over LANG: the build sets both, or CocoaPods stops
+# ("Unicode Normalization not appropriate for ASCII-8BIT").
+out=$(env -i PATH="$PATH" LC_ALL=C bash -c "TC=$WORK/tc API_URL=a RELAY_URL=b; $(sed -n '/^seal() {$/,/^}$/p' "$HERE/build.sh"); seal; echo \"\$LC_ALL \$LANG\"" 2>&1)
+[ "$out" = "en_US.UTF-8 en_US.UTF-8" ] || bad "build.sh: the build's locale under a caller's LC_ALL=C is: $out"
+grep -qx 'export LC_ALL=C' "$HERE/release-ci.sh" || bad "release-ci.sh no longer sets LC_ALL=C: the case above is not the one it makes"
 
 [ "$FAILED" -eq 0 ] && echo "[ios.test] PASS"
 exit "$FAILED"

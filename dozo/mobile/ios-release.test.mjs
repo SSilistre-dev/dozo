@@ -16,9 +16,13 @@ const here = path.dirname(fileURLToPath(import.meta.url));
  * Apple's side: the app's versions as [version, state] pairs, and every request it was sent.
  * `oldName: false` leaves out the older name of the state. `lag` is how many readings of the
  * versions after a submission still show the state from before it. `refuse` turns the submission
- * down, and `deaf` stops answering for the versions once it was accepted.
+ * down, `lost` takes it and loses the answer, and `deaf` stops answering for the versions once it
+ * was accepted.
  */
-function appStore(versions, { oldName = true, lag = 0, refuse = false, deaf = false } = {}) {
+function appStore(
+  versions,
+  { oldName = true, lag = 0, refuse = false, lost = false, deaf = false } = {},
+) {
   // Apple sends the state under both names; upstream's code reads the older one.
   const states = (state) => ({ appVersionState: state, ...(oldName ? { appStoreState: state } : {}) });
   const store = {
@@ -88,6 +92,7 @@ function appStore(versions, { oldName = true, lag = 0, refuse = false, deaf = fa
     if (at === "PATCH /v1/reviewSubmissions/S1" && data.attributes.submitted) {
       if (refuse) throw new Error("PATCH /v1/reviewSubmissions/S1 failed with 409: not ready");
       store.sent = { attributes: version(store.submitted).attributes, readings: lag };
+      if (lost) throw new Error("fetch failed");
       return {};
     }
     throw new Error(`the stand-in has no answer for ${at}`);
@@ -243,14 +248,20 @@ describe("the submission", () => {
     });
   });
 
-  it("fails, without waiting, when Apple turned the submission down", async () => {
+  it("calls it released when Apple took the submission and the answer was lost", async () => {
+    const store = appStore([live], { lost: true, lag: 2 });
+    const got = await submit(store.request, { ...options, sleep: async () => {} });
+    assert.deepEqual(got, { confirmed: true, detail: "1.0.26 is WAITING_FOR_REVIEW" });
+  });
+
+  it("fails when Apple turned the submission down, after looking as long", async () => {
     const store = appStore([live], { refuse: true });
     const waits = [];
     await assert.rejects(
-      submit(store.request, { ...options, sleep: async (ms) => waits.push(ms) }),
+      submit(store.request, { ...options, looks: 3, sleep: async (ms) => waits.push(ms) }),
       /1\.0\.26 was not submitted \(1\.0\.26 is PREPARE_FOR_SUBMISSION\): PATCH .* failed with 409/,
     );
-    assert.deepEqual(waits, []);
+    assert.equal(waits.length, 2);
   });
 
   it("fails when nothing was submitted", async () => {
