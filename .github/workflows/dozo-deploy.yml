@@ -1,0 +1,143 @@
+name: dozo-deploy
+
+# Deploys main to the production host after it moves, with no person's machine involved: the full
+# gate (make qa) on the exact commit, then dozo/deploy/deploy.sh as a person runs it, a look at the
+# live app from outside, and a rollback to the release before when the new one is not healthy.
+# Setup, the secrets and variables, and what a rollback does not undo: dozo/deploy/README.md,
+# Automatic deploy.
+#
+# Off by default. A push to main deploys only while the repository variable DOZO_AUTO_DEPLOY is
+# `on`. "Run workflow" on main deploys whatever the variable says: it is a person asking. Any other
+# branch is skipped. The landing page (deploy.sh site) is not part of it.
+#
+# The secrets live in the GitHub Environment "production" and only the deploy job names it; limit
+# that environment to the main branch in the repository settings, or any branch's copy of this file
+# could ask for them. The gate job runs the repository's code and gets no secret and no environment.
+# This workflow has no trigger that a fork or a pull request can reach, and must never get one.
+#
+# One at a time: a newer commit waits for the run before it (GitHub keeps only the newest waiting
+# run and cancels older waiting ones, which the newest contains). A running deploy is never
+# cancelled; the lock deploy.sh takes on the host is what holds against a deploy from elsewhere.
+# A run that will be skipped gets a group of its own, so it never takes a waiting deploy's place:
+# the group's condition and the gate job's `if` are the same expression and change together.
+# Third-party actions are pinned to a full commit SHA with the version in a comment (the same
+# SHAs the upstream workflows use).
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ (github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.DOZO_AUTO_DEPLOY == 'on')) && 'dozo-deploy' || format('dozo-deploy-skipped-{0}', github.run_id) }}
+  cancel-in-progress: false
+
+jobs:
+  gate:
+    name: make qa on the commit
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.DOZO_AUTO_DEPLOY == 'on')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      # make olc, the first step of make qa, compares against the pristine upstream-main branch,
+      # and a check that cannot run fails (dozo-gate has the same step).
+      - name: Fetch upstream-main
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          remote="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+          if ! git ls-remote --exit-code --heads "$remote" upstream-main >/dev/null; then
+            echo "::error title=upstream-main unreadable::origin has no upstream-main branch, or could not be asked for it (dozo/SYNC.md). Nothing is deployed."
+            exit 2
+          fi
+          git fetch "$remote" +refs/heads/upstream-main:refs/heads/upstream-main
+
+      # The sync merges after make olc and the fork's unit tests only, so this is the first full
+      # gate on the commit. The stage is the commit itself (no working-tree overlay), and a partial
+      # verdict (a subset of the steps, a lowered floor) is not a pass.
+      - name: make qa
+        shell: bash
+        env:
+          DOZO_STAGE_WORKTREE: ""
+        run: |
+          make qa 2>&1 | tee "$RUNNER_TEMP/qa.log"
+          if ! tail -n 1 "$RUNNER_TEMP/qa.log" | grep -Eqx 'QA: PASS in [0-9]+s'; then
+            echo "::error title=make qa::The gate did not end with a full PASS. Nothing is deployed."
+            exit 2
+          fi
+
+  deploy:
+    name: deploy to production
+    needs: gate
+    runs-on: ubuntu-latest
+    environment: production
+    permissions:
+      contents: read
+    # Far above a deploy (about a quarter of an hour): a job that is stopped while the panel
+    # deploys cannot roll back. It covers a wait for the host's lock and a rollback as well.
+    timeout-minutes: 90
+    steps:
+      - name: Require the production secrets and variables
+        env:
+          DOZO_DEPLOY_SSH: ${{ secrets.DOZO_DEPLOY_SSH }}
+          DOZO_DEPLOY_SSH_KEY: ${{ secrets.DOZO_DEPLOY_SSH_KEY }}
+          DOZO_DEPLOY_KNOWN_HOSTS: ${{ secrets.DOZO_DEPLOY_KNOWN_HOSTS }}
+          DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
+          DOKPLOY_COMPOSE_ID: ${{ secrets.DOKPLOY_COMPOSE_ID }}
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+          DOZO_DEPLOY_DOMAIN: ${{ vars.DOZO_DEPLOY_DOMAIN }}
+        run: |
+          missing=0
+          for name in DOZO_DEPLOY_SSH DOZO_DEPLOY_SSH_KEY DOZO_DEPLOY_KNOWN_HOSTS DOKPLOY_URL DOKPLOY_COMPOSE_ID DOKPLOY_API_KEY DOZO_DEPLOY_DOMAIN; do
+            if [ -z "${!name}" ]; then
+              echo "::error title=$name missing::Set $name in the GitHub Environment \"production\" (dozo/deploy/README.md, Automatic deploy). Nothing was deployed."
+              missing=1
+            fi
+          done
+          exit "$missing"
+
+      # The whole history: deploy.sh refuses to put a commit over a running one it does not contain,
+      # and has to know the running commit to tell.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+
+      # The only step after the first that sees a secret. It writes them to files only the runner's
+      # user can read, pins the host's key (the host is never trusted on first contact) and prints
+      # no value.
+      - name: Write the deploy settings
+        env:
+          DOZO_DEPLOY_SSH: ${{ secrets.DOZO_DEPLOY_SSH }}
+          DOZO_DEPLOY_SSH_PORT: ${{ secrets.DOZO_DEPLOY_SSH_PORT }}
+          DOZO_DEPLOY_SSH_KEY: ${{ secrets.DOZO_DEPLOY_SSH_KEY }}
+          DOZO_DEPLOY_KNOWN_HOSTS: ${{ secrets.DOZO_DEPLOY_KNOWN_HOSTS }}
+          DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
+          DOKPLOY_COMPOSE_ID: ${{ secrets.DOKPLOY_COMPOSE_ID }}
+          DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
+          DOZO_DEPLOY_DOMAIN: ${{ vars.DOZO_DEPLOY_DOMAIN }}
+          DOZO_DEPLOY_DIR: ${{ vars.DOZO_DEPLOY_DIR }}
+          DOZO_DEPLOY_TIMEOUT: ${{ vars.DOZO_DEPLOY_TIMEOUT }}
+          DOZO_DEPLOY_BUILD: ${{ vars.DOZO_DEPLOY_BUILD }}
+          DOZO_SITE_DOMAIN: ${{ vars.DOZO_SITE_DOMAIN }}
+        run: dozo/deploy/deploy-ci.sh setup
+
+      # deploy.sh, the look from outside, and the rollback when either fails. Last line:
+      # DEPLOY-CI: PASS|FAIL (...), also in the run's summary.
+      - name: Deploy, check the live app, roll back on failure
+        run: dozo/deploy/deploy-ci.sh run
+
+      - name: Remove the key and the settings
+        if: always()
+        run: |
+          [ ! -x dozo/deploy/deploy-ci.sh ] || dozo/deploy/deploy-ci.sh cleanup
