@@ -11,6 +11,7 @@ images are built); `DOZO_DEPLOY_BUILD=host` builds them on the host as before.
 | File | What it is |
 | --- | --- |
 | `deploy.sh` | Deploy, roll back, create the owner's account |
+| `deploy-ci.sh` | What the `dozo-deploy` workflow runs around `deploy.sh` on a GitHub runner (see Automatic deploy) |
 | `bridge.sh` | Runs on the host during a deploy: keeps a copy of the api and web serving while the panel replaces them (see Deploys without a gap) |
 | `outage-probe.sh` | Watches the app from outside during a deploy and reports the longest outage |
 | `rehearse.sh` | Rehearses a deploy on your machine, behind the panel's proxy, and measures the outage |
@@ -71,6 +72,7 @@ DOZO_DEPLOY_OUTAGE_WARN=5        # optional, seconds of outage seen from outside
 # DOZO_DEPLOY_BUILD_MEMORY_HIGH=4G, DOZO_DEPLOY_BUILD_MEMORY_MAX=6G,
 # DOZO_DEPLOY_BUILD_CPU_WEIGHT=20, DOZO_DEPLOY_BUILD_IO_WEIGHT=20
 DOZO_DEPLOY_BUILD=local          # optional: local (default) builds here; host builds on the host
+DOZO_DEPLOY_PUBLIC_LOG=          # optional: 1 when anyone can read the output (Automatic deploy sets it)
 ```
 
 Your machine needs `git`, `rsync`, `ssh`, `curl`, `jq`, Docker (for the brand step, the merge and
@@ -605,6 +607,145 @@ Before going back to a commit without `bridge.sh`, or deploying from the panel b
 no copy is left: `ssh <host> docker ps -f name=bridge` shows none, or remove them as above (the
 commands under Deploys without a gap). The panel does not know them, and an older `deploy.sh`
 would never retire them.
+
+## Automatic deploy
+
+`.github/workflows/dozo-deploy.yml` deploys `main` from a GitHub runner after it moves, so the
+daily upstream sync and every merged pull request reach the host with no person's machine
+involved. It runs `deploy.sh`, the same path as above, and `deploy.sh` from a machine keeps
+working: the two take turns through the deploy lock.
+
+| Trigger | What happens |
+| --- | --- |
+| Push to `main`, repository variable `DOZO_AUTO_DEPLOY` is `on` | Gate, then deploy |
+| Push to `main`, variable unset or anything else | Nothing: the run is skipped |
+| "Run workflow" on `main` (`gh workflow run dozo-deploy.yml`) | Gate, then deploy, whatever the variable says: a person asked |
+| "Run workflow" on another branch | Nothing: the run is skipped |
+
+Off by default. `gh variable set DOZO_AUTO_DEPLOY --body on` turns it on and
+`gh variable delete DOZO_AUTO_DEPLOY` off again. The landing page is not part of it:
+`deploy.sh site` stays a step by hand.
+
+A run has two jobs:
+
+1. `gate`: `make qa` on the exact commit, staged without the working-tree overlay. The sync pull
+   request merges after `make olc` and the fork's unit tests, so this is the first full gate on
+   that commit. Only a last line of `QA: PASS in <n>s` counts; a partial verdict stops the run.
+   This job runs the repository's code and holds no secret.
+2. `deploy`, in the GitHub Environment `production`: `deploy-ci.sh setup` writes the settings file,
+   the SSH key and the host's pinned key for `deploy.sh`, and `deploy-ci.sh run` does the rest:
+   - A look at the live app from the runner (`outage-probe.sh`: the API, the page, a live stream
+     and the device socket, for 30 seconds and until each has answered twice). A target is down
+     when its last two requests failed; one lost request never is. If a target is down before the
+     deploy, nothing is deployed: the same look afterwards could not tell a bad release from an
+     app that was already down, or from a CDN that turns the runner away.
+   - `deploy.sh`. It checks on the host that the api, worker, web and supervisor run the images of
+     the commit's tag, and from outside that the page answers (What a deploy does, step 5).
+   - The same look again. No address open to a signed-out caller reports the
+     revision, so the tag is taken from `deploy.sh`: its last line must be
+     `DEPLOY: PASS (<tag> at https://<domain>/)` for the commit's tag.
+   - Last line `DEPLOY-CI: PASS (<tag> live at ..., was <previous tag>)` or `DEPLOY-CI: FAIL (...)`,
+     also in the run's summary.
+
+One deploy at a time: a newer commit waits for the run before it, and GitHub keeps only the newest
+waiting run (it cancels older waiting ones, whose commits the newest contains). A running deploy is
+never cancelled by a newer commit, and a run that is skipped never takes a waiting one's place.
+
+### When a run fails
+
+- The gate fails, or `deploy.sh` fails before it starts the panel's deployment (a failed build, a
+  failed send, a host that does not answer): nothing on the host was replaced and nothing is rolled
+  back.
+- `deploy.sh` fails after the panel started, or the look afterwards finds a target down: the run
+  rolls back with `deploy.sh rollback <tag>` to the tag the panel ran before and still fails, with
+  `ROLLED BACK to <tag>` in its last line. If the rollback fails too, the line says
+  `ROLLBACK to <tag> FAILED: the host needs a person now`.
+- **A rollback does not undo a database migration.** It restores the code and the theme (Roll
+  back): migrations that ran stay applied, and the previous release runs on the newer schema. That
+  holds because a migration has to keep working with the previous release's code (root
+  `AGENTS.md`); a migration that breaks that rule is not repaired by a rollback.
+- Not rolled back by the run: a run that a person cancels or that reaches its time limit while the
+  panel deploys (GitHub stops the job; the copies of api and web on the host still retire by
+  themselves, Deploys without a gap), a first release, and a `deploy.sh` that fails in the moment
+  between handing the panel the new tag and starting its deployment (nothing was replaced; the
+  panel's stored tag is ahead of what runs until the next deploy).
+- Running an old run again deploys nothing: `deploy.sh` refuses to put a commit over a newer one
+  (Deploy lock).
+
+### One-time setup
+
+1. A key for the runner alone, with no passphrase:
+   `ssh-keygen -t ed25519 -N '' -C dozo-deploy -f dozo-deploy-key`. Add `dozo-deploy-key.pub` to
+   `~/.ssh/authorized_keys` of the deploy user on the host. Not your own key: removing that one
+   line cuts the runner off. Whoever holds it can run Docker on the host, which is control of the
+   host.
+2. The host's public key, checked by you, since the runner never trusts a host on first contact:
+   `ssh-keyscan -t ed25519 <host>` (with `-p <port>` for another port) prints the line; its
+   fingerprint (`ssh-keyscan -t ed25519 <host> | ssh-keygen -lf -`) must equal the one the host
+   itself reports over a connection you already trust
+   (`ssh <host> ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`).
+3. In the repository settings, create the environment `production` before the first run (an
+   environment a run names and that does not exist is created with no limits). Under "Deployment
+   branches and tags" choose "Selected branches and tags" and add `main`: a run from any other
+   branch is then refused before it gets a secret. Without that limit, anyone who can push a
+   branch can edit their copy of the workflow and read the secrets. A required reviewer is
+   possible there and makes every deploy wait for a click.
+4. Add the secrets and variables below to that environment, then run the workflow once by hand at
+   a quiet hour and read its log before turning `DOZO_AUTO_DEPLOY` on.
+
+| Name | Where | In `deploy.conf` | Holds |
+| --- | --- | --- | --- |
+| `DOZO_DEPLOY_SSH` | secret | `DOZO_DEPLOY_SSH` | `<user>@<host>`, the real host: an ssh alias of your machine does not exist on a runner |
+| `DOZO_DEPLOY_SSH_PORT` | secret, optional | your ssh config | The ssh port when it is not 22 |
+| `DOZO_DEPLOY_SSH_KEY` | secret | your own ssh key | The whole private key file from step 1 |
+| `DOZO_DEPLOY_KNOWN_HOSTS` | secret | your `known_hosts` | The line from step 2 |
+| `DOKPLOY_URL` | secret | `DOKPLOY_URL` | `https://<panel host>`, no path, no trailing slash; plain `http` is refused |
+| `DOKPLOY_COMPOSE_ID` | secret | `DOKPLOY_COMPOSE_ID` | The id of the app's compose service |
+| `DOKPLOY_API_KEY` | secret | what `DOKPLOY_API_KEY_CMD` prints | A panel API key, best one made for the runner so it can be revoked alone |
+| `DOZO_DEPLOY_DOMAIN` | variable | `DOZO_DEPLOY_DOMAIN` | `dozo.example` |
+| `DOZO_DEPLOY_DIR`, `DOZO_DEPLOY_TIMEOUT`, `DOZO_DEPLOY_BUILD`, `DOZO_SITE_DOMAIN` | variable, optional | the same names | As in Settings; unset, `deploy.sh`'s defaults apply |
+| `DOZO_AUTO_DEPLOY` | repository variable | none | `on` lets a push to `main` deploy |
+
+A missing required name fails the deploy job's first step, which names it; that job starts after
+the gate, so the first run takes about twenty minutes to say so. The other settings of
+`deploy.conf` (outage warning, build limits, image cleanup, lock waits) are not passed on: their
+defaults apply.
+
+### What the run's log shows
+
+The repository is public and so is the log. Secrets are written to files only the runner's user can
+read, never to the environment of `deploy.sh`, an argument or the log, and are removed when the job
+ends. GitHub masks every secret; the host inside `DOZO_DEPLOY_SSH`, the panel's host and the
+addresses both resolve to are masked too, because `ssh` and `curl` name them alone when they fail. The log does show the domain, the
+tags, container and project names and `deploy.sh`'s own lines. `DOZO_DEPLOY_PUBLIC_LOG=1`, which
+the run sets, keeps one thing out that a person at a terminal gets: the last 20 log lines of a
+service that fails its health check, which can hold what users wrote. The line names the container
+instead, to read on the host.
+
+### Limits
+
+- The runner is `linux/amd64`, which the default build needs the host to be too. For a host with
+  another CPU `deploy.sh` stops before it builds and nothing changes; set the variable
+  `DOZO_DEPLOY_BUILD` to `host` (Where the images are built). Building under emulation is not
+  offered.
+- A hosted runner's Docker (29.4 on 2026-12-07, containerd's image store) differs from the host's.
+  `deploy-ship.dind.sh`, run on a hosted runner that day against Docker 28.4 with the classic
+  store, passed every case. Run it there again when the host's Docker changes.
+- A fix for an app that is down cannot go out this way (the look before the deploy stops the run):
+  deploy it from a machine. The same holds while a CDN rule turns hosted runners away; let them
+  through to the app's own paths, or keep deploying from a machine.
+- Time, measured once on a hosted runner (2026-12-07): `make qa` took 20 minutes (`QA: PASS in
+  1174s`; its image build 6 minutes). The deploy job builds the images again on a second runner,
+  with no cache from the first, then sends them: about a quarter of an hour is expected and has
+  not been measured. The gate job is stopped after 60 minutes and the deploy job after 90, which
+  leaves room for a wait on the deploy lock and a rollback: a job that GitHub stops cannot roll
+  back.
+- The key and the settings sit on the runner's disk while `deploy.sh` runs, as they do on a
+  person's machine. The gate runs in another job, on another machine, so the tests never share a
+  disk with them.
+- `deploy-ci.test.sh` (in `make olc`) covers the settings file, the pinned key, when a rollback
+  runs and to which tag, and the workflow's guards, with a stand-in for `deploy.sh`. No deploy has
+  run from a runner yet: the first one is the test.
 
 ## Data
 

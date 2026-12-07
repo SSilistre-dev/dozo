@@ -3,7 +3,8 @@ name: dozo-sync
 # Daily upstream sync: runs dozo/sync.sh and opens (or replaces) a pull request from
 # sync/upstream-<sha> into main, with auto-merge on (merge commit, never squash or rebase). The PR
 # merges by itself once the required check on main ("olc, brand leak gate and fork unit tests", from
-# dozo-gate) passes; a failing gate leaves it open for a person. Deploy stays a separate manual step.
+# dozo-gate) passes; a failing gate leaves it open for a person. The merge is a push to main: dozo-deploy
+# deploys it when the repository variable DOZO_AUTO_DEPLOY is on, and nothing is deployed otherwise.
 #
 # DOZO_SYNC_TOKEN (repository secret) is required. Upstream changes files under
 # .github/workflows, and GitHub rejects a branch push that modifies workflow files unless the

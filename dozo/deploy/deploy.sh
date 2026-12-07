@@ -160,9 +160,9 @@ run_tag() {
     die "the new api or web is not healthy; the previous release keeps serving through its copy (dozo/deploy/README.md, Deploys without a gap)"
   bridged=""
   say "host: waiting for api and worker to be healthy"
-  remote bash -s -- "$project" "$tag" "$timeout" <<'EOF' || die "health check on the host failed"
+  remote bash -s -- "$project" "$tag" "$timeout" "${DOZO_DEPLOY_PUBLIC_LOG:-}" <<'EOF' || die "health check on the host failed"
 set -euo pipefail
-project=$1 tag=$2 timeout=$3
+project=$1 tag=$2 timeout=$3 public=${4:-}
 container() {
   docker ps -q -f "label=com.docker.compose.project=$project" -f "label=com.docker.compose.service=$1" | head -1
 }
@@ -177,7 +177,12 @@ for service in $services; do
     esac
     if [ "$waited" -ge "$timeout" ]; then
       echo "$service: $state" >&2
-      [ -z "$id" ] || docker logs --tail 20 "$id" >&2
+      # A container's last lines can hold what its users wrote: never in a log anyone can read.
+      if [ -n "$public" ]; then
+        echo "$service: its last log lines stay out of this public log (on the host: docker logs --tail 20 ${id:-<container>})" >&2
+      elif [ -n "$id" ]; then
+        docker logs --tail 20 "$id" >&2
+      fi
       exit 1
     fi
     sleep 5
