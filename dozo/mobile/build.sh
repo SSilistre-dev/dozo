@@ -38,6 +38,7 @@
 set -euo pipefail
 KEYDIR=""
 PROFILES=""
+SIGN_SHA1=""
 on_exit() {
   local rc=$? f
   [ -z "$KEYDIR" ] || rm -rf "$KEYDIR"
@@ -314,7 +315,7 @@ archive() {
     # No signing setting and no key on the command line: each target carries its own profile, and
     # without -allowProvisioningUpdates Xcode can create neither a certificate nor a profile.
     manual_signing
-    export_signing="<key>signingStyle</key><string>manual</string><key>provisioningProfiles</key><dict>$(
+    export_signing="<key>signingStyle</key><string>manual</string><key>signingCertificate</key><string>$SIGN_SHA1</string><key>provisioningProfiles</key><dict>$(
       awk -F '\t' '{ printf "<key>%s</key><string>%s</string>", $1, $2 }' "$PROFILES/names")</dict>"
   else
     keychains
@@ -381,12 +382,16 @@ keychains() {
 # profile carries what its app id has in the developer portal (push, the app group). The profiles
 # go where Xcode looks, under this HOME and the real one, and on_exit removes them.
 manual_signing() {
-  local kc="$DOZO_IOS_KEYCHAIN" serial ids home sub f
+  local kc="$DOZO_IOS_KEYCHAIN" pem serial ids home sub f
   [ -f "$kc" ] || die "DOZO_IOS_KEYCHAIN is not a keychain file"
   security list-keychains -d user -s "$kc" >/dev/null && security default-keychain -d user -s "$kc" >/dev/null \
     || die "cannot make DOZO_IOS_KEYCHAIN the keychain to search"
-  serial=$(security find-certificate -c Distribution -p "$kc" 2>/dev/null | openssl x509 -noout -serial 2>/dev/null | cut -d= -f2)
-  [ -n "$serial" ] || die "DOZO_IOS_KEYCHAIN holds no distribution certificate"
+  pem=$(security find-certificate -c Distribution -p "$kc" 2>/dev/null) || pem=""
+  serial=$(openssl x509 -noout -serial 2>/dev/null <<<"$pem" | cut -d= -f2)
+  # The certificate's SHA-1 is the identity Xcode signs with: a team's certificates share their name
+  # ("Apple Distribution", or "iPhone Distribution" for an older one), the hash names this one.
+  SIGN_SHA1=$(openssl x509 -noout -fingerprint -sha1 2>/dev/null <<<"$pem" | cut -d= -f2 | tr -d :)
+  [ -n "$serial" ] && [[ "$SIGN_SHA1" =~ ^[0-9A-F]{40}$ ]] || die "DOZO_IOS_KEYCHAIN holds no distribution certificate"
   PROFILES="$OUT/profiles"
   rm -rf "$PROFILES"; mkdir -p "$PROFILES"; : >"$PROFILES/installed"
   ruby "$HERE/ios-signing.rb" "$APP/ios/Dozo.xcodeproj" list >"$PROFILES/targets" \
@@ -405,7 +410,7 @@ manual_signing() {
       done
     done
   done
-  ruby "$HERE/ios-signing.rb" "$APP/ios/Dozo.xcodeproj" set "$DOZO_APPLE_TEAM_ID" "$PROFILES/names" \
+  ruby "$HERE/ios-signing.rb" "$APP/ios/Dozo.xcodeproj" set "$DOZO_APPLE_TEAM_ID" "$SIGN_SHA1" "$PROFILES/names" \
     || die "cannot set the profiles in the generated project"
 }
 

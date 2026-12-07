@@ -42,6 +42,14 @@ before=$(security list-keychains -d user)
 DOZO_ASC_KEY_P8=$(base64 -i "$work/key.p8") DOZO_IOS_DIST_CERT_P12=$(base64 -i "$work/id.p12") \
   DOZO_IOS_DIST_CERT_PASSWORD=rehearsal "$here/release-ci.sh" setup
 
+# codesign signs with the run's keychain and waits for nobody: a key the keychain does not hand
+# to codesign would open a dialog here and the job would stand still.
+sha1=$(/usr/bin/openssl x509 -noout -fingerprint -sha1 -in "$work/cert.pem" | cut -d= -f2 | tr -d :)
+cp /usr/bin/true "$work/signed"
+codesign --force --sign "$sha1" --keychain "$DOZO_CI_DIR/signing.keychain-db" "$work/signed"
+codesign --display --verbose=2 "$work/signed" 2>&1 | grep -q '^Authority=Apple Distribution: Rehearsal Holder' ||
+  die "codesign did not sign with the certificate in the run's keychain"
+
 # The plan is the first thing a release asks Apple: this key is refused, and the run says so.
 out=$("$here/release-ci.sh" run 2>&1) && die "release-ci.sh run passed with a key Apple has never seen"
 echo "$out"
@@ -64,12 +72,13 @@ grep -q 'GET /v1/certificates.* failed with 401' <<<"$out" || die "the profiles 
 # Manual signing on the project that archive just generated, read back through Xcode.
 tc="$here/.toolchain"
 awk -F '\t' '{ print $2 "\tDozo release " $2 }' <(GEM_HOME="$tc/gems" GEM_PATH="$tc/gems" "$tc/ruby/bin/ruby" "$here/ios-signing.rb" "$project" list) >"$work/names"
-GEM_HOME="$tc/gems" GEM_PATH="$tc/gems" "$tc/ruby/bin/ruby" "$here/ios-signing.rb" "$project" set ABCDE12345 "$work/names"
+GEM_HOME="$tc/gems" GEM_PATH="$tc/gems" "$tc/ruby/bin/ruby" "$here/ios-signing.rb" "$project" set ABCDE12345 "$sha1" "$work/names"
 settings=$(xcodebuild -project "$project" -alltargets -configuration Release -showBuildSettings 2>/dev/null)
 while IFS=$'\t' read -r id name; do
   grep -qx "    PROVISIONING_PROFILE_SPECIFIER = $name" <<<"$settings" || die "Xcode does not read the profile of $id from the project"
 done <"$work/names"
 [ "$(grep -c '^    CODE_SIGN_STYLE = Manual$' <<<"$settings")" -ge "$(wc -l <"$work/names")" ] || die "a target is not signed by hand"
+[ "$(grep -c "^    CODE_SIGN_IDENTITY = $sha1\$" <<<"$settings")" -ge "$(wc -l <"$work/names")" ] || die "a target is not signed with the keychain's certificate"
 "$here/release-ci.sh" cleanup
 [ ! -e "$DOZO_CI_DIR" ] || die "cleanup left files of the run: $(ls -A "$DOZO_CI_DIR" | tr '\n' ' ')"
 say "PASS: $(wc -l <"$work/names" | tr -d ' ') targets ($(cut -f1 "$work/names" | tr '\n' ' '))"

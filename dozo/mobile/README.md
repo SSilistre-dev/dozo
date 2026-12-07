@@ -186,9 +186,11 @@ certificate on each one, and a team holds only a few. So here `build.sh archive`
 (`DOZO_IOS_KEYCHAIN`), and Xcode is never allowed to create anything
 (no `-allowProvisioningUpdates`):
 
-- The team's Apple Distribution certificate and its private key come from a secret into a
+- One of the team's distribution certificates and its private key come from a secret into a
   keychain made for the run, with a password nobody keeps, removed when the job ends. The runner's
-  own keychain is not used.
+  own keychain is not used. The targets are signed with that certificate's SHA-1, since a team's
+  certificates share their name. No certificate is created or revoked, and no development
+  certificate is needed.
 - `ios-signing.rb` reads the targets that take a profile from the generated project: today the
   app, `.notifications`, `.widgets`, `.expo-sharing-extension`, `.watchkitapp` and
   `.watchkitapp.complications`. Each needs its app id in the developer portal (Xcode registered
@@ -202,6 +204,15 @@ certificate on each one, and a team holds only a few. So here `build.sh archive`
   ("not one the team holds"). In its last 30 days every run carries a warning. Then: create a new
   Apple Distribution certificate, export it with its key as a `.p12`, replace the two secrets.
   The profiles follow by themselves.
+
+Why not Xcode's cloud-managed signing, which needs no certificate in a secret: it signs the export
+only. Signed automatically, the archive wants a development certificate, which a new runner does
+not have, so Xcode would create one on every run. Left unsigned, the archive carries no
+entitlements and the export would drop push, the app group and the rest. This was not tried here;
+it is what other projects' release logs report.
+
+Xcode: the image's default, 27.1 today, which is what the simulator job proves on every pull
+request (the image also carries 27.0 and 27.2).
 
 Setup, once:
 
@@ -235,7 +246,7 @@ exported again; the API key is a file the job's user can read.
 Unverified: no run has had the secrets, so nothing was signed, uploaded or submitted by this
 workflow. What ran: the simulator build on the hosted image; `ios-rehearsal.sh` there, which takes
 the release's own steps with a made-up team, key and certificate up to the first answer only Apple
-can give (the run's keychain is found by the build, the six targets take manual signing, the key
+can give (codesign signs with the run's keychain, the six targets take manual signing, the key
 is refused); and the offline tests (`release-ci.test.sh`, `ios-release.test.mjs`) in `make olc`. The first real run may need
 adjusting where only Apple can answer: the profiles, the signed archive and its export.
 

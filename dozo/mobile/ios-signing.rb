@@ -4,9 +4,10 @@
 #   ios-signing.rb <project.xcodeproj> list
 #       one "<target>\t<bundle id>" line for each target that is signed with a provisioning
 #       profile: the app and every extension or app inside it
-#   ios-signing.rb <project.xcodeproj> set <team id> <names file>
-#       gives each of those targets manual signing with the team's distribution identity and the
-#       profile the names file has for its bundle id (lines of "<bundle id>\t<profile name>")
+#   ios-signing.rb <project.xcodeproj> set <team id> <certificate sha1> <names file>
+#       gives each of those targets manual signing with that certificate (its SHA-1, which names one
+#       certificate where a team's share their name) and the profile the names file has for its
+#       bundle id (lines of "<bundle id>\t<profile name>")
 # Exit 0, or 2 with one line saying why. The xcodeproj gem is the one CocoaPods brings.
 require "xcodeproj"
 
@@ -16,8 +17,8 @@ def fail_with(text)
 end
 
 path, command, *rest = ARGV
-usage = "usage: ios-signing.rb <project.xcodeproj> list | set <team id> <names file>"
-fail_with(usage) unless path && %w[list set].include?(command) && rest.length == (command == "set" ? 2 : 0)
+usage = "usage: ios-signing.rb <project.xcodeproj> list | set <team id> <certificate sha1> <names file>"
+fail_with(usage) unless path && %w[list set].include?(command) && rest.length == (command == "set" ? 3 : 0)
 
 project = Xcodeproj::Project.open(path)
 # An app, an app extension, a watch app: the bundles a profile goes into. Not a library or a framework.
@@ -37,7 +38,8 @@ if command == "list"
   exit 0
 end
 
-team, names_file = rest
+team, identity, names_file = rest
+fail_with("the certificate's SHA-1 is not 40 hex digits") unless identity =~ /\A[0-9A-F]{40}\z/
 names = File.readlines(names_file, chomp: true).to_h { |line| line.split("\t", 2) }
 attributes = (project.root_object.attributes["TargetAttributes"] ||= {})
 profiled.each do |target|
@@ -47,8 +49,7 @@ profiled.each do |target|
     config.build_settings.merge!(
       "CODE_SIGN_STYLE" => "Manual",
       "DEVELOPMENT_TEAM" => team,
-      # The name Xcode gives every distribution certificate of a team, old or new.
-      "CODE_SIGN_IDENTITY" => "iPhone Distribution",
+      "CODE_SIGN_IDENTITY" => identity,
       "PROVISIONING_PROFILE_SPECIFIER" => name
     )
     # A setting for one SDK would win over the plain one.
