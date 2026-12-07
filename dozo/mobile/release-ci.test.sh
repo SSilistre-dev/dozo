@@ -237,7 +237,8 @@ out=$(ci nonsense); [ $? = 64 ] || bad "usage: a wrong action did not exit 64: $
 wf=$(grep -v '^ *#' "$WORKFLOW" 2>/dev/null) || bad "workflow: $WORKFLOW is missing"
 ! grep -q 'pull_request' <<<"$wf" || bad "workflow: it must never run for a pull request"
 [ "$(sed -n '/^on:$/,/^permissions:/p' <<<"$wf" | grep -cE '^  [a-z_]+:')" = 2 ] && grep -qx '  schedule:' <<<"$wf" && grep -qx '  workflow_dispatch:' <<<"$wf" || bad "workflow: its triggers are not exactly a schedule and a person's run"
-grep -qE "^    - cron: \"[0-9]+ [0-9]+ \* \* 1\"$" <<<"$wf" || bad "workflow: the schedule is not weekly on a Monday"
+grep -qE "^    - cron: \"[0-9]+ [0-9]+ 1,15 \* \*\"$" <<<"$wf" || bad "workflow: the schedule is not the 1st and the 15th of a month"
+[ "$(grep -c '^    - cron: ' <<<"$wf")" = 1 ] || bad "workflow: more than one schedule"
 grep -qx 'permissions: {}' <<<"$wf" || bad "workflow: the top-level permissions are not empty"
 grep -qx '  cancel-in-progress: false' <<<"$wf" || bad "workflow: a running release could be cancelled by a newer one"
 # Once as the first job's `if`, once in the concurrency group: a run that is skipped must not take the release group.

@@ -146,9 +146,11 @@ git tag mobile-v1.0.14 && git push origin mobile-v1.0.14
 ### iOS (GitHub Actions)
 
 The `dozo-mobile-ios` workflow releases the app with nobody's Mac: it builds, uploads to TestFlight
-and submits for App Review, with release as soon as Apple approves. It runs on Monday at 06:23 UTC
-and by hand (Actions, run workflow, on `main`), never on a pull request. The weekly run does
-nothing unless the repository variable `DOZO_AUTO_IOS_RELEASE` is `on`; a run by hand on `main`
+and submits for App Review, with release as soon as Apple approves. It runs about every two weeks,
+on the 1st and the 15th of each month at 06:23 UTC (App Review tends to take that long; cron has
+no "every other week", and days of the month need no rule for a year's end), and by hand (Actions,
+run workflow, on `main`), never on a pull request. The scheduled run does nothing unless the
+repository variable `DOZO_AUTO_IOS_RELEASE` is `on`; a run by hand on `main`
 releases whatever the variable says. One run at a time, and a running one is never cancelled.
 Last line of the run, also in its summary: `IOS-RELEASE: PASS|NOTHING TO DO|FAIL (...)`.
 
@@ -229,7 +231,7 @@ Setup, once:
     its private key (Keychain Access, My Certificates, export; `base64 -i dist.p12`).
   - `DOZO_IOS_DIST_CERT_PASSWORD`: the password that `.p12` was exported with (not an empty one).
     The `.p12` holds that one certificate only.
-- The repository variable `DOZO_AUTO_IOS_RELEASE=on` for the weekly run.
+- The repository variable `DOZO_AUTO_IOS_RELEASE=on` for the scheduled run.
 - Optional: a tag `ios-v<version>` on the commit the last release by hand was built from
   (`git tag ios-v1.0.25 <commit> && git push origin ios-v1.0.25`). Without one the first run
   releases the deployed commit even if that release already had it.

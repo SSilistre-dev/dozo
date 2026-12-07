@@ -4,7 +4,7 @@ name: dozo-mobile-ios
 # TestFlight and submits it for App Review, released when Apple approves it. Setup, the secrets,
 # signing and what a person still does: dozo/mobile/README.md, Release.
 #
-# Off by default. The weekly run does nothing unless the repository variable DOZO_AUTO_IOS_RELEASE
+# Off by default. The scheduled run does nothing unless the repository variable DOZO_AUTO_IOS_RELEASE
 # is `on`. "Run workflow" on main releases whatever the variable says: it is a person asking. Any
 # other branch is skipped.
 #
@@ -25,9 +25,11 @@ name: dozo-mobile-ios
 # are the same expression and change together.
 # Third-party actions are pinned to a full commit SHA with the version in a comment (the same
 # SHAs the other dozo-* workflows use).
+# About every two weeks, which is how long App Review tends to take: the 1st and the 15th of each
+# month. Cron has no "every other week", and days of the month need no rule for a year's end.
 on:
   schedule:
-    - cron: "23 6 * * 1"
+    - cron: "23 6 1,15 * *"
   workflow_dispatch:
 
 permissions: {}
