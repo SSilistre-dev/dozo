@@ -72,6 +72,7 @@ DOZO_DEPLOY_OUTAGE_WARN=5        # optional, seconds of outage seen from outside
 # DOZO_DEPLOY_BUILD_MEMORY_HIGH=4G, DOZO_DEPLOY_BUILD_MEMORY_MAX=6G,
 # DOZO_DEPLOY_BUILD_CPU_WEIGHT=20, DOZO_DEPLOY_BUILD_IO_WEIGHT=20
 DOZO_DEPLOY_BUILD=local          # optional: local (default) builds here; host builds on the host
+DOZO_DEPLOY_BUILD_RETRY=0        # optional: 1 tries a failed build here once more (Automatic deploy sets it)
 DOZO_DEPLOY_PUBLIC_LOG=          # optional: 1 when anyone can read the output (Automatic deploy sets it)
 ```
 
@@ -494,6 +495,20 @@ stops before building when the host has another CPU than this machine, keeps its
 containerd's store (where leaving layers out is untested), or either side lacks `zstd`; each says
 to set `DOZO_DEPLOY_BUILD=host`. A bad value of `DOZO_DEPLOY_BUILD` exits 64 before any ssh.
 
+A build that passes prints nothing. One that fails prints the last 200 lines of its output, each
+after `[deploy] build: `, under a line that says so; the same holds for a build on the host. Without
+`-q` and off a terminal, Docker prints every step's output, and the step that failed is at the end
+of it. BuildKit closes a failed build with about 25 lines of its own (the step's last ten again,
+the Dockerfile lines, the error), so 200 leaves some 170 of what the step itself printed. The
+prefix is there so that nothing a step prints can pass for a line of the deploy.
+
+With `DOZO_DEPLOY_BUILD_RETRY=1` a build here that fails is tried once more, after the line
+`the image build failed, trying once more (DOZO_DEPLOY_BUILD_RETRY=1)`; the steps that passed come
+from the build cache. It is off by default: a person reads the failure and decides, and an error
+of the tree itself would only fail twice. Only this build is ever tried twice. It runs before the
+deploy lock; a build on the host runs under the lock, beside the running app, and is not tried
+again, nor is the send or anything after it.
+
 Here, the tags of this script's images older than the three newest commits are removed after each
 build (only twelve-digit tags with its label; no other image, no volume, no prune). The build cache
 on this machine grows like the host's and is not pruned either. The host's build cache is no longer
@@ -528,7 +543,8 @@ starve it of memory first and CPU second. Before it builds, the host script star
 reads a dash as nesting, Docker does not), sets limits on it with `systemctl set-property --runtime`,
 reads them back from the slice's cgroup files (`memory.high`, `memory.max`, `memory.swap.max`,
 `cpu.weight`, `io.weight`) and, only if they match, passes `--cgroup-parent=dozobuild.slice` to each
-`docker build`. Nothing runs when the images of the commit are already on the host.
+`docker build`. Nothing runs when the images of the commit are already on the host. A build that
+fails prints the last 200 lines of its output (Where the images are built).
 
 - `DOZO_DEPLOY_BUILD_MEMORY_HIGH` (default `4G`): the build is throttled and reclaimed inside its own
   group above this. `DOZO_DEPLOY_BUILD_MEMORY_MAX` (default `6G`): a build above it is killed and the
@@ -640,12 +656,16 @@ A run has two jobs:
      deploy, nothing is deployed: the same look afterwards could not tell a bad release from an
      app that was already down, or from a CDN that turns the runner away.
    - `deploy.sh`. It checks on the host that the api, worker, web and supervisor run the images of
-     the commit's tag, and from outside that the page answers (What a deploy does, step 5).
+     the commit's tag, and from outside that the page answers (What a deploy does, step 5). The
+     settings file asks it to try a failed image build on the runner once more
+     (`DOZO_DEPLOY_BUILD_RETRY=1`): the gate built the same commit minutes before, so a build that
+     fails here is unlikely to be the commit's fault, and nobody is there to run it again.
    - The same look again. No address open to a signed-out caller reports the
      revision, so the tag is taken from `deploy.sh`: its last line must be
      `DEPLOY: PASS (<tag> at https://<domain>/)` for the commit's tag.
    - Last line `DEPLOY-CI: PASS (<tag> live at ..., was <previous tag>)` or `DEPLOY-CI: FAIL (...)`,
-     also in the run's summary.
+     also in the run's summary. A pass after a build that failed once says so in that line, so the
+     first try's output in the log gets read.
 
 One deploy at a time: a newer commit waits for the run before it, and GitHub keeps only the newest
 waiting run (it cancels older waiting ones, whose commits the newest contains). A running deploy is
@@ -653,9 +673,9 @@ never cancelled by a newer commit, and a run that is skipped never takes a waiti
 
 ### When a run fails
 
-- The gate fails, or `deploy.sh` fails before it starts the panel's deployment (a failed build, a
-  failed send, a host that does not answer): nothing on the host was replaced and nothing is rolled
-  back.
+- The gate fails, or `deploy.sh` fails before it starts the panel's deployment (a build that failed
+  twice, a failed send, a host that does not answer): nothing on the host was replaced and nothing
+  is rolled back. Each failed build leaves the last 200 lines of its output in the log.
 - `deploy.sh` fails after the panel started, or the look afterwards finds a target down: the run
   rolls back with `deploy.sh rollback <tag>` to the tag the panel ran before and still fails, with
   `ROLLED BACK to <tag>` in its last line. If the rollback fails too, the line says
@@ -717,7 +737,10 @@ The repository is public and so is the log. Secrets are written to files only th
 read, never to the environment of `deploy.sh`, an argument or the log, and are removed when the job
 ends. GitHub masks every secret; the host inside `DOZO_DEPLOY_SSH`, the panel's host and the
 addresses both resolve to are masked too, because `ssh` and `curl` name them alone when they fail. The log does show the domain, the
-tags, container and project names and `deploy.sh`'s own lines. `DOZO_DEPLOY_PUBLIC_LOG=1`, which
+tags, container and project names and `deploy.sh`'s own lines. After a failed image build it shows
+the last 200 lines of the build's output, which name the builder's paths and the package
+registries. The build is given no secret: its only build argument is the commit, it mounts none,
+its files are the commit's own, and the settings are never in its environment. `DOZO_DEPLOY_PUBLIC_LOG=1`, which
 the run sets, keeps one thing out that a person at a terminal gets: the last 20 log lines of a
 service that fails its health check, which can hold what users wrote. The line names the container
 instead, to read on the host.
@@ -745,7 +768,9 @@ instead, to read on the host.
   disk with them.
 - `deploy-ci.test.sh` (in `make olc`) covers the settings file, the pinned key, when a rollback
   runs and to which tag, and the workflow's guards, with a stand-in for `deploy.sh`. No deploy has
-  run from a runner yet: the first one is the test.
+  run from a runner yet: the first one is the test. The second try of a failed build and the output
+  a failed build shows are checked with a stand-in for Docker (`deploy-ship.test.sh`,
+  `deploy-build-limit.test.sh`) and have not happened on a runner either.
 
 ## Data
 

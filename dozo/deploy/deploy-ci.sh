@@ -7,7 +7,8 @@
 #            in ~/.ssh/config. Input is the environment, under the names of dozo/deploy/README.md,
 #            Automatic deploy; no value is printed or passed as an argument.
 #   run      a look at the live app from outside (outage-probe.sh, DOZO_CI_LOOK_SECONDS, default
-#            30), deploy.sh, and the same look again. An app that does not answer before stops
+#            30), deploy.sh (which tries a failed image build here once more, as setup asks it
+#            to), and the same look again. An app that does not answer before stops
 #            the run with nothing deployed. When the panel started the release and deploy.sh or
 #            the look after it fails, it runs `deploy.sh rollback <the tag that ran before>`; the
 #            run fails whatever the rollback did. Needs no secret in its environment.
@@ -84,6 +85,9 @@ EOF
     done
     # Anyone can read the run's log: deploy.sh leaves the host's container logs out of it.
     echo DOZO_DEPLOY_PUBLIC_LOG=1
+    # The gate built this commit minutes ago, so a build that fails here is unlikely to be the
+    # commit's fault, and nobody is there to run it again: deploy.sh tries it a second time.
+    echo DOZO_DEPLOY_BUILD_RETRY=1
   } >"$dir/deploy.conf"
   say "settings, key and pinned host key written; ssh alias $alias"
 }
@@ -132,7 +136,7 @@ verdict() {
 }
 
 run() {
-  local conf=$dir/deploy.conf log=$dir/deploy.log tag domain previous rc=0 why="" back
+  local conf=$dir/deploy.conf log=$dir/deploy.log tag domain previous rc=0 why="" back retried=""
   [ -r "$conf" ] || die "no settings at $conf: run setup first"
   tag=$(git -C "$repo" rev-parse --short=12 HEAD)
   # shellcheck source=/dev/null
@@ -156,7 +160,11 @@ run() {
   elif ! look "$domain"; then
     why="not answering from outside after the deploy: $look_down"
   fi
-  [ -n "$why" ] || verdict PASS "$tag live at https://$domain/${previous:+, was $previous}"
+  # A release that is live after a build that failed once still says so where a person looks:
+  # a failure nobody reads the cause of comes back.
+  ! grep -qxF "[deploy] the image build failed, trying once more (DOZO_DEPLOY_BUILD_RETRY=1)" "$log" ||
+    retried="; the image build failed once and passed on its second try, the log has the first try's output"
+  [ -n "$why" ] || verdict PASS "$tag live at https://$domain/${previous:+, was $previous}$retried"
 
   if ! grep -q "^\[deploy\] panel: deploying $tag (was " "$log"; then
     back="the panel was not started, so nothing was replaced and nothing is rolled back"
