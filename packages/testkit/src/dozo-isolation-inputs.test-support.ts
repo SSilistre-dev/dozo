@@ -120,6 +120,7 @@ const PATH_FIELD_KEYS: Record<string, Record<string, PoolKey>> = {
   "credentialProviders/saveLogin": { connectionId: "credentialProviderConnectionId" },
   "messaging/connections/revoke": { connectionId: "messagingConnectionId" },
   "messaging/installations/remove": { id: "messagingInstallationId" },
+  "messaging/installations/setBot": { id: "messagingInstallationId" },
   "computer/dismissUpdate": { id: "computerUpdateId" },
   "dozoAdmin/stopComputer": { computerId: "computerId" },
   // A mention chip names a bot (the first kind of chip).

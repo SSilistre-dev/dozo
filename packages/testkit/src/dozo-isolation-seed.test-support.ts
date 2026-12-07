@@ -678,8 +678,10 @@ export async function seedExtras(
     const conversation = await system.externalConversation.create({
       data: {
         provider: "iso",
-        workspaceId: "iso",
-        externalKey: `iso-${rand()}`,
+        // A channel of the workspace above, keyed under it as the bridge keys one: the kind whose
+        // linking member may pick another of their bots for it.
+        workspaceId: installation.workspaceId,
+        externalKey: `${installation.id}:iso-${rand()}`,
         conversationId: `iso-${rand()}`,
         participantNames: ["iso participant"],
         spaceId,

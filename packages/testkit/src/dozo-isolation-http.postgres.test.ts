@@ -69,7 +69,9 @@ const MCP_ACCEPT = "application/json, text/event-stream";
 /** Path words a route serving a file, picture or attachment would carry. */
 const FILE_ROUTE = /artifact|attachment|avatar|logo|upload|download|file|media|image|picture/i;
 /**
- * File routes reviewed: the plugin catalog's own pictures, the same for every caller, and a shared
+ * File routes reviewed: a file's bytes and an upload, each for a member of the Space of the bot or
+ * group it names (the test below reads and uploads as the owner, as B and anonymously), the plugin
+ * catalog's own pictures, the same for every caller, and a shared
  * page's pictures, which only the page's own share token opens and only for a picture the page's
  * current version shows (the token is the bearer link; the image is looked up under that version),
  * an installed page app's pictures, which only its own token opens (the page is the token's, the
@@ -78,11 +80,13 @@ const FILE_ROUTE = /artifact|attachment|avatar|logo|upload|download|file|media|i
  * (the test below calls it as the owner, as B and anonymously).
  */
 const REVIEWED_FILE_ROUTES = [
+  "GET /api/artifacts/:artifactId",
   "GET /api/dozo/catalog-images/:file",
   "GET /api/v1/bot-avatars/:spaceId/:botId/:version",
   "GET /api/v1/page-app/images/:imageId",
   "GET /api/v1/pages/:pageId/app-icon/:file",
   "GET /api/v1/pages/shared/:token/images/:imageId",
+  "POST /api/artifacts",
 ];
 
 /** Waits until no stream of `streams` has had a frame for `ms`, so a connect burst is over. */
@@ -1229,7 +1233,7 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
       ).toEqual([]);
     }, 120_000);
 
-    it("serves artifacts, avatars and logos through RPC only, never a raw file route", async () => {
+    it("serves a file, an avatar or a logo to its Space's members only, by RPC and by file route", async () => {
       const { A, B, P } = world;
       const fileRoutes = rawRoutes(world).filter((route) => FILE_ROUTE.test(route));
       expect(fileRoutes, "raw routes that name a file").toEqual(REVIEWED_FILE_ROUTES);
@@ -1246,6 +1250,49 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
         expect(answer.status, name).toBeGreaterThanOrEqual(400);
         expect(findCanaries(answer.text, P.canaries), name).toEqual([]);
       }
+      // The same file and an upload over the raw routes the web app uses.
+      const outsiders = [
+        ["B", B.cookie, B.spaceId],
+        ["B with P's header", B.cookie, P.spaceId],
+        ["anonymous", undefined, P.spaceId],
+      ] as const;
+      const fileHeaders = (cookie: string | undefined, spaceId: string) => ({
+        ...(cookie ? { cookie } : {}),
+        "x-rakazo-space-id": spaceId,
+        origin: ORIGIN,
+      });
+      const filePath = `/api/artifacts/${P.ids.artifactId}?botId=${P.ids.botId}`;
+      const ownFile = await send(world, filePath, { headers: fileHeaders(A.cookie, P.spaceId) });
+      expect(ownFile.status, ownFile.text).toBe(200);
+      expect(findCanaries(ownFile.text, P.canaries).length, "A reads A's file").toBeGreaterThan(0);
+      for (const [name, cookie, spaceId] of outsiders) {
+        const answer = await send(world, filePath, { headers: fileHeaders(cookie, spaceId) });
+        expect(answer.status, name).toBeGreaterThanOrEqual(400);
+        expect(findCanaries(answer.text, P.canaries), name).toEqual([]);
+      }
+      const upload = (cookie: string | undefined, spaceId: string) =>
+        send(world, `/api/artifacts?botId=${P.ids.botId}&mimeType=text%2Fplain`, {
+          method: "POST",
+          headers: {
+            ...fileHeaders(cookie, spaceId),
+            "content-type": "application/octet-stream",
+            "x-rakazo-file-name": "iso-upload.txt",
+          },
+          body: "iso-upload",
+        });
+      const beforeUploads = await snapshot(world.db, scopeOf(P));
+      for (const [name, cookie, spaceId] of outsiders)
+        expect((await upload(cookie, spaceId)).status, name).toBeGreaterThanOrEqual(400);
+      expect(
+        snapshotDiff(beforeUploads, await snapshot(world.db, scopeOf(P))),
+        "rows of P changed by a foreign upload",
+      ).toEqual([]);
+      // Control: the same upload by P's owner is stored, so the refusals above are refusals.
+      const ownUpload = await upload(A.cookie, P.spaceId);
+      expect(ownUpload.status, ownUpload.text).toBe(200);
+      await asSystem(world.db).artifact.delete({
+        where: { id: (JSON.parse(ownUpload.text) as { id: string }).id },
+      });
       for (const cookie of [B.cookie, undefined]) {
         const answer = await send(world, `/api/dozo/catalog-images/${P.ids.artifactId}`, {
           headers: cookie ? { cookie } : {},
@@ -1287,6 +1334,24 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
       } finally {
         await system.bot.update({ where: { id: botId }, data: { color } });
       }
+    });
+
+    it("does not switch a browser into an account it is not signed in to", async () => {
+      const { A, B } = world;
+      const answer = await send(world, "/api/auth/account-switching/switch", {
+        method: "POST",
+        headers: { cookie: B.cookie, origin: ORIGIN, "content-type": "application/json" },
+        body: JSON.stringify({ userId: A.userId }),
+      });
+      // Refused by the lookup itself, among the accounts B's own signed cookies name.
+      expect(answer.status, answer.text).toBe(401);
+      expect(answer.text).toContain("ACCOUNT_SIGNED_OUT");
+      expect(answer.headers).not.toContain("session_token=");
+      const session = await send(world, "/api/auth/get-session", {
+        headers: { cookie: B.cookie, origin: ORIGIN },
+      });
+      expect(session.text).toContain(B.userId);
+      expect(session.text).not.toContain(A.userId);
     });
 
     it("without mail, a wrong password says the same for a known and an unknown address", async () => {
