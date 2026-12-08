@@ -1,6 +1,7 @@
 import { dozoBotCallsRoutes } from "./dozo-bot-calls.js";
 import { dozoBotShareRoutes } from "./dozo-bot-shares.js";
 import { dozoBotStatsRoutes } from "./dozo-bot-stats.js";
+import { dozoChatContextRoutes } from "./dozo-chat-context.js";
 import { dozoComputerWallRoutes } from "./dozo-computer-wall.js";
 import { dozoPortPreviewRoutes } from "./dozo-port-preview.js";
 import { dozoReplayRoutes } from "./dozo-replays.js";
@@ -22,5 +23,6 @@ export function dozoFeatureRoutes(ctx: RouterContext) {
     ...dozoSpokenBriefingRoutes(ctx),
     ...dozoReplayRoutes(ctx),
     ...dozoPortPreviewRoutes(ctx),
+    ...dozoChatContextRoutes(ctx),
   };
 }

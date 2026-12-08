@@ -387,7 +387,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "messaging/installations/setBot",
     kind: "unreached",
     verifiedByCode:
-      'apps/api/src/routes/messaging.ts:59 "deps.messagingInstallations.setBot(context.actor, input.id, input.botId)" \u2014 the provider gets the caller\'s actor: the workspace is looked up under the caller\'s own account and the bot among the caller\'s own in that workspace\'s Space',
+      "apps/api/src/routes/messaging.ts:59 \"deps.messagingInstallations.setBot(context.actor, input.id, input.botId)\" \u2014 the provider gets the caller's actor: the workspace is looked up under the caller's own account and the bot among the caller's own in that workspace's Space",
     reason:
       "No messaging app installation provider is configured in tests, so every caller is refused before the installation is looked up (400).",
   },
@@ -508,7 +508,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     kind: "unreached",
     variant: "groupId",
     verifiedByCode:
-      'apps/api/src/routes/threads.ts:364 "skipImage: authed.threads.skipImage.handler(async ({ context, input }) => { const { actor } = context; const target = await resolveThreadTarget(deps.prisma, actor, input);" — the group\'s chat is resolved in the caller\'s Space',
+      "apps/api/src/routes/threads.ts:364 \"skipImage: authed.threads.skipImage.handler(async ({ context, input }) => { const { actor } = context; const target = await resolveThreadTarget(deps.prisma, actor, input);\" — the group's chat is resolved in the caller's Space",
     reason:
       "The owner's picture is in the bot's main chat, none in the group's, so it is not found for its owner either (404); the botId input reaches it.",
   },
@@ -584,5 +584,13 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
       'apps/api/src/routes/threads.ts:371 "retry: authed.threads.retry.handler(async ({ context, input }) => { const { actor } = context; const target = await resolveThreadTarget(deps.prisma, actor, input);" — the chat is resolved for the caller\'s actor first',
     reason:
       "The handler resolved the owner's chat; the world's run did not fail, so it cannot be retried (409), and it is not a run of the extra chat or the group at all (404).",
+  },
+  {
+    path: "dozoChatContext/compact",
+    kind: "unreached",
+    verifiedByCode:
+      'apps/api/src/dozo-chat-context.ts:155 "const target = await resolveThreadTarget( deps.prisma, actor," — the chat is resolved for the caller\'s actor first',
+    reason:
+      "The handler resolved the owner's chat; the world's chat has nothing after its summary to compact, so its owner is refused (400 dozo_nothing_to_compact).",
   },
 ];
