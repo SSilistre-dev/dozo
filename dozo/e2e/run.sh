@@ -147,6 +147,7 @@ fi
 # over the account id, packages/auth/src/dozo-email-link.ts), signed inside the api container with
 # the api's own secret, which is never printed or written. One valid and one expired link, for an
 # address only this run uses. The password is a local test account's, like the admin's.
+# The valid one lasts a day: the suite runs for over an hour before it reaches the spec.
 VERIFY_EMAIL="verify-$$-$(date +%s)@example.test"
 VERIFY_PASSWORD="dozo-e2e-verify-pass-12"
 code="$(curl -s -o /dev/null -m 20 -w '%{http_code}' -X POST "$BASE/api/auth/sign-up/email" \
@@ -170,7 +171,7 @@ verify_link() {
     console.log("/api/auth/verify-email?token=" + token + "&callbackURL=" + encodeURIComponent(back));'
 }
 # shellcheck disable=SC2015 # either assignment failing must reach the message, as intended
-VERIFY_LINK="$(verify_link 3600)" && VERIFY_EXPIRED="$(verify_link -60)" \
+VERIFY_LINK="$(verify_link 86400)" && VERIFY_EXPIRED="$(verify_link -60)" \
   || { say "cannot make the verification links in the api container"; exit 2; }
 
 # npm's download cache lives in a named Docker volume (nothing on the host); the container runs as
