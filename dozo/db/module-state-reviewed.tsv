@@ -281,3 +281,4 @@ packages/adapters/src/dozo-account-outs.ts	module	const ends = new WeakMap<Agent
 packages/adapters/src/dozo-account-wait.ts	fn waitForAccount	const spent = accountOutsOf(hold).filter((out) => out.reason === "exhausted");	local	per-call local, dies with the call
 packages/adapters/src/runs/lifecycle/run-lifecycle.ts	fn claimRun	const parked = waitsForChat ? await parkedRunIds(deps.prisma, run.botId, new Date()) : [];	local	per-call local, dies with the call
 packages/adapters/src/runs/lifecycle/run-lifecycle.ts	fn claimRun	const chatHold: ChatHold = {};	local	per-claim local, filled inside the claim's transaction and read once after it
+packages/adapters/src/dozo-queue-read.tool-definition.ts	module	export const readQueueTool: ConnectorTool = {	global-safe	the read_queue tool definition, a constant read by every run; its empty properties object is never written
