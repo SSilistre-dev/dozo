@@ -19303,6 +19303,108 @@
         "apps/api/src/threads/dozo-thread-snapshot.ts"
       ],
       "reason": "Space owner answers: a chat's snapshot says when the viewer owns its Space (dozo-thread-snapshot.ts)"
+    },
+    {
+      "file": "packages/contracts/src/threads/message-blocks.ts",
+      "find": "    detail: z.string().optional(),\n    detailFormat: z.enum([\"text\", \"code\"]).optional(),",
+      "replace": "    detail: z.string().optional(),\n    /**\n     * Several questions, or one that takes several options, each with its own options. The first\n     * is also `text` and `actions`, so a client that predates this shows and answers it alone.\n     */\n    questions: z\n      .array(\n        z.object({\n          text: z.string(),\n          actions: z.array(z.object({ id: z.string(), label: z.string() })),\n          multiSelect: z.literal(true).optional(),\n        }),\n      )\n      .optional(),\n    detailFormat: z.enum([\"text\", \"code\"]).optional(),",
+      "reason": "ask several questions: a question card can carry several questions and questions that take several options; additive and optional, so a release that predates it reads the first question alone"
+    },
+    {
+      "file": "packages/core/src/index.ts",
+      "find": "export * from \"./asks/chat-app-asks.js\";\nexport * from \"./avatars/avatar-clips.js\";",
+      "replace": "export * from \"./asks/chat-app-asks.js\";\nexport * from \"./dozo-ask-questions.js\";\nexport * from \"./avatars/avatar-clips.js\";",
+      "reason": "ask several questions: the card's questions and the answer text the bot receives, one reading for web and mobile",
+      "requires": [
+        "packages/core/src/dozo-ask-questions.ts"
+      ]
+    },
+    {
+      "file": "packages/adapter-kit/src/agent-runtime.ts",
+      "find": "      detail?: string;\n      actions?: Array<{ id: string; label: string }>;\n    }\n  | { type: \"takeover\"; reason: string; executionId?: string }",
+      "replace": "      detail?: string;\n      actions?: Array<{ id: string; label: string }>;\n      /** Several questions, or one that takes several options; the first is also text and actions. */\n      questions?: Array<{\n        text: string;\n        actions: Array<{ id: string; label: string }>;\n        multiSelect?: true;\n      }>;\n    }\n  | { type: \"takeover\"; reason: string; executionId?: string }",
+      "reason": "ask several questions: a runtime's question can carry several questions"
+    },
+    {
+      "file": "packages/adapters/src/tools/builtin-conversation.tool-definition.ts",
+      "find": "      \"Ask the user one short multiple-choice question with tappable options, then wait for their selection. Use this instead of listing two to four choices in text; they can still type their own. Put the content the user is deciding about, such as a draft email, in `detail`.\",\n    inputSchema: {\n      type: \"object\",\n      properties: {\n        question: { type: \"string\", maxLength: 240 },\n        detail: { type: \"string\", maxLength: 4_000 },\n        options: {\n          type: \"array\",\n          items: { type: \"string\", minLength: 1, maxLength: 80 },\n          minItems: 2,\n          maxItems: 4,\n          uniqueItems: true,\n        },\n      },",
+      "replace": "      \"Ask the user short multiple-choice questions with tappable options, then wait for their answer. Use this instead of listing two to four choices in text; they can still type their own. Put the content the user is deciding about, such as a draft email, in `detail`. Set `multiSelect` when more than one option may apply. Put other questions you need answered now in `moreQuestions` rather than asking one after another.\",\n    inputSchema: {\n      type: \"object\",\n      properties: {\n        question: { type: \"string\", maxLength: 240 },\n        detail: { type: \"string\", maxLength: 4_000 },\n        options: {\n          type: \"array\",\n          items: { type: \"string\", minLength: 1, maxLength: 80 },\n          minItems: 2,\n          maxItems: 4,\n          uniqueItems: true,\n        },\n        multiSelect: { type: \"boolean\" },\n        moreQuestions: {\n          type: \"array\",\n          maxItems: 3,\n          items: {\n            type: \"object\",\n            properties: {\n              question: { type: \"string\", maxLength: 240 },\n              options: {\n                type: \"array\",\n                items: { type: \"string\", minLength: 1, maxLength: 80 },\n                minItems: 2,\n                maxItems: 4,\n                uniqueItems: true,\n              },\n              multiSelect: { type: \"boolean\" },\n            },\n            required: [\"question\", \"options\"],\n          },\n        },\n      },",
+      "reason": "ask several questions: the model can ask up to four questions on one card and let a question take several options; the one-question call is unchanged"
+    },
+    {
+      "file": "packages/adapters/src/runtime/pi/tools/pi-runtime-tool-parameters.ts",
+      "find": "        maxItems: 4,\n        uniqueItems: true,\n      }),\n    });\n  }",
+      "replace": "        maxItems: 4,\n        uniqueItems: true,\n      }),\n      multiSelect: Type.Optional(Type.Boolean()),\n      moreQuestions: Type.Optional(\n        Type.Array(\n          Type.Object({\n            question: Type.String({ maxLength: 240 }),\n            options: Type.Array(Type.String({ minLength: 1, maxLength: 80 }), {\n              minItems: 2,\n              maxItems: 4,\n              uniqueItems: true,\n            }),\n            multiSelect: Type.Optional(Type.Boolean()),\n          }),\n          { maxItems: 3 },\n        ),\n      ),\n    });\n  }",
+      "reason": "ask several questions: the Pi runtime's schema for ask_user takes the further questions and multiSelect the tool definition offers"
+    },
+    {
+      "file": "packages/adapters/src/runtime/pi/tools/pi-runtime-tools.ts",
+      "find": "import { NO_RESPONSE } from \"../../../runs/assembly/silent-reply.js\";\nimport { providerToolCallId } from \"../../../runs/turn/tool-call-ids.js\";",
+      "replace": "import { NO_RESPONSE } from \"../../../runs/assembly/silent-reply.js\";\nimport { dozoAskUserArguments, dozoAskUserQuestions } from \"./dozo-ask-user.js\";\nimport { providerToolCallId } from \"../../../runs/turn/tool-call-ids.js\";",
+      "reason": "ask several questions: the import of the two rules below",
+      "requires": [
+        "packages/adapters/src/runtime/pi/tools/dozo-ask-user.ts"
+      ]
+    },
+    {
+      "file": "packages/adapters/src/runtime/pi/tools/pi-runtime-tools.ts",
+      "find": "          options,\n        };\n      }\n      if (tool.name === \"request_secret\") {",
+      "replace": "          options,\n          ...dozoAskUserArguments(raw),\n        };\n      }\n      if (tool.name === \"request_secret\") {",
+      "reason": "ask several questions: argument preparation keeps the further questions and multiSelect for the schema to check",
+      "requires": [
+        "packages/adapters/src/runtime/pi/tools/dozo-ask-user.ts"
+      ]
+    },
+    {
+      "file": "packages/adapters/src/runtime/pi/tools/pi-runtime-tools.ts",
+      "find": "                host.pausePending = true;\n                host.queue.push({\n                  type: \"ask\",\n                  ...(host.request.onCheckpoint ? { executionId } : {}),\n                  text: String(args.question ?? \"What should I use?\"),",
+      "replace": "                const questions = dozoAskUserQuestions(args, options);\n                host.pausePending = true;\n                host.queue.push({\n                  type: \"ask\",\n                  ...(host.request.onCheckpoint ? { executionId } : {}),\n                  ...(questions ? { questions } : {}),\n                  text: String(args.question ?? \"What should I use?\"),",
+      "reason": "ask several questions: the card carries every question, checked like upstream's first one; a one-question call is unchanged",
+      "requires": [
+        "packages/adapters/src/runtime/pi/tools/dozo-ask-user.ts"
+      ]
+    },
+    {
+      "file": "packages/adapters/src/runs/turn/run-turn-pause.ts",
+      "find": "        ...(safeDetail ? { detailFormat: \"text\" as const } : {}),\n        status: \"pending\",",
+      "replace": "        ...(safeDetail ? { detailFormat: \"text\" as const } : {}),\n        ...(event.questions\n          ? {\n              questions: event.questions.map((question) => ({\n                ...question,\n                text: redactSecrets(question.text, ctx.secrets),\n                actions: question.actions.map((action) => ({\n                  id: action.id,\n                  label: redactSecrets(action.label, ctx.secrets),\n                })),\n              })),\n            }\n          : {}),\n        status: \"pending\",",
+      "reason": "ask several questions: the stored card keeps every question, redacted like the first"
+    },
+    {
+      "file": "apps/web/src/pages/shell/chat/message-view.tsx",
+      "find": "import { AskCard } from \"../../../components/messages/AskCard\";",
+      "replace": "import { AskCard } from \"../../../components/messages/dozo-ask-card\";",
+      "reason": "ask several questions: the chat draws a card with several questions, or one that takes several options, with one Send; every other card keeps upstream's",
+      "requires": [
+        "apps/web/src/components/messages/dozo-ask-card.tsx"
+      ]
+    },
+    {
+      "file": "apps/web/src/pages/ConversationAsksPage.tsx",
+      "find": "import { AskCard } from \"../components/messages/AskCard\";",
+      "replace": "import { AskCard } from \"../components/messages/dozo-ask-card\";",
+      "reason": "ask several questions: the list of waiting questions draws the same card as the chat",
+      "requires": [
+        "apps/web/src/components/messages/dozo-ask-card.tsx"
+      ]
+    },
+    {
+      "file": "apps/mobile/components/thread/message-bubble.tsx",
+      "find": "import { AskBlock } from \"./ask-block\";\nimport { McpAppCard } from \"./mcp-app-card\";",
+      "replace": "import { AskBlock } from \"./ask-block\";\nimport { DozoAskQuestions, dozoIsQuestionsCard } from \"./dozo-ask-questions\";\nimport { McpAppCard } from \"./mcp-app-card\";",
+      "reason": "ask several questions: the import of the rule below",
+      "requires": [
+        "apps/mobile/components/thread/dozo-ask-questions.tsx"
+      ]
+    },
+    {
+      "file": "apps/mobile/components/thread/message-bubble.tsx",
+      "find": "    (block) => block.kind === \"ask\" && Boolean(block.actions?.length),\n  );\n  if (askBlock?.kind === \"ask\" && askBlock.actions?.length) {",
+      "replace": "    (block) => block.kind === \"ask\" && Boolean(block.actions?.length),\n  );\n  if (askBlock?.kind === \"ask\" && dozoIsQuestionsCard(askBlock))\n    return (\n      <DozoAskQuestions\n        block={askBlock}\n        canAnswer={canAnswer}\n        onAnswer={(answer) => onAnswer(message, answer)}\n      />\n    );\n  if (askBlock?.kind === \"ask\" && askBlock.actions?.length) {",
+      "reason": "ask several questions: on the phone too, a card with several questions, or one that takes several options, stacks them with one Send",
+      "requires": [
+        "apps/mobile/components/thread/dozo-ask-questions.tsx"
+      ]
     }
   ],
   "assets": {
