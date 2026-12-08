@@ -19659,19 +19659,19 @@
     {
       "file": "packages/adapter-kit/src/background-jobs.ts",
       "find": "  \"routine.spoken-briefing\": { runId: string; coHostBotId: string };\n  /**\n   * One lifecycle mail",
-      "replace": "  \"routine.spoken-briefing\": { runId: string; coHostBotId: string };\n  /** A push held until the account's quiet hours end (dozo-quiet-push.ts). */\n  \"push.held\": { userId: string; spaceId: string; message: NotificationMessage };\n  /**\n   * One lifecycle mail",
+      "replace": "  \"routine.spoken-briefing\": { runId: string; coHostBotId: string };\n  /** A push held until the account's quiet hours end (dozo-quiet-push.ts). */\n  \"push.held\": { userId: string; spaceId: string; message: NotificationMessage };\n  /** A chat alert held until the account's quiet hours end (dozo-quiet-alerts.ts). */\n  \"alert.held\": { userId: string; alert: z.infer<typeof ChatAlertSchema> };\n  /**\n   * One lifecycle mail",
       "reason": "quiet hours for pushes: the job kind of a push that waits for the end of quiet hours; beside the fork's other jobs"
     },
     {
       "file": "packages/adapter-kit/src/background-jobs.ts",
       "find": "  \"routine.spoken-briefing\": z.object({\n    runId: z.string().min(1),\n    coHostBotId: z.string().min(1),\n  }),\n  \"push.receipt\": z.object({",
-      "replace": "  \"routine.spoken-briefing\": z.object({\n    runId: z.string().min(1),\n    coHostBotId: z.string().min(1),\n  }),\n  \"push.held\": z.object({\n    userId: z.string().min(1),\n    spaceId: z.string(),\n    message: z.object({\n      sender: z\n        .object({\n          botId: z.string(),\n          name: z.string(),\n          avatar: z.string().optional(),\n          avatarLarge: z.string().optional(),\n        })\n        .optional(),\n      kind: ChatAlertSchema.shape.kind,\n      title: z.string(),\n      body: z.string(),\n      botId: z.string().min(1),\n      threadId: z.string().min(1),\n      runId: z.string().optional(),\n      groupId: z.string().optional(),\n    }),\n  }),\n  \"push.receipt\": z.object({",
+      "replace": "  \"routine.spoken-briefing\": z.object({\n    runId: z.string().min(1),\n    coHostBotId: z.string().min(1),\n  }),\n  \"push.held\": z.object({\n    userId: z.string().min(1),\n    spaceId: z.string(),\n    message: z.object({\n      sender: z\n        .object({\n          botId: z.string(),\n          name: z.string(),\n          avatar: z.string().optional(),\n          avatarLarge: z.string().optional(),\n        })\n        .optional(),\n      kind: ChatAlertSchema.shape.kind,\n      title: z.string(),\n      body: z.string(),\n      botId: z.string().min(1),\n      threadId: z.string().min(1),\n      runId: z.string().optional(),\n      groupId: z.string().optional(),\n    }),\n  }),\n  \"alert.held\": z.object({ userId: z.string().min(1), alert: ChatAlertSchema }),\n  \"push.receipt\": z.object({",
       "reason": "quiet hours for pushes: the payload of the held push job, the message as it would have been sent"
     },
     {
       "file": "packages/adapters/src/runs/wakeups/background-job-handlers.ts",
       "find": "import { dozoSpokenBriefingJob } from \"../../dozo-spoken-briefing.js\";\nimport { settleCallRequest }",
-      "replace": "import { dozoSpokenBriefingJob } from \"../../dozo-spoken-briefing.js\";\nimport { dozoHeldPushHandler } from \"../../notifications/dozo-quiet-push.js\";\nimport { settleCallRequest }",
+      "replace": "import { dozoSpokenBriefingJob } from \"../../dozo-spoken-briefing.js\";\nimport { dozoHeldAlertHandler } from \"../../notifications/dozo-quiet-alerts.js\";\nimport { dozoHeldPushHandler } from \"../../notifications/dozo-quiet-push.js\";\nimport { settleCallRequest }",
       "requires": [
         "packages/adapters/src/notifications/dozo-quiet-push.ts"
       ],
@@ -19680,7 +19680,7 @@
     {
       "file": "packages/adapters/src/runs/wakeups/background-job-handlers.ts",
       "find": "    \"routine.spoken-briefing\": dozoSpokenBriefingJob(deps),\n    // A receipt belongs",
-      "replace": "    \"routine.spoken-briefing\": dozoSpokenBriefingJob(deps),\n    // A held push belongs to an account's device, not to a Space.\n    \"push.held\": dozoHeldPushHandler(deps),\n    // A receipt belongs",
+      "replace": "    \"routine.spoken-briefing\": dozoSpokenBriefingJob(deps),\n    // A held push belongs to an account's device, not to a Space.\n    \"push.held\": dozoHeldPushHandler(deps),\n    \"alert.held\": dozoHeldAlertHandler(deps),\n    // A receipt belongs",
       "requires": [
         "packages/adapters/src/notifications/dozo-quiet-push.ts"
       ],
@@ -19689,19 +19689,19 @@
     {
       "file": "packages/adapters/src/runs/wakeups/wakeup-graphile-host.test-support.ts",
       "find": "    \"routine.spoken-briefing\": vi.fn(async () => undefined),\n    \"email.lifecycle\": vi.fn(async () => undefined),\n  };",
-      "replace": "    \"routine.spoken-briefing\": vi.fn(async () => undefined),\n    \"push.held\": vi.fn(async () => undefined),\n    \"email.lifecycle\": vi.fn(async () => undefined),\n  };",
+      "replace": "    \"routine.spoken-briefing\": vi.fn(async () => undefined),\n    \"push.held\": vi.fn(async () => undefined),\n    \"alert.held\": vi.fn(async () => undefined),\n    \"email.lifecycle\": vi.fn(async () => undefined),\n  };",
       "reason": "quiet hours for pushes: the handler map these tests build lists the held push job, as every handler map must"
     },
     {
       "file": "packages/adapters/src/runs/wakeups/wakeup.test.ts",
       "find": "    \"routine.spoken-briefing\": vi.fn(async () => undefined),\n    \"email.lifecycle\": vi.fn(async () => undefined),\n  };",
-      "replace": "    \"routine.spoken-briefing\": vi.fn(async () => undefined),\n    \"push.held\": vi.fn(async () => undefined),\n    \"email.lifecycle\": vi.fn(async () => undefined),\n  };",
+      "replace": "    \"routine.spoken-briefing\": vi.fn(async () => undefined),\n    \"push.held\": vi.fn(async () => undefined),\n    \"alert.held\": vi.fn(async () => undefined),\n    \"email.lifecycle\": vi.fn(async () => undefined),\n  };",
       "reason": "quiet hours for pushes: the handler map these tests build lists the held push job, as every handler map must"
     },
     {
       "file": "packages/adapters/src/runs/wakeups/wakeup.postgres.test.ts",
       "find": "    \"routine.spoken-briefing\": vi.fn(async () => undefined),\n    \"email.lifecycle\": vi.fn(async () => undefined),\n    ...overrides,",
-      "replace": "    \"routine.spoken-briefing\": vi.fn(async () => undefined),\n    \"push.held\": vi.fn(async () => undefined),\n    \"email.lifecycle\": vi.fn(async () => undefined),\n    ...overrides,",
+      "replace": "    \"routine.spoken-briefing\": vi.fn(async () => undefined),\n    \"push.held\": vi.fn(async () => undefined),\n    \"alert.held\": vi.fn(async () => undefined),\n    \"email.lifecycle\": vi.fn(async () => undefined),\n    ...overrides,",
       "reason": "quiet hours for pushes: the handler map these tests build lists the held push job, as every handler map must"
     },
     {
@@ -19761,11 +19761,11 @@
     {
       "file": "apps/web/src/pages/shell/use-browser-notifications.ts",
       "find": "        enabled: pending.groupId !== undefined || currentBot.notifyOnFinish,\n",
-      "replace": "        enabled:\n          (pending.groupId !== undefined || currentBot.notifyOnFinish) &&\n          dozoDeviceNotifies(\n            pending.event.type === \"thread.message.created\" ? \"completion\" : \"failure\",\n          ),\n",
+      "replace": "        // The server's alert announces the open chat too (the show rule above).\n        enabled: false,\n",
       "requires": [
         "apps/web/src/lib/preferences/dozo-device-notify.ts"
       ],
-      "reason": "notify levels: the open chat's own reply or failure notification follows this computer's level too"
+      "reason": "notify levels and quiet hours on the web: the thread stream no longer announces the open chat; the server's alert does, as it decided"
     },
     {
       "file": "apps/web/src/pages/shell/bots/bot-panel.tsx",
@@ -19832,6 +19832,42 @@
       "find": "msgid \"Arrive silently\"\nmsgstr \"Sessizce gelsin\"\n\n#: apps/web/src/components/dozo-quiet-hours-row.tsx",
       "replace": "msgid \"Arrive silently\"\nmsgstr \"Sessizce gelsin\"\n\n#: apps/mobile/components/dozo-bot-notify-row.tsx\n#: apps/web/src/pages/shell/dozo-bot-notify-row.tsx\nmsgid \"Only when I'm needed\"\nmsgstr \"Yalnızca bana ihtiyaç olunca\"\n\n#: apps/mobile/components/dozo-device-notify-row.tsx\n#: apps/web/src/components/dozo-device-notify-row.tsx\nmsgid \"When I'm needed\"\nmsgstr \"Bana ihtiyaç olunca\"\n\n#: apps/mobile/components/dozo-device-notify-row.tsx\n#: apps/web/src/components/dozo-device-notify-row.tsx\nmsgid \"Notifications on this device\"\nmsgstr \"Bu cihazdaki bildirimler\"\n\n#: apps/web/src/components/dozo-quiet-hours-row.tsx",
       "reason": "notify levels: the Turkish copy of a bot's needed-only switch and this device's level"
+    },
+    {
+      "file": "packages/contracts/src/threads/thread.ts",
+      "find": "  externalConversationId: Id.optional(),\n});\nexport type ChatAlert = z.infer<typeof ChatAlertSchema>;",
+      "replace": "  externalConversationId: Id.optional(),\n  /** Shown without sound: the account's quiet hours let it through silently. */\n  silent: z.boolean().optional(),\n});\nexport type ChatAlert = z.infer<typeof ChatAlertSchema>;",
+      "reason": "quiet hours for alerts: an alert the server lets through quiet hours silently says so"
+    },
+    {
+      "file": "packages/adapters/src/server/server-foundation.ts",
+      "find": "} from \"../messaging/messaging-platforms.js\";\nimport { DozoExpoPushProvider }",
+      "replace": "} from \"../messaging/messaging-platforms.js\";\nimport { dozoQuietChatAlerts } from \"../notifications/dozo-quiet-alerts.js\";\nimport { DozoExpoPushProvider }",
+      "requires": [
+        "packages/adapters/src/notifications/dozo-quiet-alerts.ts"
+      ],
+      "reason": "quiet hours for alerts: the import of the rule below"
+    },
+    {
+      "file": "packages/adapters/src/server/server-foundation.ts",
+      "find": "  const events = createThreadEvents(prisma, realtime, {\n    analytics,\n    runSecretWriter: createRunSecretWriter(secrets),\n  });\n",
+      "replace": "  // Chat alerts keep the account's quiet hours; the jobs that hold them are the ones set below.\n  const events = dozoQuietChatAlerts(\n    prisma,\n    createThreadEvents(prisma, realtime, {\n      analytics,\n      runSecretWriter: createRunSecretWriter(secrets),\n    }),\n    () => secretCleanupJobs,\n  );\n",
+      "requires": [
+        "packages/adapters/src/notifications/dozo-quiet-alerts.ts"
+      ],
+      "reason": "quiet hours for alerts: the API and the worker publish chat alerts through the fork's quiet-hours check, which holds an alert until the hours end or marks it silent"
+    },
+    {
+      "file": "apps/web/src/pages/shell/use-browser-notifications.ts",
+      "find": "      const playSound = desktop && soundEnabled.current && chatAlertNeedsAttention(alert.kind);\n      // Leave the open chat to its thread stream, except for takeovers and opted-in sounds\n      // while the window is in the background. Only the server alert can request a sound.\n      if (\n        isOpen &&\n        (!(alert.kind === \"takeover\" || playSound) ||\n          (document.visibilityState === \"visible\" && document.hasFocus()))\n      )\n        return;\n",
+      "replace": "      const playSound =\n        desktop && soundEnabled.current && !alert.silent && chatAlertNeedsAttention(alert.kind);\n      // The server decides what is announced, the open chat's news included; the open chat\n      // stays quiet only while it is on screen.\n      if (isOpen && document.visibilityState === \"visible\" && document.hasFocus()) return;\n",
+      "reason": "notify levels and quiet hours on the web: the server's alert, which keeps a bot's \"Only when I'm needed\" and the quiet hours, announces the open chat too, so this computer shows what the server decided instead of deriving it from the thread stream"
+    },
+    {
+      "file": "apps/web/src/pages/shell/use-browser-notifications.ts",
+      "find": "          ...(desktop ? { silent: !playSound } : {}),\n",
+      "replace": "          ...(desktop || alert.silent ? { silent: !playSound } : {}),\n",
+      "reason": "quiet hours for alerts: an alert the server marks silent shows without sound in a browser too"
     }
   ],
   "assets": {
