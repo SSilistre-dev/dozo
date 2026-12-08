@@ -16,7 +16,12 @@ const changed = (path, modes = ["100644", "100644"]) => ({ path, modes });
 const reader = (before, after) => (side) => (side === "merge" ? before : after);
 
 test("only the fork's own files may change at all", () => {
-  for (const p of ["dozo/brand/brand.json", "apps/web/src/dozo-x.ts", "packages/a/src/dozo-dir/f.ts"])
+  for (const p of [
+    "dozo/brand/brand.json",
+    "apps/web/src/dozo-x.ts",
+    "packages/a/src/dozo-dir/f.ts",
+    "packages/db/prisma/migrations/20270116000006_dozo_bot_chats_member_owner/migration.sql",
+  ])
     assert.equal(forkOwned(p), true, p);
   for (const p of [
     ".github/workflows/dozo-sync.yml",
@@ -24,6 +29,9 @@ test("only the fork's own files may change at all", () => {
     "apps/web/src/app.ts",
     "dozo/.stage/src/app.ts",
     "README.md",
+    "packages/db/prisma/migrations/20270116000000_private_per_member_bot_chats/migration.sql",
+    "packages/db/prisma/migrations/20270116000006_dozo_x/other.sql",
+    "packages/db/prisma/migrations/dozo_x/migration.sql",
   ])
     assert.equal(forkOwned(p), false, p);
 });
@@ -32,6 +40,13 @@ test("an upstream file, a workflow or a symlink is never published", () => {
   assert.equal(decide([changed("apps/api/src/app.ts")], reader()).verdict, "refuse");
   assert.equal(decide([changed(".github/workflows/dozo-gate.yml"), changed(BRAND)], reader()).verdict, "refuse");
   assert.equal(decide([changed("dozo/x", ["000000", "120000"])], reader()).verdict, "refuse");
+});
+
+test("a new fork migration waits for a person; one that was there before is never published", () => {
+  const m = "packages/db/prisma/migrations/20270116000006_dozo_bot_chats_member_owner/migration.sql";
+  assert.equal(decide([changed(m, ["000000", "100644"])], reader()).verdict, "person");
+  assert.equal(decide([changed(m)], reader()).verdict, "refuse");
+  assert.equal(decide([changed(m, ["100644", "000000"])], reader()).verdict, "refuse");
 });
 
 test("ledgers, tests and fork code wait for a person", () => {
