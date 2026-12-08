@@ -19489,6 +19489,135 @@
       "find": "        // The fork's organization library read finds no library here; no other raw read.\n        $queryRaw: vi.fn(async (sql: { strings?: string[] }) => {\n          if (sql.strings?.join(\"\").includes(\"dozo_organization_skills\")) return [];",
       "replace": "        // The fork's organization library read finds no library here, and schedule_list's latest\n        // runs read finds no runs; no other raw read.\n        $queryRaw: vi.fn(async (sql: { strings?: string[] }) => {\n          if (sql.strings?.join(\"\").includes(\"dozo_organization_skills\")) return [];\n          if (sql.strings?.join(\"\").includes(\"CROSS JOIN LATERAL\")) return [];",
       "reason": "routine runs: schedule_list reads each routine's latest run in one query; the test's database answers it with no runs"
+    },
+    {
+      "file": "packages/core/src/index.ts",
+      "find": "export * from \"./asks/ask-replies.js\";\nexport * from \"./asks/chat-app-asks.js\";",
+      "replace": "export * from \"./asks/ask-replies.js\";\nexport * from \"./dozo-bulk-answers.js\";\nexport * from \"./asks/chat-app-asks.js\";",
+      "requires": [
+        "packages/core/src/dozo-bulk-answers.ts"
+      ],
+      "reason": "answer several at once: which waiting approval cards can be answered together and what each offers, and a batch that runs each item on its own, one reading for web and mobile"
+    },
+    {
+      "file": "apps/web/src/pages/Shell.tsx",
+      "find": "import { Transcript } from \"./shell/chat/transcript\";",
+      "replace": "import { Transcript } from \"./shell/dozo-transcript\";",
+      "requires": [
+        "apps/web/src/pages/shell/dozo-transcript.tsx"
+      ],
+      "reason": "answer several at once: the chat's transcript offers its waiting approval cards together (dozo-transcript.tsx)"
+    },
+    {
+      "file": "apps/web/src/pages/Shell.tsx",
+      "find": "            meId={userId}\n            scrollRef={thread.messageScroll}",
+      "replace": "            meId={userId} dozoSnapshot={activeSnapshot}\n            scrollRef={thread.messageScroll}",
+      "requires": [
+        "apps/web/src/pages/shell/dozo-transcript.tsx"
+      ],
+      "reason": "answer several at once: the transcript is told the chat's runs, so \"Always allow\" is offered only on the viewer's own (no line added: the file is at its line limit)"
+    },
+    {
+      "file": "apps/web/src/pages/ConversationAsksPage.tsx",
+      "find": "import { PageLoading } from \"../components/PageLoading\";\nimport { WindowChrome }",
+      "replace": "import { PageLoading } from \"../components/PageLoading\";\nimport { DozoBulkApprovals } from \"../components/messages/dozo-bulk-approvals\";\nimport { WindowChrome }",
+      "requires": [
+        "apps/web/src/components/messages/dozo-bulk-approvals.tsx"
+      ],
+      "reason": "answer several at once: the import of the rules below"
+    },
+    {
+      "file": "apps/web/src/pages/ConversationAsksPage.tsx",
+      "find": "      ) : (\n        <main className=\"mx-auto flex w-full max-w-2xl min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-4\">",
+      "replace": "      ) : (\n        <DozoBulkApprovals messages={asks.data?.messages ?? []} answer={(message, choice) => answer(message, { answer: choice })}>\n        <main className=\"mx-auto flex w-full max-w-2xl min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-4\">",
+      "requires": [
+        "apps/web/src/components/messages/dozo-bulk-approvals.tsx"
+      ],
+      "reason": "answer several at once: the list of what a conversation waits on answers several approval cards together, each through this page's own answer call"
+    },
+    {
+      "file": "apps/web/src/pages/ConversationAsksPage.tsx",
+      "find": "        </main>\n      )}",
+      "replace": "        </main>\n        </DozoBulkApprovals>\n      )}",
+      "reason": "answer several at once: the close of the rule above"
+    },
+    {
+      "file": "apps/web/src/components/settings/ApprovalRulesSettings.tsx",
+      "find": "import { SpendingLimitSettings } from \"../billing/SpendingLimitSettings\";\nimport { Notice }",
+      "replace": "import { SpendingLimitSettings } from \"../billing/SpendingLimitSettings\";\nimport { DozoBulkApprovalRules } from \"../dozo-bulk-rules\";\nimport { Notice }",
+      "requires": [
+        "apps/web/src/components/dozo-bulk-rules.tsx"
+      ],
+      "reason": "change several rules at once: the import of the rules below"
+    },
+    {
+      "file": "apps/web/src/components/settings/ApprovalRulesSettings.tsx",
+      "find": "          </SectionHeading>\n          <AddRulePicker",
+      "replace": "          </SectionHeading>\n          <DozoBulkApprovalRules scope={scope} rules={rules}>\n          <AddRulePicker",
+      "requires": [
+        "apps/web/src/components/dozo-bulk-rules.tsx"
+      ],
+      "reason": "change several rules at once: Select beside Add rule sets several rules to Allow, Ask or Block, or removes them, each with the call its own control makes"
+    },
+    {
+      "file": "apps/web/src/components/settings/ApprovalRulesSettings.tsx",
+      "find": "          />\n        </div>\n        <div className=\"space-y-6\">",
+      "replace": "          />\n          </DozoBulkApprovalRules>\n        </div>\n        <div className=\"space-y-6\">",
+      "reason": "change several rules at once: the close of the rule above"
+    },
+    {
+      "file": "apps/mobile/components/thread/thread-screen.tsx",
+      "find": "import { QuoteSheet } from \"./quote-sheet\";\nimport { SelectionBar }",
+      "replace": "import { QuoteSheet } from \"./quote-sheet\";\nimport { DozoBulkApprovals } from \"./dozo-bulk-approvals\";\nimport { SelectionBar }",
+      "requires": [
+        "apps/mobile/components/thread/dozo-bulk-approvals.tsx"
+      ],
+      "reason": "answer several at once: the import of the rule below"
+    },
+    {
+      "file": "apps/mobile/components/thread/thread-screen.tsx",
+      "find": "notice={<ThreadFetchErrorNotice error={error} showingSaved={showingSaved} />}",
+      "replace": "notice={<><DozoBulkApprovals snap={snap} userId={userId} readOnly={readOnly} answer={composer.answer} /><ThreadFetchErrorNotice error={error} showingSaved={showingSaved} /></>}",
+      "requires": [
+        "apps/mobile/components/thread/dozo-bulk-approvals.tsx"
+      ],
+      "reason": "answer several at once: above the composer while several approval cards wait on this person, one button opens them in a sheet to answer together, each through the chat's own answer call"
+    },
+    {
+      "file": "apps/mobile/app/(settings)/approvals.tsx",
+      "find": "import { SettingsGroup, SettingsRow } from \"../../components/settings/settings-group\";\nimport { LoadFailure }",
+      "replace": "import { SettingsGroup, SettingsRow } from \"../../components/settings/settings-group\";\nimport { DozoBulkApprovalRules } from \"../../components/dozo-bulk-rules\";\nimport { LoadFailure }",
+      "requires": [
+        "apps/mobile/components/dozo-bulk-rules.tsx"
+      ],
+      "reason": "change several rules at once: the import of the rule below"
+    },
+    {
+      "file": "apps/mobile/app/(settings)/approvals.tsx",
+      "find": "        ))}\n      </ScrollView>",
+      "replace": "        ))}\n        <DozoBulkApprovalRules target={target} rules={rules} queryKey={rulesRead.queryKey} />\n      </ScrollView>",
+      "requires": [
+        "apps/mobile/components/dozo-bulk-rules.tsx"
+      ],
+      "reason": "change several rules at once: Select under the rules opens them in a sheet to set several to Always allow, Always ask or Blocked, or remove them, each with the call its own menu makes"
+    },
+    {
+      "file": "apps/web/src/components/settings/ApprovalRulesSettings.test.tsx",
+      "find": "}));\nconst toastError = vi.hoisted(() => vi.fn());",
+      "replace": "}));\nvi.mock(\"../dozo-bulk-rules\", () => {\n  return { DozoBulkApprovalRules: ({ children }: { children?: ReactNode }) => children };\n});\nconst toastError = vi.hoisted(() => vi.fn());",
+      "reason": "change several rules at once: upstream test of Approvals; its fake components have no dialog, so Select is left out here as other fork rows are (dozo-bulk-rules.test.tsx covers it)"
+    },
+    {
+      "file": "apps/mobile/lib/settings/approvals-settings.test.tsx",
+      "find": "vi.mock(\"../layout/side-insets\", () => ({ useSideInsets: () => ({}) }));\nvi.mock(\"../appearance/appearance\"",
+      "replace": "vi.mock(\"../layout/side-insets\", () => ({ useSideInsets: () => ({}) }));\nvi.mock(\"../../components/dozo-bulk-rules\", () => ({ DozoBulkApprovalRules: () => null }));\nvi.mock(\"../appearance/appearance\"",
+      "reason": "change several rules at once: upstream test of the mobile Approvals screen; its fake native parts have no sheet, so Select is left out here (dozo-bulk.test.tsx covers it)"
+    },
+    {
+      "file": "packages/i18n/locales/tr/messages.po",
+      "find": "msgid \"Answered\"\nmsgstr \"Yanıtlandı\"\n\n#: apps/mobile/components/thread/ask-block.tsx",
+      "replace": "msgid \"Answered\"\nmsgstr \"Yanıtlandı\"\n\n#: apps/web/src/components/messages/dozo-bulk-approvals.tsx\n#: apps/mobile/components/thread/dozo-bulk-approvals.tsx\nmsgid \"Answer several\"\nmsgstr \"Birkaçını birden yanıtla\"\n\n#: apps/web/src/components/dozo-bulk-rules.tsx\n#: apps/mobile/components/dozo-bulk-rules.tsx\nmsgid \"Select\"\nmsgstr \"Seç\"\n\n#: apps/web/src/components/dozo-bulk-dialog.tsx\n#: apps/mobile/components/dozo-bulk-sheet.tsx\nmsgid \"{done, plural, one {# done} other {# done}}\"\nmsgstr \"{done, plural, one {# tamamlandı} other {# tamamlandı}}\"\n\n#: apps/web/src/components/dozo-bulk-dialog.tsx\n#: apps/mobile/components/dozo-bulk-sheet.tsx\nmsgid \"{skipped, plural, one {# didn't offer this} other {# didn't offer this}}\"\nmsgstr \"{skipped, plural, one {# bunu sunmuyordu} other {# bunu sunmuyordu}}\"\n\n#: apps/web/src/components/dozo-bulk-dialog.tsx\n#: apps/mobile/components/dozo-bulk-sheet.tsx\nmsgid \"{closed, plural, one {# was no longer waiting} other {# were no longer waiting}}\"\nmsgstr \"{closed, plural, one {# artık beklemiyordu} other {# artık beklemiyordu}}\"\n\n#: apps/web/src/components/dozo-bulk-dialog.tsx\n#: apps/mobile/components/dozo-bulk-sheet.tsx\nmsgid \"{failed, plural, one {# could not be changed} other {# could not be changed}}\"\nmsgstr \"{failed, plural, one {# değiştirilemedi} other {# değiştirilemedi}}\"\n\n#: apps/mobile/components/thread/ask-block.tsx",
+      "reason": "answer several at once and change several rules at once: the Turkish copy of the new button, Select and the messages that sum up a batch"
     }
   ],
   "assets": {

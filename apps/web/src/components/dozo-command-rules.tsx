@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Trash2 } from "lucide-react";
 import { toastError } from "../lib/dozo-error-text";
 import { useSave, useSpaceQueries } from "../lib/query/query";
+import { DozoBulkCommandRules } from "./dozo-bulk-rules";
 import { SettingsGroup, SettingsRow } from "./settings/SettingsRows";
 
 type Effect = DozoCommandRule["effect"];
@@ -34,7 +35,11 @@ export function DozoCommandRules() {
   });
   if (!rules.data?.length) return null;
   return (
-    <SettingsGroup title={t`Commands`} data-testid="dozo-command-rules">
+    <SettingsGroup
+      title={t`Commands`}
+      action={<DozoBulkCommandRules rules={rules.data} />}
+      data-testid="dozo-command-rules"
+    >
       {rules.data.map((rule) => {
         const label = commandWordsLabel(rule.words);
         const effect =
