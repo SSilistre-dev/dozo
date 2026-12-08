@@ -76,7 +76,10 @@ function fakeDb(options: { encrypted?: boolean } = {}) {
       }
       if (text.includes("SELECT id, position")) {
         const userId = values[2];
-        return ordered().filter((row) => row.userId === userId);
+        // Copies, as a database answers: an update after the read does not change what was read.
+        return ordered()
+          .filter((row) => row.userId === userId)
+          .map((row) => ({ ...row }));
       }
       if (text.includes("WHERE id =")) {
         const [id, userId] = values;
@@ -245,6 +248,7 @@ describe("queued messages", () => {
       const a = await queue(db, "Now");
       db.runs.push({ id: "theirs", userId: "ben", trigger: "user" });
       db.runs.push({ id: "mine", userId: "me", trigger: "user" });
+      createPendingRun.mockClear();
       const sent = await sendQueuedMessageNow(asClient(db), own(a.id), createPendingRun);
       expect(sent).toEqual({ chat: expect.objectContaining(chat), seq: 5, runId: null });
       expect(db.steeringMessage.create).toHaveBeenCalledWith({

@@ -2,14 +2,56 @@ import { MenuView } from "@expo/ui/community/menu";
 import { useLingui } from "@lingui/react/macro";
 import { THREAD_MESSAGE_TEXT_MAX_LENGTH } from "@rakazo/contracts";
 import type { ReactNode, RefObject } from "react";
-import { ScrollView, Text, View } from "react-native";
-import type { QueuedAction } from "../../lib/dozo-queued";
-import { moveQueued, queuedActions } from "../../lib/dozo-queued";
+import { Alert, ScrollView, Text, View } from "react-native";
+import { useSpaceChanges } from "../../lib/api/roster-signals";
+import { errorText } from "../../lib/api/user-error";
+import type { QueuedAction, QueuedChange } from "../../lib/dozo-queued";
+import { moveQueued, queuedActions, queuedCall } from "../../lib/dozo-queued";
 import { useMobileTokens, useResolvedAppearance } from "../../lib/native/native";
+import { queryClient, rpcQuery, useSave } from "../../lib/query/query";
+import { useScreenQuery } from "../../lib/query/screen-query";
 import { useTextEditDialog } from "../bots/profile-edit-dialog";
 import type { ThreadComposerHandle } from "../composer/thread-composer";
 import { NativeSymbol } from "../native/native-symbol";
-import { DozoQueueContext, useDozoQueued } from "./dozo-queue-actions";
+import { DozoQueueContext } from "./dozo-queue-actions";
+
+/**
+ * The caller's queued messages in a bot's chat, read once and again on the Space's runs signal
+ * (the server sends it on every change to the queue), the changes to them, and `queue`, which
+ * moves the composer's text to the end of the queue.
+ */
+function useDozoQueued(botId: string, composerRef: RefObject<ThreadComposerHandle | null>) {
+  const read = rpcQuery("dozoQueue/queued", { botId });
+  const messages = useScreenQuery(read).data?.messages ?? [];
+  useSpaceChanges("runs", () => queryClient.invalidateQueries({ queryKey: read.queryKey }), true);
+  const stale = [read.queryKey];
+  const add = useSave({
+    save: (text: string, send) => send("dozoQueue/enqueue", { botId, text }),
+    stale,
+    // The composer was emptied when the text was queued; a refused one goes back in.
+    onFailed: (error, text) => {
+      composerRef.current?.insert(text);
+      Alert.alert(errorText(error));
+    },
+  });
+  const change = useSave({
+    save: (change: QueuedChange, send) => {
+      const [path, input] = queuedCall(botId, change);
+      return send(path, input);
+    },
+    stale,
+    onFailed: (error) => Alert.alert(errorText(error)),
+  });
+  function queue() {
+    const composer = composerRef.current;
+    const text = composer?.snapshot().promptText.trim();
+    // One add at a time: a second would be dropped after its text left the composer.
+    if (!composer || !text || add.pending) return;
+    composer.reset();
+    add.run(text);
+  }
+  return { messages, change, queue };
+}
 
 const IMAGES = {
   edit: "pencil",

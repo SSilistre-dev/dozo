@@ -57,6 +57,10 @@ const MAIN_ONLY: Record<string, string> = {
     "asks which thread is the bot's main chat, to tell a notification's chat; it names no chat of its own",
   "lib/dozo-queue.ts":
     "bot or group only: the contract has no chat target, so an extra chat shows no waiting line",
+  "lib/dozo-queued.ts":
+    "a bot's main chat only: the queue is a one-to-one chat's, and the screen offers none in an extra chat",
+  "components/thread/dozo-queued.tsx":
+    "a bot's main chat only: the queue is a one-to-one chat's, and the screen offers none in an extra chat",
   "lib/calls/call-deps.ts": "a call is the bot's main chat's; an extra chat starts none",
   "lib/calls/incoming-calls.ts": "a call is the bot's main chat's",
   "lib/inbox/preload-chats.ts": "the inbox lists bots and groups, whose chat is the main one",
