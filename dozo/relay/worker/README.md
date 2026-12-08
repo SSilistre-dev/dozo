@@ -114,6 +114,34 @@ works if the workers.dev address should stop answering.
 Running your own: change `name`, give each `ratelimits` entry a `namespace_id` unused in your
 account, and adjust `vars`. The relay must be served over https (`PROTOCOL.md`, Threat model).
 
+### Automatic deploy
+
+`.github/workflows/dozo-relay-deploy.yml` deploys the hosted relay from a GitHub runner when `main`
+changes the relay or the protocol code it bundles: install, type check and tests on the commit,
+then [`deploy-ci.sh`](deploy-ci.sh). That script registers a channel on the live relay before and
+after `wrangler deploy` (nobody pairs it; the relay deletes it minutes later) and, when the deploy
+or the look after it fails, runs `wrangler rollback` to the version that served before. A rollback
+does not undo a Durable Object migration. It deploys the committed `wrangler.jsonc`: a domain added
+in the dashboard stays, a setting changed only on someone's machine does not.
+
+| Trigger | What happens |
+| --- | --- |
+| Push to `main` touching the relay, variable `DOZO_AUTO_RELAY_DEPLOY` is `on` | Tests, then deploy |
+| Same push, variable unset or anything else | Skipped (the default) |
+| "Run workflow" on `main` (`gh workflow run dozo-relay-deploy.yml`) | Tests, then deploy: a person asked |
+
+Setup, once:
+
+1. A Cloudflare API token from the "Edit Cloudflare Workers" template, limited to the relay's
+   account and to the zone that holds the relay's domain (`relay.dozo.bot` for the hosted relay).
+2. In the GitHub Environment `relay` (limited to `main`), the secrets `CLOUDFLARE_API_TOKEN` (that
+   token) and `CLOUDFLARE_ACCOUNT_ID`.
+3. Repository variable `DOZO_AUTO_RELAY_DEPLOY=on` once a "Run workflow" passed.
+
+The run's last line, also in its summary, is `RELAY-DEPLOY: PASS|FAIL (...)`. A relay that does
+not answer from the runner before the deploy stops the run with nothing deployed, so a fix for a
+relay that is down goes out by hand as above.
+
 ## Free plan budget
 
 What counts against the free plan, what the documentation leaves open (whether runtime-answered
