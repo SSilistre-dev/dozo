@@ -19189,6 +19189,12 @@
         "packages/adapters/src/dozo-compaction-model.ts"
       ],
       "reason": "chat compaction: the package exports the backup job of a member's request to summarize a chat"
+    },
+    {
+      "file": "packages/i18n/locales/tr/messages.po",
+      "find": "msgid \"Compact\"\nmsgstr \"Sıkı\"\n\n#: apps/mobile/components/bots/bot-context-cards.tsx\n",
+      "replace": "msgid \"Compact\"\nmsgstr \"Sıkı\"\n\n#: apps/web/src/pages/shell/dozo-chat-context.tsx\nmsgid \"Compact context\"\nmsgstr \"Bağlamı sıkıştır\"\n\n#: apps/web/src/pages/shell/dozo-chat-context.tsx\nmsgid \"Context\"\nmsgstr \"Bağlam\"\n\n#: apps/mobile/components/dozo-chat-switcher.tsx\nmsgid \"Context {0}%\"\nmsgstr \"Bağlam %{0}\"\n\n#: apps/mobile/lib/dozo-chat-context.ts\nmsgid \"Could not compact the context\"\nmsgstr \"Bağlam sıkıştırılamadı\"\n\n#: apps/web/src/pages/shell/dozo-chat-context.tsx\nmsgid \"Could not compact the context. Try again.\"\nmsgstr \"Bağlam sıkıştırılamadı. Tekrar dene.\"\n\n#: apps/mobile/components/bots/bot-context-cards.tsx\n",
+      "reason": "chat compaction: the Turkish copy of the chat menu's context figure, Compact context and its failure"
     }
   ],
   "assets": {

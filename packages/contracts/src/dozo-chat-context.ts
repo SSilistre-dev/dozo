@@ -5,7 +5,7 @@ import { Id } from "./ids.js";
 /** A bot's chat: its main chat, or one of its extra chats (`chatId`). */
 const ChatInput = /* @__PURE__ */ (() => z.object({ botId: Id, chatId: Id.optional() }))();
 
-export const DozoChatContextSchema = /* @__PURE__ */ (() =>
+const DozoChatContextSchema = /* @__PURE__ */ (() =>
   z.object({
     /**
      * How full the model's context was on the chat's latest answer, as a whole percent of the

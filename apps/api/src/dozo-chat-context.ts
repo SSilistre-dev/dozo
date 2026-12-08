@@ -18,7 +18,7 @@ export function dozoChatContextWiring(handlers: Pick<BackgroundJobHandlers, "his
   return { dozoCompactNow: handlers["history.compact"] };
 }
 
-export class NothingToCompactError extends ClientError {
+class NothingToCompactError extends ClientError {
   constructor() {
     super("BAD_REQUEST", "Nothing to compact yet.", "dozo_nothing_to_compact");
   }
