@@ -465,22 +465,17 @@ export async function seedExtras(
 
   await step("waiting work", async () => {
     // On a bot of its own, in no group and named by no other seed, so nothing else wakes it.
-    const waiter = await call<{ id: string }>("bots/create", {
-      name: mark("waitbot").slice(0, 40),
-      title: "",
-      description: "",
-      instructions: "",
-      notifyOnFinish: false,
-    });
-    ids.waitBotId = waiter.id;
+    const quietBot = (name: string) =>
+      call<{ id: string }>("bots/create", {
+        name: mark(name).slice(0, 40),
+        title: "",
+        description: "",
+        instructions: "",
+        notifyOnFinish: false,
+      });
+    ids.waitBotId = (await quietBot("waitbot")).id;
     // The message the owner sends now waits in a chat of its own: no turn ends there to start it.
-    const sender = await call<{ id: string }>("bots/create", {
-      name: mark("queuebot").slice(0, 40),
-      title: "",
-      description: "",
-      instructions: "",
-      notifyOnFinish: false,
-    });
+    const sender = await quietBot("queuebot");
     await seedHeldMessage(db, owner, target, sender.id);
     // Until a test seeds a fresh one, the queued run the base seed left names a waiting run.
     ids.waitingRunId = ids.runId;
@@ -982,10 +977,8 @@ async function seedHeldMessage(
     data: { messageId: message.id, botId, userId: owner.userId },
   });
   target.ids.waitingMessageId = message.id;
-  // A message the owner queued in the same chat, edited, reordered and removed; its held message
-  // keeps a turn end from starting it. And one sent now, in a bot's chat where no turn ever ends
-  // (a turn ending starts the first queued message): sending it starts a turn there, not here,
-  // where the owner cancels the held message.
+  // A message the owner queued here, edited, reordered and removed (the held message keeps a turn
+  // end from starting it), and one sent now in the chat no turn ends in, where it starts a turn.
   const sender = await system.thread.findUniqueOrThrow({ where: { botId: senderBotId } });
   for (const [key, chat] of [
     ["queuedMessageId", { threadId: thread.id, botId }],
