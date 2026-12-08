@@ -33,6 +33,7 @@ export function ShellPage() {
   const { ready, redirect } = useBillingOffer();
   // A bot's extra chat is its own shell: switching chats starts the shell's hooks afresh.
   const chatId = useDozoOpenChat();
+  console.log(`DBG shell render chat=${chatId} ${performance.now().toFixed(0)}`);
   if (redirect) return <Navigate to={redirect} replace />;
   if (!ready) return <PageLoading />;
   const shell = (

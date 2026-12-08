@@ -47,6 +47,7 @@ export { dozoChatOf, dozoExtraChatOpen };
  */
 export function DozoChatAddress({ chatId, children }: { chatId: string; children: ReactNode }) {
   const to = useDozoChatRedirect(chatId);
+  console.log(`DBG address ${chatId} to=${to} ${performance.now().toFixed(0)}`);
   if (to) return <Navigate to={to} replace />;
   return to === undefined ? <PageLoading /> : children;
 }

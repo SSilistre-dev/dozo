@@ -46,6 +46,7 @@ async function archive(page: Page, row: string, botId: string) {
  */
 test("bot chats: a second chat with a bot, from its row to archive", async ({ page }) => {
   const world = readWorld();
+  page.on("console", (m) => { if (m.text().startsWith("DBG")) console.log(m.text()); });
   await page.addInitScript((key) => localStorage.setItem(key, "light"), APPEARANCE_KEY);
   await openBot(page, world.chiefId, "Chief");
   await expect(page.locator(`[data-dozo-bot-chats="${world.chiefId}"]`)).toHaveCount(0);

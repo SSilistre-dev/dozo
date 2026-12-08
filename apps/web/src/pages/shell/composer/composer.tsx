@@ -171,6 +171,7 @@ const ComposerBody = memo(function Composer({
     text: readComposerDraft(draftKey),
     bindings: readComposerDraftBindings(draftKey),
   }));
+  useEffect(() => { console.log(`DBG composer mount ${draftKey} ${performance.now().toFixed(0)}`); return () => console.log(`DBG composer unmount ${draftKey} ${performance.now().toFixed(0)}`); }, [draftKey]);
   const [imeComposing, setImeComposing] = useState(false);
   const [largePaste, setLargePaste] = useState<{
     text: string;
@@ -480,6 +481,7 @@ const ComposerBody = memo(function Composer({
   }
 
   async function send(imageHandling?: "file") {
+    console.log(`DBG send canSend=${canSend} sending=${sending} disabled=${disabled} draft=${JSON.stringify(draft)} key=${draftKey} ${performance.now().toFixed(0)}`);
     if (!canSend || sending || disabled) return;
     setLargePaste(null);
     const revision = editRevision.current;
