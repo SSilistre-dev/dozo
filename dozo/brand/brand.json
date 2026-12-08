@@ -19704,8 +19704,8 @@
     {
       "file": "packages/adapter-kit/src/background-jobs.ts",
       "find": "  \"routine.spoken-briefing\": { runId: string; coHostBotId: string };\n  /**\n   * One lifecycle mail",
-      "replace": "  \"routine.spoken-briefing\": { runId: string; coHostBotId: string };\n  /** A chat alert held until the account's quiet hours end (dozo-quiet-alerts.ts). */\n  \"alert.held\": { userId: string; alert: z.infer<typeof ChatAlertSchema> };\n  /** A push held until the account's quiet hours end (dozo-quiet-push.ts). */\n  \"push.held\": { userId: string; spaceId: string; message: NotificationMessage };\n  /**\n   * One lifecycle mail",
-      "reason": "quiet hours for pushes: the job kind of a push that waits for the end of quiet hours; beside the fork's other jobs"
+      "replace": "  \"routine.spoken-briefing\": { runId: string; coHostBotId: string };\n  \"alert.held\": { userId: string; alert: z.infer<typeof ChatAlertSchema> };\n  \"push.held\": { userId: string; spaceId: string; message: NotificationMessage };\n  /**\n   * One lifecycle mail",
+      "reason": "quiet hours for pushes: the job kind of a push that waits for the end of quiet hours; beside the fork's other jobs; held alerts and pushes are described in dozo-quiet-alerts.ts and dozo-quiet-push.ts, which keeps this file within its line limit"
     },
     {
       "file": "packages/adapter-kit/src/background-jobs.ts",
