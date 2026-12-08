@@ -93,7 +93,10 @@ function setup(
     usageRecord: { findFirst: vi.fn(async () => state.usage) },
     message: { findUnique: async () => ({ seq: 8 }) },
   };
-  const jobs = { enqueue: vi.fn(async () => undefined), cancel: vi.fn(async () => undefined) };
+  const jobs = {
+    enqueue: vi.fn(async (_job: { availableAt?: Date }) => undefined),
+    cancel: vi.fn(async (_key: string) => undefined),
+  };
   const deps = {
     prisma,
     jobs,
@@ -202,8 +205,8 @@ describe("dozoChatContext.compact", () => {
     const failing = setup({}, { compactNow: vi.fn(async () => Promise.reject(new Error("down"))) });
     await failing.client.compact({ botId: "bot-1" });
     await vi.waitFor(() => expect(failing.jobs.enqueue).toHaveBeenCalledTimes(2));
-    const now = failing.jobs.enqueue.mock.calls[1]![0] as { availableAt: Date };
-    expect(now.availableAt.getTime()).toBeLessThanOrEqual(Date.now());
+    const now = failing.jobs.enqueue.mock.calls[1]![0];
+    expect(now.availableAt!.getTime()).toBeLessThanOrEqual(Date.now());
     expect(failing.jobs.cancel).not.toHaveBeenCalled();
     const queued = setup();
     await queued.client.compact({ botId: "bot-1" });
