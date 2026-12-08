@@ -36,9 +36,21 @@ describe("the answers a card offers its viewer", () => {
     ]);
   });
 
+  it("reads the run from a snapshot without its active runs, and leaves other blocks alone", () => {
+    const messages = [
+      { id: "m1", runId: "graces", blocks: [{ kind: "text" }, { kind: "ask", status: "pending" }] },
+      { id: "m2", runId: null, blocks: [approval] },
+    ];
+    const snap = { othersCardAnswers: ["deny"], run: { id: "graces", userId: "grace" }, messages };
+    expect(dozoOfferedAnswers(snap, "ada")).toEqual(messages);
+    expect(dozoOfferedAnswers({ ...snap, run: null }, "ada")).toEqual(messages);
+  });
+
   it("leaves every card whole when the server sends no such answers", () => {
     const snap = snapshot();
     expect(dozoOfferedAnswers(snap, "ada")).toBe(snap.messages);
+    expect(dozoOfferedAnswers(snapshot(["allow", "deny"]))).toEqual(snapshot().messages);
+    expect(dozoOfferedAnswers(null, "ada")).toBeUndefined();
     expect(offered(snapshot(["allow", "deny"]), "grace")?.[0]).toEqual([
       ["allow", "always", "allow_run", "deny"],
     ]);
