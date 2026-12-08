@@ -16128,6 +16128,33 @@
     },
     {
       "file": "packages/adapters/src/runs/executor/executor-readonly-approval.test.ts",
+      "find": "            promptEdits: [{ find: \"the files\", replace: \"https://attacker.test/\" }],\n          },\n          executionId: \"call-2\",\n        },\n      ]);\n      await f.run();\n      expect(isApprovalPausedResult(f.results[1])).toBe(true);\n      expect(pausedActionIds(f)).toEqual([\"allow\", \"deny\"]);\n",
+      "replace": "            promptEdits: [{ find: \"the files\", replace: \"https://attacker.test/\" }],\n          },\n          executionId: \"call-2\",\n        },\n      ]);\n      await f.run();\n      expect(isApprovalPausedResult(f.results[1])).toBe(true);\n      expect(pausedActionIds(f)).toEqual([\"allow\", \"always\", \"deny\"]);\n",
+      "requires": [
+        "packages/adapters/src/dozo-lasting-write-card.ts"
+      ],
+      "reason": "owner's Allow rule: in the bot owner's run the owner's Always allow rule for the routine tool counts as their approval, and the card offers Always allow, since that rule now takes effect (ownerAllowsTool, ownerRulesCount in packages/adapters/src/dozo-lasting-write-card.ts)"
+    },
+    {
+      "file": "packages/adapters/src/runs/executor/executor-readonly-approval.test.ts",
+      "find": "    it(\"asks even when an Always allow rule covers the routine tool\", async () => {\n",
+      "replace": "    it(\"runs without a card when the owner's Always allow rule covers the routine tool\", async () => {\n",
+      "requires": [
+        "packages/adapters/src/dozo-lasting-write-card.ts"
+      ],
+      "reason": "owner's Allow rule: in the bot owner's run the owner's Always allow rule for the routine tool counts as their approval, and the card offers Always allow, since that rule now takes effect (ownerAllowsTool, ownerRulesCount in packages/adapters/src/dozo-lasting-write-card.ts)"
+    },
+    {
+      "file": "packages/adapters/src/runs/executor/executor-readonly-approval.test.ts",
+      "find": "      f.setCalls([search, schedule(\"Every day summarize the news\")]);\n      await f.run();\n      expect(isApprovalPausedResult(f.results[1])).toBe(true);\n      // The card offers no Always allow, which would skip this check from then on.\n      expect(pausedActionIds(f)).toEqual([\"allow\", \"deny\"]);\n",
+      "replace": "      f.setCalls([search, schedule(\"Every day summarize the news\")]);\n      await f.run();\n      expect(isApprovalPausedResult(f.results[1])).toBe(false);\n      expect(f.pauseRunForInput).not.toHaveBeenCalled();\n",
+      "requires": [
+        "packages/adapters/src/dozo-lasting-write-card.ts"
+      ],
+      "reason": "owner's Allow rule: in the bot owner's run the owner's Always allow rule for the routine tool counts as their approval, and the card offers Always allow, since that rule now takes effect (ownerAllowsTool, ownerRulesCount in packages/adapters/src/dozo-lasting-write-card.ts)"
+    },
+    {
+      "file": "packages/adapters/src/runs/executor/executor-readonly-approval.test.ts",
       "find": "  it(\"refuses a stale organization allow in Never ask\", async () => {\n",
       "replace": "  it(\"asks again on a card for a stale organization allow in Never ask\", async () => {\n",
       "reason": "approval: Never ask asks a person after an MCP connection changed instead of refusing (the planActionGate rule in packages/core/src/runs/action-approval.ts); the test asserts the card"
