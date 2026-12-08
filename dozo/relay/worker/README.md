@@ -138,7 +138,9 @@ Setup, once:
    token) and `CLOUDFLARE_ACCOUNT_ID`.
 3. Repository variable `DOZO_AUTO_RELAY_DEPLOY=on` once a "Run workflow" passed.
 
-The run's last line, also in its summary, is `RELAY-DEPLOY: PASS|FAIL (...)`.
+The run's last line, also in its summary, is `RELAY-DEPLOY: PASS|FAIL (...)`. A relay that does
+not answer from the runner before the deploy stops the run with nothing deployed, so a fix for a
+relay that is down goes out by hand as above.
 
 ## Free plan budget
 
