@@ -19291,8 +19291,8 @@
     },
     {
       "file": "packages/adapters/src/runs/tools/run-tools-tasks.test.ts",
-      "find": "        agentSkill: { findMany: vi.fn(async () => []) },\n      },\n      jobs: { cancel: vi.fn(async () => undefined) },",
-      "replace": "        agentSkill: { findMany: vi.fn(async () => []) },\n        $queryRaw: vi.fn(async () => []),\n      },\n      jobs: { cancel: vi.fn(async () => undefined) },",
+      "find": "        // The fork's organization library read finds no library here; no other raw read.\n        $queryRaw: vi.fn(async (sql: { strings?: string[] }) => {\n          if (sql.strings?.join(\"\").includes(\"dozo_organization_skills\")) return [];",
+      "replace": "        // The fork's organization library read finds no library here, and schedule_list's latest\n        // runs read finds no runs; no other raw read.\n        $queryRaw: vi.fn(async (sql: { strings?: string[] }) => {\n          if (sql.strings?.join(\"\").includes(\"dozo_organization_skills\")) return [];\n          if (sql.strings?.join(\"\").includes(\"CROSS JOIN LATERAL\")) return [];",
       "reason": "routine runs: schedule_list reads each routine's latest run in one query; the test's database answers it with no runs"
     }
   ],
