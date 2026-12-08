@@ -142,12 +142,14 @@ describe("boot shell watch", () => {
     document.body.innerHTML =
       '<div id="root"></div><div id="dozo-boot" aria-hidden="true"><div></div></div>';
     const nav = { language: "tr-TR", onLine: online };
-    new Function("location", "navigator", script)({ pathname: "/app", reload }, nav);
+    const { origin } = window.location;
+    new Function("location", "navigator", script)({ pathname: "/app", origin, reload }, nav);
   }
   /** The entry script failed to load, as the browser reports it. */
-  function entryFails() {
+  function entryFails(src = "/assets/index.js") {
     const entry = document.createElement("script");
     entry.type = "module";
+    entry.src = src;
     document.head.append(entry);
     entry.dispatchEvent(new Event("error"));
     entry.remove();
@@ -177,6 +179,15 @@ describe("boot shell watch", () => {
     expect(shell().textContent).toContain("Sunucuya ulaşılamıyor.");
     shell().querySelector("button")!.click();
     expect(reload).toHaveBeenCalledTimes(2);
+  });
+
+  it("ignores another site's script the page's policy blocks, such as an injected beacon", () => {
+    start();
+    entryFails("https://analytics.example/beacon.js");
+    start();
+    entryFails("https://analytics.example/beacon.js");
+    expect(reload).not.toHaveBeenCalled();
+    expect(shell().dataset.state).toBeUndefined();
   });
 
   it("offers a retry without reloading while the browser is offline", () => {
