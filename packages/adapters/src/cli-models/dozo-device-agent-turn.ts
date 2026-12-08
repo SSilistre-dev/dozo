@@ -1,5 +1,5 @@
 import type { AgentRunRequest, AgentRuntimeEvent } from "@rakazo/adapter-kit";
-import { redactSecrets, withAbort } from "@rakazo/core";
+import { isTimeoutError, redactSecrets, withAbort } from "@rakazo/core";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { UserDeviceOfflineError } from "../computers/host/user-device-gateway.js";
 import type { AgentTurnFrame } from "../dozo-agent-device-protocol.js";
@@ -233,4 +233,4 @@ async function runTool(
 }
 
 const isTimeout = (error: unknown) =>
-  error instanceof DOMException && error.name === "TimeoutError";
+  error instanceof DOMException && isTimeoutError(error);

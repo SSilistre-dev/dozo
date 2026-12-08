@@ -795,6 +795,13 @@ export async function seedExtras(
       VALUES (${id}, ${botId}, ${spaceId}, 'add', ${mark("learnednote")}, CURRENT_TIMESTAMP)`;
     ids.learningChangeId = id;
   });
+  // A member's pending suggestion for the bot's memory. Proposing one needs a model: system insert.
+  await step("memory suggestion", async () => {
+    const suggestion = await system.memorySuggestion.create({
+      data: { spaceId, botId, proposerUserId: owner.userId, content: mark("memorysuggestion") },
+    });
+    ids.memorySuggestionId = suggestion.id;
+  });
 }
 
 /**

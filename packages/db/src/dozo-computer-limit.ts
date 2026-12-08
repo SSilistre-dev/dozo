@@ -35,9 +35,17 @@ export async function computerLimitRefusal(
       where: {
         userId: input.userId,
         scope: { not: "team" },
-        bots: {
-          some: input.botId ? { archivedAt: null, id: { not: input.botId } } : { archivedAt: null },
-        },
+        // As upstream counts computers in use: a private bot's member computer is one too.
+        OR: [
+          {
+            bots: {
+              some: input.botId
+                ? { archivedAt: null, id: { not: input.botId } }
+                : { archivedAt: null },
+            },
+          },
+          { scope: "member", memberBot: { archivedAt: null, conversationMode: "private" } },
+        ],
       },
     }),
   );

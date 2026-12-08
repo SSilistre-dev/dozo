@@ -1,4 +1,4 @@
-import type { AuthMode } from "./auth/auth-routing";
+import type { AuthMode } from "@rakazo/core";
 
 /**
  * Closed registration on the sign-in screen. The server says in its public capabilities whether

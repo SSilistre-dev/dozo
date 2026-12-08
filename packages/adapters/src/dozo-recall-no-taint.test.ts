@@ -23,6 +23,8 @@ async function initiallyTainted(recalledMemory: string, ownerStartedRun = true) 
         externalEffect: { findMany: async () => [] },
         bot: { findMany: async () => [] },
         chatGroup: { findMany: async () => [] },
+        spacePolicy: { findUnique: async () => null },
+        spaceMember: { findUnique: async () => null },
       },
       phoneCallsEnabled: false,
     },

@@ -46,16 +46,16 @@ export function dozoSiteSessionsRoutes(ctx: RouterContext) {
    */
   async function whileBotIdle<T>(
     actor: Actor,
-    computerId: string,
+    computer: { id: string; scope: string; userId: string; memberBotId?: string | null },
     botId: string,
     work: () => Promise<T>,
   ) {
     // A bot waiting for someone on its screen keeps its lease but cannot act until answered:
     // that is the moment people sign in for it, so it is not "busy".
-    const lease = (await waitingTakeoverRun(deps, actor.spaceId, botId))
+    const lease = (await waitingTakeoverRun(deps, actor.spaceId, botId, computer))
       ? null
       : await acquireComputerExecutionLease(deps.prisma, {
-          computerId,
+          computerId: computer.id,
           runId: `site-sessions:${randomUUID()}`,
           botId,
         });
@@ -103,7 +103,7 @@ export function dozoSiteSessionsRoutes(ctx: RouterContext) {
             });
           }
         };
-        await whileBotIdle(context.actor, found.computer.id, found.bot.id, async () => {
+        await whileBotIdle(context.actor, found.computer, found.bot.id, async () => {
           // Signing out of everything means every site with cookies, trackers and sites only
           // ever loaded inside other pages included, not only the listed ones.
           const sites = await listSiteSessions(
@@ -134,7 +134,7 @@ export function dozoSiteSessionsRoutes(ctx: RouterContext) {
         const found = await computerOf(context.actor, input.botId);
         if (!found) throw new ClientError("CONFLICT", "Start the computer first.");
         const heldBefore = holdsComputerControl(found.computer, found.bot.id, context.actor);
-        return whileBotIdle(context.actor, found.computer.id, found.bot.id, async () => {
+        return whileBotIdle(context.actor, found.computer, found.bot.id, async () => {
           // The same checks as Take control: refused while someone else is using the screen.
           const lease = await takeComputerControl(deps, context.actor, found.bot.id);
           try {

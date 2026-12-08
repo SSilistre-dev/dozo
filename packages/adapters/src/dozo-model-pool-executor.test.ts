@@ -108,6 +108,7 @@ async function runTurn() {
       user: { findUnique: vi.fn(async () => null) },
       space: { findUnique: vi.fn(async () => null), findFirst: vi.fn(async () => null) },
       spaceMember: { findUnique: async () => ({ id: "member-1" }) },
+      spacePolicy: { findUnique: vi.fn(async () => null) },
       run: {
         findUnique: vi.fn(async () => run),
         findUniqueOrThrow: vi.fn(async () => run),

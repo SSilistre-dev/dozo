@@ -20,7 +20,10 @@ const base64 = (text: string | Uint8Array) => Buffer.from(text).toString("base64
 function setup() {
   const put = vi.fn().mockRejectedValue(reachedStorage);
   const deps = {
-    prisma: { artifact: { findFirst: vi.fn(async () => null) } } as unknown as PrismaClient,
+    prisma: {
+      artifact: { findFirst: vi.fn(async () => null) },
+      bot: { findFirst: vi.fn(async () => null) },
+    } as unknown as PrismaClient,
     artifacts: { put } as unknown as ArtifactStore,
   };
   return { put, deps };
@@ -142,7 +145,10 @@ describe("an upload sent as a stream", () => {
       throw reachedStorage;
     });
     const deps = {
-      prisma: { artifact: { findFirst: vi.fn(async () => null) } } as unknown as PrismaClient,
+      prisma: {
+        artifact: { findFirst: vi.fn(async () => null) },
+        bot: { findFirst: vi.fn(async () => null) },
+      } as unknown as PrismaClient,
       artifacts: { putStream } as unknown as ArtifactStore,
       maxUploadSizeBytes: 1024 * 1024,
     };

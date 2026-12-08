@@ -33,16 +33,23 @@ export async function dozoRoutineThread(
   /** The thread upstream already accepted: the bot's main chat or one of its groups. */
   found: { id: string } | null,
 ): Promise<DozoRoutineThread> {
-  if (found || !routine.threadId) return found ?? { id: bot.thread.id };
-  const chat = await dozoBotChatOf(deps.prisma, {
-    threadId: routine.threadId,
-    botId: bot.id,
-    spaceId: routine.spaceId,
-  });
-  if (!chat) return { id: bot.thread.id };
-  if (!chat.archived) return { id: routine.threadId };
-  const archived = { chatId: routine.threadId, name: chat.name, archivedAt: chat.archivedAt };
-  return { id: bot.thread.id, dozoArchivedChat: archived };
+  // A routine pointed at one of the bot's extra chats runs there, whatever upstream resolved as
+  // its home thread (for an extra chat it falls back to the main chat); a group or the main chat
+  // already resolved correctly and needs no lookup.
+  if (routine.threadId && routine.threadId !== found?.id) {
+    const chat = await dozoBotChatOf(deps.prisma, {
+      threadId: routine.threadId,
+      botId: bot.id,
+      spaceId: routine.spaceId,
+    });
+    if (chat && !chat.archived) return { id: routine.threadId };
+    if (chat?.archived)
+      return {
+        id: found?.id ?? bot.thread.id,
+        dozoArchivedChat: { chatId: routine.threadId, name: chat.name, archivedAt: chat.archivedAt },
+      };
+  }
+  return found ?? { id: bot.thread.id };
 }
 
 /** True when `threadId` is an open extra chat of the bot: a retry or test run may post there. */

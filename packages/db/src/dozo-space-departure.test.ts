@@ -24,7 +24,8 @@ function space() {
       })),
     },
   } as unknown as PrismaClient;
-  return { prisma, $transaction, stop };
+  const jobs = { enqueueManyIn: vi.fn(async () => undefined) };
+  return { deps: { prisma, jobs }, $transaction, stop };
 }
 
 const departureOptions = {
@@ -35,7 +36,7 @@ const departureOptions = {
 describe("a person departing a Space", () => {
   it("opens the departure with the shared thread-lock budget when they leave", async () => {
     const s = space();
-    await expect(leaveSpace(s.prisma, { spaceId: "space-1", userId: "member-1" })).rejects.toBe(
+    await expect(leaveSpace(s.deps, { spaceId: "space-1", userId: "member-1" })).rejects.toBe(
       s.stop,
     );
     expect(s.$transaction).toHaveBeenCalledExactlyOnceWith(expect.any(Function), departureOptions);
@@ -44,7 +45,7 @@ describe("a person departing a Space", () => {
   it("opens the departure with the same budget when the owner removes them", async () => {
     const s = space();
     await expect(
-      removeSpaceMember(s.prisma, {
+      removeSpaceMember(s.deps, {
         spaceId: "space-1",
         userId: "owner-1",
         memberUserId: "member-1",

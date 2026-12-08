@@ -124,7 +124,6 @@ const SITES = {
 
 let container: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
-const signedIn = vi.fn();
 
 async function render(computer: ComputerStatus | null = status()) {
   await act(async () => {
@@ -132,7 +131,7 @@ async function render(computer: ComputerStatus | null = status()) {
       <QueryClientProvider
         client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
       >
-        <SiteSessionsControl botId="bot-1" computer={computer} onSignedIn={signedIn} />
+        <SiteSessionsControl botId="bot-1" computer={computer} />
       </QueryClientProvider>,
     );
   });
@@ -163,7 +162,7 @@ async function type(value: string) {
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  for (const mock of [...Object.values(api), signedIn]) mock.mockReset();
+  for (const mock of Object.values(api)) mock.mockReset();
   api.list.mockResolvedValue(SITES);
   api.signOut.mockResolvedValue({ ok: true });
   api.signIn.mockResolvedValue({ leaseId: "lease-1", expiresAt: "2026-11-19T12:00:00.000Z" });
@@ -257,14 +256,13 @@ it("keeps the confirmation open with the reason when signing out fails", async (
   );
 });
 
-it("signs in with one click: control is taken, the dialog closes and the screen follows", async () => {
+it("signs in with one click: the server takes control and the dialog closes", async () => {
   await openDialog();
   expect(button("Sign in")?.disabled).toBe(true);
   await type("  example.com/login ");
   await click(button("Sign in"));
-  await vi.waitFor(() => expect(signedIn).toHaveBeenCalledTimes(1));
+  await vi.waitFor(() => expect(container.querySelector("[role=dialog]")).toBeNull());
   expect(api.signIn).toHaveBeenCalledWith({ botId: "bot-1", url: "example.com/login" });
-  expect(container.querySelector("[role=dialog]")).toBeNull();
 });
 
 it("says why a sign-in could not take control", async () => {
@@ -275,7 +273,7 @@ it("says why a sign-in could not take control", async () => {
     container.querySelector("form")?.dispatchEvent(new Event("submit", { bubbles: true }));
   });
   await vi.waitFor(() => expect(container.textContent).toContain("Stop the bot first"));
-  expect(signedIn).not.toHaveBeenCalled();
+  expect(container.querySelector("[role=dialog]")).not.toBeNull();
 });
 
 it("says a site just signed in to was used just now, and reads the list once more for its time", async () => {

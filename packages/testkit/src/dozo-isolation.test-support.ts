@@ -96,6 +96,7 @@ export type PoolKey =
   | "replayId"
   | "replyMessageId"
   | "learningChangeId"
+  | "memorySuggestionId"
   | "externalConversationId"
   | "soloOrganizationId"
   | "removableDocumentId"

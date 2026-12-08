@@ -323,7 +323,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     kind: "unreached",
 
     verifiedByCode:
-      'apps/api/src/routes/messaging.ts:19 "space: { memberships: { some: { userId } } }," \u2014 the bot must be the caller\'s (`ownedMessagingBots`), in a Space the caller is in',
+      'packages/db/src/messaging/messaging.ts:220 "space: { memberships: { some: { userId } } }," \u2014 the bot must be in a Space the caller is in, and the caller\'s own or a private one (`messagingLinkableBotsWhere`)',
     reason:
       "The world already linked the bot to a messaging identity, so its owner is told to unlink it first (400).",
   },
@@ -395,7 +395,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "computer/restoreHomeVersion",
     kind: "unreached",
     verifiedByCode:
-      'apps/api/src/routes/computer.ts:381 "restoreHomeVersion: authed.computer.restoreHomeVersion.handler(async ({ context, input }) => { const computer = (await repos.getBot(context.actor, input.botId)).computer;" — the bot is read for the caller\'s actor before anything else',
+      'apps/api/src/routes/computer.ts:406 "restoreHomeVersion: authed.computer.restoreHomeVersion.handler(async ({ context, input }) => { const computer = (await getComputerBot(deps, context.actor, input.botId)).computer;" — the bot is read for the caller\'s actor (`repos.getBot` in `getComputerBot`) before anything else',
     reason:
       "The handler found the bot and its computer in the caller's Space; the world's computer keeps no earlier versions of its home, so the owner is refused after that (400).",
   },

@@ -280,7 +280,7 @@ describePostgres("a bot's extra chats through the bot API and chat apps (Postgre
     // Its organization has the Space's id; the person is deleted with the others by id.
     organizations.push(linked.spaceId, linked.userId);
     await system.messagingIdentity.update({
-      where: { botId: linked.botId },
+      where: { botId_userId: { botId: linked.botId, userId: linked.userId } },
       data: { dmThreadId: `telegram:${address}` },
     });
     const actor: Actor = {
