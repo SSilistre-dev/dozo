@@ -522,7 +522,6 @@ const SHAPE_CASES = {
       'name: "rakazo-instance-theme"',
       '"rakazo-account-export"',
       "rakazo-turn-document",
-      '"rakazo-slack-install"',
       "user.rakazo-bot-id",
       '"rakazo-calendar-denied"',
       "<string>rakazo-watch</string>",
@@ -605,8 +604,9 @@ const SHAPE_CASES = {
       'relative === ".rakazo"',
       // biome-ignore lint/suspicious/noTemplateCurlyInString: the sample is source text with a placeholder, not a template
       "`${root}/.rakazo/screens.json`",
+      '".rakazo-kimi-code"',
     ],
-    no: [".rakazo-notes", "x.rakazo-command-env", ".rakazo "],
+    no: [".rakazo-notes", "x.rakazo-command-env", ".rakazo ", ".rakazo-kimi-notes"],
     left: [".rakazo-command-env"],
   },
   "fs-path": {

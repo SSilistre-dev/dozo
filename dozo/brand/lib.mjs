@@ -612,6 +612,8 @@ addStems(
     "firstAccountSetupToken",
     // the web app: the signed-in account the sign-in page was opened from to add another
     "addingAccountFrom",
+    // the web app: whether the bot page's Open work section is folded
+    "openWorkFolded",
   ],
   (alt) => String.raw`(?<![A-Za-z0-9])rakazo\.${alt}(?![A-Za-z0-9_])`,
   dottedInCode,
@@ -805,7 +807,7 @@ addStems(
 );
 SHAPES.push({
   name: "hidden-name",
-  re: /(?<![\w-])\.rakazo(?:-command-env|-executables\.json|(?=\/|["'`]))/g,
+  re: /(?<![\w-])\.rakazo(?:-command-env|-executables\.json|-kimi-code|(?=\/|["'`]))/g,
   reason: "hidden files and directories inside the computer workspace",
 });
 // A part of a path that is free text must not carry the name, in any capitalisation: the row would
