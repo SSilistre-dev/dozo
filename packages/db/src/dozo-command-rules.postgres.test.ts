@@ -127,6 +127,19 @@ describePostgres("command rules (PostgreSQL)", () => {
     ).rejects.toThrow();
   });
 
+  it("turns the member's prefix rule for the same words into the exact allow they chose", async () => {
+    const owner = await member();
+    await always(owner, "ls src");
+    const [rule] = await runAsTenant(owner, () => listDozoCommandRules(prisma, owner));
+    await runAsTenant(owner, () =>
+      prisma.$transaction((tx) => updateDozoCommandRule(tx, owner, rule!.id, "allow_prefix")),
+    );
+    await always(owner, "ls src");
+    expect(await runAsTenant(owner, () => listDozoCommandRules(prisma, owner))).toMatchObject([
+      { id: rule!.id, effect: "allow" },
+    ]);
+  });
+
   it("keeps each member's rules to them, and removes only their own", async () => {
     const owner = await member();
     const other = await member();

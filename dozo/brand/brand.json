@@ -19832,6 +19832,60 @@
       "find": "msgid \"Arrive silently\"\nmsgstr \"Sessizce gelsin\"\n\n#: apps/web/src/components/dozo-quiet-hours-row.tsx",
       "replace": "msgid \"Arrive silently\"\nmsgstr \"Sessizce gelsin\"\n\n#: apps/mobile/components/dozo-bot-notify-row.tsx\n#: apps/web/src/pages/shell/dozo-bot-notify-row.tsx\nmsgid \"Only when I'm needed\"\nmsgstr \"Yalnızca bana ihtiyaç olunca\"\n\n#: apps/mobile/components/dozo-device-notify-row.tsx\n#: apps/web/src/components/dozo-device-notify-row.tsx\nmsgid \"When I'm needed\"\nmsgstr \"Bana ihtiyaç olunca\"\n\n#: apps/mobile/components/dozo-device-notify-row.tsx\n#: apps/web/src/components/dozo-device-notify-row.tsx\nmsgid \"Notifications on this device\"\nmsgstr \"Bu cihazdaki bildirimler\"\n\n#: apps/web/src/components/dozo-quiet-hours-row.tsx",
       "reason": "notify levels: the Turkish copy of a bot's needed-only switch and this device's level"
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tool-gate.ts",
+      "find": "import { dozoBlockedRefusal, dozoHostedCommandGate, dozoHeldInputOnceOnly, dozoHostedCommandHold } from \"../../dozo-command-gate.js\";",
+      "replace": "import { dozoAlwaysCannotPass, dozoBlockedRefusal, dozoHostedCommandGate, dozoHeldInputOnceOnly, dozoHostedCommandHold } from \"../../dozo-command-gate.js\";",
+      "reason": "Always allow saves a rule: the import of the rule below"
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tool-gate.ts",
+      "find": "|| dozoHeldInputOnceOnly(name, args, dozoHostedHold),",
+      "replace": "|| dozoHeldInputOnceOnly(name, args, dozoHostedHold) || dozoAlwaysCannotPass({ batch, unattendedWatch, ignoresAllowRules }),",
+      "reason": "Always allow saves a rule: a card offers it only where a rule for what it names passes the call (dozo-command-gate.ts dozoAlwaysCannotPass), so a batch entry naming no action no longer approves once and saves nothing, and a waiting card that offers it is one a saved rule may approve (apps/api/src/dozo-rule-cards.ts); kept on the same line, as the file is at its line limit"
+    },
+    {
+      "file": "apps/api/src/routes/account.ts",
+      "find": "dozoWhileAllowed } from \"../dozo-stream-membership.js\";\nimport type { RouterDeps } from \"../router.js\";",
+      "replace": "dozoWhileAllowed } from \"../dozo-stream-membership.js\";\nimport { dozoApproveRuleCards } from \"../dozo-rule-cards.js\";\nimport type { RouterDeps } from \"../router.js\";",
+      "requires": [
+        "apps/api/src/dozo-rule-cards.ts"
+      ],
+      "reason": "a saved rule approves the cards it passes: the import of the rule below"
+    },
+    {
+      "file": "apps/api/src/routes/account.ts",
+      "find": "        await preferencesChanged(context.actor.userId);\n        return approvalRuleDto(saved);",
+      "replace": "        await preferencesChanged(context.actor.userId);\n        // Dozo: the member's cards waiting in this Space that the rule now passes are approved.\n        if (saved.effect === \"always_allow\") await dozoApproveRuleCards(deps, context.actor);\n        return approvalRuleDto(saved);",
+      "reason": "a saved rule approves the cards it passes: an always-allow rule saved in Settings > Rules approves the member's waiting cards in this Space that offer Always allow for what it allows (apps/api/src/dozo-rule-cards.ts)"
+    },
+    {
+      "file": "apps/api/src/routes/threads.ts",
+      "find": "} from \"../dozo-call-recipient.js\";\nimport type { Actor, CardAnswer } from \"@rakazo/contracts\";",
+      "replace": "} from \"../dozo-call-recipient.js\";\nimport { dozoAlwaysAnswered } from \"../dozo-rule-cards.js\";\nimport type { Actor, CardAnswer } from \"@rakazo/contracts\";",
+      "requires": [
+        "apps/api/src/dozo-rule-cards.ts"
+      ],
+      "reason": "Always allow saves a rule: the import of the rule below"
+    },
+    {
+      "file": "apps/api/src/routes/threads.ts",
+      "find": "    await wakeRun(deps.jobs, input.runId);\n    return { ok: true as const };\n  };",
+      "replace": "    await wakeRun(deps.jobs, input.runId);\n    // Dozo: Always allow saved a rule: Settings > Rules shows it, and the cards it passes are approved.\n    if (input.answer === \"always\") await dozoAlwaysAnswered(deps, actor);\n    return { ok: true as const };\n  };",
+      "reason": "Always allow saves a rule: after the answer commits, the preferences signal makes an open Rules page re-read (the answer published only a runs signal), and the member's other waiting cards in the Space the rule passes are approved (apps/api/src/dozo-rule-cards.ts)"
+    },
+    {
+      "file": "apps/web/src/lib/query/space-changes.ts",
+      "find": "    [\"approvalRules\", \"effective\"],\n    [\"autoReview\", \"get\"],",
+      "replace": "    [\"approvalRules\", \"effective\"],\n    [\"dozoCommandRules\", \"list\"],\n    [\"autoReview\", \"get\"],",
+      "reason": "Always allow saves a rule: a command rule saved from a card shows at once in the Commands group of Settings > Rules, re-read on the preferences signal like the other rules"
+    },
+    {
+      "file": "apps/mobile/lib/api/roster-signals.ts",
+      "find": "            void refreshRpcQueries(\"approvalRules/effective\");\n            void refreshRpcQueries(\"autoReview/get\");",
+      "replace": "            void refreshRpcQueries(\"approvalRules/effective\");\n            void refreshRpcQueries(\"dozoCommandRules/list\");\n            void refreshRpcQueries(\"autoReview/get\");",
+      "reason": "Always allow saves a rule: a command rule saved from a card shows at once on the mobile Commands screen, re-read on the preferences signal like the other rules"
     }
   ],
   "assets": {
