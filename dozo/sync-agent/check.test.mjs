@@ -42,14 +42,14 @@ test("an upstream file, a workflow or a symlink is never published", () => {
   assert.equal(decide([changed("dozo/x", ["000000", "120000"])], reader()).verdict, "refuse");
 });
 
-test("a new fork migration waits for a person; one that was there before is never published", () => {
+test("a new fork migration is published and listed; one that was there before is refused", () => {
   const m = "packages/db/prisma/migrations/20270116000006_dozo_bot_chats_member_owner/migration.sql";
-  assert.equal(decide([changed(m, ["000000", "100644"])], reader()).verdict, "person");
+  assert.deepEqual(decide([changed(m, ["000000", "100644"])], reader()), { verdict: "publish", reasons: [m] });
   assert.equal(decide([changed(m)], reader()).verdict, "refuse");
   assert.equal(decide([changed(m, ["100644", "000000"])], reader()).verdict, "refuse");
 });
 
-test("ledgers, tests and fork code wait for a person", () => {
+test("ledgers, tests and fork code are published, each in the list", () => {
   for (const p of [
     "dozo/db/thread-bot-reviewed.tsv",
     "dozo/db/module-state-reviewed.tsv",
@@ -59,25 +59,25 @@ test("ledgers, tests and fork code wait for a person", () => {
     "dozo/docker/gate.sh",
     "dozo/brand/brand.config.test.mjs",
   ])
-    assert.equal(decide([changed(p)], reader()).verdict, "person", p);
+    assert.deepEqual(decide([changed(p)], reader()), { verdict: "publish", reasons: [p] }, p);
 });
 
-test("no change after the merge, or a pure re-anchor, merges by itself", () => {
-  assert.deepEqual(decide([], reader()), { verdict: "auto", reasons: [] });
+test("no change after the merge, or a pure re-anchor, lists nothing", () => {
+  assert.deepEqual(decide([], reader()), { verdict: "publish", reasons: [] });
   const moved = rule({
     find: "    try {\n      const answered = await respondToIncoming(call, () =>",
     replace: "    try {\n      if (isLeaving()) return;\n      const answered = await respondToIncoming(call, () =>",
   });
   const d = decide([changed(BRAND)], reader(brand([rule(), rule({ file: "b.ts" })]), brand([moved, rule({ file: "b.ts" })])));
-  assert.deepEqual(d, { verdict: "auto", reasons: [] });
+  assert.deepEqual(d, { verdict: "publish", reasons: [] });
 });
 
-test("a re-anchor that changes the lines the rule puts in waits for a person", () => {
+test("a re-anchor that changes the lines the rule puts in is listed", () => {
   const more = rule({ replace: "    try {\n      if (isLeaving()) return;\n      log();\n      const answered = await respond(call);" });
   assert.match(brandVerdict(brand([rule()]), brand([more]))[0], /changes what it does/);
 });
 
-test("a security rule, even only re-anchored, waits for a person", () => {
+test("a security rule, even only re-anchored, is listed", () => {
   const sec = rule({ reason: "who may edit a bot: only its owner" });
   const moved = { ...sec, find: `${sec.find}\n`, replace: `${sec.replace}\n` };
   assert.match(brandVerdict(brand([sec]), brand([moved])).join("\n"), /security rule re-anchored/);
@@ -85,12 +85,15 @@ test("a security rule, even only re-anchored, waits for a person", () => {
   assert.match(brandVerdict(brand([billing]), brand([{ ...billing, find: `x${billing.find}`, replace: `x${billing.replace}` }])).join(), /security/);
 });
 
-test("a dropped or added rule, or a change outside the anchored rules, waits for a person", () => {
+test("a dropped or added rule, or a change outside the anchored rules, is listed", () => {
   assert.match(brandVerdict(brand([rule()]), brand([]))[0], /rule dropped/);
   assert.match(brandVerdict(brand([]), brand([rule()]))[0], /rule added/);
   assert.match(brandVerdict(brand([], { leak: [] }), brand([], { leak: ["x"] }))[0], /"leak" changed/);
   assert.match(brandVerdict("{", brand([]))[0], /does not parse/);
-  assert.equal(decide([changed(BRAND, ["100644", "000000"])], reader()).verdict, "person");
+  assert.deepEqual(decide([changed(BRAND, ["100644", "000000"])], reader()), { verdict: "publish", reasons: [`${BRAND} added or deleted`] });
+  // Brand rules are listed next to the other files, not only when brand.json changed alone.
+  const both = decide([changed("dozo/x.ts"), changed(BRAND)], reader(brand([rule()]), brand([])));
+  assert.deepEqual(both.reasons, ["dozo/x.ts", `rule dropped: ${rule().file}: ${rule().reason}`]);
 });
 
 test("reordering rules is no change", () => {
