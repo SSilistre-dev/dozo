@@ -35,7 +35,7 @@ export function queuedMessageRoutes(ctx: RouterContext) {
     const setup = await modelSetup(deps, actor);
     if (setup.needsModel && !(await botsRunOwnModels(deps, actor, [botId])))
       throw new ORPCError("BAD_REQUEST", { message: MODEL_REQUIRED_SEND_ERROR });
-    await assertTeachingSendAllowed(deps.prisma, actor.spaceId, botId);
+    await assertTeachingSendAllowed(deps.prisma, actor, botId);
   }
 
   const changed = (actor: Actor) => deps.events.publishSpaceChange?.(actor.spaceId, "runs");
