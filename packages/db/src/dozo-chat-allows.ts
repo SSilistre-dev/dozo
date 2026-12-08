@@ -12,7 +12,7 @@ import { storedText } from "./database/text-sanitization.js";
 type Db = Pick<PrismaClient, "$queryRaw" | "$executeRaw"> | Prisma.TransactionClient;
 
 /** One allowed target, as the table's check keeps it. */
-export type DozoChatAllowTarget = {
+type DozoChatAllowTarget = {
   matchKind: "tool" | "site" | "connection_tool";
   matchValue: string;
 };
