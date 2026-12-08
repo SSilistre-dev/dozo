@@ -3,7 +3,8 @@ name: dozo-ios-cert
 # Renews the distribution certificate the iOS release (dozo-mobile-ios) signs with, with no person
 # and no Mac: dozo/mobile/ios-cert.sh, and dozo/mobile/README.md, Release.
 #
-# Monthly, and "Run workflow" on main. A certificate with more than 45 days left: nothing, green.
+# Monthly, and "Run workflow" on main. A certificate with more than 75 days left: nothing, green.
+# 75 days hold at least two monthly runs, so one run that fails or finds no runner is not the last.
 # Inside them: a new certificate from the App Store Connect API, a .p12 with a new password,
 # checked, and DOZO_IOS_DIST_CERT_P12 and DOZO_IOS_DIST_CERT_PASSWORD replaced in the Environment
 # "mobile-release"; then a macOS job runs the release's own setup step on the stored secrets. The
@@ -22,7 +23,7 @@ on:
   workflow_dispatch:
     inputs:
       mode:
-        description: "check: renew in the last 45 days only. dry-run: try everything, stop before creating a certificate. renew: now."
+        description: "check: renew in the last 75 days only. dry-run: try everything, stop before creating a certificate. renew: now."
         type: choice
         options: [check, dry-run, renew]
         default: check
@@ -51,7 +52,7 @@ jobs:
           persist-credentials: false
 
       # Last line: IOS-CERT: PASS|NOTHING TO DO|FAIL (...), also in the run's summary.
-      - name: Check the certificate, renew it in its last 45 days
+      - name: Check the certificate, renew it in its last 75 days
         id: cert
         env:
           MODE: ${{ inputs.mode || 'check' }}

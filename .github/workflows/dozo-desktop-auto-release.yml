@@ -1,14 +1,16 @@
 name: dozo-desktop-auto-release
 
-# Releases the desktop app once a week with nobody at a keyboard: the next patch version, built
-# from the commit production runs (the last successful dozo-deploy run, which passed make qa),
-# never from main's own tip. With nothing new for the app or its local server since the last
-# published desktop release it stops quietly. The whole path, how "nothing new" is decided and what
-# a failed run leaves behind: dozo/desktop/README.md, "Updates".
+# Releases the desktop app once a month with nobody at a keyboard, on the 3rd: two days after the
+# monthly upstream sync (dozo-sync), for its pull request to merge and deploy. The next patch
+# version, built from the commit production runs (the last successful dozo-deploy run, which passed
+# make qa), never from main's own tip. With nothing new for the app or its local server since the
+# last published desktop release, or no upstream sync merged since then, it stops quietly. The
+# whole path, how "nothing new" is decided and what a failed run leaves behind:
+# dozo/desktop/README.md, "Updates".
 #
 # Off by default. The schedule releases only while the repository variable
-# DOZO_AUTO_DESKTOP_RELEASE is `on`. "Run workflow" on main releases whatever the variable says: it
-# is a person asking. Any other branch is skipped.
+# DOZO_AUTO_DESKTOP_RELEASE is `on`. "Run workflow" on main releases whatever the variable says, and
+# without waiting for a sync: it is a person asking. Any other branch is skipped.
 #
 # It holds no secret and reaches none. The signing keys live in the `desktop-release` environment,
 # which takes only runs on a desktop-v* tag, so this run on main is refused there. It makes the
@@ -29,7 +31,7 @@ name: dozo-desktop-auto-release
 # dozo-* workflows use).
 on:
   schedule:
-    - cron: "23 7 * * 2"
+    - cron: "23 7 3 * *"
   workflow_dispatch:
 
 permissions: {}

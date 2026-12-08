@@ -1022,7 +1022,7 @@ only on the Mac that built it; a downloaded copy is blocked by Gatekeeper.
   system whose build failed.
   The apps read `releases/latest`, so no other release may become the latest: every app would find
   no manifest and stop updating until a desktop release is latest again.
-- Every week, with nobody at a keyboard (`dozo-desktop-auto-release`; off until the repository
+- Once a month, on the 3rd, with nobody at a keyboard (`dozo-desktop-auto-release`; off until the repository
   variable `DOZO_AUTO_DESKTOP_RELEASE` is `on`, and "Run workflow" on `main` runs it whatever the
   variable says). `release-ci.sh plan` takes the commit production runs, the one of the last
   successful `dozo-deploy` run, never the tip of `main`, and stops quietly when nothing new would
@@ -1032,6 +1032,8 @@ only on the Mac that built it; a downloaded copy is blocked by Gatekeeper.
   `SERVER_PATHS` in the script) differs between the last published desktop release and that
   commit. Otherwise the version is the next patch after the newest `desktop-v*` tag, or the
   tree's when a person raised it further (that is how a minor version is released).
+  A scheduled run also stops quietly when no upstream sync merged between the last published
+  desktop release and that commit (production holds no newer `origin/upstream-main` commit).
 - The local server goes first. When what it is built from changed since the last published
   `server-v*` release, the run tags the same commit `server-v<upstream version>-<next revision>`,
   starts `dozo-server-bundle` on that tag, waits for its builds and end-to-end tests and publishes

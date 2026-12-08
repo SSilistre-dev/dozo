@@ -146,9 +146,8 @@ git tag mobile-v1.0.14 && git push origin mobile-v1.0.14
 ### iOS (GitHub Actions)
 
 The `dozo-mobile-ios` workflow releases the app with nobody's Mac: it builds, uploads to TestFlight
-and submits for App Review, with release as soon as Apple approves. It runs about every two weeks,
-on the 1st and the 15th of each month at 06:23 UTC (App Review tends to take that long; cron has
-no "every other week", and days of the month need no rule for a year's end), and by hand (Actions,
+and submits for App Review, with release as soon as Apple approves. It runs on the 4th of each
+month at 06:23 UTC, three days after the monthly upstream sync (`dozo/SYNC.md`), and by hand (Actions,
 run workflow, on `main`), never on a pull request. The scheduled run does nothing unless the
 repository variable `DOZO_AUTO_IOS_RELEASE` is `on`; a run by hand on `main`
 releases whatever the variable says. One run at a time, and a running one is never cancelled.
@@ -159,7 +158,8 @@ What a run does, in order (`release-ci.sh`, `ios-release.mjs`):
 1. The commit. Not the tip of `main`: the commit of the last `dozo-deploy` run whose deploy job
    succeeded, so the app never runs ahead of the server and never ships a commit whose gate failed.
    It must be on `main`. When a tag `ios-v*` already holds that commit it was released, and the run
-   ends green with nothing built. This choice is made by the script at the tip of `main`; the job
+   ends green with nothing built. So does a scheduled run when no upstream sync merged between the
+   newest `ios-v*` tag and that commit (a run by hand does not wait for one). This choice is made by the script at the tip of `main`; the job
    that builds runs that commit's own scripts, so a change to those takes effect once it is
    deployed. A rollback made by hand on the host is not seen.
 2. The branded tree of that commit, made on Ubuntu without any secret.
@@ -226,13 +226,13 @@ certificate on each one, and a team holds only a few. So here `build.sh archive`
   carries what its app id has in the developer portal (push, which calls use too, the app group,
   Communication Notifications), so the one-time portal setup above is all the capabilities need.
 - The certificate lasts a year and renews itself: the monthly `dozo-ios-cert` workflow
-  (`ios-cert.sh`) reads it from the secret and, in its last 45 days, makes a key and a CSR on the
+  (`ios-cert.sh`) reads it from the secret and, in its last 75 days (at least two monthly runs, so one that fails is not the last), makes a key and a CSR on the
   runner, asks the App Store Connect API for a new certificate of the same type, builds a `.p12`
   with a fresh random password (3DES and a SHA-1 MAC, which macOS's keychain imports), checks it
   (it opens, the key is the certificate's, it outlives the window, it chains to Apple's root
   through the WWDR intermediate it names) and replaces the two secrets. A second job then runs
   the release's own setup step on the stored secrets on the release's macOS image. The old
-  certificate is not revoked: it expires within those 45 days, so it holds no slot of the
+  certificate is not revoked: it expires within those 75 days, so it holds no slot of the
   team's few when the next renewal comes. A certificate made by a run that then failed before
   storing it is revoked again. The profiles follow by themselves (above). Nothing but the run's
   verdict line is printed; the key, the password and the `.p12` live in a scratch directory
