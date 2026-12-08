@@ -19225,8 +19225,8 @@
     },
     {
       "file": "packages/adapters/src/runs/lifecycle/run-notifications.ts",
-      "find": "import { memorySuggestionNotice } from \"../../memory/memory-suggestions.prompt.js\";\n",
-      "replace": "import { memorySuggestionNotice } from \"../../memory/memory-suggestions.prompt.js\";\nimport { dozoChatNoticeAllowed } from \"../../notifications/dozo-notify-levels.js\";\n",
+      "find": "import { memorySuggestionNotice } from \"../../memory/memory-suggestions.prompt.js\";\nimport { notificationIdentity } from \"../../notifications/notification-identity.js\";\n",
+      "replace": "import { memorySuggestionNotice } from \"../../memory/memory-suggestions.prompt.js\";\nimport { dozoChatNoticeAllowed } from \"../../notifications/dozo-notify-levels.js\";\nimport { notificationIdentity } from \"../../notifications/notification-identity.js\";\n",
       "requires": [
         "packages/adapters/src/notifications/dozo-notify-levels.ts"
       ],
@@ -19264,8 +19264,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/use-browser-notifications.ts",
-      "find": "      if (typeof Notification === \"undefined\" || Notification.permission !== \"granted\") return;\n",
-      "replace": "      if (typeof Notification === \"undefined\" || Notification.permission !== \"granted\") return;\n      if (!dozoDeviceNotifies(alert.kind)) return;\n",
+      "find": "      if (typeof Notification === \"undefined\" || Notification.permission !== \"granted\") return;\n      // A team-chat conversation's thread is never the chat on screen.\n",
+      "replace": "      if (typeof Notification === \"undefined\" || Notification.permission !== \"granted\") return;\n      if (!dozoDeviceNotifies(alert.kind)) return;\n      // A team-chat conversation's thread is never the chat on screen.\n",
       "requires": [
         "apps/web/src/lib/preferences/dozo-device-notify.ts"
       ],
@@ -19318,8 +19318,8 @@
     },
     {
       "file": "apps/web/src/pages/settings/AccountSettingsOverlay.test.tsx",
-      "find": "vi.mock(\"../../components/dozo-daily-digest-row\", () => ({ DozoDailyDigestRow: () => null }));\n",
-      "replace": "vi.mock(\"../../components/dozo-daily-digest-row\", () => ({ DozoDailyDigestRow: () => null }));\nvi.mock(\"../../components/dozo-device-notify-row\", () => ({ DozoDeviceNotifyRow: () => null }));\n",
+      "find": "vi.mock(\"../../components/dozo-daily-digest-row\", () => ({ DozoDailyDigestRow: () => null }));\nvi.mock(\"../../components/dozo-appearance\", () => ({\n",
+      "replace": "vi.mock(\"../../components/dozo-daily-digest-row\", () => ({ DozoDailyDigestRow: () => null }));\nvi.mock(\"../../components/dozo-device-notify-row\", () => ({ DozoDeviceNotifyRow: () => null }));\nvi.mock(\"../../components/dozo-appearance\", () => ({\n",
       "reason": "upstream test of the general settings: the fork's device notify row uses a select this test's component mock does not provide, so it is replaced as the quiet-hours row is (dozo-device-notify-row.test.tsx tests it)"
     },
     {
