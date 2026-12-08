@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Offline checks of the unattended deploy (deploy-ci.sh, .github/workflows/dozo-deploy.yml and the one
-# line of deploy.sh that knows a public log). deploy-ci.sh and the real outage-probe.sh run from a
+# Offline checks of the unattended deploy (deploy-ci.sh, .github/workflows/dozo-deploy.yml and
+# dozo-site-deploy.yml, and the lines of deploy.sh it reads). deploy-ci.sh and the real outage-probe.sh run from a
 # scratch repository beside a stub deploy.sh that prints what the real one prints, with a stub curl
 # as the live app; no ssh, no network. Run by `gate.sh olc`.
 # Usage: deploy-ci.test.sh. Exit 0 all pass, 1 a case failed (each is printed).
@@ -31,8 +31,10 @@ echo "\$*" >>"$WORK/calls"
 STUB
 # The live app: what $WORK/code says (at 200 the stream and the socket answer 401, as they do
 # without a session). `flaky` fails every second request of each target, never two in a row.
+# The landing page at site.example answers with what $WORK/page holds, and fails when it is empty.
 cat >"$WORK/bin/curl" <<STUB
 #!/usr/bin/env bash
+case "\$*" in *https://site.example/*) [ -s "$WORK/page" ] && cat "$WORK/page" && exit 0; exit 22 ;; esac
 code=\$(cat "$WORK/code")
 if [ "\$code" = flaky ]; then
   count="$WORK/n.\$(printf '%s' "\$*" | cksum | cut -d' ' -f1)"
@@ -214,7 +216,59 @@ grep -q "^::error title=dozo-deploy::DEPLOY-CI: FAIL ($TAG: " <<<"$LAST" || bad 
 grep -q "^DEPLOY-CI: FAIL ($TAG: .*ROLLED BACK to $PREV" "$WORK/summary" || bad "run: the verdict is not in the step summary"
 ci cleanup >/dev/null
 
+# --- site ---
+# Two commits: the one before (its deploy.sh is the stand-in) and this run's. The stand-in does
+# what $WORK/site.<its commit> says, so this run's publish and the rollback's can differ.
+git -C "$R" add dozo/deploy/deploy.sh
+git -C "$R" -c user.name=test -c user.email=test@example.invalid commit -q -m two
+SPREV=$(git -C "$R" rev-parse --short=12 HEAD)
+git -C "$R" -c user.name=test -c user.email=test@example.invalid commit -q --allow-empty -m three
+STAG=$(git -C "$R" rev-parse --short=12 HEAD)
+printf '. "%s/site-plan.$(git -C "$(dirname "$0")" rev-parse --short=12 HEAD)"\n' "$WORK" >"$WORK/plan.site"
+COPIED="echo '[deploy] copy the landing page to the host'"
+SPASSED="echo '[deploy] DEPLOY: PASS (site at https://site.example/)'"
+ci setup "${GOOD[@]}" DOKPLOY_SITE_COMPOSE_ID=site1 DOZO_SITE_DOMAIN=site.example >/dev/null || bad "setup before the site cases failed"
+grep -qx 'DOKPLOY_SITE_COMPOSE_ID=site1' "$CI/deploy.conf" || bad "setup: the site's compose id is not in the settings file"
+# case_site <name> <this commit's plan> <the commit before's plan> <page at the start> <want exit> <want calls> <want in the last line>
+case_site() {
+  local name=$1 want_rc=$5 want_calls=$6 want_line=$7 out rc calls
+  printf '%s\n' "$2" >"$WORK/site-plan.$STAG"
+  printf '%s\n' "$3" >"$WORK/site-plan.$SPREV"
+  printf '%s' "$4" >"$WORK/page"
+  : >"$WORK/calls"
+  out=$(ci site)
+  rc=$?
+  calls=$(tr '\n' ',' <"$WORK/calls")
+  [ "$rc" -eq "$want_rc" ] || bad "site, $name: exit $rc, want $want_rc: $out"
+  [ "$calls" = "$want_calls" ] || bad "site, $name: deploy.sh was called as '$calls', want '$want_calls'"
+  case $(tail -n 1 <<<"$out") in
+    "DEPLOY-CI: "*"$want_line"*) ;;
+    *) bad "site, $name: the last line is '$(tail -n 1 <<<"$out")', want one with '$want_line'" ;;
+  esac
+  [ "$(git -C "$R" worktree list | wc -l)" = 1 ] || bad "site, $name: left a worktree behind"
+}
+PAGE='<html><title>Dozo</title>'
+case_site "a healthy publish" "$COPIED; $SPASSED" "exit 9" "$PAGE" 0 "site," "PASS (landing page of $STAG live at https://site.example/)"
+case_site "a page that does not answer before" "$COPIED; $SPASSED" "exit 9" "" 2 "" "nothing was deployed)"
+case_site "another page at the address" "$COPIED; $SPASSED" "exit 9" "<title>Parked domain</title>" 2 "" "nothing was deployed)"
+case_site "a failure before the copy" "echo '[deploy] FAIL: DOKPLOY_SITE_COMPOSE_ID is not set' >&2; exit 2" "exit 9" "$PAGE" \
+  2 "site," "deploy.sh site failed (exit 2); nothing was copied to the host, so nothing is rolled back)"
+case_site "a failure after the copy" "$COPIED; echo '[deploy] FAIL: does not serve what was published' >&2; exit 2" "$COPIED; $SPASSED" "$PAGE" \
+  2 "site,site," "ROLLED BACK to the landing page of $SPREV)"
+case_site "a pass line about another address" "$COPIED; echo '[deploy] DEPLOY: PASS (site at https://other.example/)'" "$COPIED; $SPASSED" "$PAGE" \
+  2 "site,site," "deploy.sh site did not report the page live; ROLLED BACK to the landing page of $SPREV)"
+case_site "a rollback that fails" "$COPIED; exit 2" "$COPIED; exit 2" "$PAGE" \
+  2 "site,site," "ROLLBACK to the landing page of $SPREV FAILED: the site needs a person now)"
+ci cleanup >/dev/null
+[ ! -e "$CI" ] || bad "cleanup after site: left files behind: $(ls -A "$CI" 2>&1)"
+
 # --- the real deploy.sh ---
+# site() reads these two lines; a change to either must change deploy-ci.sh with it.
+grep -qF 'say "copy the landing page to the host"' "$HERE/deploy.sh" ||
+  bad "deploy.sh no longer prints 'copy the landing page to the host': deploy-ci.sh site knows from it that the host changed"
+# shellcheck disable=SC2016
+grep -qF 'url="https://$DOZO_SITE_DOMAIN/"' "$HERE/deploy.sh" && grep -qF 'say "DEPLOY: PASS (site at $url)"' "$HERE/deploy.sh" ||
+  bad "deploy.sh site no longer ends with 'DEPLOY: PASS (site at https://<site domain>/)': deploy-ci.sh site takes the page as live from that line"
 # run() reads these two lines; a change to either must change deploy-ci.sh with it.
 # shellcheck disable=SC2016 # the source text is looked for as written
 grep -qF 'say "panel: deploying $tag (was ${previous:-nothing})"' "$HERE/deploy.sh" ||
@@ -267,6 +321,25 @@ grep -qF "  group: \${{ ($COND) && 'dozo-deploy' || " <<<"$wf" || bad "workflow:
 ! sed -n '1,/^  deploy:$/p' <<<"$wf" | grep -q 'secrets\.' || bad "workflow: a job before the deploy job reads a secret (the gate runs the repository's code)"
 ! grep -qiE 'StrictHostKeyChecking|accept-new' <<<"$wf" || bad "workflow: host key checking is set outside deploy-ci.sh"
 ! grep -q 'accept-new\|StrictHostKeyChecking[ =]no' "$HERE/deploy-ci.sh" || bad "deploy-ci.sh: the host key is taken on trust"
+
+# The landing page's workflow: the same guards, one job, its own switch.
+wf=$(grep -v '^ *#' "$ROOT/.github/workflows/dozo-site-deploy.yml" 2>/dev/null) || bad "site workflow: it is missing"
+! grep -q 'pull_request' <<<"$wf" || bad "site workflow: it must never run for a pull request"
+grep -qx 'permissions: {}' <<<"$wf" || bad "site workflow: the top-level permissions are not empty"
+grep -qx '  cancel-in-progress: false' <<<"$wf" || bad "site workflow: a running publish could be cancelled by a newer one"
+COND="github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.DOZO_AUTO_SITE_DEPLOY == 'on')"
+grep -qxF "    if: $COND" <<<"$wf" || bad "site workflow: the job does not wait for main and DOZO_AUTO_SITE_DEPLOY=on (or a person's run)"
+grep -qF "  group: \${{ ($COND) && 'dozo-site-deploy' || " <<<"$wf" || bad "site workflow: the concurrency group and the job's condition differ"
+[ "$(grep -c '^  [a-z-]*:$' <<<"$(sed -n '/^jobs:$/,$p' <<<"$wf")")" = 1 ] || bad "site workflow: a job beside the deploy job (it would run with the same trigger and no gate)"
+[ "$(grep -c '^    environment: production$' <<<"$wf")" = 1 ] || bad "site workflow: the deploy job does not use the production environment"
+[ "$(grep -c 'uses: actions/checkout@' <<<"$wf")" = "$(grep -c '^          persist-credentials: false$' <<<"$wf")" ] || bad "site workflow: a checkout leaves its token in .git/config"
+grep -qx '          fetch-depth: 2' <<<"$wf" || bad "site workflow: the checkout lacks the commit before, which the rollback publishes"
+! grep 'uses:' <<<"$wf" | grep -qvE 'uses: [^@ ]+@[0-9a-f]{40} # v[0-9]' || bad "site workflow: an action is not pinned to a full commit with its version"
+! grep -qiE 'StrictHostKeyChecking|accept-new' <<<"$wf" || bad "site workflow: host key checking is set outside deploy-ci.sh"
+# What deploy.sh site publishes is what triggers it.
+for path in dozo/landing/ dozo/deploy/site.nginx.conf dozo/deploy/compose.site.yml dozo/deploy/site-assets.sh dozo/deploy/site-reload.sh; do
+  grep -q "^      - \"$path" <<<"$wf" || bad "site workflow: a change to $path does not publish"
+done
 
 [ "$FAILED" -eq 0 ] && echo "[ci.test] PASS"
 exit "$FAILED"

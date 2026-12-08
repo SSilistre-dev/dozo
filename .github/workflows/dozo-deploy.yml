@@ -8,7 +8,7 @@ name: dozo-deploy
 #
 # Off by default. A push to main deploys only while the repository variable DOZO_AUTO_DEPLOY is
 # `on`. "Run workflow" on main deploys whatever the variable says: it is a person asking. Any other
-# branch is skipped. The landing page (deploy.sh site) is not part of it.
+# branch is skipped. The landing page (deploy.sh site) is published by dozo-site-deploy.yml.
 #
 # The secrets live in the GitHub Environment "production" and only the deploy job names it; limit
 # that environment to the main branch in the repository settings, or any branch's copy of this file
