@@ -226,13 +226,13 @@ certificate on each one, and a team holds only a few. So here `build.sh archive`
   carries what its app id has in the developer portal (push, which calls use too, the app group,
   Communication Notifications), so the one-time portal setup above is all the capabilities need.
 - The certificate lasts a year and renews itself: the monthly `dozo-ios-cert` workflow
-  (`ios-cert.sh`) reads it from the secret and, in its last 45 days, makes a key and a CSR on the
+  (`ios-cert.sh`) reads it from the secret and, in its last 75 days (at least two monthly runs, so one that fails is not the last), makes a key and a CSR on the
   runner, asks the App Store Connect API for a new certificate of the same type, builds a `.p12`
   with a fresh random password (3DES and a SHA-1 MAC, which macOS's keychain imports), checks it
   (it opens, the key is the certificate's, it outlives the window, it chains to Apple's root
   through the WWDR intermediate it names) and replaces the two secrets. A second job then runs
   the release's own setup step on the stored secrets on the release's macOS image. The old
-  certificate is not revoked: it expires within those 45 days, so it holds no slot of the
+  certificate is not revoked: it expires within those 75 days, so it holds no slot of the
   team's few when the next renewal comes. A certificate made by a run that then failed before
   storing it is revoked again. The profiles follow by themselves (above). Nothing but the run's
   verdict line is printed; the key, the password and the `.p12` live in a scratch directory
