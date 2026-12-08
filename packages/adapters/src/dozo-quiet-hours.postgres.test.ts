@@ -9,7 +9,9 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   dozoHoldRoutine,
   readDozoQuietHours,
+  readDozoQuietState,
   saveDozoQuietHours,
+  saveDozoQuietNotifications,
   suggestDozoQuietHours,
 } from "./dozo-quiet-hours.js";
 
@@ -155,6 +157,27 @@ describePostgres("quiet hours on routines (PostgreSQL)", () => {
     await saveDozoQuietHours(deps, actor.userId, []);
     expect(await readDozoQuietHours(prisma, actor.userId)).toEqual([]);
     expect(await legacy()).toEqual([]);
+  });
+
+  it("keeps what pushes do apart from the ranges", async () => {
+    const actor = await person();
+    const deps = { prisma, jobs: { enqueue: vi.fn() } as unknown as JobPublisher };
+    const night = { startMinute: 22 * 60, endMinute: 7 * 60, days: ALL };
+    expect(await readDozoQuietState(prisma, actor.userId)).toEqual({
+      ranges: [],
+      notifications: "wait",
+    });
+    await saveDozoQuietHours(deps, actor.userId, [night]);
+    await saveDozoQuietNotifications(prisma, actor.userId, "silent");
+    expect(await readDozoQuietState(prisma, actor.userId)).toEqual({
+      ranges: [night],
+      notifications: "silent",
+    });
+    await saveDozoQuietHours(deps, actor.userId, []);
+    expect(await readDozoQuietState(prisma, actor.userId)).toEqual({
+      ranges: [],
+      notifications: "silent",
+    });
   });
 
   it("reads a range the previous release saved as one on every day", async () => {
