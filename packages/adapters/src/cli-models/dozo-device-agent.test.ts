@@ -79,7 +79,7 @@ class Computer implements DeviceAgentGateway {
       throw this.stopFailure ?? new UserDeviceOfflineError();
     if (sent.method === "agentToolResult") this.result(String(sent.callId)).resolve();
     if (sent.method === "agentStop") this.stopped.resolve();
-    if (sent.method !== "agentTurn") return;
+    if (sent.method !== "agentTurn" && sent.method !== "agentAnswer") return;
     signal.addEventListener("abort", () => this.cancelled.push(String(sent.runId)), { once: true });
     for (const step of this.script) {
       if ("wait" in step) await withAbort(this.result(String(step.wait)).promise, signal);
@@ -376,6 +376,99 @@ describe("an agent turn on the person's own computer", () => {
       runId: "run-1",
       input: "Yes, go ahead",
     });
+  });
+
+  it("puts the agent's question to the chat, and sends the computer only the card's answer", async () => {
+    const computer = new Computer();
+    computer.script = [
+      { type: "started" },
+      { type: "text", text: "Looking." },
+      {
+        type: "approvalAsk",
+        id: "q1",
+        summary: "Antigravity asks before it goes on (execute).",
+        detail: "Run the tests\n\n/Users/ada/notes/a.md",
+      },
+      { hang: true },
+    ];
+    const prisma = database({ declared: [`agent:${AGENT}`, "shell", "agent-ask"] });
+    const saved: Array<{ capture: () => string; executionId: string }> = [];
+    const events = await collect(
+      runtimeOn(computer, prisma).runtime.run(
+        request({
+          onCheckpoint: async (capture: () => string, executionId: string) => {
+            saved.push({ capture, executionId });
+          },
+        }),
+        {},
+      ),
+    );
+    expect(computer.sent("agentTurn")[0]?.request.askInChat).toBe(true);
+    expect(events).toEqual([
+      { type: "text", text: "Looking." },
+      {
+        type: "ask",
+        executionId: "run-1:q1",
+        text: "Antigravity asks before it goes on (execute).",
+        detail: "Run the tests\n\n~/notes/a.md",
+        actions: [
+          { id: "allow-once", label: "Allow once" },
+          { id: "decline", label: "Decline" },
+        ],
+      },
+    ]);
+    // The computer holds the turn: it is let go, never stopped.
+    expect(computer.sent("agentStop")).toEqual([]);
+    expect(computer.cancelled).toEqual(["run-1"]);
+    expect(saved.map((entry) => entry.executionId)).toEqual(["run-1:q1"]);
+    const checkpoint = saved[0]!.capture();
+
+    // Another process takes the run up after the owner answered the card: it sends that answer,
+    // to the same person's same computer, and nothing of the conversation.
+    for (const [answer, allow] of [
+      ["Allow once", true],
+      ["Decline", false],
+      ["Allow it", false],
+    ] as const) {
+      const again = new Computer();
+      again.script = [{ type: "started" }, { type: "text", text: "Done." }, { type: "done" }];
+      const resumed = await collect(
+        runtimeOn(again, prisma).runtime.run(
+          request({
+            prompt: answer,
+            turnCheckpoint: checkpoint,
+            resumeToolResult: { content: [{ type: "text", text: answer }] },
+          } as Partial<AgentRunRequest>),
+          {},
+        ),
+      );
+      expect(again.requests.map((entry) => [entry.userId, entry.deviceId])).toEqual([
+        ["ada", "dev-1"],
+        ["ada", "dev-1"],
+      ]);
+      expect(again.sent("agentTurn")).toEqual([]);
+      expect(again.sent("agentAnswer")[0]?.request).toEqual({
+        method: "agentAnswer",
+        runId: "run-1",
+        botId: "bot-1",
+        id: "q1",
+        allow,
+      });
+      expect(resumed).toEqual([{ type: "text", text: "Done." }, { type: "done" }]);
+    }
+  });
+
+  it("asks in the chat only a computer that said it can, and stops a question sent anyway", async () => {
+    const computer = new Computer();
+    computer.script = [
+      { type: "started" },
+      { type: "approvalAsk", id: "q1", summary: "Antigravity asks.", detail: "" },
+      { type: "done" },
+    ];
+    const events = runtimeOn(computer).runtime.run(request(), {});
+    await expect(collect(events)).rejects.toThrow(AGENT_INTERRUPTED_ERROR);
+    expect(computer.sent("agentTurn")[0]?.request).not.toHaveProperty("askInChat");
+    expect(computer.sent("agentStop")).toHaveLength(1);
   });
 
   it("shows when nobody answered on the computer in time", async () => {
