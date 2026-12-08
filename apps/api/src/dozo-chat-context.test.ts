@@ -2,6 +2,7 @@ import { createRouterClient } from "@orpc/server";
 import { historyCompactJobKey } from "@rakazo/adapter-kit";
 import { listPiCatalog } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
+import { deferred } from "@rakazo/core/test-async";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   compactable,
@@ -180,22 +181,20 @@ describe("dozoChatContext.compact", () => {
   });
 
   it("runs one summary per chat at a time: a request meanwhile only moves how far it goes", async () => {
-    let finish = () => {};
-    const compactNow = vi.fn(
-      (_payload: unknown) =>
-        new Promise<void>((resolve) => {
-          finish = resolve;
-        }),
-    );
+    let pending = deferred();
+    const compactNow = vi.fn((_payload: unknown) => {
+      pending = deferred();
+      return pending.promise;
+    });
     const { client, jobs, state } = setup({}, { compactNow });
     await client.compact({ botId: "bot-1" });
     state.thread = { ...state.thread, nextMessageSeq: 12 };
     await client.compact({ botId: "bot-1" });
     expect(compactNow).toHaveBeenCalledTimes(1);
-    finish();
+    pending.resolve();
     await vi.waitFor(() => expect(compactNow).toHaveBeenCalledTimes(2));
     expect(compactNow).toHaveBeenLastCalledWith(expect.objectContaining({ upToSeq: 11 }));
-    finish();
+    pending.resolve();
     await vi.waitFor(() => expect(jobs.cancel).toHaveBeenCalledTimes(1));
   });
 

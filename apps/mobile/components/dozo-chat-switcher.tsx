@@ -4,8 +4,12 @@ import { useLingui } from "@lingui/react/macro";
 import type { DozoBotChat } from "@rakazo/contracts";
 import { useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
-import { dozoChatRoute, useDozoBotChats, useDozoNewChat } from "../lib/dozo-bot-chats";
-import { useDozoChatContext } from "../lib/dozo-chat-context";
+import {
+  dozoChatRoute,
+  useDozoBotChats,
+  useDozoChatContext,
+  useDozoNewChat,
+} from "../lib/dozo-bot-chats";
 import { native, useResolvedAppearance } from "../lib/native/native";
 import { useInboxBot } from "../lib/search/search-inbox";
 import { NativeSymbol } from "./native/native-symbol";

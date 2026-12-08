@@ -26,12 +26,6 @@ vi.mock("../../lib/query/query", async (importOriginal) => ({
   }),
 }));
 vi.mock("../../lib/dozo-error-text", () => ({ toastError: api.toastError }));
-vi.mock("@lingui/react/macro", () => ({
-  useLingui: () => ({
-    t: (strings: TemplateStringsArray, ...values: unknown[]) =>
-      strings.reduce((text, part, index) => `${text}${values[index - 1] ?? ""}${part}`),
-  }),
-}));
 vi.mock("@rakazo/ui-web", () => ({
   DropdownMenuItem: ({ children, ...props }: ComponentProps<"button">) => (
     <button type="button" role="menuitem" {...props}>

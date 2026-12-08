@@ -59,9 +59,6 @@ vi.mock("./dozo-bot-chats", () => ({
   }),
   useDozoBotChats: () => api.chats,
   useDozoNewChat: () => ({ run: api.run, pending: api.pending }),
-}));
-
-vi.mock("./dozo-chat-context", () => ({
   useDozoChatContext: () => ({
     context: api.context,
     compact: { run: api.compact, pending: false },
