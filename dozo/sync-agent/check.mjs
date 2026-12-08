@@ -7,23 +7,28 @@
 //
 // <main> and <upstream> are the tips fetched from origin and from upstream by the publish job;
 // <merge> is sync.sh's merge commit and <tip> the branch to publish (equal when no agent ran).
-// Exit 0: publish and turn on auto-merge. Exit 3: publish, leave the pull request for a person.
-// Exit 2: publish nothing. Exit 64: usage. Reasons go to stdout, one per line.
+// Exit 0: publish, with auto-merge; each "changed:" line names a change beyond a pure re-anchor of
+// the brand rules, for the pull request's list. Exit 2: refuse, publish nothing ("refuse:" lines).
+// Exit 64: usage. The last line is "verdict: publish|refuse (...)".
 import { execFileSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const BRAND = "dozo/brand/brand.json";
 
 // Words of a rule that may carry sign-in, authorization, approvals, send limits, billing, tenant
-// isolation, the sandbox or a secret. Deliberately broad: a false hit only costs a person's look.
+// isolation, the sandbox or a secret. Deliberately broad: a false hit only adds a line to the list.
 const SECURITY =
   /auth|sign.?in|sign.?up|log.?in|log.?out|session|password|passkey|token|secret|credential|cookie|oauth|permission|\brole|admin|owner|approv|consent|limit|quota|billing|\bbill|\bplans?\b|price|pricing|stripe|payment|checkout|subscri|tenant|isolat|sandbox|computer|exec|spawn|shell|\bhost|csrf|cors|crypt|vault|invite|member|guard|policy|seal|trust|verif|access|privat|security|allow|deny|block|refus|forbid|\bkey\b|api.?key|process\.env|rate|throttl|redirect|origin|jwt|hmac|signature|signed|webhook|sanitiz|escap|xss|rbac|\bacl|scope|bearer|header|url|csp|nonce|hash/i;
+
+// A fork migration, named like the fork's others: what dozo/SYNC.md ("Threads owner guard") asks
+// for when upstream changes the threads owner check. Only a new one may be published (decide).
+const FORK_MIGRATION = /^packages\/db\/prisma\/migrations\/\d{14}_dozo_[a-z0-9_]+\/migration\.sql$/;
 
 // A path the agent may change at all: the fork's own files. Upstream files, workflows, the Makefile
 // and build output never.
 export function forkOwned(path) {
   if (path.startsWith("dozo/.stage/")) return false;
-  if (path.startsWith("dozo/")) return true;
+  if (path.startsWith("dozo/") || FORK_MIGRATION.test(path)) return true;
   return /^(apps|packages)\//.test(path) && path.split("/").some((part) => part.startsWith("dozo-"));
 }
 
@@ -47,9 +52,9 @@ const label = (rule) => `${rule.file}: ${rule.reason}`;
 const touchesSecurity = (rule) =>
   SECURITY.test([rule.file, rule.reason, rule.find, rule.replace, ...(rule.requires ?? [])].join("\n"));
 
-// Auto-merge only a pure re-anchor: brand.json alone changed, only its anchored rules, each changed
-// rule keeps its file, reason, requirements and the very lines it takes out and puts in (only the
-// context it is found by moved), and none of them reads like a security rule.
+// What a brand.json change did beyond a pure re-anchor (a rule that keeps its file, reason,
+// requirements and the very lines it takes out and puts in, only the context it is found by moved,
+// and does not read like a security rule): one line each, for the pull request's list.
 export function brandVerdict(oldText, newText) {
   let before, after;
   try {
@@ -61,7 +66,7 @@ export function brandVerdict(oldText, newText) {
   const reasons = [];
   for (const k of new Set([...Object.keys(before), ...Object.keys(after)])) {
     if (k !== "anchored" && JSON.stringify(before[k]) !== JSON.stringify(after[k]))
-      reasons.push(`${BRAND}: "${k}" changed (only anchored rules may change without a person)`);
+      reasons.push(`${BRAND}: "${k}" changed`);
   }
   const was = (before.anchored ?? []).map((r) => JSON.stringify(r));
   const now = (after.anchored ?? []).map((r) => JSON.stringify(r));
@@ -90,7 +95,8 @@ export function brandVerdict(oldText, newText) {
 }
 
 // changes: [{ path, modes: [old, new] }] from `git diff --raw`. readBrand(side) returns brand.json
-// at "merge" or "tip". Returns { verdict: "auto" | "person" | "refuse", reasons }.
+// at "merge" or "tip". Returns { verdict: "publish" | "refuse", reasons }: for publish, what changed
+// beyond a pure re-anchor of the brand rules (empty when nothing did).
 // `git diff --raw -z --no-abbrev` output: [{ path, modes: [old, new] }].
 export function parseRaw(raw) {
   const parts = raw.split("\0").filter(Boolean);
@@ -120,15 +126,22 @@ export function commitReasons(commits) {
 }
 
 export function decide(changes, readBrand) {
-  const refuse = unpublishable(changes);
+  // Against the merge, not per commit: a migration that was there before may have run in production.
+  const refuse = [
+    ...unpublishable(changes),
+    ...changes
+      .filter(({ path, modes }) => FORK_MIGRATION.test(path) && modes[0] !== "000000")
+      .map(({ path }) => `changes a migration that may already have run: ${path}`),
+  ];
   if (refuse.length) return { verdict: "refuse", reasons: refuse };
-  const person = changes.filter((c) => c.path !== BRAND).map((c) => `changed beyond the brand rules: ${c.path}`);
-  if (changes.some((c) => c.path === BRAND) && !person.length) {
-    const [a, b] = changes.find((c) => c.path === BRAND).modes;
-    if (a === "000000" || b === "000000") person.push(`${BRAND} added or deleted`);
-    else person.push(...brandVerdict(readBrand("merge"), readBrand("tip")));
+  const changed = changes.filter((c) => c.path !== BRAND).map((c) => c.path);
+  const brand = changes.find((c) => c.path === BRAND);
+  if (brand) {
+    const [a, b] = brand.modes;
+    if (a === "000000" || b === "000000") changed.push(`${BRAND} added or deleted`);
+    else changed.push(...brandVerdict(readBrand("merge"), readBrand("tip")));
   }
-  return { verdict: person.length ? "person" : "auto", reasons: person };
+  return { verdict: "publish", reasons: changed };
 }
 
 const git = (...args) => execFileSync("git", args, { encoding: "utf8", maxBuffer: 1 << 28 }).trim();
@@ -191,9 +204,9 @@ function main(argv) {
   }
   const changes = diff(merge, tip);
   const { verdict, reasons } = decide(changes, (side) => git("show", `${side === "merge" ? merge : tip}:${BRAND}`));
-  for (const r of reasons) console.log(`${verdict}: ${r}`);
+  for (const r of reasons) console.log(`${verdict === "refuse" ? "refuse" : "changed"}: ${r}`);
   console.log(`verdict: ${verdict} (${changes.length} file(s) changed after the merge)`);
-  return { auto: 0, person: 3, refuse: 2 }[verdict];
+  return verdict === "refuse" ? 2 : 0;
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) process.exit(main(process.argv.slice(2)));

@@ -13,6 +13,11 @@
  *       store/whats-new.txt in every language of the listing, and submits it for review, released
  *       when approved. Exit 3 when it was submitted and App Store Connect did not show it waiting
  *       for review within two minutes: released, and worth a look.
+ *   node ios-release.mjs certificates | certificate <current serial> <csr file> <der file> | revoke <id>
+ *       The renewal of the distribution certificate (ios-cert.sh): the team's distribution
+ *       certificates, one "<id>\t<serial>\t<type>\t<expiry>" line each; a new one of the current
+ *       one's type made from the CSR, its DER written to the file and "<id>\t<serial>" printed;
+ *       revoking one.
  *
  * Environment: DOZO_ASC_KEY_ID, DOZO_ASC_ISSUER_ID and DOZO_ASC_KEY_P8 (the .p8 file's path).
  * The token, the client and the submission are upstream's (.github/scripts/app-store-review.mjs).
@@ -116,6 +121,35 @@ export async function plan(request, bundleId = DOZO_ID) {
 
 const serialOf = (text) => text.replace(/^0+/, "").toUpperCase();
 
+/** The team's distribution certificates: [{ id, serial, type, expires }]. */
+export async function certificates(request) {
+  return (
+    await all(request, "/v1/certificates?filter[certificateType]=DISTRIBUTION,IOS_DISTRIBUTION&limit=200")
+  ).map(({ id, attributes }) => ({
+    id,
+    serial: serialOf(attributes.serialNumber ?? ""),
+    type: attributes.certificateType,
+    expires: attributes.expirationDate,
+  }));
+}
+
+/**
+ * A new distribution certificate for a CSR (its PEM text), of the type of the one with `serial`
+ * (IOS_DISTRIBUTION when the team holds no such one): { id, serial, content } (content: DER, base64).
+ */
+export async function createCertificate(request, csr, serial) {
+  const current = (await certificates(request)).find((entry) => entry.serial === serialOf(serial));
+  const { data } = await request("POST", "/v1/certificates", {
+    type: "certificates",
+    attributes: { certificateType: current?.type ?? "IOS_DISTRIBUTION", csrContent: csr },
+  });
+  return {
+    id: data.id,
+    serial: serialOf(data.attributes.serialNumber ?? ""),
+    content: data.attributes.certificateContent,
+  };
+}
+
 /**
  * One App Store profile per bundle id, carrying the distribution certificate with that serial:
  * [{ bundleId, name, uuid, content }] (content is the file, base64). A profile is reused while
@@ -123,21 +157,17 @@ const serialOf = (text) => text.replace(/^0+/, "").toUpperCase();
  * about a certificate close to its end.
  */
 export async function profiles(request, bundleIds, serial, { now = Date.now(), warn } = {}) {
-  const certificates = await all(
-    request,
-    "/v1/certificates?filter[certificateType]=DISTRIBUTION,IOS_DISTRIBUTION&limit=200",
-  );
-  const certificate = certificates.find(
-    ({ attributes }) => serialOf(attributes.serialNumber ?? "") === serialOf(serial),
+  const certificate = (await certificates(request)).find(
+    (entry) => entry.serial === serialOf(serial),
   );
   if (!certificate)
     throw new Error(
-      "the distribution certificate in the keychain is not one the team holds (expired or revoked): export the current one into DOZO_IOS_DIST_CERT_P12",
+      "the distribution certificate in the keychain is not one the team holds (expired or revoked): run the dozo-ios-cert workflow with mode renew",
     );
-  const days = Math.floor((Date.parse(certificate.attributes.expirationDate) - now) / 86_400_000);
+  const days = Math.floor((Date.parse(certificate.expires) - now) / 86_400_000);
   if (days < 30)
     warn?.(
-      `the distribution certificate expires in ${days} days: export its successor into DOZO_IOS_DIST_CERT_P12 before then`,
+      `the distribution certificate expires in ${days} days and the dozo-ios-cert workflow has not renewed it: look at its last run`,
     );
 
   const out = [];
@@ -293,8 +323,20 @@ if (isMain()) {
       });
       console.log(`[ios-release] submitted; ${detail}`);
       if (!confirmed) process.exit(3);
+    } else if (command === "certificates" && args.length === 0) {
+      for (const { id, serial, type, expires } of await certificates(request))
+        console.log(`${id}\t${serial}\t${type}\t${expires}`);
+    } else if (command === "certificate" && args.length === 3) {
+      const [serial, csrFile, derFile] = args;
+      const made = await createCertificate(request, fs.readFileSync(csrFile, "utf8"), serial);
+      fs.writeFileSync(derFile, Buffer.from(made.content, "base64"));
+      console.log(`${made.id}\t${made.serial}`);
+    } else if (command === "revoke" && args.length === 1) {
+      await request("DELETE", `/v1/certificates/${encodeURIComponent(args[0])}`);
     } else {
-      console.error("usage: ios-release.mjs plan | profiles <serial> <dir> <bundle id>... | submit <version> <build>");
+      console.error(
+        "usage: ios-release.mjs plan | profiles <serial> <dir> <bundle id>... | submit <version> <build> | certificates | certificate <current serial> <csr file> <der file> | revoke <certificate id>",
+      );
       process.exit(64);
     }
   } catch (error) {

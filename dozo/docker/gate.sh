@@ -179,7 +179,7 @@ syntax_check() { # $1 = script
 # `olc` runs its independent steps side by side (each in a subshell with its output in a file) and
 # prints them in the order they started, so the gate takes as long as its slowest step, not the sum.
 # A step's failures travel back in a file, since a subshell cannot add to FAILS. No check is dropped.
-OLC_STEPS=(syntax compose previewrouter deploylock hosthealth buildlimit deployship deployci relaydeploy desktoprelease iosrelease imageprune tunnel nodecheck brandtests e2ehelpers mobilecfg deps cli syncagent verdict threadsowner bundle rules leak)
+OLC_STEPS=(syntax compose previewrouter deploylock hosthealth buildlimit deployship deployci relaydeploy desktoprelease iosrelease ioscert imageprune tunnel nodecheck brandtests e2ehelpers mobilecfg deps cli syncagent syncpublish verdict threadsowner bundle rules leak)
 OLC_NODE_STEPS=(nodecheck brandtests e2ehelpers mobilecfg deps cli verdict threadsowner bundle rules leak)
 olc_job_end() { # $1 = step name, last line of its subshell: hands its failures to the parent
   # Written whole to a temporary file and moved into place: a failed write (full disk) leaves no
@@ -282,6 +282,19 @@ olc() {
   if out=$(bash dozo/mobile/release-ci.test.sh 2>&1); then echo "[olc] ios release ok (dozo/mobile/release-ci.test.sh)"
   else printf '%s\n' "$out"; fail "ios release (dozo/mobile/release-ci.test.sh)"; fi
     olc_job_end iosrelease) > "$OLC_TMP/iosrelease.out" 2>&1 &
+  # The distribution certificate's renewal (dozo-ios-cert workflow): when it renews, the .p12 it
+  # stores and checks, what it revokes, what it leaves on disk, the workflow's guards (stub App
+  # Store Connect and gh, a made-up CA, real openssl; about 15 seconds).
+  ( FAILS=()
+  if out=$(bash dozo/mobile/ios-cert.test.sh 2>&1); then echo "[olc] ios certificate ok (dozo/mobile/ios-cert.test.sh)"
+  else printf '%s\n' "$out"; fail "ios certificate (dozo/mobile/ios-cert.test.sh)"; fi
+    olc_job_end ioscert) > "$OLC_TMP/ioscert.out" 2>&1 &
+  # The exit code each workflow step reads: no pipe's status read without pipefail in any dozo-*
+  # workflow, and dozo-sync's publish verdict from check.mjs's exit code alone (stub git and node).
+  ( FAILS=()
+  if out=$(bash dozo/sync-agent/publish.test.sh 2>&1); then echo "[olc] sync publish verdict ok (dozo/sync-agent/publish.test.sh)"
+  else printf '%s\n' "$out"; fail "sync publish verdict (dozo/sync-agent/publish.test.sh)"; fi
+    olc_job_end syncpublish) > "$OLC_TMP/syncpublish.out" 2>&1 &
   # The host's old-image cleanup after a release: newest N kept, containers' images (stopped too)
   # kept, other projects untouched, never forced, a failure never fails the release (stub docker).
   ( FAILS=()
@@ -362,11 +375,11 @@ olc() {
       else printf '%s\n' "$out"; fail "dozo command (dozo/cli/dozo.test.mjs)"; fi
     else fail "dozo/cli/dozo.test.mjs missing: the dozo command is not tested"; fi
       olc_job_end cli) > "$OLC_TMP/cli.out" 2>&1 &
-    # What the daily sync may publish and auto-merge after its agent (dozo/sync-agent/check.mjs).
+    # What the monthly sync may publish after its agent, and the list it shows (dozo/sync-agent/check.mjs).
     ( FAILS=()
     if [ -f dozo/sync-agent/check.test.mjs ]; then
       if out=$(drun syncagent-test --user "$(id -u):$(id -g)" -v "$ROOT:/r:ro" -w /r "$NODE_IMAGE" node --test dozo/sync-agent/check.test.mjs 2>&1); then
-        echo "[olc] sync agent check ok (only fork files are published; only a pure re-anchor of a non-security rule merges by itself)"
+        echo "[olc] sync agent check ok (only fork files are published; every change beyond a pure re-anchor is listed)"
       else printf '%s\n' "$out"; fail "sync agent check (dozo/sync-agent/check.test.mjs)"; fi
     else fail "dozo/sync-agent/check.test.mjs missing: what the sync agent may publish is not tested"; fi
       olc_job_end syncagent) > "$OLC_TMP/syncagent.out" 2>&1 &

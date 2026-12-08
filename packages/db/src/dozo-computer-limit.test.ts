@@ -167,7 +167,10 @@ describe("computerLimitRefusal", () => {
       where: {
         userId: "user-1",
         scope: { not: "team" },
-        bots: { some: { archivedAt: null, id: { not: "b9" } } },
+        OR: [
+          { bots: { some: { archivedAt: null, id: { not: "b9" } } } },
+          { scope: "member", memberBot: { archivedAt: null, conversationMode: "private" } },
+        ],
       },
     });
   });

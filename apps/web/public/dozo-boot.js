@@ -188,9 +188,17 @@
     } catch {}
     offer();
   };
+  // Only the app's own code counts: a proxy in front of the server may add a script from another
+  // site (an analytics beacon) that the page's script-src 'self' blocks, and that is no failure.
   const onError = (event) => {
     const target = event.target;
-    if (target instanceof HTMLScriptElement && target.type === "module") failed();
+    if (
+      target instanceof HTMLScriptElement &&
+      target.type === "module" &&
+      target.src.startsWith(`${location.origin}/`)
+    ) {
+      failed();
+    }
   };
   document.addEventListener("error", onError, true);
   const timer = setTimeout(offer, STALL_MS);

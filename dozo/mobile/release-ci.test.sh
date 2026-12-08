@@ -21,6 +21,10 @@ g() { git -C "$R" -c user.name=test -c user.email=test@example.invalid "$@"; }
 g init -q -b main
 g commit -q --allow-empty -m "before the release scripts"
 OLD=$(g rev-parse HEAD)
+# An upstream sync merged after OLD: what a scheduled release waits for.
+g checkout -q -b up && g commit -q --allow-empty -m "upstream" && g checkout -q main
+g merge -q --no-ff -m "sync upstream" up && SYNC=$(g rev-parse HEAD)
+g update-ref refs/remotes/origin/upstream-main up
 cp "$HERE/release-ci.sh" "$R/dozo/mobile/"
 # build.sh's stand-in: records the step and what it was given, then does what $WORK/build.<step> says.
 cat >"$R/dozo/mobile/build.sh" <<STUB
@@ -114,6 +118,17 @@ grep -qx 'release=false' "$WORK/output" && ! grep -q '^sha=' "$WORK/output" || b
 g tag -d ios-v1.0.26 >/dev/null; g tag ios-v1.0.25 "$OLD"; g tag desktop-v9.9.9 main
 out=$(ci commit); rc=$?
 [ "$rc" = 0 ] && grep -qx 'release=true' "$WORK/output" || bad "commit, an older release tag: rc=$rc, $out"
+# A scheduled run builds only after an upstream sync merged since the newest release tag.
+g tag ios-v1.0.26 "$SYNC"
+out=$(ci commit); rc=$?
+[ "$rc" = 0 ] && [ "$(last "$out")" = "IOS-RELEASE: NOTHING TO DO (no upstream sync merged between ios-v1.0.26 and ${LIVE:0:12}, the commit production runs)" ] &&
+  grep -qx 'release=false' "$WORK/output" && ! grep -q '^sha=' "$WORK/output" || bad "commit, no sync since the last release: rc=$rc, $out"
+out=$(ci commit GITHUB_EVENT_NAME=workflow_dispatch); rc=$?
+[ "$rc" = 0 ] && grep -qx 'release=true' "$WORK/output" || bad "commit, a person's run: it must not wait for a sync: rc=$rc, $out"
+g update-ref -d refs/remotes/origin/upstream-main
+out=$(ci commit); rc=$?
+[ "$rc" = 2 ] && [[ "$(last "$out")" == "IOS-RELEASE: FAIL (${LIVE:0:12} and origin/upstream-main share no commit"* ]] && [ ! -s "$WORK/output" ] || bad "commit, no upstream-main: rc=$rc, $out"
+g update-ref refs/remotes/origin/upstream-main up; g tag -d ios-v1.0.26 >/dev/null
 # A deployed commit that is not on main, one from before the scripts, no deploy at all, gh down.
 echo 1 >"$WORK/jobs.30"
 out=$(ci commit); rc=$?
@@ -313,7 +328,7 @@ out=$(ci nonsense); [ $? = 64 ] || bad "usage: a wrong action did not exit 64: $
 wf=$(grep -v '^ *#' "$WORKFLOW" 2>/dev/null) || bad "workflow: $WORKFLOW is missing"
 ! grep -q 'pull_request' <<<"$wf" || bad "workflow: it must never run for a pull request"
 [ "$(sed -n '/^on:$/,/^permissions:/p' <<<"$wf" | grep -cE '^  [a-z_]+:')" = 2 ] && grep -qx '  schedule:' <<<"$wf" && grep -qx '  workflow_dispatch:' <<<"$wf" || bad "workflow: its triggers are not exactly a schedule and a person's run"
-grep -qE "^    - cron: \"[0-9]+ [0-9]+ 1,15 \* \*\"$" <<<"$wf" || bad "workflow: the schedule is not the 1st and the 15th of a month"
+grep -qE "^    - cron: \"[0-9]+ [0-9]+ 4 \* \*\"$" <<<"$wf" || bad "workflow: the schedule is not the 4th of a month, after the monthly sync"
 [ "$(grep -c '^    - cron: ' <<<"$wf")" = 1 ] || bad "workflow: more than one schedule"
 grep -qx 'permissions: {}' <<<"$wf" || bad "workflow: the top-level permissions are not empty"
 grep -qx '  cancel-in-progress: false' <<<"$wf" || bad "workflow: a running release could be cancelled by a newer one"

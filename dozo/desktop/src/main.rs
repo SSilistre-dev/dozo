@@ -1026,7 +1026,8 @@ fn main() {
             let app = app.handle().clone();
             let mut settings = fs::read_to_string(settings_file(&app)?)
                 .map(|text| settings::parse(&text))
-                .unwrap_or_default();
+                .unwrap_or_default()
+                .or_default_server();
             // The login entry is the system's and the user may have removed it from outside:
             // what it says now is what the menu shows.
             let saved = settings.open_at_login;

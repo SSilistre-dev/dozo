@@ -87,21 +87,19 @@ test("plan limit: a full shared space refuses the upload and says so", async ({
   browser,
   guard,
 }) => {
-  guard.allow(/400 POST [^ ]*\/rpc\/artifacts\/create/, "the refusal under test (faked)");
+  guard.allow(/400 POST [^ ]*\/api\/artifacts$/, "the refusal under test (faked)");
   await fakeBilling(page, await serverPlans(browser));
-  // The server's own refusal when the organization's files fill its plan's shared space.
-  await page.route("**/rpc/artifacts/create", (route) =>
-    route.fulfill({
-      status: 400,
-      json: {
-        json: {
-          defined: false,
-          code: "shared_space_full",
-          status: 400,
-          message: "Shared space is full. Delete files or change the plan.",
-        },
-      },
-    }),
+  // The server's own refusal when the organization's files fill its plan's shared space, as the
+  // upload route answers it.
+  await page.route(
+    (url) => url.pathname === "/api/artifacts",
+    (route) =>
+      route.request().method() === "POST"
+        ? route.fulfill({
+            status: 400,
+            json: { error: "Shared space is full. Delete files or change the plan." },
+          })
+        : route.fallback(),
   );
   await openBot(page, readWorld().chiefId, "Chief");
   await page

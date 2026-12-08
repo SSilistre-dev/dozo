@@ -49,8 +49,8 @@ without the `upstream` remote and the branch. For CI, origin also needs `upstrea
    notice. It never pushes and never touches `main`. On success you are left on the sync branch.
 3. Review the branch, push it, open a PR into `main` (`dozo-gate` runs on it), merge with a merge
    commit. Never squash or rebase: that would re-apply upstream's commits as new ones.
-4. CI does the same daily, on GitHub runners only: `.github/workflows/dozo-sync.yml` runs at 05:37 UTC
-   and on manual dispatch (input `fast`, default true; the scheduled run always passes `--fast`, so
+4. CI does the same monthly, on GitHub runners only: `.github/workflows/dozo-sync.yml` runs on the
+   1st of each month at 05:37 UTC and on manual dispatch (input `fast`, default true; the scheduled run always passes `--fast`, so
    it runs `make olc` only). Three jobs:
    - `merge` runs `sync.sh` with a read-only token and no secret. When `main` already has upstream's
      tip, or an open `upstream-sync` pull request already carries it, it stops there.
@@ -61,19 +61,22 @@ without the `upstream` remote and the branch. For CI, origin also needs `upstrea
      read-only token: it cannot push. Its commits go to the next job as a git bundle.
    - `publish` calls no model. `dozo/sync-agent/check.mjs`, run from `main`, refuses a branch that
      is not the clean merge of `main` and upstream plus commits to fork files (`dozo/**`, `dozo-*`
-     under `apps/` and `packages/`; never `.github/`, the `Makefile` or an upstream file). It allows
-     auto-merge only when the agent changed nothing, or only re-anchored rules in
-     `dozo/brand/brand.json` that keep their file, reason and the lines they put in and do not read
-     like sign-in, authorization, approval, limits, billing, tenant isolation, the sandbox or a
-     secret. Any other change (a review ledger, a test, fork code, an added or dropped rule) opens
-     the pull request without auto-merge and fails the run, so a person hears of it. Then it
+     under `apps/` and `packages/`, a new fork migration `<timestamp>_dozo_<name>/migration.sql`;
+     never `.github/`, the `Makefile`, an upstream file or a migration that was there before): such
+     a branch is not published and the run fails. Its exit code alone decides. Otherwise it lists
+     every change beyond a pure re-anchor of the brand rules: each file other than
+     `dozo/brand/brand.json` (a review ledger, a test, fork code, a new migration) and each rule
+     added, dropped, changed in the lines it puts in, or re-anchored where it reads like sign-in,
+     authorization, approval, limits, billing, tenant isolation, the sandbox or a secret. Then it
      fast-forwards `upstream-main` on origin (no `--force`), force-pushes the sync branch, creates
      the label `upstream-sync` if missing, closes older open pull requests with that label
-     (deleting their branches) and opens or updates the pull request, with auto-merge
-     (`gh pr merge --auto --merge`, a merge commit, never squash or rebase) when allowed.
+     (deleting their branches) and opens or updates the pull request with that list under
+     "Changed beyond the brand rules", always with auto-merge (`gh pr merge --auto --merge`, a merge
+     commit, never squash or rebase).
 
    The pull request merges once the required check on `main`, "olc, brand leak gate and fork unit
-   tests" from `dozo-gate`, passes; a failing gate leaves it open for a person. The merge is a push
+   tests" from `dozo-gate`, passes; a failing gate leaves it open, and when the agent's own gates
+   still failed the run fails and says so. The merge is a push
    to `main`: `dozo-deploy` deploys it after the full gate when the repository variable
    `DOZO_AUTO_DEPLOY` is `on` (`dozo/deploy/README.md`, Automatic deploy), and nothing is deployed
    otherwise. Interface text upstream adds without a Turkish translation does not hold the merge:
@@ -90,14 +93,18 @@ without the `upstream` remote and the branch. For CI, origin also needs `upstrea
    The workflow grants no `GITHUB_TOKEN` permission by default (`permissions: {}`); `merge` and
    `agent` read only, checkout never keeps a token in `.git/config` (`persist-credentials: false`),
    and `publish` passes `DOZO_SYNC_TOKEN` explicitly. `dozo-gate` has `contents: read` only.
-   The agent reads upstream's text, so it is treated as untrusted. Its job's own gate result only
-   decides whether auto-merge is even asked for; what holds the merge is the check above and the
-   required `dozo-gate` check, so that check must stay required. Only the agent gets the key, not
+   The agent reads upstream's text, so it is treated as untrusted. Its job's own gate result decides
+   nothing; what holds the merge is the check above and the required `dozo-gate` check, so that
+   check must stay required. Only the agent gets the key, not
    the gates after it: it could leak its own DeepSeek
    key (cap the key's spend at the provider), but nothing it writes reaches `main` without the check
    above and `dozo-gate`.
 
    What `dozo-gate` runs on the PR is in `dozo/README.md` (Status and known limits).
+
+   The releases follow the sync: `dozo-desktop-auto-release` on the 3rd and `dozo-mobile-ios` on
+   the 4th build only when an upstream sync merged since their last release tag (`desktop-v*`,
+   `ios-v*`); otherwise their run ends green and says so. A run started by hand does not wait.
 
 ## Exit codes of sync.sh
 
