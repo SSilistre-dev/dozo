@@ -16264,17 +16264,17 @@
     {
       "file": "packages/db/src/threads/thread-ask.ts",
       "find": "  // An answer resumes the run with its user's credentials and rules, so in a shared space only\n  // that user answers its cards; anyone else's message starts a run of their own.\n  if (!run || run.userId !== input.answeredByUserId) return null;",
-      "replace": "  // An answer resumes the run with its user's credentials and rules, so in a shared space only\n  // that user answers its cards, and the Space's owner its approval cards (below); anyone else's\n  // message starts a run of their own.\n  if (!run) return null;",
+      "replace": "  // An answer resumes the run with its user's credentials and rules, so in a shared space only\n  // that user answers its cards, and the Space's or bot's owner its approval cards (below);\n  // anyone else's message starts a run of their own.\n  if (!run) return null;",
       "reason": "Space owner answers: who answers is decided once the card is known (the rule below)"
     },
     {
       "file": "packages/db/src/threads/thread-ask.ts",
       "find": "  const approvalAsk = isApprovalAskBlock(pendingAsk);\n  const secretAsk",
-      "replace": "  const approvalAsk = isApprovalAskBlock(pendingAsk);\n  if (!(await dozoAnswersFor(tx, input, run.userId, approvalAsk))) return null;\n  const secretAsk",
+      "replace": "  const approvalAsk = isApprovalAskBlock(pendingAsk);\n  if (!(await dozoAnswersFor(tx, input, run, approvalAsk))) return null;\n  const secretAsk",
       "requires": [
         "packages/db/src/dozo-space-owner-answers.ts"
       ],
-      "reason": "Space owner answers: the Space's owner also answers another member's approval card in that Space, with Allow once or Deny; every other card stays the run's member's (dozo-space-owner-answers.ts)"
+      "reason": "Space owner answers: the Space's owner, and the owner of the run's bot, also answer another member's approval card in that Space, with Allow once or Deny; every other card stays the run's member's (dozo-space-owner-answers.ts)"
     },
     {
       "file": "packages/db/src/threads/thread-ask.ts",
@@ -19482,14 +19482,14 @@
     {
       "file": "packages/core/src/asks/answerable-ask.ts",
       "find": "  activeRuns?: readonly { id: string; status: string; userId?: string }[];\n};",
-      "replace": "  activeRuns?: readonly { id: string; status: string; userId?: string }[];\n  /** The viewer owns the chat's Space (dozo-thread-snapshot.ts). */\n  viewerOwnsSpace?: boolean;\n};",
-      "reason": "Space owner answers: the snapshot says when the viewer owns the chat's Space"
+      "replace": "  activeRuns?: readonly { id: string; status: string; userId?: string }[];\n  /** The viewer owns the chat's Space or bot (dozo-thread-snapshot.ts). */\n  viewerAnswersApprovals?: boolean;\n};",
+      "reason": "Space owner answers: the snapshot says when the viewer owns the chat's Space or its bot"
     },
     {
       "file": "packages/core/src/asks/answerable-ask.ts",
       "find": "    (run) => !userId || run.userId === userId,\n  );\n",
-      "replace": "    (run) => !userId || run.userId === userId || Boolean(snapshot.viewerOwnsSpace),\n  );\n  // Of another member's run, the Space's owner answers only an approval card.\n  const othersRunIds = new Set(\n    ownRuns.filter((run) => userId && run.userId !== userId).map((run) => run.id),\n  );\n",
-      "reason": "Space owner answers: the Space's owner is offered other members' runs too"
+      "replace": "    (run) => !userId || run.userId === userId || Boolean(snapshot.viewerAnswersApprovals),\n  );\n  // Of another member's run, the Space's or bot's owner answers only an approval card.\n  const othersRunIds = new Set(\n    ownRuns.filter((run) => userId && run.userId !== userId).map((run) => run.id),\n  );\n",
+      "reason": "Space owner answers: the Space's owner, or the chat bot's owner, is offered other members' runs too"
     },
     {
       "file": "packages/core/src/asks/answerable-ask.ts",
@@ -19500,7 +19500,7 @@
     {
       "file": "packages/contracts/src/threads/thread.ts",
       "find": "  activeRuns: z.array(RunSchema).optional(),\n  computer: ComputerStatusSchema.optional(),\n});",
-      "replace": "  activeRuns: z.array(RunSchema).optional(),\n  computer: ComputerStatusSchema.optional(),\n  /** The viewer owns the chat's Space: they may answer its approval cards of other members' runs. */\n  viewerOwnsSpace: z.boolean().optional(),\n});",
+      "replace": "  activeRuns: z.array(RunSchema).optional(),\n  computer: ComputerStatusSchema.optional(),\n  /** The viewer owns the chat's Space or bot: they may answer its approval cards of others' runs. */\n  viewerAnswersApprovals: z.boolean().optional(),\n});",
       "reason": "Space owner answers: the snapshot field the clients read to offer the owner other members' approval cards"
     },
     {

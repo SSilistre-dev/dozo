@@ -48,6 +48,12 @@ function pendingApprovalCard() {
       findUnique: vi.fn(async () => ({ status: state.runStatus })),
     },
     task: { update: vi.fn(async () => ({ id: "task-1" })) },
+    // bot-1 is bot-owner's (dozo-space-owner-answers.ts).
+    bot: {
+      count: vi.fn(async ({ where }: { where: { id: string; userId: string } }) =>
+        where.id === "bot-1" && where.userId === "bot-owner" ? 1 : 0,
+      ),
+    },
     externalEffect: {
       findFirst: vi.fn(async ({ where }: { where: { status: string } }) =>
         where.status === state.effectStatus
@@ -120,13 +126,28 @@ describe("answering the same approval card twice", () => {
 
 describe("who answers an approval card", () => {
   // Never ask puts a call someone else could have asked for on a card; that person never answers it.
-  it("refuses an answer from anyone but the run's user, and leaves the card waiting", async () => {
+  it("refuses an answer from anyone but the run's user or its bot's owner, and leaves the card waiting", async () => {
     const { tx, prisma, state } = pendingApprovalCard();
     await expect(answerRunInput(prisma, { ...answer, answeredByUserId: "user-2" })).resolves.toBe(
       false,
     );
     expect(state.runStatus).toBe("waiting_input");
     expect(state.effectStatus).toBe("intended");
+    expect(state.blocks[0]?.status).toBe("pending");
+    expect(tx.run.updateMany).not.toHaveBeenCalled();
     expect(tx.externalEffect.updateMany).not.toHaveBeenCalled();
+  });
+
+  it.each(["user-1", "bot-owner"])("takes %s's answer, and only the first", async (first) => {
+    const { prisma, state } = pendingApprovalCard();
+    const second = first === "user-1" ? "bot-owner" : "user-1";
+
+    await expect(answerRunInput(prisma, { ...answer, answeredByUserId: first })).resolves.toBe(true);
+    await expect(
+      answerRunInput(prisma, { ...answer, answeredByUserId: second, answer: "deny" }),
+    ).resolves.toBe(false);
+
+    expect(state.runStatus).toBe("queued");
+    expect(state.effectStatus).toBe("approved");
   });
 });
