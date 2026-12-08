@@ -32,10 +32,14 @@ test("a message with a large file shows at once and the page stays responsive", 
   const held = new Promise<void>((resolve) => {
     release = resolve;
   });
-  await page.route("**/rpc/artifacts/create", async (route) => {
-    await Promise.race([held, new Promise((resolve) => setTimeout(resolve, HELD_MS))]);
-    await route.continue();
-  });
+  await page.route(
+    (url) => url.pathname === "/api/artifacts",
+    async (route) => {
+      if (route.request().method() !== "POST") return route.fallback();
+      await Promise.race([held, new Promise((resolve) => setTimeout(resolve, HELD_MS))]);
+      await route.continue();
+    },
+  );
   // 8 MB: a PDF header and filler, as a scanned document or a slide deck weighs.
   const pdf = Buffer.concat([Buffer.from("%PDF-1.4\n"), Buffer.alloc(8 * 1024 * 1024, 0x20)]);
   await page
