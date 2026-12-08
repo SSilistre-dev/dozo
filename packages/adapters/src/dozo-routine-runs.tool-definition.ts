@@ -8,7 +8,7 @@ export const SCHEDULE_RUNS_MAX = 20;
 const otherBot = { bot_id: { type: "string" }, bot_name: { type: "string" } };
 
 /** How a routine's recent runs went, for a bot asked why one failed or what it said. */
-export const scheduleRunsTool: ConnectorTool = {
+const scheduleRunsTool: ConnectorTool = {
   name: SCHEDULE_RUNS_TOOL,
   description:
     "Show how one of this bot's schedules ran lately, or another bot's by bot_id or exact bot_name: newest first, each run's status, times, error and the start of its reply.",
