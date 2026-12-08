@@ -16181,6 +16181,36 @@
       "reason": "screen input for this run: Allow for this run also allows the call on the card, once"
     },
     {
+      "file": "packages/db/src/threads/thread-ask.ts",
+      "find": "import { contentEncryptionOf }",
+      "replace": "import { dozoAnswersFor, dozoSameDraft } from \"../dozo-space-owner-answers.js\";\nimport { contentEncryptionOf }",
+      "requires": [
+        "packages/db/src/dozo-space-owner-answers.ts"
+      ],
+      "reason": "Space owner answers: the import of the rules below"
+    },
+    {
+      "file": "packages/db/src/threads/thread-ask.ts",
+      "find": "  // An answer resumes the run with its user's credentials and rules, so in a shared space only\n  // that user answers its cards; anyone else's message starts a run of their own.\n  if (!run || run.userId !== input.answeredByUserId) return null;",
+      "replace": "  // An answer resumes the run with its user's credentials and rules, so in a shared space only\n  // that user answers its cards, and the Space's owner its approval cards (below); anyone else's\n  // message starts a run of their own.\n  if (!run) return null;",
+      "reason": "Space owner answers: who answers is decided once the card is known (the rule below)"
+    },
+    {
+      "file": "packages/db/src/threads/thread-ask.ts",
+      "find": "  const approvalAsk = isApprovalAskBlock(pendingAsk);\n",
+      "replace": "  const approvalAsk = isApprovalAskBlock(pendingAsk);\n  if (!(await dozoAnswersFor(tx, input, run.userId, approvalAsk))) return null;\n",
+      "requires": [
+        "packages/db/src/dozo-space-owner-answers.ts"
+      ],
+      "reason": "Space owner answers: the Space's owner also answers another member's approval card in that Space, with Allow once or Deny; every other card stays the run's member's (dozo-space-owner-answers.ts)"
+    },
+    {
+      "file": "packages/db/src/threads/thread-ask.ts",
+      "find": "      if (!editedDraft) return null;\n",
+      "replace": "      if (!editedDraft) return null;\n      // The owner lets the member's draft go ahead as the bot wrote it, never edited.\n      if (run.userId !== input.answeredByUserId && !dozoSameDraft(editedDraft, pendingAsk.outgoingDraft))\n        return null;\n",
+      "reason": "Space owner answers: an approval card with a draft is answered by the owner only with the draft unchanged"
+    },
+    {
       "file": "apps/web/src/components/messages/AskCard.tsx",
       "find": "import { dozoAlwaysAllowLabel } from \"../dozo-ask-label\";",
       "replace": "import { dozoAlwaysAllowLabel, dozoRunAllowLabel } from \"../dozo-ask-label\";",
@@ -19174,6 +19204,48 @@
       "find": "parsePluginSource(\"https://rakazo.com/mcp/sub-1\")",
       "replace": "parsePluginSource(\"https://dozo.bot/mcp/sub-1\")",
       "reason": "listed MCP servers: an approved listing installs under Dozo's host (LISTED_SERVER_SOURCE rule on plugin-submissions.ts), so the test asks for the listing there"
+    },
+    {
+      "file": "packages/core/src/asks/answerable-ask.ts",
+      "find": "  activeRuns?: readonly { id: string; status: string; userId?: string }[];\n};",
+      "replace": "  activeRuns?: readonly { id: string; status: string; userId?: string }[];\n  /** The viewer owns the chat's Space (dozo-thread-snapshot.ts). */\n  viewerOwnsSpace?: boolean;\n};",
+      "reason": "Space owner answers: the snapshot says when the viewer owns the chat's Space"
+    },
+    {
+      "file": "packages/core/src/asks/answerable-ask.ts",
+      "find": "    (run) => !userId || run.userId === userId,\n  );\n",
+      "replace": "    (run) => !userId || run.userId === userId || Boolean(snapshot.viewerOwnsSpace),\n  );\n  // Of another member's run, the Space's owner answers only an approval card.\n  const othersRunIds = new Set(\n    ownRuns.filter((run) => userId && run.userId !== userId).map((run) => run.id),\n  );\n",
+      "reason": "Space owner answers: the Space's owner is offered other members' runs too"
+    },
+    {
+      "file": "packages/core/src/asks/answerable-ask.ts",
+      "find": "      (waitingRunIds.has(message.runId) && pending(\"ask\", (status) => status !== \"answered\")) ||\n      (runningRunIds.has(message.runId) &&\n",
+      "replace": "      (waitingRunIds.has(message.runId) &&\n        message.blocks.some(\n          (block) =>\n            block.kind === \"ask\" &&\n            block.status !== \"answered\" &&\n            (!othersRunIds.has(message.runId!) || Boolean(block.approvalEffectId)),\n        )) ||\n      (runningRunIds.has(message.runId) &&\n        !othersRunIds.has(message.runId) &&\n",
+      "reason": "Space owner answers: of another member's run only a pending approval card is answerable, never a question, a secret or a tool's question (the server holds the same, dozo-space-owner-answers.ts)"
+    },
+    {
+      "file": "packages/contracts/src/threads/thread.ts",
+      "find": "  activeRuns: z.array(RunSchema).optional(),\n  computer: ComputerStatusSchema.optional(),\n});",
+      "replace": "  activeRuns: z.array(RunSchema).optional(),\n  computer: ComputerStatusSchema.optional(),\n  /** The viewer owns the chat's Space: they may answer its approval cards of other members' runs. */\n  viewerOwnsSpace: z.boolean().optional(),\n});",
+      "reason": "Space owner answers: the snapshot field the clients read to offer the owner other members' approval cards"
+    },
+    {
+      "file": "apps/api/src/routes/threads.ts",
+      "find": "import { threadSnapshot } from \"../threads/thread-snapshot.js\";",
+      "replace": "import { threadSnapshot } from \"../threads/dozo-thread-snapshot.js\";",
+      "requires": [
+        "apps/api/src/threads/dozo-thread-snapshot.ts"
+      ],
+      "reason": "Space owner answers: a chat's snapshot says when the viewer owns its Space (dozo-thread-snapshot.ts)"
+    },
+    {
+      "file": "apps/api/src/routes/spaces.ts",
+      "find": "import { threadSnapshot } from \"../threads/thread-snapshot.js\";",
+      "replace": "import { threadSnapshot } from \"../threads/dozo-thread-snapshot.js\";",
+      "requires": [
+        "apps/api/src/threads/dozo-thread-snapshot.ts"
+      ],
+      "reason": "Space owner answers: a chat's snapshot says when the viewer owns its Space (dozo-thread-snapshot.ts)"
     }
   ],
   "assets": {
