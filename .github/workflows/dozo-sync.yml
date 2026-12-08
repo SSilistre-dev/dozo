@@ -1,33 +1,37 @@
 name: dozo-sync
 
-# Daily upstream sync: runs dozo/sync.sh and opens (or replaces) a pull request from
-# sync/upstream-<sha> into main, with auto-merge on (merge commit, never squash or rebase). The PR
-# merges by itself once the required check on main ("olc, brand leak gate and fork unit tests", from
-# dozo-gate) passes; a failing gate leaves it open for a person. The merge is a push to main: dozo-deploy
-# deploys it when the repository variable DOZO_AUTO_DEPLOY is on, and nothing is deployed otherwise.
+# Daily upstream sync, entirely on GitHub runners (dozo/SYNC.md, step 4). Three jobs:
+# - merge: dozo/sync.sh builds sync/upstream-<sha> from main and runs make olc. Read-only token, no
+#   secret. Nothing to merge, or an open sync pull request already carries this upstream tip: done,
+#   no model is called.
+# - agent: only when the merge is clean and the gate fails. An OpenCode agent on DeepSeek
+#   (dozo/sync-agent/prompt.md) fixes the branch and commits; then make olc and make qa decide.
+#   It holds DEEPSEEK_API_KEY (environment `sync`, main only) and a read-only token: no push, no
+#   pull request. Its commits leave the job as a git bundle.
+# - publish: no model. dozo/sync-agent/check.mjs, run from main, refuses a branch that is not the
+#   clean merge plus fork-file commits, and allows auto-merge only when the agent changed nothing
+#   or only re-anchored non-security brand rules. Then it pushes with DOZO_SYNC_TOKEN and opens or
+#   replaces the pull request (merge commit, never squash or rebase). The required check on main
+#   ("olc, brand leak gate and fork unit tests", dozo-gate) still decides the merge. A pull request
+#   left for a person fails the run, so the owner hears of it.
+# A merge to main deploys only through dozo-deploy, when DOZO_AUTO_DEPLOY is on.
 #
-# DOZO_SYNC_TOKEN (repository secret) is required. Upstream changes files under
-# .github/workflows, and GitHub rejects a branch push that modifies workflow files unless the
-# token has the `workflows` scope (classic PAT: repo + workflow; fine-grained: Contents write,
-# Pull requests write, Workflows write). The built-in GITHUB_TOKEN can never have that scope.
-# Using the same token to open the PR also makes the dozo-gate workflow run on it; pull requests
-# created with GITHUB_TOKEN do not trigger other workflows.
-#
-# Prerequisite: origin must have the pristine `upstream-main` branch (see dozo/SYNC.md).
-# Third-party actions are pinned to a full commit SHA with the version in a comment (the same
-# SHAs the upstream workflows use).
+# DOZO_SYNC_TOKEN (repository secret): upstream changes .github/workflows, and GitHub rejects a branch
+# push that modifies workflow files unless the token has the `workflows` scope (classic PAT: repo +
+# workflow; fine-grained: Contents write, Pull requests write, Workflows write). Opening the pull
+# request with it also makes dozo-gate run on it, which GITHUB_TOKEN would not.
+# Third-party actions are pinned to a full commit SHA with the version in a comment; the agent's
+# OpenCode CLI to an exact npm version.
 on:
   schedule:
     - cron: "37 5 * * *"
   workflow_dispatch:
     inputs:
       fast:
-        description: Run only make olc (skip make qa)
+        description: Run only make olc after the merge (skip make qa)
         type: boolean
         default: true
 
-# The built-in GITHUB_TOKEN is never used: every git and gh call below carries DOZO_SYNC_TOKEN
-# explicitly, so the job asks for no GITHUB_TOKEN permission at all.
 permissions: {}
 
 concurrency:
@@ -38,31 +42,29 @@ env:
   UPSTREAM_URL: ${{ vars.DOZO_UPSTREAM_URL || 'https://github.com/elie222/rakazo.git' }}
 
 jobs:
-  sync:
+  merge:
+    name: merge upstream and run the gate
     runs-on: ubuntu-latest
     timeout-minutes: 90
+    permissions:
+      contents: read
+      pull-requests: read
+    outputs:
+      # current (main has upstream), green, red (clean merge, gate failed) or empty (nothing to do)
+      result: ${{ steps.sync.outputs.result }}
+      branch: ${{ steps.sync.outputs.branch }}
+      merge: ${{ steps.sync.outputs.merge }}
+      upstream: ${{ steps.sync.outputs.upstream }}
     steps:
-      - name: Require DOZO_SYNC_TOKEN
-        env:
-          TOKEN: ${{ secrets.DOZO_SYNC_TOKEN }}
-        run: |
-          if [ -z "$TOKEN" ]; then
-            echo "::error title=DOZO_SYNC_TOKEN missing::Create a token with the workflows scope (upstream changes .github/workflows) and store it as the repository secret DOZO_SYNC_TOKEN. See dozo/SYNC.md."
-            exit 1
-          fi
-
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
         with:
           ref: main
           fetch-depth: 0
-          token: ${{ secrets.DOZO_SYNC_TOKEN }}
-          # The token is not left in .git/config for the steps that run dozo/sync.sh (and the make
-          # gates it runs); the steps that talk to origin pass it in explicitly.
           persist-credentials: false
 
       - name: Prepare branches and remote
         env:
-          TOKEN: ${{ secrets.DOZO_SYNC_TOKEN }}
+          TOKEN: ${{ github.token }}
         run: |
           remote="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
           git config user.name "dozo-sync"
@@ -76,8 +78,23 @@ jobs:
           git fetch "$remote" +refs/heads/upstream-main:refs/heads/upstream-main
           git remote add upstream "$UPSTREAM_URL"
 
+      # A sync pull request for this very tip is merging, or waits for a person: build no second one.
+      - name: Look for an open pull request of this upstream tip
+        id: open
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tip=$(git ls-remote "$UPSTREAM_URL" refs/heads/main | cut -c1-9)
+          n=$(gh pr list --head "sync/upstream-$tip" --state open --json number --jq '.[0].number // empty')
+          if [ -n "$n" ]; then
+            echo "::notice title=Nothing to do::Pull request #$n already carries upstream $tip."
+            echo "number=$n" >> "$GITHUB_OUTPUT"
+          fi
+
       - name: Run dozo/sync.sh
         id: sync
+        if: steps.open.outputs.number == ''
         env:
           FAST: ${{ github.event_name == 'schedule' && 'true' || inputs.fast }}
         run: |
@@ -88,50 +105,280 @@ jobs:
           rc=${PIPESTATUS[0]}
           set -e
           branch=$(git rev-parse --abbrev-ref HEAD)
-          case "$branch" in sync/*) echo "branch=$branch" >> "$GITHUB_OUTPUT" ;; esac
+          case "$branch" in sync/*) ;; *) branch="" ;; esac
+          # Exit 2 with the branch kept is a clean merge whose gate failed: the agent's turn. Exit 2
+          # without it (a conflict, upstream rewrote history) and every other failure stop here.
+          case "$rc:$branch" in
+            0:) result=current ;;
+            0:*) result=green ;;
+            2:sync/*) result=red ;;
+            *) result="" ;;
+          esac
+          {
+            echo "result=$result"
+            echo "branch=$branch"
+            echo "upstream=$(git rev-parse upstream-main)"
+            [ -z "$branch" ] || echo "merge=$(git rev-parse HEAD)"
+          } >> "$GITHUB_OUTPUT"
           {
             echo '```'
             sed 's/^\[sync\] //' "$RUNNER_TEMP/sync.log" | tail -40
             echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
-          # Exit 2 = conflict or non-fast-forward upstream-main: the job must fail visibly.
-          exit "$rc"
+          [ -n "$result" ] || exit "$rc"
+          # The branch and the new upstream commits, without main's history, which every reader has.
+          if [ -n "$branch" ]; then
+            git bundle create "$RUNNER_TEMP/merge.bundle" "refs/heads/$branch" refs/heads/upstream-main ^refs/heads/main
+          fi
 
-      - name: Publish upstream-main when main already has the upstream tip
-        # sync.sh made no sync branch (nothing to merge) but may have fast-forwarded upstream-main:
-        # origin's copy must follow, or merge-base checks against it misfire. No --force: a ref that
-        # is not a fast-forward is refused. A no-op when origin is already there.
-        if: success() && steps.sync.outputs.branch == ''
+      - if: steps.sync.outputs.branch != ''
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sync-merge
+          path: |
+            ${{ runner.temp }}/merge.bundle
+            ${{ runner.temp }}/sync.log
+          retention-days: 7
+          if-no-files-found: error
+
+  agent:
+    name: fix the sync branch (agent)
+    needs: merge
+    if: needs.merge.outputs.result == 'red'
+    runs-on: ubuntu-latest
+    environment: sync
+    permissions:
+      contents: read
+    # Two rounds of at most 100 minutes for the agent and about 45 for make olc and make qa.
+    timeout-minutes: 330
+    outputs:
+      verified: ${{ steps.fix.outputs.verified }}
+    env:
+      BRANCH: ${{ needs.merge.outputs.branch }}
+      MERGE: ${{ needs.merge.outputs.merge }}
+      OPENCODE_VERSION: 2.4.5
+      MODEL: deepseek/deepseek-v4-pro
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: sync-merge
+          path: ${{ runner.temp }}/merge
+
+      - name: Check out the sync branch
+        run: |
+          git config user.name "dozo-sync"
+          git config user.email "dozo-sync@users.noreply.github.com"
+          git fetch "$RUNNER_TEMP/merge/merge.bundle" "+refs/heads/$BRANCH:refs/heads/$BRANCH" +refs/heads/upstream-main:refs/heads/upstream-main
+          git switch "$BRANCH"
+          test "$(git rev-parse HEAD)" = "$MERGE"
+
+      # The stack's images need more room than a runner has free (make qa builds them).
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost
+
+      # The provider reads DEEPSEEK_API_KEY from the environment: no key in a file.
+      - name: Install OpenCode
+        run: |
+          npm install --prefix "$RUNNER_TEMP/opencode" --no-save --no-fund --no-audit "@opencode/cli@$OPENCODE_VERSION"
+          echo "$RUNNER_TEMP/opencode/node_modules/.bin" >> "$GITHUB_PATH"
+          mkdir -p ~/.config/opencode
+          echo '{"update":"disable","share":"disabled"}' > ~/.config/opencode/opencode.json
+
+      # The gates on the committed branch, not the agent's word, decide. They run in this job, which
+      # the agent could tamper with: the publish job and dozo-gate do not trust it.
+      - name: Agent fixes the branch, make olc and make qa decide
+        id: fix
+        env:
+          KEY: ${{ secrets.DEEPSEEK_API_KEY }}
+        run: |
+          # Only the agent gets the key, not the gates it runs afterwards.
+          key=$KEY
+          unset KEY
+          if [ -z "$key" ]; then
+            echo "::error title=DEEPSEEK_API_KEY missing::Store it as a secret of the environment sync."
+            exit 1
+          fi
+          test "$(opencode --version)" = "opencode v$OPENCODE_VERSION"
+          log="$RUNNER_TEMP/gate.log"
+          cp "$RUNNER_TEMP/merge/sync.log" "$log"
+          session="ses_dozosync${GITHUB_RUN_ID}"
+          msg="$(cat dozo/sync-agent/prompt.md)
+
+          Branch: $BRANCH. The failing gate's output: $log"
+          verified=false
+          for round in 1 2; do
+            [ "$round" = 1 ] || msg="The gates still fail on your committed branch. Their output: $log. Fix it the same way, under the same rules."
+            rc=0
+            DEEPSEEK_API_KEY="$key" timeout 100m opencode run --standalone --auto --archived --session "$session" --model "$MODEL" "$msg" || rc=$?
+            echo "agent round $round ended with exit $rc"
+            # Only committed work counts.
+            git switch -q -f "$BRANCH"
+            git clean -fdq
+            if DOZO_STAGE_WORKTREE='' make olc > "$log" 2>&1 && DOZO_STAGE_WORKTREE='' make qa >> "$log" 2>&1 \
+              && tail -n 1 "$log" | grep -Eqx 'QA: PASS in [0-9]+s'; then
+              verified=true
+              break
+            fi
+          done
+          tail -n 40 "$log"
+          echo "verified=$verified" >> "$GITHUB_OUTPUT"
+          {
+            echo "Gates after the agent: $verified"
+            echo '```'
+            git log --format='%h %s' "$MERGE..HEAD"
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$(git rev-parse HEAD)" = "$MERGE" ]; then
+            echo "::error title=No fix::The agent committed nothing."
+            exit 1
+          fi
+          git bundle create "$RUNNER_TEMP/agent.bundle" "refs/heads/$BRANCH" "^$MERGE"
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: sync-agent
+          path: ${{ runner.temp }}/agent.bundle
+          retention-days: 7
+          if-no-files-found: error
+
+  publish:
+    name: publish the branch and the pull request
+    needs: [merge, agent]
+    if: >-
+      !cancelled() && github.ref == 'refs/heads/main' && needs.merge.result == 'success' &&
+      (needs.merge.outputs.result == 'current' || needs.merge.outputs.result == 'green' || needs.agent.result == 'success')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    # Every git and gh call below carries DOZO_SYNC_TOKEN explicitly.
+    permissions: {}
+    env:
+      RESULT: ${{ needs.merge.outputs.result }}
+      BRANCH: ${{ needs.merge.outputs.branch }}
+      MERGE: ${{ needs.merge.outputs.merge }}
+      UPSTREAM: ${{ needs.merge.outputs.upstream }}
+      VERIFIED: ${{ needs.agent.outputs.verified }}
+    steps:
+      - name: Require DOZO_SYNC_TOKEN
         env:
           TOKEN: ${{ secrets.DOZO_SYNC_TOKEN }}
-        run: git push "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" refs/heads/upstream-main:refs/heads/upstream-main
+        run: |
+          if [ -z "$TOKEN" ]; then
+            echo "::error title=DOZO_SYNC_TOKEN missing::Create a token with the workflows scope (upstream changes .github/workflows) and store it as the repository secret DOZO_SYNC_TOKEN. See dozo/SYNC.md."
+            exit 1
+          fi
 
-      - name: Publish branches and open or replace the pull request
-        if: steps.sync.outputs.branch != ''
+      # main's own tree: the check below must never come from the branch it judges.
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: main
+          fetch-depth: 0
+          token: ${{ secrets.DOZO_SYNC_TOKEN }}
+          persist-credentials: false
+
+      - if: env.RESULT != 'current'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: sync-merge
+          path: ${{ runner.temp }}/merge
+
+      - if: env.RESULT == 'red'
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: sync-agent
+          path: ${{ runner.temp }}/agent
+
+      # Bundles land in refs/sync/*, never on a branch; only the one named ref of each is read.
+      - name: Check what may be published
+        id: check
+        run: |
+          # Job outputs could be written by anything that ran in the earlier jobs: check their shape.
+          [[ $UPSTREAM =~ ^[0-9a-f]{40}$ ]]
+          if [ "$RESULT" != current ]; then
+            [[ $BRANCH =~ ^sync/upstream-[0-9a-f]{9,40}$ ]]
+            [[ $MERGE =~ ^[0-9a-f]{40}$ ]]
+          fi
+          git fetch -q "$UPSTREAM_URL" main
+          upstream_tip=$(git rev-parse FETCH_HEAD)
+          if [ "$RESULT" = current ]; then
+            git merge-base --is-ancestor "$UPSTREAM" "$upstream_tip"
+            git merge-base --is-ancestor "$UPSTREAM" main
+            exit 0
+          fi
+          git fetch -q "$RUNNER_TEMP/merge/merge.bundle" "+refs/heads/$BRANCH:refs/sync/merge"
+          test "$(git rev-parse refs/sync/merge)" = "$MERGE"
+          tip=$MERGE
+          if [ "$RESULT" = red ]; then
+            git fetch -q "$RUNNER_TEMP/agent/agent.bundle" "+refs/heads/$BRANCH:refs/sync/agent"
+            tip=$(git rev-parse refs/sync/agent)
+          fi
+          rc=0
+          node dozo/sync-agent/check.mjs main "$upstream_tip" "$MERGE" "$tip" | tee "$RUNNER_TEMP/check.log" || rc=${PIPESTATUS[0]}
+          # No verdict line is no check: never read a bare exit 0 as a pass.
+          tail -n 1 "$RUNNER_TEMP/check.log" | grep -q '^verdict: ' || rc=2
+          case "$rc" in
+            0) verdict=auto ;;
+            3) verdict=person ;;
+            *) echo "::error title=Not published::dozo/sync-agent/check.mjs refused the branch (exit $rc)."; exit 2 ;;
+          esac
+          { echo "tip=$tip"; echo "verdict=$verdict"; } >> "$GITHUB_OUTPUT"
+
+      - name: Publish upstream-main, the branch and the pull request
         env:
           GH_TOKEN: ${{ secrets.DOZO_SYNC_TOKEN }}
-          # gh would otherwise pick the "upstream" remote added above as the repository.
           GH_REPO: ${{ github.repository }}
           TOKEN: ${{ secrets.DOZO_SYNC_TOKEN }}
-          BRANCH: ${{ steps.sync.outputs.branch }}
+          TIP: ${{ steps.check.outputs.tip }}
+          VERDICT: ${{ steps.check.outputs.verdict }}
         run: |
           remote="https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
-          # upstream-main fast-forwards only; sync branch is rebuilt from main each day.
-          git push "$remote" refs/heads/upstream-main:refs/heads/upstream-main
-          # Plain --force: the sync branch is disposable and rebuilt from main; a lease would fail
-          # on re-runs because this job never fetches origin's copy of the branch.
-          git push --force "$remote" "refs/heads/$BRANCH:refs/heads/$BRANCH"
+          # Text the agent or upstream wrote goes into the body inside a fence it cannot close and
+          # with no mention that pings anyone.
+          inert() { tr -d '`~@'; }
+          # No --force: upstream-main only fast-forwards, and a ref that does not is refused.
+          if [ "$RESULT" = current ]; then
+            git push "$remote" "$UPSTREAM:refs/heads/upstream-main"
+            exit 0
+          fi
+          git push "$remote" "$MERGE^2:refs/heads/upstream-main"
+          # Plain --force: the sync branch is disposable and rebuilt from main.
+          git push --force "$remote" "$TIP:refs/heads/$BRANCH"
+          auto=false
+          [ "$VERDICT" = auto ] && { [ "$RESULT" = green ] || [ "$VERIFIED" = true ]; } && auto=true
           gh label create upstream-sync --color 0e8a16 --description "Automated upstream merge" --force >/dev/null
           {
             echo "Automated merge of upstream into Dozo, built by dozo/sync.sh."
             echo
             echo '```'
-            sed 's/^\[sync\] //' "$RUNNER_TEMP/sync.log" | grep -E 'range merged|upstream commits|files changed|fork health|make ' || true
+            sed 's/^\[sync\] //' "$RUNNER_TEMP/merge/sync.log" | grep -E 'range merged|upstream commits|files changed|fork health|make ' | inert || true
             echo '```'
+            if [ "$RESULT" = red ]; then
+              echo
+              echo "The gate failed after the merge. The sync agent added these commits; their messages say what it changed and why. make olc and make qa on the runner afterwards: $([ "$VERIFIED" = true ] && echo passed || echo still failing)."
+              echo
+              echo '```'
+              git log --format='%h %s' "$MERGE..$TIP" | inert
+              echo '```'
+              echo
+              echo "dozo/sync-agent/check.mjs:"
+              echo
+              echo '```'
+              inert < "$RUNNER_TEMP/check.log"
+              echo '```'
+            fi
             echo
             echo "Interface text upstream added that Turkish does not have yet does not block the merge: the gate lists it in the open issue labeled turkish-queue."
             echo
-            echo "Auto-merge is on: this merges with a merge commit once dozo-gate passes. If the gate fails it stays open for a person; never squash or rebase it."
+            if [ "$auto" = true ]; then
+              echo "Auto-merge is on: this merges with a merge commit once dozo-gate passes. If the gate fails it stays open for a person; never squash or rebase it."
+            else
+              echo "Auto-merge is off: a person reviews the agent's commits and merges this with a merge commit; never squash or rebase it."
+            fi
           } > "$RUNNER_TEMP/body.md"
           title="Sync upstream ($BRANCH)"
           existing=$(gh pr list --head "$BRANCH" --state open --json number --jq '.[0].number // empty')
@@ -144,6 +391,10 @@ jobs:
             done
             gh pr create --base main --head "$BRANCH" --title "$title" --body-file "$RUNNER_TEMP/body.md" --label upstream-sync
           fi
-          # Merge commit only: a squash or rebase would re-apply upstream's commits as new ones. The
-          # required check on main holds the merge until dozo-gate is green on this head.
-          gh pr merge "$BRANCH" --auto --merge
+          if [ "$auto" = true ]; then
+            # Merge commit only: a squash or rebase would re-apply upstream's commits as new ones.
+            gh pr merge "$BRANCH" --auto --merge
+          else
+            echo "::error title=Waiting for a person::$(gh pr view "$BRANCH" --json url --jq .url) needs a review before it merges."
+            exit 1
+          fi
