@@ -67,7 +67,14 @@ describePostgres("messages queued in a bot's chat (PostgreSQL)", () => {
     });
     const thread = await system.thread.create({ data: { spaceId: id, userId: id, botId: bot.id } });
     const task = await system.task.create({
-      data: { spaceId: id, botId: bot.id, threadId: thread.id, userId: id, prompt: "Hi" },
+      data: {
+        spaceId: id,
+        botId: bot.id,
+        threadId: thread.id,
+        userId: id,
+        prompt: "Hi",
+        status: "running",
+      },
     });
     const run = await system.run.create({
       data: {
@@ -126,7 +133,7 @@ describePostgres("messages queued in a bot's chat (PostgreSQL)", () => {
     await reorderQueuedMessages(system, { ...home.at, userId: home.id }, [b.id, a.id]);
     expect(await home.texts()).toEqual(["B", "A2"]);
     await expect(
-      reorderQueuedMessages(system, { ...home.at, userId: home.id }, [b.id]),
+      reorderQueuedMessages(system, { ...home.at, userId: home.id }, [b.id, "gone"]),
     ).rejects.toThrow("The queue changed");
     await expect(
       removeQueuedMessage(system, { ...own, userId: "someone-else", id: b.id }),

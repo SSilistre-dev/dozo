@@ -969,6 +969,16 @@ async function seedHeldMessage(db: PrismaClient, owner: Person, target: Target) 
     data: { messageId: message.id, botId, userId: owner.userId },
   });
   target.ids.waitingMessageId = message.id;
+  // Two messages the owner queued in the same chat: one edited, reordered and removed, the other
+  // sent now. The bot never runs there, so they stay queued.
+  for (const key of ["queuedMessageId", "sendQueuedMessageId"] as const) {
+    const id = randomUUID();
+    await system.$executeRaw`
+      INSERT INTO "dozo_queued_messages" (id, "spaceId", "threadId", "botId", "userId", text, position)
+      VALUES (${id}, ${target.spaceId}, ${thread.id}, ${botId}, ${owner.userId}, 'iso queued message',
+        ${key === "queuedMessageId" ? 1 : 2})`;
+    target.ids[key] = id;
+  }
 }
 
 function notes(target: Target, line: string) {

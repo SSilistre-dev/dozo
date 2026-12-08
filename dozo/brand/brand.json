@@ -7047,9 +7047,9 @@
     {
       "file": "apps/mobile/components/composer/thread-composer.tsx",
       "find": "import { ModelChip, TrailingControls } from \"./composer-model-chip\";\nimport { DictationBar }",
-      "replace": "import { ModelChip, TrailingControls } from \"./composer-model-chip\";\nimport { useDozoQueuePress } from \"../../lib/dozo-queued\";\nimport { DictationBar }",
+      "replace": "import { ModelChip, TrailingControls } from \"./composer-model-chip\";\nimport { useDozoQueuePress } from \"../thread/dozo-queue-actions\";\nimport { DictationBar }",
       "requires": [
-        "apps/mobile/lib/dozo-queued.ts"
+        "apps/mobile/components/thread/dozo-queue-actions.ts"
       ],
       "reason": "queued messages on mobile: the import of the rule below"
     },
@@ -7058,16 +7058,16 @@
       "find": "\n  const sendButton = (\n    <Pressable\n      accessibilityRole=\"button\"",
       "replace": "\n  const dozoQueuePress = useDozoQueuePress(\n    !sendBlocked &&\n      !recording &&\n      !selectedSkill &&\n      !replyTargetId &&\n      replyQuotes.length + attachmentIds.length + mentionBindings.length === 0,\n    sendOrFinish,\n  );\n  const sendButton = (\n    <Pressable\n      {...dozoQueuePress}\n      accessibilityRole=\"button\"",
       "requires": [
-        "apps/mobile/lib/dozo-queued.ts"
+        "apps/mobile/components/thread/dozo-queue-actions.ts"
       ],
       "reason": "queued messages on mobile: while the bot's turn runs and the draft is text alone, a long press on Send offers Queue or Send now in a native sheet; a tap sends as before"
     },
     {
       "file": "packages/i18n/locales/tr/messages.po",
       "find": "msgid \"Queued\"\nmsgstr \"Sırada\"\n\n#: apps/mobile/components/thread/message-row.tsx",
-      "replace": "msgid \"Queued\"\nmsgstr \"Sırada\"\n\n#: apps/mobile/lib/dozo-queued.ts\n#: apps/web/src/pages/shell/composer/dozo-queue-send.tsx\nmsgid \"Queue\"\nmsgstr \"Sıraya al\"\n\n#: apps/mobile/lib/dozo-queued.ts\n#: apps/mobile/components/thread/dozo-queued.tsx\n#: apps/web/src/pages/shell/composer/dozo-queued-list.tsx\nmsgid \"Send now\"\nmsgstr \"Şimdi gönder\"\n\n#: apps/mobile/components/thread/message-row.tsx",
+      "replace": "msgid \"Queued\"\nmsgstr \"Sırada\"\n\n#: apps/mobile/components/thread/dozo-queue-actions.ts\n#: apps/web/src/pages/shell/composer/dozo-queue-send.tsx\nmsgid \"Queue\"\nmsgstr \"Sıraya al\"\n\n#: apps/mobile/components/thread/dozo-queue-actions.ts\n#: apps/mobile/components/thread/dozo-queued.tsx\n#: apps/web/src/pages/shell/composer/dozo-queued-list.tsx\nmsgid \"Send now\"\nmsgstr \"Şimdi gönder\"\n\n#: apps/mobile/components/thread/message-row.tsx",
       "requires": [
-        "apps/mobile/lib/dozo-queued.ts"
+        "apps/mobile/components/thread/dozo-queue-actions.ts"
       ],
       "reason": "queued messages: the Turkish copy of the two new words, queueing a message and sending a queued one now"
     },

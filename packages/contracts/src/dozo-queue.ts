@@ -42,7 +42,7 @@ const QueuedText = /* @__PURE__ */ (() =>
  * A message its writer queued in a bot's chat: not in the chat yet, it is sent as its own turn
  * when the turns ahead of it end. Only its writer sees it, in the order it will be sent.
  */
-export const DozoQueuedMessageSchema = /* @__PURE__ */ (() =>
+const DozoQueuedMessageSchema = /* @__PURE__ */ (() =>
   z.object({ id: Id, text: z.string() }))();
 export type DozoQueuedMessage = z.infer<typeof DozoQueuedMessageSchema>;
 
@@ -76,7 +76,7 @@ export const dozoQueueContract = /* @__PURE__ */ (() => ({
   editQueued: oc.input(z.object({ id: Id, text: QueuedText })).output(z.object({ id: Id })),
   /** Drops a queued message that has not been sent yet. */
   removeQueued: oc.input(z.object({ id: Id })).output(z.object({ removed: z.literal(true) })),
-  /** Sets the order of the caller's queued messages in the chat; `ids` names each one once. */
+  /** Puts the named queued messages of the caller in this order, in the places they hold. */
   reorderQueued: oc
     .input(QueuedTarget.extend({ ids: z.array(Id).max(DOZO_QUEUED_MESSAGES_MAX) }))
     .output(z.object({ reordered: z.literal(true) })),

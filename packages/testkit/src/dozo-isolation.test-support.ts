@@ -103,6 +103,8 @@ export type PoolKey =
   | "waitBotId"
   | "waitingRunId"
   | "waitingMessageId"
+  | "queuedMessageId"
+  | "sendQueuedMessageId"
   | "attachmentArtifactId"
   | "imageArtifactId"
   | "imageMessageId"

@@ -181,6 +181,9 @@ describe("queued messages", () => {
     await expect(
       reorderQueuedMessages(asClient(db), { ...chat, userId: "me" }, [b.id, b.id]),
     ).rejects.toThrow("The queue changed");
+    await expect(
+      reorderQueuedMessages(asClient(db), { ...chat, userId: "me" }, [theirs.id]),
+    ).rejects.toThrow("The queue changed");
     await expect(removeQueuedMessage(asClient(db), own(a.id, "ben"))).rejects.toThrow(
       "no longer queued",
     );

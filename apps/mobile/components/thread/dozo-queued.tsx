@@ -4,11 +4,12 @@ import { THREAD_MESSAGE_TEXT_MAX_LENGTH } from "@rakazo/contracts";
 import type { ReactNode, RefObject } from "react";
 import { ScrollView, Text, View } from "react-native";
 import type { QueuedAction } from "../../lib/dozo-queued";
-import { DozoQueueContext, moveQueued, queuedActions, useDozoQueued } from "../../lib/dozo-queued";
+import { moveQueued, queuedActions } from "../../lib/dozo-queued";
 import { useMobileTokens, useResolvedAppearance } from "../../lib/native/native";
 import { useTextEditDialog } from "../bots/profile-edit-dialog";
 import type { ThreadComposerHandle } from "../composer/thread-composer";
 import { NativeSymbol } from "../native/native-symbol";
+import { DozoQueueContext, useDozoQueued } from "./dozo-queue-actions";
 
 const IMAGES = {
   edit: "pencil",

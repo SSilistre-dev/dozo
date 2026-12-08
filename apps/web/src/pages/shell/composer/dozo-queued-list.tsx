@@ -60,7 +60,6 @@ export function DozoQueuedList({ botId }: { botId: string }) {
   return (
     <div className="pointer-events-auto bg-background px-3 pb-2 md:px-6">
       <ol
-        aria-label={t`Queued`}
         className="mx-auto max-w-[60rem] rounded-[18px] border border-border py-1 dark:bg-card"
       >
         {messages.map((message, index) =>

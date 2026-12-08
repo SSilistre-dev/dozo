@@ -29,7 +29,7 @@ type Chat = { spaceId: string; threadId: string; botId: string };
 type Row = Chat & { id: string; userId: string; text: string };
 type CreatePendingRun = (tx: Prisma.TransactionClient, chat: Chat) => Promise<string | null>;
 
-export const queuedMessageGone = () =>
+const queuedMessageGone = () =>
   new ClientError("NOT_FOUND", "That message is no longer queued");
 
 const locationOf = (row: { id: string; userId: string }) => ({
@@ -146,8 +146,9 @@ export async function removeQueuedMessage(
 }
 
 /**
- * Puts the writer's queued messages in the chat in the order of `ids`, in the places they already
- * hold, so anyone else's queued messages keep theirs. `ids` must name each of them once.
+ * Puts the named queued messages of the writer in the chat in the order of `ids`, in the places
+ * they already hold, so the rest (theirs not named, anyone else's) keep theirs. A name that is not
+ * one of them, or named twice, changes nothing.
  */
 export async function reorderQueuedMessages(
   prisma: PrismaClient,
@@ -160,14 +161,12 @@ export async function reorderQueuedMessages(
       SELECT id, position FROM "dozo_queued_messages"
       WHERE "threadId" = ${chat.threadId} AND "botId" = ${chat.botId} AND "userId" = ${chat.userId}
       ORDER BY position, "createdAt", id`;
-    const same =
-      ids.length === rows.length &&
-      new Set(ids).size === ids.length &&
-      rows.every((row) => ids.includes(row.id));
-    if (!same) throw new ClientError("CONFLICT", "The queue changed; try again");
+    const named = rows.filter((row) => ids.includes(row.id));
+    if (named.length !== ids.length || new Set(ids).size !== ids.length)
+      throw new ClientError("CONFLICT", "The queue changed; try again");
     for (const [index, id] of ids.entries())
       await tx.$executeRaw`
-        UPDATE "dozo_queued_messages" SET position = ${rows[index]!.position} WHERE id = ${id}`;
+        UPDATE "dozo_queued_messages" SET position = ${named[index]!.position} WHERE id = ${id}`;
   }, THREAD_LOCK_TRANSACTION_OPTIONS);
 }
 

@@ -99,6 +99,11 @@ const PATH_FIELD_KEYS: Record<string, Record<string, PoolKey>> = {
   "organizations/rename": { organizationId: "soloOrganizationId" },
   "organizations/remove": { organizationId: "soloOrganizationId" },
   "dozoQueue/cancelWaiting": { runId: "waitingRunId", messageId: "waitingMessageId" },
+  // The owner's queued messages, in the waiting bot's chat, where no run starts to send them.
+  "dozoQueue/editQueued": { id: "queuedMessageId" },
+  "dozoQueue/removeQueued": { id: "queuedMessageId" },
+  "dozoQueue/reorderQueued": { botId: "waitBotId", ids: "queuedMessageId" },
+  "dozoQueue/sendQueuedNow": { id: "sendQueuedMessageId" },
   "dozoLearning/undo": { changeId: "learningChangeId" },
   "computer/readFile": { path: "filePath" },
   "computer/downloadFile": { path: "filePath" },
