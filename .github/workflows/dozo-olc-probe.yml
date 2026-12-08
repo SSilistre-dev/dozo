@@ -28,8 +28,6 @@ jobs:
           DOZO_QA_STEPS: olc
           DOZO_TIMEOUT_OLC: "200"
         run: |
-          sed -i 's|^export LC_ALL=C$|export LC_ALL=C\nexec 2>>/tmp/probe-trace; PS4='"'"'+${EPOCHREALTIME} ${BASHPID} '"'"'; set -x|' dozo/deploy/outage-probe.sh
-          head -16 dozo/deploy/outage-probe.sh | tail -3
           make qa > "$RUNNER_TEMP/qa.log" 2>&1 & q=$!
           sleep 120
           if kill -0 "$q" 2>/dev/null; then
