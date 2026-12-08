@@ -42,7 +42,7 @@ async function readQuietPush(prisma: PrismaClient, userId: string) {
  * it, as the phone itself would show only the newest. The badge is left out, since it is stale by
  * then.
  */
-export function dozoHeldPushJob(push: BackgroundJobPayloads["push.held"], until: Date): BackgroundJob {
+function dozoHeldPushJob(push: BackgroundJobPayloads["push.held"], until: Date): BackgroundJob {
   return {
     name: "push.held",
     payload: push,
