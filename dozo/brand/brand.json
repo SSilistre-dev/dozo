@@ -1013,9 +1013,9 @@
     },
     {
       "file": "apps/mobile/app.json",
-      "find": "\"version\": \"1.0.24\",",
-      "replace": "\"version\": \"1.0.25\",",
-      "reason": "the iOS app ships as 1.0.25, ahead of upstream's 1.0.24. When upstream bumps its version the anchor stops matching and the gate fails naming this rule: drop it if upstream's version is higher, else bump both numbers"
+      "find": "\"version\": \"1.0.25\",",
+      "replace": "\"version\": \"1.0.26\",",
+      "reason": "the iOS app ships as 1.0.26, ahead of upstream's 1.0.25. When upstream bumps its version the anchor stops matching and the gate fails naming this rule: drop it if upstream's version is higher, else bump both numbers"
     },
     {
       "file": "apps/mobile/app.json",
@@ -3504,8 +3504,8 @@
     },
     {
       "file": "packages/core/src/primitives/user-error.ts",
-      "find": "import { MCP_OAUTH_REDIRECT_MISMATCH } from \"@rakazo/contracts\";\n\n/** Only reviewed, public documentation links belong here; never use URLs from an error body. */\n",
-      "replace": "/** Only reviewed, public documentation links belong here; never use URLs from an error body. */\n",
+      "find": "import { MCP_OAUTH_REDIRECT_MISMATCH } from \"@rakazo/contracts\";\nimport { isAbortError, isTimeoutError } from \"./async.js\";\n\n/** Only reviewed, public documentation links belong here; never use URLs from an error body. */\n",
+      "replace": "import { isAbortError, isTimeoutError } from \"./async.js\";\n\n/** Only reviewed, public documentation links belong here; never use URLs from an error body. */\n",
       "reason": "no help link (below)"
     },
     {
@@ -8861,13 +8861,13 @@
       "reason": "share links: a link's token after /s/ (web page) or /api/v1/dozo/shared/ (API) is its only credential, so logs and monitoring scrub it as they scrub a shared page's"
     },
     {
-      "file": "scripts/checks/ratchets/no-json-column-cast.mjs",
+      "file": "scripts/checks/ratchets/state/no-json-column-cast.mjs",
       "find": "const names = new Set([...schema.matchAll(/^\\s+(\\w+)\\s+Json\\b/gm)].map((match) => match[1]));",
       "replace": "// Dozo: `data` is left out. The fork's catalog snapshot has a Json column of that name, and `data`\n  // is also the body of every HTTP answer the adapters read, so with it the check flags those.\n  const names = new Set(\n    [...schema.matchAll(/^\\s+(?!data\\b)(\\w+)\\s+Json\\b/gm)].map((match) => match[1]),\n  );",
       "reason": "repository checks on the branded tree: the fork's DozoCatalogSnapshot.data Json column made no-json-column-cast flag every `.data as T` on an HTTP answer in upstream's adapters (a property that only shares a column's name, which the rule's own message calls a false positive); the fork reads that column with readJsonColumn"
     },
     {
-      "file": "scripts/checks/ratchets/admin-ui-only-in-admin-pages.mjs",
+      "file": "scripts/checks/ratchets/ui/admin-ui-only-in-admin-pages.mjs",
       "find": "export const exclude = [\"**/*.{test,spec}.*\", \"**/Admin*Page.tsx\", \"**/node_modules/**\"];",
       "replace": "// Dozo: two fork files read isAdmin on purpose. dozo-admin.tsx is the hosted /admin page itself (named\n// dozo-* like every fork file in an upstream directory, not Admin…Page), and dozo-run-error-details.tsx\n// shows a failed run's technical details to a deployment admin only.\nexport const exclude = [\n  \"**/*.{test,spec}.*\",\n  \"**/Admin*Page.tsx\",\n  \"apps/web/src/pages/dozo-admin.tsx\",\n  \"apps/web/src/pages/shell/dozo-run-error-details.tsx\",\n  \"**/node_modules/**\",\n];",
       "reason": "repository checks on the branded tree: upstream's new rule keeps admin-only UI in Admin…Page files; the fork's hosted admin page is dozo-admin.tsx (fork files are named dozo-*) and its run-error details are shown to admins only, so those two files are exempt, and no other file is"
@@ -10911,8 +10911,8 @@
     },
     {
       "file": "packages/adapters/src/runtime/context/history-compaction.ts",
-      "find": "  const thread = await deps.prisma.thread.findUniqueOrThrow({ where: { id: threadId } });\n  if (!thread.botId) return;\n",
-      "replace": "  const thread = await withDozoChatBot(\n    deps.prisma,\n    threadId,\n    await deps.prisma.thread.findUniqueOrThrow({ where: { id: threadId } }),\n  );\n  if (!thread.botId) return;\n",
+      "find": "  const thread = await deps.prisma.thread.findUniqueOrThrow({ where: { id: threadId } });\n  const botId = thread.botId ?? thread.memberBotId;\n  if (!botId) return;\n",
+      "replace": "  const thread = await withDozoChatBot(\n    deps.prisma,\n    threadId,\n    await deps.prisma.thread.findUniqueOrThrow({ where: { id: threadId } }),\n  );\n  const botId = thread.botId ?? thread.memberBotId;\n  if (!botId) return;\n",
       "requires": [
         "packages/db/src/dozo-bot-chats.ts"
       ],
@@ -10938,8 +10938,8 @@
     },
     {
       "file": "packages/adapters/src/runs/lifecycle/run-notifications.ts",
-      "find": "import { countUnreadInboxChats, membersSnoozing } from \"@rakazo/db\";\n",
-      "replace": "import { countUnreadInboxChats, dozoChatNoticeBot, membersSnoozing } from \"@rakazo/db\";\n",
+      "find": "import {\n  countUnreadInboxChats,\n  ensureMemberThread,\n  isPrivateBot,\n  membersSnoozing,\n  memorySuggestionReviewerIds,\n  runAsSystem,\n} from \"@rakazo/db\";\n",
+      "replace": "import {\n  countUnreadInboxChats,\n  dozoChatNoticeBot,\n  ensureMemberThread,\n  isPrivateBot,\n  membersSnoozing,\n  memorySuggestionReviewerIds,\n  runAsSystem,\n} from \"@rakazo/db\";\n",
       "requires": [
         "packages/db/src/dozo-bot-chats.ts"
       ],
@@ -10974,8 +10974,8 @@
     },
     {
       "file": "apps/api/src/integrations/mcp-approval.ts",
-      "find": "  return db.thread.findMany({\n    where: {\n      spaceId: actor.spaceId,\n      OR: [{ botId }, { groupId: { not: null }, messages: { some: { botId } } }],\n    },\n    select: { id: true, botId: true },\n  });\n",
-      "replace": "  const threads = await db.thread.findMany({\n    where: {\n      spaceId: actor.spaceId,\n      OR: [{ botId }, { groupId: { not: null }, messages: { some: { botId } } }],\n    },\n    select: { id: true, botId: true },\n  });\n  return [...threads, ...(await dozoBotChatThreads(db, actor.spaceId, botId))];\n",
+      "find": "  return db.thread.findMany({\n    where: {\n      spaceId: actor.spaceId,\n      OR: [\n        { botId },\n        { memberBotId: botId, memberUserId: actor.userId },\n        { groupId: { not: null }, messages: { some: { botId } } },\n      ],\n    },\n    select: { id: true, botId: true },\n  });\n",
+      "replace": "  const threads = await db.thread.findMany({\n    where: {\n      spaceId: actor.spaceId,\n      OR: [\n        { botId },\n        { memberBotId: botId, memberUserId: actor.userId },\n        { groupId: { not: null }, messages: { some: { botId } } },\n      ],\n    },\n    select: { id: true, botId: true },\n  });\n  return [...threads, ...(await dozoBotChatThreads(db, actor.spaceId, botId))];\n",
       "requires": [
         "packages/db/src/dozo-bot-chats.ts"
       ],
@@ -10992,8 +10992,8 @@
     },
     {
       "file": "apps/api/src/content/search.ts",
-      "find": "      destination: Prisma.sql`b.id AS \"botId\", b.name AS \"botName\"`,\n      from: Prisma.sql`\n        FROM messages m\n        INNER JOIN threads t ON t.id = m.\"threadId\"\n        INNER JOIN bots b ON b.id = t.\"botId\" AND b.\"spaceId\" = t.\"spaceId\"",
-      "replace": "      destination: Prisma.sql`b.id AS \"botId\", b.name AS \"botName\", dc.\"threadId\" AS \"dozoChatId\"`,\n      from: Prisma.sql`\n        FROM messages m\n        INNER JOIN threads t ON t.id = m.\"threadId\"\n        LEFT JOIN dozo_bot_chats dc ON dc.\"threadId\" = t.id\n        INNER JOIN bots b ON b.id = COALESCE(t.\"botId\", dc.\"botId\") AND b.\"spaceId\" = t.\"spaceId\"\n          AND (dc.\"threadId\" IS NULL OR dc.\"archivedAt\" IS NULL)",
+      "find": "      destination: Prisma.sql`b.id AS \"botId\", b.name AS \"botName\"`,\n      from: Prisma.sql`\n        FROM messages m\n        INNER JOIN threads t ON t.id = m.\"threadId\"\n        INNER JOIN bots b ON b.id = COALESCE(t.\"botId\", t.\"memberBotId\") AND b.\"spaceId\" = t.\"spaceId\"",
+      "replace": "      destination: Prisma.sql`b.id AS \"botId\", b.name AS \"botName\", dc.\"threadId\" AS \"dozoChatId\"`,\n      from: Prisma.sql`\n        FROM messages m\n        INNER JOIN threads t ON t.id = m.\"threadId\"\n        LEFT JOIN dozo_bot_chats dc ON dc.\"threadId\" = t.id\n        INNER JOIN bots b ON b.id = COALESCE(t.\"botId\", t.\"memberBotId\", dc.\"botId\") AND b.\"spaceId\" = t.\"spaceId\"\n          AND (dc.\"threadId\" IS NULL OR dc.\"archivedAt\" IS NULL)",
       "requires": [
         "packages/contracts/src/dozo-bot-chats.ts"
       ],
@@ -11019,8 +11019,8 @@
     },
     {
       "file": "packages/contracts/src/account/account-export.ts",
-      "find": "    helperBotId: Id.nullable().optional(),\n    historyCompactedUpToSeq: z.number().int().nullable(),\n",
-      "replace": "    helperBotId: Id.nullable().optional(),\n    /** One of a bot's extra chats: its bot, name and archive time. */\n    dozoChat: z\n      .object({ botId: Id, name: z.string().min(1).max(80), archivedAt: IsoDate.nullable() })\n      .optional(),\n    historyCompactedUpToSeq: z.number().int().nullable(),\n",
+      "find": "    helperBotId: Id.nullable().optional(),\n    /** The exporter's own private chat with this bot. Absent from shared chats and older archives. */\n    memberBotId: Id.optional(),\n    memberBotName: z.string().optional(),\n    historyCompactedUpToSeq: z.number().int().nullable(),\n",
+      "replace": "    helperBotId: Id.nullable().optional(),\n    /** The exporter's own private chat with this bot. Absent from shared chats and older archives. */\n    memberBotId: Id.optional(),\n    memberBotName: z.string().optional(),\n    /** One of a bot's extra chats: its bot, name and archive time. */\n    dozoChat: z\n      .object({ botId: Id, name: z.string().min(1).max(80), archivedAt: IsoDate.nullable() })\n      .optional(),\n    historyCompactedUpToSeq: z.number().int().nullable(),\n",
       "requires": [
         "packages/contracts/src/dozo-bot-chats.ts"
       ],
@@ -11028,8 +11028,8 @@
     },
     {
       "file": "packages/db/src/account/account-export.ts",
-      "find": "  const threadIds = new Set<string>();\n  const ownThread = (id: string | null) => (id && threadIds.has(id) ? id : null);\n  for (let cursor = \"\"; ; ) {\n    const threads = await prisma.thread.findMany({\n      where: {\n        ...tenant,\n        id: { gt: cursor },\n        externalConversationId: null,\n        OR: [\n          { botId: { in: [...botIds] } },\n",
-      "replace": "  const threadIds = new Set<string>();\n  const ownThread = (id: string | null) => (id && threadIds.has(id) ? id : null);\n  const dozoChats = await dozoExportChats(prisma, spaceId, [...botIds]);\n  for (let cursor = \"\"; ; ) {\n    const threads = await prisma.thread.findMany({\n      where: {\n        ...tenant,\n        id: { gt: cursor },\n        externalConversationId: null,\n        OR: [\n          { id: { in: [...dozoChats.keys()] } },\n          { botId: { in: [...botIds] } },\n",
+      "find": "  const threadIds = new Set<string>();\n  const ownThread = (id: string | null) => (id && threadIds.has(id) ? id : null);\n  for (let cursor = \"\"; ; ) {\n    const threads = await prisma.thread.findMany({\n      where: {\n        ...tenant,\n        id: { gt: cursor },\n        externalConversationId: null,\n        OR: [\n          {\n            memberUserId: null,\n            OR: [\n              { botId: { in: [...botIds] } },\n",
+      "replace": "  const threadIds = new Set<string>();\n  const ownThread = (id: string | null) => (id && threadIds.has(id) ? id : null);\n  const dozoChats = await dozoExportChats(prisma, spaceId, [...botIds]);\n  for (let cursor = \"\"; ; ) {\n    const threads = await prisma.thread.findMany({\n      where: {\n        ...tenant,\n        id: { gt: cursor },\n        externalConversationId: null,\n        OR: [\n          {\n            memberUserId: null,\n            OR: [\n              { id: { in: [...dozoChats.keys()] } },\n              { botId: { in: [...botIds] } },\n",
       "requires": [
         "packages/db/src/dozo-bot-chats.ts"
       ],
@@ -11037,8 +11037,8 @@
     },
     {
       "file": "packages/db/src/account/account-export.ts",
-      "find": "      yield { type: \"thread\", ...thread, createdAt: iso(thread.createdAt) };\n",
-      "replace": "      yield {\n        type: \"thread\",\n        ...thread,\n        createdAt: iso(thread.createdAt),\n        ...dozoExportChat(dozoChats, thread.id),\n      };\n",
+      "find": "      yield {\n        type: \"thread\",\n        ...thread,\n        ...(memberBotId ? { memberBotId, memberBotName: memberBot?.name ?? \"\" } : {}),\n        createdAt: iso(thread.createdAt),\n      };\n",
+      "replace": "      yield {\n        type: \"thread\",\n        ...thread,\n        ...(memberBotId ? { memberBotId, memberBotName: memberBot?.name ?? \"\" } : {}),\n        ...dozoExportChat(dozoChats, thread.id),\n        createdAt: iso(thread.createdAt),\n      };\n",
       "requires": [
         "packages/db/src/dozo-bot-chats.ts"
       ],
@@ -11460,8 +11460,8 @@
     },
     {
       "file": "packages/db/src/history/history-retrieval.ts",
-      "find": "    ? Prisma.sql`COALESCE(t.\"botId\", ${scope.botId})`\n",
-      "replace": "    ? Prisma.sql`COALESCE(t.\"botId\", ${DOZO_CHAT_BOT}, ${scope.botId})`\n",
+      "find": "    ? Prisma.sql`COALESCE(t.\"botId\", t.\"memberBotId\", ${scope.botId})`\n",
+      "replace": "    ? Prisma.sql`COALESCE(t.\"botId\", t.\"memberBotId\", ${DOZO_CHAT_BOT}, ${scope.botId})`\n",
       "requires": [
         "packages/db/src/dozo-bot-chats.ts"
       ],
@@ -11469,8 +11469,8 @@
     },
     {
       "file": "packages/db/src/history/history-retrieval.ts",
-      "find": "      SELECT 1 FROM bots b WHERE b.id = t.\"botId\" AND b.\"spaceId\" = ${scope.spaceId}\n        AND b.\"archivedAt\" IS NULL\n    )) OR (t.\"botId\" IS NULL AND EXISTS (",
-      "replace": "      SELECT 1 FROM bots b WHERE b.id = COALESCE(t.\"botId\", ${DOZO_CHAT_BOT})\n        AND b.\"spaceId\" = ${scope.spaceId} AND b.\"archivedAt\" IS NULL\n    ) AND NOT EXISTS (\n      SELECT 1 FROM dozo_bot_chats archived\n      WHERE archived.\"threadId\" = t.id AND archived.\"archivedAt\" IS NOT NULL\n    )) OR (t.\"botId\" IS NULL AND EXISTS (",
+      "find": "      SELECT 1 FROM bots b WHERE b.id = t.\"botId\" AND b.\"spaceId\" = ${scope.spaceId}\n        AND b.\"archivedAt\" IS NULL AND b.\"conversationMode\" = 'shared'\n    )) OR (t.\"memberUserId\" = ${scope.requesterUserId ?? null} AND EXISTS (",
+      "replace": "      SELECT 1 FROM bots b WHERE b.id = COALESCE(t.\"botId\", ${DOZO_CHAT_BOT})\n        AND b.\"spaceId\" = ${scope.spaceId} AND b.\"archivedAt\" IS NULL AND b.\"conversationMode\" = 'shared'\n    ) AND NOT EXISTS (\n      SELECT 1 FROM dozo_bot_chats archived\n      WHERE archived.\"threadId\" = t.id AND archived.\"archivedAt\" IS NOT NULL\n    )) OR (t.\"memberUserId\" = ${scope.requesterUserId ?? null} AND EXISTS (",
       "requires": [
         "packages/db/src/dozo-bot-chats.ts"
       ],
@@ -11478,8 +11478,8 @@
     },
     {
       "file": "packages/db/src/history/history-retrieval.ts",
-      "find": "    AND (t.\"botId\" = ${scope.botId} OR (t.\"botId\" IS NULL AND EXISTS (\n",
-      "replace": "    AND (t.\"botId\" = ${scope.botId} OR ${DOZO_CHAT_BOT} = ${scope.botId} OR (t.\"botId\" IS NULL AND EXISTS (\n",
+      "find": "    AND (t.\"botId\" = ${scope.botId} OR t.\"memberBotId\" = ${scope.botId} OR (t.\"botId\" IS NULL AND EXISTS (\n",
+      "replace": "    AND (t.\"botId\" = ${scope.botId} OR t.\"memberBotId\" = ${scope.botId} OR ${DOZO_CHAT_BOT} = ${scope.botId} OR (t.\"botId\" IS NULL AND EXISTS (\n",
       "requires": [
         "packages/db/src/dozo-bot-chats.ts"
       ],
@@ -11487,8 +11487,8 @@
     },
     {
       "file": "packages/db/src/history/history-retrieval.ts",
-      "find": "        ? Prisma.sql`AND (t.\"botId\" = ${input.botId} OR EXISTS (\n",
-      "replace": "        ? Prisma.sql`AND (t.\"botId\" = ${input.botId} OR ${DOZO_CHAT_BOT} = ${input.botId} OR EXISTS (\n",
+      "find": "        ? Prisma.sql`AND (t.\"botId\" = ${input.botId} OR t.\"memberBotId\" = ${input.botId} OR EXISTS (\n",
+      "replace": "        ? Prisma.sql`AND (t.\"botId\" = ${input.botId} OR t.\"memberBotId\" = ${input.botId} OR ${DOZO_CHAT_BOT} = ${input.botId} OR EXISTS (\n",
       "requires": [
         "packages/db/src/dozo-bot-chats.ts"
       ],
@@ -11496,8 +11496,8 @@
     },
     {
       "file": "packages/db/src/history/history-retrieval.ts",
-      "find": "    LEFT JOIN bots b ON b.id = t.\"botId\" LEFT JOIN chat_groups g ON g.id = t.\"groupId\"\n",
-      "replace": "    LEFT JOIN bots b\n      ON b.id = CASE WHEN t.\"botId\" IS NULL THEN ${DOZO_CHAT_BOT} ELSE t.\"botId\" END\n    LEFT JOIN chat_groups g ON g.id = t.\"groupId\"\n",
+      "find": "    LEFT JOIN bots b ON b.id = COALESCE(t.\"botId\", t.\"memberBotId\")\n    LEFT JOIN chat_groups g ON g.id = t.\"groupId\"\n",
+      "replace": "    LEFT JOIN bots b ON b.id = COALESCE(t.\"botId\", t.\"memberBotId\", ${DOZO_CHAT_BOT})\n    LEFT JOIN chat_groups g ON g.id = t.\"groupId\"\n",
       "requires": [
         "packages/db/src/dozo-bot-chats.ts"
       ],
@@ -11586,8 +11586,8 @@
     },
     {
       "file": "apps/api/src/routes/content.ts",
-      "find": "      create: authed.artifacts.create.handler(async ({ context, input }) => {\n        const botId = input.botId\n",
-      "replace": "      create: authed.artifacts.create.handler(async ({ context, input }) => {\n        dozoBotOrGroupOnly(input);\n        const botId = input.botId\n",
+      "find": "      create: authed.artifacts.create.handler(async ({ context, input }) => {\n        const target = input.botId\n",
+      "replace": "      create: authed.artifacts.create.handler(async ({ context, input }) => {\n        dozoBotOrGroupOnly(input);\n        const target = input.botId\n",
       "requires": [
         "apps/api/src/dozo-chat-target.ts"
       ],
@@ -11676,8 +11676,8 @@
     },
     {
       "file": "packages/db/src/runs/routine-items.ts",
-      "find": "    run.thread.botId !== run.botId ||",
-      "replace": "    (run.thread.botId ?? (await dozoRunChatBotId(tx, runId))) !== run.botId ||",
+      "find": "    (run.thread.botId ?? run.thread.memberBotId) !== run.botId ||",
+      "replace": "    (run.thread.botId ?? run.thread.memberBotId ?? (await dozoRunChatBotId(tx, runId))) !== run.botId ||",
       "requires": [
         "packages/db/src/dozo-bot-chats.ts"
       ],
@@ -15440,8 +15440,8 @@
     },
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
-      "find": "account-import.ts\": 1,\n  \"apps/api/src/messaging/",
-      "replace": "account-import.ts\": 1,\n  \"apps/api/src/app.ts\": 1,\n  \"apps/api/src/messaging/",
+      "find": "account-import.ts\": 1,\n  \"apps/api/src/threads/thread-target.ts\": 1,",
+      "replace": "account-import.ts\": 1,\n  \"apps/api/src/app.ts\": 1,\n  \"apps/api/src/threads/thread-target.ts\": 1,",
       "reason": "repository checks on the branded tree: upstream's app.ts is 996 lines, and the anchored rules on it (wiring of the fork's routes and jobs) take it past the 1000-line limit; it held this baseline entry before upstream's own trim, and the rules are unchanged"
     },
     {
@@ -15458,20 +15458,20 @@
     },
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
-      "find": "app.ts\": 1,\n  \"apps/api/src/messaging/",
-      "replace": "app.ts\": 1,\n  \"apps/api/src/billing/billing.ts\": 1,\n  \"apps/api/src/messaging/",
+      "find": "app.ts\": 1,\n  \"apps/api/src/threads/thread-target.ts\": 1,",
+      "replace": "app.ts\": 1,\n  \"apps/api/src/billing/billing.ts\": 1,\n  \"apps/api/src/threads/thread-target.ts\": 1,",
       "reason": "repository checks on the branded tree: upstream's billing.ts is 992 lines, and the anchored rules on it (the fork's billing wiring) take it a few lines past the 1000-line limit; upstream's own growth closed the gap the rules used to fit in, and the rules are unchanged"
     },
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
-      "find": "native-stack.ts\": 1,\n  \"apps/mobile/modules",
-      "replace": "native-stack.ts\": 1,\n  \"apps/mobile/app/index.tsx\": 1,\n  \"apps/mobile/components/thread/message-bubble.tsx\": 1,\n  \"apps/mobile/modules",
+      "find": "threads/thread-target.ts\": 1,\n  \"apps/mobile/modules",
+      "replace": "threads/thread-target.ts\": 1,\n  \"apps/mobile/app/index.tsx\": 1,\n  \"apps/mobile/components/thread/message-bubble.tsx\": 1,\n  \"apps/mobile/modules",
       "reason": "repository checks on the branded tree: upstream's mobile index.tsx and message-bubble.tsx is 980 and 990 lines, and the anchored rules on it (the fork's home header, announcement lines and message bubble wiring) take it a few lines past the 1000-line limit; upstream's own growth closed the gap the rules used to fit in, and the rules are unchanged"
     },
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
-      "find": "composio-connector.ts\": 1,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts",
-      "replace": "composio-connector.ts\": 1,\n  \"packages/adapters/src/runs/assembly/run-assembly-capabilities.ts\": 1,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts",
+      "find": "providers/computer/wuying/wuying-sandbox.ts\": 1,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts",
+      "replace": "providers/computer/wuying/wuying-sandbox.ts\": 1,\n  \"packages/adapters/src/runs/assembly/run-assembly-capabilities.ts\": 1,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts",
       "reason": "repository checks on the branded tree: upstream's run-assembly-capabilities.ts is 939 lines, and the anchored rules on it (the fork's run capability wiring) take it a few lines past the 1000-line limit; upstream's own growth closed the gap the rules used to fit in, and the rules are unchanged"
     },
     {
@@ -15493,43 +15493,43 @@
       "reason": "repository checks on the branded tree: upstream's thread-ask.ts is 991 lines, and the anchored rules on it (the fork's command approval rule and screen input for this run) take it two lines past the 1000-line limit; upstream's own growth closed the gap the rules used to fit in, and the rules are unchanged"
     },
     {
-      "file": "scripts/checks/ratchets/no-hand-error-text.baseline.json",
+      "file": "scripts/checks/ratchets/ui/no-hand-error-text.baseline.json",
       "find": "ProviderLogins.tsx\": 3,\n  \"apps/web/src/components/integrations/",
       "replace": "ProviderLogins.tsx\": 3,\n  \"apps/web/src/components/dozo-activity-log.tsx\": 1,\n  \"apps/web/src/components/dozo-artifact-file-card.tsx\": 1,\n  \"apps/web/src/components/dozo-feedback-dialog.tsx\": 2,\n  \"apps/web/src/components/dozo-hosted-link-row.tsx\": 1,\n  \"apps/web/src/components/dozo-sealed-backup-dialog.tsx\": 1,\n  \"apps/web/src/components/integrations/",
       "reason": "repository checks on the branded tree: upstream's new no-hand-error-text ratchet froze upstream's own files in this baseline; the fork's five component files (apps/web/src/components/dozo-*) predate it and get the same treatment, each frozen at its exact current count until it moves to the shared primitives (a toast, Notice or FieldError); a new fork file, or one more hit in a listed one, still fails"
     },
     {
-      "file": "scripts/checks/ratchets/no-hand-error-text.baseline.json",
+      "file": "scripts/checks/ratchets/ui/no-hand-error-text.baseline.json",
       "find": "TeachComputerOverlay.tsx\": 2,\n  \"apps/web/src/components/vault/",
       "replace": "TeachComputerOverlay.tsx\": 2,\n  \"apps/web/src/components/teach/dozo-skill-draft-card.tsx\": 1,\n  \"apps/web/src/components/vault/",
       "reason": "repository checks on the branded tree: upstream's new no-hand-error-text ratchet froze upstream's own files in this baseline; the fork's skill draft card predates it and gets the same treatment, frozen at its exact current count until it moves to the shared primitives (a toast, Notice or FieldError); one more hit in it still fails"
     },
     {
-      "file": "scripts/checks/ratchets/no-hand-error-text.baseline.json",
+      "file": "scripts/checks/ratchets/ui/no-hand-error-text.baseline.json",
       "find": "\"apps/web/src/pages/auth/Auth.tsx\": 5,",
       "replace": "\"apps/web/src/pages/auth/Auth.tsx\": 7,",
       "reason": "repository checks on the branded tree: upstream's Auth.tsx is in this baseline with 5 hand-styled error texts, and two anchored rules on it (an empty or malformed email or password said under its own field), which predate the no-hand-error-text ratchet, add one each; its entry is the exact total, 7, until those two lines move to FieldError"
     },
     {
-      "file": "scripts/checks/ratchets/no-hand-error-text.baseline.json",
+      "file": "scripts/checks/ratchets/ui/no-hand-error-text.baseline.json",
       "find": "Redeem.tsx\": 2,\n  \"apps/web/src/pages/onboarding/",
       "replace": "Redeem.tsx\": 2,\n  \"apps/web/src/pages/dozo-admin-account.tsx\": 1,\n  \"apps/web/src/pages/dozo-admin-billing.tsx\": 3,\n  \"apps/web/src/pages/dozo-admin-funnel.tsx\": 1,\n  \"apps/web/src/pages/dozo-admin-panel.tsx\": 1,\n  \"apps/web/src/pages/dozo-admin-plans.tsx\": 1,\n  \"apps/web/src/pages/dozo-admin-settings.tsx\": 1,\n  \"apps/web/src/pages/dozo-code-sign-in.tsx\": 3,\n  \"apps/web/src/pages/dozo-email-link-expired.tsx\": 1,\n  \"apps/web/src/pages/dozo-hosted-login.tsx\": 2,\n  \"apps/web/src/pages/dozo-local-model-rows.tsx\": 1,\n  \"apps/web/src/pages/dozo-local-models-servers.tsx\": 1,\n  \"apps/web/src/pages/dozo-organization-logo-row.tsx\": 1,\n  \"apps/web/src/pages/onboarding/",
       "reason": "repository checks on the branded tree: upstream's new no-hand-error-text ratchet froze upstream's own files in this baseline; the fork's twelve page files (apps/web/src/pages/dozo-*) predate it and get the same treatment, each frozen at its exact current count until it moves to the shared primitives (a toast, Notice or FieldError); a new fork file, or one more hit in a listed one, still fails"
     },
     {
-      "file": "scripts/checks/ratchets/no-hand-error-text.baseline.json",
+      "file": "scripts/checks/ratchets/ui/no-hand-error-text.baseline.json",
       "find": "create-delete-dialogs.tsx\": 4,\n  \"apps/web/src/pages/shell/host-computer-prompt",
       "replace": "create-delete-dialogs.tsx\": 4,\n  \"apps/web/src/pages/shell/dozo-avatar-generate-panel.tsx\": 1,\n  \"apps/web/src/pages/shell/dozo-bot-skills-section.tsx\": 2,\n  \"apps/web/src/pages/shell/dozo-message-revision.tsx\": 1,\n  \"apps/web/src/pages/shell/dozo-own-computer-row.tsx\": 1,\n  \"apps/web/src/pages/shell/dozo-rename-chat-dialog.tsx\": 1,\n  \"apps/web/src/pages/shell/dozo-replay-surface.tsx\": 2,\n  \"apps/web/src/pages/shell/dozo-saved-values-review.tsx\": 1,\n  \"apps/web/src/pages/shell/dozo-site-sessions.tsx\": 2,\n  \"apps/web/src/pages/shell/host-computer-prompt",
       "reason": "repository checks on the branded tree: upstream's new no-hand-error-text ratchet froze upstream's own files in this baseline; the fork's eight shell files (apps/web/src/pages/shell/dozo-*) predate it and get the same treatment, each frozen at its exact current count until it moves to the shared primitives (a toast, Notice or FieldError); a new fork file, or one more hit in a listed one, still fails"
     },
     {
-      "file": "scripts/checks/ratchets/no-hand-styled-headings.baseline.json",
+      "file": "scripts/checks/ratchets/ui/no-hand-styled-headings.baseline.json",
       "find": "\"apps/web/src/pages/auth/Auth.tsx\": 1,\n  \"apps/web/src/pages/onboarding/",
       "replace": "\"apps/web/src/pages/auth/Auth.tsx\": 1,\n  \"apps/web/src/pages/dozo-admin-account.tsx\": 1,\n  \"apps/web/src/pages/dozo-admin-plans.tsx\": 1,\n  \"apps/web/src/pages/dozo-admin.tsx\": 1,\n  \"apps/web/src/pages/dozo-stats-card.tsx\": 1,\n  \"apps/web/src/pages/onboarding/",
       "reason": "repository checks on the branded tree: upstream's new no-hand-styled-headings ratchet froze upstream's own files in this baseline; the fork's four page files (apps/web/src/pages/dozo-*) predate it and get the same treatment, each frozen at its exact current count until it moves to the shared primitives (SectionHeading, SettingsGroup title or DialogTitle); a new fork file, or one more hit in a listed one, still fails"
     },
     {
-      "file": "scripts/checks/ratchets/no-hand-styled-headings.baseline.json",
+      "file": "scripts/checks/ratchets/ui/no-hand-styled-headings.baseline.json",
       "find": "chat-context.tsx\": 1,\n  \"apps/web/src/pages/space/Artifacts",
       "replace": "chat-context.tsx\": 1,\n  \"apps/web/src/pages/shell/computers/dozo-computer-wall.tsx\": 1,\n  \"apps/web/src/pages/space/Artifacts",
       "reason": "repository checks on the branded tree: upstream's new no-hand-styled-headings ratchet froze upstream's own files in this baseline; the fork's computer wall predates it and gets the same treatment, frozen at its exact current count until it moves to the shared primitives (SectionHeading, SettingsGroup title or DialogTitle); one more hit in it still fails"
@@ -18151,8 +18151,8 @@
     },
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
-      "find": "messaging-inbound.ts\": 1,\n  \"apps/api/src/threads/",
-      "replace": "messaging-inbound.ts\": 1,\n  \"apps/api/src/routes/bots.ts\": 1,\n  \"apps/api/src/threads/",
+      "find": "billing/billing.ts\": 1,\n  \"apps/api/src/threads/thread-target.ts\": 1,",
+      "replace": "billing/billing.ts\": 1,\n  \"apps/api/src/routes/bots.ts\": 1,\n  \"apps/api/src/threads/thread-target.ts\": 1,",
       "reason": "repository checks on the branded tree: upstream's routes/bots.ts is exactly 1000 lines, and the anchored rules on it (who may edit a bot, the avatar a bot keeps) take it past the limit; it held this baseline entry"
     }
   ],

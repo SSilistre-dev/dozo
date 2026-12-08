@@ -730,7 +730,6 @@ addStems(
     "sso-oauth",
     "plugin-connect",
     "app-connect",
-    "slack-install",
     "bot-id",
     // the mobile app: a keep-awake tag, a file in the app's documents and a webview message
     "call",
