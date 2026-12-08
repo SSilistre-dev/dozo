@@ -1664,20 +1664,26 @@
     {
       "file": "packages/adapters/src/runs/wakeups/background-job-handlers.ts",
       "find": "import { pollPurchase } from \"../../payments/purchase-poll.js\";\nimport type { PhoneCallService }",
-      "replace": "import { pollPurchase } from \"../../payments/purchase-poll.js\";\nimport { compactWithRoleModel } from \"../../dozo-compaction-model.js\";\nimport type { PhoneCallService }",
+      "replace": "import { pollPurchase } from \"../../payments/purchase-poll.js\";\nimport { compactThrough, compactWithRoleModel } from \"../../dozo-compaction-model.js\";\nimport type { PhoneCallService }",
       "requires": [
         "packages/adapters/src/dozo-compaction-model.ts"
       ],
-      "reason": "import of the fork's summary model resolver, used by the rule below"
+      "reason": "import of the fork's summary model resolver and its compaction on request, used by the rules below"
     },
     {
       "file": "packages/adapters/src/runs/wakeups/background-job-handlers.ts",
       "find": "      await compactHistory(\n        {\n          prisma: deps.prisma,\n          runtime: deps.runtime,\n          jobs: deps.jobs,\n          memoryProviders: deps.memoryProviders,\n          deploymentModelKey: deps.deploymentModelKey,\n          deploymentModelConfigured: deps.deploymentModelConfigured,\n          ...(deps.executor.resolveModel ? { resolveModel: deps.executor.resolveModel } : {}),\n        },\n        payload.threadId,\n        payload.userId,\n      );",
-      "replace": "      await compactWithRoleModel(deps.prisma, deps.executor, (resolveModel) =>\n        compactHistory(\n          {\n            prisma: deps.prisma,\n            runtime: deps.runtime,\n            jobs: deps.jobs,\n            memoryProviders: deps.memoryProviders,\n            deploymentModelKey: deps.deploymentModelKey,\n            deploymentModelConfigured: deps.deploymentModelConfigured,\n            ...(resolveModel ? { resolveModel } : {}),\n          },\n          payload.threadId,\n          payload.userId,\n        ),\n      );",
+      "replace": "      await compactThrough(deps.prisma, deps.events, payload, () =>\n        compactWithRoleModel(deps.prisma, deps.executor, (resolveModel) =>\n          compactHistory(\n            {\n              prisma: deps.prisma,\n              runtime: deps.runtime,\n              jobs: deps.jobs,\n              memoryProviders: deps.memoryProviders,\n              deploymentModelKey: deps.deploymentModelKey,\n              deploymentModelConfigured: deps.deploymentModelConfigured,\n              ...(resolveModel ? { resolveModel } : {}),\n            },\n            payload.threadId,\n            payload.userId,\n          ),\n        ),\n      );",
       "requires": [
         "packages/adapters/src/dozo-compaction-model.ts"
       ],
-      "reason": "history summaries use the compaction role's model when the member chose one and fall back to the thread's model when it fails; without a choice nothing changes"
+      "reason": "history summaries use the compaction role's model when the member chose one and fall back to the thread's model when it fails; without a choice nothing changes; a member's request (upToSeq, dozo-chat-context) runs batch after batch until the summary covers the chat so far"
+    },
+    {
+      "file": "packages/adapters/src/runs/wakeups/background-job-handlers.ts",
+      "find": "      // Skip legacy backlog work after a policy change.\n      if (deps.executor.contextStrategy && deps.executor.contextStrategy !== \"current\") return;\n",
+      "replace": "      // Skip legacy backlog work after a policy change.\n      // Dozo: a member's own request (upToSeq) still runs.\n      if (\n        deps.executor.contextStrategy &&\n        deps.executor.contextStrategy !== \"current\" &&\n        payload.upToSeq === undefined\n      )\n        return;\n",
+      "reason": "chat compaction: under a retrieval policy no summary is written on its own, but one a member asks for (dozo-chat-context) is"
     },
     {
       "file": "packages/adapters/src/runs/executor/executor.ts",
@@ -19250,6 +19256,51 @@
       "find": "parsePluginSource(\"https://rakazo.com/mcp/sub-1\")",
       "replace": "parsePluginSource(\"https://dozo.bot/mcp/sub-1\")",
       "reason": "listed MCP servers: an approved listing installs under Dozo's host (LISTED_SERVER_SOURCE rule on plugin-submissions.ts), so the test asks for the listing there"
+    },
+    {
+      "file": "packages/adapter-kit/src/background-jobs.ts",
+      "find": "  \"history.compact\": { threadId: string; userId?: string };\n",
+      "replace": "  /** `upToSeq`: a member asked to summarize the chat through this message (dozo-chat-context). */\n  \"history.compact\": { threadId: string; userId?: string; upToSeq?: number };\n",
+      "reason": "chat compaction: the summary job carries how far a member asked it to go"
+    },
+    {
+      "file": "packages/adapter-kit/src/background-jobs.ts",
+      "find": "  \"history.compact\": z.object({\n    threadId: z.string().min(1),\n    userId: z.string().min(1).optional(),\n  }),\n",
+      "replace": "  \"history.compact\": z.object({\n    threadId: z.string().min(1),\n    userId: z.string().min(1).optional(),\n    upToSeq: z.number().int().min(0).optional(),\n  }),\n",
+      "reason": "chat compaction: the payload keeps how far a member asked the summary to go"
+    },
+    {
+      "file": "apps/api/src/app.ts",
+      "find": "import { dozoTeachWiring } from \"./dozo-teach.js\";\nimport { dozoTeachSweep }",
+      "replace": "import { dozoTeachWiring } from \"./dozo-teach.js\";\nimport { dozoChatContextWiring } from \"./dozo-chat-context.js\";\nimport { dozoTeachSweep }",
+      "requires": [
+        "apps/api/src/dozo-chat-context.ts"
+      ],
+      "reason": "chat compaction: the import of the rule below"
+    },
+    {
+      "file": "apps/api/src/app.ts",
+      "find": "    ...dozoTeachWiring({ prisma, runtime, resolveModel: executor.resolveModel }),\n    cloudAgent,\n",
+      "replace": "    ...dozoTeachWiring({ prisma, runtime, resolveModel: executor.resolveModel }),\n    ...dozoChatContextWiring(jobHandlers),\n    cloudAgent,\n",
+      "requires": [
+        "apps/api/src/dozo-chat-context.ts"
+      ],
+      "reason": "chat compaction: a member's request starts in this process with the summary job's own handler; the queued job is its backup"
+    },
+    {
+      "file": "packages/adapters/src/index.ts",
+      "find": "export * from \"./dozo-port-preview.js\";\nexport * from \"./dozo-no-computer.prompt.js\";",
+      "replace": "export * from \"./dozo-port-preview.js\";\nexport { compactionRequestJob } from \"./dozo-compaction-model.js\";\nexport * from \"./dozo-no-computer.prompt.js\";",
+      "requires": [
+        "packages/adapters/src/dozo-compaction-model.ts"
+      ],
+      "reason": "chat compaction: the package exports the backup job of a member's request to summarize a chat"
+    },
+    {
+      "file": "packages/i18n/locales/tr/messages.po",
+      "find": "msgid \"Compact\"\nmsgstr \"Sıkı\"\n\n#: apps/mobile/components/bots/bot-context-cards.tsx\n",
+      "replace": "msgid \"Compact\"\nmsgstr \"Sıkı\"\n\n#: apps/web/src/pages/shell/dozo-chat-context.tsx\nmsgid \"Compact context\"\nmsgstr \"Bağlamı sıkıştır\"\n\n#: apps/web/src/pages/shell/dozo-chat-context.tsx\nmsgid \"Context\"\nmsgstr \"Bağlam\"\n\n#: apps/mobile/components/dozo-chat-switcher.tsx\nmsgid \"Context {0}%\"\nmsgstr \"Bağlam %{0}\"\n\n#: apps/mobile/lib/dozo-chat-context.ts\nmsgid \"Could not compact the context\"\nmsgstr \"Bağlam sıkıştırılamadı\"\n\n#: apps/web/src/pages/shell/dozo-chat-context.tsx\nmsgid \"Could not compact the context. Try again.\"\nmsgstr \"Bağlam sıkıştırılamadı. Tekrar dene.\"\n\n#: apps/mobile/components/bots/bot-context-cards.tsx\n",
+      "reason": "chat compaction: the Turkish copy of the chat menu's context figure, Compact context and its failure"
     },
     {
       "file": "packages/contracts/src/threads/message-blocks.ts",
