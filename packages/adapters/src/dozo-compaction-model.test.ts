@@ -1,6 +1,12 @@
+import { historyCompactJobKey } from "@rakazo/adapter-kit";
 import { describe, expect, it, vi } from "vitest";
 import type { CompactionModelSources } from "./dozo-compaction-model.js";
-import { compactWithRoleModel } from "./dozo-compaction-model.js";
+import {
+  compactionRequestJob,
+  compactThrough,
+  compactWithRoleModel,
+} from "./dozo-compaction-model.js";
+import { SUMMARIZE_TIMEOUT_MAX_MS } from "./runtime/context/history-compaction.js";
 
 type Model = { provider: string; id: string; contextWindow?: number };
 
@@ -111,5 +117,62 @@ describe("history summary model", () => {
     const { compact, used } = compaction(never);
     await compactWithRoleModel(prisma, { ...sources, resolveModel: undefined }, compact);
     expect(used).toEqual(["d"]);
+  });
+});
+
+describe("compactThrough", () => {
+  /** A thread whose summary moves `step` messages per batch, never past `stopAt`. */
+  function chat(step: number, stopAt = Number.POSITIVE_INFINITY) {
+    let cursor: number | null = null;
+    const prisma = {
+      thread: { findUnique: async () => ({ spaceId: "s", historyCompactedUpToSeq: cursor }) },
+    } as unknown as Parameters<typeof compactThrough>[0];
+    const compactOnce = vi.fn(async () => {
+      const next = Math.min((cursor ?? -1) + step, stopAt);
+      if (next > (cursor ?? -1)) cursor = next;
+    });
+    const events = { publishRosterChange: vi.fn(async () => undefined) };
+    return { prisma, compactOnce, events, cursor: () => cursor };
+  }
+  const run = (thread: ReturnType<typeof chat>, upToSeq?: number) =>
+    compactThrough(thread.prisma, thread.events, { threadId: "t", upToSeq }, thread.compactOnce);
+
+  it("runs batch after batch until the summary covers the message asked for, then signals", async () => {
+    const thread = chat(50);
+    await run(thread, 120);
+    expect(thread.compactOnce).toHaveBeenCalledTimes(3);
+    expect(thread.cursor()).toBe(149);
+    expect(thread.events.publishRosterChange).toHaveBeenCalledWith({ spaceIds: ["s"] });
+  });
+
+  it("stops when a batch moves nothing, and is one batch without a request", async () => {
+    const stuck = chat(50, 49);
+    await run(stuck, 120);
+    expect(stuck.compactOnce).toHaveBeenCalledTimes(2);
+    const automatic = chat(50);
+    await run(automatic);
+    expect(automatic.compactOnce).toHaveBeenCalledTimes(1);
+    expect(automatic.events.publishRosterChange).not.toHaveBeenCalled();
+  });
+
+  it("costs nothing when the summary already covers the request (a repeat or a backup)", async () => {
+    const thread = chat(50);
+    await run(thread, 40);
+    thread.compactOnce.mockClear();
+    await run(thread, 40);
+    expect(thread.compactOnce).not.toHaveBeenCalled();
+  });
+});
+
+describe("compactionRequestJob", () => {
+  it("is upstream's summary job under its key, due after every batch it needs has had its time", () => {
+    const job = compactionRequestJob("t", "u", 49, 160, 0);
+    expect(job).toMatchObject({
+      name: "history.compact",
+      payload: { threadId: "t", userId: "u", upToSeq: 160 },
+      replaceKey: historyCompactJobKey("t"),
+    });
+    // 111 messages after the summary: three batches.
+    expect(job.availableAt?.getTime()).toBe(3 * SUMMARIZE_TIMEOUT_MAX_MS + 60_000);
   });
 });
