@@ -125,6 +125,6 @@ describe("who answers an approval card", () => {
     );
     expect(state.runStatus).toBe("waiting_input");
     expect(state.effectStatus).toBe("intended");
-    expect(tx.externalEffect.update).not.toHaveBeenCalled();
+    expect(tx.externalEffect.updateMany).not.toHaveBeenCalled();
   });
 });
