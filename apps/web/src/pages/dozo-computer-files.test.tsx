@@ -45,13 +45,6 @@ vi.mock("../lib/pages/artifact-open", () => ({
   decodeArtifactBase64: (value: string) => value,
   downloadArtifactBytes: api.saveBytes,
 }));
-vi.mock("@lingui/react/macro", () => ({
-  useLingui: () => ({
-    t: (strings: TemplateStringsArray, ...values: unknown[]) =>
-      strings.reduce((text, part, index) => `${text}${values[index - 1] ?? ""}${part}`),
-  }),
-  Trans: ({ children }: { children: ReactNode }) => children,
-}));
 vi.mock("@rakazo/ui-web", async (load) => ({
   ...(await load<typeof import("@rakazo/ui-web")>()),
   ContextMenuItem: ({ children, onClick }: { children: ReactNode; onClick: () => void }) => (

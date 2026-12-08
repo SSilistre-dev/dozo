@@ -22,7 +22,6 @@ const api = vi.hoisted(() => ({
   refetch: vi.fn(),
   send: vi.fn(),
   alert: vi.fn(),
-  push: vi.fn(),
   pick: vi.fn(),
   share: vi.fn(),
   written: [] as string[],
@@ -31,16 +30,6 @@ const api = vi.hoisted(() => ({
   saves: [] as Promise<unknown>[],
 }));
 
-vi.mock("@lingui/react/macro", () => ({
-  useLingui: () => ({
-    t: (strings: TemplateStringsArray, ...values: unknown[]) =>
-      strings.reduce((text, part, index) => `${text}${values[index - 1] ?? ""}${part}`),
-  }),
-}));
-vi.mock("expo-router", () => ({
-  useRouter: () => ({ push: api.push }),
-  useLocalSearchParams: () => api.params,
-}));
 vi.mock("expo-document-picker", () => ({ getDocumentAsync: api.pick }));
 vi.mock("expo-file-system", () => {
   class Directory {
@@ -152,6 +141,7 @@ vi.mock("./query/screen-query", () => ({
   },
 }));
 
+import { router, useLocalSearchParams } from "expo-router";
 import DozoComputerFiles from "../app/dozo-computer-files";
 import { useDozoComputerFilesActions } from "../components/dozo-computer-files-action";
 
@@ -178,9 +168,9 @@ async function headerAction() {
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  for (const mock of [api.refetch, api.send, api.alert, api.push, api.pick, api.share])
-    mock.mockReset();
+  for (const mock of [api.refetch, api.send, api.alert, api.pick, api.share]) mock.mockReset();
   api.params = { botId: "bot-1" };
+  vi.mocked(useLocalSearchParams).mockImplementation(() => api.params);
   api.reads = {
     "computer/status": { data: running },
     "computer/files": {
@@ -220,12 +210,12 @@ describe("a folder", () => {
       "b.txt 10 B",
     ]);
     await press("src");
-    expect(api.push).toHaveBeenLastCalledWith({
+    expect(vi.mocked(router.push)).toHaveBeenLastCalledWith({
       pathname: "/dozo-computer-files",
       params: { botId: "bot-1", path: "src" },
     });
     await press("b.txt 10 B");
-    expect(api.push).toHaveBeenLastCalledWith({
+    expect(vi.mocked(router.push)).toHaveBeenLastCalledWith({
       pathname: "/dozo-computer-files",
       params: { botId: "bot-1", file: "b.txt" },
     });
@@ -422,7 +412,7 @@ describe("the profile menu's Computer files", () => {
     api.reads["computer/status"] = { data: { ...running, computerId: "c1" } };
     await act(async () => root.render(<Actions />));
     await press("Computer files");
-    expect(api.push).toHaveBeenCalledWith({
+    expect(vi.mocked(router.push)).toHaveBeenCalledWith({
       pathname: "/dozo-computer-files",
       params: { botId: "bot-1" },
     });
