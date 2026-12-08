@@ -2,6 +2,7 @@ import type { ComponentType } from "react";
 import type { BotProfileAction } from "./bots/bot-profile-menu";
 import { DozoBotCallsRow } from "./dozo-bot-calls-row";
 import { useDozoBotShareActions } from "./dozo-bot-share";
+import { useDozoComputerFilesActions } from "./dozo-computer-files-action";
 import { DozoBotStatsRow } from "./dozo-bot-stats-row";
 import { DozoNightNotesRow } from "./dozo-night-notes-row";
 
@@ -29,5 +30,5 @@ export function DozoBotSettingsRows({
  * first one drops the underscores).
  */
 export function useDozoBotActions(botId: string, name: string): BotProfileAction[] {
-  return [...useDozoBotShareActions(botId, name)];
+  return [...useDozoBotShareActions(botId, name), ...useDozoComputerFilesActions(botId)];
 }

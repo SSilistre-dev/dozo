@@ -2822,6 +2822,15 @@
       "reason": "Dozo avatars: the art, palette and character choice shared by web and server, and a notification portrait of the same name that draws the Dozo character instead of upstream's body; the seigaiha tile the mobile inbox header draws (the sidebar's stylesheet draws the same one)"
     },
     {
+      "file": "packages/core/src/index.ts",
+      "find": "format-file-size.js\";\nexport * from \"./primitives/format-time-until.js\";",
+      "replace": "format-file-size.js\";\nexport * from \"./dozo-computer-files.js\";\nexport * from \"./primitives/format-time-until.js\";",
+      "requires": [
+        "packages/core/src/dozo-computer-files.ts"
+      ],
+      "reason": "a bot's file browser: the row order, names, upload paths and picture previews web and mobile share, from the package both import"
+    },
+    {
       "file": "apps/web/src/styles.css",
       "find": "@import \"@rakazo/ui-web/styles.css\";\n\n@source",
       "replace": "@import \"@rakazo/ui-web/styles.css\";\n@import \"@rakazo/ui-web/dozo-shell.css\";\n\n@source",
@@ -16483,7 +16492,7 @@
     {
       "file": "scripts/feature-map/feature-map.mjs",
       "find": "        gap: \"The landing redirect and not-found page belong to the web.\",\n      },\n    ],\n  },\n];",
-      "replace": "        gap: \"The landing redirect and not-found page belong to the web.\",\n      },\n    ],\n  },\n  {\n    area: \"Dozo\",\n    features: [\n      {\n        id: \"dozo-account-pages\",\n        name: \"Verify an email address and link a hosted account\",\n        web: [\"/verify-email\", \"/dozo/hosted-login\"],\n        mobile: [],\n        exact: [],\n        status: \"missing\",\n      },\n      {\n        id: \"dozo-admin\",\n        name: \"Operator admin pages\",\n        web: [\"/admin/*\"],\n        mobile: [],\n        exact: [],\n        status: \"n/a\",\n        gap: \"The operator uses the web.\",\n      },\n      {\n        id: \"dozo-mobile-settings\",\n        name: \"Access tokens, activity log, command rules, feedback, phone link and usage\",\n        web: [],\n        mobile: [\n          \"(settings)/dozo-access-tokens\",\n          \"(settings)/dozo-activity\",\n          \"(settings)/dozo-commands\",\n          \"(settings)/dozo-feedback\",\n          \"(settings)/dozo-phone\",\n          \"(settings)/dozo-usage\",\n        ],\n        exact: [],\n        status: \"missing\",\n      },\n      {\n        id: \"dozo-mobile-chat\",\n        name: \"Share a bot, edit a message, pins, replay and pairing a phone\",\n        web: [],\n        mobile: [\"dozo-bot-share\", \"dozo-edit-message\", \"dozo-pair\", \"dozo-pins\", \"dozo-replay\"],\n        exact: [],\n        status: \"missing\",\n      },\n    ],\n  },\n];",
+      "replace": "        gap: \"The landing redirect and not-found page belong to the web.\",\n      },\n    ],\n  },\n  {\n    area: \"Dozo\",\n    features: [\n      {\n        id: \"dozo-account-pages\",\n        name: \"Verify an email address and link a hosted account\",\n        web: [\"/verify-email\", \"/dozo/hosted-login\"],\n        mobile: [],\n        exact: [],\n        status: \"missing\",\n      },\n      {\n        id: \"dozo-admin\",\n        name: \"Operator admin pages\",\n        web: [\"/admin/*\"],\n        mobile: [],\n        exact: [],\n        status: \"n/a\",\n        gap: \"The operator uses the web.\",\n      },\n      {\n        id: \"dozo-mobile-settings\",\n        name: \"Access tokens, activity log, command rules, feedback, phone link and usage\",\n        web: [],\n        mobile: [\n          \"(settings)/dozo-access-tokens\",\n          \"(settings)/dozo-activity\",\n          \"(settings)/dozo-commands\",\n          \"(settings)/dozo-feedback\",\n          \"(settings)/dozo-phone\",\n          \"(settings)/dozo-usage\",\n        ],\n        exact: [],\n        status: \"missing\",\n      },\n      {\n        id: \"dozo-mobile-chat\",\n        name: \"Share a bot, edit a message, pins, replay and pairing a phone\",\n        web: [],\n        mobile: [\"dozo-bot-share\", \"dozo-edit-message\", \"dozo-pair\", \"dozo-pins\", \"dozo-replay\"],\n        exact: [],\n        status: \"missing\",\n      },\n      {\n        id: \"dozo-computer-files\",\n        name: \"Browse, preview, download and upload a bot's computer files\",\n        web: [],\n        mobile: [\"dozo-computer-files\"],\n        exact: [],\n        status: \"missing\",\n      },\n    ],\n  },\n];",
       "reason": "repository checks on the branded tree: the feature map lists upstream's places; the fork's own routes and screens (dozo-* files and the routes its rules add) get an area of their own, so the map still names every place the clients have"
     },
     {
@@ -19054,6 +19063,16 @@
         "apps/mobile/components/dozo-port-preview-menu.tsx"
       ],
       "reason": "port previews (app): the Turkish copy of the button, its menu and its failure"
+    },
+    {
+      "file": "packages/i18n/locales/tr/messages.po",
+      "find": "msgstr \"Bilgisayar dosyaları\"\n\n#: apps/mobile/app/(settings)/billing.tsx",
+      "replace": "msgstr \"Bilgisayar dosyaları\"\n\n#: apps/web/src/pages/shell/dozo-computer-files.tsx\n#: apps/mobile/app/dozo-computer-files.tsx\nmsgid \"No files\"\nmsgstr \"Dosya yok\"\n\n#: apps/web/src/pages/shell/dozo-computer-files.tsx\n#: apps/mobile/app/dozo-computer-files.tsx\nmsgid \"Could not upload {name}. Try again.\"\nmsgstr \"{name} yüklenemedi. Tekrar dene.\"\n\n#: apps/mobile/app/(settings)/billing.tsx",
+      "requires": [
+        "apps/web/src/pages/shell/dozo-computer-files.tsx",
+        "apps/mobile/app/dozo-computer-files.tsx"
+      ],
+      "reason": "a bot's file browser (web and app): the Turkish copy of its empty folder and its failed upload"
     },
     {
       "file": "apps/web/src/pages/shell/computers/computer-overlay.test.tsx",
