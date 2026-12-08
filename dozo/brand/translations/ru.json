@@ -483,5 +483,7 @@
  "How to check": "Как проверить",
  "Inputs": "Входы",
  "Test": "Тест",
- "What to return": "Что вернуть"
+ "What to return": "Что вернуть",
+ "Queue": "В очередь",
+ "Send now": "Отправить сейчас"
 }

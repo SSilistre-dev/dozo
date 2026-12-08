@@ -322,7 +322,16 @@ describe("dozoQueueRoutes", () => {
     };
     const authed = {
       dozoQueue: Object.fromEntries(
-        ["list", "cancelWaiting"].map((name) => [name, { handler: (handler: Handler) => handler }]),
+        [
+          "list",
+          "cancelWaiting",
+          "queued",
+          "enqueue",
+          "editQueued",
+          "removeQueued",
+          "reorderQueued",
+          "sendQueuedNow",
+        ].map((name) => [name, { handler: (handler: Handler) => handler }]),
       ),
     };
     const routes = dozoQueueRoutes({ deps, authed } as unknown as RouterContext)

@@ -508,5 +508,7 @@
  "How to check": "Cómo comprobar",
  "Inputs": "Entradas",
  "Test": "Probar",
- "What to return": "Qué devolver"
+ "What to return": "Qué devolver",
+ "Queue": "Poner en cola",
+ "Send now": "Enviar ahora"
 }

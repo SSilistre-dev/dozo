@@ -495,5 +495,7 @@
  "How to check": "確認方法",
  "Inputs": "入力",
  "Test": "テスト",
- "What to return": "返す内容"
+ "What to return": "返す内容",
+ "Queue": "キューに追加",
+ "Send now": "今すぐ送信"
 }

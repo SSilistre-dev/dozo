@@ -536,5 +536,7 @@
  "How to check": "Comment vérifier",
  "Inputs": "Entrées",
  "Test": "Tester",
- "What to return": "Que retourner"
+ "What to return": "Que retourner",
+ "Queue": "Mettre en file",
+ "Send now": "Envoyer maintenant"
 }

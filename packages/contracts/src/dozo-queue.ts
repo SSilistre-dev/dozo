@@ -1,6 +1,7 @@
 import { oc } from "@orpc/contract";
 import * as z from "zod";
 import { Id } from "./ids.js";
+import { THREAD_MESSAGE_TEXT_MAX_LENGTH } from "./threads/thread.js";
 
 /**
  * Why a piece of work waits. `behind_run` is a message held until the run ahead of it ends;
@@ -31,6 +32,22 @@ export const DozoQueueItemSchema = /* @__PURE__ */ (() =>
   }))();
 export type DozoQueueItem = z.infer<typeof DozoQueueItemSchema>;
 
+/** The most messages one person keeps queued in one chat. */
+export const DOZO_QUEUED_MESSAGES_MAX = 20;
+
+const QueuedText = /* @__PURE__ */ (() =>
+  z.string().trim().min(1).max(THREAD_MESSAGE_TEXT_MAX_LENGTH))();
+
+/**
+ * A message its writer queued in a bot's chat: not in the chat yet, it is sent as its own turn
+ * when the turns ahead of it end. Only its writer sees it, in the order it will be sent.
+ */
+export const DozoQueuedMessageSchema = /* @__PURE__ */ (() =>
+  z.object({ id: Id, text: z.string() }))();
+export type DozoQueuedMessage = z.infer<typeof DozoQueuedMessageSchema>;
+
+const QueuedTarget = /* @__PURE__ */ (() => z.object({ botId: Id }))();
+
 export const dozoQueueContract = /* @__PURE__ */ (() => ({
   /** What waits for the bot (or the group's bots), in the order it will start. */
   list: oc
@@ -47,4 +64,25 @@ export const dozoQueueContract = /* @__PURE__ */ (() => ({
   cancelWaiting: oc
     .input(z.union([z.object({ runId: Id }), z.object({ messageId: Id })]))
     .output(z.object({ cancelled: z.literal(true) })),
+  /** The caller's own queued messages in the bot's chat, in the order they will be sent. */
+  queued: oc
+    .input(QueuedTarget)
+    .output(z.object({ messages: z.array(DozoQueuedMessageSchema) })),
+  /** Queues a message behind the chat's turns; with no turn under way it is sent at once. */
+  enqueue: oc
+    .input(QueuedTarget.extend({ text: QueuedText }))
+    .output(z.object({ id: Id })),
+  /** Rewrites a queued message that has not been sent yet. */
+  editQueued: oc.input(z.object({ id: Id, text: QueuedText })).output(z.object({ id: Id })),
+  /** Drops a queued message that has not been sent yet. */
+  removeQueued: oc.input(z.object({ id: Id })).output(z.object({ removed: z.literal(true) })),
+  /** Sets the order of the caller's queued messages in the chat; `ids` names each one once. */
+  reorderQueued: oc
+    .input(QueuedTarget.extend({ ids: z.array(Id).max(DOZO_QUEUED_MESSAGES_MAX) }))
+    .output(z.object({ reordered: z.literal(true) })),
+  /**
+   * Sends a queued message now: into the turn under way when it is the caller's own, as a normal
+   * send would, otherwise as the next turn.
+   */
+  sendQueuedNow: oc.input(z.object({ id: Id })).output(z.object({ sent: z.literal(true) })),
 }))();

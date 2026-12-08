@@ -1813,8 +1813,8 @@
     {
       "file": "apps/web/src/lib/query/space-changes.ts",
       "find": "    [\"dozoUsage\", \"breakdown\"],\n  ],",
-      "replace": "    [\"dozoUsage\", \"breakdown\"],\n    [\"dozoQueue\", \"list\"],\n  ],",
-      "reason": "waiting work: what waits for a bot changes with its runs, so the chat reads it again on the same signal instead of polling"
+      "replace": "    [\"dozoUsage\", \"breakdown\"],\n    [\"dozoQueue\", \"list\"],\n    [\"dozoQueue\", \"queued\"],\n  ],",
+      "reason": "waiting work and the message queue: what waits for a bot and the caller's queued messages change with its runs (the server signals runs on every queue change), so the chat reads them again on the same signal instead of polling"
     },
     {
       "file": "apps/web/src/pages/shell/chat/transcript.tsx",
@@ -6113,6 +6113,61 @@
       "reason": "waiting work on mobile: when the caller's own work waits for the bot, the chat's working line says what it waits for and its place, and tapping it opens a native sheet that lists what waits with a stop for the caller's own"
     },
     {
+      "file": "apps/mobile/components/thread/thread-screen.tsx",
+      "find": "import { ThreadComposerDock } from \"./thread-composer-dock\";\nimport { ThreadEdgeFade }",
+      "replace": "import { ThreadComposerDock } from \"./thread-composer-dock\";\nimport { DozoQueued } from \"./dozo-queued\";\nimport { ThreadEdgeFade }",
+      "requires": [
+        "apps/mobile/components/thread/dozo-queued.tsx"
+      ],
+      "reason": "queued messages on mobile: the import of the two rules below"
+    },
+    {
+      "file": "apps/mobile/components/thread/thread-screen.tsx",
+      "find": "            }\n          >\n            <ThreadComposer\n              key={threadKey}\n",
+      "replace": "            }\n          >\n            <DozoQueued\n              botId={inGroup || chatId ? undefined : botId}\n              running={isRunWorking(currentBotStatus)}\n              composerRef={composer.composerRef}\n            >\n            <ThreadComposer\n              key={threadKey}\n",
+      "requires": [
+        "apps/mobile/components/thread/dozo-queued.tsx",
+        "apps/mobile/lib/dozo-chat-target.ts"
+      ],
+      "reason": "queued messages on mobile: in a bot's main chat the messages the caller queued are listed above the composer, each with a native menu (edit, send now, move, remove), and while the bot's turn runs the composer can queue; a group or an extra chat keeps today's send"
+    },
+    {
+      "file": "apps/mobile/components/thread/thread-screen.tsx",
+      "find": "              model={composerModel}\n            />\n          </ThreadComposerDock>",
+      "replace": "              model={composerModel}\n            />\n            </DozoQueued>\n          </ThreadComposerDock>",
+      "requires": [
+        "apps/mobile/components/thread/dozo-queued.tsx"
+      ],
+      "reason": "queued messages on mobile: closes the wrapper the rule above opens"
+    },
+    {
+      "file": "apps/mobile/components/composer/thread-composer.tsx",
+      "find": "import { ModelChip, TrailingControls } from \"./composer-model-chip\";\nimport { DictationBar }",
+      "replace": "import { ModelChip, TrailingControls } from \"./composer-model-chip\";\nimport { useDozoQueuePress } from \"../../lib/dozo-queued\";\nimport { DictationBar }",
+      "requires": [
+        "apps/mobile/lib/dozo-queued.ts"
+      ],
+      "reason": "queued messages on mobile: the import of the rule below"
+    },
+    {
+      "file": "apps/mobile/components/composer/thread-composer.tsx",
+      "find": "\n  const sendButton = (\n    <Pressable\n      accessibilityRole=\"button\"",
+      "replace": "\n  const dozoQueuePress = useDozoQueuePress(\n    !sendBlocked &&\n      !recording &&\n      !selectedSkill &&\n      !replyTargetId &&\n      replyQuotes.length + attachmentIds.length + mentionBindings.length === 0,\n    sendOrFinish,\n  );\n  const sendButton = (\n    <Pressable\n      {...dozoQueuePress}\n      accessibilityRole=\"button\"",
+      "requires": [
+        "apps/mobile/lib/dozo-queued.ts"
+      ],
+      "reason": "queued messages on mobile: while the bot's turn runs and the draft is text alone, a long press on Send offers Queue or Send now in a native sheet; a tap sends as before"
+    },
+    {
+      "file": "packages/i18n/locales/tr/messages.po",
+      "find": "msgid \"Queued\"\nmsgstr \"Sırada\"\n\n#: apps/mobile/components/thread/message-row.tsx",
+      "replace": "msgid \"Queued\"\nmsgstr \"Sırada\"\n\n#: apps/mobile/lib/dozo-queued.ts\n#: apps/web/src/pages/shell/composer/dozo-queue-send.tsx\nmsgid \"Queue\"\nmsgstr \"Sıraya al\"\n\n#: apps/mobile/lib/dozo-queued.ts\n#: apps/mobile/components/thread/dozo-queued.tsx\n#: apps/web/src/pages/shell/composer/dozo-queued-list.tsx\nmsgid \"Send now\"\nmsgstr \"Şimdi gönder\"\n\n#: apps/mobile/components/thread/message-row.tsx",
+      "requires": [
+        "apps/mobile/lib/dozo-queued.ts"
+      ],
+      "reason": "queued messages: the Turkish copy of the two new words, queueing a message and sending a queued one now"
+    },
+    {
       "file": "apps/mobile/app/group-settings.tsx",
       "find": "import { NativeActionButton } from \"../components/native/native-action-button\";\nimport { selectedSpaceId }",
       "replace": "import { NativeActionButton } from \"../components/native/native-action-button\";\nimport { DozoGroupChatActions } from \"../components/dozo-group-chat-actions\";\nimport { selectedSpaceId }",
@@ -7557,6 +7612,33 @@
       "find": "if (committed.run) await publishSpaceChange(realtime, input.spaceId, \"runs\");",
       "replace": "if (committed.run || committed.busy)\n    await publishSpaceChange(realtime, input.spaceId, \"runs\");",
       "reason": "waiting work: a message sent behind a busy run is held in line and creates no run, so it signals the change too"
+    },
+    {
+      "file": "packages/db/src/threads/thread-steering.ts",
+      "find": "  if (pending.length === 0) return null;",
+      "replace": "  if (pending.length === 0) return startQueuedMessage(tx, input, createPendingSteeringRun);",
+      "requires": [
+        "packages/db/src/dozo-queued-messages.ts"
+      ],
+      "reason": "message queue: with no message waiting for the bot and no turn under way, the chat's first queued message becomes its next message and turn"
+    },
+    {
+      "file": "packages/db/src/threads/thread-steering.ts",
+      "find": "import { spacePaused } from \"../spaces/space-pause.js\";\nimport { appendEventInTransaction } from \"./events.js\";",
+      "replace": "import { spacePaused } from \"../spaces/space-pause.js\";\nimport { startQueuedMessage } from \"../dozo-queued-messages.js\";\nimport { appendEventInTransaction } from \"./events.js\";",
+      "requires": [
+        "packages/db/src/dozo-queued-messages.ts"
+      ],
+      "reason": "message queue: the import of the rule above"
+    },
+    {
+      "file": "packages/db/src/index.ts",
+      "find": "export * from \"./threads/events.js\";\nexport * from \"./threads/message-blocks.js\";",
+      "replace": "export * from \"./threads/events.js\";\nexport * from \"./dozo-queued-messages.js\";\nexport * from \"./threads/message-blocks.js\";",
+      "requires": [
+        "packages/db/src/dozo-queued-messages.ts"
+      ],
+      "reason": "message queue: the api queues, edits, reorders and sends queued messages, and the bot reads its queue, with the package's queries"
     },
     {
       "file": "packages/adapters/src/runs/lifecycle/run-attempt.ts",
@@ -11538,6 +11620,26 @@
         "apps/web/src/pages/shell/composer/dozo-model-needed.tsx"
       ],
       "reason": "no model yet: a person who skipped onboarding's model step sees above the composer, before typing, the sentence and link to Models a refused send shows; upstream says it only after the send"
+    },
+    {
+      "file": "apps/web/src/pages/shell/composer/chat-composer-area.tsx",
+      "find": "import { Composer } from \"./composer\";",
+      "replace": "import { Composer } from \"./dozo-queue-composer\";",
+      "requires": [
+        "apps/web/src/pages/shell/composer/dozo-queue-composer.tsx",
+        "apps/web/src/pages/shell/composer/dozo-queued-list.tsx",
+        "apps/web/src/pages/shell/composer/dozo-queue-send.tsx"
+      ],
+      "reason": "message queue: in a bot's main chat the composer lists the caller's queued messages above it, and while a turn runs a plain-text draft can be queued for the next turn instead of folded into the running one"
+    },
+    {
+      "file": "apps/web/src/pages/shell/composer/composer.tsx",
+      "find": "import {\n  ComposerActions,\n  composerGrid,\n  MentionPicker,\n  PendingAttachmentChips,\n  SlashPicker,\n} from \"./composer-parts\";",
+      "replace": "import { composerGrid, MentionPicker, PendingAttachmentChips, SlashPicker } from \"./composer-parts\";\nimport { ComposerActions } from \"./dozo-queue-send\";",
+      "requires": [
+        "apps/web/src/pages/shell/composer/dozo-queue-send.tsx"
+      ],
+      "reason": "message queue: beside Send, a Queue button where the chat offers one (the rule above); elsewhere upstream's actions as they are"
     },
     {
       "file": "apps/api/src/routes/onboarding.ts",
@@ -18154,6 +18256,60 @@
       "find": "messaging-inbound.ts\": 1,\n  \"apps/api/src/threads/",
       "replace": "messaging-inbound.ts\": 1,\n  \"apps/api/src/routes/bots.ts\": 1,\n  \"apps/api/src/threads/",
       "reason": "repository checks on the branded tree: upstream's routes/bots.ts is exactly 1000 lines, and the anchored rules on it (who may edit a bot, the avatar a bot keeps) take it past the limit; it held this baseline entry"
+    },
+    {
+      "file": "packages/contracts/src/bots/builtin-tools.ts",
+      "find": "  \"preview_port\",\n  \"list_files\",\n",
+      "replace": "  \"preview_port\",\n  \"read_queue\",\n  \"list_files\",\n",
+      "requires": [
+        "packages/adapters/src/dozo-queue-read.tool-definition.ts"
+      ],
+      "reason": "message queue: read_queue is a built-in a bot may turn off like the other read tools"
+    },
+    {
+      "file": "packages/adapters/src/tools/builtin.tool-definition.ts",
+      "find": "  previewPortTool,\n  browserSignInTool,\n",
+      "replace": "  previewPortTool,\n  readQueueTool,\n  browserSignInTool,\n",
+      "requires": [
+        "packages/adapters/src/dozo-queue-read.tool-definition.ts"
+      ],
+      "reason": "message queue: read_queue among the built-ins; it is not a core tool, so the model reaches it through find_tool and the listed tools do not grow"
+    },
+    {
+      "file": "packages/adapters/src/tools/builtin.tool-definition.ts",
+      "find": "import { previewPortTool } from \"../dozo-port-preview.tool-definition.js\";\nimport {\n  phoneCalendarCreateTool,",
+      "replace": "import { previewPortTool } from \"../dozo-port-preview.tool-definition.js\";\nimport { readQueueTool } from \"../dozo-queue-read.tool-definition.js\";\nimport {\n  phoneCalendarCreateTool,",
+      "requires": [
+        "packages/adapters/src/dozo-queue-read.tool-definition.ts"
+      ],
+      "reason": "message queue: the import of the rule above"
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tools.ts",
+      "find": "  [\"preview_port\", previewPort],\n  ...PHONE_TOOL_NAMES",
+      "replace": "  [\"preview_port\", previewPort],\n  [\"read_queue\", readQueue],\n  ...PHONE_TOOL_NAMES",
+      "requires": [
+        "packages/adapters/src/dozo-queue-read.ts"
+      ],
+      "reason": "message queue: read_queue reads the run's person's queued messages in the chat, never in a connected chat's run"
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tools.ts",
+      "find": "import { previewPort } from \"../../dozo-port-preview.js\";\nimport { PHONE_TOOL_NAMES }",
+      "replace": "import { previewPort } from \"../../dozo-port-preview.js\";\nimport { readQueue } from \"../../dozo-queue-read.js\";\nimport { PHONE_TOOL_NAMES }",
+      "requires": [
+        "packages/adapters/src/dozo-queue-read.ts"
+      ],
+      "reason": "message queue: the import of the rule above"
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tool-selection.ts",
+      "find": "  \"read_history\",\n  READ_MEETING_TRANSCRIPT,\n",
+      "replace": "  \"read_history\",\n  \"read_queue\",\n  READ_MEETING_TRANSCRIPT,\n",
+      "requires": [
+        "packages/adapters/src/dozo-queue-read.ts"
+      ],
+      "reason": "message queue: read_queue only reads, so it runs without asking like the other read tools"
     }
   ],
   "assets": {

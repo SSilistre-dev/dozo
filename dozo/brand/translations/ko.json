@@ -494,5 +494,7 @@
  "How to check": "완료 확인 방법",
  "Inputs": "입력값",
  "Test": "시험 실행",
- "What to return": "완료 후 전달할 결과"
+ "What to return": "완료 후 전달할 결과",
+ "Queue": "대기열에 추가",
+ "Send now": "지금 보내기"
 }
