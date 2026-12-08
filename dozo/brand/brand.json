@@ -16341,12 +16341,6 @@
     },
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
-      "find": "app.ts\": 1,\n  \"apps/api/src/threads/thread-target.ts\": 1,",
-      "replace": "app.ts\": 1,\n  \"apps/api/src/billing/billing.ts\": 1,\n  \"apps/api/src/threads/thread-target.ts\": 1,",
-      "reason": "repository checks on the branded tree: upstream's billing.ts is 992 lines, and the anchored rules on it (the fork's billing wiring) take it a few lines past the 1000-line limit; upstream's own growth closed the gap the rules used to fit in, and the rules are unchanged"
-    },
-    {
-      "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
       "find": "threads/thread-target.ts\": 1,\n  \"apps/mobile/modules",
       "replace": "threads/thread-target.ts\": 1,\n  \"apps/mobile/app/index.tsx\": 1,\n  \"apps/mobile/components/thread/message-bubble.tsx\": 1,\n  \"apps/mobile/modules",
       "reason": "repository checks on the branded tree: upstream's mobile index.tsx and message-bubble.tsx is 980 and 990 lines, and the anchored rules on it (the fork's home header, announcement lines and message bubble wiring) take it a few lines past the 1000-line limit; upstream's own growth closed the gap the rules used to fit in, and the rules are unchanged"
@@ -16354,14 +16348,8 @@
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
       "find": "providers/computer/wuying/wuying-sandbox.ts\": 1,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts",
-      "replace": "providers/computer/wuying/wuying-sandbox.ts\": 1,\n  \"packages/adapters/src/runs/assembly/run-assembly-capabilities.ts\": 1,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts",
-      "reason": "repository checks on the branded tree: upstream's run-assembly-capabilities.ts is 939 lines, and the anchored rules on it (the fork's run capability wiring) take it a few lines past the 1000-line limit; upstream's own growth closed the gap the rules used to fit in, and the rules are unchanged"
-    },
-    {
-      "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
-      "find": "desktop-runtime.ts\": 1,\n  \"packages/db/src/threads/events.ts",
-      "replace": "desktop-runtime.ts\": 1,\n  \"packages/core/src/runs/action-approval.ts\": 1,\n  \"packages/db/src/threads/events.ts",
-      "reason": "repository checks on the branded tree: upstream's action-approval.ts is 999 lines, and the anchored rules on it (the fork's approval gate wiring) take it a few lines past the 1000-line limit; upstream's own growth closed the gap the rules used to fit in, and the rules are unchanged"
+      "replace": "providers/computer/wuying/wuying-sandbox.ts\": 1,\n  \"packages/adapters/src/runs/tools/run-tool-request.ts\": 1,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts",
+      "reason": "repository checks on the branded tree: upstream's run-tool-request.ts is exactly 1000 lines, and the anchored rules on it (the phone refusal for helpers) take it past the 1000-line limit"
     },
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
@@ -16416,6 +16404,36 @@
       "find": "chat-context.tsx\": 1,\n  \"apps/web/src/pages/space/Artifacts",
       "replace": "chat-context.tsx\": 1,\n  \"apps/web/src/pages/shell/computers/dozo-computer-wall.tsx\": 1,\n  \"apps/web/src/pages/space/Artifacts",
       "reason": "repository checks on the branded tree: upstream's new no-hand-styled-headings ratchet froze upstream's own files in this baseline; the fork's computer wall predates it and gets the same treatment, frozen at its exact current count until it moves to the shared primitives (SectionHeading, SettingsGroup title or DialogTitle); one more hit in it still fails"
+    },
+    {
+      "file": "scripts/checks/ratchets/ui/no-hand-styled-headings.baseline.json",
+      "find": "NotFound.tsx\": 1,\n  \"apps/web/src/pages/SharedPage.tsx\": 1,\n  \"apps/web/src/pages/auth/AdminAccessPage.tsx\": 1,",
+      "replace": "NotFound.tsx\": 1,\n  \"apps/web/src/pages/auth/AdminAccessPage.tsx\": 1,",
+      "reason": "repository checks on the branded tree: upstream froze SharedPage.tsx in this baseline with one hand-styled heading, and the anchored rule on it (the fork's page-unavailable frame) moves that heading to the shared primitive; the file now has none, so the entry is dropped"
+    },
+    {
+      "file": "scripts/checks/ratchets/ui/no-hand-rolled-save-state.baseline.json",
+      "find": "VaultSettings.tsx\": 1,\n  \"apps/web/src/lib/models/use-model-oauth-signin.ts\": 1,\n  \"apps/web/src/pages/auth/Auth.tsx\": 2,",
+      "replace": "VaultSettings.tsx\": 1,\n  \"apps/web/src/pages/auth/Auth.tsx\": 2,",
+      "reason": "repository checks on the branded tree: upstream froze use-model-oauth-signin.ts in this baseline with one hand-rolled save state, and the anchored rules on it (the fork's sign-in code phase) move that state to the shared useOAuthPhase hook; the file now has none, so the entry is dropped"
+    },
+    {
+      "file": "scripts/checks/ratchets/async/no-hand-rolled-retry.baseline.json",
+      "find": "connection-catalog.ts\": 1,\n  \"packages/db/src/artifacts/artifact-versions.ts\": 1,\n  \"packages/db/src/database/database-outage.ts\": 1,",
+      "replace": "connection-catalog.ts\": 1,\n  \"packages/db/src/database/database-outage.ts\": 1,",
+      "reason": "repository checks on the branded tree: upstream froze artifact-versions.ts in this baseline with one hand-rolled retry, but the check scans a fresh stage whose git index ignores packages/db/src/artifacts/ (the root .gitignore ignores `artifacts`), so the file is never listed and the entry can never match; it is dropped"
+    },
+    {
+      "file": "scripts/checks/ratchets/async/no-silent-catch.baseline.json",
+      "find": "\"apps/mobile/app/index.tsx\": 4,",
+      "replace": "\"apps/mobile/app/index.tsx\": 3,",
+      "reason": "repository checks on the branded tree: upstream froze apps/mobile/app/index.tsx with four silent catches, and the anchored rules on it (the fork's home header and announcement lines) remove one; its entry is the exact current total, 3"
+    },
+    {
+      "file": "scripts/checks/ratchets/async/no-silent-catch.baseline.json",
+      "find": "use-composer-actions.ts\": 8,\n  \"apps/web/src/pages/shell/composer/use-composer-mentions.ts\": 2,\n  \"apps/web/src/pages/shell/computers/use-computer-controls.tsx\": 12,",
+      "replace": "use-composer-actions.ts\": 8,\n  \"apps/web/src/pages/shell/computers/use-computer-controls.tsx\": 12,",
+      "reason": "repository checks on the branded tree: upstream froze use-composer-mentions.ts in this baseline with two silent catches, and the anchored rule on it (the fork's cold-start composer connections) replaces both with a single load; the file now has none, so the entry is dropped"
     },
     {
       "file": "scripts/feature-map/feature-map.mjs",
@@ -19111,12 +19129,6 @@
       "find": "parsePluginSource(\"https://rakazo.com/mcp/sub-1\")",
       "replace": "parsePluginSource(\"https://dozo.bot/mcp/sub-1\")",
       "reason": "listed MCP servers: an approved listing installs under Dozo's host (LISTED_SERVER_SOURCE rule on plugin-submissions.ts), so the test asks for the listing there"
-    },
-    {
-      "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
-      "find": "billing/billing.ts\": 1,\n  \"apps/api/src/threads/thread-target.ts\": 1,",
-      "replace": "billing/billing.ts\": 1,\n  \"apps/api/src/routes/bots.ts\": 1,\n  \"apps/api/src/threads/thread-target.ts\": 1,",
-      "reason": "repository checks on the branded tree: upstream's routes/bots.ts is exactly 1000 lines, and the anchored rules on it (who may edit a bot, the avatar a bot keeps) take it past the limit; it held this baseline entry"
     }
   ],
   "assets": {
