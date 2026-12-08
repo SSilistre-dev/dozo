@@ -56,9 +56,10 @@ without the `upstream` remote and the branch. For CI, origin also needs `upstrea
      tip, or an open `upstream-sync` pull request already carries it, it stops there.
    - `agent` runs only when the merge is clean and the gate fails. An OpenCode agent on DeepSeek
      (`dozo/sync-agent/prompt.md`, CLI version pinned in the workflow) fixes the branch as "When it
-     fails" says and commits; then `make olc` and `make qa` on the committed branch decide (two
-     rounds at most). It holds only `DEEPSEEK_API_KEY` (environment `sync`, `main` only) and a
-     read-only token: it cannot push. Its commits go to the next job as a git bundle.
+     fails" says and commits; then `make olc`, `make qa`, `dozo/docker/postgres-tests.sh` and
+     `dozo/docker/upstream-tests.sh` on the committed branch decide (two rounds at most), the same
+     gates the pull request requires. It holds only `DEEPSEEK_API_KEY` (environment `sync`, `main`
+     only) and a read-only token: it cannot push. Its commits go to the next job as a git bundle.
    - `publish` calls no model. `dozo/sync-agent/check.mjs`, run from `main`, refuses a branch that
      is not the clean merge of `main` and upstream plus commits to fork files (`dozo/**`, `dozo-*`
      under `apps/` and `packages/`, a new fork migration `<timestamp>_dozo_<name>/migration.sql`;
