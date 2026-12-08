@@ -42,7 +42,7 @@ jobs:
         shell: bash
         env:
           DOZO_E2E_KEEP: "1"
-          DOZO_E2E_ARGS: "--project=flows --grep=bot.chats:.a.second --repeat-each=12"
+          DOZO_E2E_ARGS: "--project=flows --grep=bot.chats:.a.second --repeat-each=24"
         run: |
           dozo/e2e/run.sh 2>&1 | tee "$RUNNER_TEMP/e2e.log" || true
           mkdir -p "$RUNNER_TEMP/logs" && cp "$RUNNER_TEMP/e2e.log" "$RUNNER_TEMP/logs/"
