@@ -19333,6 +19333,126 @@
       "requires": [
         "apps/mobile/components/thread/dozo-ask-questions.tsx"
       ]
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tools-tasks.ts",
+      "find": "*/\nasync function routineVisibilityFor(",
+      "replace": "*/\nexport async function routineVisibilityFor(",
+      "reason": "routine runs: schedule_runs reads a routine with the visibility schedule_list uses"
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tools-tasks.ts",
+      "find": "    return listSchedulesFromTool(deps, {\n      spaceId: run.spaceId,\n      botId: target.botId,\n      visible: await routineVisibilityFor(ctx, target.botId),\n      ...(target.groupThreadId ? { groupThreadId: target.groupThreadId } : {}),\n    });\n",
+      "replace": "    return dozoWithLastRuns(\n      deps.prisma,\n      { spaceId: run.spaceId, memberUserId: ctx.privateMemberUserId },\n      await listSchedulesFromTool(deps, {\n        spaceId: run.spaceId,\n        botId: target.botId,\n        visible: await routineVisibilityFor(ctx, target.botId),\n        ...(target.groupThreadId ? { groupThreadId: target.groupThreadId } : {}),\n      }),\n    );\n",
+      "requires": [
+        "packages/adapters/src/dozo-routine-runs.ts"
+      ],
+      "reason": "routine runs: schedule_list shows each routine's latest run, so the bot sees which one failed"
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tools-tasks.ts",
+      "find": "import { findRoutinesTarget } from \"../../routines/routine-target.js\";\nimport {\n  addScratchpadItemFromTool,",
+      "replace": "import { findRoutinesTarget } from \"../../routines/routine-target.js\";\nimport { dozoWithLastRuns } from \"../../dozo-routine-runs.js\";\nimport {\n  addScratchpadItemFromTool,",
+      "requires": [
+        "packages/adapters/src/dozo-routine-runs.ts"
+      ],
+      "reason": "routine runs: the import of the rule above"
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tools.ts",
+      "find": "  ...Object.entries(taskTools),\n  ...Object.entries(messagingTools),",
+      "replace": "  ...Object.entries(taskTools),\n  ...Object.entries(routineRunHandlers),\n  ...Object.entries(messagingTools),",
+      "requires": [
+        "packages/adapters/src/dozo-routine-run-tools.ts"
+      ],
+      "reason": "routine runs: schedule_runs answers how a routine's recent runs went"
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tools.ts",
+      "find": "import { taskTools } from \"./run-tools-tasks.js\";\nimport {\n  USER_COMPUTER_ACT_TOOL,",
+      "replace": "import { taskTools } from \"./run-tools-tasks.js\";\nimport { routineRunHandlers } from \"../../dozo-routine-run-tools.js\";\nimport {\n  USER_COMPUTER_ACT_TOOL,",
+      "requires": [
+        "packages/adapters/src/dozo-routine-run-tools.ts"
+      ],
+      "reason": "routine runs: the import of the rule above"
+    },
+    {
+      "file": "packages/adapters/src/tools/builtin.tool-definition.ts",
+      "find": "  ...workTools,\n  ...personalCalendarTools,",
+      "replace": "  ...workTools,\n  ...routineRunTools,\n  ...personalCalendarTools,",
+      "requires": [
+        "packages/adapters/src/dozo-routine-runs.tool-definition.ts"
+      ],
+      "reason": "routine runs: schedule_runs beside the other schedule tools, reached through find_tool like them"
+    },
+    {
+      "file": "packages/adapters/src/tools/builtin.tool-definition.ts",
+      "find": "import { workTools } from \"./builtin-work.tool-definition.js\";\n\nexport const DELEGATION_TOOL_NAMES",
+      "replace": "import { workTools } from \"./builtin-work.tool-definition.js\";\nimport { routineRunTools } from \"../dozo-routine-runs.tool-definition.js\";\n\nexport const DELEGATION_TOOL_NAMES",
+      "requires": [
+        "packages/adapters/src/dozo-routine-runs.tool-definition.ts"
+      ],
+      "reason": "routine runs: the import of the rule above"
+    },
+    {
+      "file": "packages/adapters/src/tools/builtin-work.tool-definition.ts",
+      "find": "description: \"List this bot's active and inactive schedules (routines), or another bot's.\",",
+      "replace": "description:\n      \"List this bot's active and inactive schedules (routines), or another bot's. lastRun is each one's latest run; schedule_runs shows its recent runs.\",",
+      "reason": "routine runs: schedule_list points to schedule_runs for how runs went"
+    },
+    {
+      "file": "packages/contracts/src/bots/builtin-tools.ts",
+      "find": "  \"schedule_cancel\",\n  \"routine_items\",",
+      "replace": "  \"schedule_cancel\",\n  \"schedule_runs\",\n  \"routine_items\",",
+      "reason": "routine runs: schedule_runs is a built-in a bot may turn off like the other schedule tools"
+    },
+    {
+      "file": "packages/core/src/runs/action-approval.ts",
+      "find": "  \"schedule_list\",\n  \"schedule_events\",\n  \"schedule_update\",",
+      "replace": "  \"schedule_list\",\n  \"schedule_runs\",\n  \"schedule_events\",\n  \"schedule_update\",",
+      "reason": "routine runs: schedule_runs only reads, like schedule_list, so it needs no approval"
+    },
+    {
+      "file": "packages/core/src/runs/action-approval.ts",
+      "find": "  \"schedule_list\",\n  \"schedule_events\",\n  \"scratchpad_list\",",
+      "replace": "  \"schedule_list\",\n  \"schedule_runs\",\n  \"schedule_events\",\n  \"scratchpad_list\",",
+      "reason": "routine runs: schedule_runs only reads, so a run outside text started may use it; its result still taints the run"
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tool-selection.ts",
+      "find": "  \"schedule_list\",\n  \"schedule_events\",\n  \"scratchpad_list\",",
+      "replace": "  \"schedule_list\",\n  \"schedule_runs\",\n  \"schedule_events\",\n  \"scratchpad_list\",",
+      "reason": "routine runs: schedule_runs records no effect, like the other reads"
+    },
+    {
+      "file": "packages/adapters/src/tools/schedule-tools.ts",
+      "find": "  \"schedule_cancel\",\n]);\n\n/** Routine runs may",
+      "replace": "  \"schedule_cancel\",\n  \"schedule_runs\",\n]);\n\n/** Routine runs may",
+      "reason": "routine runs: schedule_runs is hidden and refused where the schedule tools are (messaging channels)"
+    },
+    {
+      "file": "packages/adapters/src/routines/routine-target.ts",
+      "find": "(name === \"schedule_list\" || name === \"schedule_update\" || name === \"schedule_cancel\") &&",
+      "replace": "(name === \"schedule_list\" ||\n      name === \"schedule_runs\" ||\n      name === \"schedule_update\" ||\n      name === \"schedule_cancel\") &&",
+      "reason": "routine runs: schedule_runs reaches another bot's routines only with bot management, as schedule_list does"
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tool-request.ts",
+      "find": "(managedRoutines && name !== \"schedule_list\");",
+      "replace": "(managedRoutines && name !== \"schedule_list\" && name !== \"schedule_runs\");",
+      "reason": "routine runs: reading another bot's routine runs is not a fleet write"
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tool-request.ts",
+      "find": "((name === \"list_fleet\" && argumentGiven(args.bot_id)) || name === \"schedule_list\");",
+      "replace": "((name === \"list_fleet\" && argumentGiven(args.bot_id)) ||\n        name === \"schedule_list\" ||\n        name === \"schedule_runs\");",
+      "reason": "routine runs: another bot's run replies wait for approval in a run nobody is watching, as its routine prompts do"
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tools-tasks.test.ts",
+      "find": "        // The fork's organization library read finds no library here; no other raw read.\n        $queryRaw: vi.fn(async (sql: { strings?: string[] }) => {\n          if (sql.strings?.join(\"\").includes(\"dozo_organization_skills\")) return [];",
+      "replace": "        // The fork's organization library read finds no library here, and schedule_list's latest\n        // runs read finds no runs; no other raw read.\n        $queryRaw: vi.fn(async (sql: { strings?: string[] }) => {\n          if (sql.strings?.join(\"\").includes(\"dozo_organization_skills\")) return [];\n          if (sql.strings?.join(\"\").includes(\"CROSS JOIN LATERAL\")) return [];",
+      "reason": "routine runs: schedule_list reads each routine's latest run in one query; the test's database answers it with no runs"
     }
   ],
   "assets": {
