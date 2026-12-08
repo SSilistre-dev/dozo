@@ -831,8 +831,8 @@
     },
     {
       "file": "apps/mobile/app/sign-in.tsx",
-      "find": "import type { AuthMode } from \"../lib/auth/auth-routing\";\nimport { initialAuthMode } from \"../lib/auth/auth-routing\";",
-      "replace": "import type { AuthMode } from \"../lib/auth/auth-routing\";\nimport { authModeFor, signupsAreClosed, titleWhenKnown } from \"../lib/dozo-signups\";\nimport { initialAuthMode } from \"../lib/auth/auth-routing\";",
+      "find": "import { initialAuthMode } from \"../lib/auth/auth-routing\";\nimport { passkeysAvailable, signInWithPasskey } from \"../lib/auth/passkey\";",
+      "replace": "import { initialAuthMode } from \"../lib/auth/auth-routing\";\nimport { authModeFor, signupsAreClosed, titleWhenKnown } from \"../lib/dozo-signups\";\nimport { passkeysAvailable, signInWithPasskey } from \"../lib/auth/passkey\";",
       "requires": [
         "apps/mobile/lib/dozo-signups.ts"
       ],
@@ -840,14 +840,14 @@
     },
     {
       "file": "apps/mobile/app/sign-in.tsx",
-      "find": "  const [mode, setMode] = useState<AuthMode>(() => initialAuthMode(requestedMode));",
-      "replace": "  const [reset, setReset] = useState<PasswordResetCapabilities | null>(null);\n  const [requested, setMode] = useState<AuthMode>(() => initialAuthMode(requestedMode));\n  const signupsClosed = signupsAreClosed(reset);\n  const mode = authModeFor(requested, reset);",
+      "find": "  const { mode } = flow;\n  const reset = authCapabilities(flow);",
+      "replace": "  const { mode: requested } = flow;\n  const reset = authCapabilities(flow);",
       "reason": "closed registration on mobile: the shown form follows the server's capabilities (sign-up becomes sign-in), so their state moves above it"
     },
     {
       "file": "apps/mobile/app/sign-in.tsx",
-      "find": "  const [reset, setReset] = useState<PasswordResetCapabilities | null>(null);\n  const [capabilityError, setCapabilityError] = useState(false);",
-      "replace": "  const [capabilityError, setCapabilityError] = useState(false);",
+      "find": "  const capabilityError = flow.capabilities.status === \"failed\";\n  const emailStep = flow.step === \"email\";",
+      "replace": "  const capabilityError = flow.capabilities.status === \"failed\";\n  const signupsClosed = signupsAreClosed(reset);\n  const mode = authModeFor(requested, reset);\n  const emailStep = flow.step === \"email\";",
       "reason": "closed registration on mobile: the capabilities state is declared above the mode by the rule before this one"
     },
     {
@@ -874,14 +874,14 @@
     },
     {
       "file": "apps/mobile/app/sign-in.tsx",
-      "find": "const [codeSent, setCodeSent] = useState(false);\n  const [emailStep, setEmailStep] = useState(false);",
-      "replace": "const [passwordChosen, setPasswordChosen] = useState(false);\n  const [emailStep, setEmailStep] = useState(false);\n  const [codeSent, setCodeSent] = useState(false);",
+      "find": "  const [code, setCode] = useState(\"\");\n  const [passkeys, setPasskeys] = useState(false);",
+      "replace": "  const [code, setCode] = useState(\"\");\n  const [passwordChosen, setPasswordChosen] = useState(false);\n  const [passkeys, setPasskeys] = useState(false);",
       "reason": "code-first sign-in on mobile: sign-in shows the password only once the person asks for it"
     },
     {
       "file": "apps/mobile/app/sign-in.tsx",
-      "find": "const usingCode = codeFlow && (codeSent || !password);",
-      "replace": "const usingCode = usesCode(codeFlow, mode, codeSent, passwordChosen);",
+      "find": "  const usingCode = codeFlow && (codeStep || !password);",
+      "replace": "  const usingCode = usesCode(codeFlow, mode, codeStep, passwordChosen);",
       "requires": [
         "apps/mobile/lib/dozo-code-first.ts"
       ],
@@ -899,7 +899,7 @@
     {
       "file": "apps/mobile/app/sign-in.tsx",
       "find": "await signIn(email.trim(), password);",
-      "replace": "const signedInFrom = apiBase;\n        if (await signInNeedsCode(codeFlow, () => signIn(email.trim(), password))) {\n          // The account's email was never confirmed; a code confirms it from the app.\n          if (currentApiBase() !== signedInFrom) return;\n          await sendSignInCode(email.trim());\n          if (currentApiBase() !== signedInFrom) return;\n          setCode(\"\");\n          setCodeSent(true);\n          return;\n        }",
+      "replace": "const signedInFrom = apiBase;\n        if (await signInNeedsCode(codeFlow, () => signIn(email.trim(), password))) {\n          // The account's email was never confirmed; a code confirms it from the app.\n          if (currentApiBase() !== signedInFrom) return;\n          await sendSignInCode(email.trim());\n          if (currentApiBase() !== signedInFrom) return;\n          setCode(\"\");\n          dispatch({ type: \"codeSent\" });\n          return;\n        }",
       "requires": [
         "apps/mobile/lib/dozo-code-first.ts"
       ],
@@ -908,7 +908,7 @@
     {
       "file": "apps/mobile/app/sign-in.tsx",
       "find": "{passkeys && mode === \"in\" && !presented ? (",
-      "replace": "{usingCode && mode === \"in\" && !codeSent ? (\n                          <Pressable\n                            accessibilityRole=\"button\"\n                            hitSlop={8}\n                            onPress={() => {\n                              setPasswordChosen(true);\n                              setError(null);\n                            }}\n                            style={{ alignSelf: \"center\", marginTop: 16 }}\n                          >\n                            <Text\n                              style={{ color: tokens.foreground, fontSize: 14, fontWeight: \"600\" }}\n                            >\n                              {t`Use a password instead`}\n                            </Text>\n                          </Pressable>\n                        ) : null}\n                        {mode === \"in\" && passkeys && !presented ? (",
+      "replace": "{usingCode && mode === \"in\" && !codeStep ? (\n                          <Pressable\n                            accessibilityRole=\"button\"\n                            hitSlop={8}\n                            onPress={() => {\n                              setPasswordChosen(true);\n                              setError(null);\n                            }}\n                            style={{ alignSelf: \"center\", marginTop: 16 }}\n                          >\n                            <Text\n                              style={{ color: tokens.foreground, fontSize: 14, fontWeight: \"600\" }}\n                            >\n                              {t`Use a password instead`}\n                            </Text>\n                          </Pressable>\n                        ) : null}\n                        {mode === \"in\" && passkeys && !presented ? (",
       "reason": "code-first sign-in on mobile: the way to a password, with the web page's wording"
     },
     {
@@ -923,8 +923,8 @@
     },
     {
       "file": "apps/mobile/app/sign-in.tsx",
-      "find": "                        <NativeActionButton\n                          label={t`Back`}\n                          prominence=\"quiet\"\n                          disabled={pending}\n                          onPress={() => {\n                            setCodeSent(false);\n                            setCode(\"\");\n                            setError(null);\n                          }}\n                          style={{ alignSelf: \"center\", marginTop: 16 }}\n                        />",
-      "replace": "                        <Pressable\n                          accessibilityRole=\"button\"\n                          disabled={pending}\n                          hitSlop={8}\n                          onPress={() => {\n                            setCodeSent(false);\n                            setCode(\"\");\n                            setError(null);\n                          }}\n                          style={{ alignSelf: \"center\", marginTop: 16 }}\n                        >\n                          <Text\n                            style={{ color: tokens.foreground, fontSize: 15, fontWeight: \"600\" }}\n                          >\n                            {t`Back`}\n                          </Text>\n                        </Pressable>",
+      "find": "                        <NativeActionButton\n                          label={t`Back`}\n                          prominence=\"quiet\"\n                          disabled={pending}\n                          onPress={() => {\n                            dispatch({ type: \"back\" });\n                            setCode(\"\");\n                            setError(null);\n                          }}\n                          style={{ alignSelf: \"center\", marginTop: 16 }}\n                        />",
+      "replace": "                        <Pressable\n                          accessibilityRole=\"button\"\n                          disabled={pending}\n                          hitSlop={8}\n                          onPress={() => {\n                            dispatch({ type: \"back\" });\n                            setCode(\"\");\n                            setError(null);\n                          }}\n                          style={{ alignSelf: \"center\", marginTop: 16 }}\n                        >\n                          <Text\n                            style={{ color: tokens.foreground, fontSize: 15, fontWeight: \"600\" }}\n                          >\n                            {t`Back`}\n                          </Text>\n                        </Pressable>",
       "reason": "code step: Back is a link in the same style as Back to sign in and Forgot password"
     },
     {
@@ -5943,8 +5943,8 @@
     },
     {
       "file": "apps/mobile/app/bot-settings.tsx",
-      "find": "import { BotLookPicker } from \"../components/bots/bot-look-picker\";\nimport { ProfileEditDialog }",
-      "replace": "import { BotLookPicker } from \"../components/bots/bot-look-picker\";\nimport { DozoAvatarGenerate } from \"../components/dozo-avatar-generate\";\nimport { ProfileEditDialog }",
+      "find": "import { BotLookPicker } from \"../components/bots/bot-look-picker\";\nimport { MemorySuggestions } from \"../components/bots/memory-suggestions\";\nimport { ProfileEditDialog } from \"../components/bots/profile-edit-dialog\";",
+      "replace": "import { BotLookPicker } from \"../components/bots/bot-look-picker\";\nimport { DozoAvatarGenerate } from \"../components/dozo-avatar-generate\";\nimport { MemorySuggestions } from \"../components/bots/memory-suggestions\";\nimport { ProfileEditDialog } from \"../components/bots/profile-edit-dialog\";",
       "requires": [
         "apps/mobile/components/dozo-avatar-generate.tsx",
         "apps/mobile/lib/dozo-avatar-generate.test.tsx"
@@ -11742,8 +11742,8 @@
     },
     {
       "file": "apps/mobile/components/thread/thread-screen.tsx",
-      "find": "import { useContentBottomInset } from \"../../lib/layout/content-bottom-inset\";\nimport { useSplitView }",
-      "replace": "import { useContentBottomInset } from \"../../lib/layout/content-bottom-inset\";\nimport { dozoChatTarget, dozoEchoedSeqs, useDozoChatId } from \"../../lib/dozo-chat-target\";\nimport { useSplitView }",
+      "find": "import {\n  ThreadDockHeightContext,\n  useContentBottomInset,\n} from \"../../lib/layout/content-bottom-inset\";\nimport { useSplitView } from \"../../lib/layout/split-view\";",
+      "replace": "import {\n  ThreadDockHeightContext,\n  useContentBottomInset,\n} from \"../../lib/layout/content-bottom-inset\";\nimport { dozoChatTarget, dozoEchoedSeqs, useDozoChatId } from \"../../lib/dozo-chat-target\";\nimport { useSplitView } from \"../../lib/layout/split-view\";",
       "requires": [
         "apps/mobile/lib/dozo-chat-target.ts"
       ],
@@ -11814,8 +11814,8 @@
     },
     {
       "file": "apps/mobile/components/thread/thread-screen.tsx",
-      "find": "    () => composerDraftScope(userId, botId, groupId),\n    [userId, botId, groupId],",
-      "replace": "    () => composerDraftScope(userId, botId, groupId, chatId),\n    [userId, botId, groupId, chatId],",
+      "find": "    () => composerDraftScope(userId, botId, groupId, shownThreadId),\n    [userId, botId, groupId, shownThreadId],",
+      "replace": "    () => composerDraftScope(userId, botId, groupId, shownThreadId, chatId),\n    [userId, botId, groupId, shownThreadId, chatId],",
       "requires": [
         "apps/mobile/lib/dozo-chat-target.ts"
       ],
@@ -11868,8 +11868,8 @@
     },
     {
       "file": "apps/mobile/components/thread/thread-screen.tsx",
-      "find": "  const { isCurrentTarget, refresh, applyMessageJump, showLatest } = useThreadSync({\n    history,\n    scroll,\n    botId,\n    groupId,\n    messageId,",
-      "replace": "  const { isCurrentTarget, refresh, applyMessageJump, showLatest } = useThreadSync({\n    history,\n    scroll,\n    botId,\n    groupId,\n    chatId,\n    messageId,",
+      "find": "  const { isCurrentTarget, refresh, applyMessageJump, showLatest } = useThreadSync({\n    history,\n    scroll,\n    botId,\n    chatThreadId,\n    groupId,\n    messageId,",
+      "replace": "  const { isCurrentTarget, refresh, applyMessageJump, showLatest } = useThreadSync({\n    history,\n    scroll,\n    botId,\n    chatThreadId,\n    groupId,\n    chatId,\n    messageId,",
       "requires": [
         "apps/mobile/lib/dozo-chat-target.ts"
       ],
@@ -12094,8 +12094,8 @@
     },
     {
       "file": "apps/mobile/lib/thread/thread-live.ts",
-      "find": "export function useThreadLiveSubscription({\n  botId,\n  groupId,\n  foreground,",
-      "replace": "export function useThreadLiveSubscription({\n  botId,\n  groupId,\n  chatId,\n  foreground,",
+      "find": "export function useThreadLiveSubscription({\n  botId,\n  chatThreadId,\n  groupId,\n  foreground,",
+      "replace": "export function useThreadLiveSubscription({\n  botId,\n  chatThreadId,\n  groupId,\n  chatId,\n  foreground,",
       "requires": [
         "apps/mobile/lib/dozo-chat-target.ts"
       ],
@@ -12103,8 +12103,8 @@
     },
     {
       "file": "apps/mobile/lib/thread/thread-live.ts",
-      "find": "}: {\n  botId?: string;\n  groupId?: string;\n  foreground: boolean;",
-      "replace": "}: {\n  botId?: string;\n  groupId?: string;\n  /** The bot's extra chat on screen, when it is one. */\n  chatId?: string;\n  foreground: boolean;",
+      "find": "}: {\n  botId?: string;\n  /** The bot's chat for this person: a new one, after a switch to or from private chats, starts over. */\n  chatThreadId?: string;\n  groupId?: string;\n  foreground: boolean;",
+      "replace": "}: {\n  botId?: string;\n  /** The bot's chat for this person: a new one, after a switch to or from private chats, starts over. */\n  chatThreadId?: string;\n  groupId?: string;\n  /** The bot's extra chat on screen, when it is one. */\n  chatId?: string;\n  foreground: boolean;",
       "requires": [
         "apps/mobile/lib/dozo-chat-target.ts"
       ],
@@ -12148,8 +12148,8 @@
     },
     {
       "file": "apps/mobile/lib/thread/thread-sync.ts",
-      "find": "  scroll,\n  botId,\n  groupId,\n  messageId,\n  readOnly,\n  foreground,",
-      "replace": "  scroll,\n  botId,\n  groupId,\n  chatId,\n  messageId,\n  readOnly,\n  foreground,",
+      "find": "  scroll,\n  botId,\n  chatThreadId,\n  groupId,\n  messageId,\n  readOnly,\n  foreground,",
+      "replace": "  scroll,\n  botId,\n  chatThreadId,\n  groupId,\n  chatId,\n  messageId,\n  readOnly,\n  foreground,",
       "requires": [
         "apps/mobile/lib/dozo-chat-target.ts"
       ],
@@ -12157,8 +12157,8 @@
     },
     {
       "file": "apps/mobile/lib/thread/thread-sync.ts",
-      "find": "  scroll: ThreadListScroll;\n  botId?: string;\n  groupId?: string;\n  /** A search hit to open the chat around. */",
-      "replace": "  scroll: ThreadListScroll;\n  botId?: string;\n  groupId?: string;\n  /** The bot's extra chat on screen, when it is one. */\n  chatId?: string;\n  /** A search hit to open the chat around. */",
+      "find": "  scroll: ThreadListScroll;\n  botId?: string;\n  /** The bot's chat for this person, which changes when the bot switches to private chats. */\n  chatThreadId?: string;\n  groupId?: string;\n  /** A search hit to open the chat around. */",
+      "replace": "  scroll: ThreadListScroll;\n  botId?: string;\n  /** The bot's chat for this person, which changes when the bot switches to private chats. */\n  chatThreadId?: string;\n  groupId?: string;\n  /** The bot's extra chat on screen, when it is one. */\n  chatId?: string;\n  /** A search hit to open the chat around. */",
       "requires": [
         "apps/mobile/lib/dozo-chat-target.ts"
       ],
@@ -12175,7 +12175,7 @@
     },
     {
       "file": "apps/mobile/lib/thread/thread-sync.ts",
-      "find": "    if (snapRef.current && savedChatTarget(snapRef.current) !== target) {",
+      "find": "    if (snapRef.current && !matchesSavedChat(snapRef.current, target, chatThreadId)) {",
       "replace": "    if (snapRef.current && !dozoSnapshotIs(snapRef.current, target)) {",
       "requires": [
         "apps/mobile/lib/dozo-chat-target.ts"
@@ -12229,8 +12229,8 @@
     },
     {
       "file": "apps/mobile/lib/thread/thread-sync.ts",
-      "find": "  const liveSubscribed = useThreadLiveSubscription({\n    botId,\n    groupId,\n    foreground,",
-      "replace": "  const liveSubscribed = useThreadLiveSubscription({\n    botId,\n    groupId,\n    chatId,\n    foreground,",
+      "find": "  const liveSubscribed = useThreadLiveSubscription({\n    botId,\n    chatThreadId,\n    groupId,\n    foreground,",
+      "replace": "  const liveSubscribed = useThreadLiveSubscription({\n    botId,\n    chatThreadId,\n    groupId,\n    chatId,\n    foreground,",
       "requires": [
         "apps/mobile/lib/dozo-chat-target.ts"
       ],
@@ -12427,8 +12427,8 @@
     },
     {
       "file": "apps/mobile/lib/thread/send/thread-feedback.ts",
-      "find": "  const target = groupTarget ? { groupId: groupTarget } : { botId: botTarget! };",
-      "replace": "  const target = dozoChatTarget({ botId: botTarget, groupId: groupTarget, chatId: payload.chatId });",
+      "find": "  const target = groupTarget\n    ? { groupId: groupTarget }\n    : { botId: botTarget!, expectedThreadId: payload.expectedThreadId };",
+      "replace": "  const target = groupTarget\n    ? { groupId: groupTarget }\n    : {\n        ...dozoChatTarget({ botId: botTarget, groupId: groupTarget, chatId: payload.chatId }),\n        expectedThreadId: payload.expectedThreadId,\n      };",
       "requires": [
         "apps/mobile/lib/dozo-chat-target.ts"
       ],
@@ -12481,8 +12481,8 @@
     },
     {
       "file": "apps/mobile/lib/composer/composer-draft.ts",
-      "find": "  groupId: string | undefined,\n): ComposerDraftScope | undefined {",
-      "replace": "  groupId: string | undefined,\n  chatId?: string,\n): ComposerDraftScope | undefined {",
+      "find": "  groupId: string | undefined,\n  botThreadId?: string,\n): ComposerDraftScope | undefined {",
+      "replace": "  groupId: string | undefined,\n  botThreadId?: string,\n  chatId?: string,\n): ComposerDraftScope | undefined {",
       "requires": [
         "apps/mobile/lib/dozo-chat-target.ts"
       ],
@@ -12490,8 +12490,8 @@
     },
     {
       "file": "apps/mobile/lib/composer/composer-draft.ts",
-      "find": "      threadKey: groupId ? `group:${groupId}` : `bot:${botId}`,",
-      "replace": "      threadKey: groupId ? `group:${groupId}` : dozoDraftKey(`bot:${botId}`, chatId),",
+      "find": "      threadKey: groupId\n        ? composerDraftKey({ groupId })\n        : chatThreadKey(composerDraftKey({ botId: botId! }), botThreadId),",
+      "replace": "      threadKey: groupId\n        ? composerDraftKey({ groupId })\n        : dozoDraftKey(chatThreadKey(composerDraftKey({ botId: botId! }), botThreadId), chatId),",
       "requires": [
         "apps/mobile/lib/dozo-chat-target.ts"
       ],
@@ -12508,7 +12508,7 @@
     },
     {
       "file": "apps/mobile/lib/inbox/saved-chats.ts",
-      "find": "      !snapshot ||\n      savedChatTarget(snapshot) !== target ||",
+      "find": "      !snapshot ||\n      !matchesSavedChat(snapshot, target, threadId) ||",
       "replace": "      !snapshot ||\n      !dozoSnapshotIs(snapshot, target) ||",
       "requires": [
         "apps/mobile/lib/dozo-chat-target.ts"
@@ -13971,8 +13971,8 @@
     },
     {
       "file": "apps/mobile/app/bot-settings.tsx",
-      "find": "              <BotContextCards key={`${botId}-memory`} botId={botId} section=\"memory\" />\n            ) : null}",
-      "replace": "              <>\n                <BotContextCards key={`${botId}-memory`} botId={botId} section=\"memory\" />\n                <DozoLearningSetting botId={botId} ownerId={bot?.userId} />\n              </>\n            ) : null}",
+      "find": "              <BotContextCards\n                key={`${botId}-memory`}\n                botId={botId}\n                section=\"memory\"\n                conversationMode={conversationMode.value}\n                canEditBotMemory={bot?.canChangeConversationMode ?? true}\n              />\n            ) : null}",
+      "replace": "              <>\n                <BotContextCards\n                  key={`${botId}-memory`}\n                  botId={botId}\n                  section=\"memory\"\n                  conversationMode={conversationMode.value}\n                  canEditBotMemory={bot?.canChangeConversationMode ?? true}\n                />\n                <DozoLearningSetting botId={botId} ownerId={bot?.userId} />\n              </>\n            ) : null}",
       "requires": [
         "apps/mobile/components/dozo-learning-setting.tsx"
       ],
@@ -14556,8 +14556,8 @@
     },
     {
       "file": "apps/mobile/app/bot-settings.tsx",
-      "find": "  } = modelState;\n\n  const thinkingChoices",
-      "replace": "  } = modelState;\n  const dozoRestNote = useDozoRestNote();\n  const effectiveProvider = selectedModel?.provider ?? me?.defaultProvider ?? null;\n  const effectiveModelId = selectedModel?.modelId ?? me?.defaultModel ?? null;\n  const effectiveCredential = credentialForModel(credentials, effectiveProvider, effectiveModelId);\n\n  const thinkingChoices",
+      "find": "  } = modelState;\n\n  const lockedModel = memberLimits(useScreenQuery(rpcQuery(\"spacePolicy/get\")).data).model;\n  const lockedModelLabel = lockedModel\n    ? (catalog\n        .map(localizeModelEntry)\n        .find(\n          (entry) => entry.provider === lockedModel.provider && entry.id === lockedModel.modelId,\n        )?.label ?? lockedModel.modelId)\n    : undefined;\n\n  const thinkingChoices",
+      "replace": "  } = modelState;\n  const dozoRestNote = useDozoRestNote();\n  const effectiveProvider = selectedModel?.provider ?? me?.defaultProvider ?? null;\n  const effectiveModelId = selectedModel?.modelId ?? me?.defaultModel ?? null;\n  const effectiveCredential = credentialForModel(credentials, effectiveProvider, effectiveModelId);\n\n  const lockedModel = memberLimits(useScreenQuery(rpcQuery(\"spacePolicy/get\")).data).model;\n  const lockedModelLabel = lockedModel\n    ? (catalog\n        .map(localizeModelEntry)\n        .find(\n          (entry) => entry.provider === lockedModel.provider && entry.id === lockedModel.modelId,\n        )?.label ?? lockedModel.modelId)\n    : undefined;\n\n  const thinkingChoices",
       "reason": "model rests on mobile: the bot's settings read which of the person's models rest now"
     },
     {
