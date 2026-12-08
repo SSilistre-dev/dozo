@@ -10,7 +10,7 @@ import { reachesManagedRoutines } from "./routines/routine-target.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
 import type { ToolCall } from "./runs/tools/run-tool-gate.js";
 import { selectBuiltinToolsForRun } from "./runs/tools/run-tool-selection.js";
-import { isDeferredTool } from "./tools/builtin-tool-bridge.js";
+import { CORE_BUILTIN_TOOL_NAMES } from "./tools/builtin-tool-bridge.js";
 import { builtinAgentTools } from "./tools/builtin.tool-definition.js";
 import { filterBuiltinToolsForRun, SCHEDULE_TOOL_NAMES } from "./tools/schedule-tools.js";
 
@@ -81,7 +81,7 @@ const sharedBot = {
 describe("schedule_run_now", () => {
   it("is a deferred schedule tool that asks like any action and never runs in a routine run", () => {
     expect(BUILTIN_TOOL_NAMES).toContain("schedule_run_now");
-    expect(isDeferredTool("schedule_run_now")).toBe(true);
+    expect(CORE_BUILTIN_TOOL_NAMES.has("schedule_run_now")).toBe(false);
     expect(SCHEDULE_TOOL_NAMES.has("schedule_run_now")).toBe(true);
     expect(toolRequiresApproval("schedule_run_now", false)).toBe(true);
     expect(outsideRunToolRequiresApproval("webhook", "schedule_run_now")).toBe(true);
