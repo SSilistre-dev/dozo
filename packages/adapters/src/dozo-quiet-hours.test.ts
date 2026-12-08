@@ -368,9 +368,17 @@ function fakeDatabase() {
           crons,
           timezone,
         });
+      } else if (text.includes("UPDATE graphile_worker._private_jobs")) {
+        // Held pushes and alerts move with the save; the Postgres test checks where.
+        return 0;
       } else throw new Error(`unexpected statement: ${text}`);
       return 1;
     }),
+    user: {
+      findUnique: vi.fn(
+        async ({ where }: { where: { id: string } }) => users.get(where.id) ?? null,
+      ),
+    },
     routine: {
       findUnique: vi.fn(async ({ where }: { where: { id: string } }) => {
         const routine = routines.get(where.id);
