@@ -672,6 +672,9 @@ describe("general settings on mobile", () => {
       expect(calls("dozoNotifyLevels/device/set").map(([, input]) => input)).toEqual([
         { token: "ExponentPushToken[phone]", level: "needed" },
       ]);
+      answers["dozoNotifyLevels/device/set"] = new Error("Refused");
+      await act(async () => rangeMenu("Notifications on this device").press("off"));
+      await settle(() => expect(ui.alert).toHaveBeenCalledWith("Could not save", "Refused"));
     } finally {
       ui.pushToken = null;
     }

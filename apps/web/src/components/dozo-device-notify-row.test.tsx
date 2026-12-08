@@ -76,3 +76,16 @@ it("keeps this device's level on the device and lets through only what it allows
   dozoDeviceNotifyPreference.set("all");
   expect(localStorage.getItem("dozo.notifications.device")).toBeNull();
 });
+
+it("takes a level saved in another tab, and reads anything unknown as all", () => {
+  const saved = (value: string) => {
+    localStorage.setItem("dozo.notifications.device", value);
+    window.dispatchEvent(
+      new StorageEvent("storage", { key: "dozo.notifications.device", storageArea: localStorage }),
+    );
+  };
+  saved("off");
+  expect(dozoDeviceNotifyPreference.get()).toBe("off");
+  saved("loud");
+  expect(dozoDeviceNotifyPreference.get()).toBe("all");
+});
