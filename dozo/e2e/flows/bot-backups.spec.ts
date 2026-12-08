@@ -26,6 +26,10 @@ async function shot(page: Page, target: Locator, name: string) {
   await page.screenshot({ path: `${outDir()}/shots/bot-backups--${name}.png` });
 }
 
+/** The list shows a change while its save is on its way; leaving the page then would cancel it. */
+const saved = (page: Page) =>
+  page.waitForResponse((r) => r.url().endsWith("/rpc/dozoBotModelBackups/set") && r.ok());
+
 /**
  * A bot's own backup: one Add fallback line under its model, a pick from the person's own
  * connections, kept after a reload, and removed again. Both themes. Its own account: a second
@@ -68,7 +72,9 @@ test("bot backups: a bot keeps its own ordered backup models", async ({ browser,
       const second = picker.getByRole("group", { name: "Second key" }).getByRole("option");
       await expect(second.first()).toBeVisible();
       await shot(page, second.first(), `2-picker-${theme}`);
+      const added = saved(page);
       await second.first().click();
+      await added;
 
       const list = settings.getByTestId("dozo-bot-backups");
       await expect(list.getByRole("listitem").filter({ hasText: "Second key" })).toBeVisible();
@@ -79,7 +85,9 @@ test("bot backups: a bot keeps its own ordered backup models", async ({ browser,
       await shot(page, row, `3-saved-${theme}`);
 
       await row.getByRole("button", { name: /options$/ }).click();
+      const removed = saved(page);
       await page.getByRole("menuitem", { name: "Remove" }).click();
+      await removed;
       await expect(
         settings
           .getByTestId("dozo-bot-backups")
