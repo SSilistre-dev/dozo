@@ -19252,6 +19252,12 @@
       "find": "((name === \"list_fleet\" && argumentGiven(args.bot_id)) || name === \"schedule_list\");",
       "replace": "((name === \"list_fleet\" && argumentGiven(args.bot_id)) ||\n        name === \"schedule_list\" ||\n        name === \"schedule_runs\");",
       "reason": "routine runs: another bot's run replies wait for approval in a run nobody is watching, as its routine prompts do"
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tools-tasks.test.ts",
+      "find": "        agentSkill: { findMany: vi.fn(async () => []) },\n      },\n      jobs: { cancel: vi.fn(async () => undefined) },",
+      "replace": "        agentSkill: { findMany: vi.fn(async () => []) },\n        $queryRaw: vi.fn(async () => []),\n      },\n      jobs: { cancel: vi.fn(async () => undefined) },",
+      "reason": "routine runs: schedule_list reads each routine's latest run in one query; the test's database answers it with no runs"
     }
   ],
   "assets": {
