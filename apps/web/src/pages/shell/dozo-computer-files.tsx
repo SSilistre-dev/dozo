@@ -37,7 +37,8 @@ type Rpc = ReturnType<typeof createSpaceRpc>;
 function readBase64(file: Blob): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onload = () => resolve(String(reader.result).slice(String(reader.result).indexOf(",") + 1));
+    reader.onload = () =>
+      resolve(String(reader.result).slice(String(reader.result).indexOf(",") + 1));
     reader.onerror = () => reject(reader.error);
     reader.readAsDataURL(file);
   });
@@ -142,7 +143,13 @@ export function DozoComputerFiles({ params, onClose }: DozoSurfaceProps) {
       <DialogContent size="md" data-testid="dozo-computer-files">
         <DialogHeader className="flex-row items-center gap-2 px-6 pt-6 pe-14 pb-4">
           {file || folders.length > 1 ? (
-            <Button type="button" size="icon-sm" variant="ghost" aria-label={t`Back`} onClick={back}>
+            <Button
+              type="button"
+              size="icon-sm"
+              variant="ghost"
+              aria-label={t`Back`}
+              onClick={back}
+            >
               <ArrowLeft className="size-4 rtl:rotate-180" />
             </Button>
           ) : null}
@@ -294,7 +301,8 @@ function Preview({
           {status.state === "suspended" ? t`Computer is asleep` : t`Computer is stopped`}
         </p>
       );
-    if (image.isError) return <Notice tone="error">{errorText(image.error, t`Could not load`)}</Notice>;
+    if (image.isError)
+      return <Notice tone="error">{errorText(image.error, t`Could not load`)}</Notice>;
     if (!image.data) return <PageLoading />;
     return (
       <img
@@ -314,6 +322,8 @@ function Preview({
     );
   if (!text.data) return <PageLoading />;
   return (
-    <pre className="font-mono text-body-sm break-words whitespace-pre-wrap">{text.data.content}</pre>
+    <pre className="font-mono text-body-sm break-words whitespace-pre-wrap">
+      {text.data.content}
+    </pre>
   );
 }

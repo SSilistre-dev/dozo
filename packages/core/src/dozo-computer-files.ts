@@ -22,8 +22,7 @@ export function computerFileRows<T extends ComputerFileEntry>(entries: readonly 
   const rank = (entry: T) =>
     (entry.kind === "dir" ? 0 : 2) + (computerFileName(entry.path).startsWith(".") ? 1 : 0);
   return [...entries].sort(
-    (a, b) =>
-      rank(a) - rank(b) || computerFileName(a.path).localeCompare(computerFileName(b.path)),
+    (a, b) => rank(a) - rank(b) || computerFileName(a.path).localeCompare(computerFileName(b.path)),
   );
 }
 

@@ -264,6 +264,10 @@ function createStyles() {
     screen: { flex: 1, backgroundColor: native.groupedPage },
     content: { width: "100%", padding: 20, paddingBottom: 40 },
     image: { width: "100%", aspectRatio: 1 },
-    text: { color: native.label, fontFamily: Platform.select({ ios: "Menlo", default: "monospace" }), fontSize: 13 },
+    text: {
+      color: native.label,
+      fontFamily: Platform.select({ ios: "Menlo", default: "monospace" }),
+      fontSize: 13,
+    },
   });
 }
