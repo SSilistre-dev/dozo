@@ -9,6 +9,7 @@ import {
 } from "@rakazo/core";
 import { buildApprovalAskBlock as buildUpstreamAskBlock } from "./approvals/approval-ask.js";
 import { dozoTruncate } from "./dozo-approval-cut.js";
+import { dozoChatAllowAsk } from "./dozo-chat-allow.js";
 import {
   commandAsked,
   commandRuleMatch,
@@ -59,7 +60,8 @@ export async function userComputerGate(
 /**
  * Upstream's card, except for a command asked about on its own, and for every command on the bot's
  * computer: Allow once, Deny, and Always allow this command when the card shows the whole command as
- * it will be saved. A send held for the daily limit says so (dozo-send-limit.ts).
+ * it will be saved. A send held for the daily limit says so (dozo-send-limit.ts). Any other card
+ * that offers Always allow also offers Allow in this chat (dozo-chat-allow.ts).
  */
 export function buildApprovalAskBlock(
   ...input: Parameters<typeof buildUpstreamAskBlock>
@@ -82,7 +84,7 @@ export function buildApprovalAskBlock(
     block.kind !== "ask" ||
     !(hosted || (toolName === USER_COMPUTER_SHELL_TOOL && commandAsked(args)))
   )
-    return block;
+    return dozoChatAllowAsk(block, options);
   const command = String(args.command ?? "");
   // As the card writes it, so a redacted or shortened command is never saved unseen.
   const cwd = typeof args.cwd === "string" ? args.cwd.trim() : "";

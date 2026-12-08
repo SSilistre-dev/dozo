@@ -59,6 +59,7 @@
  "Shared space": "Espace partagé",
  "Answered by {model}": "Réponse de {model}",
  "Allow for this run": "Autoriser pour cette exécution",
+ "Allow in this chat": "Autoriser dans cette discussion",
  "Block {name}?": "Bloquer {name} ?",
  "Report": "Signaler",
  "Their messages are hidden on this phone.": "Ses messages sont masqués sur ce téléphone.",
