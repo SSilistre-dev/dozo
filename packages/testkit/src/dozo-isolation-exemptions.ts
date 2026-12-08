@@ -221,6 +221,13 @@ export const ISOLATION_EXEMPTIONS: readonly IsolationExemption[] = [
       "A model's name in a provider's catalog (what to run), not a stored record of anyone's; `credentialId` names the target's connection.",
   },
   {
+    path: "spacePolicy/save",
+    kind: "no-target",
+    fields: ["modelId"],
+    reason:
+      "A model's name in a provider's catalog, the one every bot in the caller's Space runs: the policy is the Space owner's own row, saved only for the caller's own Space.",
+  },
+  {
     path: "models/deployment/update",
     kind: "no-target",
     fields: ["modelId"],

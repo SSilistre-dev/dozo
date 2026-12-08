@@ -36,6 +36,8 @@ const FIELD_KEYS: Record<string, PoolKey> = {
   botIds: "botId",
   expectedBotIds: "botId",
   threadId: "threadId",
+  // The chat the client shows, checked against the one the bot's mode picks for the caller.
+  expectedThreadId: "threadId",
   chatId: "chatId",
   groupId: "groupId",
   messageId: "messageId",
@@ -78,6 +80,7 @@ const FIELD_KEYS: Record<string, PoolKey> = {
   invitationId: "invitationId",
   grantId: "pageGrantId",
   commentId: "pageCommentId",
+  suggestionId: "memorySuggestionId",
   organizationConnectionId: "organizationConnectionId",
 };
 /** Fields that name another kind of thing in one procedure than everywhere else. */

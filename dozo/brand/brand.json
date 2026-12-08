@@ -11895,6 +11895,15 @@
       "reason": "bot chats: a hit from an extra chat carries the chat"
     },
     {
+      "file": "apps/api/src/content/search.ts",
+      "find": "          -- The chat each member sees: a private bot's is their own, never the shared one.\n          AND ((t.\"botId\" IS NOT NULL AND b.\"conversationMode\" = 'shared')",
+      "replace": "          -- The chat each member sees: a private bot's is their own, never the shared one.\n          AND (((t.\"botId\" IS NOT NULL OR dc.\"threadId\" IS NOT NULL) AND b.\"conversationMode\" = 'shared')",
+      "requires": [
+        "packages/contracts/src/dozo-bot-chats.ts"
+      ],
+      "reason": "bot chats: a shared bot's extra chat is one every member sees, as its main chat is, so its messages pass the shown-chat filter"
+    },
+    {
       "file": "packages/contracts/src/account/account-export.ts",
       "find": "    helperBotId: Id.nullable().optional(),\n    /** The exporter's own private chat with this bot. Absent from shared chats and older archives. */\n    memberBotId: Id.optional(),\n    memberBotName: z.string().optional(),\n    historyCompactedUpToSeq: z.number().int().nullable(),\n",
       "replace": "    helperBotId: Id.nullable().optional(),\n    /** The exporter's own private chat with this bot. Absent from shared chats and older archives. */\n    memberBotId: Id.optional(),\n    memberBotName: z.string().optional(),\n    /** One of a bot's extra chats: its bot, name and archive time. */\n    dozoChat: z\n      .object({ botId: Id, name: z.string().min(1).max(80), archivedAt: IsoDate.nullable() })\n      .optional(),\n    historyCompactedUpToSeq: z.number().int().nullable(),\n",
@@ -13053,11 +13062,11 @@
     {
       "file": "apps/mobile/lib/thread/thread-sync.ts",
       "find": "    if (snapRef.current && !matchesSavedChat(snapRef.current, target, chatThreadId)) {",
-      "replace": "    if (snapRef.current && !dozoSnapshotIs(snapRef.current, target)) {",
+      "replace": "    if (\n      snapRef.current &&\n      (!dozoSnapshotIs(snapRef.current, target) ||\n        (chatThreadId !== undefined && snapRef.current.threadId !== chatThreadId))\n    ) {",
       "requires": [
         "apps/mobile/lib/dozo-chat-target.ts"
       ],
-      "reason": "bot chats on mobile: an extra chat keeps its own saved copy"
+      "reason": "bot chats on mobile: an extra chat keeps its own saved copy; one of a bot that changed chats since leaves the screen, as upstream's check has it"
     },
     {
       "file": "apps/mobile/lib/thread/thread-sync.ts",
@@ -13386,11 +13395,11 @@
     {
       "file": "apps/mobile/lib/inbox/saved-chats.ts",
       "find": "      !snapshot ||\n      !matchesSavedChat(snapshot, target, threadId) ||",
-      "replace": "      !snapshot ||\n      !dozoSnapshotIs(snapshot, target) ||",
+      "replace": "      !snapshot ||\n      !dozoSnapshotIs(snapshot, target) ||\n      (threadId !== undefined && snapshot.threadId !== threadId) ||",
       "requires": [
         "apps/mobile/lib/dozo-chat-target.ts"
       ],
-      "reason": "bot chats on mobile: a saved copy is the chat its file names, an extra chat's included"
+      "reason": "bot chats on mobile: a saved copy is the chat its file names, an extra chat's included; one of a bot that changed chats since is not restored, as upstream's check has it"
     },
     {
       "file": "apps/mobile/lib/inbox/saved-chats.ts",
