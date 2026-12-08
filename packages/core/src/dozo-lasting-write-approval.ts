@@ -87,7 +87,7 @@ export async function runStartedFromOutside(
  * A lasting write in a run started from outside, once the run read outside content, or once it
  * read its history (a page read earlier, or in another chat, comes back without a mark) could plant
  * (or remove) a lasting prompt. It needs a person in every mode, Never ask included: no approval
- * model passes it, and only the bot owner's own Allow rule does (the adapters' dozo-owner-allow.ts).
+ * model passes it, and only the bot owner's own Allow rule does (the adapters' ownerAllowsTool).
  * The checks run only for a lasting write, in order.
  */
 export async function lastingWriteNeedsApproval(

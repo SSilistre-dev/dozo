@@ -8,12 +8,12 @@ import {
   lastingWriteShowsWholeText,
   parseSkillMd,
   redactSecrets,
+  resolveActionApprovalForTools,
   routineWriterIsOwner,
 } from "@rakazo/core";
 import { readRoutineWriter } from "@rakazo/db";
 import type { FleetCardSummary } from "./approvals/approval-ask.js";
 import { approvalDetailLength } from "./approvals/approval-ask.js";
-import { ownerRulesCount } from "./dozo-owner-allow.js";
 import { runReadHistory, runReadOutsideContent } from "./dozo-read-outside.js";
 import { runCameByToken } from "./dozo-token-run.js";
 import { routineTaskInstructions } from "./routines/routine-watch.js";
@@ -30,6 +30,29 @@ import { skillReadFromTool } from "./tools/skill-tools.js";
  */
 export function lastingWriteHeld(ctx: RunContext, name: string): Promise<boolean> {
   return lastingWriteNeedsApproval(name, ...lastingWriteFacts(ctx));
+}
+
+/**
+ * Whether the rules this run reads are the bot owner's. A run reads its own user's rules, so only
+ * in a run that acts for the bot's owner did the owner make them; a member's or guest's rule grants
+ * nothing the owner has to approve.
+ */
+export function ownerRulesCount(ctx: Pick<RunContext, "run" | "bot">): boolean {
+  return ctx.run.userId === ctx.bot.userId;
+}
+
+/**
+ * Whether the bot's owner set this tool to Allow. That counts as their approval for a call the gate
+ * would otherwise hold because someone else could have asked for it: a lasting write, or a call
+ * Never ask holds for the same reason.
+ */
+export async function ownerAllowsTool(
+  ctx: Pick<RunContext, "run" | "bot" | "trust">,
+  name: string,
+): Promise<boolean> {
+  if (!ownerRulesCount(ctx)) return false;
+  const rules = await ctx.trust.loadApprovalRules();
+  return resolveActionApprovalForTools({ tools: [{ name }], rules }).source === "always_allow";
 }
 
 function lastingWriteFacts(ctx: RunContext): [LastingWriteRun, LastingWriteChecks] {
@@ -82,7 +105,7 @@ export async function lastingWriteCard(
   }
   // The generic card's title, with the tool's name in words.
   const title = `Review before ${humanizeToolName(name).toLowerCase()}`;
-  // Always allow only where the saved rule would count: the bot owner's run (dozo-owner-allow.ts).
+  // Always allow only where the saved rule would count: the bot owner's run (ownerRulesCount).
   return { summary: { title, lines, onceOnly: !ownerRulesCount(ctx) } };
 }
 

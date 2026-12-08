@@ -14903,12 +14903,11 @@
     {
       "file": "packages/adapters/src/runs/tools/run-tool-gate.ts",
       "find": "    isRunTainted(ctx),\n  );\n  // The page a call opens",
-      "replace": "    isRunTainted(ctx),\n  );\n  // Dozo: the bot owner's Allow rule for the tool is their approval (dozo-owner-allow.ts).\n  const dozoOwnerAllowed = await ownerAllowsTool(ctx, name);\n  const lastingWriteGated = !dozoOwnerAllowed && (await lastingWriteHeld(ctx, name));\n  // The page a call opens",
+      "replace": "    isRunTainted(ctx),\n  );\n  const lastingWriteGated = !(await ownerAllowsTool(ctx, name)) && (await lastingWriteHeld(ctx, name));\n  // The page a call opens",
       "requires": [
-        "packages/adapters/src/dozo-lasting-write-card.ts",
-        "packages/adapters/src/dozo-owner-allow.ts"
+        "packages/adapters/src/dozo-lasting-write-card.ts"
       ],
-      "reason": "owner's Allow rule: a tool the bot's owner set to Allow runs without a card even when someone else could have asked for it (dozo-owner-allow.ts); lasting writes: a skill enters every bot's catalog in the space and a routine's prompt is its later runs' instruction, so text from outside the owner could plant (or remove) a lasting prompt; it needs a person, like a routine naming a new site, when the run's input came from outside the owner or the run read outside content"
+      "reason": "owner's Allow rule: a tool the bot's owner set to Allow runs without a card even when someone else could have asked for it (dozo-lasting-write-card.ts); lasting writes: a skill enters every bot's catalog in the space and a routine's prompt is its later runs' instruction, so text from outside the owner could plant (or remove) a lasting prompt; it needs a person, like a routine naming a new site, when the run's input came from outside the owner or the run read outside content"
     },
     {
       "file": "packages/adapters/src/runs/tools/run-tool-gate.ts",
@@ -14920,26 +14919,25 @@
       "file": "packages/adapters/src/runs/tools/run-tool-gate.ts",
       "find": "    (unattendedWatch || scheduleNamesNewSite || routineAddsEvents || ignoresAllowRules) &&",
       "replace": "    (unattendedWatch ||\n      scheduleNamesNewSite ||\n      routineAddsEvents ||\n      ignoresAllowRules ||\n      (lastingWriteGated && !ownerRulesCount(ctx))) &&",
-      "reason": "lasting writes from outside the owner: its card offers no Always allow, which would save a rule that never takes effect; in the bot owner's run it does, since the owner's Allow rule counts (dozo-owner-allow.ts)"
+      "reason": "lasting writes from outside the owner: its card offers no Always allow, which would save a rule that never takes effect; in the bot owner's run it does, since the owner's Allow rule counts (dozo-lasting-write-card.ts)"
     },
     {
       "file": "packages/adapters/src/runs/tools/run-tool-gate.ts",
       "find": "  const ignoresAllowRules = routineWrittenAfterOutside || request.ignoresAllowRules;\n",
-      "replace": "  const ignoresAllowRules =\n    (routineWrittenAfterOutside && !ownerRulesCount(ctx)) || request.ignoresAllowRules;\n",
+      "replace": "  const ignoresAllowRules = (routineWrittenAfterOutside && !ownerRulesCount(ctx)) || request.ignoresAllowRules;\n",
       "requires": [
-        "packages/adapters/src/dozo-owner-allow.ts"
+        "packages/adapters/src/dozo-lasting-write-card.ts"
       ],
-      "reason": "owner's Allow rule: a routine written after outside content goes through the approval mode, but the bot owner's own Allow rule for the tool still counts as their approval (dozo-owner-allow.ts); a member's or guest's rule does not"
+      "reason": "owner's Allow rule: a routine written after outside content goes through the approval mode, but the bot owner's own Allow rule for the tool still counts as their approval (dozo-lasting-write-card.ts); a member's or guest's rule does not"
     },
     {
       "file": "packages/adapters/src/runs/tools/run-tool-gate.ts",
       "find": "import { pagePaymentPrecheck, paysWithWallet } from \"../../billing/spending-gate.js\";\nimport { resumeDeviceInvocation }",
-      "replace": "import { pagePaymentPrecheck, paysWithWallet } from \"../../billing/spending-gate.js\";\nimport { lastingWriteCard, lastingWriteHeld } from \"../../dozo-lasting-write-card.js\";\nimport { ownerAllowsTool, ownerRulesCount } from \"../../dozo-owner-allow.js\";\nimport { resumeDeviceInvocation }",
+      "replace": "import { pagePaymentPrecheck, paysWithWallet } from \"../../billing/spending-gate.js\";\nimport { lastingWriteCard, lastingWriteHeld, ownerAllowsTool, ownerRulesCount } from \"../../dozo-lasting-write-card.js\";\nimport { resumeDeviceInvocation }",
       "requires": [
-        "packages/adapters/src/dozo-lasting-write-card.ts",
-        "packages/adapters/src/dozo-owner-allow.ts"
+        "packages/adapters/src/dozo-lasting-write-card.ts"
       ],
-      "reason": "lasting writes: the gate reads whether a write is held, and builds its card, from the fork file; whether the owner's Allow rule counts from dozo-owner-allow.ts"
+      "reason": "lasting writes: the gate reads whether a write is held, and builds its card, from the fork file; whether the owner's Allow rule counts from dozo-lasting-write-card.ts"
     },
     {
       "file": "packages/adapters/src/runs/tools/run-tool-gate.ts",
@@ -14957,7 +14955,7 @@
       "file": "packages/adapters/src/runs/tools/run-tool-gate.ts",
       "find": "    onceOnly: asksEveryTime || explicitApproval || attachesScreenshot || dozoHeldInputOnceOnly(name, args, dozoHostedHold),",
       "replace": "    onceOnly:\n      asksEveryTime || explicitApproval || attachesScreenshot || (lastingWriteGated && !ownerRulesCount(ctx)) || dozoHeldInputOnceOnly(name, args, dozoHostedHold),",
-      "reason": "lasting writes from outside the owner: outside the bot owner's run (whose Allow rule counts, dozo-owner-allow.ts) the card of a held write offers no Always allow also for skill_delete, which upstream now asks about by default (asksEveryTime only covers tools that need no approval), so one tap never saves a rule that would let later clean runs delete skills unasked"
+      "reason": "lasting writes from outside the owner: outside the bot owner's run (whose Allow rule counts, dozo-lasting-write-card.ts) the card of a held write offers no Always allow also for skill_delete, which upstream now asks about by default (asksEveryTime only covers tools that need no approval), so one tap never saves a rule that would let later clean runs delete skills unasked"
     },
     {
       "file": "packages/adapters/src/approvals/approval-ask.ts",
@@ -15289,8 +15287,8 @@
     {
       "file": "packages/adapters/src/runs/tools/run-tool-gate.ts",
       "find": "            (outsideScreenshot ||\n              ((name === \"respond_agent_connection\" || name === \"place_call\") &&\n",
-      "replace": "            (outsideScreenshot ||\n              lastingWriteGated ||\n              (!dozoOwnerAllowed &&\n                (name === \"respond_agent_connection\" || name === \"place_call\") &&\n",
-      "reason": "lasting writes: Never ask asks a person (planActionGate rule below) for every write the lasting-write rule holds, also one in a run that upstream counts as clean: another member's or a guest's message, a routine someone else last wrote, a run that read its history; the bot owner's Allow rule for a call or place_call/respond_agent_connection lets it run (dozo-owner-allow.ts)"
+      "replace": "            (outsideScreenshot ||\n              lastingWriteGated ||\n              (!(await ownerAllowsTool(ctx, name)) && (name === \"respond_agent_connection\" || name === \"place_call\") &&\n",
+      "reason": "lasting writes: Never ask asks a person (planActionGate rule below) for every write the lasting-write rule holds, also one in a run that upstream counts as clean: another member's or a guest's message, a routine someone else last wrote, a run that read its history; the bot owner's Allow rule for a call or place_call/respond_agent_connection lets it run (dozo-lasting-write-card.ts)"
     },
     {
       "file": "packages/adapters/src/runs/turn/run-model-start.ts",
