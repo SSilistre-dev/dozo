@@ -24,16 +24,14 @@ export function boundedResult(text: string): string {
 }
 
 /** The request a turn sends, as the schema reads it: what the computer gets is the parse output. */
-export function turnRequest(request: AgentRunRequest, agent: string, resumed: boolean) {
+export function turnRequest(
+  request: AgentRunRequest,
+  agent: string,
+  resumed: boolean,
+  askInChat: boolean,
+) {
   // What the run knows to be secret never reaches the computer in the clear, history included.
   const secrets = request.secrets ?? [];
-  const tools = request.executeTool
-    ? request.tools.map(({ name, description, inputSchema }) => ({
-        name,
-        description: description.slice(0, 16 * 1024),
-        inputSchema,
-      }))
-    : [];
   const parsed = agentTurnRequest.safeParse({
     method: "agentTurn",
     runId: request.runId,
@@ -42,8 +40,8 @@ export function turnRequest(request: AgentRunRequest, agent: string, resumed: bo
     ...(request.model.id === AGENT_OWN_MODEL ? {} : { model: request.model.id }),
     instructions: redactSecrets(request.instructions, secrets),
     input: redactSecrets(resumed ? request.prompt : agentInput(request), secrets),
-    // A tool whose name the agent could not call back is left out.
-    tools: tools.filter((tool) => /^[A-Za-z0-9_.-]{1,128}$/.test(tool.name)),
+    tools: offeredTools(request),
+    ...(askInChat ? { askInChat: true } : {}),
   });
   if (!parsed.success) {
     // A size the computer would not take is the person's to cut down; anything else is a fault here.
@@ -57,6 +55,18 @@ export function turnRequest(request: AgentRunRequest, agent: string, resumed: bo
     throw new Error(`${driverFor(agent).name} on your computer stopped.`);
   }
   return parsed.data;
+}
+
+/** The bot's tools the agent is offered; a name the agent could not call back is left out. */
+export function offeredTools(request: AgentRunRequest) {
+  if (!request.executeTool) return [];
+  return request.tools
+    .filter((tool) => /^[A-Za-z0-9_.-]{1,128}$/.test(tool.name))
+    .map(({ name, description, inputSchema }) => ({
+      name,
+      description: description.slice(0, 16 * 1024),
+      inputSchema,
+    }));
 }
 
 /**
@@ -93,7 +103,9 @@ export async function sendShort(
  * only this runtime reads it, and a run that is resumed never reaches the model runtime.
  */
 const CHECKPOINT_MARK = 1;
-export function pauseCheckpoint(request: AgentRunRequest, callId: string): string {
+/** The pause was the agent's own question, put to the chat: its id is the pending call's. */
+const QUESTION_MARK = 2;
+export function pauseCheckpoint(request: AgentRunRequest, callId: string, question = false) {
   return JSON.stringify({
     version: 1,
     systemPrompt: "",
@@ -101,27 +113,50 @@ export function pauseCheckpoint(request: AgentRunRequest, callId: string): strin
     model: request.model.id,
     pendingToolCallId: callId,
     messages: [],
-    dozoDeviceAgent: CHECKPOINT_MARK,
+    dozoDeviceAgent: question ? QUESTION_MARK : CHECKPOINT_MARK,
   });
 }
-export function pausedBefore(request: AgentRunRequest): boolean {
-  if (!request.turnCheckpoint) return false;
+function savedPause(request: AgentRunRequest) {
+  if (!request.turnCheckpoint) return undefined;
   try {
-    return JSON.parse(request.turnCheckpoint).dozoDeviceAgent === CHECKPOINT_MARK;
+    const saved = JSON.parse(request.turnCheckpoint);
+    return saved?.dozoDeviceAgent === CHECKPOINT_MARK || saved?.dozoDeviceAgent === QUESTION_MARK
+      ? (saved as { dozoDeviceAgent: number; pendingToolCallId: unknown })
+      : undefined;
   } catch {
-    return false;
+    return undefined;
   }
+}
+export function pausedBefore(request: AgentRunRequest): boolean {
+  return savedPause(request) !== undefined;
+}
+/** The id of the agent's question the run paused on, when it paused on one. */
+export function pausedOnQuestion(request: AgentRunRequest): string | undefined {
+  const saved = savedPause(request);
+  return saved?.dozoDeviceAgent === QUESTION_MARK && typeof saved.pendingToolCallId === "string"
+    ? saved.pendingToolCallId
+    : undefined;
 }
 
 /** What a computer says in its own words: one short line, its owner's home folder cut to `~`. */
-export function deviceText(text: string): string {
+export function deviceText(text: string, limit = DEVICE_TEXT_LIMIT): string {
   const line = text
     .replace(/\p{Cc}/gu, " ")
     .replace(/\s+/g, " ")
     .trim()
     .replace(/\/(?:Users|home)\/(?:[^/]+(?=\/)|\S+)|\/root\b/g, "~")
     .replace(/[A-Za-z]:\\Users\\(?:[^\\]+(?=\\)|\S+)/g, "~");
-  return line.length > DEVICE_TEXT_LIMIT ? `${line.slice(0, DEVICE_TEXT_LIMIT - 1)}\u2026` : line;
+  return line.length > limit ? `${line.slice(0, limit - 1)}\u2026` : line;
+}
+
+/** What a question on a computer names, for its card: each line as `deviceText` has it. */
+export function deviceDetail(text: string): string {
+  return text
+    .split("\n")
+    .map((line) => deviceText(line, AGENT_DEVICE_LIMITS.question))
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }
 
 export const isDisconnect = (error: unknown) =>

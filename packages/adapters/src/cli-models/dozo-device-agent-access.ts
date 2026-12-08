@@ -2,7 +2,11 @@ import type { UserDeviceSummary } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { runAsSystem } from "@rakazo/db";
 import type { UserDeviceGateway } from "../computers/host/user-device-protocol.js";
-import { deviceAgentIds, readDeviceAgents } from "../dozo-device-capabilities.js";
+import {
+  deviceAgentIds,
+  readDeviceAgents,
+  readDeviceAsksInChat,
+} from "../dozo-device-capabilities.js";
 import { PHONE_PLATFORMS } from "../dozo-phone-protocol.js";
 import { STALE_AFTER_MS } from "../dozo-user-device-gateway.js";
 import { defaultCatalogModelId } from "../models/model-selection.js";
@@ -64,7 +68,8 @@ async function pairedComputers(prisma: PrismaClient, userId: string): Promise<Us
 }
 
 export type DeviceAgentAccess =
-  | { ok: true; userId: string }
+  /** `askInChat`: the computer's app puts the agent's questions to the chat (`agent-ask`). */
+  | { ok: true; userId: string; askInChat: boolean }
   | { ok: false; refusal: string; offline?: undefined }
   | { ok: false; refusal: string; offline: true; userId: string };
 
@@ -111,7 +116,11 @@ export function deviceAgentAccessCheck(deps: DeviceAgentRunDeps) {
       !(await readDeviceAgents(deps.prisma, target.deviceId)).includes(target.provider)
     )
       return { ok: false, refusal: DEVICE_OFFLINE_ERROR, offline: true, userId: run.userId };
-    return { ok: true, userId: run.userId };
+    return {
+      ok: true,
+      userId: run.userId,
+      askInChat: await readDeviceAsksInChat(deps.prisma, target.deviceId),
+    };
   };
 }
 

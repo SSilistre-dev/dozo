@@ -27,6 +27,8 @@ export const DEVICE_CAPABILITIES = [
   "reminders-write",
   /** Logins whose values stay in a password manager on the computer (dozo-device-login.ts). */
   "passwords",
+  /** Its agents put their permission questions to the chat (`askInChat`); never a tool. */
+  "agent-ask",
 ] as const;
 export type DeviceCapability = (typeof DEVICE_CAPABILITIES)[number];
 /**
@@ -171,16 +173,26 @@ export async function readDeviceAgents(
   deviceId: string,
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<string[]> {
+  const declared = await declaredByComputer(prisma, deviceId);
+  // Only the agents this server turned on (the file in its data folder, one provider per line).
+  const on = enabledAgentProviders(env);
+  return deviceAgentIds().filter((id) => on.has(id) && declared.includes(`agent:${id}`));
+}
+
+/** Whether a computer's agents put their permission questions to the chat (`agent-ask`). */
+export async function readDeviceAsksInChat(prisma: PrismaClient, deviceId: string) {
+  return (await declaredByComputer(prisma, deviceId)).includes("agent-ask");
+}
+
+/** Every word a computer declared on its last connection, as stored. */
+async function declaredByComputer(prisma: PrismaClient, deviceId: string): Promise<string[]> {
   const rows = await runAsSystem(
-    "read the agents a user device declared",
+    "read what a user device declared",
     () =>
       prisma.$queryRaw<{ capabilities: string[] }[]>`
       SELECT capabilities FROM dozo_device_capabilities WHERE "deviceId" = ${deviceId}`,
   );
-  const declared = rows[0]?.capabilities ?? [];
-  // Only the agents this server turned on (the file in its data folder, one provider per line).
-  const on = enabledAgentProviders(env);
-  return deviceAgentIds().filter((id) => on.has(id) && declared.includes(`agent:${id}`));
+  return rows[0]?.capabilities ?? [];
 }
 
 /**

@@ -495,5 +495,11 @@
  "How to check": "確認方法",
  "Inputs": "入力",
  "Test": "テスト",
- "What to return": "返す内容"
+ "What to return": "返す内容",
+ "Notifications during quiet hours": "おやすみ時間中の通知",
+ "Wait until they end": "終わるまで待つ",
+ "Arrive silently": "音なしで届ける",
+ "Only when I'm needed": "自分が必要なときだけ",
+ "When I'm needed": "自分が必要なとき",
+ "Notifications on this device": "このデバイスの通知"
 }

@@ -162,6 +162,7 @@
   "apps/mobile/lib/dozo-chat-sender.test.tsx": 2,
   "apps/mobile/lib/dozo-chat-switcher.test.tsx": 2,
   "apps/mobile/lib/dozo-chat-window.test.tsx": 1,
+  "apps/mobile/lib/dozo-computer-files.test.tsx": 1,
   "apps/mobile/lib/dozo-computer-sign-in.test.tsx": 2,
   "apps/mobile/lib/dozo-connection-line.test.tsx": 1,
   "apps/mobile/lib/dozo-feedback.test.tsx": 2,

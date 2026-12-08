@@ -14,6 +14,8 @@ type Surfaces = Readonly<Record<string, () => Promise<ComponentType<DozoSurfaceP
 const SURFACES: Surfaces = {
   "bot-share": () =>
     import("./shell/dozo-bot-share-dialog").then((module) => module.DozoBotShareDialog),
+  "computer-files": () =>
+    import("./shell/dozo-computer-files").then((module) => module.DozoComputerFiles),
   computers: () =>
     import("./shell/computers/dozo-computer-wall").then((module) => module.DozoComputerWall),
   replay: () => import("./shell/dozo-replay-surface").then((module) => module.DozoReplaySurface),

@@ -1,6 +1,10 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import type { DozoQuietRange } from "@rakazo/contracts";
-import { DOZO_MAX_QUIET_RANGES, DOZO_QUIET_DAYS } from "@rakazo/contracts";
+import type { DozoQuietNotifications, DozoQuietRange } from "@rakazo/contracts";
+import {
+  DOZO_MAX_QUIET_RANGES,
+  DOZO_QUIET_DAYS,
+  DOZO_QUIET_NOTIFICATIONS,
+} from "@rakazo/contracts";
 import type { DozoQuietDayPreset } from "@rakazo/core";
 import {
   DOZO_DEFAULT_QUIET_RANGE,
@@ -34,7 +38,8 @@ const CUSTOM = "custom";
 
 /**
  * The account's quiet hours, under its timezone in General settings: routines due inside them
- * wait until they end. Off shows the switch alone; on adds each range's start, end and days.
+ * wait until they end, and pushes wait or arrive silently. Off shows the switch alone; on adds
+ * each range's start, end and days, and what pushes do.
  * Suggest asks the server once, shows what it would set, and saves only when it is used.
  */
 export function DozoQuietHoursRow() {
@@ -50,6 +55,16 @@ export function DozoQuietHoursRow() {
     stale: [queries.dozoQuietHours.get.key()],
     onFailed: (error) => toastError(t`Couldn't update quiet hours`, error),
   });
+  const notify = useSave({
+    save: (notifications: DozoQuietNotifications, rpc) => rpc.dozoQuietHours.set({ notifications }),
+    stale: [queries.dozoQuietHours.get.key()],
+    onFailed: (error) => toastError(t`Couldn't update quiet hours`, error),
+  });
+  const notifications = notify.pending ? notify.input : quiet.data?.notifications;
+  const notificationLabel: Record<DozoQuietNotifications, string> = {
+    wait: t`Wait until they end`,
+    silent: t`Arrive silently`,
+  };
   const suggest = useMutation({
     mutationFn: () => queries.dozoQuietHours.suggest.call(),
     onSuccess: ({ ranges: suggested }) => {
@@ -219,6 +234,24 @@ export function DozoQuietHoursRow() {
         }
       >
         {ranges.map(rangeRow)}
+        {ranges.length > 0 && notifications ? (
+          <div className="mt-2 flex items-center justify-end gap-2">
+            <span className="text-body-sm text-muted-foreground">
+              <Trans>Notifications</Trans>
+            </span>
+            <OptionSelect
+              aria-label={t`Notifications during quiet hours`}
+              value={notifications}
+              disabled={notify.pending}
+              options={DOZO_QUIET_NOTIFICATIONS.map((mode) => ({
+                value: mode,
+                label: notificationLabel[mode],
+              }))}
+              onValueChange={(next) => notify.run(next as DozoQuietNotifications)}
+              className="w-48"
+            />
+          </div>
+        ) : null}
         {ranges.length > 0 && ranges.length < DOZO_MAX_QUIET_RANGES ? (
           <div className="mt-2 flex justify-end">
             <Button

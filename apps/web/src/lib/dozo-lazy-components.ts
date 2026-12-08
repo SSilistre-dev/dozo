@@ -19,6 +19,7 @@ const loadSkillsSection = () => import("../pages/shell/dozo-bot-skills-section")
 const loadOwnComputerRow = () => import("../pages/shell/dozo-own-computer-row");
 const loadOrganizationLibrary = () => import("../pages/dozo-organization-library-switch");
 const loadBotBackups = () => import("../pages/shell/dozo-bot-backups");
+const loadBotNotifyRow = () => import("../pages/shell/dozo-bot-notify-row");
 const loadSkillDraftCard = () => import("../components/teach/dozo-skill-draft-card");
 const loadTeachCaptureOverlay = () => import("../components/teach/dozo-teach-capture-overlay");
 const loadAnnouncementLines = () => import("../components/dozo-announcement-lines");
@@ -44,6 +45,9 @@ export const LazyOwnComputerRow = lazyComponent(() =>
 );
 export const LazyDozoBotBackups = lazyComponent(() =>
   loadBotBackups().then((module) => module.DozoBotBackups),
+);
+export const LazyDozoBotNotifyRow = lazyComponent(() =>
+  loadBotNotifyRow().then((module) => module.DozoBotNotifyRow),
 );
 
 export const LazySkillDraftCard = lazyComponent(() =>
@@ -91,6 +95,7 @@ export function preloadDozoSurfaces() {
     loadOwnComputerRow(),
     loadOrganizationLibrary(),
     loadBotBackups(),
+    loadBotNotifyRow(),
     loadSkillDraftCard(),
     loadTeachCaptureOverlay(),
     loadAnnouncementLines(),

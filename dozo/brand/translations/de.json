@@ -554,5 +554,11 @@
  "Failure handling": "Fehlerbehandlung",
  "How to check": "So wird geprüft",
  "Inputs": "Eingaben",
- "What to return": "Was zurückgegeben werden soll"
+ "What to return": "Was zurückgegeben werden soll",
+ "Notifications during quiet hours": "Benachrichtigungen während der Ruhezeiten",
+ "Wait until they end": "Bis zum Ende warten",
+ "Arrive silently": "Lautlos zustellen",
+ "Only when I'm needed": "Nur wenn ich gebraucht werde",
+ "When I'm needed": "Wenn ich gebraucht werde",
+ "Notifications on this device": "Benachrichtigungen auf diesem Gerät"
 }
