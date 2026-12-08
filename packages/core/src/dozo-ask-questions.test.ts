@@ -5,6 +5,7 @@ import {
   dozoAskAnswerText,
   dozoAskChosen,
   dozoAskQuestions,
+  dozoAskToggle,
   dozoIsQuestionsCard,
 } from "./dozo-ask-questions.js";
 
@@ -69,5 +70,15 @@ describe("dozoAskAnswerText", () => {
     expect(dozoAskChosen(several.questions!, "Postgres, and all of them")).toBeUndefined();
     expect(dozoAskChosen(several.questions!, "Which database? → Oracle\nWhich features? → Auth")).toBeUndefined();
     expect(dozoAskChosen(several.questions!, undefined)).toBeUndefined();
+  });
+});
+
+describe("dozoAskToggle", () => {
+  it("keeps one option on a single-choice question and several on one that takes several", () => {
+    const picked = [["choice-1"], ["choice-1"]];
+    expect(dozoAskToggle(picked, 0, "choice-2", false)).toEqual([["choice-2"], ["choice-1"]]);
+    expect(dozoAskToggle(picked, 1, "choice-3", true)).toEqual([["choice-1"], ["choice-1", "choice-3"]]);
+    expect(dozoAskToggle(picked, 1, "choice-1", true)).toEqual([["choice-1"], []]);
+    expect(picked).toEqual([["choice-1"], ["choice-1"]]);
   });
 });

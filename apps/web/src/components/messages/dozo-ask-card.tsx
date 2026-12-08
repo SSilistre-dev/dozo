@@ -5,9 +5,10 @@ import {
   dozoAskAnswerText,
   dozoAskChosen,
   dozoAskQuestions,
+  dozoAskToggle,
   dozoIsQuestionsCard,
 } from "@rakazo/core";
-import { Button, cn } from "@rakazo/ui-web";
+import { Button, cn, toast } from "@rakazo/ui-web";
 import { useState } from "react";
 import { errorText } from "../../lib/query/user-error";
 import { BuiCard } from "../ai/primitives";
@@ -34,7 +35,6 @@ function QuestionsCard({ block, canAnswer, onAnswer }: AskCardProps) {
   const [picked, setPicked] = useState<string[][]>(() => questions.map(() => []));
   const [sending, setSending] = useState(false);
   const [sent, setSent] = useState<string>();
-  const [error, setError] = useState<string | null>(null);
   const answered = block.status === "answered" || sent !== undefined;
   // A typed reply answers the card too; then no option is marked.
   const chosen = answered
@@ -43,29 +43,14 @@ function QuestionsCard({ block, canAnswer, onAnswer }: AskCardProps) {
   const closed = answered || !canAnswer;
   const ready = picked.every((ids) => ids.length > 0);
 
-  function toggle(index: number, id: string, multiSelect: boolean) {
-    setPicked((now) =>
-      now.map((ids, at) =>
-        at !== index
-          ? ids
-          : ids.includes(id)
-            ? ids.filter((value) => value !== id)
-            : multiSelect
-              ? [...ids, id]
-              : [id],
-      ),
-    );
-  }
-
   async function send() {
     const answer = dozoAskAnswerText(questions, picked);
     setSending(true);
-    setError(null);
     try {
       await onAnswer(answer);
       setSent(answer);
     } catch (err) {
-      setError(errorText(err, t`Could not submit this answer`));
+      toast.error(errorText(err, t`Could not submit this answer`));
     } finally {
       setSending(false);
     }
@@ -104,7 +89,11 @@ function QuestionsCard({ block, canAnswer, onAnswer }: AskCardProps) {
                       selected={ids.includes(action.id)}
                       dimmed={closed && !chosen}
                       disabled={closed || sending}
-                      onClick={() => toggle(index, action.id, Boolean(question.multiSelect))}
+                      onClick={() =>
+                        setPicked((now) =>
+                          dozoAskToggle(now, index, action.id, Boolean(question.multiSelect)),
+                        )
+                      }
                     >
                       {action.label}
                     </OptionRow>
@@ -120,7 +109,6 @@ function QuestionsCard({ block, canAnswer, onAnswer }: AskCardProps) {
           {sending ? t`Sending…` : t`Send`}
         </Button>
       )}
-      {error ? <p className="mt-3 text-body-sm text-destructive">{error}</p> : null}
     </BuiCard>
   );
 }

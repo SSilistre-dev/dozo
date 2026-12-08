@@ -9,12 +9,6 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 // A card with several questions (dozo/brand/brand.json, message-view.tsx). Runs on the staged tree.
 
-vi.mock("@lingui/react/macro", () => ({
-  Trans: ({ children }: { children: ReactNode }) => children,
-  useLingui: () => ({
-    t: (parts: TemplateStringsArray, ...values: unknown[]) => String.raw(parts, ...values),
-  }),
-}));
 vi.mock("@rakazo/chat-ui/web", () => ({
   ChatMarkdown: ({ children }: { children: ReactNode }) => <span>{children}</span>,
   useLinkFavicon: () => ({ icon: null, unusable: () => undefined }),

@@ -5,6 +5,7 @@ import {
   dozoAskAnswerText,
   dozoAskChosen,
   dozoAskQuestions,
+  dozoAskToggle,
 } from "@rakazo/core";
 import { typeScale } from "@rakazo/ui-tokens";
 import { useState } from "react";
@@ -63,20 +64,6 @@ export function DozoAskQuestions({
   const closed = answered || !canAnswer || sending;
   const ready = picked.every((ids) => ids.length > 0);
 
-  function toggle(index: number, id: string, multiSelect: boolean) {
-    setPicked((now) =>
-      now.map((ids, at) =>
-        at !== index
-          ? ids
-          : ids.includes(id)
-            ? ids.filter((value) => value !== id)
-            : multiSelect
-              ? [...ids, id]
-              : [id],
-      ),
-    );
-  }
-
   async function send() {
     const answer = dozoAskAnswerText(questions, picked);
     setSending(true);
@@ -126,7 +113,11 @@ export function DozoAskQuestions({
                 accessibilityLabel={action.label}
                 accessibilityState={{ disabled: closed, checked: on }}
                 disabled={closed}
-                onPress={() => toggle(index, action.id, Boolean(question.multiSelect))}
+                onPress={() =>
+                  setPicked((now) =>
+                    dozoAskToggle(now, index, action.id, Boolean(question.multiSelect)),
+                  )
+                }
                 style={({ pressed }) => [
                   styles.option,
                   {

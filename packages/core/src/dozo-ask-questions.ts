@@ -16,6 +16,24 @@ export function dozoIsQuestionsCard(block: AskBlock): boolean {
   return questions.length > 1 || questions.some((question) => question.multiSelect);
 }
 
+/** The options picked per question after one tap: a single-choice question keeps only the last. */
+export function dozoAskToggle(
+  picked: readonly (readonly string[])[],
+  question: number,
+  id: string,
+  multiSelect: boolean,
+): string[][] {
+  return picked.map((ids, index) =>
+    index !== question
+      ? [...ids]
+      : ids.includes(id)
+        ? ids.filter((value) => value !== id)
+        : multiSelect
+          ? [...ids, id]
+          : [id],
+  );
+}
+
 const SEPARATOR = " → ";
 const oneLine = (text: string) => text.replace(/\s+/g, " ").trim();
 const chosenLabels = (question: DozoAskQuestion, ids: readonly string[]) =>
