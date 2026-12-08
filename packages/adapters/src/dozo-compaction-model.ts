@@ -102,19 +102,19 @@ export async function compactThrough(
       where: { id: payload.threadId },
       select: { spaceId: true, historyCompactedUpToSeq: true },
     });
-  let thread = await read();
+  let row = await read();
   let moved = false;
-  while (thread && (thread.historyCompactedUpToSeq ?? -1) < upToSeq) {
+  while (row && (row.historyCompactedUpToSeq ?? -1) < upToSeq) {
     await compactOnce();
     const after = await read();
-    if (after?.historyCompactedUpToSeq === thread.historyCompactedUpToSeq) break;
+    if (after?.historyCompactedUpToSeq === row.historyCompactedUpToSeq) break;
     moved = true;
-    thread = after;
+    row = after;
   }
-  if (moved && thread)
+  if (moved && row)
     await bestEffort(
       "chat compaction signal",
-      events.publishRosterChange?.({ spaceIds: [thread.spaceId] }),
+      events.publishRosterChange?.({ spaceIds: [row.spaceId] }),
     );
 }
 
