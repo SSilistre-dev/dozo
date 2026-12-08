@@ -55,6 +55,7 @@ export function dozoAdminScope(ctx: RouterContext) {
     const outcome = await setAccountActive(
       {
         prisma,
+        jobs: deps.jobs,
         pushTokens: deps.pushTokens,
         devices,
         events: deps.events,

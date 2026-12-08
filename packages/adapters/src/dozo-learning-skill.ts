@@ -58,17 +58,8 @@ const draftCardFor = (deps: LearningSkillDeps, bot: Bot, skill: TaughtSkillRow) 
   bestEffort("learning skill card", postCard(deps, bot, skill));
 
 const postCard = (deps: LearningSkillDeps, bot: Bot, skill: TaughtSkillRow) =>
-  deps.prisma.bot.findUnique({ where: { id: bot.id }, include: { thread: true } }).then((found) =>
-    // Teaching's own card: the draft's Save and Dismiss, and its updates, live in this chat.
-    found
-      ? emitSkillDraftMessages(
-          deps,
-          { spaceId: bot.spaceId, userId: bot.userId } as Actor,
-          skill,
-          found,
-        )
-      : undefined,
-  );
+  // Teaching's own card: the draft's Save and Dismiss, and its updates, live in this chat.
+  emitSkillDraftMessages(deps, { spaceId: bot.spaceId, userId: bot.userId } as Actor, skill);
 
 /**
  * Suggests the skill as a draft card unless one named the same (in any spacing or case) exists

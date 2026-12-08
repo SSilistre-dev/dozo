@@ -7586,7 +7586,7 @@
     {
       "file": "packages/adapters/src/runs/lifecycle/run-attempt.ts",
       "find": "    await requeueComputerRun(\n      deps,\n      runId,",
-      "replace": "    await requeueBehindComputerLock(\n      deps,\n      { computerId: leaseTarget.computerId, botId: run.botId },\n      runId,",
+      "replace": "    await requeueBehindComputerLock(\n      deps,\n      { computerId: leaseTarget.computerId!, botId: run.botId },\n      runId,",
       "requires": [
         "packages/adapters/src/dozo-computer-lock-wait.ts"
       ],
@@ -14254,6 +14254,12 @@
         "packages/adapters/src/dozo-learning-apply.ts"
       ],
       "reason": "bot learning: a learned line the owner changed or removed in the memory panel becomes theirs, so no review edits it again or writes it back (never fails the save)"
+    },
+    {
+      "file": "apps/api/src/routes/memory.ts",
+      "find": "  ): Promise<{ id: string; scope: \"bot\" | \"user\" | \"member\"; botId: string | null; path: string }> {",
+      "replace": "  ): Promise<{ id: string; scope: \"bot\" | \"user\" | \"member\"; botId: string | null; path: string; content: string }> {",
+      "reason": "bot learning: the memory document the owner edits carries its content, so the fork's dozoOwnerEditedNotes can compare it with the saved text"
     },
     {
       "file": "packages/contracts/src/rpc/app-contract.ts",

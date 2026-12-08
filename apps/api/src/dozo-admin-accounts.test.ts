@@ -187,6 +187,7 @@ describe("suspending an account", () => {
         computers: [],
         heldControls: [],
         events: [{ threadId: "thread-1", seq: 3 }],
+        memberComputers: [],
       };
       await onDeparture(departure);
       return [departure];
