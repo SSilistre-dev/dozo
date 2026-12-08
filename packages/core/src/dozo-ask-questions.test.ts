@@ -35,6 +35,9 @@ describe("dozoAskQuestions", () => {
       { text: "Which database?", actions: choices("Postgres", "SQLite") },
     ]);
     expect(dozoIsQuestionsCard(single)).toBe(false);
+    expect(dozoAskQuestions({ ...single, actions: undefined })).toEqual([
+      { text: "Which database?", actions: [] },
+    ]);
   });
 
   it("reads every question of a card that has them", () => {
@@ -61,6 +64,12 @@ describe("dozoAskAnswerText", () => {
     ]);
   });
 
+  it("leaves a question nobody picked for empty", () => {
+    expect(dozoAskAnswerText(several.questions!, [["choice-1"]])).toBe(
+      "Which database? → Postgres\nWhich features? → ",
+    );
+  });
+
   it("keeps each question on its own line", () => {
     const questions = [{ text: "Which\nday?", actions: choices("Monday", "Friday") }];
     expect(dozoAskAnswerText(questions, [["choice-1"]])).toBe("Which day? → Monday");
@@ -70,6 +79,7 @@ describe("dozoAskAnswerText", () => {
     expect(dozoAskChosen(several.questions!, "Postgres, and all of them")).toBeUndefined();
     expect(dozoAskChosen(several.questions!, "Which database? → Oracle\nWhich features? → Auth")).toBeUndefined();
     expect(dozoAskChosen(several.questions!, undefined)).toBeUndefined();
+    expect(dozoAskChosen(several.questions!, "Which host? → SQLite\nWhich features? → Auth")).toBeUndefined();
   });
 });
 

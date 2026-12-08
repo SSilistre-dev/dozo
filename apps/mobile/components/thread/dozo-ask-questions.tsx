@@ -102,7 +102,7 @@ export function DozoAskQuestions({
             {plainAskTitle(question.text)}
           </Text>
           {question.actions.map((action, at) => {
-            const ids = chosen?.[index] ?? picked[index] ?? [];
+            const ids = (chosen ?? picked)[index] ?? [];
             const on = ids.includes(action.id);
             // An answered question keeps only its choice; one closed without a choice keeps all.
             if (chosen && !on) return null;

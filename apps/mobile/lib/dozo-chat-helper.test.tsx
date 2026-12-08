@@ -43,7 +43,9 @@ vi.mock("react-native", async () => {
       return createElement(
         tag,
         {
-          "data-style": JSON.stringify(flatten(style)),
+          "data-style": JSON.stringify(
+            flatten(typeof style === "function" ? style({ pressed: false }) : style),
+          ),
           "data-number-of-lines": numberOfLines,
           "aria-expanded": accessibilityState?.expanded,
           role: accessibilityRole,
@@ -160,6 +162,7 @@ vi.mock("./api/api", async (original) => ({
 }));
 vi.mock("./api/session", () => ({ currentSessionGeneration: () => 1 }));
 
+import { Alert } from "react-native";
 import { MessageBubble } from "../components/thread/message-bubble";
 import { rpc } from "./api/api";
 import { DozoChatContext } from "./dozo-chat-target";
@@ -187,7 +190,11 @@ const runningHelper = {
   ],
 } as MobileMessage;
 
-function show(chat: string | undefined) {
+function show(
+  chat: string | undefined,
+  message = runningHelper,
+  answer?: { onAnswer: (message: MobileMessage, text: string) => Promise<void> },
+) {
   act(() =>
     root.render(
       createElement(
@@ -197,15 +204,15 @@ function show(chat: string | undefined) {
           botId="bot-1"
           bots={[]}
           showBotSenderName={false}
-          canAnswer={false}
+          canAnswer={Boolean(answer)}
           canDismiss={false}
-          onAnswer={async () => undefined}
+          onAnswer={answer?.onAnswer ?? (async () => undefined)}
           onOpenBot={() => undefined}
           onOpenComputer={() => undefined}
           onPreviewFile={() => undefined}
           onPreviewImage={() => undefined}
           onOpenPeerChat={() => undefined}
-          message={runningHelper}
+          message={message}
           actionProps={{}}
         />,
       ),
@@ -235,4 +242,76 @@ it("stops a helper in a bot's main chat as before", async () => {
     { botId: "bot-1", messageId: "card-1" },
     expect.anything(),
   );
+});
+
+// A card with several questions, or one that takes several options (dozo/brand/brand.json,
+// message-bubble.tsx), drawn by the same bubble; its tap logic is tested in @rakazo/core.
+const choices = (...labels: string[]) =>
+  labels.map((label, index) => ({ id: `choice-${index + 1}`, label }));
+const questionsCard = (over: Record<string, unknown> = {}) =>
+  ({
+    id: "ask-1",
+    role: "bot",
+    botId: "bot-1",
+    blocks: [
+      {
+        kind: "ask",
+        text: "Which day?",
+        detail: "For the weekly report",
+        status: "pending",
+        actions: choices("Mon", "Tue"),
+        questions: [
+          { text: "Which day?", actions: choices("Mon", "Tue") },
+          { text: "Which parts?", actions: choices("Sales", "Costs", "Staff"), multiSelect: true },
+        ],
+        ...over,
+      },
+    ],
+  }) as MobileMessage;
+const option = (label: string) =>
+  container.querySelector<HTMLElement>(`[aria-label="${label}"]`);
+const send = () =>
+  [...container.querySelectorAll("button")].find((node) => node.textContent === "Send");
+const tap = (label: string) => act(async () => option(label)?.click());
+
+it("answers every question of a card with one Send", async () => {
+  const onAnswer = vi.fn(async () => undefined);
+  show(undefined, questionsCard(), { onAnswer });
+  expect(container.textContent).toContain("For the weekly report");
+  expect(option("Sales")?.getAttribute("role")).toBe("checkbox");
+  expect(option("Mon")?.getAttribute("role")).toBe("radio");
+  await tap("Mon");
+  expect(send()?.disabled).toBe(true);
+  for (const label of ["Tue", "Staff", "Sales", "Staff", "Costs"]) await tap(label);
+  await act(async () => send()?.click());
+  expect(onAnswer).toHaveBeenCalledWith(
+    expect.objectContaining({ id: "ask-1" }),
+    "Which day? → Tue\nWhich parts? → Sales, Costs",
+  );
+  expect(option("Staff")).toBeNull();
+  expect(send()).toBeUndefined();
+});
+
+it("keeps the card open when its answer did not go through", async () => {
+  const onAnswer = vi.fn(async () => {
+    throw new Error("offline");
+  });
+  show(undefined, questionsCard(), { onAnswer });
+  await tap("Mon");
+  await tap("Sales");
+  await act(async () => send()?.click());
+  expect(Alert.alert).toHaveBeenCalledWith("Could not submit answer", expect.any(String));
+  expect(send()).toBeDefined();
+});
+
+it("shows what an answered card chose, and every option when the answer was typed", () => {
+  show(
+    undefined,
+    questionsCard({ status: "answered", answer: "Which day? → Mon\nWhich parts? → Staff" }),
+  );
+  expect(option("Tue")).toBeNull();
+  expect(option("Staff")).not.toBeNull();
+  show(undefined, questionsCard({ status: "answered", answer: "Monday, everything" }));
+  expect(option("Tue")).not.toBeNull();
+  expect(send()).toBeUndefined();
 });

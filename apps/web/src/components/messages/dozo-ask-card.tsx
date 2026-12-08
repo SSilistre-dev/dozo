@@ -68,7 +68,7 @@ function QuestionsCard({ block, canAnswer, onAnswer }: AskCardProps) {
       ) : null}
       <div className="space-y-4">
         {questions.map((question, index) => {
-          const ids = chosen?.[index] ?? picked[index] ?? [];
+          const ids = (chosen ?? picked)[index] ?? [];
           return (
             <fieldset key={question.text} className="min-w-0">
               <legend
