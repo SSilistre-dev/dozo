@@ -30,9 +30,8 @@ test("computer: start from the bot panel, stop from the admin list", async ({
   const mine = computers.getByRole("listitem").filter({ hasText: world.user.email });
   await expect(mine).toBeVisible();
   await mine.getByRole("button", { name: "Stop" }).click();
-  // A confirmation may follow.
-  const confirm = admin.getByRole("alertdialog");
-  if (await confirm.isVisible()) await confirm.getByRole("button", { name: "Stop" }).click();
+  // The admin confirms the stop.
+  await admin.getByRole("alertdialog").getByRole("button", { name: "Stop" }).click();
   // Stopping takes the provider a while; the list is read again until the row is gone.
   await expect(async () => {
     await admin.reload();
