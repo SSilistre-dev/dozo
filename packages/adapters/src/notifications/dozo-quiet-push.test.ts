@@ -130,6 +130,20 @@ describe("DozoExpoPushProvider", () => {
     expect(sent()).toEqual([expect.objectContaining({ sound: "default" })]);
   });
 
+  it("sends at once without jobs, and without sound unless the server turns it on", async () => {
+    vi.setSystemTime(MORNING);
+    const sent = stubExpo();
+    const tokens = new MemoryPushTokenStore();
+    await tokens.save("user-1", "ExponentPushToken[a]");
+    const noZone = { ...prismaWith("wait"), user: { findUnique: async () => null } };
+    const push = new DozoExpoPushProvider(noZone as unknown as PrismaClient, tokens);
+    await expect(push.deliver(question, context)).resolves.toBe("delivered");
+    expect(sent()).toHaveLength(1);
+    expect(sent()[0]).not.toHaveProperty("sound");
+    await dozoHeldPushHandler({})({ userId: "user-1", spaceId: "space-1", message: question });
+    expect(sent()).toHaveLength(1);
+  });
+
   it("sends a held push when its job runs after quiet hours, with sound as before", async () => {
     vi.setSystemTime(MORNING);
     const sent = stubExpo();
