@@ -97,8 +97,8 @@ export async function adminBrowser(browser: Browser) {
   return signedIn;
 }
 
-/** An RPC through a page's session, as the app's own client sends it. */
-export async function rpcAs<T>(page: Page, procedure: string, body: unknown = null): Promise<T> {
+/** An RPC through a page's session, as the app's own client sends it (no input: no `json`). */
+export async function rpcAs<T>(page: Page, procedure: string, body?: unknown): Promise<T> {
   const response = await page.request.post(`/rpc/${procedure}`, { data: { json: body } });
   const parsed = (await response.json()) as { json?: T };
   expect(response.ok(), `${procedure} answered ${response.status()}`).toBe(true);
