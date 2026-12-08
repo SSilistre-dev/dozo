@@ -103,6 +103,7 @@ import {
   dozoTitleName,
   newChatName,
   useDozoBotChats,
+  useDozoChatContext,
   useDozoChatMenu,
   useDozoChatName,
   useDozoNewChat,
@@ -289,6 +290,54 @@ describe("New chat", () => {
       "This bot holds the most chats it can.",
     );
     expect(api.push).not.toHaveBeenCalled();
+  });
+});
+
+describe("the chat's context", () => {
+  let held: ReturnType<typeof useDozoChatContext>;
+  function Context({ chatId }: { chatId?: string }) {
+    held = useDozoChatContext("bot-1", chatId);
+    return null;
+  }
+
+  it("reads the open chat's figure, again on a roster signal, and compacts that chat", async () => {
+    api.rpc.mockResolvedValue({ percent: 42, compactable: true });
+    await render(createElement(Context, { chatId: "chat-1" }));
+    await vi.waitFor(() => expect(held.context).toEqual({ percent: 42, compactable: true }));
+    expect(api.rpc).toHaveBeenCalledWith("dozoChatContext/get", {
+      botId: "bot-1",
+      chatId: "chat-1",
+    });
+    expect(api.signalEnabled.current).toBe(true);
+    api.rpc.mockClear();
+    await act(async () => void (await api.signal.current()));
+    expect(api.rpc).toHaveBeenCalledWith("dozoChatContext/get", {
+      botId: "bot-1",
+      chatId: "chat-1",
+    });
+    act(() => held.compact.run(undefined));
+    await settle();
+    expect(api.rpc).toHaveBeenCalledWith("dozoChatContext/compact", {
+      botId: "bot-1",
+      chatId: "chat-1",
+    });
+  });
+
+  it("names the main chat by its bot alone, and says why compacting failed", async () => {
+    api.rpc.mockImplementation(async (proc: string) => {
+      if (proc === "dozoChatContext/compact") throw new Error("Nothing to compact yet.");
+      return { percent: null, compactable: true };
+    });
+    await render(createElement(Context));
+    await vi.waitFor(() => expect(held.context).toEqual({ percent: null, compactable: true }));
+    expect(api.rpc).toHaveBeenCalledWith("dozoChatContext/get", { botId: "bot-1" });
+    act(() => held.compact.run(undefined));
+    await settle();
+    expect(api.rpc).toHaveBeenCalledWith("dozoChatContext/compact", { botId: "bot-1" });
+    expect(api.alert).toHaveBeenCalledWith(
+      "Could not compact the context",
+      "Nothing to compact yet.",
+    );
   });
 });
 

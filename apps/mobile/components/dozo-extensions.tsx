@@ -3,6 +3,7 @@ import type { BotProfileAction } from "./bots/bot-profile-menu";
 import { DozoBotCallsRow } from "./dozo-bot-calls-row";
 import { useDozoBotShareActions } from "./dozo-bot-share";
 import { DozoBotStatsRow } from "./dozo-bot-stats-row";
+import { useDozoComputerFilesActions } from "./dozo-computer-files-action";
 import { DozoNightNotesRow } from "./dozo-night-notes-row";
 
 /** Rows in a bot's settings after its model backups (dozo-bot-backups.tsx); one line each. */
@@ -29,5 +30,5 @@ export function DozoBotSettingsRows({
  * first one drops the underscores).
  */
 export function useDozoBotActions(botId: string, name: string): BotProfileAction[] {
-  return [...useDozoBotShareActions(botId, name)];
+  return [...useDozoBotShareActions(botId, name), ...useDozoComputerFilesActions(botId)];
 }
