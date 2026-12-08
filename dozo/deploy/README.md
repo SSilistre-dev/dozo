@@ -639,8 +639,8 @@ working: the two take turns through the deploy lock.
 | "Run workflow" on another branch | Nothing: the run is skipped |
 
 Off by default. `gh variable set DOZO_AUTO_DEPLOY --body on` turns it on and
-`gh variable delete DOZO_AUTO_DEPLOY` off again. The landing page is not part of it:
-`deploy.sh site` stays a step by hand.
+`gh variable delete DOZO_AUTO_DEPLOY` off again. The landing page has its own workflow (Landing
+page, below).
 
 A run has two jobs:
 
@@ -725,11 +725,33 @@ never cancelled by a newer commit, and a run that is skipped never takes a waiti
 | `DOZO_DEPLOY_DOMAIN` | variable | `DOZO_DEPLOY_DOMAIN` | `dozo.example` |
 | `DOZO_DEPLOY_DIR`, `DOZO_DEPLOY_TIMEOUT`, `DOZO_DEPLOY_BUILD`, `DOZO_SITE_DOMAIN` | variable, optional | the same names | As in Settings; unset, `deploy.sh`'s defaults apply |
 | `DOZO_AUTO_DEPLOY` | repository variable | none | `on` lets a push to `main` deploy |
+| `DOKPLOY_SITE_COMPOSE_ID` | secret, landing page only | `DOKPLOY_SITE_COMPOSE_ID` | The id of the site's compose service |
+| `DOZO_AUTO_SITE_DEPLOY` | repository variable | none | `on` lets a push to `main` publish the landing page |
 
 A missing required name fails the deploy job's first step, which names it; that job starts after
 the gate, so the first run takes about twenty minutes to say so. The other settings of
 `deploy.conf` (outage warning, build limits, image cleanup, lock waits) are not passed on: their
 defaults apply.
+
+### Landing page
+
+`.github/workflows/dozo-site-deploy.yml` publishes the landing page when `main` changes
+`dozo/landing/` or the files `deploy.sh site` publishes with it (`site.nginx.conf`,
+`compose.site.yml`, `site-assets.sh`, `site-reload.sh`). Its switch is the repository variable
+`DOZO_AUTO_SITE_DEPLOY` (`on`), and "Run workflow" on `main` publishes whatever it says. It uses the
+same environment, secrets and variables as the app, plus the secret `DOKPLOY_SITE_COMPOSE_ID` and
+the variable `DOZO_SITE_DOMAIN` (Landing page), both required here. One job, no gate: nothing is
+built, and `deploy.sh site` checks the published page itself.
+
+`deploy-ci.sh site` looks at the page first (it must answer with its title; if not, nothing is
+published), then runs `deploy.sh site`. Last line `DEPLOY-CI: PASS (landing page of <commit> live
+at ...)` or `DEPLOY-CI: FAIL (...)`. When `deploy.sh site` fails after it began copying the page to
+the host, the run publishes the landing page of the commit before (the first parent: `main`
+before this commit) with that commit's own `deploy.sh site`, and still fails. That is the page that
+ran before when every earlier publish went through this workflow and `main` moved by one merge;
+a page published by hand from another commit, a push of several commits at once or an earlier run
+that was skipped is not known to it. A first publish, and a fix for a page that does not answer,
+are done by hand: the look before stops the run, as it does for the app (Limits).
 
 ### What the run's log shows
 
@@ -767,7 +789,7 @@ instead, to read on the host.
   person's machine. The gate runs in another job, on another machine, so the tests never share a
   disk with them.
 - `deploy-ci.test.sh` (in `make olc`) covers the settings file, the pinned key, when a rollback
-  runs and to which tag, and the workflow's guards, with a stand-in for `deploy.sh`. No deploy has
+  runs and to which tag or landing page, and both workflows' guards, with a stand-in for `deploy.sh`. No deploy has
   run from a runner yet: the first one is the test. The second try of a failed build and the output
   a failed build shows are checked with a stand-in for Docker (`deploy-ship.test.sh`,
   `deploy-build-limit.test.sh`) and have not happened on a runner either.

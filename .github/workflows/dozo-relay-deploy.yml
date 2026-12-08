@@ -1,0 +1,92 @@
+name: dozo-relay-deploy
+
+# Deploys the relay Worker (dozo/relay/worker) to the hosted relay after main changes it, with no
+# person's machine involved: its install, type check and tests on the exact commit, then
+# dozo/relay/worker/deploy-ci.sh, which runs the README's `wrangler deploy` through docker.sh,
+# registers a channel on the live relay, and rolls back to the version before when that fails.
+# Setup and the secrets: dozo/relay/worker/README.md, Deploy.
+#
+# Off by default. A push to main that changes the relay or the protocol code it bundles (the paths
+# of dozo-relay.yml) deploys only while the repository variable DOZO_AUTO_RELAY_DEPLOY is `on`.
+# "Run workflow" on main deploys whatever the variable says: it is a person asking. Any other branch
+# is skipped.
+#
+# The secrets live in the GitHub Environment "relay", limited to the main branch, and only the
+# deploy job names it. The test job runs the repository's code and gets no secret and no
+# environment. This workflow has no trigger that a fork or a pull request can reach, and must never
+# get one.
+#
+# One at a time, a running deploy is never cancelled, and a skipped run gets a group of its own
+# (dozo-deploy.yml explains why; the group's condition and the test job's `if` change together).
+# Third-party actions are pinned to a full commit SHA with the version in a comment.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "dozo/relay/**"
+      - "packages/contracts/src/dozo-relay.ts"
+      - "packages/core/src/dozo-relay-*.ts"
+      - "packages/core/src/primitives/async.test-support.ts"
+      - ".github/workflows/dozo-relay-deploy.yml"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ (github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.DOZO_AUTO_RELAY_DEPLOY == 'on')) && 'dozo-relay-deploy' || format('dozo-relay-deploy-skipped-{0}', github.run_id) }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    name: relay worker tests on the commit
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || vars.DOZO_AUTO_RELAY_DEPLOY == 'on')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Install
+        run: dozo/relay/worker/docker.sh npm ci --no-audit --no-fund
+      - name: Type check
+        run: dozo/relay/worker/docker.sh npm run typecheck
+      - name: Tests
+        run: dozo/relay/worker/docker.sh npm test
+
+  deploy:
+    name: deploy the relay
+    needs: test
+    runs-on: ubuntu-latest
+    environment: relay
+    permissions:
+      contents: read
+    timeout-minutes: 20
+    steps:
+      - name: Require the relay secrets
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          missing=0
+          for name in CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID; do
+            if [ -z "${!name}" ]; then
+              echo "::error title=$name missing::Set $name in the GitHub Environment \"relay\" (dozo/relay/worker/README.md, Deploy). Nothing was deployed."
+              missing=1
+            fi
+          done
+          exit "$missing"
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - name: Install
+        run: dozo/relay/worker/docker.sh npm ci --no-audit --no-fund
+      # Last line: RELAY-DEPLOY: PASS|FAIL (...), also in the run's summary.
+      - name: Deploy, check the live relay, roll back on failure
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: dozo/relay/worker/deploy-ci.sh https://relay.dozo.bot

@@ -12,8 +12,13 @@
 #            the run with nothing deployed. When the panel started the release and deploy.sh or
 #            the look after it fails, it runs `deploy.sh rollback <the tag that ran before>`; the
 #            run fails whatever the rollback did. Needs no secret in its environment.
-#   cleanup  removes what setup and run wrote.
-# Last line of `run`: DEPLOY-CI: PASS|FAIL (...). Exit 0 pass, 2 failure, 64 usage.
+#   site     the landing page (.github/workflows/dozo-site-deploy.yml): a look at the live page,
+#            then `deploy.sh site`, which checks the published page itself. A page that does not
+#            answer before stops the run with nothing deployed. When deploy.sh fails after it began
+#            copying the page to the host, `deploy.sh site` of the commit before (the first parent,
+#            main before this commit) publishes that one again; the run fails whatever it did.
+#   cleanup  removes what setup, run and site wrote.
+# Last line of `run` and `site`: DEPLOY-CI: PASS|FAIL (...). Exit 0 pass, 2 failure, 64 usage.
 set -Eeuo pipefail
 export LC_ALL=C
 
@@ -77,7 +82,7 @@ EOF
   # Shell variables in a file deploy.sh sources, not the environment: no child process inherits them.
   {
     printf 'DOZO_DEPLOY_SSH=%s\n' "$alias"
-    for name in DOZO_DEPLOY_DOMAIN DOKPLOY_URL DOKPLOY_COMPOSE_ID DOKPLOY_API_KEY \
+    for name in DOZO_DEPLOY_DOMAIN DOKPLOY_URL DOKPLOY_COMPOSE_ID DOKPLOY_SITE_COMPOSE_ID DOKPLOY_API_KEY \
       DOZO_DEPLOY_DIR DOZO_DEPLOY_TIMEOUT DOZO_DEPLOY_BUILD DOZO_SITE_DOMAIN; do
       value=${!name:-}
       value=${value//[$'\r\n']/}
@@ -178,9 +183,63 @@ run() {
   verdict FAIL "$tag: $why; $back"
 }
 
+# page_up <domain>: the landing page answers with its title, once within DOZO_CI_LOOK_SECONDS (default 30).
+page_up() {
+  local page waited=0
+  until page=$(curl -fsS -m 20 "https://$1/" 2>/dev/null) && grep -qi '<title>[^<]*dozo' <<<"$page"; do
+    [ "$waited" -lt "${DOZO_CI_LOOK_SECONDS:-30}" ] || return 1
+    sleep 5
+    waited=$((waited + 5))
+  done
+}
+
+site() {
+  local conf=$dir/deploy.conf log=$dir/site.log tag domain previous rc=0 why back
+  [ -r "$conf" ] || die "no settings at $conf: run setup first"
+  tag=$(git -C "$repo" rev-parse --short=12 HEAD)
+  # ponytail: the first parent is main before this commit for a merge (main takes merge commits
+  # only); a push of several commits or a skipped earlier run makes it a page that never ran.
+  # Record the published commit on the host if that starts to happen.
+  previous=$(git -C "$repo" rev-parse --short=12 HEAD^ 2>/dev/null || true)
+  # shellcheck source=/dev/null
+  domain=$(. "$conf" && printf '%s' "${DOZO_SITE_DOMAIN:-}")
+  [ -n "$domain" ] || die "DOZO_SITE_DOMAIN is not set"
+  export DOZO_DEPLOY_CONF=$conf
+
+  # As for the app: a page that cannot be seen from here now could not be checked afterwards.
+  page_up "$domain" ||
+    verdict FAIL "$tag: the landing page does not answer from this runner before the deploy, so it could not be checked afterwards; nothing was deployed"
+
+  "$here/deploy.sh" site 2>&1 | tee "$log" || rc=$?
+  if [ "$rc" -ne 0 ]; then
+    why="deploy.sh site failed (exit $rc)"
+  elif ! grep -qxF "[deploy] DEPLOY: PASS (site at https://$domain/)" "$log"; then
+    why="deploy.sh site did not report the page live"
+  else
+    verdict PASS "landing page of $tag live at https://$domain/"
+  fi
+
+  # The copy to the host is the first change there; before it nothing needs undoing.
+  if ! grep -qxF "[deploy] copy the landing page to the host" "$log"; then
+    back="nothing was copied to the host, so nothing is rolled back"
+  elif [ -z "$previous" ]; then
+    back="no commit before it is here, so there is nothing to roll back to"
+  else
+    rm -rf "$dir/previous"
+    if git -C "$repo" worktree add -q --detach "$dir/previous" "$previous" &&
+      "$dir/previous/dozo/deploy/deploy.sh" site 2>&1 | tee -a "$log"; then
+      back="ROLLED BACK to the landing page of $previous"
+    else
+      back="ROLLBACK to the landing page of $previous FAILED: the site needs a person now"
+    fi
+    git -C "$repo" worktree remove --force "$dir/previous" 2>/dev/null || rm -rf "$dir/previous"
+  fi
+  verdict FAIL "$tag: $why; $back"
+}
+
 cleanup() {
   # By name, never the folder whole: DOZO_CI_DIR may be a folder that holds other things.
-  rm -f "$dir/key" "$dir/known_hosts" "$dir/deploy.conf" "$dir/deploy.log" "$dir/probe.raw" "$dir/probe.out"
+  rm -f "$dir/key" "$dir/known_hosts" "$dir/deploy.conf" "$dir/deploy.log" "$dir/site.log" "$dir/probe.raw" "$dir/probe.out"
   rmdir "$dir" 2>/dev/null || true
   if [ -f "$HOME/.ssh/config" ] && [ "$(head -n 1 "$HOME/.ssh/config")" = "$marker" ]; then
     rm -f "$HOME/.ssh/config"
@@ -188,8 +247,8 @@ cleanup() {
 }
 
 # shellcheck disable=SC2015 # usage is printed when the count or the action is wrong, as intended
-[ $# -eq 1 ] && case $1 in setup | run | cleanup) true ;; *) false ;; esac || {
-  echo "usage: deploy-ci.sh setup | run | cleanup" >&2
+[ $# -eq 1 ] && case $1 in setup | run | site | cleanup) true ;; *) false ;; esac || {
+  echo "usage: deploy-ci.sh setup | run | site | cleanup" >&2
   exit 64
 }
 [ -n "$dir" ] || die "set DOZO_CI_DIR (a runner sets RUNNER_TEMP)"
