@@ -16,13 +16,24 @@ import {
   listApprovalRules,
   PENDING_ASK_SCAN,
   pendingAskIn,
+  readJsonColumn,
   storedBatchActions,
 } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
+import * as z from "zod";
 import type { RouterDeps } from "./router.js";
 
 type Member = { userId: string; spaceId: string };
 type Deps = Pick<RouterDeps, "prisma" | "events" | "jobs">;
+/** The parts of a stored request this reads; another shape leaves the card to its person. */
+const StoredRequest = z
+  .object({
+    url: z.unknown().optional(),
+    watch: z.object({ kind: z.unknown().optional() }).passthrough().optional(),
+  })
+  .passthrough()
+  .nullable();
+
 type Targets = {
   tools: NonNullable<ReturnType<typeof storedBatchActions>>;
   site?: string;
@@ -42,11 +53,15 @@ export async function alwaysTargets(
   effect: { id: string; kind: string; request: unknown; batchActions: Prisma.JsonValue },
 ): Promise<Targets | undefined> {
   if (dozoCommandComputer(effect.kind)) return undefined;
-  const watch = (effect.request as { watch?: { kind?: unknown } } | null)?.watch?.kind;
+  const request = readJsonColumn(
+    StoredRequest,
+    effect.request,
+    { table: "external_effects", column: "request", id: effect.id },
+    "reject",
+  );
+  const watch = request?.watch?.kind;
   if (watch === "command" || watch === "http") return undefined;
-  const url = SITE_SENDING_TOOLS.has(effect.kind)
-    ? (effect.request as { url?: unknown } | null)?.url
-    : undefined;
+  const url = SITE_SENDING_TOOLS.has(effect.kind) ? request?.url : undefined;
   const site = typeof url === "string" ? urlSite(url) : undefined;
   if (site) return { tools: [effect.kind], site };
   if (effect.kind === "web_fetch") return undefined;
@@ -138,7 +153,7 @@ export async function findRuleCoveredCards(prisma: PrismaClient, member: Member)
       select: { id: true, kind: true, request: true, batchActions: true },
     });
     if (!effect) continue;
-    const targets = await alwaysTargets(prisma, effect).catch(() => undefined);
+    const targets = await bestEffort("read what Always allow saves", alwaysTargets(prisma, effect));
     if (targets && rulesPassCard(rules, effect.kind, targets))
       cards.push({ runId: run.id, threadId: message.threadId, messageId: message.id });
   }
