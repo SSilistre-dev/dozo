@@ -44,8 +44,9 @@ const ShellRequest = z.object({ command: z.string(), cwd: z.unknown().optional()
 /**
  * Saves the rule an "Always allow this command" answer asks for, from the request the card showed,
  * as an exact allow on the computer the card was for. A command that is not one literal program and
- * its words saves nothing: it was allowed once. A rule already kept for those words keeps its effect,
- * so a block set while the card waited stays a block.
+ * its words saves nothing: it was allowed once (its card offers no Always allow). A prefix rule kept
+ * for the same words becomes the exact allow the member just chose. A block stays a block: the card
+ * was shown before it was set, so this answer did not override it.
  */
 export async function saveDozoCommandRule(
   tx: Prisma.TransactionClient,
@@ -64,7 +65,9 @@ export async function saveDozoCommandRule(
     INSERT INTO dozo_command_policies ("userId", "spaceId", "botId", computer, words, cwd)
     VALUES (${owner.userId}, ${owner.spaceId}, ${owner.botId}, ${owner.computer},
       ${words}::text[], ${commandRuleCwd(request.cwd)})
-    ON CONFLICT ("userId", "botId", computer, words, cwd) DO NOTHING`;
+    ON CONFLICT ("userId", "botId", computer, words, cwd) DO UPDATE
+      SET effect = 'allow', "updatedAt" = CURRENT_TIMESTAMP
+      WHERE dozo_command_policies.effect = 'allow_prefix'`;
 }
 
 /** The member's command rules in one Space, newest first, with the bot each is for. */
