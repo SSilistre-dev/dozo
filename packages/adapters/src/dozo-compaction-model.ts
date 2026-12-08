@@ -1,7 +1,12 @@
-import type { AgentRunRequest } from "@rakazo/adapter-kit";
-import type { PrismaClient } from "@rakazo/db";
+import type { AgentRunRequest, BackgroundJob } from "@rakazo/adapter-kit";
+import { HISTORY_COMPACT_MAX_ATTEMPTS, historyCompactJobKey } from "@rakazo/adapter-kit";
+import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import { appliedModelRole } from "@rakazo/db";
-import { getLogger } from "@rakazo/logging";
+import { bestEffort, getLogger } from "@rakazo/logging";
+import {
+  COMPACTION_BATCH_SIZE,
+  SUMMARIZE_TIMEOUT_MAX_MS,
+} from "./runtime/context/history-compaction.js";
 
 type Scope = { userId: string; spaceId: string; botId?: string };
 type Model = AgentRunRequest["model"];
@@ -76,4 +81,62 @@ export async function compactWithRoleModel(
     getLogger().warn("history.compact.role_model_failed", { error });
     await compact(threadModel);
   }
+}
+
+/**
+ * A member's request to summarize a chat through `upToSeq` (dozo-chat-context): one compaction
+ * batch after another until the summary covers that message, stopping early when a batch moves
+ * nothing (refused, deferred or already done by another worker), then the roster signal tells the
+ * clients to read the chat's context again. Without `upToSeq` it is upstream's single batch.
+ */
+export async function compactThrough(
+  prisma: Pick<PrismaClient, "thread">,
+  events: Pick<ThreadEvents, "publishRosterChange">,
+  payload: { threadId: string; upToSeq?: number },
+  compactOnce: () => Promise<void>,
+) {
+  const { upToSeq } = payload;
+  if (upToSeq === undefined) return compactOnce();
+  const read = () =>
+    prisma.thread.findUnique({
+      where: { id: payload.threadId },
+      select: { spaceId: true, historyCompactedUpToSeq: true },
+    });
+  let thread = await read();
+  let moved = false;
+  while (thread && (thread.historyCompactedUpToSeq ?? -1) < upToSeq) {
+    await compactOnce();
+    const after = await read();
+    if (after?.historyCompactedUpToSeq === thread.historyCompactedUpToSeq) break;
+    moved = true;
+    thread = after;
+  }
+  if (moved && thread)
+    await bestEffort(
+      "chat compaction signal",
+      events.publishRosterChange?.({ spaceIds: [thread.spaceId] }),
+    );
+}
+
+/**
+ * The backup of a member's request to summarize a chat through `upToSeq`, started at once in the
+ * process that took it: upstream's summary job under its own key, so a second request or an
+ * automatic summary replaces it instead of adding one, due once every batch the request needs
+ * has had its summarizer's longest time.
+ */
+export function compactionRequestJob(
+  threadId: string,
+  userId: string,
+  compactedUpToSeq: number | null,
+  upToSeq: number,
+  now = Date.now(),
+): BackgroundJob {
+  const batches = Math.ceil((upToSeq - (compactedUpToSeq ?? -1)) / COMPACTION_BATCH_SIZE);
+  return {
+    name: "history.compact",
+    payload: { threadId, userId, upToSeq },
+    replaceKey: historyCompactJobKey(threadId),
+    maxAttempts: HISTORY_COMPACT_MAX_ATTEMPTS,
+    availableAt: new Date(now + batches * SUMMARIZE_TIMEOUT_MAX_MS + 60_000),
+  };
 }
