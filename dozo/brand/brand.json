@@ -820,7 +820,7 @@
     {
       "file": "packages/adapters/src/runs/executor/executor.ts",
       "find": "      if (!claim) {\n        await holdRunForChat(baseDeps, run);\n        return;\n      }",
-      "replace": "      if (!claim) {\n        await holdRunForChat(baseDeps, run);\n        // Nothing changed: a refused claim writes nothing, a claim set back has signalled, a\n        // handover signals itself.\n        return false;\n      }",
+      "replace": "      if (!claim) {\n        await holdRunForChat(baseDeps, run);\n        // No signal from the wake: a refused claim writes nothing, a claim set back has signalled,\n        // a handover signals itself.\n        return false;\n      }",
       "reason": "queued work: the sweep wakes every queued run every half minute, and a run still waiting behind busy work is refused without any change, so its wake no longer signals a runs change and open apps stop reading their runs and queue again each time"
     },
     {
@@ -840,6 +840,12 @@
       "find": "owner.spaceId, \"runs\");\n  });\n\n  it(\"sends a recorded chat message from its backup job",
       "replace": "owner.spaceId, \"runs\");\n  });\n\n  it(\"does not signal a wake that changed nothing\", async () => {\n    const { handlers, continueRun, publishSpaceChange } = chatHandlers();\n    continueRun.mockResolvedValueOnce(false as never);\n    await handlers[\"run.continue\"]({ runId: \"run-1\" });\n    expect(publishSpaceChange).not.toHaveBeenCalled();\n  });\n\n  it(\"sends a recorded chat message from its backup job",
       "reason": "queued work: a wake that changed nothing sends no runs signal (rules above)"
+    },
+    {
+      "file": "packages/adapters/src/runs/executor/executor-start-timing.test.ts",
+      "find": "    const { enqueue, start } = fixture({ switching: true });\n    await expect(start()).resolves.toBeUndefined();",
+      "replace": "    const { enqueue, start } = fixture({ switching: true });\n    // Set back after the claim, the run signalled its change itself: the wake adds none.\n    await expect(start()).resolves.toBe(false);",
+      "reason": "queued work: continueRun returns false when no attempt started, a claim set back included, so its job sends no second runs signal (rules above)"
     },
     {
       "file": "packages/adapters/src/tools/builtin-tool-bridge.ts",
