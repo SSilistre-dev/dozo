@@ -99,9 +99,8 @@ async function readContext(prisma: PrismaClient, thread: ThreadRow): Promise<Doz
   // A summary that covers the message that run answered was written after it: its figure is old.
   const compactedSince =
     sourceId && cursor !== null
-      ? ((
-          await prisma.message.findUnique({ where: { id: sourceId }, select: { seq: true } })
-        )?.seq ?? Number.POSITIVE_INFINITY) <= cursor
+      ? ((await prisma.message.findUnique({ where: { id: sourceId }, select: { seq: true } }))
+          ?.seq ?? Number.POSITIVE_INFINITY) <= cursor
       : false;
   const contextWindow = usage
     ? listPiCatalog().find((entry) => entry.provider === usage.provider && entry.id === usage.model)

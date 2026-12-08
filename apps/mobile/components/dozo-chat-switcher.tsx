@@ -33,7 +33,13 @@ export function dozoChatSwitcherActions(
       ? [{ id: "context", title: context.meter, attributes: { disabled: true } }]
       : []),
     ...(context.compact
-      ? [{ id: COMPACT, title: context.compact.label, attributes: { disabled: context.compact.disabled } }]
+      ? [
+          {
+            id: COMPACT,
+            title: context.compact.label,
+            attributes: { disabled: context.compact.disabled },
+          },
+        ]
       : []),
   ];
   return [
@@ -89,15 +95,21 @@ export function DozoChatSwitcher({
   const { context, compact } = useDozoChatContext(botId, open);
   return (
     <MenuView
-      actions={dozoChatSwitcherActions(botName || t`Chats`, chats ?? [], open, {
-        label: t`New chat`,
-        disabled: newChat.pending,
-      }, {
-        meter: context?.percent == null ? undefined : t`Context ${context.percent}%`,
-        compact: context?.compactable
-          ? { label: t`Compact context`, disabled: compact.pending }
-          : undefined,
-      })}
+      actions={dozoChatSwitcherActions(
+        botName || t`Chats`,
+        chats ?? [],
+        open,
+        {
+          label: t`New chat`,
+          disabled: newChat.pending,
+        },
+        {
+          meter: context?.percent == null ? undefined : t`Context ${context.percent}%`,
+          compact: context?.compactable
+            ? { label: t`Compact context`, disabled: compact.pending }
+            : undefined,
+        },
+      )}
       colorScheme={colorScheme}
       title={t`Chats`}
       onPressAction={({ nativeEvent }) => {
