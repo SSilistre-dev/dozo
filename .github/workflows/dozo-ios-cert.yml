@@ -1,0 +1,91 @@
+name: dozo-ios-cert
+
+# Renews the distribution certificate the iOS release (dozo-mobile-ios) signs with, with no person
+# and no Mac: dozo/mobile/ios-cert.sh, and dozo/mobile/README.md, Release.
+#
+# Monthly, and "Run workflow" on main. A certificate with more than 45 days left: nothing, green.
+# Inside them: a new certificate from the App Store Connect API, a .p12 with a new password,
+# checked, and DOZO_IOS_DIST_CERT_P12 and DOZO_IOS_DIST_CERT_PASSWORD replaced in the Environment
+# "mobile-release"; then a macOS job runs the release's own setup step on the stored secrets. The
+# old certificate is left to expire. The next release makes its profiles with the new one.
+#
+# Run workflow, mode: check (the scheduled behaviour), dry-run (everything up to asking Apple for a
+# certificate, nothing replaced), renew (now, whatever the date).
+#
+# Writing an environment's secrets takes a token GITHUB_TOKEN cannot be: DOZO_SYNC_TOKEN, a classic
+# token with the repo scope, named by the one step that writes them. Both jobs run only this
+# repository's scripts and install nothing. No trigger a fork or a pull request can reach.
+# Actions are pinned to a full commit SHA (the same ones the other dozo-* workflows use).
+on:
+  schedule:
+    - cron: "41 5 3 * *"
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "check: renew in the last 45 days only. dry-run: try everything, stop before creating a certificate. renew: now."
+        type: choice
+        options: [check, dry-run, renew]
+        default: check
+
+permissions: {}
+
+concurrency:
+  group: dozo-ios-cert
+  cancel-in-progress: false
+
+jobs:
+  renew:
+    name: check and renew the distribution certificate
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: mobile-release
+    permissions:
+      contents: read
+    timeout-minutes: 15
+    outputs:
+      renewed: ${{ steps.cert.outputs.renewed }}
+      sha1: ${{ steps.cert.outputs.sha1 }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      # Last line: IOS-CERT: PASS|NOTHING TO DO|FAIL (...), also in the run's summary.
+      - name: Check the certificate, renew it in its last 45 days
+        id: cert
+        env:
+          MODE: ${{ inputs.mode || 'check' }}
+          DOZO_IOS_DIST_CERT_P12: ${{ secrets.DOZO_IOS_DIST_CERT_P12 }}
+          DOZO_IOS_DIST_CERT_PASSWORD: ${{ secrets.DOZO_IOS_DIST_CERT_PASSWORD }}
+          DOZO_ASC_KEY_ID: ${{ secrets.DOZO_ASC_KEY_ID }}
+          DOZO_ASC_ISSUER_ID: ${{ secrets.DOZO_ASC_ISSUER_ID }}
+          DOZO_ASC_KEY_P8: ${{ secrets.DOZO_ASC_KEY_P8 }}
+          GH_TOKEN: ${{ secrets.DOZO_SYNC_TOKEN }}
+        run: dozo/mobile/ios-cert.sh "$MODE"
+
+  # The secrets are read when a job starts, so this one sees what the job above stored.
+  confirm:
+    name: the release's setup step takes the new certificate
+    needs: renew
+    if: needs.renew.outputs.renewed == 'true'
+    # The release job's image.
+    runs-on: xcode-27
+    environment: mobile-release
+    permissions:
+      contents: read
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+
+      - name: Import the stored secrets as the release does
+        env:
+          SHA1: ${{ needs.renew.outputs.sha1 }}
+          DOZO_IOS_DIST_CERT_P12: ${{ secrets.DOZO_IOS_DIST_CERT_P12 }}
+          DOZO_IOS_DIST_CERT_PASSWORD: ${{ secrets.DOZO_IOS_DIST_CERT_PASSWORD }}
+          DOZO_ASC_KEY_ID: ${{ secrets.DOZO_ASC_KEY_ID }}
+          DOZO_ASC_ISSUER_ID: ${{ secrets.DOZO_ASC_ISSUER_ID }}
+          DOZO_ASC_KEY_P8: ${{ secrets.DOZO_ASC_KEY_P8 }}
+          DOZO_APPLE_TEAM_ID: ${{ secrets.DOZO_APPLE_TEAM_ID }}
+        run: dozo/mobile/ios-cert.sh confirm "$SHA1"
