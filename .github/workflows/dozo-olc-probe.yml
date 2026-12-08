@@ -1,0 +1,40 @@
+name: dozo-olc-probe (temporary)
+on:
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        n: [1, 2, 3, 4, 5, 6, 7, 8]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Fetch upstream-main
+        env:
+          TOKEN: ${{ github.token }}
+        run: git fetch "https://x-access-token:${TOKEN}@github.com/${GITHUB_REPOSITORY}.git" +refs/heads/upstream-main:refs/heads/upstream-main
+      - name: olc as make qa runs it
+        shell: bash
+        env:
+          DOZO_STAGE_WORKTREE: ""
+          DOZO_QA_STEPS: olc
+          DOZO_TIMEOUT_OLC: "300"
+        run: |
+          make qa > "$RUNNER_TEMP/qa.log" 2>&1 & q=$!
+          for t in 150 280; do
+            sleep $((t - ${prev:-0})); prev=$t
+            kill -0 "$q" 2>/dev/null || break
+            echo "=== ${t}s: processes"; ps -eo pid,ppid,etimes,args --forest | grep -v ' sleep 0\.1$' | cut -c1-220 | sed -n '/gate.sh/,$p' | head -80
+            echo "=== ${t}s: containers"; docker ps -a --format '{{.Names}} {{.Status}} {{.Image}}'
+            for d in /tmp/dozo-olc-*; do echo "=== $d"; ls -la "$d"; done
+          done
+          wait "$q"
+          cat "$RUNNER_TEMP/qa.log"; grep -h . dozo/.stage/logs/olc.log | tail -60
