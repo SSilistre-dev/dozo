@@ -68,7 +68,7 @@ describe("lastingWriteCard", () => {
     const owner = { ...ctx, bot: { userId: "user-1" } } as unknown as RunContext;
     const held = await lastingWriteCard(
       owner,
-      { name: "schedule_create", args: { prompt: "x" } } as ToolRequest,
+      { name: "schedule_create", args: { prompt: "x" } } as unknown as ToolRequest,
       true,
     );
     expect(held.summary?.onceOnly).toBe(false);
