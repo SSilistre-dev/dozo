@@ -257,12 +257,14 @@ describe("signed-out route", () => {
 
 describe("feature hub", () => {
   it("answers every procedure of the feature contracts, which the app contract carries", () => {
+    // Any procedure at any depth, as a contract may group its procedures.
+    const procedures: object = new Proxy(
+      {},
+      { get: (_, key) => (key === "handler" ? () => key : procedures) },
+    );
     const ctx = {
       deps: { prisma: {}, env: { webOrigin: "https://app.example.test" } },
-      authed: new Proxy(
-        {},
-        { get: (_, key) => new Proxy({}, { get: () => ({ handler: () => key }) }) },
-      ),
+      authed: procedures,
     } as unknown as RouterContext;
     const routes = dozoFeatureRoutes(ctx);
     expect(Object.keys(routes).sort()).toEqual(Object.keys(dozoFeaturesContract).sort());
