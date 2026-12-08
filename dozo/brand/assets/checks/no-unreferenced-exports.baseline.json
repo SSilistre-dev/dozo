@@ -466,8 +466,6 @@
   "packages/adapters/src/models/model-settings.ts:compatibleModelDefaults",
   "packages/adapters/src/network/local-service-endpoint.ts:LocalServicePin",
   "packages/adapters/src/network/local-service-endpoint.ts:LocalServiceTrust",
-  "packages/adapters/src/notifications/expo-push.ts:ExpoPushDelivery",
-  "packages/adapters/src/notifications/expo-push.ts:ExpoPushOptions",
   "packages/adapters/src/notifications/expo-push.ts:PushSessionExpiresAt",
   "packages/adapters/src/notifications/expo-push.ts:expoPushTickets",
   "packages/adapters/src/notifications/push-token-store.ts:CallPushRegistration",

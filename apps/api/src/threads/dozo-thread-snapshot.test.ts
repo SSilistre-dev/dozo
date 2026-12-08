@@ -25,11 +25,22 @@ describe("a chat's snapshot and the Space's owner", () => {
     const deps = { prisma: prisma("space-1") };
     expect(await threadSnapshot(deps, target, "ada", read)).toEqual({
       ...base,
-      viewerOwnsSpace: true,
+      viewerAnswersApprovals: true,
       othersCardAnswers: ["allow", "deny"],
     });
     for (const viewer of ["grace", "stranger", undefined])
       expect(await threadSnapshot(deps, target, viewer, read)).toEqual(base);
     expect(await threadSnapshot({ prisma: prisma(null) }, target, "ada", read)).toEqual(base);
+  });
+
+  it("says so to the owner of the chat's bot, and to no other member", async () => {
+    const chat = { kind: "bot", threadId: "t1", bot: { userId: "linus" } } as unknown as ThreadTarget;
+    const deps = { prisma: prisma("space-1") };
+    expect(await threadSnapshot(deps, chat, "linus", read)).toEqual({
+      ...base,
+      viewerAnswersApprovals: true,
+      othersCardAnswers: ["allow", "deny"],
+    });
+    expect(await threadSnapshot(deps, chat, "grace", read)).toEqual(base);
   });
 });

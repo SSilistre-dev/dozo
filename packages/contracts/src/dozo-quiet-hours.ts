@@ -31,7 +31,7 @@ export function dozoQuietDayBit(weekday: number): number {
 
 /**
  * The account's quiet hours are the union of up to four ranges, each on its own days, in which
- * its routines start nothing. Ranges may overlap or touch.
+ * its routines start nothing and its pushes wait or arrive silently. Ranges may overlap or touch.
  */
 export const DozoQuietRangeSchema = z
   .object({
@@ -53,10 +53,19 @@ export function dozoQuietHoursOf(ranges: readonly DozoQuietRange[]): DozoQuietHo
   return first ? { startMinute: first.startMinute, endMinute: first.endMinute } : null;
 }
 
+/**
+ * What a push due inside quiet hours does: wait for their end, or arrive at once without sound.
+ * The first is what an account that never chose gets.
+ */
+export const DOZO_QUIET_NOTIFICATIONS = ["wait", "silent"] as const;
+export type DozoQuietNotifications = (typeof DOZO_QUIET_NOTIFICATIONS)[number];
+const QuietNotifications = /* @__PURE__ */ (() => z.enum(DOZO_QUIET_NOTIFICATIONS))();
+
 const QuietHoursState = /* @__PURE__ */ (() =>
   z.object({
     hours: DozoQuietHoursSchema.nullable(),
     ranges: Ranges,
+    notifications: QuietNotifications,
   }))();
 
 export const dozoQuietHoursContract = /* @__PURE__ */ (() => ({
@@ -64,14 +73,15 @@ export const dozoQuietHoursContract = /* @__PURE__ */ (() => ({
   /**
    * `ranges` wins when given; otherwise `hours` sets the first range's times, keeping its days
    * and the other ranges (one range on every day when there is none). An empty list, or null,
-   * turns quiet hours off; a save of neither, or ranges that leave no time outside them, is
-   * refused.
+   * turns quiet hours off; a save of none of the three, or ranges that leave no time outside
+   * them, is refused. `notifications` alone leaves the ranges as they are.
    */
   set: oc
     .input(
       z.object({
         hours: DozoQuietHoursSchema.nullable().optional(),
         ranges: Ranges.nullable().optional(),
+        notifications: QuietNotifications.optional(),
       }),
     )
     .output(QuietHoursState),

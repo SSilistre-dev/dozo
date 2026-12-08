@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import { answerableAskMessageIds } from "./answerable-ask.js";
 
-// The brand rules on answerable-ask.ts: a Space's owner answers other members' approval cards.
+// The brand rules on answerable-ask.ts: a Space's or bot's owner answers others' approval cards.
 
-const snapshot = (viewerOwnsSpace?: boolean) => ({
-  ...(viewerOwnsSpace ? { viewerOwnsSpace } : {}),
+const snapshot = (viewerAnswersApprovals?: boolean) => ({
+  ...(viewerAnswersApprovals ? { viewerAnswersApprovals } : {}),
   activeRuns: [
     { id: "mine", status: "waiting_input", userId: "ada" },
     { id: "graces", status: "waiting_input", userId: "grace" },
@@ -28,7 +28,7 @@ const snapshot = (viewerOwnsSpace?: boolean) => ({
   ],
 });
 
-describe("which cards a Space's owner answers", () => {
+describe("which cards a Space's or bot's owner answers", () => {
   it("offers the owner another member's approval card, never their question or tool's question", () => {
     expect([...answerableAskMessageIds(snapshot(true), "ada")].sort()).toEqual(["m1", "m2"]);
   });
