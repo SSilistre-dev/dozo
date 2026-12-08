@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Renews the distribution certificate the iOS release signs with (.github/workflows/dozo-ios-cert.yml),
 # with no person and no Mac. dozo/mobile/README.md, Release, iOS: the certificate.
-#   check          Reads the certificate in DOZO_IOS_DIST_CERT_P12. With more than the window (45
+#   check          Reads the certificate in DOZO_IOS_DIST_CERT_P12. With more than the window (75
 #                  days) left it does nothing; inside it, it renews.
 #   dry-run        Everything a renewal needs, tried, then stops before Apple is asked for a
 #                  certificate: the .p12 opens and its certificate chains to Apple's root, the token
@@ -20,7 +20,7 @@
 # Environment: DOZO_IOS_DIST_CERT_P12, DOZO_IOS_DIST_CERT_PASSWORD, DOZO_ASC_KEY_ID,
 # DOZO_ASC_ISSUER_ID, DOZO_ASC_KEY_P8 (the .p8's text or base64), GH_TOKEN (a classic token with
 # the repo scope: it writes the environment's secrets), GITHUB_REPOSITORY. confirm also needs
-# DOZO_APPLE_TEAM_ID. DOZO_IOS_CERT_WINDOW_DAYS: the window (45).
+# DOZO_APPLE_TEAM_ID. DOZO_IOS_CERT_WINDOW_DAYS: the window (75: at least two monthly runs fall in it).
 # For the tests only: DOZO_IOS_CERT_ASC (a command instead of `node ios-release.mjs`) and
 # DOZO_IOS_CERT_CA_DIR (root.pem and wwdr.pem instead of Apple's).
 # No key, password or .p12 is printed; they live in a private scratch directory removed on exit.
@@ -30,7 +30,7 @@ export LC_ALL=C
 
 here=$(cd "$(dirname "$0")" && pwd)
 environment=mobile-release
-window=${DOZO_IOS_CERT_WINDOW_DAYS:-45}
+window=${DOZO_IOS_CERT_WINDOW_DAYS:-75}
 # Apple Root CA (www.apple.com/certificateauthority), SHA-256 of its DER file.
 apple_root_sha256=B0B1730ECBC7FF4505142C49F1295E6EDA6BCAED7E2C68C5BE91B5A11001F024
 actions=${GITHUB_ACTIONS:-}

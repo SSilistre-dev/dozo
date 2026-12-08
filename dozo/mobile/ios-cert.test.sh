@@ -92,10 +92,11 @@ created() { grep -q '^certificate ' "$T/asc.calls" 2>/dev/null; }
 PASSWORD=old-password-1
 current 200 "$PASSWORD"
 run check
-expect "200 days left" 0 '^IOS-CERT: NOTHING TO DO \(the distribution certificate lasts until 20[0-9-]+; it is renewed in its last 45 days\)$'
+expect "200 days left" 0 '^IOS-CERT: NOTHING TO DO \(the distribution certificate lasts until 20[0-9-]+; it is renewed in its last 75 days\)$'
 [ ! -e "$T/gh.calls" ] && [ ! -e "$T/asc.calls" ] || bad "200 days left: something was asked"
 
-current 20 "$PASSWORD"
+# 60 days: inside the window, so it renews.
+current 60 "$PASSWORD"
 run dry-run
 expect "dry run" 0 '^IOS-CERT: PASS \(dry run: .*renews now; the token wrote and removed a probe secret in mobile-release; App Store Connect lists 2 distribution certificates, the current one among them: yes; .*stopped before creating a certificate\)$'
 ! created && [ -z "$(ls -A "$T/secrets")" ] && grep -q 'secret delete DOZO_IOS_CERT_PROBE' "$T/gh.calls" || bad "dry run: it created or stored something, or left the probe"
