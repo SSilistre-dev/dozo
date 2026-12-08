@@ -602,6 +602,29 @@ fn turn(run: &str, input: &str) -> Value {
         "instructions": "Be kind.", "input": input, "tools": [] })
 }
 
+/// A turn whose questions go to the chat.
+fn in_chat(run: &str) -> Value {
+    let mut request = turn(run, "go");
+    request["askInChat"] = json!(true);
+    request
+}
+
+fn answer(run: &str, id: &str, allow: bool) -> Value {
+    json!({ "method": "agentAnswer", "botId": "bot-1", "runId": run, "id": id, "allow": allow })
+}
+
+/// Whether a turn is held, waiting for the call that brings its answer.
+fn held(runner: &Arc<Runner>) -> bool {
+    runner
+        .agents()
+        .0
+        .sessions
+        .lock()
+        .unwrap()
+        .values()
+        .any(|session| session.st.lock().unwrap().held.is_some())
+}
+
 fn with_tools(mut request: Value) -> Value {
     request["tools"] = json!([{ "name": "memory_search", "description": "Search.",
         "inputSchema": { "type": "object" } }]);
@@ -722,6 +745,15 @@ fn frame_ok(frame: &Value) -> bool {
         Some("activity") => only(&["type", "text"]) && text("text", 1024),
         Some("approvalWaiting" | "approvalExpired") => {
             only(&["type", "summary"]) && text("summary", 1024)
+        }
+        Some("approvalAsk") => {
+            only(&["type", "id", "summary", "detail"])
+                && object
+                    .get("id")
+                    .and_then(Value::as_str)
+                    .is_some_and(|id| (1..=64).contains(&id.encode_utf16().count()))
+                && text("summary", 1024)
+                && text("detail", 2000)
         }
         Some("toolCall") => {
             only(&["type", "callId", "name", "args"])
@@ -873,6 +905,47 @@ fn a_request_over_a_limit_is_refused() {
     let result = json!({ "method": "agentToolResult", "botId": "b", "runId": "r", "callId": "c",
         "text": "x".repeat(1024 * 1024 + 1), "isError": false });
     assert!(parse_request(&result).is_none());
+}
+
+#[test]
+fn a_turn_may_ask_in_the_chat_and_only_with_true() {
+    let Some(Request::Turn { in_chat, .. }) = parse_request(&in_chat("run-1")) else {
+        panic!("refused");
+    };
+    assert!(in_chat);
+    let Some(Request::Turn { in_chat, .. }) = parse_request(&turn("run-1", "go")) else {
+        panic!("refused");
+    };
+    assert!(!in_chat);
+    for value in [json!(false), json!("true"), json!(1), Value::Null] {
+        let mut request = turn("run-1", "go");
+        request["askInChat"] = value;
+        assert!(parse_request(&request).is_none(), "{request}");
+    }
+}
+
+#[test]
+fn an_answer_carries_exactly_its_run_id_and_yes_or_no() {
+    let Some(Request::Answer { id, allow, .. }) = parse_request(&answer("run-1", "a1", true))
+    else {
+        panic!("refused");
+    };
+    assert_eq!((id.as_str(), allow), ("a1", true));
+    assert!(parse_request(&answer("run-1", &"😀".repeat(32), false)).is_some());
+    for bad in [
+        answer("run-1", "", true),
+        answer("run-1", &"a".repeat(65), true),
+        answer("run-1", &"😀".repeat(33), true),
+        json!({ "method": "agentAnswer", "botId": "bot-1", "runId": "run-1", "id": "a1",
+            "allow": "yes" }),
+        json!({ "method": "agentAnswer", "botId": "bot-1", "runId": "run-1", "id": "a1" }),
+        json!({ "method": "agentAnswer", "botId": "bot-1", "runId": "run-1", "allow": true }),
+        json!({ "method": "agentAnswer", "botId": "bot-1", "id": "a1", "allow": true }),
+        json!({ "method": "agentAnswer", "botId": "bot-1", "runId": "run-1", "id": "a1",
+            "allow": true, "always": true }),
+    ] {
+        assert!(parse_request(&bad).is_none(), "{bad}");
+    }
 }
 
 #[test]
@@ -1179,6 +1252,156 @@ async fn an_unanswered_permission_is_refused_after_the_wait_and_told_so() {
             .filter(|e| e.get("outcome").is_some())
             .count(),
         1
+    );
+}
+
+// ---------------------------------------------------------------------------------------------
+// Questions in the chat.
+
+#[tokio::test]
+async fn a_question_in_the_chat_holds_the_turn_until_its_answer_carries_it_on() {
+    let bench = bench("permission", &[]);
+    let mut first = start(&bench.runner, in_chat("run-1"));
+    let (_, asked) = first.until("approvalAsk").await;
+    assert!(frame_ok(&asked), "{asked}");
+    assert_eq!(
+        asked["summary"],
+        "Antigravity asks before it goes on (execute)."
+    );
+    assert_eq!(asked["detail"], "Run ls\n\n/w/a\n\n{\"command\":\"ls\"}");
+    assert!(
+        bench.approvals.asked().is_empty(),
+        "no dialog on the computer"
+    );
+    let id = asked["id"].as_str().unwrap().to_owned();
+    // While the stream still carries the turn, an answer finds nothing held.
+    let early = frames(&bench.runner, answer("run-1", &id, true)).await;
+    assert_eq!(kinds(&early), ["failed"]);
+    assert_eq!(failed_message(&early), NOT_OPEN);
+    ends_with_done(&early);
+    // The server lets go of the stream: the turn is held, and only this question's id answers it.
+    first.cancel.send(CANCELLED).unwrap();
+    wait_for("the held turn", || held(&bench.runner)).await;
+    let wrong = frames(&bench.runner, answer("run-1", "other", true)).await;
+    assert_eq!(failed_message(&wrong), NOT_OPEN);
+    let other_run = frames(&bench.runner, answer("run-2", &id, true)).await;
+    assert_eq!(failed_message(&other_run), NOT_OPEN);
+    assert!(bench.logged("outcome").is_none());
+    assert!(
+        bench.logged("cancel").is_none(),
+        "a held turn is not cancelled"
+    );
+    let answered = frames(&bench.runner, answer("run-1", &id, true)).await;
+    assert_eq!(
+        kinds(&answered),
+        ["started", "text", "done"],
+        "{answered:?}"
+    );
+    assert_eq!(texts(&answered), ["after"]);
+    ends_with_done(&answered);
+    assert_eq!(
+        bench.logged("outcome").unwrap(),
+        json!({ "outcome": "selected", "optionId": "once" })
+    );
+    first.finish().await;
+    // Answered once: the same answer again finds nothing open.
+    let again = frames(&bench.runner, answer("run-1", &id, true)).await;
+    assert_eq!(failed_message(&again), NOT_OPEN);
+    assert_eq!(bench.runner.agents().live(), 1);
+}
+
+#[tokio::test]
+async fn a_no_in_the_chat_selects_reject_once() {
+    let bench = bench("permission", &[]);
+    let mut first = start(&bench.runner, in_chat("run-1"));
+    let (_, asked) = first.until("approvalAsk").await;
+    first.cancel.send(CANCELLED).unwrap();
+    wait_for("the held turn", || held(&bench.runner)).await;
+    let answered = frames(
+        &bench.runner,
+        answer("run-1", asked["id"].as_str().unwrap(), false),
+    )
+    .await;
+    assert_eq!(kinds(&answered), ["started", "text", "done"]);
+    assert_eq!(
+        bench.logged("outcome").unwrap(),
+        json!({ "outcome": "selected", "optionId": "no" })
+    );
+    first.finish().await;
+}
+
+#[tokio::test]
+async fn a_second_question_holds_the_turn_again_and_lets_the_answers_call_go() {
+    let bench = bench("permission-many", &[]);
+    let mut first = start(&bench.runner, in_chat("run-1"));
+    let (_, asked) = first.until("approvalAsk").await;
+    let id = asked["id"].as_str().unwrap().to_owned();
+    first.cancel.send(CANCELLED).unwrap();
+    wait_for("the held turn", || held(&bench.runner)).await;
+    let mut second = start(&bench.runner, answer("run-1", &id, true));
+    let (before, again) = second.until("approvalAsk").await;
+    assert_eq!(before, [json!({ "value": { "type": "started" } })]);
+    assert_ne!(again["id"], asked["id"]);
+    second.cancel.send(CANCELLED).unwrap();
+    second.finish().await;
+    wait_for("the turn held again", || held(&bench.runner)).await;
+    // The first question's id does not answer the second.
+    let stale = frames(&bench.runner, answer("run-1", &id, true)).await;
+    assert_eq!(failed_message(&stale), NOT_OPEN);
+    // Stopping the run ends the held turn.
+    let stop = json!({ "method": "agentStop", "botId": "bot-1", "runId": "run-1" });
+    frames(&bench.runner, stop).await;
+    first.finish().await;
+    assert_eq!(bench.runner.agents().live(), 0);
+}
+
+#[tokio::test]
+async fn an_answer_for_a_run_without_a_session_ends_with_failed() {
+    let bench = bench("permission", &[]);
+    let answered = frames(&bench.runner, answer("run-1", "a1", true)).await;
+    assert_eq!(kinds(&answered), ["failed"]);
+    assert_eq!(failed_message(&answered), NOT_OPEN);
+    ends_with_done(&answered);
+    assert!(bench.log().is_empty());
+}
+
+#[tokio::test]
+async fn a_held_turn_without_an_answer_is_cancelled_after_the_idle_time() {
+    let bench = bench("permission", &[]);
+    bench.runner.agents().set_timing(Timing {
+        idle: Duration::from_millis(600),
+        ..Timing::default()
+    });
+    let mut first = start(&bench.runner, in_chat("run-1"));
+    let (_, asked) = first.until("approvalAsk").await;
+    first.cancel.send(CANCELLED).unwrap();
+    first.finish().await;
+    assert!(bench.logged("cancel").is_some());
+    assert_eq!(
+        bench.logged("outcome").unwrap(),
+        json!({ "outcome": "cancelled" })
+    );
+    let late = frames(
+        &bench.runner,
+        answer("run-1", asked["id"].as_str().unwrap(), true),
+    )
+    .await;
+    assert_eq!(failed_message(&late), NOT_OPEN);
+}
+
+#[tokio::test]
+async fn a_question_too_long_to_show_is_refused_without_going_to_the_chat() {
+    let bench = bench("permission-long", &[]);
+    let answered = frames(&bench.runner, in_chat("run-1")).await;
+    assert_eq!(
+        kinds(&answered),
+        ["started", "activity", "text", "done"],
+        "{answered:?}"
+    );
+    assert_eq!(values(&answered)[1]["text"], UNSHOWN);
+    assert_eq!(
+        bench.logged("outcome").unwrap(),
+        json!({ "outcome": "selected", "optionId": "no" })
     );
 }
 
@@ -1690,7 +1913,10 @@ async fn the_connection_declares_each_allowed_installed_agent() {
         .unwrap()
         .unwrap();
     assert!(declared.starts_with("shell"), "{declared}");
-    assert!(declared.ends_with(",agent:antigravity-agent"), "{declared}");
+    assert!(
+        declared.ends_with(",agent-ask,agent:antigravity-agent"),
+        "{declared}"
+    );
     stop.send(true).unwrap();
     let _ = connection.await;
 }
@@ -1972,7 +2198,7 @@ fn a_capability_word_the_header_cannot_carry_leaves_the_plain_header() {
     use crate::device_socket::capabilities_header;
     assert_eq!(
         capabilities_header(true, true, false, &["a-b"]),
-        "shell,browser,agent:a-b"
+        "shell,browser,agent-ask,agent:a-b"
     );
     assert_eq!(
         capabilities_header(true, true, false, &["bad\nid"]),
