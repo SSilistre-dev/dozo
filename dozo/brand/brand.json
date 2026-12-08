@@ -19704,7 +19704,7 @@
     {
       "file": "packages/adapter-kit/src/background-jobs.ts",
       "find": "  \"routine.spoken-briefing\": { runId: string; coHostBotId: string };\n  /**\n   * One lifecycle mail",
-      "replace": "  \"routine.spoken-briefing\": { runId: string; coHostBotId: string };\n  /** A push held until the account's quiet hours end (dozo-quiet-push.ts). */\n  \"push.held\": { userId: string; spaceId: string; message: NotificationMessage };\n  /** A chat alert held until the account's quiet hours end (dozo-quiet-alerts.ts). */\n  \"alert.held\": { userId: string; alert: z.infer<typeof ChatAlertSchema> };\n  /**\n   * One lifecycle mail",
+      "replace": "  \"routine.spoken-briefing\": { runId: string; coHostBotId: string };\n  /** A chat alert held until the account's quiet hours end (dozo-quiet-alerts.ts). */\n  \"alert.held\": { userId: string; alert: z.infer<typeof ChatAlertSchema> };\n  /** A push held until the account's quiet hours end (dozo-quiet-push.ts). */\n  \"push.held\": { userId: string; spaceId: string; message: NotificationMessage };\n  /**\n   * One lifecycle mail",
       "reason": "quiet hours for pushes: the job kind of a push that waits for the end of quiet hours; beside the fork's other jobs"
     },
     {
@@ -19725,7 +19725,7 @@
     {
       "file": "packages/adapters/src/runs/wakeups/background-job-handlers.ts",
       "find": "    \"routine.spoken-briefing\": dozoSpokenBriefingJob(deps),\n    // A receipt belongs",
-      "replace": "    \"routine.spoken-briefing\": dozoSpokenBriefingJob(deps),\n    // A held push belongs to an account's device, not to a Space.\n    \"push.held\": dozoHeldPushHandler(deps),\n    \"alert.held\": dozoHeldAlertHandler(deps),\n    // A receipt belongs",
+      "replace": "    \"routine.spoken-briefing\": dozoSpokenBriefingJob(deps),\n    // A held push belongs to an account's device, not to a Space.\n    \"alert.held\": dozoHeldAlertHandler(deps),\n    \"push.held\": dozoHeldPushHandler(deps),\n    // A receipt belongs",
       "requires": [
         "packages/adapters/src/notifications/dozo-quiet-push.ts"
       ],
@@ -19734,19 +19734,19 @@
     {
       "file": "packages/adapters/src/runs/wakeups/wakeup-graphile-host.test-support.ts",
       "find": "    \"routine.spoken-briefing\": vi.fn(async () => undefined),\n    \"email.lifecycle\": vi.fn(async () => undefined),\n  };",
-      "replace": "    \"routine.spoken-briefing\": vi.fn(async () => undefined),\n    \"push.held\": vi.fn(async () => undefined),\n    \"alert.held\": vi.fn(async () => undefined),\n    \"email.lifecycle\": vi.fn(async () => undefined),\n  };",
+      "replace": "    \"routine.spoken-briefing\": vi.fn(async () => undefined),\n    \"alert.held\": vi.fn(async () => undefined),\n    \"push.held\": vi.fn(async () => undefined),\n    \"email.lifecycle\": vi.fn(async () => undefined),\n  };",
       "reason": "quiet hours for pushes: the handler map these tests build lists the held push job, as every handler map must"
     },
     {
       "file": "packages/adapters/src/runs/wakeups/wakeup.test.ts",
       "find": "    \"routine.spoken-briefing\": vi.fn(async () => undefined),\n    \"email.lifecycle\": vi.fn(async () => undefined),\n  };",
-      "replace": "    \"routine.spoken-briefing\": vi.fn(async () => undefined),\n    \"push.held\": vi.fn(async () => undefined),\n    \"alert.held\": vi.fn(async () => undefined),\n    \"email.lifecycle\": vi.fn(async () => undefined),\n  };",
+      "replace": "    \"routine.spoken-briefing\": vi.fn(async () => undefined),\n    \"alert.held\": vi.fn(async () => undefined),\n    \"push.held\": vi.fn(async () => undefined),\n    \"email.lifecycle\": vi.fn(async () => undefined),\n  };",
       "reason": "quiet hours for pushes: the handler map these tests build lists the held push job, as every handler map must"
     },
     {
       "file": "packages/adapters/src/runs/wakeups/wakeup.postgres.test.ts",
       "find": "    \"routine.spoken-briefing\": vi.fn(async () => undefined),\n    \"email.lifecycle\": vi.fn(async () => undefined),\n    ...overrides,",
-      "replace": "    \"routine.spoken-briefing\": vi.fn(async () => undefined),\n    \"push.held\": vi.fn(async () => undefined),\n    \"alert.held\": vi.fn(async () => undefined),\n    \"email.lifecycle\": vi.fn(async () => undefined),\n    ...overrides,",
+      "replace": "    \"routine.spoken-briefing\": vi.fn(async () => undefined),\n    \"alert.held\": vi.fn(async () => undefined),\n    \"push.held\": vi.fn(async () => undefined),\n    \"email.lifecycle\": vi.fn(async () => undefined),\n    ...overrides,",
       "reason": "quiet hours for pushes: the handler map these tests build lists the held push job, as every handler map must"
     },
     {
