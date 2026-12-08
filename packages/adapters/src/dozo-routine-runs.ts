@@ -1,6 +1,6 @@
 import { normalizeRunError, redactSecrets, runFailureError, truncatePlainText } from "@rakazo/core";
-import type { Prisma, PrismaClient } from "@rakazo/db";
-import { memberVisibleWhere, storedMessageBlocks } from "@rakazo/db";
+import type { PrismaClient } from "@rakazo/db";
+import { memberVisibleWhere, Prisma, storedMessageBlocks } from "@rakazo/db";
 import { messageBlocksText } from "./runs/assembly/run-replies.prompt.js";
 
 /** How much of a run's first reply schedule_runs shows. */
@@ -119,7 +119,7 @@ export async function dozoWithLastRuns<T extends { routines: { routineId: string
   const ids = listed.routines.map((routine) => routine.routineId);
   if (ids.length === 0) return listed;
   // Run times are `timestamp` columns, read as UTC whatever the session's zone.
-  const rows = await prisma.$queryRaw<{ routineId: string; status: string; at: Date }[]>`
+  const rows = await prisma.$queryRaw<{ routineId: string; status: string; at: Date }[]>(Prisma.sql`
     SELECT r.id AS "routineId", last.status, last.at
     FROM unnest(${ids}::text[]) AS r(id)
     CROSS JOIN LATERAL (
@@ -130,7 +130,7 @@ export async function dozoWithLastRuns<T extends { routines: { routineId: string
         AND (t."memberUserId" IS NULL OR t."memberUserId" = ${scope.memberUserId}::text)
       ORDER BY x."createdAt" DESC, x.id DESC
       LIMIT 1
-    ) last`;
+    ) last`);
   const last = new Map(
     rows.map((row) => [row.routineId, { status: row.status, at: row.at.toISOString() }]),
   );
