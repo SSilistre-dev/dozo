@@ -122,7 +122,7 @@ export type FileMentionsDeps = {
 };
 
 /** The run, and the computer it ran with, whose named files are attached. */
-export type FileMentionsWork = { runId: string; computerId: string };
+type FileMentionsWork = { runId: string; computerId: string };
 
 export const fileMentionsJobKey = (runId: string) => `chat.file-mentions:${runId}`;
 
@@ -141,7 +141,7 @@ function fileMentionsJob(work: FileMentionsWork, availableAt: Date): BackgroundJ
  * skipped by name, and each message is keyed by run and path, so a second attempt writes nothing
  * twice. Reads nothing from a computer that is not running, or that is the user's own machine.
  */
-export async function attachNamedFiles(
+async function attachNamedFiles(
   deps: FileMentionsDeps,
   work: FileMentionsWork,
   secrets: string[] | null,
