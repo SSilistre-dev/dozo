@@ -37,7 +37,7 @@ Branded output is never committed.
 | `dozo/deploy/` | Running the server side on one host behind a Dokploy panel: deploy and roll back, the production compose layer, firewall rules for bot computers, backups and a health check. See `dozo/deploy/README.md` |
 | `dozo/desktop/` | The desktop app for macOS, Windows and Linux: a Rust (Tauri 2) window around the web app, built on the host. See `dozo/desktop/README.md` |
 | `dozo/mobile/` | The iOS app: upstream's Expo app built as Dozo from the staged tree, simulator only so far. See `dozo/mobile/README.md` |
-| `dozo/sync.sh`, `dozo/SYNC.md`, `dozo/sync-agent/` | Merging upstream, and the agent the daily sync calls when the gate fails. See `dozo/SYNC.md` |
+| `dozo/sync.sh`, `dozo/SYNC.md`, `dozo/sync-agent/` | Merging upstream, and the agent the monthly sync calls when the gate fails. See `dozo/SYNC.md` |
 | `dozo/LICENSE`, `dozo/NOTICE` | The licence of the fork's own files, which files those are, and the notice of changes |
 | `dozo/AGENTS.md` | Rules for agents and contributors in this fork |
 | `dozo/LAUNCH-CHECKLIST.md` | What the owner must decide or supply before going public |

@@ -49,8 +49,8 @@ without the `upstream` remote and the branch. For CI, origin also needs `upstrea
    notice. It never pushes and never touches `main`. On success you are left on the sync branch.
 3. Review the branch, push it, open a PR into `main` (`dozo-gate` runs on it), merge with a merge
    commit. Never squash or rebase: that would re-apply upstream's commits as new ones.
-4. CI does the same daily, on GitHub runners only: `.github/workflows/dozo-sync.yml` runs at 05:37 UTC
-   and on manual dispatch (input `fast`, default true; the scheduled run always passes `--fast`, so
+4. CI does the same monthly, on GitHub runners only: `.github/workflows/dozo-sync.yml` runs on the
+   1st of each month at 05:37 UTC and on manual dispatch (input `fast`, default true; the scheduled run always passes `--fast`, so
    it runs `make olc` only). Three jobs:
    - `merge` runs `sync.sh` with a read-only token and no secret. When `main` already has upstream's
      tip, or an open `upstream-sync` pull request already carries it, it stops there.
@@ -99,6 +99,10 @@ without the `upstream` remote and the branch. For CI, origin also needs `upstrea
    above and `dozo-gate`.
 
    What `dozo-gate` runs on the PR is in `dozo/README.md` (Status and known limits).
+
+   The releases follow the sync: `dozo-desktop-auto-release` on the 3rd and `dozo-mobile-ios` on
+   the 4th build only when an upstream sync merged since their last release tag (`desktop-v*`,
+   `ios-v*`); otherwise their run ends green and says so. A run started by hand does not wait.
 
 ## Exit codes of sync.sh
 

@@ -85,6 +85,10 @@ plan_is() {
 
 # --- plan ---
 g init -q
+# Upstream's history: U1 is the fork's start, U2 arrives by a sync merged between C3 and C4.
+g commit -q --allow-empty -m "upstream one"
+g checkout -q -b up && U2=$(g commit -q --allow-empty -m "upstream two" && g rev-parse HEAD) && g checkout -q -
+g update-ref refs/remotes/origin/upstream-main "$U2"
 printf '{\n  "name": "upstream",\n  "version": "1.2.0"\n}\n' >"$R/apps/desktop/package.json"
 echo one >"$R/apps/api/a.ts"
 echo notes >"$D/README.md"
@@ -95,6 +99,7 @@ C2=$(commit "the release path" dozo)
 g tag "desktop-v$NEXT"
 echo more >"$D/README.md" && echo t >"$D/tests/t.sh"
 C3=$(commit "notes and tests only" dozo)
+g merge -q --no-ff -m "sync upstream" "$U2" || bad "the sync merge could not be made"
 echo two >"$R/apps/api/a.ts"
 C4=$(commit "the server changes" apps)
 echo x >"$D/src/x.rs"
@@ -125,6 +130,18 @@ printf '%s\n' "desktop-v$TREE" "desktop-v$NEXT" server-v1.0.0-7 server-v1.2.0-9 
 plan_is "the published server stays" "$C5" "DESKTOP-AUTO: PLAN (desktop $NEXT3 with local server 1.2.0-9 (as published) from ${C5:0:12})" \
   "desktop=$NEXT3" server=1.2.0-9 server_new=no
 plan_is "the tree's version when it is ahead" "$C6" "DESKTOP-AUTO: PLAN (desktop 9.0.0 with local server 1.2.0-9 (as published) from ${C6:0:12})" desktop=9.0.0
+# A scheduled run releases only after an upstream sync merged since the last published release.
+g tag "desktop-v$NEXT3" "$C4"
+printf '%s\n' "desktop-v$NEXT3" server-v1.2.0-9 >"$WORK/published"
+plan_is "no sync since the last release" "$C5" "DESKTOP-AUTO: SKIP (no upstream sync merged between desktop-v$NEXT3 and ${C5:0:12})"
+echo "$C5" >"$WORK/deployed"; : >"$WORK/output"
+out=$(ci GITHUB_EVENT_NAME=workflow_dispatch plan)
+[ "$(tail -n 1 <<<"$out")" = "DESKTOP-AUTO: PLAN (desktop ${TREE%.*}.$((${TREE##*.} + 4)) with local server 1.2.0-9 (as published) from ${C5:0:12})" ] ||
+  bad "plan, a person's run: it must not wait for a sync: $out"
+g update-ref -d refs/remotes/origin/upstream-main
+plan_is "no upstream-main" "$C5" "DESKTOP-AUTO: FAIL (${C5:0:12} and origin/upstream-main share no commit (the checkout needs upstream-main))"
+g update-ref refs/remotes/origin/upstream-main "$U2"
+g tag -d "desktop-v$NEXT3" >/dev/null
 g update-ref refs/remotes/origin/main "$C4"
 plan_is "a commit that is not on main" "$C5" "DESKTOP-AUTO: FAIL ($C5, the last deployed commit, is not on main)"
 grep -q 'runs?branch=main&status=success' "$WORK/calls" || bad "plan: it does not ask for the last successful dozo-deploy run on main"

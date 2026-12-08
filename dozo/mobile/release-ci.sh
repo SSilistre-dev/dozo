@@ -5,7 +5,8 @@
 #   commit   On Ubuntu, with no Apple secret. Names the commit to release: the one the last
 #            dozo-deploy run with a successful deploy job put on production (asked through `gh`,
 #            which needs GH_TOKEN and GITHUB_REPOSITORY), so the app never runs ahead of the server.
-#            It must be on main. When a tag ios-v* already holds it, there is nothing to do. Writes
+#            It must be on main. When a tag ios-v* already holds it, or (a scheduled run) no
+#            upstream sync merged since the newest ios-v* tag, there is nothing to do. Writes
 #            sha= and release=true|false to $GITHUB_OUTPUT.
 #   plan     On the macOS runner, with the App Store Connect key in its environment and no other
 #            secret. Asks the App Store what is live. A version on its way to customers: nothing
@@ -58,7 +59,7 @@ verdict() {
 }
 
 commit() {
-  local slug=${GITHUB_REPOSITORY:-} runs id candidate deployed sha="" tag
+  local slug=${GITHUB_REPOSITORY:-} runs id candidate deployed sha="" tag upstream
   [ -n "$slug" ] || die "GITHUB_REPOSITORY is not set"
   runs=$(gh api "repos/$slug/actions/workflows/dozo-deploy.yml/runs?branch=main&status=success&per_page=20" \
     --jq '.workflow_runs[] | "\(.id) \(.head_sha)"') || die "the dozo-deploy runs could not be listed"
@@ -88,6 +89,17 @@ commit() {
       verdict "NOTHING TO DO" "production runs ${sha:0:12}, which $tag already released"
     fi
   done < <(git -C "$repo" tag --list 'ios-v*')
+  # The schedule follows the monthly upstream sync (dozo/SYNC.md): no sync merged since the last
+  # release, nothing to build. A person who starts the run asks regardless.
+  tag=$(git -C "$repo" tag --list 'ios-v*' | grep -E '^ios-v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -n 1 || true)
+  if [ -n "$tag" ] && [ "${GITHUB_EVENT_NAME:-}" != workflow_dispatch ]; then
+    upstream=$(git -C "$repo" merge-base "$sha" origin/upstream-main 2>/dev/null) ||
+      verdict FAIL "${sha:0:12} and origin/upstream-main share no commit (the checkout needs upstream-main); nothing was built"
+    if git -C "$repo" merge-base --is-ancestor "$upstream" "refs/tags/$tag"; then
+      out release=false
+      verdict "NOTHING TO DO" "no upstream sync merged between $tag and ${sha:0:12}, the commit production runs"
+    fi
+  fi
   git -C "$repo" cat-file -e "$sha:dozo/mobile/release-ci.sh" 2>/dev/null ||
     verdict FAIL "production runs ${sha:0:12}, from before the release scripts existed: deploy main first; nothing was built"
   out "sha=$sha"
