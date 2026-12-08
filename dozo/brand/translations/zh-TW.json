@@ -496,5 +496,8 @@
  "What to return": "回傳內容",
  "Notifications during quiet hours": "安靜時段內的通知",
  "Wait until they end": "等到結束後",
- "Arrive silently": "靜音送達"
+ "Arrive silently": "靜音送達",
+ "Only when I'm needed": "僅在需要我時",
+ "When I'm needed": "需要我時",
+ "Notifications on this device": "此裝置上的通知"
 }

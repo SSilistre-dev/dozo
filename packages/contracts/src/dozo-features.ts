@@ -3,6 +3,7 @@ import { dozoBotSharesContract } from "./dozo-bot-shares.js";
 import { dozoBotStatsContract } from "./dozo-bot-stats.js";
 import { dozoChatContextContract } from "./dozo-chat-context.js";
 import { dozoComputerWallContract } from "./dozo-computer-wall.js";
+import { dozoNotifyLevelsContract } from "./dozo-notify-levels.js";
 import { dozoPortPreviewContract } from "./dozo-port-preview.js";
 import { dozoReplaysContract } from "./dozo-replays.js";
 import { dozoShareLinksContract } from "./dozo-share-links.js";
@@ -14,6 +15,7 @@ export * from "./dozo-bot-stats.js";
 export * from "./dozo-chat-context.js";
 export * from "./dozo-computer-wall.js";
 export * from "./dozo-night-notes.js";
+export * from "./dozo-notify-levels.js";
 export * from "./dozo-port-preview.js";
 export * from "./dozo-replays.js";
 export * from "./dozo-share-links.js";
@@ -33,5 +35,6 @@ export const dozoFeaturesContract = /* @__PURE__ */ (() => ({
   dozoSpokenBriefings: dozoSpokenBriefingsContract,
   dozoReplays: dozoReplaysContract,
   dozoPortPreview: dozoPortPreviewContract,
+  dozoNotifyLevels: dozoNotifyLevelsContract,
   dozoChatContext: dozoChatContextContract,
 }))();
