@@ -115,3 +115,8 @@ it("says a server-sent sign-in label in the UI's language and leaves other label
   i18n.activate("en");
   expect(signInLabelText("Sign in with ChatGPT")).toBe("Sign in with ChatGPT");
 });
+
+it("leaves a sign-in label as sent when no language is active", () => {
+  vi.spyOn(i18n, "locale", "get").mockReturnValue("");
+  expect(signInLabelText("Sign in with ChatGPT")).toBe("Sign in with ChatGPT");
+});

@@ -12,7 +12,10 @@ const reachedStorage = new Error("reached storage");
 function attach(filePath: string, bytes: Uint8Array, name?: string) {
   const put = vi.fn().mockRejectedValue(reachedStorage);
   const result = attachWorkspaceFileToThread(
-    { prisma: {} as PrismaClient, artifacts: { put } as unknown as ArtifactStore },
+    {
+      prisma: { run: { findUnique: vi.fn(async () => null) } } as unknown as PrismaClient,
+      artifacts: { put } as unknown as ArtifactStore,
+    },
     { spaceId: "s", userId: "u", botId: "b", runId: "r", filePath, bytes, operationId: "op", name },
   );
   return { put, result };
