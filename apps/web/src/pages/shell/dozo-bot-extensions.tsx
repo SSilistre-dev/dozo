@@ -16,6 +16,8 @@ export type DozoBotSettingsRowProps = { botId: string; spaceId: string };
  */
 const BOT_MENU_ITEMS: DozoLazyLoader<DozoBotMenuItemProps>[] = [
   () => import("./dozo-bot-share-menu-item").then((module) => module.DozoBotShareMenuItem),
+  () =>
+    import("./dozo-computer-files-menu-item").then((module) => module.DozoComputerFilesMenuItem),
 ];
 
 /** Rows in a bot's settings panel, after its model backups. A feature adds one line, as above. */
