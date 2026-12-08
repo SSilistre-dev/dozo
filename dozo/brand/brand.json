@@ -7027,8 +7027,8 @@
     },
     {
       "file": "apps/mobile/components/thread/thread-screen.tsx",
-      "find": "            }\n          >\n            <ThreadComposer\n              key={threadKey}\n",
-      "replace": "            }\n          >\n            <DozoQueued\n              botId={inGroup || chatId ? undefined : botId}\n              running={isRunWorking(currentBotStatus)}\n              composerRef={composer.composerRef}\n            >\n            <ThreadComposer\n              key={threadKey}\n",
+      "find": "            }\n          >\n            <ThreadComposer\n              key={shownThreadId ? `${threadKey}:${shownThreadId}` : threadKey}\n",
+      "replace": "            }\n          >\n            <DozoQueued\n              botId={inGroup || chatId ? undefined : botId}\n              running={isRunWorking(currentBotStatus)}\n              composerRef={composer.composerRef}\n            >\n            <ThreadComposer\n              key={shownThreadId ? `${threadKey}:${shownThreadId}` : threadKey}\n",
       "requires": [
         "apps/mobile/components/thread/dozo-queued.tsx",
         "apps/mobile/lib/dozo-chat-target.ts"
