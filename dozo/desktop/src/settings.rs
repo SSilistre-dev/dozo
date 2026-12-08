@@ -74,6 +74,20 @@ pub fn parse(text: &str) -> Settings {
     settings
 }
 
+/// Dozo's own server: what a fresh install connects to, so the first launch opens the app instead
+/// of asking for a server. Change Server… picks another.
+pub const DEFAULT_SERVER: &str = "https://app.dozo.bot";
+
+impl Settings {
+    /// With no usable address saved and not the server on this computer, the default server.
+    pub fn or_default_server(mut self) -> Settings {
+        if self.server.is_none() && !self.this_computer {
+            self.server = parse_server(DEFAULT_SERVER).ok();
+        }
+        self
+    }
+}
+
 pub fn render(settings: &Settings) -> String {
     let mut text = settings
         .server
@@ -137,6 +151,15 @@ mod tests {
                 }
             );
         }
+    }
+
+    #[test]
+    fn a_fresh_install_has_the_default_server_and_a_chosen_one_is_kept() {
+        let fresh = parse("").or_default_server();
+        assert_eq!(fresh.server.as_ref().map(Url::as_str), Some("https://app.dozo.bot/"));
+        assert_eq!(parse("https://dozo.example.com/\n").or_default_server().server, server());
+        // The server on this computer has no address until it first starts: it stays its own.
+        assert_eq!(parse("this_computer=true\n").or_default_server().server, None);
     }
 
     #[test]

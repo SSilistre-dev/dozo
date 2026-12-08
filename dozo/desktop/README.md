@@ -5,10 +5,10 @@ shell. Upstream's Electron app in `apps/desktop` is separate and is neither edit
 
 ## What it does
 
-- The first launch asks for the server (default `https://app.dozo.bot`, or one click for the
-  server on this computer, which the app downloads, sets up and runs itself: "The server on this
-  computer" below). The choice is saved and can be changed from
-  the menu (Dozo, Change Server…) or from Settings.
+- The first launch opens `https://app.dozo.bot` (`DEFAULT_SERVER` in `src/settings.rs`) without
+  asking. Another server, or the server on this computer, which the app downloads, sets up and
+  runs itself ("The server on this computer" below), is chosen from the menu (Dozo, Change
+  Server…) or from Settings, and the choice is saved.
 - A server that cannot be reached gives a screen with Try again and Change server, not a blank page.
 - A chosen server (not the one on this computer) is the window's first page: no bundled page
   before it (`src/start.rs`). The web view says nothing of a load that failed, so the app watches
