@@ -46,6 +46,14 @@ describe("the answers a card offers its viewer", () => {
     expect(dozoOfferedAnswers({ ...snap, run: null }, "ada")).toEqual(messages);
   });
 
+  it("marks another member's open card as answered only by those, so the cards offer no edit", () => {
+    const marked = (viewer: string) =>
+      dozoOfferedAnswers(snapshot(["allow", "deny"]), viewer)?.map((message) =>
+        message.blocks.map((block) => "answersOnly" in block),
+      );
+    expect(marked("ada")).toEqual([[true], [false], [false]]);
+  });
+
   it("leaves every card whole when the server sends no such answers", () => {
     const snap = snapshot();
     expect(dozoOfferedAnswers(snap, "ada")).toBe(snap.messages);

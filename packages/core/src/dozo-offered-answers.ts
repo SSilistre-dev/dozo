@@ -10,7 +10,8 @@ type OfferedSnapshot<M> = {
 /**
  * The chat's messages with each open card of another member's run offering only the answers the
  * server takes from this viewer (the snapshot's othersCardAnswers, dozo-thread-snapshot.ts): a
- * Space's owner never sees Always allow or another lasting choice the server would refuse.
+ * Space's owner never sees Always allow, another lasting choice or an edit the server would
+ * refuse. The cards read `answersOnly` and offer no editor.
  * Reached through the chat views' brand rules (brand.json).
  */
 export function dozoOfferedAnswers<M extends { runId?: string | null; blocks: readonly Card[] }>(
@@ -25,7 +26,12 @@ export function dozoOfferedAnswers<M extends { runId?: string | null; blocks: re
     if (!message.runId || !othersRunIds.has(message.runId)) return message;
     const blocks = message.blocks.map((block) =>
       block.kind === "ask" && block.status !== "answered" && block.actions
-        ? { ...block, actions: block.actions.filter((action) => answers.includes(action.id)) }
+        ? {
+            ...block,
+            actions: block.actions.filter((action) => answers.includes(action.id)),
+            // Nor an edit of the draft or the instructions: the server takes only these answers.
+            answersOnly: true,
+          }
         : block,
     );
     return { ...message, blocks };

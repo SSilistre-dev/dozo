@@ -19537,6 +19537,48 @@
       "reason": "Space owner answers: another member's card offers the viewer only the answers the server takes from them (dozo-offered-answers.ts)"
     },
     {
+      "file": "apps/web/src/components/messages/AskCard.tsx",
+      "find": "        action.id === \"allow\" ? [action, { id: \"edit\", label: t`Edit` }] : [action],\n",
+      "replace": "        action.id === \"allow\" && !(\"answersOnly\" in block)\n          ? [action, { id: \"edit\", label: t`Edit` }]\n          : [action],\n",
+      "reason": "Space owner answers: on another member's card the viewer answers only with its actions, so the card offers no edit the server would refuse (answersOnly, dozo-offered-answers.ts)"
+    },
+    {
+      "file": "apps/web/src/components/messages/OutgoingDraftCard.tsx",
+      "find": "<fieldset disabled={answer.pending} className",
+      "replace": "<fieldset disabled={answer.pending || \"answersOnly\" in block} className",
+      "reason": "Space owner answers: on another member's card the viewer answers only with its actions, so the card offers no edit the server would refuse (answersOnly, dozo-offered-answers.ts)"
+    },
+    {
+      "file": "apps/mobile/components/cards/OutgoingDraftCard.tsx",
+      "find": "  const editable = Boolean(open && !answer.pending);",
+      "replace": "  const editable = Boolean(open && !answer.pending && !(\"answersOnly\" in block));",
+      "reason": "Space owner answers: on another member's card the viewer answers only with its actions, so the card offers no edit the server would refuse (answersOnly, dozo-offered-answers.ts)"
+    },
+    {
+      "file": "apps/mobile/components/cards/AskActions.tsx",
+      "find": "  instructions,\n  routineUpdate,\n",
+      "replace": "  instructions,\n  answersOnly,\n  routineUpdate,\n",
+      "reason": "Space owner answers: on another member's card the viewer answers only with its actions, so the card offers no edit the server would refuse (answersOnly, dozo-offered-answers.ts)"
+    },
+    {
+      "file": "apps/mobile/components/cards/AskActions.tsx",
+      "find": "  instructions?: string;\n  routineUpdate?: boolean;\n",
+      "replace": "  instructions?: string;\n  /** Another member's card: answered with its actions only, never an edit. */\n  answersOnly?: boolean;\n  routineUpdate?: boolean;\n",
+      "reason": "Space owner answers: on another member's card the viewer answers only with its actions, so the card offers no edit the server would refuse (answersOnly, dozo-offered-answers.ts)"
+    },
+    {
+      "file": "apps/mobile/components/cards/AskActions.tsx",
+      "find": "    instructions !== undefined\n      ? actions.flatMap(",
+      "replace": "    instructions !== undefined && !answersOnly\n      ? actions.flatMap(",
+      "reason": "Space owner answers: on another member's card the viewer answers only with its actions, so the card offers no edit the server would refuse (answersOnly, dozo-offered-answers.ts)"
+    },
+    {
+      "file": "apps/mobile/components/thread/message-bubble.tsx",
+      "find": "                  instructions={askBlock.instructionUpdate?.after}\n                  routineUpdate=",
+      "replace": "                  instructions={askBlock.instructionUpdate?.after}\n                  answersOnly={\"answersOnly\" in askBlock}\n                  routineUpdate=",
+      "reason": "Space owner answers: on another member's card the viewer answers only with its actions, so the card offers no edit the server would refuse (answersOnly, dozo-offered-answers.ts)"
+    },
+    {
       "file": "packages/adapters/src/runs/tools/run-tools-tasks.ts",
       "find": "*/\nasync function routineVisibilityFor(",
       "replace": "*/\nexport async function routineVisibilityFor(",
