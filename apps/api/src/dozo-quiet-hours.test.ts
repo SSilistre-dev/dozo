@@ -19,11 +19,8 @@ vi.mock("@rakazo/adapters", async (importOriginal) => {
       ranges: stored.get(userId) ?? [],
       notifications: modes.get(userId) ?? "wait",
     }),
-    saveDozoQuietNotifications: async (
-      _prisma: unknown,
-      userId: string,
-      mode: "wait" | "silent",
-    ) => void modes.set(userId, mode),
+    saveDozoQuietNotifications: async (_prisma: unknown, userId: string, mode: "wait" | "silent") =>
+      void modes.set(userId, mode),
     // The same change as the database's: the pure part is the adapter's own.
     saveDozoQuietHours: async (
       _deps: unknown,
@@ -111,7 +108,9 @@ describe("quiet hours routes", () => {
       hours: { startMinute: 12 * 60, endMinute: 13 * 60 },
       ranges: [WEEKDAY_LUNCH, WEEKEND_MORNING],
     };
-    expect(await client("ada").set({ ranges: [WEEKDAY_LUNCH, WEEKEND_MORNING] })).toMatchObject(both);
+    expect(await client("ada").set({ ranges: [WEEKDAY_LUNCH, WEEKEND_MORNING] })).toMatchObject(
+      both,
+    );
     expect(await client("ada").get()).toMatchObject(both);
     expect(stored.get("ada")).toEqual([WEEKDAY_LUNCH, WEEKEND_MORNING]);
   });
