@@ -7,7 +7,10 @@
   "urls": {
     "github.com/elie222/rakazo": "github.com/SSilistre-dev/dozo"
   },
-  "placeholders": ["dozo.example", "OWNER/"],
+  "placeholders": [
+    "dozo.example",
+    "OWNER/"
+  ],
   "include": [
     "apps/web/**",
     "apps/api/**",
@@ -167,213 +170,1072 @@
         "text": "\"rakazo\", command]",
         "reason": "the shell's own name ($0) while it runs the command on the remote computer; never shown"
       },
-      { "file": "apps/web/src/pages/settings/AccountSettingsOverlay.tsx", "text": "value=\"rakazo\"", "reason": "stored avatar-set enum value, never displayed" },
-      { "file": "apps/web/src/pages/shell/bots/avatar-studio-popover.tsx", "text": "value=\"rakazo\"", "reason": "stored avatar-set enum value, never displayed" },
-      { "file": "packages/contracts/src/clients/desktop.ts", "text": "extends RakazoDesktopPageApp {", "reason": "type name of the desktop bridge (RakazoDesktop is kept), in an extends clause the gate cannot tell from prose" },
-      { "file": "packages/contracts/src/bots/bot-avatar.ts", "text": "[\"organic\", \"rakazo\"]", "reason": "stored avatar-set enum values" },
-      { "file": "packages/contracts/src/bots/bot-avatar.ts", "text": "value === \"rakazo\" ? \"rakazo\"", "reason": "stored avatar-set enum value" },
-      { "file": "packages/core/src/bots/bot-look.ts", "text": "avatarSet === \"rakazo\"", "count": 2, "reason": "stored avatar-set enum value" },
-      { "file": "packages/core/src/avatars/logo-avatar-activity.ts", "text": "avatarSet === \"rakazo\"", "reason": "stored avatar-set enum value" },
-      { "file": "packages/core/src/avatars/notification-avatar.ts", "text": "avatarSet === \"rakazo\"", "reason": "stored avatar-set enum value" },
-      { "file": "packages/db/src/bots/bot-avatar-choice.ts", "text": "avatarSet === \"rakazo\"", "reason": "stored avatar-set enum value" },
-      { "file": "packages/ui-web/src/bot-avatar.tsx", "text": "avatarSet === \"rakazo\"", "reason": "stored avatar-set enum value" },
-      { "file": "apps/web/src/pages/shell/bots/avatar-studio-popover.tsx", "text": "botAvatarSetName(\"rakazo\")", "reason": "stored avatar-set enum value, named by the one function" },
-      { "file": "apps/web/src/pages/settings/AccountSettingsOverlay.tsx", "text": "botAvatarSetName(\"rakazo\")", "reason": "stored avatar-set enum value, named by the one function" },
-      { "file": "apps/mobile/app/(settings)/general.tsx", "text": "botAvatarSetName(\"rakazo\")", "reason": "stored avatar-set enum value, named by the one function" },
-      { "file": "apps/mobile/app/bot-settings.tsx", "text": "botAvatarSetName(\"rakazo\")", "reason": "stored avatar-set enum value, named by the one function" },
-      { "file": "packages/i18n/src/dozo-avatar-set-names.ts", "text": "set === \"rakazo\"", "reason": "stored avatar-set enum value" },
-      { "file": "packages/contracts/src/bots/bot-email.ts", "text": "\"rakazo\",", "reason": "reserved bot e-mail names: a guard list, not displayed" },
-      { "file": "packages/contracts/src/bots/bot-email.ts", "text": "anything rakazo*", "reason": "developer comment on the reserved-name guard below it" },
-      { "file": "packages/contracts/src/bots/bot-email.ts", "text": "startsWith(\"rakazo\")", "reason": "reserved bot e-mail names: a guard, not displayed" },
-      { "file": "packages/db/src/encryption/content-keys.ts", "text": "Buffer.from(\"rakazo\")", "reason": "key-derivation salt; changing it breaks decryption" },
-      { "file": "packages/logging/src/logger.ts", "text": "service: \"rakazo\"", "reason": "operator log service name" },
-      { "file": "packages/adapters/src/providers/computer/local-vm/apple-container-sandbox.ts", "text": "table inet rakazo", "count": 3, "reason": "nftables table name inside the sandbox, not shown" },
-      { "file": "packages/adapters/src/providers/computer/local-vm/apple-container-sandbox.ts", "text": "\"inet\", \"rakazo\"", "reason": "nftables table name inside the sandbox, not shown" },
-      { "file": "packages/adapters/src/providers/computer/boat/boat-sandbox.ts", "text": "replace(\"rakazo\", \"[r]akazo\")", "reason": "process-match marker, internal" },
-      { "file": "packages/adapters/src/messaging/chat-sdk-surface.ts", "text": "?? \"rakazo\"", "reason": "bot user name on the internal chat bridge, not displayed" },
-      { "file": "packages/adapters/src/providers/computer/daytona/daytona-sandbox.ts", "text": "rakazo: \"computer\"", "reason": "label key on the vendor's sandbox, operator-visible only, existing sandboxes carry it" },
-      { "file": "packages/adapters/src/computers/sandbox/remote-desktop-sandbox.ts", "text": "rakazo: \"computer\"", "reason": "metadata key on the vendor's sandbox, operator-visible only, existing sandboxes carry it" },
-      { "file": "packages/adapters/src/providers/memory/hindsight/hindsight-memory-provider.ts", "text": "/^rakazo-/i", "reason": "reserved bank prefix regex over stored namespaces (AUDIT 6)" },
-      { "file": "packages/adapters/src/providers/computer/desktop/desktop-process-tree.ts", "text": "\"RakazoJobLimits\"", "reason": "Windows job-object struct type name (a code identifier), not displayed" },
-      { "file": "packages/adapters/src/dozo-local-postgres.ts", "text": "export const DATABASE = \"rakazo\"", "reason": "the local server's database and owner role names (server-bundle start contract), never displayed" },
-      { "file": "packages/adapters/src/providers/computer/desktop/desktop-process-tree.ts", "text": "\"RakazoJobIoCounters\"", "reason": "Windows job-object struct type name (a code identifier), not displayed" },
-      { "file": "packages/adapters/src/providers/computer/desktop/desktop-process-tree.ts", "text": "\"RakazoJobExtendedLimits\"", "reason": "Windows job-object struct type name (a code identifier), not displayed" },
-      { "file": "packages/adapters/src/providers/secret-store/infisical/infisical-secret-store.ts", "text": "/rakazo_start_check", "reason": "key of the secret-store health probe, never displayed" },
-      { "file": "packages/adapters/src/providers/web/keenable/keenable-web.ts", "text": "\"X-Keenable-Title\": \"rakazo\"", "reason": "X-Keenable-Title header to a vendor; operator-visible only, vendor may key on it (AUDIT 20)" },
-      { "file": "packages/adapters/src/providers/messaging/linq-whatsapp/linq-whatsapp-adapter.ts", "text": "userName = \"rakazo\"", "reason": "client name sent to the Linq WhatsApp vendor; operator-visible only" },
-      { "file": "packages/adapters/src/runtime/pi/models/pi-codex-catalog.ts", "text": "originator: \"rakazo\"", "reason": "originator value validated by the Codex backend; changing it can break sign-in (AUDIT 20)" },
-      { "file": "packages/adapters/src/billing/plan-limits.ts", "text": "originator: \"rakazo\"", "reason": "originator value validated by the Codex backend; changing it can break sign-in (AUDIT 20)" },
-      { "file": "packages/adapters/src/runtime/pi/stream/pi-runtime-stream.ts", "text": "\"x-opencode-client\": \"rakazo\"", "reason": "x-opencode-client vendor header; operator-visible only (AUDIT 20)" },
-      { "file": "packages/adapters/src/runtime/pi/usage/pi-telemetry-otel.ts", "text": "startsWith(\"rakazo.\")", "reason": "attribute-key prefix of the dotted keys, not shown" },
-      { "file": "packages/adapters/src/secrets/secret-store-fake.ts", "text": "\"/rakazo\"", "count": 2, "reason": "folder of the offline secret-store emulator, never shown" },
-      { "file": "packages/ui-tokens/scripts/export-brand.ts", "text": "apps/www/public/brand/rakazo-mark.png", "reason": "output path of the icon export script in apps/www, outside the stack" },
-      { "file": "apps/web/src/lib/computers/computer-screen.ts", "text": "rakazoScreen as ScreenFrameState", "reason": "message key of the screen frame, a cast in code; the word after it makes it look like prose" },
-      { "file": "infra/sandboxes/computer/rakazo-focus-or-launch", "text": "browser rakazo-browser starts", "reason": "docstring naming the installed executable; internal" },
-      { "file": "infra/sandboxes/computer/rakazo-focus-or-launch", "text": "Profile rakazo-browser would use", "reason": "docstring naming the installed executable; internal" },
-      { "file": "infra/sandboxes/computer/start.sh", "text": "failed to register rakazo-browser for $mime", "reason": "error line naming the installed executable, operator-visible only" },
-      { "file": "infra/sandboxes/computer/test_page_browser.py", "text": "\"__rakazoTyping = \"", "reason": "probe text of the page-browser script, a code identifier inside a string" },
-      { "file": "infra/sandboxes/supervisor/src/identity.ts", "text": "COMPUTER_IMAGE + rakazo.workspaceId (same rule as isRakazoContainer).", "reason": "developer comment naming a label key and a function" },
-      { "file": "infra/sandboxes/supervisor/src/identity.ts", "text": "inspect with the same managed rule as isRakazoContainer.", "reason": "developer comment naming a function" },
-      { "file": "packages/ui-web/src/bot-avatar.tsx", "text": "rakazo-bot-avatar-ring rakazo-bot-avatar-ring-working absolute", "reason": "second class of a className list; the avatar CSS names stay" },
-      { "file": "apps/mobile/app.json", "text": "\"RakazoWidgets\"", "reason": "widget target name in Xcode; never shown" },
-      { "file": "apps/mobile/app.json", "text": "\"scheme\": [\"rakazo\", \"dozo\"]", "reason": "deep-link scheme: the API trusts it as the app's origin and builds notification links with it, so it changes only together with the server (README, Identifiers); the fork's own scheme comes after it" },
-      { "file": "apps/mobile/app/(settings)/general.tsx", "text": "value: \"rakazo\"", "reason": "stored avatar-set enum value, never displayed" },
-      { "file": "apps/mobile/app/bot-settings.tsx", "text": "key: \"rakazo\"", "reason": "stored avatar-set enum value, never displayed" },
-      { "file": "apps/mobile/app/new-bot.tsx", "text": "currentSet === \"rakazo\"", "reason": "stored avatar-set enum value" },
-      { "file": "apps/mobile/components/media/pdf-preview.tsx", "text": "\"RakazoPdfView\"", "count": 2, "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/ios-intents/RakazoIntents.swift", "text": "\"RakazoDefaultApiBase\"", "reason": "Info.plist key read by the Siri intents" },
-      { "file": "apps/mobile/ios-intents/RakazoIntents.swift", "text": "\"RakazoPendingVoiceChat\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/ios-intents/RakazoIntents.swift", "text": "RakazoSession", "count": 17, "reason": "Swift type name; `struct` is not a keyword the camel-name row knows" },
-      { "file": "apps/mobile/ios-intents/RakazoIntents.swift", "text": "RakazoShortcuts", "reason": "Swift type name; `struct` is not a keyword the camel-name row knows" },
-      { "file": "apps/mobile/ios-widgets/RakazoWidgets.swift", "text": "RakazoWidgets", "reason": "Swift type name; `struct` is not a keyword the camel-name row knows" },
-      { "file": "apps/mobile/lib/calls/call-background.ts", "text": "\"RakazoNotifications\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/lib/composer/file-drop.ts", "text": "\"RakazoFileDrop\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/lib/layout/fold-regions.ts", "text": "\"RakazoFoldRegions\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/lib/calls/incoming-calls.ts", "text": "\"RakazoNotifications\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/lib/notifications/live-notifications.ts", "text": "\"RakazoNotifications\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/lib/native/native-list-scroll.ts", "text": "\"RakazoListScroll\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/lib/api/network-cache.ts", "text": "\"RakazoNetworkCache\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/lib/notifications/notification-open.ts", "text": "\"rakazo:\"", "reason": "the kept deep-link scheme, compared with a URL's protocol" },
-      { "file": "apps/mobile/lib/notifications/notification-open.ts", "text": "`rakazo.${key}`", "reason": "prefix of the notification data keys the server sends (rakazo.threadId); never shown" },
-      { "file": "apps/mobile/lib/notifications/push.ts", "text": "\"RakazoNotifications\"", "count": 2, "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/lib/auth/sso.ts", "text": "\"rakazo:\"", "reason": "the kept deep-link scheme, compared with a URL's protocol" },
-      { "file": "apps/mobile/lib/calls/voice-chat-intent.ts", "text": "\"RakazoVoiceChat\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/lib/notifications/work-activity.ts", "text": "\"RakazoNotifications\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/modules/rakazo-file-drop/expo-module.config.json", "text": "\"RakazoFileDropModule\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/modules/rakazo-file-drop/expo-module.config.json", "text": "\"com.rakazo.filedrop.RakazoFileDropModule\"", "reason": "Android class of a local native module; Android is not built" },
-      { "file": "apps/mobile/modules/rakazo-file-drop/ios/RakazoFileDrop.podspec", "text": "'RakazoFileDrop'", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/modules/rakazo-file-drop/ios/RakazoFileDropModule.swift", "text": "\"RakazoFileDrop\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/modules/rakazo-fold-regions/expo-module.config.json", "text": "\"RakazoFoldRegionsModule\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/modules/rakazo-fold-regions/ios/RakazoFoldRegions.podspec", "text": "'RakazoFoldRegions'", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/modules/rakazo-fold-regions/ios/RakazoFoldRegionsModule.swift", "text": "\"RakazoFoldRegions\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/modules/rakazo-list-scroll/expo-module.config.json", "text": "\"RakazoListScrollModule\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/modules/rakazo-list-scroll/ios/RakazoListScroll.podspec", "text": "'RakazoListScroll'", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/modules/rakazo-list-scroll/ios/RakazoListScrollModule.swift", "text": "\"RakazoListScroll\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/lib/appearance/app-icon.ts", "text": "\"RakazoAppIcon\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/modules/rakazo-app-icon/expo-module.config.json", "text": "\"RakazoAppIconModule\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/modules/rakazo-app-icon/ios/RakazoAppIcon.podspec", "text": "'RakazoAppIcon'", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/modules/rakazo-app-icon/ios/RakazoAppIconModule.swift", "text": "\"RakazoAppIcon\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/modules/rakazo-sheet-layout/expo-module.config.json", "text": "\"RakazoSheetLayoutSubscriber\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/modules/rakazo-sheet-layout/ios/RakazoSheetLayout.podspec", "text": "'RakazoSheetLayout'", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "packages/adapters/src/providers/browser/docker/docker-protected-browser.ts", "text": "\"rakazo-protected-browser-1\", \"rakazo-protected-browser-2\"", "reason": "container names of the protected browser slots, reserved through the Docker daemon by this name; never shown" },
-      { "file": "packages/adapters/src/providers/browser/docker/docker-protected-browser.ts", "text": "\"com.rakazo.protected-browser\"", "reason": "label the code sets and filters protected browser containers by; never shown" },
-      { "file": "packages/adapters/src/providers/browser/docker/docker-protected-browser.ts", "text": "\"rakazo-browser-\"", "reason": "prefix of a temporary directory name; never shown" },
-      { "file": "packages/adapters/src/providers/browser/docker/protected-browser-smoke.mjs", "text": "\"rakazo/protected-browser:smoke\"", "reason": "local image tag of the smoke run, built and run on the same machine; never shown" },
-      { "file": "packages/core/src/integrations/integration-catalog.ts", "text": "\"https://app.rakazo.com\"", "reason": "the origin the Postiz service accepts sign-in from; Dozo's own origin is not accepted there, so the preset stays hidden on a Dozo deployment (signInOrigins), as intended" },
-      { "file": "apps/mobile/plugins/with-alternate-app-icons.js", "text": "\"rakazo-app-icons\"", "reason": "name of an image cache folder in the build; never shown" },
-      { "file": "apps/mobile/modules/rakazo-network-cache/expo-module.config.json", "text": "\"RakazoNetworkCacheModule\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/modules/rakazo-network-cache/ios/RakazoNetworkCache.podspec", "text": "'RakazoNetworkCache'", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/modules/rakazo-network-cache/ios/RakazoNetworkCacheModule.swift", "text": "\"RakazoNetworkCache\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/modules/rakazo-notifications/expo-module.config.json", "text": "\"RakazoCallsSubscriber\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/modules/rakazo-notifications/expo-module.config.json", "text": "\"RakazoNotificationsModule\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/modules/rakazo-notifications/expo-module.config.json", "text": "\"com.rakazo.notifications.RakazoNotificationsModule\"", "reason": "Android class of a local native module; Android is not built" },
-      { "file": "apps/mobile/modules/rakazo-notifications/ios/RakazoIncomingCalls.swift", "text": "\"RakazoIncomingCallChanged\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/modules/rakazo-notifications/ios/RakazoIncomingCalls.swift", "text": "\"RakazoNotifications\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/modules/rakazo-notifications/ios/RakazoNotifications.podspec", "text": "'RakazoNotifications'", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/modules/rakazo-notifications/ios/WorkActivityAttributes.swift", "text": "parts.scheme = \"rakazo\"", "reason": "the kept deep-link scheme of the Live Activity's link" },
-      { "file": "apps/mobile/modules/rakazo-pdf-view/expo-module.config.json", "text": "\"RakazoPdfViewModule\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/modules/rakazo-pdf-view/expo-module.config.json", "text": "\"com.rakazo.pdfview.RakazoPdfViewModule\"", "reason": "Android class of a local native module; Android is not built" },
-      { "file": "apps/mobile/modules/rakazo-pdf-view/ios/RakazoPdfView.podspec", "text": "'RakazoPdfView'", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/modules/rakazo-pdf-view/ios/RakazoPdfViewModule.swift", "text": "\"RakazoPdfView\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/modules/rakazo-voice-chat/expo-module.config.json", "text": "\"RakazoVoiceChatModule\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/modules/rakazo-voice-chat/ios/RakazoVoiceChat.podspec", "text": "'RakazoVoiceChat'", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/modules/rakazo-voice-chat/ios/RakazoVoiceChatModule.swift", "text": "\"RakazoPendingVoiceChat\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/modules/rakazo-voice-chat/ios/RakazoVoiceChatModule.swift", "text": "\"RakazoVoiceChat\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/plugins/with-app-intents.js", "text": "\"RakazoWidgets\"", "reason": "widget target name in Xcode; never shown" },
-      { "file": "apps/api/src/http/drain.ts", "text": "org.rakazo.run-drain-signal", "reason": "docker label key named in a developer comment; the label itself is a kept identifier, never shown" },
-      { "file": "apps/mobile/app.json", "text": "\"RakazoWatch\"", "reason": "Xcode target name of the watch app; never shown" },
-      { "file": "apps/mobile/app.json", "text": "\"RakazoWatchComplications\"", "reason": "Xcode target name of the watch complications; never shown" },
-      { "file": "apps/mobile/plugins/with-apple-watch.js", "text": "\"RakazoWatch\"", "reason": "Xcode target name of the watch app, the config plugin's constant; never shown" },
-      { "file": "apps/mobile/plugins/with-apple-watch.js", "text": "\"RakazoWatchComplications\"", "reason": "Xcode target name of the watch complications, the config plugin's constant; never shown" },
-      { "file": "apps/mobile/ios-watch/RakazoWatch.swift", "text": "struct RakazoWatch: App", "reason": "Swift type of the watch app, named after its file; never shown" },
-      { "file": "apps/mobile/native/watch/WatchRelay.swift", "text": "throws -> RakazoSession", "reason": "Swift type of the watch relay's session, in a return type; never shown" },
-      { "file": "apps/mobile/native/watch/WatchRelay.swift", "text": "let session: RakazoSession", "reason": "Swift type of the watch relay's session, in a declaration; never shown" },
-      { "file": "apps/mobile/native/watch/WatchRelay.swift", "text": "\"RakazoWatchChatChanged\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/modules/rakazo-notifications/ios/RakazoIncomingCalls.swift", "text": "\"RakazoWatchChatChanged\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/components/composer/composer-keyboard.tsx", "text": "\"RakazoComposerKeyboard\"", "count": 2, "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/modules/rakazo-composer-keyboard/expo-module.config.json", "text": "\"RakazoComposerKeyboardModule\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/modules/rakazo-composer-keyboard/ios/RakazoComposerKeyboard.podspec", "text": "'RakazoComposerKeyboard'", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/modules/rakazo-composer-keyboard/ios/RakazoComposerKeyboardModule.swift", "text": "\"RakazoComposerKeyboard\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/lib/notifications/watch-chat.ts", "text": "\"RakazoNotifications\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/lib/personal-calendar/device-calendar.ts", "text": "\"RakazoCalendar\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/modules/rakazo-calendar/expo-module.config.json", "text": "\"RakazoCalendarModule\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/modules/rakazo-calendar/ios/RakazoCalendar.podspec", "text": "'RakazoCalendar'", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "apps/mobile/modules/rakazo-calendar/ios/RakazoCalendarModule.swift", "text": "\"RakazoCalendar\"", "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown" },
-      { "file": "packages/core/src/node/sealed-box.ts", "text": "rakazo sealed box v1", "reason": "key-derivation info string: changing it breaks decryption of stored data" },
-      { "file": "packages/db/src/runs/routine-items.ts", "text": "\"rakazo/routine-items/v1\"", "reason": "key-derivation info string of the index a routine keeps of the items it reported or skipped: never shown, and changing it stops every stored item from matching" },
-      { "file": "infra/sandboxes/computer/start.sh", "text": "already names rakazo-browser for every type", "reason": "developer comment naming the installed executable" },
-      { "file": "infra/sandboxes/supervisor/src/computer-spec.ts", "text": "variable rakazo-browser reads", "reason": "developer comment naming the installed executable" },
-      { "file": "packages/ui-tokens/scripts/export-brand.ts", "text": "rakazo-mark-72.webp", "reason": "output name of upstream's marketing-site export script (it writes into apps/www, which Dozo does not build or ship); never run by a Dozo build, never shown" },
-      { "file": "packages/i18n/locales/ar/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
-      { "file": "packages/i18n/locales/de/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
-      { "file": "packages/i18n/locales/en/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
-      { "file": "packages/i18n/locales/es/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
-      { "file": "packages/i18n/locales/fr/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
-      { "file": "packages/i18n/locales/he/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
-      { "file": "packages/i18n/locales/hi/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
-      { "file": "packages/i18n/locales/id/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
-      { "file": "packages/i18n/locales/it/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
-      { "file": "packages/i18n/locales/ja/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
-      { "file": "packages/i18n/locales/ko/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
-      { "file": "packages/i18n/locales/nl/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
-      { "file": "packages/i18n/locales/pl/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
-      { "file": "packages/i18n/locales/pt-BR/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
-      { "file": "packages/i18n/locales/ru/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
-      { "file": "packages/i18n/locales/th/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
-      { "file": "packages/i18n/locales/tr/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
-      { "file": "packages/i18n/locales/uk/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
-      { "file": "packages/i18n/locales/vi/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
-      { "file": "packages/i18n/locales/zh-CN/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
-      { "file": "packages/i18n/locales/zh-TW/messages.po", "text": "support@rakazo.com", "count": 2, "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown" },
-      { "file": "packages/adapters/src/runtime/pi/pi-runtime-transcript.ts", "text": "void rakazoHistory;", "reason": "property names of the stored message tags, discarded before the provider sees the message; never shown" },
-      { "file": "packages/adapters/src/runtime/pi/pi-runtime-transcript.ts", "text": "void rakazoMessageId;", "reason": "property names of the stored message tags, discarded before the provider sees the message; never shown" },
-      { "file": "packages/adapters/src/runtime/pi/pi-runtime-transcript.ts", "text": "void rakazoCreatedAt;", "reason": "property names of the stored message tags, discarded before the provider sees the message; never shown" },
-      { "file": "apps/api/src/bots/agent-import.ts", "text": "if (base.source === \"grok_bot\" || base.source === \"rakazo\") {", "reason": "stored import-source value of an exported bot (\"rakazo\", beside \"grok_bot\"), never displayed" },
-      { "file": "apps/api/src/bots/agent-import.ts", "text": "const file = [\"grok_bot\", \"rakazo\"].includes(base.source) ? \"routines\" : \"cron/jobs.json\";", "reason": "stored import-source value of an exported bot (\"rakazo\", beside \"grok_bot\"), never displayed" },
-      { "file": "apps/web/src/pages/shell/bots/agent-import.tsx", "text": "type Origin = AgentImportAssistant[\"id\"] | \"rakazo\" | \"another\";", "reason": "the import-source id and test ids of the bot-export source card; the card's own label is the translated product name" },
-      { "file": "apps/web/src/pages/shell/bots/agent-import.tsx", "text": "origin === \"rakazo\" &&", "reason": "the import-source id and test ids of the bot-export source card; the card's own label is the translated product name" },
-      { "file": "apps/web/src/pages/shell/bots/agent-import.tsx", "text": "onClick={() => setOrigin(\"rakazo\")}", "reason": "the import-source id and test ids of the bot-export source card; the card's own label is the translated product name" },
-      { "file": "apps/web/src/pages/shell/bots/agent-import.tsx", "text": "if (origin === \"rakazo\")", "reason": "the import-source id and test ids of the bot-export source card; the card's own label is the translated product name" },
-      { "file": "apps/web/src/pages/shell/bots/agent-import.tsx", "text": "<section data-testid=\"agent-import-rakazo\">", "reason": "the import-source id and test ids of the bot-export source card; the card's own label is the translated product name" },
-      { "file": "apps/web/src/pages/shell/bots/agent-import.tsx", "text": "data-testid=\"agent-import-rakazo-file\"", "reason": "the import-source id and test ids of the bot-export source card; the card's own label is the translated product name" },
-      { "file": "apps/web/src/pages/shell/bots/agent-import.tsx", "text": ") : origin === \"rakazo\" ? (", "reason": "the import-source id and test ids of the bot-export source card; the card's own label is the translated product name" },
-      { "file": "apps/web/src/pages/shell/bots/bot-export-picker.tsx", "text": "const rakazo = path === RAKAZO_BOT_EXPORT_PATH;", "reason": "local variable and error-text helper names of the bot-export branch of the picker, never displayed" },
-      { "file": "apps/web/src/pages/shell/bots/bot-export-picker.tsx", "text": "return (rakazo ? rakazoExportErrorText : grokBotErrorText)(\"not_export\");", "reason": "local variable and error-text helper names of the bot-export branch of the picker, never displayed" },
-      { "file": "apps/web/src/pages/shell/bots/bot-export-picker.tsx", "text": "return (rakazo ? rakazoImportErrorText : agentImportErrorText)(result) ?? result.error;", "reason": "local variable and error-text helper names of the bot-export branch of the picker, never displayed" },
-      { "file": "apps/web/src/pages/shell/bots/bot-export-picker.tsx", "text": "if (made && reasons.size === 0 && (!rakazo || !left)) onImported(made);", "reason": "local variable and error-text helper names of the bot-export branch of the picker, never displayed" },
-      { "file": "apps/web/src/pages/shell/bots/bot-export-picker.tsx", "text": "rakazo &&", "reason": "local variable and error-text helper names of the bot-export branch of the picker, never displayed" },
-      { "file": "apps/web/src/pages/shell/bots/bot-export-picker.tsx", "text": "{first && (rakazo || picked.length === 0) ? (", "reason": "local variable and error-text helper names of the bot-export branch of the picker, never displayed" },
-      { "file": "apps/web/src/pages/shell/bots/bot-export-picker.tsx", "text": ") : rakazo ? (", "reason": "local variable and error-text helper names of the bot-export branch of the picker, never displayed" },
-      { "file": "packages/contracts/src/clients/network-host.ts", "text": "* Accepts what a person would actually type (\"localhost:5173\", \"rakazo.example.com\")", "reason": "example hostname in a doc comment, never shown" },
-      { "file": "packages/contracts/src/integrations/agent-import.ts", "text": "export const RAKAZO_BOT_EXPORT_PATH = \"rakazo-bot-export.json\";", "reason": "file name of a bot export and the stored import-source value, read from files other servers made" },
-      { "file": "packages/contracts/src/integrations/agent-import.ts", "text": "\"rakazo\",", "reason": "file name of a bot export and the stored import-source value, read from files other servers made" },
-      { "file": "packages/core/src/agent-import/index.ts", "text": "import { parseRakazoBot, readRakazoBotImportJson } from \"./rakazo-bot.js\";", "reason": "stored import-source value and the names of the bot-export reader" },
-      { "file": "packages/core/src/agent-import/index.ts", "text": "} from \"./rakazo-bot.js\";", "count": 3, "reason": "stored import-source value and the names of the bot-export reader" },
-      { "file": "packages/core/src/agent-import/index.ts", "text": "source: Exclude<AgentImportSource, \"document\" | \"template\" | \"grok_bot\" | \"rakazo\">;", "reason": "stored import-source value and the names of the bot-export reader" },
-      { "file": "packages/core/src/agent-import/index.ts", "text": "return exported ? plan(\"rakazo\", parseRakazoBot(exported)) : { error: AGENT_IMPORT_NOT_FOUND };", "reason": "stored import-source value and the names of the bot-export reader" },
-      { "file": "packages/core/src/agent-import/index.ts", "text": "): Exclude<AgentImportSource, \"document\" | \"template\" | \"grok_bot\" | \"rakazo\"> | null {", "reason": "stored import-source value and the names of the bot-export reader" },
-      { "file": "packages/core/src/agent-import/index.ts", "text": "return source === \"rakazo\"", "reason": "stored import-source value and the names of the bot-export reader" },
-      { "file": "packages/core/src/agent-import/rakazo-bot.ts", "text": "type RakazoRoutine = RakazoBotImport[\"routines\"][number];", "reason": "type and function names of the bot-export reader (the module is named after its type)" },
-      { "file": "packages/core/src/agent-import/rakazo-bot.ts", "text": "from \"./rakazo-export.js\";", "count": 2, "reason": "type and function names of the bot-export reader (the module is named after its type)" },
-      { "file": "packages/core/src/agent-import/rakazo-bot.ts", "text": "const entries: RakazoBotArchiveEntry[] = [];", "reason": "type and function names of the bot-export reader (the module is named after its type)" },
-      { "file": "packages/core/src/agent-import/rakazo-export.ts", "text": "export function readRakazoBotExport(source: string): RakazoBotImport {", "reason": "type and function names of the bot-export reader (the module is named after its type)" },
-      { "file": "packages/core/src/agent-import/index.ts", "text": "export type { RakazoBotArchiveEntry", "reason": "stored import-source value and the names of the bot-export reader" },
-      { "file": "packages/core/package.json", "text": "\"./agent-import-rakazo-export\": {", "reason": "export path of the bot-export reader's module, named after its file; an import specifier, never shown" },
-      { "file": "packages/core/package.json", "text": "\"./src/agent-import/rakazo-export.ts\"", "count": 3, "reason": "export path of the bot-export reader's module, named after its file; an import specifier, never shown" },
-      { "file": "packages/core/src/node/desktop-stack-identity.ts", "text": "\"rakazo-desktop-stack-identity-v2\",", "reason": "key-derivation context of the stack identity; never shown, and changing it changes every derived identity" },
-      { "file": "apps/mobile/ios-watch/WatchShortcuts.swift", "text": "struct RakazoShortcuts: AppShortcutsProvider", "reason": "Swift type name of the watch app's shortcuts; `struct` is not a keyword the camel-name row knows; never shown" },
-      { "file": "apps/mobile/lib/devices/app-usage.ts", "text": "\"RakazoAppUsage\"", "reason": "name of a local native module that JS looks up on Android only (no Android build is made); never shown" },
-      { "file": "apps/mobile/modules/rakazo-app-usage/expo-module.config.json", "text": "\"com.rakazo.appusage.RakazoAppUsageModule\"", "reason": "Android class of a local native module; Android is not built" },
-      { "file": "apps/mobile/lib/api/client-update.ts", "text": "\"RakazoInstallSource\"", "reason": "name of a local native module that JS looks up on Android only, to tell a Play install from an APK; never shown" },
-      { "file": "apps/mobile/modules/rakazo-install-source/expo-module.config.json", "text": "\"com.rakazo.installsource.RakazoInstallSourceModule\"", "reason": "Android class of a local native module; never shown" },
-      { "file": "apps/web/public/mcp-app-viewer.html", "text": "id: \"rakazo-teardown-exact\"", "reason": "request id of the teardown message the viewer posts to the app's frame; a protocol value, never shown" },
-      { "file": "packages/core/src/integrations/mcp-app.ts", "text": "id: \"rakazo-teardown-exact\"", "reason": "request id of the teardown message the viewer posts to the app's frame; a protocol value, never shown" },
-      { "file": "apps/web/src/pages/settings/AppearanceAgentPilot.tsx", "text": "name: \"rakazo-appearance\",", "reason": "primitive name of upstream's appearance pilot, behind upstream's picker, which Dozo's own picker replaces (anchored rule in AccountSettingsOverlay.tsx); never shown" },
-      { "file": "packages/adapters/src/providers/computer/exe/exe-client.ts", "text": "label: `rakazo-screen-${name}`", "reason": "label of the short-lived screen key on the operator's account at the VM vendor, built from the VM's kept name; operator-visible only" },
-      { "file": "packages/adapters/src/providers/computer/exe/exe-client.ts", "text": "`rakazo/<revision>`: the commit the image was built from", "reason": "developer comment on the client name below it" },
-      { "file": "packages/adapters/src/providers/computer/exe/exe-client.ts", "text": "`rakazo/${revision.slice(0, 12)}` : \"rakazo\"", "reason": "client name in the User-Agent sent to the VM vendor's API; operator-visible only, the vendor may key on it (AUDIT 20)" },
-      { "file": "packages/adapters/src/providers/computer/exe/exe-sandbox.ts", "text": "COMMENT_PREFIX = \"rakazo computer for bot \"", "reason": "comment the provider writes on a VM at the vendor and compares to recognise the bot's VM as its own; operator-visible only" },
-      { "file": "packages/adapters/src/providers/computer/exe/exe-sandbox.ts", "text": "NAME_PREFIX = \"rakazo-\"", "reason": "prefix of the generated VM names at the vendor, which the provider recognises its own VMs by, like the other providers' rakazo-<id> names; operator-visible only" }
+      {
+        "file": "apps/web/src/pages/settings/AccountSettingsOverlay.tsx",
+        "text": "value=\"rakazo\"",
+        "reason": "stored avatar-set enum value, never displayed"
+      },
+      {
+        "file": "apps/web/src/pages/shell/bots/avatar-studio-popover.tsx",
+        "text": "value=\"rakazo\"",
+        "reason": "stored avatar-set enum value, never displayed"
+      },
+      {
+        "file": "packages/contracts/src/clients/desktop.ts",
+        "text": "extends RakazoDesktopPageApp {",
+        "reason": "type name of the desktop bridge (RakazoDesktop is kept), in an extends clause the gate cannot tell from prose"
+      },
+      {
+        "file": "packages/contracts/src/bots/bot-avatar.ts",
+        "text": "[\"organic\", \"rakazo\"]",
+        "reason": "stored avatar-set enum values"
+      },
+      {
+        "file": "packages/contracts/src/bots/bot-avatar.ts",
+        "text": "value === \"rakazo\" ? \"rakazo\"",
+        "reason": "stored avatar-set enum value"
+      },
+      {
+        "file": "packages/core/src/bots/bot-look.ts",
+        "text": "avatarSet === \"rakazo\"",
+        "count": 2,
+        "reason": "stored avatar-set enum value"
+      },
+      {
+        "file": "packages/core/src/avatars/logo-avatar-activity.ts",
+        "text": "avatarSet === \"rakazo\"",
+        "reason": "stored avatar-set enum value"
+      },
+      {
+        "file": "packages/core/src/avatars/notification-avatar.ts",
+        "text": "avatarSet === \"rakazo\"",
+        "reason": "stored avatar-set enum value"
+      },
+      {
+        "file": "packages/db/src/bots/bot-avatar-choice.ts",
+        "text": "avatarSet === \"rakazo\"",
+        "reason": "stored avatar-set enum value"
+      },
+      {
+        "file": "packages/ui-web/src/bot-avatar.tsx",
+        "text": "avatarSet === \"rakazo\"",
+        "reason": "stored avatar-set enum value"
+      },
+      {
+        "file": "apps/web/src/pages/shell/bots/avatar-studio-popover.tsx",
+        "text": "botAvatarSetName(\"rakazo\")",
+        "reason": "stored avatar-set enum value, named by the one function"
+      },
+      {
+        "file": "apps/web/src/pages/settings/AccountSettingsOverlay.tsx",
+        "text": "botAvatarSetName(\"rakazo\")",
+        "reason": "stored avatar-set enum value, named by the one function"
+      },
+      {
+        "file": "apps/mobile/app/(settings)/general.tsx",
+        "text": "botAvatarSetName(\"rakazo\")",
+        "reason": "stored avatar-set enum value, named by the one function"
+      },
+      {
+        "file": "apps/mobile/app/bot-settings.tsx",
+        "text": "botAvatarSetName(\"rakazo\")",
+        "reason": "stored avatar-set enum value, named by the one function"
+      },
+      {
+        "file": "packages/i18n/src/dozo-avatar-set-names.ts",
+        "text": "set === \"rakazo\"",
+        "reason": "stored avatar-set enum value"
+      },
+      {
+        "file": "packages/contracts/src/bots/bot-email.ts",
+        "text": "\"rakazo\",",
+        "reason": "reserved bot e-mail names: a guard list, not displayed"
+      },
+      {
+        "file": "packages/contracts/src/bots/bot-email.ts",
+        "text": "anything rakazo*",
+        "reason": "developer comment on the reserved-name guard below it"
+      },
+      {
+        "file": "packages/contracts/src/bots/bot-email.ts",
+        "text": "startsWith(\"rakazo\")",
+        "reason": "reserved bot e-mail names: a guard, not displayed"
+      },
+      {
+        "file": "packages/db/src/encryption/content-keys.ts",
+        "text": "Buffer.from(\"rakazo\")",
+        "reason": "key-derivation salt; changing it breaks decryption"
+      },
+      {
+        "file": "packages/logging/src/logger.ts",
+        "text": "service: \"rakazo\"",
+        "reason": "operator log service name"
+      },
+      {
+        "file": "packages/adapters/src/providers/computer/local-vm/apple-container-sandbox.ts",
+        "text": "table inet rakazo",
+        "count": 3,
+        "reason": "nftables table name inside the sandbox, not shown"
+      },
+      {
+        "file": "packages/adapters/src/providers/computer/local-vm/apple-container-sandbox.ts",
+        "text": "\"inet\", \"rakazo\"",
+        "reason": "nftables table name inside the sandbox, not shown"
+      },
+      {
+        "file": "packages/adapters/src/providers/computer/boat/boat-sandbox.ts",
+        "text": "replace(\"rakazo\", \"[r]akazo\")",
+        "reason": "process-match marker, internal"
+      },
+      {
+        "file": "packages/adapters/src/messaging/chat-sdk-surface.ts",
+        "text": "?? \"rakazo\"",
+        "reason": "bot user name on the internal chat bridge, not displayed"
+      },
+      {
+        "file": "packages/adapters/src/providers/computer/daytona/daytona-sandbox.ts",
+        "text": "rakazo: \"computer\"",
+        "reason": "label key on the vendor's sandbox, operator-visible only, existing sandboxes carry it"
+      },
+      {
+        "file": "packages/adapters/src/computers/sandbox/remote-desktop-sandbox.ts",
+        "text": "rakazo: \"computer\"",
+        "reason": "metadata key on the vendor's sandbox, operator-visible only, existing sandboxes carry it"
+      },
+      {
+        "file": "packages/adapters/src/providers/memory/hindsight/hindsight-memory-provider.ts",
+        "text": "/^rakazo-/i",
+        "reason": "reserved bank prefix regex over stored namespaces (AUDIT 6)"
+      },
+      {
+        "file": "packages/adapters/src/providers/computer/desktop/desktop-process-tree.ts",
+        "text": "\"RakazoJobLimits\"",
+        "reason": "Windows job-object struct type name (a code identifier), not displayed"
+      },
+      {
+        "file": "packages/adapters/src/dozo-local-postgres.ts",
+        "text": "export const DATABASE = \"rakazo\"",
+        "reason": "the local server's database and owner role names (server-bundle start contract), never displayed"
+      },
+      {
+        "file": "packages/adapters/src/providers/computer/desktop/desktop-process-tree.ts",
+        "text": "\"RakazoJobIoCounters\"",
+        "reason": "Windows job-object struct type name (a code identifier), not displayed"
+      },
+      {
+        "file": "packages/adapters/src/providers/computer/desktop/desktop-process-tree.ts",
+        "text": "\"RakazoJobExtendedLimits\"",
+        "reason": "Windows job-object struct type name (a code identifier), not displayed"
+      },
+      {
+        "file": "packages/adapters/src/providers/secret-store/infisical/infisical-secret-store.ts",
+        "text": "/rakazo_start_check",
+        "reason": "key of the secret-store health probe, never displayed"
+      },
+      {
+        "file": "packages/adapters/src/providers/web/keenable/keenable-web.ts",
+        "text": "\"X-Keenable-Title\": \"rakazo\"",
+        "reason": "X-Keenable-Title header to a vendor; operator-visible only, vendor may key on it (AUDIT 20)"
+      },
+      {
+        "file": "packages/adapters/src/providers/messaging/linq-whatsapp/linq-whatsapp-adapter.ts",
+        "text": "userName = \"rakazo\"",
+        "reason": "client name sent to the Linq WhatsApp vendor; operator-visible only"
+      },
+      {
+        "file": "packages/adapters/src/runtime/pi/models/pi-codex-catalog.ts",
+        "text": "originator: \"rakazo\"",
+        "reason": "originator value validated by the Codex backend; changing it can break sign-in (AUDIT 20)"
+      },
+      {
+        "file": "packages/adapters/src/billing/plan-limits.ts",
+        "text": "originator: \"rakazo\"",
+        "reason": "originator value validated by the Codex backend; changing it can break sign-in (AUDIT 20)"
+      },
+      {
+        "file": "packages/adapters/src/runtime/pi/stream/pi-runtime-stream.ts",
+        "text": "\"x-opencode-client\": \"rakazo\"",
+        "reason": "x-opencode-client vendor header; operator-visible only (AUDIT 20)"
+      },
+      {
+        "file": "packages/adapters/src/runtime/pi/usage/pi-telemetry-otel.ts",
+        "text": "startsWith(\"rakazo.\")",
+        "reason": "attribute-key prefix of the dotted keys, not shown"
+      },
+      {
+        "file": "packages/adapters/src/secrets/secret-store-fake.ts",
+        "text": "\"/rakazo\"",
+        "count": 2,
+        "reason": "folder of the offline secret-store emulator, never shown"
+      },
+      {
+        "file": "packages/ui-tokens/scripts/export-brand.ts",
+        "text": "apps/www/public/brand/rakazo-mark.png",
+        "reason": "output path of the icon export script in apps/www, outside the stack"
+      },
+      {
+        "file": "apps/web/src/lib/computers/computer-screen.ts",
+        "text": "rakazoScreen as ScreenFrameState",
+        "reason": "message key of the screen frame, a cast in code; the word after it makes it look like prose"
+      },
+      {
+        "file": "infra/sandboxes/computer/rakazo-focus-or-launch",
+        "text": "browser rakazo-browser starts",
+        "reason": "docstring naming the installed executable; internal"
+      },
+      {
+        "file": "infra/sandboxes/computer/rakazo-focus-or-launch",
+        "text": "Profile rakazo-browser would use",
+        "reason": "docstring naming the installed executable; internal"
+      },
+      {
+        "file": "infra/sandboxes/computer/start.sh",
+        "text": "failed to register rakazo-browser for $mime",
+        "reason": "error line naming the installed executable, operator-visible only"
+      },
+      {
+        "file": "infra/sandboxes/computer/test_page_browser.py",
+        "text": "\"__rakazoTyping = \"",
+        "reason": "probe text of the page-browser script, a code identifier inside a string"
+      },
+      {
+        "file": "infra/sandboxes/supervisor/src/identity.ts",
+        "text": "COMPUTER_IMAGE + rakazo.workspaceId (same rule as isRakazoContainer).",
+        "reason": "developer comment naming a label key and a function"
+      },
+      {
+        "file": "infra/sandboxes/supervisor/src/identity.ts",
+        "text": "inspect with the same managed rule as isRakazoContainer.",
+        "reason": "developer comment naming a function"
+      },
+      {
+        "file": "packages/ui-web/src/bot-avatar.tsx",
+        "text": "rakazo-bot-avatar-ring rakazo-bot-avatar-ring-working absolute",
+        "reason": "second class of a className list; the avatar CSS names stay"
+      },
+      {
+        "file": "apps/mobile/app.json",
+        "text": "\"RakazoWidgets\"",
+        "reason": "widget target name in Xcode; never shown"
+      },
+      {
+        "file": "apps/mobile/app.json",
+        "text": "\"scheme\": [\"rakazo\", \"dozo\"]",
+        "reason": "deep-link scheme: the API trusts it as the app's origin and builds notification links with it, so it changes only together with the server (README, Identifiers); the fork's own scheme comes after it"
+      },
+      {
+        "file": "apps/mobile/app/(settings)/general.tsx",
+        "text": "value: \"rakazo\"",
+        "reason": "stored avatar-set enum value, never displayed"
+      },
+      {
+        "file": "apps/mobile/app/bot-settings.tsx",
+        "text": "key: \"rakazo\"",
+        "reason": "stored avatar-set enum value, never displayed"
+      },
+      {
+        "file": "apps/mobile/app/new-bot.tsx",
+        "text": "currentSet === \"rakazo\"",
+        "reason": "stored avatar-set enum value"
+      },
+      {
+        "file": "apps/mobile/components/media/pdf-preview.tsx",
+        "text": "\"RakazoPdfView\"",
+        "count": 2,
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/ios-intents/RakazoIntents.swift",
+        "text": "\"RakazoDefaultApiBase\"",
+        "reason": "Info.plist key read by the Siri intents"
+      },
+      {
+        "file": "apps/mobile/ios-intents/RakazoIntents.swift",
+        "text": "\"RakazoPendingVoiceChat\"",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/ios-intents/RakazoIntents.swift",
+        "text": "RakazoSession",
+        "count": 17,
+        "reason": "Swift type name; `struct` is not a keyword the camel-name row knows"
+      },
+      {
+        "file": "apps/mobile/ios-intents/RakazoIntents.swift",
+        "text": "RakazoShortcuts",
+        "reason": "Swift type name; `struct` is not a keyword the camel-name row knows"
+      },
+      {
+        "file": "apps/mobile/ios-widgets/RakazoWidgets.swift",
+        "text": "RakazoWidgets",
+        "reason": "Swift type name; `struct` is not a keyword the camel-name row knows"
+      },
+      {
+        "file": "apps/mobile/lib/calls/call-background.ts",
+        "text": "\"RakazoNotifications\"",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/lib/composer/file-drop.ts",
+        "text": "\"RakazoFileDrop\"",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/lib/layout/fold-regions.ts",
+        "text": "\"RakazoFoldRegions\"",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/lib/calls/incoming-calls.ts",
+        "text": "\"RakazoNotifications\"",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/lib/notifications/live-notifications.ts",
+        "text": "\"RakazoNotifications\"",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/lib/native/native-list-scroll.ts",
+        "text": "\"RakazoListScroll\"",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/lib/api/network-cache.ts",
+        "text": "\"RakazoNetworkCache\"",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/lib/notifications/notification-open.ts",
+        "text": "\"rakazo:\"",
+        "reason": "the kept deep-link scheme, compared with a URL's protocol"
+      },
+      {
+        "file": "apps/mobile/lib/notifications/notification-open.ts",
+        "text": "`rakazo.${key}`",
+        "reason": "prefix of the notification data keys the server sends (rakazo.threadId); never shown"
+      },
+      {
+        "file": "apps/mobile/lib/notifications/push.ts",
+        "text": "\"RakazoNotifications\"",
+        "count": 2,
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/lib/auth/sso.ts",
+        "text": "\"rakazo:\"",
+        "reason": "the kept deep-link scheme, compared with a URL's protocol"
+      },
+      {
+        "file": "apps/mobile/lib/calls/voice-chat-intent.ts",
+        "text": "\"RakazoVoiceChat\"",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/lib/notifications/work-activity.ts",
+        "text": "\"RakazoNotifications\"",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-file-drop/expo-module.config.json",
+        "text": "\"RakazoFileDropModule\"",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-file-drop/expo-module.config.json",
+        "text": "\"com.rakazo.filedrop.RakazoFileDropModule\"",
+        "reason": "Android class of a local native module; Android is not built"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-file-drop/ios/RakazoFileDrop.podspec",
+        "text": "'RakazoFileDrop'",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-file-drop/ios/RakazoFileDropModule.swift",
+        "text": "\"RakazoFileDrop\"",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-fold-regions/expo-module.config.json",
+        "text": "\"RakazoFoldRegionsModule\"",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-fold-regions/ios/RakazoFoldRegions.podspec",
+        "text": "'RakazoFoldRegions'",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-fold-regions/ios/RakazoFoldRegionsModule.swift",
+        "text": "\"RakazoFoldRegions\"",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-list-scroll/expo-module.config.json",
+        "text": "\"RakazoListScrollModule\"",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-list-scroll/ios/RakazoListScroll.podspec",
+        "text": "'RakazoListScroll'",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-list-scroll/ios/RakazoListScrollModule.swift",
+        "text": "\"RakazoListScroll\"",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/lib/appearance/app-icon.ts",
+        "text": "\"RakazoAppIcon\"",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-app-icon/expo-module.config.json",
+        "text": "\"RakazoAppIconModule\"",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-app-icon/ios/RakazoAppIcon.podspec",
+        "text": "'RakazoAppIcon'",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-app-icon/ios/RakazoAppIconModule.swift",
+        "text": "\"RakazoAppIcon\"",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-sheet-layout/expo-module.config.json",
+        "text": "\"RakazoSheetLayoutSubscriber\"",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-sheet-layout/ios/RakazoSheetLayout.podspec",
+        "text": "'RakazoSheetLayout'",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "packages/adapters/src/providers/browser/docker/docker-protected-browser.ts",
+        "text": "\"rakazo-protected-browser-1\", \"rakazo-protected-browser-2\"",
+        "reason": "container names of the protected browser slots, reserved through the Docker daemon by this name; never shown"
+      },
+      {
+        "file": "packages/adapters/src/providers/browser/docker/docker-protected-browser.ts",
+        "text": "\"com.rakazo.protected-browser\"",
+        "reason": "label the code sets and filters protected browser containers by; never shown"
+      },
+      {
+        "file": "packages/adapters/src/providers/browser/docker/docker-protected-browser.ts",
+        "text": "\"rakazo-browser-\"",
+        "reason": "prefix of a temporary directory name; never shown"
+      },
+      {
+        "file": "packages/adapters/src/providers/browser/docker/protected-browser-smoke.mjs",
+        "text": "\"rakazo/protected-browser:smoke\"",
+        "reason": "local image tag of the smoke run, built and run on the same machine; never shown"
+      },
+      {
+        "file": "packages/core/src/integrations/integration-catalog.ts",
+        "text": "\"https://app.rakazo.com\"",
+        "reason": "the origin the Postiz service accepts sign-in from; Dozo's own origin is not accepted there, so the preset stays hidden on a Dozo deployment (signInOrigins), as intended"
+      },
+      {
+        "file": "apps/mobile/plugins/with-alternate-app-icons.js",
+        "text": "\"rakazo-app-icons\"",
+        "reason": "name of an image cache folder in the build; never shown"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-network-cache/expo-module.config.json",
+        "text": "\"RakazoNetworkCacheModule\"",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-network-cache/ios/RakazoNetworkCache.podspec",
+        "text": "'RakazoNetworkCache'",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-network-cache/ios/RakazoNetworkCacheModule.swift",
+        "text": "\"RakazoNetworkCache\"",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-notifications/expo-module.config.json",
+        "text": "\"RakazoCallsSubscriber\"",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-notifications/expo-module.config.json",
+        "text": "\"RakazoNotificationsModule\"",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-notifications/expo-module.config.json",
+        "text": "\"com.rakazo.notifications.RakazoNotificationsModule\"",
+        "reason": "Android class of a local native module; Android is not built"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-notifications/ios/RakazoIncomingCalls.swift",
+        "text": "\"RakazoIncomingCallChanged\"",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-notifications/ios/RakazoIncomingCalls.swift",
+        "text": "\"RakazoNotifications\"",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-notifications/ios/RakazoNotifications.podspec",
+        "text": "'RakazoNotifications'",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-notifications/ios/WorkActivityAttributes.swift",
+        "text": "parts.scheme = \"rakazo\"",
+        "reason": "the kept deep-link scheme of the Live Activity's link"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-pdf-view/expo-module.config.json",
+        "text": "\"RakazoPdfViewModule\"",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-pdf-view/expo-module.config.json",
+        "text": "\"com.rakazo.pdfview.RakazoPdfViewModule\"",
+        "reason": "Android class of a local native module; Android is not built"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-pdf-view/ios/RakazoPdfView.podspec",
+        "text": "'RakazoPdfView'",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-pdf-view/ios/RakazoPdfViewModule.swift",
+        "text": "\"RakazoPdfView\"",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-voice-chat/expo-module.config.json",
+        "text": "\"RakazoVoiceChatModule\"",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-voice-chat/ios/RakazoVoiceChat.podspec",
+        "text": "'RakazoVoiceChat'",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-voice-chat/ios/RakazoVoiceChatModule.swift",
+        "text": "\"RakazoPendingVoiceChat\"",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-voice-chat/ios/RakazoVoiceChatModule.swift",
+        "text": "\"RakazoVoiceChat\"",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/plugins/with-app-intents.js",
+        "text": "\"RakazoWidgets\"",
+        "reason": "widget target name in Xcode; never shown"
+      },
+      {
+        "file": "apps/api/src/http/drain.ts",
+        "text": "org.rakazo.run-drain-signal",
+        "reason": "docker label key named in a developer comment; the label itself is a kept identifier, never shown"
+      },
+      {
+        "file": "apps/mobile/app.json",
+        "text": "\"RakazoWatch\"",
+        "reason": "Xcode target name of the watch app; never shown"
+      },
+      {
+        "file": "apps/mobile/app.json",
+        "text": "\"RakazoWatchComplications\"",
+        "reason": "Xcode target name of the watch complications; never shown"
+      },
+      {
+        "file": "apps/mobile/plugins/with-apple-watch.js",
+        "text": "\"RakazoWatch\"",
+        "reason": "Xcode target name of the watch app, the config plugin's constant; never shown"
+      },
+      {
+        "file": "apps/mobile/plugins/with-apple-watch.js",
+        "text": "\"RakazoWatchComplications\"",
+        "reason": "Xcode target name of the watch complications, the config plugin's constant; never shown"
+      },
+      {
+        "file": "apps/mobile/ios-watch/RakazoWatch.swift",
+        "text": "struct RakazoWatch: App",
+        "reason": "Swift type of the watch app, named after its file; never shown"
+      },
+      {
+        "file": "apps/mobile/native/watch/WatchRelay.swift",
+        "text": "throws -> RakazoSession",
+        "reason": "Swift type of the watch relay's session, in a return type; never shown"
+      },
+      {
+        "file": "apps/mobile/native/watch/WatchRelay.swift",
+        "text": "let session: RakazoSession",
+        "reason": "Swift type of the watch relay's session, in a declaration; never shown"
+      },
+      {
+        "file": "apps/mobile/native/watch/WatchRelay.swift",
+        "text": "\"RakazoWatchChatChanged\"",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-notifications/ios/RakazoIncomingCalls.swift",
+        "text": "\"RakazoWatchChatChanged\"",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/components/composer/composer-keyboard.tsx",
+        "text": "\"RakazoComposerKeyboard\"",
+        "count": 2,
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-composer-keyboard/expo-module.config.json",
+        "text": "\"RakazoComposerKeyboardModule\"",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-composer-keyboard/ios/RakazoComposerKeyboard.podspec",
+        "text": "'RakazoComposerKeyboard'",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-composer-keyboard/ios/RakazoComposerKeyboardModule.swift",
+        "text": "\"RakazoComposerKeyboard\"",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/lib/notifications/watch-chat.ts",
+        "text": "\"RakazoNotifications\"",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/lib/personal-calendar/device-calendar.ts",
+        "text": "\"RakazoCalendar\"",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-calendar/expo-module.config.json",
+        "text": "\"RakazoCalendarModule\"",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-calendar/ios/RakazoCalendar.podspec",
+        "text": "'RakazoCalendar'",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-calendar/ios/RakazoCalendarModule.swift",
+        "text": "\"RakazoCalendar\"",
+        "reason": "name of a local native module, class or in-process notification that JS and Swift look up; never shown"
+      },
+      {
+        "file": "packages/core/src/node/sealed-box.ts",
+        "text": "rakazo sealed box v1",
+        "reason": "key-derivation info string: changing it breaks decryption of stored data"
+      },
+      {
+        "file": "packages/db/src/runs/routine-items.ts",
+        "text": "\"rakazo/routine-items/v1\"",
+        "reason": "key-derivation info string of the index a routine keeps of the items it reported or skipped: never shown, and changing it stops every stored item from matching"
+      },
+      {
+        "file": "infra/sandboxes/computer/start.sh",
+        "text": "already names rakazo-browser for every type",
+        "reason": "developer comment naming the installed executable"
+      },
+      {
+        "file": "infra/sandboxes/supervisor/src/computer-spec.ts",
+        "text": "variable rakazo-browser reads",
+        "reason": "developer comment naming the installed executable"
+      },
+      {
+        "file": "packages/ui-tokens/scripts/export-brand.ts",
+        "text": "rakazo-mark-72.webp",
+        "reason": "output name of upstream's marketing-site export script (it writes into apps/www, which Dozo does not build or ship); never run by a Dozo build, never shown"
+      },
+      {
+        "file": "packages/i18n/locales/ar/messages.po",
+        "text": "support@rakazo.com",
+        "count": 2,
+        "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown"
+      },
+      {
+        "file": "packages/i18n/locales/de/messages.po",
+        "text": "support@rakazo.com",
+        "count": 2,
+        "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown"
+      },
+      {
+        "file": "packages/i18n/locales/en/messages.po",
+        "text": "support@rakazo.com",
+        "count": 2,
+        "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown"
+      },
+      {
+        "file": "packages/i18n/locales/es/messages.po",
+        "text": "support@rakazo.com",
+        "count": 2,
+        "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown"
+      },
+      {
+        "file": "packages/i18n/locales/fr/messages.po",
+        "text": "support@rakazo.com",
+        "count": 2,
+        "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown"
+      },
+      {
+        "file": "packages/i18n/locales/he/messages.po",
+        "text": "support@rakazo.com",
+        "count": 2,
+        "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown"
+      },
+      {
+        "file": "packages/i18n/locales/hi/messages.po",
+        "text": "support@rakazo.com",
+        "count": 2,
+        "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown"
+      },
+      {
+        "file": "packages/i18n/locales/id/messages.po",
+        "text": "support@rakazo.com",
+        "count": 2,
+        "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown"
+      },
+      {
+        "file": "packages/i18n/locales/it/messages.po",
+        "text": "support@rakazo.com",
+        "count": 2,
+        "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown"
+      },
+      {
+        "file": "packages/i18n/locales/ja/messages.po",
+        "text": "support@rakazo.com",
+        "count": 2,
+        "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown"
+      },
+      {
+        "file": "packages/i18n/locales/ko/messages.po",
+        "text": "support@rakazo.com",
+        "count": 2,
+        "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown"
+      },
+      {
+        "file": "packages/i18n/locales/nl/messages.po",
+        "text": "support@rakazo.com",
+        "count": 2,
+        "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown"
+      },
+      {
+        "file": "packages/i18n/locales/pl/messages.po",
+        "text": "support@rakazo.com",
+        "count": 2,
+        "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown"
+      },
+      {
+        "file": "packages/i18n/locales/pt-BR/messages.po",
+        "text": "support@rakazo.com",
+        "count": 2,
+        "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown"
+      },
+      {
+        "file": "packages/i18n/locales/ru/messages.po",
+        "text": "support@rakazo.com",
+        "count": 2,
+        "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown"
+      },
+      {
+        "file": "packages/i18n/locales/th/messages.po",
+        "text": "support@rakazo.com",
+        "count": 2,
+        "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown"
+      },
+      {
+        "file": "packages/i18n/locales/tr/messages.po",
+        "text": "support@rakazo.com",
+        "count": 2,
+        "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown"
+      },
+      {
+        "file": "packages/i18n/locales/uk/messages.po",
+        "text": "support@rakazo.com",
+        "count": 2,
+        "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown"
+      },
+      {
+        "file": "packages/i18n/locales/vi/messages.po",
+        "text": "support@rakazo.com",
+        "count": 2,
+        "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown"
+      },
+      {
+        "file": "packages/i18n/locales/zh-CN/messages.po",
+        "text": "support@rakazo.com",
+        "count": 2,
+        "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown"
+      },
+      {
+        "file": "packages/i18n/locales/zh-TW/messages.po",
+        "text": "support@rakazo.com",
+        "count": 2,
+        "reason": "catalog entry of the self-hosted support prompt, which Dozo switches off (anchored rule in self-hosted-support.ts); the text can never be shown"
+      },
+      {
+        "file": "packages/adapters/src/runtime/pi/pi-runtime-transcript.ts",
+        "text": "void rakazoHistory;",
+        "reason": "property names of the stored message tags, discarded before the provider sees the message; never shown"
+      },
+      {
+        "file": "packages/adapters/src/runtime/pi/pi-runtime-transcript.ts",
+        "text": "void rakazoMessageId;",
+        "reason": "property names of the stored message tags, discarded before the provider sees the message; never shown"
+      },
+      {
+        "file": "packages/adapters/src/runtime/pi/pi-runtime-transcript.ts",
+        "text": "void rakazoCreatedAt;",
+        "reason": "property names of the stored message tags, discarded before the provider sees the message; never shown"
+      },
+      {
+        "file": "apps/api/src/bots/agent-import.ts",
+        "text": "if (base.source === \"grok_bot\" || base.source === \"rakazo\") {",
+        "reason": "stored import-source value of an exported bot (\"rakazo\", beside \"grok_bot\"), never displayed"
+      },
+      {
+        "file": "apps/api/src/bots/agent-import.ts",
+        "text": "const file = [\"grok_bot\", \"rakazo\"].includes(base.source) ? \"routines\" : \"cron/jobs.json\";",
+        "reason": "stored import-source value of an exported bot (\"rakazo\", beside \"grok_bot\"), never displayed"
+      },
+      {
+        "file": "apps/web/src/pages/shell/bots/agent-import.tsx",
+        "text": "type Origin = AgentImportAssistant[\"id\"] | \"rakazo\" | \"another\";",
+        "reason": "the import-source id and test ids of the bot-export source card; the card's own label is the translated product name"
+      },
+      {
+        "file": "apps/web/src/pages/shell/bots/agent-import.tsx",
+        "text": "origin === \"rakazo\" &&",
+        "reason": "the import-source id and test ids of the bot-export source card; the card's own label is the translated product name"
+      },
+      {
+        "file": "apps/web/src/pages/shell/bots/agent-import.tsx",
+        "text": "onClick={() => setOrigin(\"rakazo\")}",
+        "reason": "the import-source id and test ids of the bot-export source card; the card's own label is the translated product name"
+      },
+      {
+        "file": "apps/web/src/pages/shell/bots/agent-import.tsx",
+        "text": "if (origin === \"rakazo\")",
+        "reason": "the import-source id and test ids of the bot-export source card; the card's own label is the translated product name"
+      },
+      {
+        "file": "apps/web/src/pages/shell/bots/agent-import.tsx",
+        "text": "<section data-testid=\"agent-import-rakazo\">",
+        "reason": "the import-source id and test ids of the bot-export source card; the card's own label is the translated product name"
+      },
+      {
+        "file": "apps/web/src/pages/shell/bots/agent-import.tsx",
+        "text": "data-testid=\"agent-import-rakazo-file\"",
+        "reason": "the import-source id and test ids of the bot-export source card; the card's own label is the translated product name"
+      },
+      {
+        "file": "apps/web/src/pages/shell/bots/agent-import.tsx",
+        "text": ") : origin === \"rakazo\" ? (",
+        "reason": "the import-source id and test ids of the bot-export source card; the card's own label is the translated product name"
+      },
+      {
+        "file": "apps/web/src/pages/shell/bots/bot-export-picker.tsx",
+        "text": "const rakazo = path === RAKAZO_BOT_EXPORT_PATH;",
+        "reason": "local variable and error-text helper names of the bot-export branch of the picker, never displayed"
+      },
+      {
+        "file": "apps/web/src/pages/shell/bots/bot-export-picker.tsx",
+        "text": "return (rakazo ? rakazoExportErrorText : grokBotErrorText)(\"not_export\");",
+        "reason": "local variable and error-text helper names of the bot-export branch of the picker, never displayed"
+      },
+      {
+        "file": "apps/web/src/pages/shell/bots/bot-export-picker.tsx",
+        "text": "return (rakazo ? rakazoImportErrorText : agentImportErrorText)(result) ?? result.error;",
+        "reason": "local variable and error-text helper names of the bot-export branch of the picker, never displayed"
+      },
+      {
+        "file": "apps/web/src/pages/shell/bots/bot-export-picker.tsx",
+        "text": "if (made && reasons.size === 0 && (!rakazo || !left)) onImported(made);",
+        "reason": "local variable and error-text helper names of the bot-export branch of the picker, never displayed"
+      },
+      {
+        "file": "apps/web/src/pages/shell/bots/bot-export-picker.tsx",
+        "text": "rakazo &&",
+        "reason": "local variable and error-text helper names of the bot-export branch of the picker, never displayed"
+      },
+      {
+        "file": "apps/web/src/pages/shell/bots/bot-export-picker.tsx",
+        "text": "{first && (rakazo || picked.length === 0) ? (",
+        "reason": "local variable and error-text helper names of the bot-export branch of the picker, never displayed"
+      },
+      {
+        "file": "apps/web/src/pages/shell/bots/bot-export-picker.tsx",
+        "text": ") : rakazo ? (",
+        "reason": "local variable and error-text helper names of the bot-export branch of the picker, never displayed"
+      },
+      {
+        "file": "packages/contracts/src/clients/network-host.ts",
+        "text": "* Accepts what a person would actually type (\"localhost:5173\", \"rakazo.example.com\")",
+        "reason": "example hostname in a doc comment, never shown"
+      },
+      {
+        "file": "packages/contracts/src/integrations/agent-import.ts",
+        "text": "export const RAKAZO_BOT_EXPORT_PATH = \"rakazo-bot-export.json\";",
+        "reason": "file name of a bot export and the stored import-source value, read from files other servers made"
+      },
+      {
+        "file": "packages/contracts/src/integrations/agent-import.ts",
+        "text": "\"rakazo\",",
+        "reason": "file name of a bot export and the stored import-source value, read from files other servers made"
+      },
+      {
+        "file": "packages/core/src/agent-import/index.ts",
+        "text": "import { parseRakazoBot, readRakazoBotImportJson } from \"./rakazo-bot.js\";",
+        "reason": "stored import-source value and the names of the bot-export reader"
+      },
+      {
+        "file": "packages/core/src/agent-import/index.ts",
+        "text": "} from \"./rakazo-bot.js\";",
+        "count": 3,
+        "reason": "stored import-source value and the names of the bot-export reader"
+      },
+      {
+        "file": "packages/core/src/agent-import/index.ts",
+        "text": "source: Exclude<AgentImportSource, \"document\" | \"template\" | \"grok_bot\" | \"rakazo\">;",
+        "reason": "stored import-source value and the names of the bot-export reader"
+      },
+      {
+        "file": "packages/core/src/agent-import/index.ts",
+        "text": "return exported ? plan(\"rakazo\", parseRakazoBot(exported)) : { error: AGENT_IMPORT_NOT_FOUND };",
+        "reason": "stored import-source value and the names of the bot-export reader"
+      },
+      {
+        "file": "packages/core/src/agent-import/index.ts",
+        "text": "): Exclude<AgentImportSource, \"document\" | \"template\" | \"grok_bot\" | \"rakazo\"> | null {",
+        "reason": "stored import-source value and the names of the bot-export reader"
+      },
+      {
+        "file": "packages/core/src/agent-import/index.ts",
+        "text": "return source === \"rakazo\"",
+        "reason": "stored import-source value and the names of the bot-export reader"
+      },
+      {
+        "file": "packages/core/src/agent-import/rakazo-bot.ts",
+        "text": "type RakazoRoutine = RakazoBotImport[\"routines\"][number];",
+        "reason": "type and function names of the bot-export reader (the module is named after its type)"
+      },
+      {
+        "file": "packages/core/src/agent-import/rakazo-bot.ts",
+        "text": "from \"./rakazo-export.js\";",
+        "count": 2,
+        "reason": "type and function names of the bot-export reader (the module is named after its type)"
+      },
+      {
+        "file": "packages/core/src/agent-import/rakazo-bot.ts",
+        "text": "const entries: RakazoBotArchiveEntry[] = [];",
+        "reason": "type and function names of the bot-export reader (the module is named after its type)"
+      },
+      {
+        "file": "packages/core/src/agent-import/rakazo-export.ts",
+        "text": "export function readRakazoBotExport(source: string): RakazoBotImport {",
+        "reason": "type and function names of the bot-export reader (the module is named after its type)"
+      },
+      {
+        "file": "packages/core/src/agent-import/index.ts",
+        "text": "export type { RakazoBotArchiveEntry",
+        "reason": "stored import-source value and the names of the bot-export reader"
+      },
+      {
+        "file": "packages/core/package.json",
+        "text": "\"./agent-import-rakazo-export\": {",
+        "reason": "export path of the bot-export reader's module, named after its file; an import specifier, never shown"
+      },
+      {
+        "file": "packages/core/package.json",
+        "text": "\"./src/agent-import/rakazo-export.ts\"",
+        "count": 3,
+        "reason": "export path of the bot-export reader's module, named after its file; an import specifier, never shown"
+      },
+      {
+        "file": "packages/core/src/node/desktop-stack-identity.ts",
+        "text": "\"rakazo-desktop-stack-identity-v2\",",
+        "reason": "key-derivation context of the stack identity; never shown, and changing it changes every derived identity"
+      },
+      {
+        "file": "apps/mobile/ios-watch/WatchShortcuts.swift",
+        "text": "struct RakazoShortcuts: AppShortcutsProvider",
+        "reason": "Swift type name of the watch app's shortcuts; `struct` is not a keyword the camel-name row knows; never shown"
+      },
+      {
+        "file": "apps/mobile/lib/devices/app-usage.ts",
+        "text": "\"RakazoAppUsage\"",
+        "reason": "name of a local native module that JS looks up on Android only (no Android build is made); never shown"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-app-usage/expo-module.config.json",
+        "text": "\"com.rakazo.appusage.RakazoAppUsageModule\"",
+        "reason": "Android class of a local native module; Android is not built"
+      },
+      {
+        "file": "apps/mobile/lib/api/client-update.ts",
+        "text": "\"RakazoInstallSource\"",
+        "reason": "name of a local native module that JS looks up on Android only, to tell a Play install from an APK; never shown"
+      },
+      {
+        "file": "apps/mobile/modules/rakazo-install-source/expo-module.config.json",
+        "text": "\"com.rakazo.installsource.RakazoInstallSourceModule\"",
+        "reason": "Android class of a local native module; never shown"
+      },
+      {
+        "file": "apps/web/public/mcp-app-viewer.html",
+        "text": "id: \"rakazo-teardown-exact\"",
+        "reason": "request id of the teardown message the viewer posts to the app's frame; a protocol value, never shown"
+      },
+      {
+        "file": "packages/core/src/integrations/mcp-app.ts",
+        "text": "id: \"rakazo-teardown-exact\"",
+        "reason": "request id of the teardown message the viewer posts to the app's frame; a protocol value, never shown"
+      },
+      {
+        "file": "apps/web/src/pages/settings/AppearanceAgentPilot.tsx",
+        "text": "name: \"rakazo-appearance\",",
+        "reason": "primitive name of upstream's appearance pilot, behind upstream's picker, which Dozo's own picker replaces (anchored rule in AccountSettingsOverlay.tsx); never shown"
+      },
+      {
+        "file": "packages/adapters/src/providers/computer/exe/exe-client.ts",
+        "text": "label: `rakazo-screen-${name}`",
+        "reason": "label of the short-lived screen key on the operator's account at the VM vendor, built from the VM's kept name; operator-visible only"
+      },
+      {
+        "file": "packages/adapters/src/providers/computer/exe/exe-client.ts",
+        "text": "`rakazo/<revision>`: the commit the image was built from",
+        "reason": "developer comment on the client name below it"
+      },
+      {
+        "file": "packages/adapters/src/providers/computer/exe/exe-client.ts",
+        "text": "`rakazo/${revision.slice(0, 12)}` : \"rakazo\"",
+        "reason": "client name in the User-Agent sent to the VM vendor's API; operator-visible only, the vendor may key on it (AUDIT 20)"
+      },
+      {
+        "file": "packages/adapters/src/providers/computer/exe/exe-sandbox.ts",
+        "text": "COMMENT_PREFIX = \"rakazo computer for bot \"",
+        "reason": "comment the provider writes on a VM at the vendor and compares to recognise the bot's VM as its own; operator-visible only"
+      },
+      {
+        "file": "packages/adapters/src/providers/computer/exe/exe-sandbox.ts",
+        "text": "NAME_PREFIX = \"rakazo-\"",
+        "reason": "prefix of the generated VM names at the vendor, which the provider recognises its own VMs by, like the other providers' rakazo-<id> names; operator-visible only"
+      }
     ],
     "paths": [
       {
@@ -519,8 +1381,7 @@
       {
         "glob": "apps/mobile/modules/rakazo-voice-chat/ios/RakazoVoiceChatModule.swift",
         "reason": "Swift source file named after its type; file names are never renamed"
-      }
-,
+      },
       {
         "glob": "apps/mobile/ios-watch/RakazoWatch.swift",
         "reason": "Swift source file named after its type; file names are never renamed"
@@ -930,8 +1791,8 @@
     },
     {
       "file": "apps/mobile/app/sign-in.tsx",
-      "find": "                          disabled={pending || code.length < CODE_LENGTH}\n                          label={pending ? t`Working\u2026` : t`Continue`}",
-      "replace": "                          disabled={pending}\n                          fill\n                          prominence={code.length < CODE_LENGTH ? \"secondary\" : \"primary\"}\n                          label={pending ? t`Working\u2026` : t`Continue`}",
+      "find": "                          disabled={pending || code.length < CODE_LENGTH}\n                          label={pending ? t`Working…` : t`Continue`}",
+      "replace": "                          disabled={pending}\n                          fill\n                          prominence={code.length < CODE_LENGTH ? \"secondary\" : \"primary\"}\n                          label={pending ? t`Working…` : t`Continue`}",
       "reason": "code step: Continue keeps one width and height before and after the sixth digit; until then it is the outlined style, left enabled because a disabled control is dimmed below legible contrast (submit already ignores a short code)"
     },
     {
@@ -16121,19 +16982,84 @@
       ],
       "reason": "seigaiha on mobile: upstream test fixture: the header hook now adds the wordmark item, drawn with react-native-svg, which this test does not load"
     },
-    {"file": "packages/core/src/routines/schedule.ts", "find": "    return new Intl.DateTimeFormat(locale, { hour: \"numeric\", minute: \"2-digit\" }).format(\n      new Date(2000, 0, 1, hour, minute),\n    );\n", "replace": "    // Dozo: a UTC instant read by a UTC formatter, so no zone offset applies. A local date in 2000\n    // gets the zone's current offset in Hermes and its historical one in iOS Intl.\n    return new Intl.DateTimeFormat(locale, {\n      hour: \"numeric\",\n      minute: \"2-digit\",\n      timeZone: \"UTC\",\n    }).format(new Date(Date.UTC(2000, 0, 1, hour, minute)));\n", "reason": "routines: a schedule's clock read one hour early on iOS in zones whose offset changed since 2000 (Europe/Istanbul)"},
-    {"file": "packages/i18n/src/cron.ts", "find": "export function cronLabels(locale: string): CronLabels {\n  if (locale === \"en\") return ENGLISH_CRON_LABELS;\n", "replace": "export function cronLabels(locale: string, clockLocale = locale): CronLabels {\n  if (locale === \"en\") {\n    if (clockLocale === \"en\") return ENGLISH_CRON_LABELS;\n    const english = ENGLISH_CRON_LABELS;\n    const clock = (time: string) => localizedClock(time, clockLocale);\n    return {\n      ...english,\n      atTime: (time) => english.atTime(clock(time)),\n      atTimes: (clocks) => english.atTimes?.(clocks.map(clock)) ?? \"\",\n      onThe1stAt: (time) => english.onThe1stAt(clock(time)),\n      onDayAt: (day, time) => english.onDayAt(day, clock(time)),\n    };\n  }\n", "reason": "routines: mobile writes the schedule's clock on the phone's 12 or 24 hour clock, as its next-run line does"},
-    {"file": "packages/i18n/src/cron.ts", "find": "    atTime: (time) => t`at ${ph({ time: localizedClock(time, locale) })}`,\n    atTimes: (clocks) => {\n      const times = clocks.map((time) => localizedClock(time, locale));\n", "replace": "    atTime: (time) => t`at ${ph({ time: localizedClock(time, clockLocale) })}`,\n    atTimes: (clocks) => {\n      const times = clocks.map((time) => localizedClock(time, clockLocale));\n", "reason": "routines: clock times follow the clock locale"},
-    {"file": "packages/i18n/src/cron.ts", "find": "    onThe1stAt: (time) => t`on the 1st at ${ph({ time: localizedClock(time, locale) })}`,\n    onDayAt: (day, time) => t`on day ${day} at ${ph({ time: localizedClock(time, locale) })}`,\n", "replace": "    onThe1stAt: (time) => t`on the 1st at ${ph({ time: localizedClock(time, clockLocale) })}`,\n    onDayAt: (day, time) => t`on day ${day} at ${ph({ time: localizedClock(time, clockLocale) })}`,\n", "reason": "routines: clock times follow the clock locale"},
-    {"file": "apps/mobile/lib/routines/routine.ts", "find": "function routineTriggers(routine: Routine): string {\n  const labels = cronLabels(getActiveUiLocale());\n", "replace": "function routineTriggers(routine: Routine): string {\n  const labels = cronLabels(getActiveUiLocale(), dateLocaleForUi());\n", "reason": "routines: the schedule's clock follows the phone's date locale"},
-    {"file": "apps/mobile/lib/routines/routine.ts", "find": "export function routineTriggerRows(routine: Routine, deviceTimeZone: string | undefined): string[] {\n  const labels = cronLabels(getActiveUiLocale());\n", "replace": "export function routineTriggerRows(routine: Routine, deviceTimeZone: string | undefined): string[] {\n  const labels = cronLabels(getActiveUiLocale(), dateLocaleForUi());\n", "reason": "routines: the schedule's clock follows the phone's date locale"},
-    {"file": "apps/mobile/components/thread/thread-screen.tsx", "find": "import { useUiLocale } from \"../../lib/i18n/i18n\";", "replace": "import { useDateLocale, useUiLocale } from \"../../lib/i18n/i18n\";", "reason": "routines: the schedule's clock follows the phone's date locale"},
-    {"file": "apps/mobile/components/thread/thread-screen.tsx", "find": "  const locale = useUiLocale();\n  const focused = useIsFocused();\n", "replace": "  const locale = useUiLocale();\n  const dateLocale = useDateLocale();\n  const focused = useIsFocused();\n", "reason": "routines: the schedule's clock follows the phone's date locale"},
-    {"file": "apps/mobile/components/thread/thread-screen.tsx", "find": "      groupId,\n      groupMembers,\n", "replace": "      groupId,\n      dateLocale,\n      groupMembers,\n", "reason": "routines: the schedule's clock follows the phone's date locale"},
-    {"file": "apps/mobile/components/thread/thread-screen.tsx", "find": "cronLabels: cronLabels(locale),", "replace": "cronLabels: cronLabels(locale, dateLocale),", "reason": "routines: the schedule's clock follows the phone's date locale"},
-    {"file": "apps/mobile/app/(settings)/bot-template.tsx", "find": "import { useUiLocale } from \"../../lib/i18n/i18n\";", "replace": "import { dateLocaleForUi, useUiLocale } from \"../../lib/i18n/i18n\";", "reason": "routines: the schedule's clock follows the phone's date locale"},
-    {"file": "apps/mobile/app/(settings)/bot-template.tsx", "find": "const labels = cronLabels(locale);", "replace": "const labels = () => cronLabels(locale, dateLocaleForUi(locale));", "reason": "routines: the schedule's clock follows the phone's date locale"},
-    {"file": "apps/mobile/app/(settings)/bot-template.tsx", "find": "formatCron(cron, labels)", "replace": "formatCron(cron, labels())", "reason": "routines: the schedule's clock follows the phone's date locale"},
+    {
+      "file": "packages/core/src/routines/schedule.ts",
+      "find": "    return new Intl.DateTimeFormat(locale, { hour: \"numeric\", minute: \"2-digit\" }).format(\n      new Date(2000, 0, 1, hour, minute),\n    );\n",
+      "replace": "    // Dozo: a UTC instant read by a UTC formatter, so no zone offset applies. A local date in 2000\n    // gets the zone's current offset in Hermes and its historical one in iOS Intl.\n    return new Intl.DateTimeFormat(locale, {\n      hour: \"numeric\",\n      minute: \"2-digit\",\n      timeZone: \"UTC\",\n    }).format(new Date(Date.UTC(2000, 0, 1, hour, minute)));\n",
+      "reason": "routines: a schedule's clock read one hour early on iOS in zones whose offset changed since 2000 (Europe/Istanbul)"
+    },
+    {
+      "file": "packages/i18n/src/cron.ts",
+      "find": "export function cronLabels(locale: string): CronLabels {\n  if (locale === \"en\") return ENGLISH_CRON_LABELS;\n",
+      "replace": "export function cronLabels(locale: string, clockLocale = locale): CronLabels {\n  if (locale === \"en\") {\n    if (clockLocale === \"en\") return ENGLISH_CRON_LABELS;\n    const english = ENGLISH_CRON_LABELS;\n    const clock = (time: string) => localizedClock(time, clockLocale);\n    return {\n      ...english,\n      atTime: (time) => english.atTime(clock(time)),\n      atTimes: (clocks) => english.atTimes?.(clocks.map(clock)) ?? \"\",\n      onThe1stAt: (time) => english.onThe1stAt(clock(time)),\n      onDayAt: (day, time) => english.onDayAt(day, clock(time)),\n    };\n  }\n",
+      "reason": "routines: mobile writes the schedule's clock on the phone's 12 or 24 hour clock, as its next-run line does"
+    },
+    {
+      "file": "packages/i18n/src/cron.ts",
+      "find": "    atTime: (time) => t`at ${ph({ time: localizedClock(time, locale) })}`,\n    atTimes: (clocks) => {\n      const times = clocks.map((time) => localizedClock(time, locale));\n",
+      "replace": "    atTime: (time) => t`at ${ph({ time: localizedClock(time, clockLocale) })}`,\n    atTimes: (clocks) => {\n      const times = clocks.map((time) => localizedClock(time, clockLocale));\n",
+      "reason": "routines: clock times follow the clock locale"
+    },
+    {
+      "file": "packages/i18n/src/cron.ts",
+      "find": "    onThe1stAt: (time) => t`on the 1st at ${ph({ time: localizedClock(time, locale) })}`,\n    onDayAt: (day, time) => t`on day ${day} at ${ph({ time: localizedClock(time, locale) })}`,\n",
+      "replace": "    onThe1stAt: (time) => t`on the 1st at ${ph({ time: localizedClock(time, clockLocale) })}`,\n    onDayAt: (day, time) => t`on day ${day} at ${ph({ time: localizedClock(time, clockLocale) })}`,\n",
+      "reason": "routines: clock times follow the clock locale"
+    },
+    {
+      "file": "apps/mobile/lib/routines/routine.ts",
+      "find": "function routineTriggers(routine: Routine): string {\n  const labels = cronLabels(getActiveUiLocale());\n",
+      "replace": "function routineTriggers(routine: Routine): string {\n  const labels = cronLabels(getActiveUiLocale(), dateLocaleForUi());\n",
+      "reason": "routines: the schedule's clock follows the phone's date locale"
+    },
+    {
+      "file": "apps/mobile/lib/routines/routine.ts",
+      "find": "export function routineTriggerRows(routine: Routine, deviceTimeZone: string | undefined): string[] {\n  const labels = cronLabels(getActiveUiLocale());\n",
+      "replace": "export function routineTriggerRows(routine: Routine, deviceTimeZone: string | undefined): string[] {\n  const labels = cronLabels(getActiveUiLocale(), dateLocaleForUi());\n",
+      "reason": "routines: the schedule's clock follows the phone's date locale"
+    },
+    {
+      "file": "apps/mobile/components/thread/thread-screen.tsx",
+      "find": "import { useUiLocale } from \"../../lib/i18n/i18n\";",
+      "replace": "import { useDateLocale, useUiLocale } from \"../../lib/i18n/i18n\";",
+      "reason": "routines: the schedule's clock follows the phone's date locale"
+    },
+    {
+      "file": "apps/mobile/components/thread/thread-screen.tsx",
+      "find": "  const locale = useUiLocale();\n  const focused = useIsFocused();\n",
+      "replace": "  const locale = useUiLocale();\n  const dateLocale = useDateLocale();\n  const focused = useIsFocused();\n",
+      "reason": "routines: the schedule's clock follows the phone's date locale"
+    },
+    {
+      "file": "apps/mobile/components/thread/thread-screen.tsx",
+      "find": "      groupId,\n      groupMembers,\n",
+      "replace": "      groupId,\n      dateLocale,\n      groupMembers,\n",
+      "reason": "routines: the schedule's clock follows the phone's date locale"
+    },
+    {
+      "file": "apps/mobile/components/thread/thread-screen.tsx",
+      "find": "cronLabels: cronLabels(locale),",
+      "replace": "cronLabels: cronLabels(locale, dateLocale),",
+      "reason": "routines: the schedule's clock follows the phone's date locale"
+    },
+    {
+      "file": "apps/mobile/app/(settings)/bot-template.tsx",
+      "find": "import { useUiLocale } from \"../../lib/i18n/i18n\";",
+      "replace": "import { dateLocaleForUi, useUiLocale } from \"../../lib/i18n/i18n\";",
+      "reason": "routines: the schedule's clock follows the phone's date locale"
+    },
+    {
+      "file": "apps/mobile/app/(settings)/bot-template.tsx",
+      "find": "const labels = cronLabels(locale);",
+      "replace": "const labels = () => cronLabels(locale, dateLocaleForUi(locale));",
+      "reason": "routines: the schedule's clock follows the phone's date locale"
+    },
+    {
+      "file": "apps/mobile/app/(settings)/bot-template.tsx",
+      "find": "formatCron(cron, labels)",
+      "replace": "formatCron(cron, labels())",
+      "reason": "routines: the schedule's clock follows the phone's date locale"
+    },
     {
       "file": "apps/api/src/bot-access/mcp-route.ts",
       "find": "new McpServer({ name: \"rakazo\", version: \"1.0.0\" })",
@@ -18185,6 +19111,12 @@
       "find": "billing/billing.ts\": 1,\n  \"apps/api/src/threads/thread-target.ts\": 1,",
       "replace": "billing/billing.ts\": 1,\n  \"apps/api/src/routes/bots.ts\": 1,\n  \"apps/api/src/threads/thread-target.ts\": 1,",
       "reason": "repository checks on the branded tree: upstream's routes/bots.ts is exactly 1000 lines, and the anchored rules on it (who may edit a bot, the avatar a bot keeps) take it past the limit; it held this baseline entry"
+    },
+    {
+      "file": "packages/i18n/locales/en/messages.po",
+      "find": "#: apps/mobile/app/(settings)/model-connection.tsx\n#: apps/web/src/pages/model-settings/connection-controls.tsx\nmsgid \"Zero data retention\"\nmsgstr \"Zero data retention\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"\nmsgstr \"ZIP or postal code\"",
+      "replace": "#: apps/mobile/app/(settings)/model-connection.tsx\n#: apps/web/src/pages/model-settings/connection-controls.tsx\nmsgid \"Zero data retention\"\nmsgstr \"Zero data retention\"\n\n#. placeholder {0}: filters.single.label\n#. placeholder {1}: filters.single.value\n#: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx\nmsgid \"{0}: {1}\"\nmsgstr \"{0}: {1}\"\n\n#: packages/i18n/src/routine-event.ts\nmsgid \"{text}; {part}\"\nmsgstr \"{text}; {part}\"\n\n#: apps/mobile/components/bots/bot-context-cards.tsx\n#: apps/web/src/pages/space/KnowledgeSection.tsx\nmsgid \"Bot memory\"\nmsgstr \"Bot memory\"\n\n#: apps/mobile/app/bot-settings.tsx\n#: apps/web/src/pages/shell/bots/bot-settings-sections.tsx\nmsgid \"Each member gets their own chat and computer.\"\nmsgstr \"Each member gets their own chat and computer.\"\n\n#: apps/mobile/components/bots/memory-suggestions.tsx\n#: apps/web/src/pages/shell/bots/memory-suggestions-section.tsx\nmsgid \"Edit suggestion\"\nmsgstr \"Edit suggestion\"\n\n#: apps/mobile/lib/api/client-update.ts\nmsgid \"GitHub APK\"\nmsgstr \"GitHub APK\"\n\n#: apps/mobile/lib/api/client-update.ts\nmsgid \"Google Play\"\nmsgstr \"Google Play\"\n\n#: packages/i18n/src/bot-removal.ts\nmsgid \"Groups left with fewer than two active bots are deleted too, including their messages, files, and pages.\"\nmsgstr \"Groups left with fewer than two active bots are deleted too, including their messages, files, and pages.\"\n\n#: apps/mobile/components/settings/space-policy-group.tsx\n#: apps/web/src/pages/settings/SpacePolicySettings.tsx\nmsgid \"Limit tools\"\nmsgstr \"Limit tools\"\n\n#: apps/mobile/app/bot-settings.tsx\n#: apps/web/src/pages/shell/bots/bot-settings-sections.tsx\nmsgid \"Make chats private?\"\nmsgstr \"Make chats private?\"\n\n#: apps/mobile/app/bot-settings.tsx\n#: apps/web/src/pages/shell/bots/bot-settings-sections.tsx\nmsgid \"Make chats shared?\"\nmsgstr \"Make chats shared?\"\n\n#: apps/mobile/app/bot-settings.tsx\n#: apps/web/src/pages/shell/bots/bot-settings-sections.tsx\nmsgid \"Make private\"\nmsgstr \"Make private\"\n\n#: apps/mobile/app/bot-settings.tsx\n#: apps/web/src/pages/shell/bots/bot-settings-sections.tsx\nmsgid \"Make shared\"\nmsgstr \"Make shared\"\n\n#: apps/mobile/components/settings/space-policy-group.tsx\n#: apps/web/src/pages/settings/SpacePolicySettings.tsx\nmsgid \"Members can create bots\"\nmsgstr \"Members can create bots\"\n\n#: apps/mobile/components/settings/space-policy-group.tsx\n#: apps/web/src/pages/settings/SpacePolicySettings.tsx\nmsgid \"Policies\"\nmsgstr \"Policies\"\n\n#: apps/mobile/app/bot-settings.tsx\n#: apps/web/src/pages/shell/bots/bot-settings-sections.tsx\nmsgid \"Private chats stay private.\"\nmsgstr \"Private chats stay private.\"\n\n#: apps/mobile/app/bot-settings.tsx\n#: apps/web/src/pages/shell/bots/bot-settings-sections.tsx\nmsgid \"Private per member\"\nmsgstr \"Private per member\"\n\n#: apps/mobile/components/settings/space-policy-group.tsx\n#: apps/web/src/pages/settings/SpacePolicySettings.tsx\nmsgid \"Same model for every bot\"\nmsgstr \"Same model for every bot\"\n\n#: apps/mobile/components/bots/memory-suggestions.tsx\n#: apps/web/src/pages/shell/bots/memory-suggestions-section.tsx\nmsgid \"Suggestions\"\nmsgstr \"Suggestions\"\n\n#: apps/mobile/components/bots/bot-context-cards.tsx\n#: apps/web/src/pages/space/KnowledgeSection.tsx\nmsgid \"Your private memory\"\nmsgstr \"Your private memory\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"\nmsgstr \"ZIP or postal code\"",
+      "reason": "catalog: upstream added the per-member bot chats strings without extracting them, so the fork fills them with their English source (pending a Turkish translation, listed in the turkish-queue)"
     }
   ],
   "assets": {
