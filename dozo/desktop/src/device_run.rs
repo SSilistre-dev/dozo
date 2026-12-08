@@ -102,6 +102,7 @@ pub const LOST: u8 = 2;
 
 /// Where one request's frames go: the socket's outgoing queue, tagged with the request id.
 /// Nothing is sent once the call is cancelled, as upstream writes nothing after an abort.
+#[derive(Clone)]
 pub struct Reply {
     pub id: String,
     pub out: mpsc::Sender<String>,
@@ -373,7 +374,7 @@ impl Runner {
     /// Answers one request. Every outcome is a frame, unless the call was cancelled.
     pub async fn handle(self: &Arc<Self>, request: &Value, reply: &Reply) {
         // An agent's turn lasts as long as the agent works: it holds no call slot.
-        if let Some("agentTurn" | "agentToolResult" | "agentStop") =
+        if let Some("agentTurn" | "agentAnswer" | "agentToolResult" | "agentStop") =
             request.get("method").and_then(Value::as_str)
         {
             #[cfg(unix)]
@@ -1776,7 +1777,7 @@ mod tests {
     #[tokio::test]
     async fn the_agent_methods_are_not_available_here() {
         let (runner, _dir) = runner();
-        for method in ["agentTurn", "agentToolResult", "agentStop"] {
+        for method in ["agentTurn", "agentAnswer", "agentToolResult", "agentStop"] {
             let answered = frames(&runner, json!({ "method": method, "botId": "bot-1" })).await;
             assert_eq!(answered, [json!({ "error": NOT_HERE })]);
         }

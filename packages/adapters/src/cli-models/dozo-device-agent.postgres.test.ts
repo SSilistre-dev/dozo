@@ -169,6 +169,7 @@ describePostgres("an agent on the person's own computer (PostgreSQL)", () => {
     const flagOff = await computer(ada, { declares: ["shell"] });
     const phone = await computer(ada, { platform: "ios" });
     const bobs = await computer(bob);
+    const asker = await computer(ada, { declares: ["shell", `agent:${AGENT}`, "agent-ask"] });
     const adaRun = await run(ada);
     const check = deviceAgentAccessCheck({
       prisma: db.prisma,
@@ -180,7 +181,13 @@ describePostgres("an agent on the person's own computer (PostgreSQL)", () => {
       deviceId,
     });
     await connection(ada, `dozo-cli-account:device:${laptop}`);
-    expect(await check(target(laptop))).toEqual({ ok: true, userId: ada.userId });
+    expect(await check(target(laptop))).toEqual({
+      ok: true,
+      userId: ada.userId,
+      askInChat: false,
+    });
+    // An app that declared agent-ask takes the agent's questions in the chat.
+    expect(await check(target(asker))).toEqual({ ok: true, userId: ada.userId, askInChat: true });
     // Offline, or not running the agent now: the computer is offline, which a backup may answer.
     for (const id of [off, flagOff])
       expect(await check(target(id))).toEqual({

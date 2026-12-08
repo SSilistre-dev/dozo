@@ -4,6 +4,7 @@ import { bestEffort, getLogger } from "@rakazo/logging";
 import { UserDeviceOfflineError } from "../computers/host/user-device-gateway.js";
 import type { AgentTurnFrame } from "../dozo-agent-device-protocol.js";
 import {
+  agentAnswerRequest,
   agentStopRequest,
   agentToolResultRequest,
   agentTurnFrame,
@@ -15,14 +16,19 @@ import {
   isPause,
   toolResultText,
 } from "./dozo-agent.js";
+import { decisionFrom } from "./dozo-agent-results.js";
+import { ALLOW_ONCE, DECLINE } from "./dozo-agent-types.js";
 import { accountError } from "./dozo-cli-providers.js";
 import type { DeviceAgentGateway } from "./dozo-device-agent-access.js";
 import { driverFor } from "./dozo-device-agent-access.js";
 import {
   boundedResult,
+  deviceDetail,
   deviceText,
   isDisconnect,
+  offeredTools,
   pauseCheckpoint,
+  pausedOnQuestion,
   STOP_WAIT_MS,
   sendShort,
   turnRequest,
@@ -47,14 +53,25 @@ export async function* turnOnDevice(
   userId: string,
   deviceId: string,
   resumed: boolean,
+  askInChat: boolean,
   request: AgentRunRequest,
   signal: AbortSignal | undefined,
 ): AsyncGenerator<AgentRuntimeEvent, "done" | "paused" | "offline"> {
   const driver = driverFor(request.model.provider);
   const stopped = `${driver.name} on your computer stopped.`;
-  const turn = turnRequest(request, request.model.provider, resumed);
-  const sent = new Set(turn.tools.map((tool) => tool.name));
   const ids = { runId: request.runId, botId: request.botId };
+  // After a pause on the agent's own question, the computer gets only the card's answer, and the
+  // turn it held goes on: the answer is read from the card's own actions (`decisionFrom`).
+  const question = pausedOnQuestion(request);
+  const turn = question
+    ? agentAnswerRequest.parse({
+        ...ids,
+        method: "agentAnswer",
+        id: question,
+        allow: decisionFrom(request) === "accept",
+      })
+    : turnRequest(request, request.model.provider, resumed, askInChat);
+  const sent = new Set(offeredTools(request).map((tool) => tool.name));
   const secrets = request.secrets ?? [];
   const maxCalls = maxToolCallsPerTurn() || DEFAULT_MAX_TOOL_CALLS;
   const stream = new AbortController();
@@ -134,7 +151,27 @@ export async function* turnOnDevice(
         yield { type: "progress", text: deviceText(frame.text) };
       else if (frame.type === "approvalWaiting")
         yield { type: "progress", text: deviceText(frame.summary) };
-      else if (frame.type === "approvalExpired") {
+      else if (frame.type === "approvalAsk") {
+        // Only a running agent asks, and only a turn that said it takes questions in the chat.
+        if (!started || !askInChat) throw new Error(AGENT_INTERRUPTED_ERROR);
+        // The computer holds the turn; the run waits for the person's answer on the card, and the
+        // attempt after it, in whichever process, sends it (`agentAnswer`).
+        const executionId = `${request.runId}:${frame.id}`;
+        await request.onCheckpoint?.(() => pauseCheckpoint(request, frame.id, true), executionId);
+        stopAtEnd = false;
+        const detail = deviceDetail(frame.detail);
+        yield {
+          type: "ask",
+          executionId,
+          text: deviceText(frame.summary),
+          ...(detail ? { detail } : {}),
+          actions: [
+            { id: "allow-once", label: ALLOW_ONCE },
+            { id: "decline", label: DECLINE },
+          ],
+        };
+        return "paused";
+      } else if (frame.type === "approvalExpired") {
         yield { type: "text", text: `${anyText ? "\n\n" : ""}${DEVICE_APPROVAL_EXPIRED_TEXT}` };
         anyText = true;
       } else if (frame.type === "limit")
