@@ -17,6 +17,8 @@ const SKILL = "---\nname: Invoices\ndescription: Forward invoices\n---\n\nOld st
 const ctx = {
   deps: { prisma: {} },
   run: { spaceId: "space-1", userId: "user-1" },
+  // A member's run of another member's bot: the owner's Allow rule is not this run's.
+  bot: { userId: "user-2" },
   secrets: [SECRET],
 } as unknown as RunContext;
 
@@ -60,6 +62,16 @@ describe("lastingWriteCard", () => {
       "Review before skill update",
       "Review before schedule update",
     ]);
+  });
+
+  it("offers Always allow in the bot owner's run, where the rule it saves counts", async () => {
+    const owner = { ...ctx, bot: { userId: "user-1" } } as unknown as RunContext;
+    const held = await lastingWriteCard(
+      owner,
+      { name: "schedule_create", args: { prompt: "x" } } as ToolRequest,
+      true,
+    );
+    expect(held.summary?.onceOnly).toBe(false);
   });
 
   it("redacts secrets inside text, lists and objects, short values first", async () => {
