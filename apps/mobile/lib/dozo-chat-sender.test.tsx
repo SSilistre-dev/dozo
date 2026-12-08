@@ -81,6 +81,8 @@ async function chat(chatId?: string) {
       showLatest: () => undefined,
       markCaughtUp: () => undefined,
       openBotChat: () => undefined,
+      // The chat on screen before its snapshot loads: an extra chat's own id, else the bot's.
+      shownThreadIdRef: { current: chatId ?? "bot-1" },
     } as never);
     return null;
   }

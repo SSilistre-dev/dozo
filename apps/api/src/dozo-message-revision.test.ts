@@ -967,7 +967,7 @@ describe("dozoMessagesRoutes", () => {
     expect(await call("regenerate", { threadId: "thread-1", messageId: "m-reply" })).toEqual({
       runId: "r-new",
     });
-    expect(mocks.assertTeachingSendAllowed).toHaveBeenCalledWith(deps.prisma, "space-1", "bot-1");
+    expect(mocks.assertTeachingSendAllowed).toHaveBeenCalledWith(deps.prisma, actor, "bot-1");
     expect(deps.events.notify).toHaveBeenCalledWith("thread-1", 41);
     expect(deps.events.publishSpaceChange).toHaveBeenCalledWith("space-1", "runs");
     expect(mocks.wakeRun).toHaveBeenCalledWith(deps.jobs, "r-new");

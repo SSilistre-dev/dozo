@@ -40,6 +40,10 @@ it("offers the tool through the policy and gives a routine's tool its guidance",
     new URL("./runs/assembly/run-assembly-capabilities.ts", import.meta.url),
     "utf8",
   );
-  expect(assembly).toContain("(await dozoMayOfferCall(deps, run)) &&");
   expect(assembly).toContain(".map(dozoCallToolFor(run.trigger))");
+  const phoneCalls = readFileSync(
+    new URL("./phone-calls/phone-call-tool-access.ts", import.meta.url),
+    "utf8",
+  );
+  expect(phoneCalls).toContain("(await dozoMayOfferCall(deps, run)) &&");
 });
