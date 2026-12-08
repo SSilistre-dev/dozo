@@ -190,7 +190,12 @@ export async function openEachPopup(
             '[role="listbox"],[role="menu"],[data-slot="popover-content"],[data-slot="select-content"]',
           )
           .last();
-        if (await popup.isVisible().catch(() => false)) {
+        // A popup can open a moment after the click; one left open covers what comes next.
+        const opened = await popup.waitFor({ timeout: 3_000 }).then(
+          () => true,
+          () => false,
+        );
+        if (opened) {
           await scan(`${label}, popup ${i + 1}`);
           await dismiss(page);
         }
