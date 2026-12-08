@@ -17,7 +17,18 @@ it("moves one message a place and names every message in the new order", () => {
 });
 
 it("maps each change to its rpc", () => {
-  expect(queuedCall("b", { kind: "send", id: "q" })).toEqual(["dozoQueue/sendQueuedNow", { id: "q" }]);
+  expect(queuedCall("b", { kind: "edit", id: "q", text: "x" })).toEqual([
+    "dozoQueue/editQueued",
+    { id: "q", text: "x" },
+  ]);
+  expect(queuedCall("b", { kind: "remove", id: "q" })).toEqual([
+    "dozoQueue/removeQueued",
+    { id: "q" },
+  ]);
+  expect(queuedCall("b", { kind: "send", id: "q" })).toEqual([
+    "dozoQueue/sendQueuedNow",
+    { id: "q" },
+  ]);
   expect(queuedCall("b", { kind: "order", ids: ["x", "y"] })).toEqual([
     "dozoQueue/reorderQueued",
     { botId: "b", ids: ["x", "y"] },

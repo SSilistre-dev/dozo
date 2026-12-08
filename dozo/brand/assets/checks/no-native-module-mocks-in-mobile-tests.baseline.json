@@ -194,6 +194,7 @@
   "apps/mobile/lib/dozo-push-on-first-bot.test.tsx": 1,
   "apps/mobile/lib/dozo-query-client.test.ts": 2,
   "apps/mobile/lib/dozo-queue.test.tsx": 1,
+  "apps/mobile/lib/dozo-queued-list.test.tsx": 1,
   "apps/mobile/lib/dozo-relay-core-flow.test.ts": 1,
   "apps/mobile/lib/dozo-relay-fetch.test.ts": 1,
   "apps/mobile/lib/dozo-relay-install.test.ts": 1,
