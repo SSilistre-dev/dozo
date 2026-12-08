@@ -19403,8 +19403,8 @@
     {
       "file": "packages/contracts/src/bots/builtin-tools.ts",
       "find": "  \"schedule_cancel\",\n  \"routine_items\",",
-      "replace": "  \"schedule_cancel\",\n  \"schedule_runs\",\n  \"routine_items\",",
-      "reason": "routine runs: schedule_runs is a built-in a bot may turn off like the other schedule tools"
+      "replace": "  \"schedule_cancel\",\n  \"schedule_runs\",\n  \"schedule_run_now\",\n  \"routine_items\",",
+      "reason": "routine runs: schedule_runs and schedule_run_now are built-ins a bot may turn off like the other schedule tools"
     },
     {
       "file": "packages/core/src/runs/action-approval.ts",
@@ -19427,14 +19427,14 @@
     {
       "file": "packages/adapters/src/tools/schedule-tools.ts",
       "find": "  \"schedule_cancel\",\n]);\n\n/** Routine runs may",
-      "replace": "  \"schedule_cancel\",\n  \"schedule_runs\",\n]);\n\n/** Routine runs may",
-      "reason": "routine runs: schedule_runs is hidden and refused where the schedule tools are (messaging channels)"
+      "replace": "  \"schedule_cancel\",\n  \"schedule_runs\",\n  \"schedule_run_now\",\n]);\n\n/** Routine runs may",
+      "reason": "routine runs: schedule_runs and schedule_run_now are hidden and refused where the schedule tools are (messaging channels)"
     },
     {
       "file": "packages/adapters/src/routines/routine-target.ts",
       "find": "(name === \"schedule_list\" || name === \"schedule_update\" || name === \"schedule_cancel\") &&",
-      "replace": "(name === \"schedule_list\" ||\n      name === \"schedule_runs\" ||\n      name === \"schedule_update\" ||\n      name === \"schedule_cancel\") &&",
-      "reason": "routine runs: schedule_runs reaches another bot's routines only with bot management, as schedule_list does"
+      "replace": "(name === \"schedule_list\" ||\n      name === \"schedule_runs\" ||\n      name === \"schedule_run_now\" ||\n      name === \"schedule_update\" ||\n      name === \"schedule_cancel\") &&",
+      "reason": "routine runs: schedule_runs and schedule_run_now reach another bot's routines only with bot management, as schedule_list and schedule_cancel do"
     },
     {
       "file": "packages/adapters/src/runs/tools/run-tool-request.ts",
@@ -19447,6 +19447,42 @@
       "find": "((name === \"list_fleet\" && argumentGiven(args.bot_id)) || name === \"schedule_list\");",
       "replace": "((name === \"list_fleet\" && argumentGiven(args.bot_id)) ||\n        name === \"schedule_list\" ||\n        name === \"schedule_runs\");",
       "reason": "routine runs: another bot's run replies wait for approval in a run nobody is watching, as its routine prompts do"
+    },
+    {
+      "file": "packages/adapters/src/tools/schedule-tools.ts",
+      "find": "ROUTINE_RUN_HIDDEN_TOOLS: ReadonlySet<string> = new Set([\"schedule_update\"]);",
+      "replace": "ROUTINE_RUN_HIDDEN_TOOLS: ReadonlySet<string> = new Set([\n  \"schedule_update\",\n  \"schedule_run_now\",\n]);",
+      "reason": "routine runs: a routine run cannot start a routine, so routines never start each other in a loop"
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tool-selection.ts",
+      "find": "(ownerStartedRun || (tool.name !== \"update_preferences\" && tool.name !== \"feedback\")) &&",
+      "replace": "(ownerStartedRun ||\n        (tool.name !== \"update_preferences\" &&\n          tool.name !== \"feedback\" &&\n          tool.name !== \"schedule_run_now\")) &&",
+      "reason": "routine runs: only a run the owner started may start a routine now; a webhook, another bot or another person's chat may not"
+    },
+    {
+      "file": "packages/core/src/runs/action-approval.ts",
+      "find": "  \"create_space\",\n  \"set_child_bot_model\",\n]);",
+      "replace": "  \"create_space\",\n  \"set_child_bot_model\",\n  \"schedule_run_now\",\n]);",
+      "reason": "routine runs: starting a routine now is an action: Ask asks, Auto reviews, Never ask runs it in a clean owner run"
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tool-request.ts",
+      "find": "      args = target.id === bot.id ? rest : { ...rest, bot_id: target.id, bot_name: target.name };\n    }\n  }\n  // Only a persisted approval may supply the before-values the save checks against.",
+      "replace": "      args = target.id === bot.id ? rest : { ...rest, bot_id: target.id, bot_name: target.name };\n    }\n  }\n  // Before the gate, so a routine that cannot start now shows no card; the card names the routine\n  // and the approved call replays its id. The handler checks again.\n  if (name === \"schedule_run_now\" && nextApprovedTool !== name) {\n    const prepared = await prepareRunNowRequest(ctx, args);\n    if (\"error\" in prepared) return refusal(\"schedule_run_now_refused\", prepared.error);\n    ({ args, summary: request.fleetSummary } = prepared);\n    request.effectRequest = args;\n  }\n  // Only a persisted approval may supply the before-values the save checks against.",
+      "requires": [
+        "packages/adapters/src/dozo-routine-run-tools.ts"
+      ],
+      "reason": "routine runs: schedule_run_now is refused before a card when the routine cannot start, and its card names the routine"
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tool-request.ts",
+      "find": "import { scheduleCreateRefusal, scheduleUpdatePreview } from \"./run-tools-tasks.js\";\nimport { USER_COMPUTER_TOOLS }",
+      "replace": "import { scheduleCreateRefusal, scheduleUpdatePreview } from \"./run-tools-tasks.js\";\nimport { prepareRunNowRequest } from \"../../dozo-routine-run-tools.js\";\nimport { USER_COMPUTER_TOOLS }",
+      "requires": [
+        "packages/adapters/src/dozo-routine-run-tools.ts"
+      ],
+      "reason": "routine runs: the import of the rule above"
     },
     {
       "file": "packages/adapters/src/runs/tools/run-tools-tasks.test.ts",

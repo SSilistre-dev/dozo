@@ -20,7 +20,7 @@ export type RoutineScope = {
 
 const NOT_FOUND = { error: "Schedule not found." } as const;
 
-function scopedRoutineWhere(scope: RoutineScope): Prisma.RoutineWhereInput {
+export function scopedRoutineWhere(scope: RoutineScope): Prisma.RoutineWhereInput {
   return {
     spaceId: scope.spaceId,
     botId: scope.botId,
