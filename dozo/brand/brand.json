@@ -5551,6 +5551,12 @@
       "reason": "speed: the markdown renderer and its parser (about 200 kB) are part of the chat UI package, which declares no side effects, so the first load of every page carried them for the provider contexts the app imports from it; unused modules of that package now drop out of a chunk"
     },
     {
+      "file": "apps/web/vite.config.ts",
+      "find": "        output: {\n          codeSplitting: {",
+      "replace": "        output: {\n          // A chunk is named after one of its modules, and upstream's module files keep the old name.\n          chunkFileNames: \"assets/[hash].js\",\n          codeSplitting: {",
+      "reason": "brand: a chunk file takes the name of one of its modules, and upstream module files keep the old name (packages/core/src/agent-import/rakazo-bot.ts), so the page's preload links named it; chunk files are named by their hash alone"
+    },
+    {
       "file": "apps/web/index.html",
       "find": "    <script type=\"module\" src=\"/src/main.tsx\"></script>",
       "replace": "    <script type=\"module\" src=\"/src/dozo-entry.ts\"></script>",
