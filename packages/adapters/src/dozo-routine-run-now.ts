@@ -100,9 +100,8 @@ export async function startRoutineRunNow(
     { id: home },
   );
   const skills = await listAgentSkillRecords(prisma, { spaceId: routine.spaceId, userId });
-  let run: { id: string; threadId: string } | null;
-  try {
-    run = await prisma.$transaction(async (tx) => {
+  const run = await prisma
+    .$transaction(async (tx) => {
       const current = await tx.routine.findUnique({
         where: { id: routine.id },
         select: { prompt: true, modelProvider: true, modelId: true, thinkingLevel: true },
@@ -135,13 +134,13 @@ export async function startRoutineRunNow(
         },
         select: { id: true, threadId: true },
       });
+    })
+    .catch(async (error: unknown) => {
+      // A concurrent replay of the same call committed first.
+      const raced = isUniqueViolation(error) ? await made() : null;
+      if (raced) return raced;
+      throw error;
     });
-  } catch (error) {
-    // A concurrent replay of the same call committed first.
-    const raced = isUniqueViolation(error) ? await made() : null;
-    if (raced) return raced;
-    throw error;
-  }
   if (!run) return { error: "Schedule not found." };
   await wakeRun(deps.jobs, run.id);
   return run;
