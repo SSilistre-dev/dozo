@@ -16183,7 +16183,7 @@
     {
       "file": "packages/db/src/threads/thread-ask.ts",
       "find": "import { expireComputerExecutionLeases } from \"../computers/computers.js\";\nimport type { Prisma, PrismaClient } from \"../database/client.js\";",
-      "replace": "import { expireComputerExecutionLeases } from \"../computers/computers.js\";\nimport type { Prisma, PrismaClient } from \"../database/client.js\";\nimport { dozoAnswersFor, dozoSameDraft } from \"../dozo-space-owner-answers.js\";",
+      "replace": "import { expireComputerExecutionLeases } from \"../computers/computers.js\";\nimport { dozoAnswersFor, dozoSameDraft } from \"../dozo-space-owner-answers.js\";\nimport type { Prisma, PrismaClient } from \"../database/client.js\";",
       "requires": [
         "packages/db/src/dozo-space-owner-answers.ts"
       ],
@@ -16197,8 +16197,8 @@
     },
     {
       "file": "packages/db/src/threads/thread-ask.ts",
-      "find": "  const approvalAsk = isApprovalAskBlock(pendingAsk);\n",
-      "replace": "  const approvalAsk = isApprovalAskBlock(pendingAsk);\n  if (!(await dozoAnswersFor(tx, input, run.userId, approvalAsk))) return null;\n",
+      "find": "  const approvalAsk = isApprovalAskBlock(pendingAsk);\n  const secretAsk",
+      "replace": "  const approvalAsk = isApprovalAskBlock(pendingAsk);\n  if (!(await dozoAnswersFor(tx, input, run.userId, approvalAsk))) return null;\n  const secretAsk",
       "requires": [
         "packages/db/src/dozo-space-owner-answers.ts"
       ],
@@ -16206,8 +16206,8 @@
     },
     {
       "file": "packages/db/src/threads/thread-ask.ts",
-      "find": "      if (!editedDraft) return null;\n",
-      "replace": "      if (!editedDraft) return null;\n      // The owner lets the member's draft go ahead as the bot wrote it, never edited.\n      if (run.userId !== input.answeredByUserId && !dozoSameDraft(editedDraft, pendingAsk.outgoingDraft))\n        return null;\n",
+      "find": "      if (!editedDraft) return null;\n    }",
+      "replace": "      if (!editedDraft) return null;\n      // The owner lets the member's draft go ahead as the bot wrote it, never edited.\n      if (run.userId !== input.answeredByUserId && !dozoSameDraft(editedDraft, pendingAsk.outgoingDraft))\n        return null;\n    }",
       "reason": "Space owner answers: an approval card with a draft is answered by the owner only with the draft unchanged"
     },
     {
