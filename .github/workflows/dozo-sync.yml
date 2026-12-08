@@ -5,7 +5,8 @@ name: dozo-sync
 #   secret. Nothing to merge, or an open sync pull request already carries this upstream tip: done,
 #   no model is called.
 # - agent: only when the merge is clean and the gate fails. An OpenCode agent on DeepSeek
-#   (dozo/sync-agent/prompt.md) fixes the branch and commits; then make olc and make qa decide.
+#   (dozo/sync-agent/prompt.md) fixes the branch and commits; then make olc, make qa, the fork's
+#   Postgres tests and upstream's tests on the branded tree decide.
 #   It holds DEEPSEEK_API_KEY (environment `sync`, main only) and a read-only token: no push, no
 #   pull request. Its commits leave the job as a git bundle.
 # - publish: no model. dozo/sync-agent/check.mjs, run from main, refuses a branch that is not the
@@ -151,8 +152,9 @@ jobs:
     environment: sync
     permissions:
       contents: read
-    # Two rounds of at most 100 minutes for the agent and about 45 for make olc and make qa.
-    timeout-minutes: 330
+    # Two rounds of at most 90 minutes for the agent and about 80 for the gates (make olc and
+    # make qa about 45, the Postgres tests about 15, upstream's tests about 20): 340 at worst.
+    timeout-minutes: 350
     outputs:
       verified: ${{ steps.fix.outputs.verified }}
     env:
@@ -192,9 +194,10 @@ jobs:
           mkdir -p ~/.config/opencode
           echo '{"update":"disable","share":"disabled"}' > ~/.config/opencode/opencode.json
 
-      # The gates on the committed branch, not the agent's word, decide. They run in this job, which
-      # the agent could tamper with: the publish job and dozo-gate do not trust it.
-      - name: Agent fixes the branch, make olc and make qa decide
+      # The gates on the committed branch, not the agent's word, decide: the same ones the pull
+      # request requires. They run in this job, which the agent could tamper with: the publish job
+      # and the pull request's checks do not trust it.
+      - name: Agent fixes the branch, the gates decide
         id: fix
         env:
           KEY: ${{ secrets.DEEPSEEK_API_KEY }}
@@ -217,13 +220,15 @@ jobs:
           for round in 1 2; do
             [ "$round" = 1 ] || msg="The gates still fail on your committed branch. Their output: $log. Fix it the same way, under the same rules."
             rc=0
-            DEEPSEEK_API_KEY="$key" timeout 100m opencode run --standalone --auto --archived --session "$session" --model "$MODEL" "$msg" || rc=$?
+            DEEPSEEK_API_KEY="$key" timeout 90m opencode run --standalone --auto --archived --session "$session" --model "$MODEL" "$msg" || rc=$?
             echo "agent round $round ended with exit $rc"
             # Only committed work counts.
             git switch -q -f "$BRANCH"
             git clean -fdq
+            # The Postgres and upstream tests run on the branded stage make qa leaves behind.
             if DOZO_STAGE_WORKTREE='' make olc > "$log" 2>&1 && DOZO_STAGE_WORKTREE='' make qa >> "$log" 2>&1 \
-              && tail -n 1 "$log" | grep -Eqx 'QA: PASS in [0-9]+s'; then
+              && tail -n 1 "$log" | grep -Eqx 'QA: PASS in [0-9]+s' \
+              && dozo/docker/postgres-tests.sh >> "$log" 2>&1 && dozo/docker/upstream-tests.sh >> "$log" 2>&1; then
               verified=true
               break
             fi
@@ -360,7 +365,7 @@ jobs:
             echo '```'
             if [ "$RESULT" = red ]; then
               echo
-              echo "The gate failed after the merge. The sync agent added these commits; their messages say what it changed and why. make olc and make qa on the runner afterwards: $([ "$VERIFIED" = true ] && echo passed || echo still failing)."
+              echo "The gate failed after the merge. The sync agent added these commits; their messages say what it changed and why. make olc, make qa, the Postgres tests and upstream's tests on the runner afterwards: $([ "$VERIFIED" = true ] && echo passed || echo still failing)."
               echo
               echo '```'
               git log --format='%h %s' "$MERGE..$TIP" | inert
