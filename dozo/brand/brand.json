@@ -19288,6 +19288,12 @@
         "packages/adapters/src/dozo-routine-run-tools.ts"
       ],
       "reason": "routine runs: the import of the rule above"
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tools-tasks.test.ts",
+      "find": "        agentSkill: { findMany: vi.fn(async () => []) },\n      },\n      jobs: { cancel: vi.fn(async () => undefined) },",
+      "replace": "        agentSkill: { findMany: vi.fn(async () => []) },\n        $queryRaw: vi.fn(async () => []),\n      },\n      jobs: { cancel: vi.fn(async () => undefined) },",
+      "reason": "routine runs: schedule_list reads each routine's latest run in one query; the test's database answers it with no runs"
     }
   ],
   "assets": {
