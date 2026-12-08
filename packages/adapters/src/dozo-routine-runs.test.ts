@@ -18,7 +18,7 @@ import type { RunContext } from "./runs/assembly/run-context.js";
 import type { ToolCall } from "./runs/tools/run-tool-gate.js";
 import { prepareToolRequest, type ToolRequest } from "./runs/tools/run-tool-request.js";
 import { BUILTIN_AGENT_TOOL_NAMES, READ_ONLY_AGENT_TOOLS } from "./runs/tools/run-tool-selection.js";
-import { isDeferredTool } from "./tools/builtin-tool-bridge.js";
+import { CORE_BUILTIN_TOOL_NAMES } from "./tools/builtin-tool-bridge.js";
 import { SCHEDULE_TOOL_NAMES } from "./tools/schedule-tools.js";
 
 const at = (minute: number) => new Date(Date.UTC(2026, 0, 1, 9, minute));
@@ -80,7 +80,8 @@ describe("schedule_runs", () => {
   it("is a deferred, read-only schedule tool whose result taints the run", () => {
     expect(BUILTIN_TOOL_NAMES).toContain("schedule_runs");
     expect(BUILTIN_AGENT_TOOL_NAMES.has("schedule_runs")).toBe(true);
-    expect(isDeferredTool("schedule_runs")).toBe(true);
+    // Reached through find_tool, as the other schedule tools are.
+    expect(CORE_BUILTIN_TOOL_NAMES.has("schedule_runs")).toBe(false);
     expect(SCHEDULE_TOOL_NAMES.has("schedule_runs")).toBe(true);
     expect(READ_ONLY_AGENT_TOOLS.has("schedule_runs")).toBe(true);
     expect(toolRequiresApproval("schedule_runs", false)).toBe(false);
