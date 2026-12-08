@@ -303,15 +303,14 @@ describe("the chat's context", () => {
   it("reads the open chat's figure, again on a roster signal, and compacts that chat", async () => {
     api.rpc.mockResolvedValue({ percent: 42, compactable: true });
     await render(createElement(Context, { chatId: "chat-1" }));
-    await settle();
-    expect(held.context).toEqual({ percent: 42, compactable: true });
+    await vi.waitFor(() => expect(held.context).toEqual({ percent: 42, compactable: true }));
     expect(api.rpc).toHaveBeenCalledWith("dozoChatContext/get", {
       botId: "bot-1",
       chatId: "chat-1",
     });
     expect(api.signalEnabled.current).toBe(true);
     api.rpc.mockClear();
-    await act(async () => api.signal.current());
+    await act(async () => void (await api.signal.current()));
     expect(api.rpc).toHaveBeenCalledWith("dozoChatContext/get", {
       botId: "bot-1",
       chatId: "chat-1",
@@ -330,7 +329,7 @@ describe("the chat's context", () => {
       return { percent: null, compactable: true };
     });
     await render(createElement(Context));
-    await settle();
+    await vi.waitFor(() => expect(held.context).toEqual({ percent: null, compactable: true }));
     expect(api.rpc).toHaveBeenCalledWith("dozoChatContext/get", { botId: "bot-1" });
     act(() => held.compact.run(undefined));
     await settle();

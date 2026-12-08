@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { flush } from "@rakazo/core/test-async";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ComponentProps } from "react";
 import { act } from "react";
@@ -52,7 +53,11 @@ async function render(props: { botId: string; chatId?: string }) {
       </QueryClientProvider>,
     );
   });
-  await act(async () => {});
+  // The query's result reaches the component on a timer, not a microtask.
+  await act(async () => {
+    await flush();
+    await flush();
+  });
 }
 
 beforeEach(() => {

@@ -88,6 +88,7 @@ function setup(
         : options.usage,
   };
   const prisma = {
+    space: { findUnique: async () => null },
     thread: { findUniqueOrThrow: async () => state.thread },
     run: { findMany: vi.fn(async () => state.runs) },
     usageRecord: { findFirst: vi.fn(async () => state.usage) },
