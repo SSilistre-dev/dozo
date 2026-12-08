@@ -175,6 +175,11 @@ Add a file and one line in a hub below; a new anchored rule needs a reason none 
   created simulator, and read the colour from the installed app's `Assets.car`
   (`xcrun assetutil --info`).
 
+- 2026-12-08, the deploy gate timed out in olc now and then: `outage-probe.sh` ran `wait` inside
+  its TERM trap, which had cut the main loop's `wait` short, and on bash 5.2 that bare `wait`
+  spun forever. Correct way: no bare `wait` in a signal trap; let the trap set a flag, then stop
+  the children after the loop and `wait "$pid"` for each.
+
 Add entries as `date, mistake, correct way`. Keep at most 15. Delete an entry once a hook or test
 enforces it.
 
