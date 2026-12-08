@@ -16147,7 +16147,7 @@
     {
       "file": "packages/adapters/src/runs/executor/executor-readonly-approval.test.ts",
       "find": "      f.setCalls([search, schedule(\"Every day summarize the news\")]);\n      await f.run();\n      expect(isApprovalPausedResult(f.results[1])).toBe(true);\n      // The card offers no Always allow, which would skip this check from then on.\n      expect(pausedActionIds(f)).toEqual([\"allow\", \"deny\"]);\n",
-      "replace": "      f.setCalls([search, schedule(\"Every day summarize the news\")]);\n      await f.run();\n      expect(isApprovalPausedResult(f.results[1])).toBe(false);\n      expect(f.pauseRunForInput).not.toHaveBeenCalled();\n",
+      "replace": "      f.setCalls([search, schedule(\"Every day summarize the news\")]);\n      // Saving the routine itself is outside this fixture; only the gate is under test.\n      await f.run(true);\n      expect(isApprovalPausedResult(f.results[1])).toBe(false);\n      expect(f.pauseRunForInput).not.toHaveBeenCalled();\n",
       "requires": [
         "packages/adapters/src/dozo-lasting-write-card.ts"
       ],
