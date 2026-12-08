@@ -18075,54 +18075,6 @@
       "reason": "spoken briefing: the handler map these tests build lists the briefing job, as every handler map must"
     },
     {
-      "file": "packages/adapter-kit/src/background-jobs.ts",
-      "find": "  \"routine.spoken-briefing\": { runId: string; coHostBotId: string };\n  /**\n   * One lifecycle mail",
-      "replace": "  \"routine.spoken-briefing\": { runId: string; coHostBotId: string };\n  /** Attach the files a run's reply names (dozo-computer-file-mentions.ts). */\n  \"chat.file-mentions\": { runId: string; computerId: string };\n  /**\n   * One lifecycle mail",
-      "reason": "files a reply names: the job kind of the backup of an attaching started at once, and of the retry of one that failed; beside the fork's briefing job"
-    },
-    {
-      "file": "packages/adapter-kit/src/background-jobs.ts",
-      "find": "    coHostBotId: z.string().min(1),\n  }),\n  \"push.receipt\"",
-      "replace": "    coHostBotId: z.string().min(1),\n  }),\n  \"chat.file-mentions\": z.object({\n    runId: z.string().min(1),\n    computerId: z.string().min(1),\n  }),\n  \"push.receipt\"",
-      "reason": "files a reply names: the payload of the job; beside the fork's briefing job"
-    },
-    {
-      "file": "packages/adapters/src/runs/wakeups/background-job-handlers.ts",
-      "find": "import { dozoSpokenBriefingJob } from \"../../dozo-spoken-briefing.js\";\nimport { settleCallRequest }",
-      "replace": "import { dozoSpokenBriefingJob } from \"../../dozo-spoken-briefing.js\";\nimport { dozoFileMentionsJob } from \"../../dozo-computer-file-mentions.js\";\nimport { settleCallRequest }",
-      "requires": [
-        "packages/adapters/src/dozo-computer-file-mentions.ts"
-      ],
-      "reason": "files a reply names: the import of the rule below"
-    },
-    {
-      "file": "packages/adapters/src/runs/wakeups/background-job-handlers.ts",
-      "find": "    \"routine.spoken-briefing\": dozoSpokenBriefingJob(deps),\n    // A receipt belongs",
-      "replace": "    \"routine.spoken-briefing\": dozoSpokenBriefingJob(deps),\n    \"chat.file-mentions\": dozoFileMentionsJob(deps),\n    // A receipt belongs",
-      "requires": [
-        "packages/adapters/src/dozo-computer-file-mentions.ts"
-      ],
-      "reason": "files a reply names: the handler of the job, in every process that runs jobs; it reads only what the handlers already have"
-    },
-    {
-      "file": "packages/adapters/src/runs/wakeups/wakeup-graphile-host.test-support.ts",
-      "find": "    \"routine.spoken-briefing\": vi.fn(async () => undefined),\n    \"email.lifecycle\": vi.fn(async () => undefined),\n  };",
-      "replace": "    \"routine.spoken-briefing\": vi.fn(async () => undefined),\n    \"chat.file-mentions\": vi.fn(async () => undefined),\n    \"email.lifecycle\": vi.fn(async () => undefined),\n  };",
-      "reason": "files a reply names: the handler map these tests build lists the job, as every handler map must"
-    },
-    {
-      "file": "packages/adapters/src/runs/wakeups/wakeup.test.ts",
-      "find": "    \"routine.spoken-briefing\": vi.fn(async () => undefined),\n    \"email.lifecycle\": vi.fn(async () => undefined),\n  };",
-      "replace": "    \"routine.spoken-briefing\": vi.fn(async () => undefined),\n    \"chat.file-mentions\": vi.fn(async () => undefined),\n    \"email.lifecycle\": vi.fn(async () => undefined),\n  };",
-      "reason": "files a reply names: the handler map these tests build lists the job, as every handler map must"
-    },
-    {
-      "file": "packages/adapters/src/runs/wakeups/wakeup.postgres.test.ts",
-      "find": "    \"routine.spoken-briefing\": vi.fn(async () => undefined),\n    \"email.lifecycle\": vi.fn(async () => undefined),\n    ...overrides,",
-      "replace": "    \"routine.spoken-briefing\": vi.fn(async () => undefined),\n    \"chat.file-mentions\": vi.fn(async () => undefined),\n    \"email.lifecycle\": vi.fn(async () => undefined),\n    ...overrides,",
-      "reason": "files a reply names: the handler map these tests build lists the job, as every handler map must"
-    },
-    {
       "file": "packages/adapters/src/index.ts",
       "find": "export * from \"./dozo-learning-store.js\";\nexport { estimateTextTokens }",
       "replace": "export * from \"./dozo-learning-store.js\";\nexport { ownSpeechReady, spokenBriefingCoHost } from \"./dozo-spoken-briefing.js\";\nexport { estimateTextTokens }",
@@ -19796,6 +19748,54 @@
       "find": "    \"routine.spoken-briefing\": vi.fn(async () => undefined),\n    \"email.lifecycle\": vi.fn(async () => undefined),\n    ...overrides,",
       "replace": "    \"routine.spoken-briefing\": vi.fn(async () => undefined),\n    \"push.held\": vi.fn(async () => undefined),\n    \"email.lifecycle\": vi.fn(async () => undefined),\n    ...overrides,",
       "reason": "quiet hours for pushes: the handler map these tests build lists the held push job, as every handler map must"
+    },
+    {
+      "file": "packages/adapter-kit/src/background-jobs.ts",
+      "find": "  \"push.held\": { userId: string; spaceId: string; message: NotificationMessage };\n  /**\n   * One lifecycle mail",
+      "replace": "  \"push.held\": { userId: string; spaceId: string; message: NotificationMessage };\n  /** Attach the files a run's reply names (dozo-computer-file-mentions.ts). */\n  \"chat.file-mentions\": { runId: string; computerId: string };\n  /**\n   * One lifecycle mail",
+      "reason": "files a reply names: the job kind of the backup of an attaching started at once, and of the retry of one that failed; beside the fork's other jobs"
+    },
+    {
+      "file": "packages/adapter-kit/src/background-jobs.ts",
+      "find": "    coHostBotId: z.string().min(1),\n  }),\n  \"push.held\": z.object({",
+      "replace": "    coHostBotId: z.string().min(1),\n  }),\n  \"chat.file-mentions\": z.object({\n    runId: z.string().min(1),\n    computerId: z.string().min(1),\n  }),\n  \"push.held\": z.object({",
+      "reason": "files a reply names: the payload of the job; beside the fork's other jobs"
+    },
+    {
+      "file": "packages/adapters/src/runs/wakeups/background-job-handlers.ts",
+      "find": "import { dozoHeldPushHandler } from \"../../notifications/dozo-quiet-push.js\";\nimport { settleCallRequest }",
+      "replace": "import { dozoHeldPushHandler } from \"../../notifications/dozo-quiet-push.js\";\nimport { dozoFileMentionsJob } from \"../../dozo-computer-file-mentions.js\";\nimport { settleCallRequest }",
+      "requires": [
+        "packages/adapters/src/dozo-computer-file-mentions.ts"
+      ],
+      "reason": "files a reply names: the import of the job handler below"
+    },
+    {
+      "file": "packages/adapters/src/runs/wakeups/background-job-handlers.ts",
+      "find": "    \"push.held\": dozoHeldPushHandler(deps),\n    // A receipt belongs",
+      "replace": "    \"push.held\": dozoHeldPushHandler(deps),\n    \"chat.file-mentions\": dozoFileMentionsJob(deps),\n    // A receipt belongs",
+      "requires": [
+        "packages/adapters/src/dozo-computer-file-mentions.ts"
+      ],
+      "reason": "files a reply names: the handler of the job, in every process that runs jobs; it reads only what the handlers already have"
+    },
+    {
+      "file": "packages/adapters/src/runs/wakeups/wakeup-graphile-host.test-support.ts",
+      "find": "    \"push.held\": vi.fn(async () => undefined),\n    \"email.lifecycle\": vi.fn(async () => undefined),\n  };",
+      "replace": "    \"push.held\": vi.fn(async () => undefined),\n    \"chat.file-mentions\": vi.fn(async () => undefined),\n    \"email.lifecycle\": vi.fn(async () => undefined),\n  };",
+      "reason": "files a reply names: the handler map these tests build lists the job, as every handler map must"
+    },
+    {
+      "file": "packages/adapters/src/runs/wakeups/wakeup.test.ts",
+      "find": "    \"push.held\": vi.fn(async () => undefined),\n    \"email.lifecycle\": vi.fn(async () => undefined),\n  };",
+      "replace": "    \"push.held\": vi.fn(async () => undefined),\n    \"chat.file-mentions\": vi.fn(async () => undefined),\n    \"email.lifecycle\": vi.fn(async () => undefined),\n  };",
+      "reason": "files a reply names: the handler map these tests build lists the job, as every handler map must"
+    },
+    {
+      "file": "packages/adapters/src/runs/wakeups/wakeup.postgres.test.ts",
+      "find": "    \"push.held\": vi.fn(async () => undefined),\n    \"email.lifecycle\": vi.fn(async () => undefined),\n    ...overrides,",
+      "replace": "    \"push.held\": vi.fn(async () => undefined),\n    \"chat.file-mentions\": vi.fn(async () => undefined),\n    \"email.lifecycle\": vi.fn(async () => undefined),\n    ...overrides,",
+      "reason": "files a reply names: the handler map these tests build lists the job, as every handler map must"
     },
     {
       "file": "packages/i18n/locales/tr/messages.po",
