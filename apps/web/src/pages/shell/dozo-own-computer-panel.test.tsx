@@ -28,6 +28,14 @@ vi.mock("../../lib/query/rpc", () => {
     },
     dozoBotModelBackups: { get: vi.fn(async () => ({ backups: [] })) },
     botAvatars: { generation: vi.fn(async () => ({ available: false })) },
+    spacePolicy: {
+      get: vi.fn(async () => ({
+        model: null,
+        membersCreateBots: true,
+        allowedTools: null,
+        canEdit: true,
+      })),
+    },
     me: vi.fn(async () => null),
   };
   return { rpc, rpcForSpace: () => rpc, createSpaceRpc: () => rpc, selectedSpaceId: () => null };
@@ -44,6 +52,7 @@ vi.mock("./bots/avatar-studio-popover", () => ({ AvatarStudioPopover: () => null
 vi.mock("./dozo-bot-skills-section", () => ({ DozoBotSkillsSection: () => null }));
 vi.mock("../space/ScratchpadSection", () => ({ ScratchpadSection: () => null }));
 vi.mock("../space/KnowledgeSection", () => ({ KnowledgeSection: () => null }));
+vi.mock("./bots/memory-suggestions-section", () => ({ MemorySuggestionsSection: () => null }));
 
 const row = vi.hoisted(() => ({
   last: null as null | {

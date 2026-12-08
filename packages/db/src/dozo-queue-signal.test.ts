@@ -15,6 +15,7 @@ function sendBehind(busyRun: { id: string; trigger: string; userId: string }) {
         .fn()
         .mockResolvedValueOnce({ nextMessageSeq: 5 })
         .mockResolvedValueOnce({ nextEventSeq: 9 }),
+      findUnique: vi.fn(async () => null),
     },
     message: {
       create: vi.fn().mockResolvedValue({ id: "message-1", seq: 4 }),

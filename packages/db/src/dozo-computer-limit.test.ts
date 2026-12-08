@@ -26,20 +26,29 @@ type Where = {
   scope?: string | { not: string };
   userId?: string;
   bots?: { some: { archivedAt: null; id?: { not: string } } };
+  /** A member's own computer counts while its private bot is live (the quota's in-use count). */
+  memberBot?: { archivedAt: null; conversationMode: string };
+  OR?: Array<Partial<Where>>;
 };
 
 /** Evaluates the few computer filters the quota reads, over rows held in memory. */
 function fakeDb(rows: Row[]) {
   const live = (row: Row, some: NonNullable<Where["bots"]>["some"]) =>
     row.bots.some((bot) => bot.archivedAt === null && bot.id !== some.id?.not);
-  const matches = (where: Where) => (row: Row) =>
-    (where.userId === undefined || row.userId === where.userId) &&
-    (where.spaceId === undefined || row.spaceId === where.spaceId) &&
-    (where.scope === undefined ||
-      (typeof where.scope === "string"
-        ? row.scope === where.scope
-        : row.scope !== where.scope.not)) &&
-    (where.bots === undefined || live(row, where.bots.some));
+  const matchesClause = (clause: Partial<Where>) => (row: Row) =>
+    (clause.userId === undefined || row.userId === clause.userId) &&
+    (clause.spaceId === undefined || row.spaceId === clause.spaceId) &&
+    (clause.scope === undefined ||
+      (typeof clause.scope === "string"
+        ? row.scope === clause.scope
+        : row.scope !== clause.scope.not)) &&
+    (clause.bots === undefined || live(row, clause.bots.some)) &&
+    // None of these rows is a member's own computer, so a member branch matches nothing.
+    clause.memberBot === undefined;
+  const matches = (where: Where) => (row: Row) => {
+    const { OR, ...top } = where;
+    return (OR ?? [top]).some((clause) => matchesClause({ ...top, ...clause })(row));
+  };
   return {
     $queryRaw: vi.fn(async () => [{ lock: "1" }]),
     computer: {
