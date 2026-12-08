@@ -16182,8 +16182,8 @@
     },
     {
       "file": "packages/db/src/threads/thread-ask.ts",
-      "find": "import { contentEncryptionOf }",
-      "replace": "import { dozoAnswersFor, dozoSameDraft } from \"../dozo-space-owner-answers.js\";\nimport { contentEncryptionOf }",
+      "find": "import { expireComputerExecutionLeases } from \"../computers/computers.js\";\nimport type { Prisma, PrismaClient } from \"../database/client.js\";",
+      "replace": "import { expireComputerExecutionLeases } from \"../computers/computers.js\";\nimport type { Prisma, PrismaClient } from \"../database/client.js\";\nimport { dozoAnswersFor, dozoSameDraft } from \"../dozo-space-owner-answers.js\";",
       "requires": [
         "packages/db/src/dozo-space-owner-answers.ts"
       ],
