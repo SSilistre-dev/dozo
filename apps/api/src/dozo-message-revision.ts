@@ -74,7 +74,7 @@ export function dozoMessagesRoutes(ctx: RouterContext) {
     const setup = await modelSetup(deps, actor);
     if (setup.needsModel && !(await botsRunOwnModels(deps, actor, [botId])))
       throw new ClientError("BAD_REQUEST", MODEL_REQUIRED_SEND_ERROR);
-    await assertTeachingSendAllowed(deps.prisma, actor.spaceId, botId);
+    await assertTeachingSendAllowed(deps.prisma, actor, botId);
     const committed = await deps.prisma.$transaction(
       (tx) =>
         reviseInTransaction(tx, {

@@ -124,7 +124,7 @@ it("saves and reads only the thread a chat's file names", () => {
 
 it("keeps each chat's draft under its own key, the web's", () => {
   const main = composerDraftScope("user-a", "bot-1", undefined);
-  const chat = composerDraftScope("user-a", "bot-1", undefined, "chat-1");
+  const chat = composerDraftScope("user-a", "bot-1", undefined, undefined, "chat-1");
   const group = composerDraftScope("user-a", undefined, "group-1");
   expect(main?.threadKey).toBe("bot:bot-1");
   expect(chat?.threadKey).toBe("bot:bot-1:chat:chat-1");

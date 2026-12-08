@@ -4,7 +4,7 @@ import { Label, Switch } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { useId } from "react";
-import { SettingsRow } from "../../components/settings/SettingsRows";
+import { SettingsGroup, SettingsRow } from "../../components/settings/SettingsRows";
 import { toastError } from "../../lib/dozo-error-text";
 import { useQueryUserId, useSave } from "../../lib/query/query";
 import { rpc } from "../../lib/query/rpc";
@@ -41,7 +41,7 @@ export function DozoModelPoolSwitch({ credentialId }: { credentialId: string }) 
   if (!connection) return null;
   const pooled = save.pending ? Boolean(save.input) : connection.pooled;
   return (
-    <div className="mt-6 rounded-xl border border-border" data-testid="dozo-model-pool">
+    <SettingsGroup className="mt-6" data-testid="dozo-model-pool">
       <SettingsRow
         label={
           <Label htmlFor={switchId} className="text-body font-normal text-foreground">
@@ -57,7 +57,7 @@ export function DozoModelPoolSwitch({ credentialId }: { credentialId: string }) 
           />
         }
       />
-    </div>
+    </SettingsGroup>
   );
 }
 

@@ -13,6 +13,8 @@
   "Control",
   "Cron",
   "Dozo",
+  "GitHub APK",
+  "Google Play",
   "HTTPS URL",
   "Kanban",
   "Logo",
@@ -46,6 +48,7 @@
   "{0} MB",
   "{0} TB",
   "{0} vCPU",
+  "{0}: {1}",
   "{amount} / {period}",
   "{channel} {id}",
   "{channel} {id}, {date}",
@@ -55,6 +58,7 @@
   "{name} {part}",
   "{n} {unit}",
   "{size} B",
+  "{text}; {part}",
   "{title}, {label}",
   "{title}, {status}"
 ]

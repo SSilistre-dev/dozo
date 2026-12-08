@@ -1,5 +1,6 @@
 import type { VoiceProvider } from "@rakazo/adapter-kit";
 import { VoiceAccountError } from "@rakazo/adapter-kit";
+import { isTimeoutError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { findDefaultVoiceCredential } from "@rakazo/db";
 import type { Run, SpokenBriefingDeps } from "./dozo-spoken-briefing-work.js";
@@ -66,7 +67,7 @@ async function ownSpeech(
 /** A speech call worth another try: the provider is down or did not answer in time. */
 export const transientSpeech = (error: unknown) =>
   error instanceof VoiceProviderUnavailableError ||
-  (error instanceof Error && error.name === "TimeoutError");
+  (error instanceof Error && isTimeoutError(error));
 
 /** The owner's speech; null, logged, when a linked model connection is gone or refused. */
 export async function ownSpeechOrRefused(

@@ -36,6 +36,7 @@ const FIELD_KEYS: Record<string, PoolKey> = {
   botIds: "botId",
   expectedBotIds: "botId",
   threadId: "threadId",
+  expectedThreadId: "threadId",
   chatId: "chatId",
   groupId: "groupId",
   messageId: "messageId",
@@ -78,6 +79,7 @@ const FIELD_KEYS: Record<string, PoolKey> = {
   invitationId: "invitationId",
   grantId: "pageGrantId",
   commentId: "pageCommentId",
+  suggestionId: "memorySuggestionId",
   organizationConnectionId: "organizationConnectionId",
 };
 /** Fields that name another kind of thing in one procedure than everywhere else. */
@@ -542,7 +544,11 @@ function optionalIdFields(procedure: string, schema: ZodLike): string[] {
   for (const object of objects) {
     if (object.type !== "object") continue;
     for (const [key, child] of Object.entries(object.shape as Record<string, ZodLike>)) {
-      if (["optional", "default"].includes(child._zod.def.type) && poolKeyFor(procedure, key))
+      if (
+        ["optional", "default"].includes(child._zod.def.type) &&
+        poolKeyFor(procedure, key) &&
+        key !== SHOWN_CHAT
+      )
         fields.push(key);
     }
   }
@@ -581,7 +587,7 @@ function inputsAs(procedure: Procedure, as: string, resolve: Resolve): Variant[]
   const add = (label: string, make: (generator: Generator) => Filled, fillAll = false) => {
     if (variants.length >= MAX_VARIANTS) return;
     const generator = new Generator(as, resolve, fillAll);
-    const input = inChat(make(generator), generator, resolve);
+    const input = inChat(shownChatWithBotOnly(make(generator)), generator, resolve);
     if (input === FAIL || input === OMIT || !schema.safeParse(input).success) return;
     const seen = JSON.stringify(input);
     if (variants.some((variant) => JSON.stringify(variant.input) === seen)) return;
@@ -628,6 +634,21 @@ function inputsAs(procedure: Procedure, as: string, resolve: Resolve): Variant[]
   add("no ids", without([]));
   if (!variants.length) add("every optional field", (generator) => generator.fill(schema), true);
   return variants.length ? variants : null;
+}
+
+/**
+ * The chat the client shows, which a send or upload checks against the chat the bot's mode picks
+ * for the caller before anything else. The target's thread is its bot's main chat, so it rides
+ * only with the bot, never with a group or an extra chat, and takes no variant of its own.
+ */
+const SHOWN_CHAT = "expectedThreadId";
+
+function shownChatWithBotOnly(input: Filled): Filled {
+  if (!input || typeof input !== "object" || !(SHOWN_CHAT in input)) return input;
+  const { [SHOWN_CHAT]: shown, ...rest } = input as Record<string, unknown>;
+  return rest.botId && !("groupId" in rest) && !("chatId" in rest)
+    ? { ...rest, [SHOWN_CHAT]: shown }
+    : rest;
 }
 
 /** A message named with the extra chat is that chat's own message. */

@@ -124,7 +124,7 @@ it("keeps an extra chat out of what is the main chat's: calls, files, the waitin
 it("holds an extra chat's notifications by its own thread, not its bot's main thread", () => {
   expect(screen).toMatch(/snap\?\.threadId \?\? chatId \?\? requestedThreadId/);
   expect(screen).toContain("onCleared: chatId ? () => undefined : history.clear");
-  expect(screen).toContain("composerDraftScope(userId, botId, groupId, chatId)");
+  expect(screen).toContain("composerDraftScope(userId, botId, groupId, shownThreadId, chatId)");
   expect(screen).toContain("...(chatId ? { chatId } : {})");
   // The title says which chat of the bot it is, and a main chat's title is the bot's name alone.
   expect(screen).toContain("titleName: dozoTitleName(titleName, chatName)");

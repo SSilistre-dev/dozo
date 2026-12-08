@@ -27,13 +27,22 @@ vi.mock("./tools/skill-tools.js", () => ({
 vi.mock("./bots/teaching-session.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./bots/teaching-session.js")>()),
   emitSkillDraftMessages: async (
-    _deps: unknown,
+    deps: {
+      prisma: {
+        thread: {
+          findUnique: (args: { where: { botId?: string } }) => Promise<{ id: string } | null>;
+        };
+      };
+    },
     _actor: unknown,
-    skill: { id: string; status: string },
-    bot: { thread: { id: string } | null },
+    skill: { id: string; status: string; botId: string },
   ) => {
     if (state.failCard) throw new Error("database down");
-    state.cards.push({ skillId: skill.id, status: skill.status, threadId: bot.thread?.id });
+    // The card goes to the chat `taughtSkillChatId` resolves from the skill, so a bot whose
+    // thread is gone meanwhile posts nothing.
+    const thread = await deps.prisma.thread.findUnique({ where: { botId: skill.botId } });
+    if (!thread) return;
+    state.cards.push({ skillId: skill.id, status: skill.status, threadId: thread.id });
   },
 }));
 
@@ -61,8 +70,8 @@ function prisma(taught: Array<Record<string, unknown>> = []) {
         return row;
       }),
     },
-    bot: {
-      findUnique: vi.fn(async () => ({ ...BOT, thread: { id: "chat-1" } })),
+    thread: {
+      findUnique: vi.fn(async () => ({ id: "chat-1" })),
     },
     $transaction: vi.fn(async (work: (tx: unknown) => unknown) => work(db)),
   };
@@ -141,7 +150,9 @@ describe("suggestLearnedSkill", () => {
 
   it("while the last suggestion is unanswered, makes none and only posts that one's card again", async () => {
     state.row = { pendingSkillId: "skill-1" };
-    const { db, skills } = prisma([{ id: "skill-1", status: "draft", name: "Inbox sweep" }]);
+    const { db, skills } = prisma([
+      { id: "skill-1", status: "draft", name: "Inbox sweep", botId: "bot-1" },
+    ]);
     expect(await suggestLearnedSkill(deps(db), BOT, SKILL)).toBe(false);
     expect(skills).toHaveLength(1);
     expect(state.cards).toEqual([{ skillId: "skill-1", status: "draft", threadId: "chat-1" }]);
@@ -162,7 +173,7 @@ describe("suggestLearnedSkill", () => {
 
   it("posts no card for a bot deleted meanwhile", async () => {
     const { db } = prisma();
-    db.bot.findUnique.mockResolvedValueOnce(null as never);
+    db.thread.findUnique.mockResolvedValueOnce(null as never);
     expect(await suggestLearnedSkill(deps(db), BOT, SKILL)).toBe(true);
     expect(state.cards).toEqual([]);
   });

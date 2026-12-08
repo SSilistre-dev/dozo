@@ -503,7 +503,10 @@ describe("a wait woken by its routine", () => {
       bot: {
         findUnique: async () => ({ id: "bot-1", archivedAt: null, thread: { id: "thread-0" } }),
       },
-      thread: { findFirst: async () => ({ id: "thread-1" }) },
+      thread: {
+        findFirst: async () => ({ id: "thread-1" }),
+        findUnique: async () => ({ memberUserId: null }),
+      },
       agentSkill: { findMany: async () => [] },
       space: { findUnique: async () => ({ deletingAt: null }), findFirst: async () => null },
       routine: {

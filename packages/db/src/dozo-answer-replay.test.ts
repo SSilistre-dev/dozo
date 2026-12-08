@@ -45,17 +45,26 @@ function pendingApprovalCard() {
       }),
       findUnique: vi.fn(async () => ({ status: state.runStatus })),
     },
-    task: { updateMany: vi.fn().mockResolvedValue({ count: 1 }) },
+    task: { update: vi.fn(async () => ({ id: "task-1" })) },
     externalEffect: {
       findFirst: vi.fn(async ({ where }: { where: { status: string } }) =>
         where.status === state.effectStatus
           ? { id: "effect-1", kind: "run_on_device", status: state.effectStatus }
           : null,
       ),
-      update: vi.fn(async ({ data }: { data: { status: string } }) => {
-        state.effectStatus = data.status;
-        return { id: "effect-1" };
-      }),
+      updateMany: vi.fn(
+        async ({
+          where,
+          data,
+        }: {
+          where: { id: string; status: { in: string[] } };
+          data: { status: string };
+        }) => {
+          if (!where.status.in.includes(state.effectStatus)) return { count: 0 };
+          state.effectStatus = data.status;
+          return { count: 1 };
+        },
+      ),
     },
     thread: { update: vi.fn(async () => ({ nextEventSeq: ++state.nextSeq })) },
     event: {
@@ -101,7 +110,7 @@ describe("answering the same approval card twice", () => {
     expect(state.runStatus).toBe("queued");
     expect(state.effectStatus).toBe("approved");
     expect(tx.run.updateMany).toHaveBeenCalledTimes(1);
-    expect(tx.externalEffect.update).toHaveBeenCalledTimes(1);
+    expect(tx.externalEffect.updateMany).toHaveBeenCalledTimes(1);
     expect(tx.message.update).toHaveBeenCalledTimes(1);
     expect(tx.event.create).toHaveBeenCalledTimes(1);
   });

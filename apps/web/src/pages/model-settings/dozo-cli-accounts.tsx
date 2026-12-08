@@ -2,7 +2,7 @@ import { Trans, useLingui } from "@lingui/react/macro";
 import type { DozoCliTool } from "@rakazo/contracts";
 import { Button, Checkbox, Input } from "@rakazo/ui-web";
 import { useState } from "react";
-import { SettingsRow } from "../../components/settings/SettingsRows";
+import { SettingsGroup, SettingsRow } from "../../components/settings/SettingsRows";
 import { toastError } from "../../lib/dozo-error-text";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 import type { RpcClient } from "../../lib/query/rpc";
@@ -234,13 +234,10 @@ export function DozoCliAccounts() {
   );
   if (!tools.length) return null;
   return (
-    <div
-      className="mt-3 divide-y divide-border rounded-xl border border-border"
-      data-testid="dozo-cli-accounts"
-    >
+    <SettingsGroup className="mt-3" data-testid="dozo-cli-accounts">
       {tools.map((tool) => (
         <CliToolRow key={`${tool.provider}:${tool.deviceId ?? ""}`} tool={tool} />
       ))}
-    </div>
+    </SettingsGroup>
   );
 }
