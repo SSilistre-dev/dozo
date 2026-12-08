@@ -19,11 +19,15 @@ const BRAND = "dozo/brand/brand.json";
 const SECURITY =
   /auth|sign.?in|sign.?up|log.?in|log.?out|session|password|passkey|token|secret|credential|cookie|oauth|permission|\brole|admin|owner|approv|consent|limit|quota|billing|\bbill|\bplans?\b|price|pricing|stripe|payment|checkout|subscri|tenant|isolat|sandbox|computer|exec|spawn|shell|\bhost|csrf|cors|crypt|vault|invite|member|guard|policy|seal|trust|verif|access|privat|security|allow|deny|block|refus|forbid|\bkey\b|api.?key|process\.env|rate|throttl|redirect|origin|jwt|hmac|signature|signed|webhook|sanitiz|escap|xss|rbac|\bacl|scope|bearer|header|url|csp|nonce|hash/i;
 
+// A fork migration, named like the fork's others: what dozo/SYNC.md ("Threads owner guard") asks
+// for when upstream changes the threads owner check. Only a new one may be published (decide).
+const FORK_MIGRATION = /^packages\/db\/prisma\/migrations\/\d{14}_dozo_[a-z0-9_]+\/migration\.sql$/;
+
 // A path the agent may change at all: the fork's own files. Upstream files, workflows, the Makefile
 // and build output never.
 export function forkOwned(path) {
   if (path.startsWith("dozo/.stage/")) return false;
-  if (path.startsWith("dozo/")) return true;
+  if (path.startsWith("dozo/") || FORK_MIGRATION.test(path)) return true;
   return /^(apps|packages)\//.test(path) && path.split("/").some((part) => part.startsWith("dozo-"));
 }
 
@@ -120,7 +124,13 @@ export function commitReasons(commits) {
 }
 
 export function decide(changes, readBrand) {
-  const refuse = unpublishable(changes);
+  // Against the merge, not per commit: a migration that was there before may have run in production.
+  const refuse = [
+    ...unpublishable(changes),
+    ...changes
+      .filter(({ path, modes }) => FORK_MIGRATION.test(path) && modes[0] !== "000000")
+      .map(({ path }) => `changes a migration that may already have run: ${path}`),
+  ];
   if (refuse.length) return { verdict: "refuse", reasons: refuse };
   const person = changes.filter((c) => c.path !== BRAND).map((c) => `changed beyond the brand rules: ${c.path}`);
   if (changes.some((c) => c.path === BRAND) && !person.length) {

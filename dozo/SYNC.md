@@ -61,7 +61,8 @@ without the `upstream` remote and the branch. For CI, origin also needs `upstrea
      read-only token: it cannot push. Its commits go to the next job as a git bundle.
    - `publish` calls no model. `dozo/sync-agent/check.mjs`, run from `main`, refuses a branch that
      is not the clean merge of `main` and upstream plus commits to fork files (`dozo/**`, `dozo-*`
-     under `apps/` and `packages/`; never `.github/`, the `Makefile` or an upstream file). It allows
+     under `apps/` and `packages/`, a new fork migration `<timestamp>_dozo_<name>/migration.sql`;
+     never `.github/`, the `Makefile`, an upstream file or a migration that was there before). It allows
      auto-merge only when the agent changed nothing, or only re-anchored rules in
      `dozo/brand/brand.json` that keep their file, reason and the lines they put in and do not read
      like sign-in, authorization, approval, limits, billing, tenant isolation, the sandbox or a
