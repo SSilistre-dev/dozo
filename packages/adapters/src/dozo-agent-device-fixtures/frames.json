@@ -40,6 +40,12 @@
     {
       "type": "failed",
       "message": "Antigravity stopped."
+    },
+    {
+      "type": "approvalAsk",
+      "id": "3f9c2a7e1b4d6c80",
+      "summary": "Antigravity asks before it goes on (execute).",
+      "detail": "Run the tests\n\nnpm test"
     }
   ],
   "invalid": [

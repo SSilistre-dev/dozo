@@ -497,5 +497,11 @@
  "Test": "टेस्ट करें",
  "What to return": "क्या लौटाना है",
  "Queue": "कतार में जोड़ें",
- "Send now": "अभी भेजें"
+ "Send now": "अभी भेजें",
+ "Notifications during quiet hours": "शांत घंटों के दौरान सूचनाएँ",
+ "Wait until they end": "उनके खत्म होने तक रुकें",
+ "Arrive silently": "चुपचाप आएँ",
+ "Only when I'm needed": "केवल जब मेरी ज़रूरत हो",
+ "When I'm needed": "जब मेरी ज़रूरत हो",
+ "Notifications on this device": "इस डिवाइस पर सूचनाएँ"
 }

@@ -117,6 +117,7 @@ async function* runOnDevice(
     access.userId,
     account.deviceId,
     resumed,
+    access.askInChat,
     request,
     context?.signal,
   );

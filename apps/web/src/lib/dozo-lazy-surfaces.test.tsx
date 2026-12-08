@@ -203,5 +203,5 @@ it.each([
 });
 
 it("is fetched ahead, all of them, for the idle moment after the page has drawn", async () => {
-  await expect(preloadDozoSurfaces()).resolves.toHaveLength(14);
+  await expect(preloadDozoSurfaces()).resolves.toHaveLength(15);
 });

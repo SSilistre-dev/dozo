@@ -496,5 +496,11 @@
  "Test": "시험 실행",
  "What to return": "완료 후 전달할 결과",
  "Queue": "대기열에 추가",
- "Send now": "지금 보내기"
+ "Send now": "지금 보내기",
+ "Notifications during quiet hours": "방해 금지 시간 중 알림",
+ "Wait until they end": "끝날 때까지 대기",
+ "Arrive silently": "무음으로 받기",
+ "Only when I'm needed": "내가 필요할 때만",
+ "When I'm needed": "내가 필요할 때",
+ "Notifications on this device": "이 기기의 알림"
 }

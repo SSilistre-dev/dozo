@@ -556,5 +556,11 @@
  "Inputs": "Eingaben",
  "What to return": "Was zurückgegeben werden soll",
  "Queue": "Einreihen",
- "Send now": "Jetzt senden"
+ "Send now": "Jetzt senden",
+ "Notifications during quiet hours": "Benachrichtigungen während der Ruhezeiten",
+ "Wait until they end": "Bis zum Ende warten",
+ "Arrive silently": "Lautlos zustellen",
+ "Only when I'm needed": "Nur wenn ich gebraucht werde",
+ "When I'm needed": "Wenn ich gebraucht werde",
+ "Notifications on this device": "Benachrichtigungen auf diesem Gerät"
 }

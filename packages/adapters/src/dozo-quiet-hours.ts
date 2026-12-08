@@ -9,6 +9,13 @@ import { quietRanges } from "./dozo-quiet-hours-store.js";
 
 // The suggestion reaches the API through this module, which the adapters index already exports.
 export * from "./dozo-quiet-hours-suggest.js";
+// So do the notify levels, which share the account's notification settings with quiet hours.
+export {
+  readBotNeededOnly,
+  readDeviceLevel,
+  writeBotNeededOnly,
+  writeDeviceLevel,
+} from "./notifications/dozo-notify-levels.js";
 
 /** A missed scheduled run still starts when it is at most this late, once; older ones are skipped. */
 export const DOZO_ROUTINE_CATCH_UP_MS = 12 * 60 * 60_000;
@@ -20,7 +27,12 @@ export {
   dozoQuietHoursEnd,
   dozoQuietRangesAfter,
 } from "./dozo-quiet-hours-clock.js";
-export { readDozoQuietHours, saveDozoQuietHours } from "./dozo-quiet-hours-store.js";
+export {
+  readDozoQuietHours,
+  readDozoQuietState,
+  saveDozoQuietHours,
+  saveDozoQuietNotifications,
+} from "./dozo-quiet-hours-store.js";
 
 interface WakeDeps {
   prisma: PrismaClient;

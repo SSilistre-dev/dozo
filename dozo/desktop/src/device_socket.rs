@@ -200,7 +200,7 @@ async fn session(
 /// What this computer offers: commands, the bot's own browser where the app has one
 /// (`browser::DECLARED`) and a browser is installed, the password manager when it is on and its
 /// program found, and `agent:<id>` for each agent the person allowed that is installed
-/// (`device_agent.rs`).
+/// (`device_agent.rs`), with `agent-ask`: their questions may go to the chat.
 fn capabilities(declared: bool, available: bool, passwords: bool, agents: &[&str]) -> String {
     let mut words = vec!["shell".to_owned()];
     if declared && available {
@@ -208,6 +208,9 @@ fn capabilities(declared: bool, available: bool, passwords: bool, agents: &[&str
     }
     if passwords {
         words.push("passwords".to_owned());
+    }
+    if !agents.is_empty() {
+        words.push("agent-ask".to_owned());
     }
     words.extend(agents.iter().map(|id| format!("agent:{id}")));
     words.join(",")
@@ -364,11 +367,11 @@ mod tests {
         assert_eq!(capabilities(false, false, true, &[]), "shell,passwords");
         assert_eq!(
             capabilities(true, true, false, &["antigravity-agent"]),
-            "shell,browser,agent:antigravity-agent"
+            "shell,browser,agent-ask,agent:antigravity-agent"
         );
         assert_eq!(
             capabilities(false, false, true, &["a", "b"]),
-            "shell,passwords,agent:a,agent:b"
+            "shell,passwords,agent-ask,agent:a,agent:b"
         );
         #[cfg(windows)]
         {

@@ -538,5 +538,11 @@
  "Test": "Tester",
  "What to return": "Que retourner",
  "Queue": "Mettre en file",
- "Send now": "Envoyer maintenant"
+ "Send now": "Envoyer maintenant",
+ "Notifications during quiet hours": "Notifications pendant les heures calmes",
+ "Wait until they end": "Attendre la fin",
+ "Arrive silently": "Arriver en silence",
+ "Only when I'm needed": "Seulement quand on a besoin de moi",
+ "When I'm needed": "Quand on a besoin de moi",
+ "Notifications on this device": "Notifications sur cet appareil"
 }

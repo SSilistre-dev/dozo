@@ -1,17 +1,20 @@
 //! An agent CLI on this computer (Antigravity, over ACP, the Agent Client Protocol) runs a bot's
 //! turn when the server asks for one over the device connection. The wire is
 //! `packages/adapters/src/dozo-agent-device-protocol.ts`; the behaviour follows the server's own
-//! driver for the same agent (`cli-models/acp/dozo-acp-agent.ts`). Unix only: elsewhere the three
+//! driver for the same agent (`cli-models/acp/dozo-acp-agent.ts`). Unix only: elsewhere the four
 //! methods answer "Not available on this computer" (`device_run.rs`).
 //!
 //! What the server may say is only which agent of the catalog below, and what a turn needs: the
 //! bot's instructions and conversation, its tools and their results. It never names a program, an
-//! argument, a folder or an answer to the agent's own questions. Those stay here:
+//! argument, a folder, or an answer to a question of the agent's that this app did not put to the
+//! chat. Those stay here:
 //! - the agent is started without a shell, in its own process group, in the bot's own folder, with
 //!   the allowed part of this app's environment, the person's home and their login shell's `PATH`;
 //! - what the agent asks before it goes on (`session/request_permission`), reading outside the
 //!   bot's folder and every write through the client's file methods are asked of the person in a
-//!   dialog of this app, and the server only hears that the app is waiting;
+//!   dialog of this app, and the server only hears that the app is waiting; or, when the turn asks
+//!   for it, put to the chat (`approvalAsk`): the turn is held here until `agentAnswer` brings the
+//!   yes or no for that very question;
 //! - the bot's tools reach the agent as an MCP server that is this app's own program
 //!   (`agent_bridge.rs`), over a Unix socket in a private folder and with a key made for the run.
 //!
@@ -142,6 +145,8 @@ fn outside(name: &str) -> String {
 }
 
 const NOT_ALLOWED: &str = "The person did not allow this.";
+/// An answer to a question the turn no longer holds (it was answered, or the turn ended).
+const NOT_OPEN: &str = "The question on your computer is no longer open. Send the message again.";
 
 // ---------------------------------------------------------------------------------------------
 // The requests, strictly as the protocol's schema has them: a key it does not name is refused.
@@ -203,6 +208,15 @@ pub enum Request {
         input: String,
         /// Each exactly `{ name, description, inputSchema }`.
         tools: Vec<Value>,
+        /// The agent's questions go to the chat, not to a dialog here.
+        in_chat: bool,
+    },
+    /// The answer to the question the turn put to the chat, by its id.
+    Answer {
+        bot: String,
+        run: String,
+        id: String,
+        allow: bool,
     },
     ToolResult {
         bot: String,
@@ -234,10 +248,17 @@ pub fn parse_request(request: &Value) -> Option<Request> {
                     "instructions",
                     "input",
                     "tools",
+                    "askInChat",
                 ],
             ) {
                 return None;
             }
+            // Only `true`: the protocol has no other value for it.
+            let in_chat = match object.get("askInChat") {
+                None => false,
+                Some(Value::Bool(true)) => true,
+                Some(_) => return None,
+            };
             let agent = text_in(object, "agent", 1, 64).filter(|agent| agent_id(agent))?;
             // A model is checked like the server checks it, and then never used: this agent
             // chooses its own, and nothing the server sends reaches its arguments.
@@ -269,6 +290,18 @@ pub fn parse_request(request: &Value) -> Option<Request> {
                 instructions: instructions.to_owned(),
                 input: input.to_owned(),
                 tools: tools.clone(),
+                in_chat,
+            })
+        }
+        "agentAnswer" => {
+            if !only(object, &["method", "botId", "runId", "id", "allow"]) {
+                return None;
+            }
+            Some(Request::Answer {
+                bot,
+                run,
+                id: text_in(object, "id", 1, 64)?.to_owned(),
+                allow: object.get("allow")?.as_bool()?,
             })
         }
         "agentToolResult" => {
@@ -610,7 +643,7 @@ impl Agents {
         self.close_where(|session| session.key.0 == bot_key);
     }
 
-    /// Answers one `agentTurn`, `agentToolResult` or `agentStop`.
+    /// Answers one `agentTurn`, `agentAnswer`, `agentToolResult` or `agentStop`.
     pub async fn handle(&self, runner: &Runner, request: &Value, reply: &Reply) {
         match parse_request(request) {
             None => reply.error(INVALID).await,
@@ -621,6 +654,7 @@ impl Agents {
                 instructions,
                 input,
                 tools,
+                in_chat,
             }) => {
                 self.turn(
                     runner,
@@ -629,9 +663,42 @@ impl Agents {
                     instructions,
                     input,
                     tools,
+                    in_chat,
                     reply,
                 )
                 .await;
+            }
+            Some(Request::Answer {
+                bot,
+                run,
+                id,
+                allow,
+            }) => {
+                let session = self
+                    .0
+                    .sessions
+                    .lock()
+                    .unwrap()
+                    .get(&(bot_key(&bot), run))
+                    .cloned();
+                // Only the question open in this run's session, by its very id, and only while
+                // its turn is held: the slot is taken with the check, so one answer goes through.
+                let held = session.and_then(|session| {
+                    let mut state = session.st.lock().unwrap();
+                    let open = state
+                        .question
+                        .as_ref()
+                        .is_some_and(|(open, _)| same(open, &id));
+                    if open { state.held.take() } else { None }
+                });
+                let (call, ended) = oneshot::channel();
+                match held.map(|held| held.send((reply.clone(), allow, call))) {
+                    // The turn goes on in this call, and lets it go when it ends or is held again.
+                    Some(Ok(())) => {
+                        let _ = ended.await;
+                    }
+                    _ => failed(reply, NOT_OPEN).await,
+                }
             }
             Some(Request::ToolResult {
                 bot,
@@ -682,6 +749,7 @@ impl Agents {
         instructions: String,
         input: String,
         tools: Vec<Value>,
+        in_chat: bool,
         reply: &Reply,
     ) {
         let shared = &self.0;
@@ -743,13 +811,14 @@ impl Agents {
             if free {
                 state.busy = true;
                 state.tools = tools;
+                state.in_chat = in_chat;
             }
             free
         };
         if !free {
             return reply.error(BUSY).await;
         }
-        session.run_turn(input, reply).await;
+        session.run_turn(input, reply.clone()).await;
     }
 }
 
@@ -887,7 +956,17 @@ struct State {
     violation: bool,
     /// Questions of this turn that were refused or went unanswered.
     refused: u32,
+    /// The turn's questions go to the chat (`approvalAsk`), not to a dialog here.
+    in_chat: bool,
+    /// The question open in the chat, one at a time: its id, and where its answer goes.
+    question: Option<(String, oneshot::Sender<bool>)>,
+    /// Where the answer's call reaches the turn while it is held (`park`).
+    held: Option<oneshot::Sender<Handover>>,
 }
+
+/// The call of `agentAnswer` the held turn goes on in, the answer, and what that call's handler
+/// waits on: dropped when the turn lets the call go.
+type Handover = (Reply, bool, oneshot::Sender<()>);
 
 struct Session {
     shared: Arc<Shared>,
@@ -1287,10 +1366,12 @@ impl Session {
         }
     }
 
-    /// The turn is over or cancelled: whatever waits for the person or for a tool gives up.
+    /// The turn is over or cancelled: whatever waits for the person, the chat or a tool gives up.
     fn turn_over(&self) {
         self.epoch.send_modify(|epoch| *epoch += 1);
-        self.st.lock().unwrap().tool_waits.clear();
+        let mut state = self.st.lock().unwrap();
+        state.tool_waits.clear();
+        state.question = None;
     }
 
     // --- what the agent says during a turn
@@ -1480,6 +1561,9 @@ impl Session {
         paths: &[String],
         input: Option<&Value>,
     ) -> Decision {
+        if self.st.lock().unwrap().in_chat {
+            return self.ask_in_chat(kind, title, paths, input).await;
+        }
         let Some(approvals) = self.shared.approvals.lock().unwrap().clone() else {
             return Decision::Deny;
         };
@@ -1513,6 +1597,57 @@ impl Session {
         };
         // The question's window goes with the receiver dropped here (`agent_ui.rs`).
         decision
+    }
+
+    /// The question put to the chat instead (`approvalAsk`): asked in English like
+    /// `approvalWaiting`, with what the dialog would show under it. One is open per session, with
+    /// no time limit of its own: it ends with its answer, or when the turn is over (which drops it).
+    async fn ask_in_chat(
+        &self,
+        kind: &str,
+        title: Option<&str>,
+        paths: &[String],
+        input: Option<&Value>,
+    ) -> Decision {
+        let summary = asks(self.entry.name, kind, false);
+        let shown = dialog_text(&summary, title, paths, input).zip(random_hex(16));
+        let (answer, answered) = oneshot::channel();
+        {
+            let mut state = self.st.lock().unwrap();
+            if state.question.is_some() {
+                return Decision::Busy;
+            }
+            if state.sink.is_none() {
+                return Decision::Cancelled;
+            }
+            if let Some((_, id)) = &shown {
+                state.question = Some((id.clone(), answer));
+            }
+        }
+        let Some((text, id)) = shown else {
+            self.emit(json!({ "type": "activity", "text": UNSHOWN }))
+                .await;
+            return Decision::Refused;
+        };
+        let detail = text
+            .strip_prefix(summary.as_str())
+            .and_then(|rest| rest.strip_prefix("\n\n"))
+            .unwrap_or("");
+        let frame = json!({ "type": "approvalAsk", "id": id,
+            "summary": cut(&summary, 1024), "detail": detail });
+        if !self.emit(frame).await {
+            self.st
+                .lock()
+                .unwrap()
+                .question
+                .take_if(|(open, _)| *open == id);
+            return Decision::Cancelled;
+        }
+        match answered.await {
+            Ok(true) => Decision::Allow,
+            Ok(false) => Decision::Deny,
+            Err(_) => Decision::Cancelled,
+        }
     }
 
     /// `fs/read_text_file`: free inside the bot's folder, asked about outside it (and a link out
@@ -1594,8 +1729,10 @@ impl Session {
 
     // --- one turn
 
-    /// Sends the prompt and streams what comes back until the turn ends, then `done`.
-    async fn run_turn(self: &Arc<Self>, input: String, reply: &Reply) {
+    /// Sends the prompt and streams what comes back until the turn ends, then `done`. A turn whose
+    /// question is open in the chat when the server lets go of its stream is held (`park`), and
+    /// goes on in the call that brings the answer.
+    async fn run_turn(self: &Arc<Self>, input: String, mut reply: Reply) {
         let (sink, mut frames) = mpsc::channel::<Value>(256);
         let lead = {
             let mut state = self.st.lock().unwrap();
@@ -1607,7 +1744,7 @@ impl Session {
             state.refused = 0;
             std::mem::take(&mut state.lead)
         };
-        if !put(reply, json!({ "type": "started" })).await {
+        if !put(&reply, json!({ "type": "started" })).await {
             self.st.lock().unwrap().lead = lead;
             return self.end_turn();
         }
@@ -1623,43 +1760,62 @@ impl Session {
         let (id, receive) = match self.begin("session/prompt", params).await {
             Ok(sent) => sent,
             Err(fail) => {
-                failed(reply, &fail.message).await;
+                failed(&reply, &fail.message).await;
                 self.turn_over();
                 return self.end_turn();
             }
         };
         let prompt = self.finish("session/prompt", id, receive, None);
         tokio::pin!(prompt);
-        let mut cancel = reply.cancel.clone();
-        let mut beat = interval(self.shared.timing().heartbeat);
-        beat.set_missed_tick_behavior(MissedTickBehavior::Delay);
-        beat.tick().await;
+        let heartbeat = self.shared.timing().heartbeat;
         let mut text = Text::default();
-        enum End {
-            /// A `failed` frame went out already (the agent left, or reached outside the folder).
-            Failed,
-            Prompt(Result<Value, Fail>),
-            Cancelled,
-        }
+        // The answer's call the turn goes on in: its handler returns when this is dropped.
+        let mut _answer_call = None;
         let end = loop {
-            let due = text.due();
-            tokio::select! {
-                biased;
-                _ = cancelled(&mut cancel) => break End::Cancelled,
-                Some(frame) = frames.recv() => match relay(reply, &mut text, frame).await {
-                    Relayed::On => {}
-                    Relayed::Final => break End::Failed,
-                    Relayed::Gone => break End::Cancelled,
-                },
-                answer = &mut prompt => break End::Prompt(answer),
-                () = async { match due { Some(at) => sleep_until(at).await, None => std::future::pending().await } } => {
-                    if !text.flush(reply).await {
-                        break End::Cancelled;
+            let mut cancel = reply.cancel.clone();
+            let mut beat = interval(heartbeat);
+            beat.set_missed_tick_behavior(MissedTickBehavior::Delay);
+            beat.tick().await;
+            let end = loop {
+                let due = text.due();
+                tokio::select! {
+                    biased;
+                    _ = cancelled(&mut cancel) => break End::Cancelled,
+                    Some(frame) = frames.recv() => match relay(&reply, &mut text, frame).await {
+                        Relayed::On => {}
+                        Relayed::Final => break End::Failed,
+                        Relayed::Gone => break End::Cancelled,
+                    },
+                    answer = &mut prompt => break End::Prompt(answer),
+                    () = async { match due { Some(at) => sleep_until(at).await, None => std::future::pending().await } } => {
+                        if !text.flush(&reply).await {
+                            break End::Cancelled;
+                        }
+                    }
+                    _ = beat.tick() => {
+                        if !reply.send(json!({ "heartbeat": true })).await {
+                            break End::Cancelled;
+                        }
                     }
                 }
-                _ = beat.tick() => {
-                    if !reply.send(json!({ "heartbeat": true })).await {
-                        break End::Cancelled;
+            };
+            if !matches!(end, End::Cancelled) || self.st.lock().unwrap().question.is_none() {
+                break end;
+            }
+            _answer_call = None;
+            text = Text::default();
+            match self.park(&mut prompt, &mut frames).await {
+                Err(end) => break end,
+                Ok((next, allow, call)) => {
+                    reply = next;
+                    _answer_call = Some(call);
+                    // The answer reaches the agent once its call carries the turn; a call that is
+                    // gone already leaves the question open and the turn held again.
+                    if put(&reply, json!({ "type": "started" })).await {
+                        let question = self.st.lock().unwrap().question.take();
+                        if let Some((_, answer)) = question {
+                            let _ = answer.send(allow);
+                        }
                     }
                 }
             }
@@ -1669,7 +1825,7 @@ impl Session {
                 // What the agent said before it ended the turn is already queued.
                 let mut ended = false;
                 while let Ok(frame) = frames.try_recv() {
-                    match relay(reply, &mut text, frame).await {
+                    match relay(&reply, &mut text, frame).await {
                         Relayed::On => {}
                         Relayed::Final => ended = true,
                         Relayed::Gone => break,
@@ -1681,7 +1837,7 @@ impl Session {
                 if ended && self.violated() {
                     self.close();
                 }
-                if !ended && text.flush(reply).await {
+                if !ended && text.flush(&reply).await {
                     let last = match &answer {
                         Ok(result) => match result.get("stopReason").and_then(Value::as_str) {
                             Some("end_turn" | "max_tokens" | "max_turn_requests") => {
@@ -1701,7 +1857,7 @@ impl Session {
                         },
                         Err(fail) => failed_frame(&fail.message),
                     };
-                    if put(reply, last).await {
+                    if put(&reply, last).await {
                         reply.send(json!({ "done": true })).await;
                     }
                 } else if ended {
@@ -1717,9 +1873,45 @@ impl Session {
                 self.wind_down(&mut prompt, &mut frames).await;
             }
             End::Cancelled => self.wind_down(&mut prompt, &mut frames).await,
+            End::Ended => {}
         }
         self.turn_over();
         self.end_turn();
+    }
+
+    /// Holds the turn while its question is open in the chat and no call carries it: what the
+    /// agent says meanwhile is taken and dropped, so it never waits on us. Ends with the answer's
+    /// call, or with how the turn ended: the agent ended it, it failed, the session closed, or no
+    /// answer came within the idle time (then it is cancelled like a turn whose call went away).
+    async fn park(
+        &self,
+        prompt: &mut (impl Future<Output = Result<Value, Fail>> + Unpin),
+        frames: &mut mpsc::Receiver<Value>,
+    ) -> Result<Handover, End> {
+        let (held, mut handed) = oneshot::channel();
+        self.st.lock().unwrap().held = Some(held);
+        let mut closed = self.closed.subscribe();
+        let idle = sleep(self.shared.timing().idle);
+        tokio::pin!(idle);
+        let end = loop {
+            tokio::select! {
+                handover = &mut handed => return handover.map_err(|_| End::Ended),
+                _ = &mut *prompt => break End::Ended,
+                Some(frame) = frames.recv() => {
+                    if frame.get("type").and_then(Value::as_str) == Some("failed") {
+                        break End::Failed;
+                    }
+                }
+                _ = closed.wait_for(|closed| *closed) => break End::Ended,
+                () = &mut idle => break End::Cancelled,
+            }
+        };
+        // An answer taken just as the turn ended still gets its call ended.
+        let taken = self.st.lock().unwrap().held.take().is_none();
+        if taken && let Ok((reply, _, _call)) = handed.await {
+            failed(&reply, NOT_OPEN).await;
+        }
+        Err(end)
     }
 
     fn violated(&self) -> bool {
@@ -1766,6 +1958,8 @@ impl Session {
         let mut state = self.st.lock().unwrap();
         state.busy = false;
         state.sink = None;
+        // A question put to the chat as the turn ended goes too.
+        state.question = None;
         state.idle_since = Some(Instant::now());
     }
 
@@ -1957,6 +2151,16 @@ impl Text {
     async fn flush(&mut self, reply: &Reply) -> bool {
         self.buffer.is_empty() || put(reply, json!({ "type": "text", "text": self.take() })).await
     }
+}
+
+/// How a turn's stream ended.
+enum End {
+    /// A `failed` frame ended the turn: sent already, unless the turn was held.
+    Failed,
+    Prompt(Result<Value, Fail>),
+    Cancelled,
+    /// The agent ended the turn, or the session closed, while it was held: no call is left to tell.
+    Ended,
 }
 
 enum Relayed {

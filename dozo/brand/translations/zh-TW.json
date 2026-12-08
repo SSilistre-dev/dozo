@@ -495,5 +495,11 @@
  "Test": "測試",
  "What to return": "回傳內容",
  "Queue": "加入佇列",
- "Send now": "立即傳送"
+ "Send now": "立即傳送",
+ "Notifications during quiet hours": "安靜時段內的通知",
+ "Wait until they end": "等到結束後",
+ "Arrive silently": "靜音送達",
+ "Only when I'm needed": "僅在需要我時",
+ "When I'm needed": "需要我時",
+ "Notifications on this device": "此裝置上的通知"
 }

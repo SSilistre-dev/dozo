@@ -497,5 +497,11 @@
  "Test": "בדיקה",
  "What to return": "מה להחזיר",
  "Queue": "הוסף לתור",
- "Send now": "שלח עכשיו"
+ "Send now": "שלח עכשיו",
+ "Notifications during quiet hours": "התראות בשעות השקט",
+ "Wait until they end": "להמתין עד שיסתיימו",
+ "Arrive silently": "להגיע בשקט",
+ "Only when I'm needed": "רק כשצריכים אותי",
+ "When I'm needed": "כשצריכים אותי",
+ "Notifications on this device": "התראות במכשיר זה"
 }

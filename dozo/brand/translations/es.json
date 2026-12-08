@@ -510,5 +510,11 @@
  "Test": "Probar",
  "What to return": "Qué devolver",
  "Queue": "Poner en cola",
- "Send now": "Enviar ahora"
+ "Send now": "Enviar ahora",
+ "Notifications during quiet hours": "Notificaciones durante las horas de silencio",
+ "Wait until they end": "Esperar a que terminen",
+ "Arrive silently": "Llegar en silencio",
+ "Only when I'm needed": "Solo cuando me necesiten",
+ "When I'm needed": "Cuando me necesiten",
+ "Notifications on this device": "Notificaciones en este dispositivo"
 }
