@@ -1,9 +1,9 @@
 import { useLingui } from "@lingui/react/macro";
+import { useQuery } from "@tanstack/react-query";
 import { Alert } from "react-native";
 import { useRosterSignals } from "../lib/api/roster-signals";
 import { errorText } from "../lib/api/user-error";
 import { queryClient, rpcQuery, useSave } from "../lib/query/query";
-import { useScreenQuery } from "../lib/query/screen-query";
 import { SettingsSwitch } from "./settings/settings-group";
 
 /**
@@ -13,7 +13,7 @@ import { SettingsSwitch } from "./settings/settings-group";
 export function DozoBotNotifyRow({ botId }: { botId: string }) {
   const { t } = useLingui();
   const read = rpcQuery("dozoNotifyLevels/bot/get", { botId });
-  const level = useScreenQuery(read).data;
+  const level = useQuery(read, queryClient).data;
   // A change on another device arrives as a roster signal.
   useRosterSignals(() => queryClient.invalidateQueries({ queryKey: read.queryKey }), true);
   const save = useSave({
