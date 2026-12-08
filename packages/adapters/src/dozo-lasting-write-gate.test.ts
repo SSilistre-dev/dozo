@@ -17,6 +17,8 @@ const seen = vi.hoisted(() => ({
   blocks: [] as unknown[],
   skill: undefined as Record<string, unknown> | undefined,
   writerReads: [] as string[],
+  /** The card's answer the replayed call finds on its effect; undefined: a first call. */
+  answered: undefined as "approved" | "denied" | undefined,
 }));
 vi.mock("@rakazo/core", async (importOriginal) => {
   const core = await importOriginal<typeof Core>();
@@ -35,10 +37,12 @@ vi.mock("@rakazo/db", async (importOriginal) => ({
 }));
 vi.mock("./runs/lifecycle/run-effects.js", async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  recordEffect: vi.fn(async () => ({
-    duplicate: false,
-    effect: { id: "effect-1", status: "intended" },
-  })),
+  recordEffect: vi.fn(async () =>
+    seen.answered
+      ? { duplicate: true, effect: { id: "effect-1", status: seen.answered } }
+      : { duplicate: false, effect: { id: "effect-1", status: "intended" } },
+  ),
+  claimEffect: vi.fn(async () => true),
 }));
 vi.mock("./runs/lifecycle/run-lifecycle.js", async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -83,6 +87,8 @@ async function gate(
     read?: boolean;
     mode?: Mode;
     alwaysAllow?: boolean;
+    /** A block rule for the tool. */
+    block?: boolean;
     trigger?: string;
     /** Someone other than the owner wrote in this connected chat. */
     nonOwnerChat?: boolean;
@@ -118,8 +124,8 @@ async function gate(
     effectRequest: args,
     resolvedTool: undefined,
     catalogRemapped: false,
-    nextApprovedTool: undefined,
-    approvedEffectKey: undefined,
+    nextApprovedTool: seen.answered ? name : undefined,
+    approvedEffectKey: seen.answered ? "approved-key" : undefined,
     replayEffectToolName: name,
     fleetSummary: undefined,
     heldForApproval: false,
@@ -178,8 +184,8 @@ async function gate(
     },
     trust: {
       loadApprovalRules: async () =>
-        options.alwaysAllow
-          ? [{ effect: "always_allow", matchKind: "tool", matchValue: name }]
+        options.alwaysAllow || options.block
+          ? [{ effect: options.block ? "deny" : "always_allow", matchKind: "tool", matchValue: name }]
           : [],
       loadAutoReviewPreference: async () => ({
         enabled: mode === "auto",
@@ -201,11 +207,24 @@ async function gate(
 const card = () => seen.blocks.at(-1) as Block | undefined;
 const actionIds = () => card()?.actions?.map((action) => action.id);
 
+const MODES = ["ask", "auto", "never"] as const;
+
+/** Never ask puts what it once refused on an approval card, and the call waits for the answer. */
+async function expectNeverAskCard(gated: Promise<unknown>) {
+  const cards = seen.blocks.length;
+  expect(await gated).not.toHaveProperty("call");
+  expect(seen.plans.at(-1)).toBe("ask");
+  expect(seen.blocks).toHaveLength(cards + 1);
+  expect(actionIds()).toContain("allow");
+  expect(actionIds()).toContain("deny");
+}
+
 beforeEach(() => {
   seen.plans.length = 0;
   seen.blocks.length = 0;
   seen.skill = undefined;
   seen.writerReads.length = 0;
+  seen.answered = undefined;
 });
 
 const LASTING_WRITES = [
@@ -217,32 +236,30 @@ const LASTING_WRITES = [
 ];
 
 describe("gateToolCall: a lasting write in a tainted run", () => {
-  it.each(LASTING_WRITES)("%s asks a person, without offering Always allow", async (name) => {
+  it.each(LASTING_WRITES)("%s asks a person, offering Always allow to the bot's owner", async (name) => {
     await gate(name, { read: true });
     expect(seen.plans).toEqual(["ask"]);
-    expect(actionIds()).toEqual(["allow", "deny"]);
+    expect(actionIds()).toEqual(["allow", "always", "deny"]);
   });
 
-  it.each(LASTING_WRITES)("%s asks in Auto and over an Always allow rule", async (name) => {
-    for (const options of [
-      { mode: "auto" as const },
-      { alwaysAllow: true },
-      { mode: "auto" as const, alwaysAllow: true },
-    ]) {
-      seen.plans.length = 0;
-      await gate(name, { read: true, ...options });
-      expect(seen.plans).toEqual(["ask"]);
-    }
+  it.each(LASTING_WRITES)("%s asks in Auto, where no approval model passes it", async (name) => {
+    await gate(name, { read: true, mode: "auto" });
+    expect(seen.plans).toEqual(["ask"]);
   });
 
-  it.each(LASTING_WRITES)("%s is refused in Never ask with the existing message", async (name) => {
-    for (const trigger of ["user", "routine"]) {
-      expect(await gate(name, { read: true, mode: "never", trigger })).toEqual({
-        result: { error: expect.stringContaining("this space never asks") },
-      });
-    }
-    expect(seen.plans).toEqual(["deny", "deny"]);
+  it.each(
+    LASTING_WRITES.flatMap((name) => MODES.map((mode): [string, Mode] => [name, mode])),
+  )("%s runs without a card over the owner's Always allow rule in %s", async (name, mode) => {
+    const outcome = await gate(name, { read: true, mode, alwaysAllow: true });
+    expect(seen.plans).toEqual(["allow"]);
+    expect(outcome).toEqual({ call: expect.objectContaining({ name }) });
     expect(seen.blocks).toEqual([]);
+  });
+
+  it.each(LASTING_WRITES)("%s asks the owner on a card in Never ask instead of refusing", async (name) => {
+    for (const trigger of ["user", "routine"]) {
+      await expectNeverAskCard(gate(name, { read: true, mode: "never", trigger }));
+    }
   });
 
   it("leaves reading a skill and listing or cancelling a routine as they were", async () => {
@@ -337,8 +354,38 @@ describe("the card of a lasting write held in a tainted run", () => {
   });
 });
 
-const MODES = ["ask", "auto", "never"] as const;
-const refusedInNeverAsk = { result: { error: expect.stringContaining("this space never asks") } };
+describe("gateToolCall: the Never ask card of a held lasting write", () => {
+  it("runs the tool once the owner allows it on the card", async () => {
+    await expectNeverAskCard(gate("schedule_create", { read: true, mode: "never" }));
+    seen.answered = "approved";
+    expect(await gate("schedule_create", { read: true, mode: "never" })).toEqual({
+      call: expect.objectContaining({ name: "schedule_create", claimedEffect: true }),
+    });
+  });
+
+  it("does not run the tool once the card is denied", async () => {
+    seen.answered = "denied";
+    const outcome = await gate("schedule_create", { read: true, mode: "never" });
+    expect(outcome).not.toHaveProperty("call");
+    expect(JSON.stringify(outcome)).toContain("The user denied this action");
+  });
+
+  it("still refuses a tool a block rule names, in every mode", async () => {
+    for (const mode of MODES) {
+      expect(await gate("schedule_create", { read: true, mode, block: true })).toEqual({
+        result: { error: expect.stringContaining("schedule_create is blocked in this space") },
+      });
+    }
+    expect(seen.blocks).toEqual([]);
+  });
+
+  it("gives a member's own Always allow rule nothing, and no Always allow on the card", async () => {
+    await expectNeverAskCard(
+      gate("schedule_create", { starter: "member", mode: "never", alwaysAllow: true }),
+    );
+    expect(actionIds()).toEqual(["allow", "deny"]);
+  });
+});
 
 describe("gateToolCall: whose input started the run", () => {
   it.each(MODES)("lets a routine's own run reschedule itself in %s", async (mode) => {
@@ -355,7 +402,7 @@ describe("gateToolCall: whose input started the run", () => {
     const options = { trigger: "routine", read: true };
     await gate("schedule_update", options);
     expect(seen.plans).toEqual(["ask"]);
-    expect(await gate("schedule_update", { ...options, mode: "never" })).toEqual(refusedInNeverAsk);
+    await expectNeverAskCard(gate("schedule_update", { ...options, mode: "never" }));
   });
 
   it("holds a routine a change trigger started: its prompt ends with what the watch read", async () => {
@@ -369,12 +416,12 @@ describe("gateToolCall: whose input started the run", () => {
     ["another bot", { trigger: "bot_message" }],
     ["someone else's connected chat", { trigger: "messaging", nonOwnerChat: true }],
     ["a message sent with an access token", { token: true }],
-  ])("asks a person when %s started the run, and refuses in Never ask", async (_, options) => {
+  ])("asks a person when %s started the run, and on a card in Never ask", async (_, options) => {
     for (const name of ["skill_create", "schedule_create"]) {
       seen.plans.length = 0;
       await gate(name, options);
       expect(seen.plans).toEqual(["ask"]);
-      expect(await gate(name, { ...options, mode: "never" })).toEqual(refusedInNeverAsk);
+      await expectNeverAskCard(gate(name, { ...options, mode: "never" }));
     }
   });
 
@@ -411,26 +458,27 @@ describe("gateToolCall: create_child_routine", () => {
     });
   });
 
-  it("asks a person over an Always allow rule once the run read a page, and is refused in Never ask", async () => {
-    await gate("create_child_routine", { read: true, alwaysAllow: true });
+  it("asks a person once the run read a page, on a card in Never ask, unless the owner allows it", async () => {
+    await gate("create_child_routine", { read: true });
     await gate("create_child_routine", { read: true, mode: "auto" });
     expect(seen.plans).toEqual(["ask", "ask"]);
-    expect(await gate("create_child_routine", { read: true, mode: "never" })).toEqual(
-      refusedInNeverAsk,
-    );
+    await expectNeverAskCard(gate("create_child_routine", { read: true, mode: "never" }));
+    expect(await gate("create_child_routine", { read: true, alwaysAllow: true })).toEqual({
+      call: expect.objectContaining({ name: "create_child_routine" }),
+    });
   });
 });
 
 describe("gateToolCall: a message from someone other than the bot's owner", () => {
   it.each(["member", "guest"] as const)(
-    "asks a person when a %s of the Space messaged the bot, and refuses in Never ask",
+    "asks a person when a %s of the Space messaged the bot, and on a card in Never ask",
     async (starter) => {
       for (const name of ["skill_create", "skill_update", "schedule_create", "schedule_update"]) {
         seen.plans.length = 0;
         await gate(name, { starter });
         await gate(name, { starter, mode: "auto", alwaysAllow: true });
         expect(seen.plans).toEqual(["ask", "ask"]);
-        expect(await gate(name, { starter, mode: "never" })).toEqual(refusedInNeverAsk);
+        await expectNeverAskCard(gate(name, { starter, mode: "never" }));
       }
     },
   );
@@ -475,16 +523,18 @@ describe("gateToolCall: a lasting write from a routine's run, by who last wrote 
     ["another member", "member"],
     ["nobody on record (a routine from before this)", null],
   ])(
-    "asks a person when it was last written by %s, and refuses in Never ask",
+    "asks a person when it was last written by %s, and on a card in Never ask",
     async (_, routineWriter) => {
       for (const name of ["schedule_update", "skill_create"]) {
         seen.plans.length = 0;
         const args = name === "schedule_update" ? reschedule : undefined;
         const options = { trigger: "routine", routineWriter, args };
         await gate(name, options);
-        await gate(name, { ...options, mode: "auto", alwaysAllow: true });
+        await gate(name, { ...options, mode: "auto" });
         expect(seen.plans).toEqual(["ask", "ask"]);
-        expect(await gate(name, { ...options, mode: "never" })).toEqual(refusedInNeverAsk);
+        await expectNeverAskCard(gate(name, { ...options, mode: "never" }));
+        const allowed = await gate(name, { ...options, mode: "never", alwaysAllow: true });
+        expect(allowed).toEqual({ call: expect.objectContaining({ name }) });
       }
     },
   );
@@ -497,41 +547,13 @@ describe("gateToolCall: a lasting write from a routine's run, by who last wrote 
 });
 
 describe("gateToolCall: a lasting write once the run read its history", () => {
-  it.each(MODES.filter((mode) => mode !== "never"))(
-    "asks a person in %s, even over an Always allow rule",
-    async (mode) => {
-      for (const name of ["skill_create", "skill_update", "schedule_create", "schedule_update"]) {
-        seen.plans.length = 0;
-        await gate(name, { history: true, mode, alwaysAllow: true });
-        expect(seen.plans).toEqual(["ask"]);
-      }
-    },
-  );
-
-  it("is refused in Never ask, in the owner's run and a routine's, saying it read history", async () => {
-    for (const trigger of ["user", "routine"]) {
-      expect(await gate("skill_create", { history: true, trigger, mode: "never" })).toEqual({
-        result: {
-          error:
-            "skill_create needs the owner's approval because this run read chat history, and this space never asks. Don't retry; tell the user.",
-        },
-      });
-    }
-  });
-
-  it("gives the outside reason when the run also read a page or someone else wrote to it", async () => {
-    const outside = { ...refusedInNeverAsk };
-    outside.result = {
-      error: expect.stringContaining("could have been asked for by someone else"),
-    };
-    for (const options of [
-      { read: true },
-      { starter: "member" as const },
-      { nonOwnerChat: true },
-    ]) {
-      const outcome = await gate("skill_create", { ...options, history: true, mode: "never" });
-      expect(outcome).toEqual(outside);
-      expect(JSON.stringify(outcome)).not.toContain("read chat history");
+  it.each(MODES)("asks a person in %s, and runs over the owner's Always allow rule", async (mode) => {
+    for (const name of ["skill_create", "skill_update", "schedule_create", "schedule_update"]) {
+      seen.plans.length = 0;
+      await gate(name, { history: true, mode });
+      expect(seen.plans).toEqual(["ask"]);
+      const allowed = await gate(name, { history: true, mode, alwaysAllow: true });
+      expect(allowed).toEqual({ call: expect.objectContaining({ name }) });
     }
   });
 
@@ -550,18 +572,14 @@ describe("gateToolCall: helpers", () => {
       seen.blocks.length = 0;
       expect(await gate("skill_create", { trigger: "helper", mode })).not.toHaveProperty("call");
       expect(seen.plans).toEqual(["ask"]);
-      expect(actionIds()).toEqual(["allow", "deny"]);
+      expect(actionIds()).toEqual(["allow", "always", "deny"]);
     }
-    expect(await gate("skill_create", { trigger: "helper", mode: "never" })).toEqual(
-      refusedInNeverAsk,
-    );
+    await expectNeverAskCard(gate("skill_create", { trigger: "helper", mode: "never" }));
   });
 
   it("asks a person for a lasting write in the run that takes a helper's result", async () => {
     await gate("skill_create", { trigger: "helper_result" });
     expect(seen.plans).toEqual(["ask"]);
-    expect(await gate("skill_create", { trigger: "helper_result", mode: "never" })).toEqual(
-      refusedInNeverAsk,
-    );
+    await expectNeverAskCard(gate("skill_create", { trigger: "helper_result", mode: "never" }));
   });
 });

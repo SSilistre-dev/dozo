@@ -1,4 +1,4 @@
-import type { BackgroundJob, NotificationMessage } from "@rakazo/adapter-kit";
+import type { BackgroundJob, JobPublisher, NotificationMessage } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DozoExpoPushProvider, dozoHeldPushHandler, dozoQuietPush } from "./dozo-quiet-push.js";
@@ -45,7 +45,9 @@ async function provider(prisma: PrismaClient) {
   const tokens = new MemoryPushTokenStore();
   await tokens.save("user-1", "ExponentPushToken[a]");
   const enqueued: BackgroundJob[] = [];
-  const jobs = { enqueue: async (job: BackgroundJob) => void enqueued.push(job) };
+  const jobs = {
+    enqueue: async (job: BackgroundJob) => void enqueued.push(job),
+  } as unknown as JobPublisher;
   const push = new DozoExpoPushProvider(prisma, tokens, {
     jobs,
     notificationSounds: async () => true,
@@ -54,7 +56,9 @@ async function provider(prisma: PrismaClient) {
 }
 
 function stubExpo() {
-  const fetchMock = vi.fn(async () => Response.json({ data: { status: "ok" } }));
+  const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) =>
+    Response.json({ data: { status: "ok" } }),
+  );
   vi.stubGlobal("fetch", fetchMock);
   return () => fetchMock.mock.calls.map(([, init]) => JSON.parse(String(init?.body)));
 }
@@ -104,7 +108,9 @@ describe("DozoExpoPushProvider", () => {
     stubExpo();
     const enqueued: BackgroundJob[] = [];
     const push = new DozoExpoPushProvider(prismaWith("wait"), new MemoryPushTokenStore(), {
-      jobs: { enqueue: async (job) => void enqueued.push(job) },
+      jobs: {
+        enqueue: async (job: BackgroundJob) => void enqueued.push(job),
+      } as unknown as JobPublisher,
     });
     await expect(push.deliver(question, context)).resolves.toBe("undeliverable");
     expect(enqueued).toEqual([]);

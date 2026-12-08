@@ -4,11 +4,11 @@ import {
   ClientError,
   humanizeToolName,
   instructionUpdateDiff,
-  lastingWriteHoldReason,
   lastingWriteNeedsApproval,
   lastingWriteShowsWholeText,
   parseSkillMd,
   redactSecrets,
+  resolveActionApprovalForTools,
   routineWriterIsOwner,
 } from "@rakazo/core";
 import { readRoutineWriter } from "@rakazo/db";
@@ -33,16 +33,26 @@ export function lastingWriteHeld(ctx: RunContext, name: string): Promise<boolean
 }
 
 /**
- * Never ask's refusal of a lasting write held only because the run read its history, which nobody
- * else asked for; undefined leaves the gate's own refusal, which says someone else may have.
+ * Whether the rules this run reads are the bot owner's. A run reads its own user's rules, so only
+ * in a run that acts for the bot's owner did the owner make them; a member's or guest's rule grants
+ * nothing the owner has to approve.
  */
-export async function lastingWriteHistoryRefusal(
-  ctx: RunContext,
+export function ownerRulesCount(ctx: Pick<RunContext, "run" | "bot">): boolean {
+  return ctx.run.userId === ctx.bot.userId;
+}
+
+/**
+ * Whether the bot's owner set this tool to Allow. That counts as their approval for a call the gate
+ * would otherwise hold because someone else could have asked for it: a lasting write, or a call
+ * Never ask holds for the same reason.
+ */
+export async function ownerAllowsTool(
+  ctx: Pick<RunContext, "run" | "bot" | "trust">,
   name: string,
-): Promise<string | undefined> {
-  if ((await lastingWriteHoldReason(name, ...lastingWriteFacts(ctx))) !== "history")
-    return undefined;
-  return `${name} needs the owner's approval because this run read chat history, and this space never asks. Don't retry; tell the user.`;
+): Promise<boolean> {
+  if (!ownerRulesCount(ctx)) return false;
+  const rules = await ctx.trust.loadApprovalRules();
+  return resolveActionApprovalForTools({ tools: [{ name }], rules }).source === "always_allow";
 }
 
 function lastingWriteFacts(ctx: RunContext): [LastingWriteRun, LastingWriteChecks] {
@@ -95,7 +105,8 @@ export async function lastingWriteCard(
   }
   // The generic card's title, with the tool's name in words.
   const title = `Review before ${humanizeToolName(name).toLowerCase()}`;
-  return { summary: { title, lines, onceOnly: true } };
+  // Always allow only where the saved rule would count: the bot owner's run (ownerRulesCount).
+  return { summary: { title, lines, onceOnly: !ownerRulesCount(ctx) } };
 }
 
 /** Every argument in full as `key: value`, short values first and long text last. */
