@@ -1664,20 +1664,26 @@
     {
       "file": "packages/adapters/src/runs/wakeups/background-job-handlers.ts",
       "find": "import { pollPurchase } from \"../../payments/purchase-poll.js\";\nimport type { PhoneCallService }",
-      "replace": "import { pollPurchase } from \"../../payments/purchase-poll.js\";\nimport { compactWithRoleModel } from \"../../dozo-compaction-model.js\";\nimport type { PhoneCallService }",
+      "replace": "import { pollPurchase } from \"../../payments/purchase-poll.js\";\nimport { compactThrough, compactWithRoleModel } from \"../../dozo-compaction-model.js\";\nimport type { PhoneCallService }",
       "requires": [
         "packages/adapters/src/dozo-compaction-model.ts"
       ],
-      "reason": "import of the fork's summary model resolver, used by the rule below"
+      "reason": "import of the fork's summary model resolver and its compaction on request, used by the rules below"
     },
     {
       "file": "packages/adapters/src/runs/wakeups/background-job-handlers.ts",
       "find": "      await compactHistory(\n        {\n          prisma: deps.prisma,\n          runtime: deps.runtime,\n          jobs: deps.jobs,\n          memoryProviders: deps.memoryProviders,\n          deploymentModelKey: deps.deploymentModelKey,\n          deploymentModelConfigured: deps.deploymentModelConfigured,\n          ...(deps.executor.resolveModel ? { resolveModel: deps.executor.resolveModel } : {}),\n        },\n        payload.threadId,\n        payload.userId,\n      );",
-      "replace": "      await compactWithRoleModel(deps.prisma, deps.executor, (resolveModel) =>\n        compactHistory(\n          {\n            prisma: deps.prisma,\n            runtime: deps.runtime,\n            jobs: deps.jobs,\n            memoryProviders: deps.memoryProviders,\n            deploymentModelKey: deps.deploymentModelKey,\n            deploymentModelConfigured: deps.deploymentModelConfigured,\n            ...(resolveModel ? { resolveModel } : {}),\n          },\n          payload.threadId,\n          payload.userId,\n        ),\n      );",
+      "replace": "      await compactThrough(deps.prisma, deps.events, payload, () =>\n        compactWithRoleModel(deps.prisma, deps.executor, (resolveModel) =>\n          compactHistory(\n            {\n              prisma: deps.prisma,\n              runtime: deps.runtime,\n              jobs: deps.jobs,\n              memoryProviders: deps.memoryProviders,\n              deploymentModelKey: deps.deploymentModelKey,\n              deploymentModelConfigured: deps.deploymentModelConfigured,\n              ...(resolveModel ? { resolveModel } : {}),\n            },\n            payload.threadId,\n            payload.userId,\n          ),\n        ),\n      );",
       "requires": [
         "packages/adapters/src/dozo-compaction-model.ts"
       ],
-      "reason": "history summaries use the compaction role's model when the member chose one and fall back to the thread's model when it fails; without a choice nothing changes"
+      "reason": "history summaries use the compaction role's model when the member chose one and fall back to the thread's model when it fails; without a choice nothing changes; a member's request (upToSeq, dozo-chat-context) runs batch after batch until the summary covers the chat so far"
+    },
+    {
+      "file": "packages/adapters/src/runs/wakeups/background-job-handlers.ts",
+      "find": "      // Skip legacy backlog work after a policy change.\n      if (deps.executor.contextStrategy && deps.executor.contextStrategy !== \"current\") return;\n",
+      "replace": "      // Skip legacy backlog work after a policy change.\n      // Dozo: a member's own request (upToSeq) still runs.\n      if (\n        deps.executor.contextStrategy &&\n        deps.executor.contextStrategy !== \"current\" &&\n        payload.upToSeq === undefined\n      )\n        return;\n",
+      "reason": "chat compaction: under a retrieval policy no summary is written on its own, but one a member asks for (dozo-chat-context) is"
     },
     {
       "file": "packages/adapters/src/runs/executor/executor.ts",
@@ -2820,6 +2826,15 @@
         "packages/core/src/dozo-seigaiha.ts"
       ],
       "reason": "Dozo avatars: the art, palette and character choice shared by web and server, and a notification portrait of the same name that draws the Dozo character instead of upstream's body; the seigaiha tile the mobile inbox header draws (the sidebar's stylesheet draws the same one)"
+    },
+    {
+      "file": "packages/core/src/index.ts",
+      "find": "format-file-size.js\";\nexport * from \"./primitives/format-time-until.js\";",
+      "replace": "format-file-size.js\";\nexport * from \"./dozo-computer-files.js\";\nexport * from \"./primitives/format-time-until.js\";",
+      "requires": [
+        "packages/core/src/dozo-computer-files.ts"
+      ],
+      "reason": "a bot's file browser: the row order, names, upload paths and picture previews web and mobile share, from the package both import"
     },
     {
       "file": "apps/web/src/styles.css",
@@ -16540,7 +16555,7 @@
     {
       "file": "scripts/feature-map/feature-map.mjs",
       "find": "        gap: \"The landing redirect and not-found page belong to the web.\",\n      },\n    ],\n  },\n];",
-      "replace": "        gap: \"The landing redirect and not-found page belong to the web.\",\n      },\n    ],\n  },\n  {\n    area: \"Dozo\",\n    features: [\n      {\n        id: \"dozo-account-pages\",\n        name: \"Verify an email address and link a hosted account\",\n        web: [\"/verify-email\", \"/dozo/hosted-login\"],\n        mobile: [],\n        exact: [],\n        status: \"missing\",\n      },\n      {\n        id: \"dozo-admin\",\n        name: \"Operator admin pages\",\n        web: [\"/admin/*\"],\n        mobile: [],\n        exact: [],\n        status: \"n/a\",\n        gap: \"The operator uses the web.\",\n      },\n      {\n        id: \"dozo-mobile-settings\",\n        name: \"Access tokens, activity log, command rules, feedback, phone link and usage\",\n        web: [],\n        mobile: [\n          \"(settings)/dozo-access-tokens\",\n          \"(settings)/dozo-activity\",\n          \"(settings)/dozo-commands\",\n          \"(settings)/dozo-feedback\",\n          \"(settings)/dozo-phone\",\n          \"(settings)/dozo-usage\",\n        ],\n        exact: [],\n        status: \"missing\",\n      },\n      {\n        id: \"dozo-mobile-chat\",\n        name: \"Share a bot, edit a message, pins, replay and pairing a phone\",\n        web: [],\n        mobile: [\"dozo-bot-share\", \"dozo-edit-message\", \"dozo-pair\", \"dozo-pins\", \"dozo-replay\"],\n        exact: [],\n        status: \"missing\",\n      },\n    ],\n  },\n];",
+      "replace": "        gap: \"The landing redirect and not-found page belong to the web.\",\n      },\n    ],\n  },\n  {\n    area: \"Dozo\",\n    features: [\n      {\n        id: \"dozo-account-pages\",\n        name: \"Verify an email address and link a hosted account\",\n        web: [\"/verify-email\", \"/dozo/hosted-login\"],\n        mobile: [],\n        exact: [],\n        status: \"missing\",\n      },\n      {\n        id: \"dozo-admin\",\n        name: \"Operator admin pages\",\n        web: [\"/admin/*\"],\n        mobile: [],\n        exact: [],\n        status: \"n/a\",\n        gap: \"The operator uses the web.\",\n      },\n      {\n        id: \"dozo-mobile-settings\",\n        name: \"Access tokens, activity log, command rules, feedback, phone link and usage\",\n        web: [],\n        mobile: [\n          \"(settings)/dozo-access-tokens\",\n          \"(settings)/dozo-activity\",\n          \"(settings)/dozo-commands\",\n          \"(settings)/dozo-feedback\",\n          \"(settings)/dozo-phone\",\n          \"(settings)/dozo-usage\",\n        ],\n        exact: [],\n        status: \"missing\",\n      },\n      {\n        id: \"dozo-mobile-chat\",\n        name: \"Share a bot, edit a message, pins, replay and pairing a phone\",\n        web: [],\n        mobile: [\"dozo-bot-share\", \"dozo-edit-message\", \"dozo-pair\", \"dozo-pins\", \"dozo-replay\"],\n        exact: [],\n        status: \"missing\",\n      },\n      {\n        id: \"dozo-computer-files\",\n        name: \"Browse, preview, download and upload a bot's computer files\",\n        web: [],\n        mobile: [\"dozo-computer-files\"],\n        exact: [],\n        status: \"missing\",\n      },\n    ],\n  },\n];",
       "reason": "repository checks on the branded tree: the feature map lists upstream's places; the fork's own routes and screens (dozo-* files and the routes its rules add) get an area of their own, so the map still names every place the clients have"
     },
     {
@@ -19113,6 +19128,16 @@
       "reason": "port previews (app): the Turkish copy of the button, its menu and its failure"
     },
     {
+      "file": "packages/i18n/locales/tr/messages.po",
+      "find": "msgstr \"Bilgisayar dosyaları\"\n\n#: apps/mobile/app/(settings)/billing.tsx",
+      "replace": "msgstr \"Bilgisayar dosyaları\"\n\n#: apps/web/src/pages/shell/dozo-computer-files.tsx\n#: apps/mobile/app/dozo-computer-files.tsx\nmsgid \"No files\"\nmsgstr \"Dosya yok\"\n\n#: apps/web/src/pages/shell/dozo-computer-files.tsx\n#: apps/mobile/app/dozo-computer-files.tsx\nmsgid \"Could not upload {name}. Try again.\"\nmsgstr \"{name} yüklenemedi. Tekrar dene.\"\n\n#: apps/mobile/app/(settings)/billing.tsx",
+      "requires": [
+        "apps/web/src/pages/shell/dozo-computer-files.tsx",
+        "apps/mobile/app/dozo-computer-files.tsx"
+      ],
+      "reason": "a bot's file browser (web and app): the Turkish copy of its empty folder and its failed upload"
+    },
+    {
       "file": "apps/web/src/pages/shell/computers/computer-overlay.test.tsx",
       "find": "vi.mock(\"../dozo-computer-sleep\", () => ({ ComputerSleepButton: () => null }));\n\nvi.mock(\"@rakazo/ui-web\", () => ({",
       "replace": "vi.mock(\"../dozo-computer-sleep\", () => ({ ComputerSleepButton: () => null }));\nvi.mock(\"../../../components/computers/dozo-port-preview-button\", () => ({\n  DozoPortPreviewButton: () => null,\n}));\n\nvi.mock(\"@rakazo/ui-web\", () => ({",
@@ -19233,6 +19258,51 @@
       "reason": "listed MCP servers: an approved listing installs under Dozo's host (LISTED_SERVER_SOURCE rule on plugin-submissions.ts), so the test asks for the listing there"
     },
     {
+      "file": "packages/adapter-kit/src/background-jobs.ts",
+      "find": "  \"history.compact\": { threadId: string; userId?: string };\n",
+      "replace": "  /** `upToSeq`: a member asked to summarize the chat through this message (dozo-chat-context). */\n  \"history.compact\": { threadId: string; userId?: string; upToSeq?: number };\n",
+      "reason": "chat compaction: the summary job carries how far a member asked it to go"
+    },
+    {
+      "file": "packages/adapter-kit/src/background-jobs.ts",
+      "find": "  \"history.compact\": z.object({\n    threadId: z.string().min(1),\n    userId: z.string().min(1).optional(),\n  }),\n",
+      "replace": "  \"history.compact\": z.object({\n    threadId: z.string().min(1),\n    userId: z.string().min(1).optional(),\n    upToSeq: z.number().int().min(0).optional(),\n  }),\n",
+      "reason": "chat compaction: the payload keeps how far a member asked the summary to go"
+    },
+    {
+      "file": "apps/api/src/app.ts",
+      "find": "import { dozoTeachWiring } from \"./dozo-teach.js\";\nimport { dozoTeachSweep }",
+      "replace": "import { dozoTeachWiring } from \"./dozo-teach.js\";\nimport { dozoChatContextWiring } from \"./dozo-chat-context.js\";\nimport { dozoTeachSweep }",
+      "requires": [
+        "apps/api/src/dozo-chat-context.ts"
+      ],
+      "reason": "chat compaction: the import of the rule below"
+    },
+    {
+      "file": "apps/api/src/app.ts",
+      "find": "    ...dozoTeachWiring({ prisma, runtime, resolveModel: executor.resolveModel }),\n    cloudAgent,\n",
+      "replace": "    ...dozoTeachWiring({ prisma, runtime, resolveModel: executor.resolveModel }),\n    ...dozoChatContextWiring(jobHandlers),\n    cloudAgent,\n",
+      "requires": [
+        "apps/api/src/dozo-chat-context.ts"
+      ],
+      "reason": "chat compaction: a member's request starts in this process with the summary job's own handler; the queued job is its backup"
+    },
+    {
+      "file": "packages/adapters/src/index.ts",
+      "find": "export * from \"./dozo-port-preview.js\";\nexport * from \"./dozo-no-computer.prompt.js\";",
+      "replace": "export * from \"./dozo-port-preview.js\";\nexport { compactionRequestJob } from \"./dozo-compaction-model.js\";\nexport * from \"./dozo-no-computer.prompt.js\";",
+      "requires": [
+        "packages/adapters/src/dozo-compaction-model.ts"
+      ],
+      "reason": "chat compaction: the package exports the backup job of a member's request to summarize a chat"
+    },
+    {
+      "file": "packages/i18n/locales/tr/messages.po",
+      "find": "msgid \"Compact\"\nmsgstr \"Sıkı\"\n\n#: apps/mobile/components/bots/bot-context-cards.tsx\n",
+      "replace": "msgid \"Compact\"\nmsgstr \"Sıkı\"\n\n#: apps/web/src/pages/shell/dozo-chat-context.tsx\nmsgid \"Compact context\"\nmsgstr \"Bağlamı sıkıştır\"\n\n#: apps/web/src/pages/shell/dozo-chat-context.tsx\nmsgid \"Context\"\nmsgstr \"Bağlam\"\n\n#: apps/mobile/components/dozo-chat-switcher.tsx\nmsgid \"Context {0}%\"\nmsgstr \"Bağlam %{0}\"\n\n#: apps/mobile/lib/dozo-chat-context.ts\nmsgid \"Could not compact the context\"\nmsgstr \"Bağlam sıkıştırılamadı\"\n\n#: apps/web/src/pages/shell/dozo-chat-context.tsx\nmsgid \"Could not compact the context. Try again.\"\nmsgstr \"Bağlam sıkıştırılamadı. Tekrar dene.\"\n\n#: apps/mobile/components/bots/bot-context-cards.tsx\n",
+      "reason": "chat compaction: the Turkish copy of the chat menu's context figure, Compact context and its failure"
+    },
+    {
       "file": "packages/contracts/src/threads/message-blocks.ts",
       "find": "    detail: z.string().optional(),\n    detailFormat: z.enum([\"text\", \"code\"]).optional(),",
       "replace": "    detail: z.string().optional(),\n    /**\n     * Several questions, or one that takes several options, each with its own options. The first\n     * is also `text` and `actions`, so a client that predates this shows and answers it alone.\n     */\n    questions: z\n      .array(\n        z.object({\n          text: z.string(),\n          actions: z.array(z.object({ id: z.string(), label: z.string() })),\n          multiSelect: z.literal(true).optional(),\n        }),\n      )\n      .optional(),\n    detailFormat: z.enum([\"text\", \"code\"]).optional(),",
@@ -19333,6 +19403,162 @@
       "requires": [
         "apps/mobile/components/thread/dozo-ask-questions.tsx"
       ]
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tools-tasks.ts",
+      "find": "*/\nasync function routineVisibilityFor(",
+      "replace": "*/\nexport async function routineVisibilityFor(",
+      "reason": "routine runs: schedule_runs reads a routine with the visibility schedule_list uses"
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tools-tasks.ts",
+      "find": "    return listSchedulesFromTool(deps, {\n      spaceId: run.spaceId,\n      botId: target.botId,\n      visible: await routineVisibilityFor(ctx, target.botId),\n      ...(target.groupThreadId ? { groupThreadId: target.groupThreadId } : {}),\n    });\n",
+      "replace": "    return dozoWithLastRuns(\n      deps.prisma,\n      { spaceId: run.spaceId, memberUserId: ctx.privateMemberUserId },\n      await listSchedulesFromTool(deps, {\n        spaceId: run.spaceId,\n        botId: target.botId,\n        visible: await routineVisibilityFor(ctx, target.botId),\n        ...(target.groupThreadId ? { groupThreadId: target.groupThreadId } : {}),\n      }),\n    );\n",
+      "requires": [
+        "packages/adapters/src/dozo-routine-runs.ts"
+      ],
+      "reason": "routine runs: schedule_list shows each routine's latest run, so the bot sees which one failed"
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tools-tasks.ts",
+      "find": "import { findRoutinesTarget } from \"../../routines/routine-target.js\";\nimport {\n  addScratchpadItemFromTool,",
+      "replace": "import { findRoutinesTarget } from \"../../routines/routine-target.js\";\nimport { dozoWithLastRuns } from \"../../dozo-routine-runs.js\";\nimport {\n  addScratchpadItemFromTool,",
+      "requires": [
+        "packages/adapters/src/dozo-routine-runs.ts"
+      ],
+      "reason": "routine runs: the import of the rule above"
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tools.ts",
+      "find": "  ...Object.entries(taskTools),\n  ...Object.entries(messagingTools),",
+      "replace": "  ...Object.entries(taskTools),\n  ...Object.entries(routineRunHandlers),\n  ...Object.entries(messagingTools),",
+      "requires": [
+        "packages/adapters/src/dozo-routine-run-tools.ts"
+      ],
+      "reason": "routine runs: schedule_runs answers how a routine's recent runs went"
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tools.ts",
+      "find": "import { taskTools } from \"./run-tools-tasks.js\";\nimport {\n  USER_COMPUTER_ACT_TOOL,",
+      "replace": "import { taskTools } from \"./run-tools-tasks.js\";\nimport { routineRunHandlers } from \"../../dozo-routine-run-tools.js\";\nimport {\n  USER_COMPUTER_ACT_TOOL,",
+      "requires": [
+        "packages/adapters/src/dozo-routine-run-tools.ts"
+      ],
+      "reason": "routine runs: the import of the rule above"
+    },
+    {
+      "file": "packages/adapters/src/tools/builtin.tool-definition.ts",
+      "find": "  ...workTools,\n  ...personalCalendarTools,",
+      "replace": "  ...workTools,\n  ...routineRunTools,\n  ...personalCalendarTools,",
+      "requires": [
+        "packages/adapters/src/dozo-routine-runs.tool-definition.ts"
+      ],
+      "reason": "routine runs: schedule_runs beside the other schedule tools, reached through find_tool like them"
+    },
+    {
+      "file": "packages/adapters/src/tools/builtin.tool-definition.ts",
+      "find": "import { workTools } from \"./builtin-work.tool-definition.js\";\n\nexport const DELEGATION_TOOL_NAMES",
+      "replace": "import { workTools } from \"./builtin-work.tool-definition.js\";\nimport { routineRunTools } from \"../dozo-routine-runs.tool-definition.js\";\n\nexport const DELEGATION_TOOL_NAMES",
+      "requires": [
+        "packages/adapters/src/dozo-routine-runs.tool-definition.ts"
+      ],
+      "reason": "routine runs: the import of the rule above"
+    },
+    {
+      "file": "packages/adapters/src/tools/builtin-work.tool-definition.ts",
+      "find": "description: \"List this bot's active and inactive schedules (routines), or another bot's.\",",
+      "replace": "description:\n      \"List this bot's active and inactive schedules (routines), or another bot's. lastRun is each one's latest run; schedule_runs shows its recent runs.\",",
+      "reason": "routine runs: schedule_list points to schedule_runs for how runs went"
+    },
+    {
+      "file": "packages/contracts/src/bots/builtin-tools.ts",
+      "find": "  \"schedule_cancel\",\n  \"routine_items\",",
+      "replace": "  \"schedule_cancel\",\n  \"schedule_runs\",\n  \"schedule_run_now\",\n  \"routine_items\",",
+      "reason": "routine runs: schedule_runs and schedule_run_now are built-ins a bot may turn off like the other schedule tools"
+    },
+    {
+      "file": "packages/core/src/runs/action-approval.ts",
+      "find": "  \"schedule_list\",\n  \"schedule_events\",\n  \"schedule_update\",",
+      "replace": "  \"schedule_list\",\n  \"schedule_runs\",\n  \"schedule_events\",\n  \"schedule_update\",",
+      "reason": "routine runs: schedule_runs only reads, like schedule_list, so it needs no approval"
+    },
+    {
+      "file": "packages/core/src/runs/action-approval.ts",
+      "find": "  \"schedule_list\",\n  \"schedule_events\",\n  \"scratchpad_list\",",
+      "replace": "  \"schedule_list\",\n  \"schedule_runs\",\n  \"schedule_events\",\n  \"scratchpad_list\",",
+      "reason": "routine runs: schedule_runs only reads, so a run outside text started may use it; its result still taints the run"
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tool-selection.ts",
+      "find": "  \"schedule_list\",\n  \"schedule_events\",\n  \"scratchpad_list\",",
+      "replace": "  \"schedule_list\",\n  \"schedule_runs\",\n  \"schedule_events\",\n  \"scratchpad_list\",",
+      "reason": "routine runs: schedule_runs records no effect, like the other reads"
+    },
+    {
+      "file": "packages/adapters/src/tools/schedule-tools.ts",
+      "find": "  \"schedule_cancel\",\n]);\n\n/** Routine runs may",
+      "replace": "  \"schedule_cancel\",\n  \"schedule_runs\",\n  \"schedule_run_now\",\n]);\n\n/** Routine runs may",
+      "reason": "routine runs: schedule_runs and schedule_run_now are hidden and refused where the schedule tools are (messaging channels)"
+    },
+    {
+      "file": "packages/adapters/src/routines/routine-target.ts",
+      "find": "(name === \"schedule_list\" || name === \"schedule_update\" || name === \"schedule_cancel\") &&",
+      "replace": "(name === \"schedule_list\" ||\n      name === \"schedule_runs\" ||\n      name === \"schedule_run_now\" ||\n      name === \"schedule_update\" ||\n      name === \"schedule_cancel\") &&",
+      "reason": "routine runs: schedule_runs and schedule_run_now reach another bot's routines only with bot management, as schedule_list and schedule_cancel do"
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tool-request.ts",
+      "find": "(managedRoutines && name !== \"schedule_list\");",
+      "replace": "(managedRoutines && name !== \"schedule_list\" && name !== \"schedule_runs\");",
+      "reason": "routine runs: reading another bot's routine runs is not a fleet write"
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tool-request.ts",
+      "find": "((name === \"list_fleet\" && argumentGiven(args.bot_id)) || name === \"schedule_list\");",
+      "replace": "((name === \"list_fleet\" && argumentGiven(args.bot_id)) ||\n        name === \"schedule_list\" ||\n        name === \"schedule_runs\");",
+      "reason": "routine runs: another bot's run replies wait for approval in a run nobody is watching, as its routine prompts do"
+    },
+    {
+      "file": "packages/adapters/src/tools/schedule-tools.ts",
+      "find": "ROUTINE_RUN_HIDDEN_TOOLS: ReadonlySet<string> = new Set([\"schedule_update\"]);",
+      "replace": "ROUTINE_RUN_HIDDEN_TOOLS: ReadonlySet<string> = new Set([\n  \"schedule_update\",\n  \"schedule_run_now\",\n]);",
+      "reason": "routine runs: a routine run cannot start a routine, so routines never start each other in a loop"
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tool-selection.ts",
+      "find": "(ownerStartedRun || (tool.name !== \"update_preferences\" && tool.name !== \"feedback\")) &&",
+      "replace": "(ownerStartedRun ||\n        (tool.name !== \"update_preferences\" &&\n          tool.name !== \"feedback\" &&\n          tool.name !== \"schedule_run_now\")) &&",
+      "reason": "routine runs: only a run the owner started may start a routine now; a webhook, another bot or another person's chat may not"
+    },
+    {
+      "file": "packages/core/src/runs/action-approval.ts",
+      "find": "  \"create_space\",\n  \"set_child_bot_model\",\n]);",
+      "replace": "  \"create_space\",\n  \"set_child_bot_model\",\n  \"schedule_run_now\",\n]);",
+      "reason": "routine runs: starting a routine now is an action: Ask asks, Auto reviews, Never ask runs it in a clean owner run"
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tool-request.ts",
+      "find": "      args = target.id === bot.id ? rest : { ...rest, bot_id: target.id, bot_name: target.name };\n    }\n  }\n  // Only a persisted approval may supply the before-values the save checks against.",
+      "replace": "      args = target.id === bot.id ? rest : { ...rest, bot_id: target.id, bot_name: target.name };\n    }\n  }\n  // Before the gate, so a routine that cannot start now shows no card; the card names the routine\n  // and the approved call replays its id. The handler checks again.\n  if (name === \"schedule_run_now\" && nextApprovedTool !== name) {\n    const prepared = await prepareRunNowRequest(ctx, args);\n    if (\"error\" in prepared) return refusal(\"schedule_run_now_refused\", prepared.error);\n    ({ args, summary: request.fleetSummary } = prepared);\n    request.effectRequest = args;\n  }\n  // Only a persisted approval may supply the before-values the save checks against.",
+      "requires": [
+        "packages/adapters/src/dozo-routine-run-tools.ts"
+      ],
+      "reason": "routine runs: schedule_run_now is refused before a card when the routine cannot start, and its card names the routine"
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tool-request.ts",
+      "find": "import { scheduleCreateRefusal, scheduleUpdatePreview } from \"./run-tools-tasks.js\";\nimport { USER_COMPUTER_TOOLS }",
+      "replace": "import { scheduleCreateRefusal, scheduleUpdatePreview } from \"./run-tools-tasks.js\";\nimport { prepareRunNowRequest } from \"../../dozo-routine-run-tools.js\";\nimport { USER_COMPUTER_TOOLS }",
+      "requires": [
+        "packages/adapters/src/dozo-routine-run-tools.ts"
+      ],
+      "reason": "routine runs: the import of the rule above"
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tools-tasks.test.ts",
+      "find": "        // The fork's organization library read finds no library here; no other raw read.\n        $queryRaw: vi.fn(async (sql: { strings?: string[] }) => {\n          if (sql.strings?.join(\"\").includes(\"dozo_organization_skills\")) return [];",
+      "replace": "        // The fork's organization library read finds no library here, and schedule_list's latest\n        // runs read finds no runs; no other raw read.\n        $queryRaw: vi.fn(async (sql: { strings?: string[] }) => {\n          if (sql.strings?.join(\"\").includes(\"dozo_organization_skills\")) return [];\n          if (sql.strings?.join(\"\").includes(\"CROSS JOIN LATERAL\")) return [];",
+      "reason": "routine runs: schedule_list reads each routine's latest run in one query; the test's database answers it with no runs"
     },
     {
       "file": "packages/adapters/src/server/server-foundation.ts",

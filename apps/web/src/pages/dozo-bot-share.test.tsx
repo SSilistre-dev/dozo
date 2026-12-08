@@ -33,6 +33,8 @@ vi.mock("../lib/query/rpc", () => {
       clone: api.clone,
     },
     spaces: { list: api.spaces },
+    // The bot menu's other fork item, Computer files, stays hidden without a computer.
+    computer: { status: async () => ({}) },
   };
   return {
     rpc,
