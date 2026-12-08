@@ -45,7 +45,8 @@ describe("saveDozoCommandRule", () => {
     );
     expect(calls).toHaveLength(1);
     expect(calls[0]!.sql).toContain("INSERT INTO dozo_command_policies");
-    expect(calls[0]!.sql).toContain("DO NOTHING");
+    expect(calls[0]!.sql).toContain("SET effect = 'allow'");
+    expect(calls[0]!.sql).toContain("WHERE dozo_command_policies.effect = 'allow_prefix'");
     expect(calls[0]!.values).toEqual([
       "user-1",
       "space-1",

@@ -80,6 +80,7 @@ packages/adapters/src/dozo-screen-run.ts	module	const offered = new WeakSet<Reco
 packages/adapters/src/dozo-screen-run.ts	module	const granted = new WeakMap<RunState, Promise<boolean>>();	run	keyed by one attempt's run state; holds whether that run's own member allowed screen input for it, read from that run's messages only; weak, so it goes with the attempt
 packages/adapters/src/dozo-screen-run.ts	module	const pending = new WeakSet<Record<string, unknown>>();	request	keyed by one tool call's argument object, set when its mode is chosen and read when its plan is; weak, so it goes with the call
 packages/adapters/src/dozo-compaction-model.ts	fn compactWithRoleModel	let roleModelUsed = false;	local	per-call local, dies with the call
+packages/adapters/src/dozo-computer-file-mentions.ts	fn attachNamedFiles	let seq = 0;	local	per-call local: the event number of the one file message each loop pass posts, read once after the post
 packages/adapters/src/dozo-computer-move-files.ts	fn largeFiles	const large: string[] = [];	local	per-call local, dies with the call
 packages/adapters/src/dozo-computer-move-files.ts	fn largeFiles	const visited = new Set<string>();	local	per-call local, dies with the call
 packages/adapters/src/dozo-computer-move-files.ts	fn largeFiles	let entries = 0;	local	per-call local, dies with the call
