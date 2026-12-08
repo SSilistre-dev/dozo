@@ -49,6 +49,7 @@ const READS_BEYOND_THE_TURN = new Set([
   "skill_read",
   "scratchpad_list",
   "schedule_list",
+  "schedule_runs",
 ]);
 
 /**
