@@ -33,6 +33,7 @@ const ui = vi.hoisted(() => ({
   rosterReads: [] as (() => unknown)[],
   menus: [] as { title: string; actions: MenuAction[]; press: (id: string) => void }[],
   a11y: {} as Record<string, { names: string[]; act: (name: string) => void }>,
+  pushToken: null as string | null,
 }));
 
 vi.mock("react-native", () => ({
@@ -98,6 +99,7 @@ vi.mock("./api/api", () => ({
   rpc: ui.rpc,
 }));
 vi.mock("./api/session", () => ({ currentSessionGeneration: () => 1 }));
+vi.mock("./notifications/dozo-push-token", () => ({ dozoPushToken: async () => ui.pushToken }));
 vi.mock("../components/native/native-segmented-control", () => ({
   NativeSegmentedControl: ({
     options,
@@ -643,6 +645,35 @@ describe("general settings on mobile", () => {
     ]);
     await act(async () => menu.press("silent"));
     expect(sets()).toEqual([{ notifications: "silent" }]);
+  });
+
+  it("sets how much this phone is pushed, by its token, and hides without one", async () => {
+    answers["dozoQuietHours/get"] = { hours: null, ranges: [] };
+    answers["dozoNotifyLevels/device/get"] = { level: "all" };
+    answers["dozoNotifyLevels/device/set"] = { level: "needed" };
+    answers["audit/events"] = new Error("Forbidden");
+    await render(<DozoGeneralRows />);
+    await settled();
+    expect(text()).not.toContain("Notifications on this device");
+    await render(null);
+    ui.pushToken = "ExponentPushToken[phone]";
+    queryClient.clear();
+    try {
+      await render(<DozoGeneralRows />);
+      await settle(() => expect(text()).toContain("Notifications on this device"));
+      const menu = rangeMenu("Notifications on this device");
+      expect(menu.actions.map((action) => [action.id, action.state])).toEqual([
+        ["all", "on"],
+        ["needed", "off"],
+        ["off", "off"],
+      ]);
+      await act(async () => menu.press("needed"));
+      expect(calls("dozoNotifyLevels/device/set").map(([, input]) => input)).toEqual([
+        { token: "ExponentPushToken[phone]", level: "needed" },
+      ]);
+    } finally {
+      ui.pushToken = null;
+    }
   });
 
   it("picks the days by name or one by one, never none", async () => {

@@ -19222,6 +19222,129 @@
       "find": "msgid \"Add range\"\nmsgstr \"Aralık ekle\"\n\n#: apps/web/src/components/dozo-quiet-hours-row.tsx",
       "replace": "msgid \"Add range\"\nmsgstr \"Aralık ekle\"\n\n#: apps/mobile/components/dozo-general-rows-quiet-hours.tsx\n#: apps/web/src/components/dozo-quiet-hours-row.tsx\nmsgid \"Notifications during quiet hours\"\nmsgstr \"Sessiz saatlerde bildirimler\"\n\n#: apps/mobile/components/dozo-general-rows-quiet-hours.tsx\n#: apps/web/src/components/dozo-quiet-hours-row.tsx\nmsgid \"Wait until they end\"\nmsgstr \"Bitene kadar beklesin\"\n\n#: apps/mobile/components/dozo-general-rows-quiet-hours.tsx\n#: apps/web/src/components/dozo-quiet-hours-row.tsx\nmsgid \"Arrive silently\"\nmsgstr \"Sessizce gelsin\"\n\n#: apps/web/src/components/dozo-quiet-hours-row.tsx",
       "reason": "quiet hours for pushes: the Turkish copy of the choice of what pushes do inside quiet hours"
+    },
+    {
+      "file": "packages/adapters/src/runs/lifecycle/run-notifications.ts",
+      "find": "import { memorySuggestionNotice } from \"../../memory/memory-suggestions.prompt.js\";\n",
+      "replace": "import { memorySuggestionNotice } from \"../../memory/memory-suggestions.prompt.js\";\nimport { dozoChatNoticeAllowed } from \"../../notifications/dozo-notify-levels.js\";\n",
+      "requires": [
+        "packages/adapters/src/notifications/dozo-notify-levels.ts"
+      ],
+      "reason": "notify levels: the import of the rule below"
+    },
+    {
+      "file": "packages/adapters/src/runs/lifecycle/run-notifications.ts",
+      "find": "  const { spaceId, message, groupId, bot } = input;\n  // News in a chat waits",
+      "replace": "  const { spaceId, message, groupId, bot } = input;\n  if (!(await dozoChatNoticeAllowed(deps.prisma, message, groupId))) return;\n  // News in a chat waits",
+      "requires": [
+        "packages/adapters/src/notifications/dozo-notify-levels.ts"
+      ],
+      "reason": "notify levels: a bot set to notify only when its person is needed announces no replies in its own chat, to open apps or phones; questions, takeovers and failures still go out, and group chats are unchanged"
+    },
+    {
+      "file": "packages/adapters/src/notifications/expo-push.ts",
+      "find": "    await this.deliver(message, context);\n  }\n\n  async incomingCall(",
+      "replace": "    await this.deliver(message, context);\n  }\n\n  /** The devices a message goes to; a subclass may narrow them by the message. */\n  protected registrationsFor(_message: NotificationMessage, userId: string) {\n    return this.deliverableTokens(userId);\n  }\n\n  async incomingCall(",
+      "reason": "notify levels: a seam the fork's push provider narrows to the phones whose own level lets a message through; calls and the receipt check are unchanged"
+    },
+    {
+      "file": "packages/adapters/src/notifications/expo-push.ts",
+      "find": "    const registrations = await this.deliverableTokens(context.userId);\n    const urgent",
+      "replace": "    const registrations = await this.registrationsFor(message, context.userId);\n    const urgent",
+      "reason": "notify levels: a message is sent to the devices the seam above returns"
+    },
+    {
+      "file": "apps/web/src/pages/shell/use-browser-notifications.ts",
+      "find": "import { dozoLearningChanged } from \"../dozo-learning-changed\";\nimport { dozoCliAccountsChanged }",
+      "replace": "import { dozoLearningChanged } from \"../dozo-learning-changed\";\nimport { dozoDeviceNotifies } from \"../../lib/preferences/dozo-device-notify\";\nimport { dozoCliAccountsChanged }",
+      "requires": [
+        "apps/web/src/lib/preferences/dozo-device-notify.ts"
+      ],
+      "reason": "notify levels: the import of the two rules below"
+    },
+    {
+      "file": "apps/web/src/pages/shell/use-browser-notifications.ts",
+      "find": "      if (typeof Notification === \"undefined\" || Notification.permission !== \"granted\") return;\n",
+      "replace": "      if (typeof Notification === \"undefined\" || Notification.permission !== \"granted\") return;\n      if (!dozoDeviceNotifies(alert.kind)) return;\n",
+      "requires": [
+        "apps/web/src/lib/preferences/dozo-device-notify.ts"
+      ],
+      "reason": "notify levels: a server alert shows as a notification only as far as this computer's own level lets it"
+    },
+    {
+      "file": "apps/web/src/pages/shell/use-browser-notifications.ts",
+      "find": "        enabled: pending.groupId !== undefined || currentBot.notifyOnFinish,\n",
+      "replace": "        enabled:\n          (pending.groupId !== undefined || currentBot.notifyOnFinish) &&\n          dozoDeviceNotifies(\n            pending.event.type === \"thread.message.created\" ? \"completion\" : \"failure\",\n          ),\n",
+      "requires": [
+        "apps/web/src/lib/preferences/dozo-device-notify.ts"
+      ],
+      "reason": "notify levels: the open chat's own reply or failure notification follows this computer's level too"
+    },
+    {
+      "file": "apps/web/src/pages/shell/bots/bot-panel.tsx",
+      "find": "import { OwnComputerRow } from \"../../../lib/dozo-lazy-surfaces\";\n",
+      "replace": "import { DozoBotNotifyRow, OwnComputerRow } from \"../../../lib/dozo-lazy-surfaces\";\n",
+      "requires": [
+        "apps/web/src/pages/shell/dozo-bot-notify-row.tsx"
+      ],
+      "reason": "notify levels: the import of the rule below"
+    },
+    {
+      "file": "apps/web/src/pages/shell/bots/bot-panel.tsx",
+      "find": "                  void enqueueSave({ notifyOnFinish: checked });\n                }}\n              />\n              <OwnComputerRow",
+      "replace": "                  void enqueueSave({ notifyOnFinish: checked });\n                }}\n              />\n              {notifyOnFinish ? <DozoBotNotifyRow botId={bot.id} spaceId={bot.spaceId} /> : null}\n              <OwnComputerRow",
+      "requires": [
+        "apps/web/src/pages/shell/dozo-bot-notify-row.tsx"
+      ],
+      "reason": "notify levels: under the bot's Notifications switch, while it is on, a second switch keeps replies quiet and announces only what needs the person"
+    },
+    {
+      "file": "apps/web/src/pages/settings/AccountSettingsOverlay.tsx",
+      "find": "import { DozoDailyDigestRow } from \"../../components/dozo-daily-digest-row\";\nimport { DozoQuietHoursRow } from \"../../components/dozo-quiet-hours-row\";\n",
+      "replace": "import { DozoDailyDigestRow } from \"../../components/dozo-daily-digest-row\";\nimport { DozoDeviceNotifyRow } from \"../../components/dozo-device-notify-row\";\nimport { DozoQuietHoursRow } from \"../../components/dozo-quiet-hours-row\";\n",
+      "requires": [
+        "apps/web/src/components/dozo-device-notify-row.tsx"
+      ],
+      "reason": "notify levels: the import of the rule below"
+    },
+    {
+      "file": "apps/web/src/pages/settings/AccountSettingsOverlay.tsx",
+      "find": "        {onTimezoneChange ? <DozoDailyDigestRow /> : null}\n      </SettingsGroup>",
+      "replace": "        {onTimezoneChange ? <DozoDailyDigestRow /> : null}\n        <DozoDeviceNotifyRow />\n      </SettingsGroup>",
+      "requires": [
+        "apps/web/src/components/dozo-device-notify-row.tsx"
+      ],
+      "reason": "notify levels: General settings say how much this browser or desktop app notifies, kept on the device, under the account's quiet hours"
+    },
+    {
+      "file": "apps/web/src/pages/settings/AccountSettingsOverlay.test.tsx",
+      "find": "vi.mock(\"../../components/dozo-daily-digest-row\", () => ({ DozoDailyDigestRow: () => null }));\n",
+      "replace": "vi.mock(\"../../components/dozo-daily-digest-row\", () => ({ DozoDailyDigestRow: () => null }));\nvi.mock(\"../../components/dozo-device-notify-row\", () => ({ DozoDeviceNotifyRow: () => null }));\n",
+      "reason": "upstream test of the general settings: the fork's device notify row uses a select this test's component mock does not provide, so it is replaced as the quiet-hours row is (dozo-device-notify-row.test.tsx tests it)"
+    },
+    {
+      "file": "apps/mobile/app/bot-settings.tsx",
+      "find": "import { DozoBotBackups } from \"../components/dozo-bot-backups\";\nimport { glassHeaderOptions }",
+      "replace": "import { DozoBotBackups } from \"../components/dozo-bot-backups\";\nimport { DozoBotNotifyRow } from \"../components/dozo-bot-notify-row\";\nimport { glassHeaderOptions }",
+      "requires": [
+        "apps/mobile/components/dozo-bot-notify-row.tsx"
+      ],
+      "reason": "notify levels: the import of the rule below"
+    },
+    {
+      "file": "apps/mobile/app/bot-settings.tsx",
+      "find": "              onChange={notify.set}\n            />\n          </SettingsGroup>",
+      "replace": "              onChange={notify.set}\n            />\n            {botId && notify.value ? <DozoBotNotifyRow botId={botId} /> : null}\n          </SettingsGroup>",
+      "requires": [
+        "apps/mobile/components/dozo-bot-notify-row.tsx"
+      ],
+      "reason": "notify levels: under the bot's notifications switch, while it is on, a second switch keeps replies quiet and announces only what needs the person, as on the web"
+    },
+    {
+      "file": "packages/i18n/locales/tr/messages.po",
+      "find": "msgid \"Arrive silently\"\nmsgstr \"Sessizce gelsin\"\n\n#: apps/web/src/components/dozo-quiet-hours-row.tsx",
+      "replace": "msgid \"Arrive silently\"\nmsgstr \"Sessizce gelsin\"\n\n#: apps/mobile/components/dozo-bot-notify-row.tsx\n#: apps/web/src/pages/shell/dozo-bot-notify-row.tsx\nmsgid \"Only when I'm needed\"\nmsgstr \"Yalnızca bana ihtiyaç olunca\"\n\n#: apps/mobile/components/dozo-device-notify-row.tsx\n#: apps/web/src/components/dozo-device-notify-row.tsx\nmsgid \"When I'm needed\"\nmsgstr \"Bana ihtiyaç olunca\"\n\n#: apps/mobile/components/dozo-device-notify-row.tsx\n#: apps/web/src/components/dozo-device-notify-row.tsx\nmsgid \"Notifications on this device\"\nmsgstr \"Bu cihazdaki bildirimler\"\n\n#: apps/web/src/components/dozo-quiet-hours-row.tsx",
+      "reason": "notify levels: the Turkish copy of a bot's needed-only switch and this device's level"
     }
   ],
   "assets": {

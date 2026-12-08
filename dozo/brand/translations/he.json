@@ -498,5 +498,8 @@
  "What to return": "מה להחזיר",
  "Notifications during quiet hours": "התראות בשעות השקט",
  "Wait until they end": "להמתין עד שיסתיימו",
- "Arrive silently": "להגיע בשקט"
+ "Arrive silently": "להגיע בשקט",
+ "Only when I'm needed": "רק כשצריכים אותי",
+ "When I'm needed": "כשצריכים אותי",
+ "Notifications on this device": "התראות במכשיר זה"
 }

@@ -7,6 +7,7 @@ import type { TeachCaptureOverlay as LoadedTeachCaptureOverlay } from "../compon
 import type { DozoOrganizationLibrarySwitch as LoadedDozoOrganizationLibrarySwitch } from "../pages/dozo-organization-library-switch";
 import type { DozoAvatarGeneratePanel as LoadedDozoAvatarGeneratePanel } from "../pages/shell/dozo-avatar-generate-panel";
 import type { DozoBotBackups as LoadedDozoBotBackups } from "../pages/shell/dozo-bot-backups";
+import type { DozoBotNotifyRow as LoadedDozoBotNotifyRow } from "../pages/shell/dozo-bot-notify-row";
 import { DozoBotSettingsRows } from "../pages/shell/dozo-bot-extensions";
 import type { DozoBotSkillsSection as LoadedDozoBotSkillsSection } from "../pages/shell/dozo-bot-skills-section";
 import type {
@@ -20,6 +21,7 @@ import {
   LazyApprovalSeal,
   LazyDozoAvatarGeneratePanel,
   LazyDozoBotBackups,
+  LazyDozoBotNotifyRow,
   LazyDozoBotSkillsSection,
   LazyDozoCliAccounts,
   LazyDragonAsleep,
@@ -94,6 +96,15 @@ export function DozoBotSkillsSection(props: ComponentProps<typeof LoadedDozoBotS
   return (
     <Held placeholder={SKILLS_SECTION_ROOM}>
       <LazyDozoBotSkillsSection {...props} />
+    </Held>
+  );
+}
+
+/** Under a bot's Notifications switch while it is on: replies too, or only what needs its person. */
+export function DozoBotNotifyRow(props: ComponentProps<typeof LoadedDozoBotNotifyRow>) {
+  return (
+    <Held failed={null}>
+      <LazyDozoBotNotifyRow {...props} />
     </Held>
   );
 }

@@ -509,5 +509,8 @@
  "What to return": "O que devolver",
  "Notifications during quiet hours": "Notificações durante o horário silencioso",
  "Wait until they end": "Esperar até terminar",
- "Arrive silently": "Chegar em silêncio"
+ "Arrive silently": "Chegar em silêncio",
+ "Only when I'm needed": "Só quando precisarem de mim",
+ "When I'm needed": "Quando precisarem de mim",
+ "Notifications on this device": "Notificações neste dispositivo"
 }

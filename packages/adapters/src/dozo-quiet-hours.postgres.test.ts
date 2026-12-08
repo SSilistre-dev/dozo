@@ -8,11 +8,15 @@ import { asSystem, createDb, createRepos, runAsTenant } from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   dozoHoldRoutine,
+  readBotNeededOnly,
+  readDeviceLevel,
   readDozoQuietHours,
   readDozoQuietState,
   saveDozoQuietHours,
   saveDozoQuietNotifications,
   suggestDozoQuietHours,
+  writeBotNeededOnly,
+  writeDeviceLevel,
 } from "./dozo-quiet-hours.js";
 
 // Runs against a migrated database only (dozo/docker/postgres-tests.sh, which also runs it with the
@@ -178,6 +182,32 @@ describePostgres("quiet hours on routines (PostgreSQL)", () => {
       ranges: [],
       notifications: "silent",
     });
+  });
+
+  it("keeps a bot's narrowing and each phone's level, and drops them with their owner", async () => {
+    const actor = await person();
+    const bot = await runAsTenant(actor, () =>
+      createRepos(prisma).createBot(actor, {
+        name: "Chef",
+        description: "",
+        instructions: "",
+        notifyOnFinish: true,
+      }),
+    );
+    expect(await readBotNeededOnly(prisma, bot.id)).toBe(false);
+    await writeBotNeededOnly(prisma, bot.id, true);
+    await writeBotNeededOnly(prisma, bot.id, true);
+    expect(await readBotNeededOnly(prisma, bot.id)).toBe(true);
+    await writeBotNeededOnly(prisma, bot.id, false);
+    expect(await readBotNeededOnly(prisma, bot.id)).toBe(false);
+
+    const phone = "ExponentPushToken[phone]";
+    await writeDeviceLevel(prisma, actor.userId, phone, "needed");
+    await writeDeviceLevel(prisma, actor.userId, phone, "off");
+    expect(await readDeviceLevel(prisma, actor.userId, phone)).toBe("off");
+    expect(await readDeviceLevel(prisma, actor.userId, "ExponentPushToken[tablet]")).toBe("all");
+    await writeDeviceLevel(prisma, actor.userId, phone, "all");
+    expect(await readDeviceLevel(prisma, actor.userId, phone)).toBe("all");
   });
 
   it("reads a range the previous release saved as one on every day", async () => {

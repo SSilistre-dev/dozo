@@ -1317,6 +1317,14 @@ Accepted by the owner for now, stated here once:
   null when there is too little or no clear pattern. Known limit: a message after midnight counts
   for the calendar day it was written on, so a Friday night out shows as Saturday activity, while
   a range belongs to the day it starts on.
+- Notification levels (`packages/adapters/src/notifications/dozo-notify-levels.ts`): a bot with
+  notifications on can be narrowed to "Only when I'm needed" (a question, an approval, a takeover
+  or a failure; replies stay silent). It is the bot's setting, kept for the whole Space like the
+  switch above it, and group chats keep announcing everything. Each device also has its own level
+  (All, When I'm needed, Off): a phone's is kept on the server under a digest of its push token and
+  filters its pushes; a browser's or desktop app's is kept on that device and filters its own
+  notifications. A read that fails lets the notice through. The web chat open on screen and
+  Android's live connection do not apply either level yet.
 - Generated images and videos leave one usage record each (`packages/adapters/src/dozo-media-usage.ts`,
   provider `media`, model `generate_image` or `generate_video`), so they show in usage. The media
   service reports no price, so their cost reads as unknown; nothing is charged against model credit.

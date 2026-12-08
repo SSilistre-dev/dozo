@@ -575,5 +575,8 @@
  "What to return": "Wat teruggeven",
  "Notifications during quiet hours": "Meldingen tijdens stille uren",
  "Wait until they end": "Wachten tot ze voorbij zijn",
- "Arrive silently": "Stil binnenkomen"
+ "Arrive silently": "Stil binnenkomen",
+ "Only when I'm needed": "Alleen als ik nodig ben",
+ "When I'm needed": "Als ik nodig ben",
+ "Notifications on this device": "Meldingen op dit apparaat"
 }

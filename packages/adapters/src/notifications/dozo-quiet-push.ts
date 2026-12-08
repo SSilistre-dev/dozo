@@ -11,9 +11,10 @@ import { runAsSystem } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import { dozoInQuietHours, dozoQuietHoursEnd } from "../dozo-quiet-hours-clock.js";
 import { readDozoQuietState } from "../dozo-quiet-hours-store.js";
+import { dozoDevicesFor } from "./dozo-notify-levels.js";
 import type { ExpoPushDelivery, ExpoPushOptions } from "./expo-push.js";
 import { ExpoPushProvider } from "./expo-push.js";
-import type { PushTokenStore } from "./push-token-store.js";
+import type { PushRecord, PushTokenStore } from "./push-token-store.js";
 
 // Pushes inside the account's quiet hours: they wait for the end, or arrive without sound, as the
 // account chose in its quiet hours (dozo-quiet-hours.ts).
@@ -51,12 +52,13 @@ export function dozoHeldPushJob(push: BackgroundJobPayloads["push.held"], until:
 }
 
 /**
- * Expo push that keeps the account's quiet hours. A failed read of them sends as if there were
- * none, as a routine runs when its hold cannot be read.
+ * Expo push that keeps the account's quiet hours and each phone's own level. A failed read of the
+ * hours sends as if there were none, as a routine runs when its hold cannot be read.
  */
 export class DozoExpoPushProvider extends ExpoPushProvider {
   private readonly quietNow: (userId: string) => Promise<{ mode: DozoQuietNotifications; until: Date } | null>;
   private readonly heldJobs?: JobPublisher;
+  private readonly prisma: PrismaClient;
 
   constructor(prisma: PrismaClient, tokens: PushTokenStore, options: ExpoPushOptions = {}) {
     const quietNow = async (userId: string) =>
@@ -67,6 +69,7 @@ export class DozoExpoPushProvider extends ExpoPushProvider {
         !(await quietNow(userId)) && (await options.notificationSounds?.(userId)) === true,
     });
     this.quietNow = quietNow;
+    this.prisma = prisma;
     this.heldJobs = options.jobs;
   }
 
@@ -82,6 +85,18 @@ export class DozoExpoPushProvider extends ExpoPushProvider {
       dozoHeldPushJob({ userId: context.userId, spaceId: context.spaceId, message: held }, quiet.until),
     );
     return "delivered";
+  }
+
+  protected override async registrationsFor(
+    message: NotificationMessage,
+    userId: string,
+  ): Promise<PushRecord[]> {
+    return dozoDevicesFor(
+      this.prisma,
+      userId,
+      message.kind,
+      await super.registrationsFor(message, userId),
+    );
   }
 }
 
