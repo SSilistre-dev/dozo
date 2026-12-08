@@ -115,3 +115,16 @@ describe("answering the same approval card twice", () => {
     expect(tx.event.create).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("who answers an approval card", () => {
+  // Never ask puts a call someone else could have asked for on a card; that person never answers it.
+  it("refuses an answer from anyone but the run's user, and leaves the card waiting", async () => {
+    const { tx, prisma, state } = pendingApprovalCard();
+    await expect(answerRunInput(prisma, { ...answer, answeredByUserId: "user-2" })).resolves.toBe(
+      false,
+    );
+    expect(state.runStatus).toBe("waiting_input");
+    expect(state.effectStatus).toBe("intended");
+    expect(tx.externalEffect.update).not.toHaveBeenCalled();
+  });
+});

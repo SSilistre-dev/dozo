@@ -4,7 +4,6 @@ import {
   ClientError,
   humanizeToolName,
   instructionUpdateDiff,
-  lastingWriteHoldReason,
   lastingWriteNeedsApproval,
   lastingWriteShowsWholeText,
   parseSkillMd,
@@ -14,6 +13,7 @@ import {
 import { readRoutineWriter } from "@rakazo/db";
 import type { FleetCardSummary } from "./approvals/approval-ask.js";
 import { approvalDetailLength } from "./approvals/approval-ask.js";
+import { ownerRulesCount } from "./dozo-owner-allow.js";
 import { runReadHistory, runReadOutsideContent } from "./dozo-read-outside.js";
 import { runCameByToken } from "./dozo-token-run.js";
 import { routineTaskInstructions } from "./routines/routine-watch.js";
@@ -30,19 +30,6 @@ import { skillReadFromTool } from "./tools/skill-tools.js";
  */
 export function lastingWriteHeld(ctx: RunContext, name: string): Promise<boolean> {
   return lastingWriteNeedsApproval(name, ...lastingWriteFacts(ctx));
-}
-
-/**
- * Never ask's refusal of a lasting write held only because the run read its history, which nobody
- * else asked for; undefined leaves the gate's own refusal, which says someone else may have.
- */
-export async function lastingWriteHistoryRefusal(
-  ctx: RunContext,
-  name: string,
-): Promise<string | undefined> {
-  if ((await lastingWriteHoldReason(name, ...lastingWriteFacts(ctx))) !== "history")
-    return undefined;
-  return `${name} needs the owner's approval because this run read chat history, and this space never asks. Don't retry; tell the user.`;
 }
 
 function lastingWriteFacts(ctx: RunContext): [LastingWriteRun, LastingWriteChecks] {
@@ -95,7 +82,8 @@ export async function lastingWriteCard(
   }
   // The generic card's title, with the tool's name in words.
   const title = `Review before ${humanizeToolName(name).toLowerCase()}`;
-  return { summary: { title, lines, onceOnly: true } };
+  // Always allow only where the saved rule would count: the bot owner's run (dozo-owner-allow.ts).
+  return { summary: { title, lines, onceOnly: !ownerRulesCount(ctx) } };
 }
 
 /** Every argument in full as `key: value`, short values first and long text last. */
