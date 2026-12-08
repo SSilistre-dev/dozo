@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { computerLimitsLine } from "./dozo-computer-limits.js";
-import { loadComputerInstructions } from "./runs/assembly/run-assembly-capabilities.js";
+import { loadComputerInstructions } from "./runs/assembly/run-computer-instructions.js";
 import { dockerComputerToolInstruction } from "./runs/assembly/run-instructions.prompt.js";
 
 afterEach(() => vi.unstubAllEnvs());
