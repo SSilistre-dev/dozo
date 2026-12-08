@@ -81,9 +81,11 @@ a kind skips with its reason (`flows/signup-verification.spec.ts` needs mail,
 `flows/verify.spec.ts`'s reminder scenario needs a session without it).
 
 The app only accepts its configured origin (`127.0.0.1:<port>`), so the browser must see that name.
-Linux: `--network host`. Docker Desktop (macOS): a TCP forwarder inside the container relays
-`127.0.0.1:<port>` to the stack's `web:5173`. Through it a document request occasionally stalls, so
-navigations retry (`gotoStable` in `ui.ts`).
+The browser container joins the stack's network and a TCP forwarder inside it relays
+`127.0.0.1:<port>` to the stack's `web:5173`. Not on the host's network: Chrome there drops its
+requests in flight whenever a computer container adds or removes an interface (`ERR_NETWORK_CHANGED`).
+Through the forwarder a document request occasionally stalls, so navigations retry (`gotoStable` in
+`ui.ts`).
 
 ## The model
 

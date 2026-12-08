@@ -12,6 +12,8 @@ const api = vi.hoisted(() => ({
   replace: vi.fn(),
   run: vi.fn(),
   pending: false,
+  context: undefined as { percent: number | null; compactable: boolean } | undefined,
+  compact: vi.fn(),
   menu: {
     actions: [] as { id: string; title: string; state?: string; subactions?: unknown[] }[],
     title: "",
@@ -57,6 +59,10 @@ vi.mock("./dozo-bot-chats", () => ({
   }),
   useDozoBotChats: () => api.chats,
   useDozoNewChat: () => ({ run: api.run, pending: api.pending }),
+  useDozoChatContext: () => ({
+    context: api.context,
+    compact: { run: api.compact, pending: false },
+  }),
 }));
 
 import type { DozoBotChat } from "@rakazo/contracts";
@@ -84,6 +90,8 @@ beforeEach(() => {
   api.chats = [chat("c1", "Launch plan"), chat("c2", "Taxes")];
   api.inboxBot = { name: "Ada" };
   api.pending = false;
+  api.context = undefined;
+  api.compact.mockReset();
   api.replace.mockReset();
   api.run.mockReset();
   container = document.createElement("div");
@@ -169,4 +177,23 @@ it("builds the rows from plain data", () => {
     disabled: false,
   });
   expect(rows.map((row) => row.id)).toEqual(["main", "chat:c1", "new-chat-section"]);
+});
+
+it("adds how full the context is and Compact context, each only when the server backs it", async () => {
+  api.context = { percent: 42, compactable: true };
+  await render();
+  const section = api.menu.actions.at(-1)!.subactions as {
+    id: string;
+    title: string;
+    attributes: { disabled: boolean };
+  }[];
+  expect(section.map((row) => [row.title, row.attributes.disabled])).toEqual([
+    ["Context 42%", true],
+    ["Compact context", false],
+  ]);
+  act(() => api.menu.press("compact"));
+  expect(api.compact).toHaveBeenCalledExactlyOnceWith(undefined);
+  api.context = { percent: null, compactable: false };
+  await render();
+  expect(states()).toEqual(["Ada:on", "Launch plan:off", "Taxes:off", ":1"]);
 });

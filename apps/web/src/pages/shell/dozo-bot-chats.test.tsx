@@ -43,6 +43,8 @@ vi.mock("../../lib/dozo-error-text", () => ({
   errorText: (error: unknown) => (error instanceof Error ? error.message : "failed"),
   toastError: api.toastError,
 }));
+// The menu's context rows read their own server procedure (dozo-chat-context.test.ts covers it).
+vi.mock("./dozo-chat-context", () => ({ DozoChatContextItems: () => null }));
 vi.mock("./dozo-chat-export-menu", () => ({
   DozoChatExportMenu: ({
     target,

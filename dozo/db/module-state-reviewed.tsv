@@ -14,6 +14,7 @@ apps/api/src/dozo-chat-export.ts	fn exportChat	const botNames = new Map<string, 
 apps/api/src/dozo-chat-export.ts	fn exportChat	const pending = new Set<string>();	local	per-call local, dies with the call
 apps/api/src/dozo-chat-markdown.ts	fn chatTimeFormatter	let format: Intl.DateTimeFormat;	local	per-call local, dies with the call
 apps/api/src/dozo-connection-logos.ts	fn dozoConnectionLogos	const logos = createConnectionLogos({ prisma: deps.prisma, imageUrl: catalogImageUrl(deps) });	global-safe	store of public managed app logos, the same for everyone
+apps/api/src/dozo-chat-context.ts	module	const running = new Map<string, number>();	thread	compactions running in this process by thread id, holding only the furthest message seq asked for; a request reaches it only after the chat's access check, and the entry goes when the run ends
 apps/api/src/dozo-events.ts	module	const remembered = new Set<string>();	user	`kind:userId` keys of firsts already recorded, bounded; only a yes-already-recorded flag, never read back as data
 apps/api/src/dozo-mcp.ts	fn mountDozoMcp	const lockedUntil = new Map<string, number>();	global-safe	refusal lock by client address, bounded; times only
 apps/api/src/dozo-message-revision-plan.ts	module	const TERMINAL_RUN_STATUSES = new Set(["completed", "failed", "cancelled"]);	global-safe	constant set of fixed words, never changed after load
@@ -282,3 +283,4 @@ packages/adapters/src/dozo-account-wait.ts	fn waitForAccount	const spent = accou
 packages/adapters/src/runs/lifecycle/run-lifecycle.ts	fn claimRun	const parked = waitsForChat ? await parkedRunIds(deps.prisma, run.botId, new Date()) : [];	local	per-call local, dies with the call
 packages/adapters/src/runs/lifecycle/run-lifecycle.ts	fn claimRun	const chatHold: ChatHold = {};	local	per-claim local, filled inside the claim's transaction and read once after it
 packages/adapters/src/dozo-queue-read.tool-definition.ts	module	export const readQueueTool: ConnectorTool = {	global-safe	the read_queue tool definition, a constant read by every run; its empty properties object is never written
+packages/adapters/src/tools/schedule-tools.ts	module	export const ROUTINE_RUN_HIDDEN_TOOLS: ReadonlySet<string> = new Set([	global-safe	constant set of tool names a routine run is not offered (a brand rule adds schedule_run_now), never changed after load
