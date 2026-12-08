@@ -127,7 +127,9 @@ chains() {
       openssl x509 -inform DER -in "$work/root.der" -out "$work/root.pem" &&
       openssl x509 -inform DER -in "$work/wwdr.der" -out "$work/wwdr.pem" || return 1
   fi
-  [ "$(openssl verify -CAfile "$work/root.pem" -untrusted "$work/wwdr.pem" "$1" 2>/dev/null)" = "$1: OK" ]
+  # -ignore_critical: Apple marks its own certificate-type extension critical, which OpenSSL does
+  # not know; the signatures and dates are still checked.
+  [ "$(openssl verify -ignore_critical -CAfile "$work/root.pem" -untrusted "$work/wwdr.pem" "$1" 2>/dev/null)" = "$1: OK" ]
 }
 
 # Everything before Apple is asked for a certificate, the same in dry-run and renew.
@@ -137,7 +139,7 @@ preflight() {
   printf 'probe' >"$work/probe"
   secret_set DOZO_IOS_CERT_PROBE "$work/probe" &&
     gh secret delete DOZO_IOS_CERT_PROBE --env "$environment" --repo "$GITHUB_REPOSITORY" >/dev/null ||
-    fail "the token cannot write the secrets of the environment $environment: DOZO_SYNC_TOKEN must be a classic token with the repo scope of an account that administers the repository; nothing was changed"
+    fail "the token cannot write the secrets of the environment $environment: DOZO_SYNC_TOKEN must be a classic token with the repo scope of a collaborator on the repository; nothing was changed"
   write_key
   team=$(asc certificates) || fail "App Store Connect did not list the distribution certificates (the line above says why); nothing was changed"
   count=$(grep -c . <<<"$team")
@@ -171,7 +173,7 @@ check() {
 renew() {
   local serial=$1 current=$2 made new_serial new_end sha1 pass
   made=$(asc certificate "${serial:--}" "$work/csr.pem" "$work/new.der") ||
-    fail "App Store Connect made no certificate (the line above says why; a team at its limit of distribution certificates gets 409: revoke one nobody uses in the developer portal, then run with mode renew); nothing was changed"
+    fail "App Store Connect made no certificate (the line above says why; a team at its limit of distribution certificates gets 409: revoke one nobody uses in the developer portal, then run with mode renew); no secret was replaced"
   made_id=${made%%$'\t'*} new_serial=${made#*$'\t'}
   say "App Store Connect made a distribution certificate ($count were listed before)"
   openssl x509 -inform DER -in "$work/new.der" -out "$work/new.pem" 2>/dev/null || fail "App Store Connect sent no certificate"
@@ -199,7 +201,7 @@ renew() {
   sha1=$(openssl x509 -in "$work/check.pem" -noout -fingerprint -sha1 | cut -d= -f2 | tr -d :)
 
   openssl base64 -A -in "$work/new.p12" -out "$work/new.b64"
-  secret_set DOZO_IOS_DIST_CERT_P12 "$work/new.b64" || fail "DOZO_IOS_DIST_CERT_P12 could not be written; nothing was replaced"
+  secret_set DOZO_IOS_DIST_CERT_P12 "$work/new.b64" || fail "DOZO_IOS_DIST_CERT_P12 could not be written (if GitHub stored it anyway, the release cannot sign: run this workflow with mode renew)"
   stored=1
   # The two secrets only work together: the second write is tried again before giving up.
   for wait in 1 3 0; do
@@ -217,7 +219,7 @@ confirm() {
   local got
   [[ $1 =~ ^[0-9A-F]{40}$ ]] || { echo "usage: ios-cert.sh confirm <SHA-1 of the new certificate>" >&2; said=1; exit 64; }
   DOZO_CI_DIR=$work/ci "$here/release-ci.sh" setup ||
-    fail "the release's setup step refuses the stored secrets (the line above says why): the next release would fail; the old certificate signs until it expires"
+    fail "the release's setup step refuses the stored secrets (the line above says why): the next release would fail the same way: run this workflow with mode renew"
   got=$(security find-certificate -a -c Distribution -Z "$work/ci/signing.keychain-db" | sed -n 's/^SHA-1 hash: //p')
   [ "$got" = "$1" ] || fail "the stored .p12 does not hold the certificate this run made"
   verdict PASS "the release's setup step imported the stored secrets: the new certificate is a valid signing identity"

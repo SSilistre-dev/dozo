@@ -18,6 +18,8 @@ mkdir -p "$CA" "$T/bin" "$T/secrets" "$T/tmp"
 
 ssl() { openssl "$@" 2>/dev/null; }
 printf 'basicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign,cRLSign\n' >"$CA/ca.ext"
+# Apple's certificate-type extension, critical, as on a real distribution certificate.
+printf '1.2.840.113635.100.6.1.4=critical,DER:0500\n' >"$CA/apple.ext"
 # One key for the root, the intermediate and the current certificate (each one costs time); the rogue CA has its own.
 ssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$CA/root.key"
 ssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$CA/rogue.key"
@@ -49,7 +51,7 @@ case \$1 in
     [ ! -f "$T/asc.refuse" ] || { echo "[ios-release] FAILED: POST /v1/certificates failed with 409" >&2; exit 2; }
     ca=wwdr; [ ! -f "$T/asc.rogue" ] || ca=rogue
     openssl x509 -req -in "\$3" -CA "$CA/\$ca.pem" -CAkey "$CA/\$ca.key" -set_serial 0x05EED -days 365 \
-      -subj "/CN=iPhone Distribution: Test (ABCDE12345)" -outform DER -out "\$4" 2>/dev/null
+      -subj "/CN=iPhone Distribution: Test (ABCDE12345)" -extfile "$CA/apple.ext" -outform DER -out "\$4" 2>/dev/null
     printf 'C-new\t5EED\n' ;;
   revoke) ;;
   *) exit 64 ;;
@@ -126,7 +128,7 @@ expect "token cannot write" 2 '^IOS-CERT: FAIL \(the token cannot write the secr
 rm "$T/gh.refuse.DOZO_IOS_CERT_PROBE"
 touch "$T/asc.refuse"
 run check
-expect "Apple refuses" 2 '^IOS-CERT: FAIL \(App Store Connect made no certificate .*409.*nothing was changed\)$'
+expect "Apple refuses" 2 '^IOS-CERT: FAIL \(App Store Connect made no certificate .*409.*no secret was replaced\)$'
 grep -q 'failed with 409' "$T/out" || bad "Apple refuses: Apple's reason is not shown"
 rm "$T/asc.refuse"
 touch "$T/asc.rogue"
@@ -136,7 +138,7 @@ grep -qx 'revoke C-new' "$T/asc.calls" && [ -z "$(ls -A "$T/secrets")" ] || bad 
 rm "$T/asc.rogue"
 touch "$T/gh.refuse.DOZO_IOS_DIST_CERT_P12"
 run check
-expect "first write refused" 2 'could not be written; nothing was replaced; the certificate this run made was revoked again\)$'
+expect "first write refused" 2 'could not be written .*; the certificate this run made was revoked again\)$'
 rm "$T/gh.refuse.DOZO_IOS_DIST_CERT_P12"
 touch "$T/gh.refuse.DOZO_IOS_DIST_CERT_PASSWORD"
 run check
