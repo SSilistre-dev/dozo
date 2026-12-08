@@ -473,7 +473,15 @@ export async function seedExtras(
       notifyOnFinish: false,
     });
     ids.waitBotId = waiter.id;
-    await seedHeldMessage(db, owner, target);
+    // The message the owner sends now waits in a chat of its own: no turn ends there to start it.
+    const sender = await call<{ id: string }>("bots/create", {
+      name: mark("queuebot").slice(0, 40),
+      title: "",
+      description: "",
+      instructions: "",
+      notifyOnFinish: false,
+    });
+    await seedHeldMessage(db, owner, target, sender.id);
     // Until a test seeds a fresh one, the queued run the base seed left names a waiting run.
     ids.waitingRunId = ids.runId;
   });
@@ -953,7 +961,12 @@ export async function releaseWaitingRun(db: PrismaClient, target: Target) {
  * Not a canary: no read of the owner's shows a held message; it is a message like the chat's,
  * whose canary every message read is scanned for.
  */
-async function seedHeldMessage(db: PrismaClient, owner: Person, target: Target) {
+async function seedHeldMessage(
+  db: PrismaClient,
+  owner: Person,
+  target: Target,
+  senderBotId: string,
+) {
   const system = asSystem(db);
   const botId = target.ids.waitBotId!;
   const thread = await system.thread.findUniqueOrThrow({ where: { botId } });
@@ -969,13 +982,14 @@ async function seedHeldMessage(db: PrismaClient, owner: Person, target: Target) 
     data: { messageId: message.id, botId, userId: owner.userId },
   });
   target.ids.waitingMessageId = message.id;
-  // A message the owner queued in the same chat, edited, reordered and removed; and one queued in
-  // the second bot's chat, sent now. Sending it may start a turn that takes the messages held in its
-  // chat, so it is not this chat, whose held message the owner cancels. No run starts in either.
-  const second = await system.thread.findUniqueOrThrow({ where: { botId: target.ids.secondBotId! } });
+  // A message the owner queued in the same chat, edited, reordered and removed; its held message
+  // keeps a turn end from starting it. And one sent now, in a bot's chat where no turn ever ends
+  // (a turn ending starts the first queued message): sending it starts a turn there, not here,
+  // where the owner cancels the held message.
+  const sender = await system.thread.findUniqueOrThrow({ where: { botId: senderBotId } });
   for (const [key, chat] of [
     ["queuedMessageId", { threadId: thread.id, botId }],
-    ["sendQueuedMessageId", { threadId: second.id, botId: target.ids.secondBotId! }],
+    ["sendQueuedMessageId", { threadId: sender.id, botId: senderBotId }],
   ] as const) {
     const id = randomUUID();
     await system.$executeRaw`
