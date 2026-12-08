@@ -36,12 +36,9 @@ type Ending = { site: string | null };
 export function SiteSessionsControl({
   botId,
   computer,
-  onSignedIn,
 }: {
   botId: string;
   computer: ComputerStatus | null;
-  /** Shows the screen with the control the server just gave this person. */
-  onSignedIn: () => void;
 }) {
   const { t } = useLingui();
   const [open, setOpen] = useState(false);
@@ -64,10 +61,9 @@ export function SiteSessionsControl({
           botId={botId}
           shared={Boolean(computer.shared)}
           onClose={() => setOpen(false)}
-          onSignedIn={() => {
-            setOpen(false);
-            onSignedIn();
-          }}
+          // The server's grant shows the screen with control: a take from here would read a
+          // second single-use screen, which ends the one the grant opened.
+          onSignedIn={() => setOpen(false)}
         />
       ) : null}
     </>

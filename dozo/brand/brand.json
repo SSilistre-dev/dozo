@@ -7053,7 +7053,7 @@
     {
       "file": "apps/web/src/pages/shell/computers/computer-overlay.tsx",
       "find": "                onRefresh={onRefreshTeaching}\n              />\n            ) : null}\n            {canSaveScreenshot ? (",
-      "replace": "                onRefresh={onRefreshTeaching}\n              />\n            ) : null}\n            {!recordingSkill ? (\n              <SiteSessionsControl botId={bot.id} computer={computer} onSignedIn={onTakeControl} />\n            ) : null}\n            {canSaveScreenshot ? (",
+      "replace": "                onRefresh={onRefreshTeaching}\n              />\n            ) : null}\n            {!recordingSkill ? (\n              <SiteSessionsControl botId={bot.id} computer={computer} />\n            ) : null}\n            {canSaveScreenshot ? (",
       "requires": [
         "apps/web/src/pages/shell/dozo-site-sessions.tsx"
       ],
