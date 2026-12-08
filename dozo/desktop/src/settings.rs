@@ -156,10 +156,21 @@ mod tests {
     #[test]
     fn a_fresh_install_has_the_default_server_and_a_chosen_one_is_kept() {
         let fresh = parse("").or_default_server();
-        assert_eq!(fresh.server.as_ref().map(Url::as_str), Some("https://app.dozo.bot/"));
-        assert_eq!(parse("https://dozo.example.com/\n").or_default_server().server, server());
+        assert_eq!(
+            fresh.server.as_ref().map(Url::as_str),
+            Some("https://app.dozo.bot/")
+        );
+        assert_eq!(
+            parse("https://dozo.example.com/\n")
+                .or_default_server()
+                .server,
+            server()
+        );
         // The server on this computer has no address until it first starts: it stays its own.
-        assert_eq!(parse("this_computer=true\n").or_default_server().server, None);
+        assert_eq!(
+            parse("this_computer=true\n").or_default_server().server,
+            None
+        );
     }
 
     #[test]
