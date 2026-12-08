@@ -46,6 +46,13 @@ function pendingApprovalCard() {
       findUnique: vi.fn(async () => ({ status: state.runStatus })),
     },
     task: { update: vi.fn(async () => ({ id: "task-1" })) },
+    // bot-1 is bot-owner's; nobody here owns the Space (dozo-space-owner-answers.ts).
+    bot: {
+      count: vi.fn(async ({ where }: { where: { id: string; userId: string } }) =>
+        where.id === "bot-1" && where.userId === "bot-owner" ? 1 : 0,
+      ),
+    },
+    spaceMember: { findUnique: vi.fn(async () => null) },
     externalEffect: {
       findFirst: vi.fn(async ({ where }: { where: { status: string } }) =>
         where.status === state.effectStatus
@@ -113,5 +120,33 @@ describe("answering the same approval card twice", () => {
     expect(tx.externalEffect.updateMany).toHaveBeenCalledTimes(1);
     expect(tx.message.update).toHaveBeenCalledTimes(1);
     expect(tx.event.create).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("a member's run on another person's bot", () => {
+  it.each(["user-1", "bot-owner"])("takes %s's answer, and only the first", async (first) => {
+    const { prisma, state } = pendingApprovalCard();
+    const second = first === "user-1" ? "bot-owner" : "user-1";
+
+    await expect(answerRunInput(prisma, { ...answer, answeredByUserId: first })).resolves.toBe(true);
+    await expect(
+      answerRunInput(prisma, { ...answer, answeredByUserId: second, answer: "deny" }),
+    ).resolves.toBe(false);
+
+    expect(state.runStatus).toBe("queued");
+    expect(state.effectStatus).toBe("approved");
+  });
+
+  it("refuses anyone else and keeps the card waiting", async () => {
+    const { tx, prisma, state } = pendingApprovalCard();
+
+    await expect(answerRunInput(prisma, { ...answer, answeredByUserId: "user-3" })).resolves.toBe(
+      false,
+    );
+
+    expect(state.runStatus).toBe("waiting_input");
+    expect(state.effectStatus).toBe("intended");
+    expect(state.blocks[0]?.status).toBe("pending");
+    expect(tx.run.updateMany).not.toHaveBeenCalled();
   });
 });
