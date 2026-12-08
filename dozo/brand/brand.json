@@ -1680,6 +1680,36 @@
       "reason": "history summaries use the compaction role's model when the member chose one and fall back to the thread's model when it fails; without a choice nothing changes"
     },
     {
+      "file": "packages/adapters/src/runs/executor/executor.ts",
+      "find": "      if (!claim) {\n        await holdRunForChat(baseDeps, run);\n        return;\n      }",
+      "replace": "      if (!claim) {\n        await holdRunForChat(baseDeps, run);\n        // No signal from the wake: a refused claim writes nothing, a claim set back has signalled,\n        // a handover signals itself.\n        return false;\n      }",
+      "reason": "queued work: the sweep wakes every queued run every half minute, and a run still waiting behind busy work is refused without any change, so its wake no longer signals a runs change and open apps stop reading their runs and queue again each time"
+    },
+    {
+      "file": "packages/adapters/src/runs/lifecycle/run-attempt.ts",
+      "find": "    started = await startClaimedAttempt(deps, claim);\n    if (!started) return;",
+      "replace": "    started = await startClaimedAttempt(deps, claim);\n    if (!started) {\n      // Set back to waiting after it was claimed: apps read it again (continueRun does not).\n      await deps.events.publishSpaceChange?.(run.spaceId, \"runs\");\n      return;\n    }",
+      "reason": "queued work: a claimed run set back to waiting signals its change here, because continueRun no longer signals when no attempt started (rule above)"
+    },
+    {
+      "file": "packages/adapters/src/runs/wakeups/background-job-handlers.ts",
+      "find": "      try {\n        if (execution)\n          await deps.executor.continueRun(payload.runId, deps.workerId, execution.onRunStarted);\n        else await deps.executor.continueRun(payload.runId, deps.workerId);\n      } finally {\n        // Whatever this turn did to its run (waited, paused, requeued, ended), apps read it again.\n        await deps.events.publishSpaceChange?.(spaceId, \"runs\");\n      }",
+      "replace": "      let changed: boolean | undefined;\n      try {\n        changed = execution\n          ? await deps.executor.continueRun(payload.runId, deps.workerId, execution.onRunStarted)\n          : await deps.executor.continueRun(payload.runId, deps.workerId);\n      } finally {\n        // Whatever this turn did to its run (waited, paused, requeued, ended), apps read it again;\n        // a wake that changed nothing (the sweep wakes a waiting run every half minute) does not.\n        if (changed !== false) await deps.events.publishSpaceChange?.(spaceId, \"runs\");\n      }",
+      "reason": "queued work: the sweep wakes every queued run every half minute, and a run still waiting behind busy work is refused without any change, so its wake no longer signals a runs change and open apps stop reading their runs and queue again each time"
+    },
+    {
+      "file": "packages/adapters/src/runs/wakeups/background-job-handlers.test.ts",
+      "find": "owner.spaceId, \"runs\");\n  });\n\n  it(\"sends a recorded chat message from its backup job",
+      "replace": "owner.spaceId, \"runs\");\n  });\n\n  it(\"does not signal a wake that changed nothing\", async () => {\n    const { handlers, continueRun, publishSpaceChange } = chatHandlers();\n    continueRun.mockResolvedValueOnce(false as never);\n    await handlers[\"run.continue\"]({ runId: \"run-1\" });\n    expect(publishSpaceChange).not.toHaveBeenCalled();\n  });\n\n  it(\"sends a recorded chat message from its backup job",
+      "reason": "queued work: a wake that changed nothing sends no runs signal (rules above)"
+    },
+    {
+      "file": "packages/adapters/src/runs/executor/executor-start-timing.test.ts",
+      "find": "    const { enqueue, start } = fixture({ switching: true });\n    await expect(start()).resolves.toBeUndefined();",
+      "replace": "    const { enqueue, start } = fixture({ switching: true });\n    // Set back after the claim, the run signalled its change itself: the wake adds none.\n    await expect(start()).resolves.toBe(false);",
+      "reason": "queued work: continueRun returns false when no attempt started, a claim set back included, so its job sends no second runs signal (rules above)"
+    },
+    {
       "file": "packages/adapters/src/tools/builtin-tool-bridge.ts",
       "find": "  \"reflect_memory\",\n  \"schedule_create\",\n  \"schedule_list\",\n  \"search_history\",",
       "replace": "  \"reflect_memory\",\n  \"search_history\",",
