@@ -7,6 +7,7 @@ import { createRouterContext } from "./routes/context.js";
 
 type Range = { startMinute: number; endMinute: number; days: number };
 const stored = vi.hoisted(() => new Map<string, Range[]>());
+const modes = vi.hoisted(() => new Map<string, "wait" | "silent">());
 /** Who wrote at night, by account: the suggestion reads only the caller's own messages. */
 const suggestions = vi.hoisted(() => new Map<string, Range[]>());
 
@@ -14,7 +15,12 @@ vi.mock("@rakazo/adapters", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@rakazo/adapters")>();
   return {
     ...actual,
-    readDozoQuietHours: async (_prisma: unknown, userId: string) => stored.get(userId) ?? [],
+    readDozoQuietState: async (_prisma: unknown, userId: string) => ({
+      ranges: stored.get(userId) ?? [],
+      notifications: modes.get(userId) ?? "wait",
+    }),
+    saveDozoQuietNotifications: async (_prisma: unknown, userId: string, mode: "wait" | "silent") =>
+      void modes.set(userId, mode),
     // The same change as the database's: the pure part is the adapter's own.
     saveDozoQuietHours: async (
       _deps: unknown,
@@ -66,20 +72,35 @@ function routesAt() {
 describe("quiet hours routes", () => {
   beforeEach(() => {
     stored.clear();
+    modes.clear();
     suggestions.clear();
     clock = 0;
     routes = routesAt();
   });
 
+  it("keep what pushes do inside quiet hours apart from the hours", async () => {
+    expect(await client("ada").get()).toMatchObject({ notifications: "wait" });
+    await client("ada").set({ ranges: [EVERY_NIGHT] });
+    expect(await client("ada").set({ notifications: "silent" })).toEqual({
+      hours: NIGHT,
+      ranges: [EVERY_NIGHT],
+      notifications: "silent",
+    });
+    expect(await client("eve").get()).toMatchObject({ notifications: "wait" });
+    await client("ada").set({ ranges: [] });
+    expect(await client("ada").get()).toMatchObject({ notifications: "silent" });
+    await expect(client("ada").set({})).rejects.toThrow();
+  });
+
   it("save and read the caller's own hours only", async () => {
     const off = { hours: null, ranges: [] };
     const night = { hours: NIGHT, ranges: [EVERY_NIGHT] };
-    expect(await client("ada").get()).toEqual(off);
-    expect(await client("ada").set({ hours: NIGHT })).toEqual(night);
-    expect(await client("ada").get()).toEqual(night);
-    expect(await client("eve").get()).toEqual(off);
-    expect(await client("ada").set({ hours: null })).toEqual(off);
-    expect(await client("ada").get()).toEqual(off);
+    expect(await client("ada").get()).toMatchObject(off);
+    expect(await client("ada").set({ hours: NIGHT })).toMatchObject(night);
+    expect(await client("ada").get()).toMatchObject(night);
+    expect(await client("eve").get()).toMatchObject(off);
+    expect(await client("ada").set({ hours: null })).toMatchObject(off);
+    expect(await client("ada").get()).toMatchObject(off);
   });
 
   it("save several ranges on their own days, and show the first to older clients", async () => {
@@ -87,8 +108,10 @@ describe("quiet hours routes", () => {
       hours: { startMinute: 12 * 60, endMinute: 13 * 60 },
       ranges: [WEEKDAY_LUNCH, WEEKEND_MORNING],
     };
-    expect(await client("ada").set({ ranges: [WEEKDAY_LUNCH, WEEKEND_MORNING] })).toEqual(both);
-    expect(await client("ada").get()).toEqual(both);
+    expect(await client("ada").set({ ranges: [WEEKDAY_LUNCH, WEEKEND_MORNING] })).toMatchObject(
+      both,
+    );
+    expect(await client("ada").get()).toMatchObject(both);
     expect(stored.get("ada")).toEqual([WEEKDAY_LUNCH, WEEKEND_MORNING]);
   });
 
@@ -96,25 +119,25 @@ describe("quiet hours routes", () => {
     expect(await client("ada").set({ hours: NIGHT, ranges: [WEEKDAY_LUNCH] })).toMatchObject({
       ranges: [WEEKDAY_LUNCH],
     });
-    expect(await client("ada").set({ hours: NIGHT, ranges: [] })).toEqual({
+    expect(await client("ada").set({ hours: NIGHT, ranges: [] })).toMatchObject({
       hours: null,
       ranges: [],
     });
-    expect(await client("ada").set({ ranges: null })).toEqual({ hours: null, ranges: [] });
+    expect(await client("ada").set({ ranges: null })).toMatchObject({ hours: null, ranges: [] });
     expect(stored.size).toBe(0);
   });
 
   it("set new times on the first range only, keeping its days and the other ranges", async () => {
     await client("ada").set({ ranges: [WEEKDAY_LUNCH, WEEKEND_MORNING] });
     const early = { startMinute: 11 * 60, endMinute: 12 * 60 + 30 };
-    expect(await client("ada").set({ hours: early })).toEqual({
+    expect(await client("ada").set({ hours: early })).toMatchObject({
       hours: early,
       ranges: [{ ...early, days: DOZO_QUIET_DAYS.WEEKDAYS }, WEEKEND_MORNING],
     });
     expect(await client("ada").get()).toMatchObject({ ranges: [{ ...early }, WEEKEND_MORNING] });
     // With none yet, `hours` is one range on every day; null turns every range off.
     expect(await client("eve").set({ hours: NIGHT })).toMatchObject({ ranges: [EVERY_NIGHT] });
-    expect(await client("ada").set({ hours: null })).toEqual({ hours: null, ranges: [] });
+    expect(await client("ada").set({ hours: null })).toMatchObject({ hours: null, ranges: [] });
     expect(stored.has("ada")).toBe(false);
   });
 

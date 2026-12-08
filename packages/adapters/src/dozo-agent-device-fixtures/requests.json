@@ -44,6 +44,23 @@
       "method": "agentStop",
       "botId": "bot-1",
       "runId": "run-1"
+    },
+    {
+      "method": "agentTurn",
+      "botId": "bot-1",
+      "runId": "run-1",
+      "agent": "antigravity-agent",
+      "instructions": "",
+      "input": "Fix the tests.",
+      "tools": [],
+      "askInChat": true
+    },
+    {
+      "method": "agentAnswer",
+      "botId": "bot-1",
+      "runId": "run-1",
+      "id": "3f9c2a7e1b4d6c80",
+      "allow": true
     }
   ],
   "invalid": [
@@ -122,7 +139,7 @@
       }
     },
     {
-      "why": "an answer to the agent's own permission request",
+      "why": "an answer that names its question by other fields",
       "request": {
         "method": "agentAnswer",
         "botId": "bot-1",

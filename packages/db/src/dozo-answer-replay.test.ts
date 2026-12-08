@@ -27,6 +27,8 @@ function pendingApprovalCard() {
   };
   const tx = {
     $queryRaw: vi.fn().mockResolvedValue([{ id: "thread-1" }]),
+    // user-2 is a member of the Space, not its owner (dozo-space-owner-answers.ts).
+    spaceMember: { findUnique: vi.fn(async () => ({ role: "member" })) },
     message: {
       findFirst: vi.fn(async () => ({ id: "message-1", blocks: state.blocks })),
       update: vi.fn(async ({ data }: { data: { blocks: typeof state.blocks } }) => {

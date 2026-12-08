@@ -10,12 +10,13 @@ import { useFeedbackStatus } from "../lib/dozo-feedback";
 import { dateLocaleForUi, useUiLocale } from "../lib/i18n/i18n";
 import { useResolvedAppearance } from "../lib/native/native";
 import { queryClient, rpcQuery, useSave } from "../lib/query/query";
+import { DozoDeviceNotifyRow } from "./dozo-device-notify-row";
 import { DozoQuietHoursRows, HOUR_MINUTES } from "./dozo-general-rows-quiet-hours";
 import { SettingsGroup, SettingsRow, SettingsSwitch } from "./settings/settings-group";
 
 /**
  * General settings' rows the web app has there too: the account's quiet hours, in which its
- * routines start nothing, its daily digest, the organization's activity log for those who may
+ * routines start nothing, how much this phone is pushed, its daily digest, the organization's activity log for those who may
  * read it, and the access tokens and feedback the web app keeps under Security and its account
  * menu.
  */
@@ -23,6 +24,7 @@ export function DozoGeneralRows() {
   return (
     <>
       <DozoQuietHoursRows />
+      <DozoDeviceNotifyRow />
       <DozoDailyDigestRows />
       <DozoActivityRow />
       <DozoTokensAndFeedbackRows />

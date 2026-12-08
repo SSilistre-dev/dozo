@@ -1,6 +1,6 @@
 import type { JobPublisher } from "@rakazo/adapter-kit";
 import { routineWakeupJob } from "@rakazo/adapter-kit";
-import type { DozoQuietRange } from "@rakazo/contracts";
+import type { DozoQuietNotifications, DozoQuietRange } from "@rakazo/contracts";
 import { dozoQuietHoursOf } from "@rakazo/contracts";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import { runAsSystem } from "@rakazo/db";
@@ -45,17 +45,19 @@ export function quietRanges(row: QuietColumns | undefined): DozoQuietRange[] {
   return withFirstHours(ranges, legacy);
 }
 
-/** Both quiet-hours tables of one account, as one row. */
+/** The quiet-hours tables of one account, as one row. */
 function selectQuiet(db: Pick<PrismaClient, "$queryRaw">, userId: string) {
-  return db.$queryRaw<QuietColumns[]>`
-    SELECT q."startMinute", q."endMinute", r."rangeStarts", r."rangeEnds", r."rangeDays"
+  return db.$queryRaw<Array<QuietColumns & { notifications: DozoQuietNotifications | null }>>`
+    SELECT q."startMinute", q."endMinute", r."rangeStarts", r."rangeEnds", r."rangeDays",
+      n.mode AS "notifications"
     FROM (SELECT ${userId}::text AS id) u
     LEFT JOIN dozo_quiet_hours q ON q."userId" = u.id
     LEFT JOIN LATERAL (
       SELECT array_agg("startMinute" ORDER BY position) AS "rangeStarts",
         array_agg("endMinute" ORDER BY position) AS "rangeEnds",
         array_agg(days::int ORDER BY position) AS "rangeDays"
-      FROM dozo_quiet_hour_ranges WHERE "userId" = u.id) r ON true`;
+      FROM dozo_quiet_hour_ranges WHERE "userId" = u.id) r ON true
+    LEFT JOIN dozo_quiet_notifications n ON n."userId" = u.id`;
 }
 
 /** The account's quiet hours, in the order they were saved; an empty list when they are off. */
@@ -64,6 +66,26 @@ export async function readDozoQuietHours(
   userId: string,
 ): Promise<DozoQuietRange[]> {
   return quietRanges((await selectQuiet(prisma, userId))[0]);
+}
+
+/** The account's quiet hours and what its pushes do inside them. */
+export async function readDozoQuietState(
+  prisma: PrismaClient,
+  userId: string,
+): Promise<{ ranges: DozoQuietRange[]; notifications: DozoQuietNotifications }> {
+  const [row] = await selectQuiet(prisma, userId);
+  return { ranges: quietRanges(row), notifications: row?.notifications ?? "wait" };
+}
+
+/** Sets what the account's pushes do inside its quiet hours. */
+export async function saveDozoQuietNotifications(
+  prisma: PrismaClient,
+  userId: string,
+  notifications: DozoQuietNotifications,
+): Promise<void> {
+  await prisma.$executeRaw`
+    INSERT INTO dozo_quiet_notifications ("userId", mode) VALUES (${userId}, ${notifications})
+    ON CONFLICT ("userId") DO UPDATE SET mode = EXCLUDED.mode, "updatedAt" = CURRENT_TIMESTAMP`;
 }
 
 interface SaveDeps {
