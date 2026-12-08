@@ -49,29 +49,53 @@ without the `upstream` remote and the branch. For CI, origin also needs `upstrea
    notice. It never pushes and never touches `main`. On success you are left on the sync branch.
 3. Review the branch, push it, open a PR into `main` (`dozo-gate` runs on it), merge with a merge
    commit. Never squash or rebase: that would re-apply upstream's commits as new ones.
-4. CI does the same daily: `.github/workflows/dozo-sync.yml` runs at 05:37 UTC and on manual dispatch
-   (input `fast`, default true). The scheduled run always passes `--fast`, so it runs `make olc` only;
-   only a manual dispatch with `fast` off runs the full `make qa` on the runner. It then force-pushes the sync branch, fast-forwards
-   `upstream-main` on origin (also when `main` already had upstream's tip and there is no sync
-   branch: a separate step pushes it, without `--force`), creates the label `upstream-sync` if missing, closes older open PRs with
-   that label (deleting their branches) and opens or updates the PR. It then turns on auto-merge for
-   that PR (`gh pr merge --auto --merge`, a merge commit, never squash or rebase): the PR merges by
-   itself once the required check on `main`, "olc, brand leak gate and fork unit tests" from
-   `dozo-gate`, passes. A failing gate leaves the PR open for a person (see When it fails). The
-   merge is a push to `main`: the `dozo-deploy` workflow deploys it after the full gate when the
-   repository variable `DOZO_AUTO_DEPLOY` is `on` (`dozo/deploy/README.md`, Automatic deploy), and
-   nothing is deployed otherwise. Interface text upstream adds without a
-   Turkish translation does not hold the merge: `dozo-gate` lists it in the issue labeled `turkish-queue`. If `sync.sh` fails, nothing is
-   published and the job fails. It needs:
-   - the secret `DOZO_SYNC_TOKEN` (workflows scope; upstream changes `.github/workflows`);
+4. CI does the same daily, on GitHub runners only: `.github/workflows/dozo-sync.yml` runs at 05:37 UTC
+   and on manual dispatch (input `fast`, default true; the scheduled run always passes `--fast`, so
+   it runs `make olc` only). Three jobs:
+   - `merge` runs `sync.sh` with a read-only token and no secret. When `main` already has upstream's
+     tip, or an open `upstream-sync` pull request already carries it, it stops there.
+   - `agent` runs only when the merge is clean and the gate fails. An OpenCode agent on DeepSeek
+     (`dozo/sync-agent/prompt.md`, CLI version pinned in the workflow) fixes the branch as "When it
+     fails" says and commits; then `make olc` and `make qa` on the committed branch decide (two
+     rounds at most). It holds only `DEEPSEEK_API_KEY` (environment `sync`, `main` only) and a
+     read-only token: it cannot push. Its commits go to the next job as a git bundle.
+   - `publish` calls no model. `dozo/sync-agent/check.mjs`, run from `main`, refuses a branch that
+     is not the clean merge of `main` and upstream plus commits to fork files (`dozo/**`, `dozo-*`
+     under `apps/` and `packages/`; never `.github/`, the `Makefile` or an upstream file). It allows
+     auto-merge only when the agent changed nothing, or only re-anchored rules in
+     `dozo/brand/brand.json` that keep their file, reason and the lines they put in and do not read
+     like sign-in, authorization, approval, limits, billing, tenant isolation, the sandbox or a
+     secret. Any other change (a review ledger, a test, fork code, an added or dropped rule) opens
+     the pull request without auto-merge and fails the run, so a person hears of it. Then it
+     fast-forwards `upstream-main` on origin (no `--force`), force-pushes the sync branch, creates
+     the label `upstream-sync` if missing, closes older open pull requests with that label
+     (deleting their branches) and opens or updates the pull request, with auto-merge
+     (`gh pr merge --auto --merge`, a merge commit, never squash or rebase) when allowed.
+
+   The pull request merges once the required check on `main`, "olc, brand leak gate and fork unit
+   tests" from `dozo-gate`, passes; a failing gate leaves it open for a person. The merge is a push
+   to `main`: `dozo-deploy` deploys it after the full gate when the repository variable
+   `DOZO_AUTO_DEPLOY` is `on` (`dozo/deploy/README.md`, Automatic deploy), and nothing is deployed
+   otherwise. Interface text upstream adds without a Turkish translation does not hold the merge:
+   `dozo-gate` lists it in the issue labeled `turkish-queue`. A conflict, or an agent that commits
+   nothing, publishes nothing and fails the run. It needs:
+   - the repository secret `DOZO_SYNC_TOKEN` (workflows scope; upstream changes `.github/workflows`),
+     used only by `publish`;
+   - the environment `sync`, limited to `main`, with the secret `DEEPSEEK_API_KEY`;
    - auto-merge allowed in the repository settings, and the check above required on `main`;
    - `upstream-main` on origin (see Prerequisites);
    - optionally the repository variable `DOZO_UPSTREAM_URL`, the upstream clone URL (default
      `https://github.com/elie222/rakazo.git`).
 
-   The workflow asks for no `GITHUB_TOKEN` permission (`permissions: {}`): checkout does not keep the
-   token in `.git/config` (`persist-credentials: false`), and the steps that fetch from or push to
-   origin pass `DOZO_SYNC_TOKEN` explicitly. `dozo-gate` has `contents: read` only.
+   The workflow grants no `GITHUB_TOKEN` permission by default (`permissions: {}`); `merge` and
+   `agent` read only, checkout never keeps a token in `.git/config` (`persist-credentials: false`),
+   and `publish` passes `DOZO_SYNC_TOKEN` explicitly. `dozo-gate` has `contents: read` only.
+   The agent reads upstream's text, so it is treated as untrusted. Its job's own gate result only
+   decides whether auto-merge is even asked for; what holds the merge is the check above and the
+   required `dozo-gate` check, so that check must stay required. Only the agent gets the key, not
+   the gates after it: it could leak its own DeepSeek
+   key (cap the key's spend at the provider), but nothing it writes reaches `main` without the check
+   above and `dozo-gate`.
 
    What `dozo-gate` runs on the PR is in `dozo/README.md` (Status and known limits).
 
