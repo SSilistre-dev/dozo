@@ -1,0 +1,107 @@
+import type {
+  AdapterContext,
+  BackgroundJob,
+  BackgroundJobPayloads,
+  JobPublisher,
+  NotificationMessage,
+} from "@rakazo/adapter-kit";
+import type { DozoQuietNotifications, DozoQuietRange } from "@rakazo/contracts";
+import type { PrismaClient } from "@rakazo/db";
+import { runAsSystem } from "@rakazo/db";
+import { bestEffort } from "@rakazo/logging";
+import { dozoInQuietHours, dozoQuietHoursEnd } from "../dozo-quiet-hours-clock.js";
+import { readDozoQuietState } from "../dozo-quiet-hours-store.js";
+import type { ExpoPushDelivery, ExpoPushOptions } from "./expo-push.js";
+import { ExpoPushProvider } from "./expo-push.js";
+import type { PushTokenStore } from "./push-token-store.js";
+
+// Pushes inside the account's quiet hours: they wait for the end, or arrive without sound, as the
+// account chose in its quiet hours (dozo-quiet-hours.ts).
+
+/** What a push to an account does now: nothing special outside its quiet hours. */
+export function dozoQuietPush(
+  quiet: { ranges: readonly DozoQuietRange[]; notifications: DozoQuietNotifications },
+  timeZone: string,
+  now: Date,
+): { mode: DozoQuietNotifications; until: Date } | null {
+  if (!quiet.ranges.length || !dozoInQuietHours(quiet.ranges, now, timeZone)) return null;
+  return { mode: quiet.notifications, until: dozoQuietHoursEnd(quiet.ranges, now, timeZone) };
+}
+
+async function readQuietPush(prisma: PrismaClient, userId: string) {
+  const [quiet, user] = await Promise.all([
+    readDozoQuietState(prisma, userId),
+    prisma.user.findUnique({ where: { id: userId }, select: { timezone: true } }),
+  ]);
+  return dozoQuietPush(quiet, user?.timezone ?? "UTC", new Date());
+}
+
+/**
+ * A push held until quiet hours end. One per chat and kind: a later one in the same chat replaces
+ * it, as the phone itself would show only the newest. The badge is left out, since it is stale by
+ * then.
+ */
+function dozoHeldPushJob(push: BackgroundJobPayloads["push.held"], until: Date): BackgroundJob {
+  return {
+    name: "push.held",
+    payload: push,
+    availableAt: until,
+    replaceKey: `push.held:${push.userId}:${push.message.threadId}:${push.message.kind}`,
+  };
+}
+
+/**
+ * Expo push that keeps the account's quiet hours. A failed read of them sends as if there were
+ * none, as a routine runs when its hold cannot be read.
+ */
+export class DozoExpoPushProvider extends ExpoPushProvider {
+  private readonly quietNow: (
+    userId: string,
+  ) => Promise<{ mode: DozoQuietNotifications; until: Date } | null>;
+  private readonly heldJobs?: JobPublisher;
+
+  constructor(prisma: PrismaClient, tokens: PushTokenStore, options: ExpoPushOptions = {}) {
+    const quietNow = async (userId: string) =>
+      (await bestEffort("read quiet hours for a push", readQuietPush(prisma, userId))) ?? null;
+    super(tokens, {
+      ...options,
+      notificationSounds: async (userId) =>
+        !(await quietNow(userId)) && (await options.notificationSounds?.(userId)) === true,
+    });
+    this.quietNow = quietNow;
+    this.heldJobs = options.jobs;
+  }
+
+  override async deliver(
+    message: NotificationMessage,
+    context: AdapterContext,
+  ): Promise<ExpoPushDelivery> {
+    const quiet = this.heldJobs ? await this.quietNow(context.userId) : null;
+    if (!this.heldJobs || quiet?.mode !== "wait") return super.deliver(message, context);
+    if (!(await this.hasPushRecipient(context.userId))) return "undeliverable";
+    const { badge: _badge, ...held } = message;
+    await this.heldJobs.enqueue(
+      dozoHeldPushJob(
+        { userId: context.userId, spaceId: context.spaceId, message: held },
+        quiet.until,
+      ),
+    );
+    return "delivered";
+  }
+}
+
+/** Sends a held push when quiet hours end; if they still hold (changed since), it waits again. */
+export function dozoHeldPushHandler(deps: { notifications?: ExpoPushProvider }) {
+  return async (push: BackgroundJobPayloads["push.held"]) => {
+    await runAsSystem("send a push held for quiet hours", async () => {
+      await deps.notifications?.deliver(push.message, {
+        operationId: "notify",
+        traceId: push.message.botId,
+        spaceId: push.spaceId,
+        userId: push.userId,
+        botId: push.message.botId,
+        signal: new AbortController().signal,
+      });
+    });
+  };
+}

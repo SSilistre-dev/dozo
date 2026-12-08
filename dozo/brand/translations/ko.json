@@ -494,5 +494,8 @@
  "How to check": "완료 확인 방법",
  "Inputs": "입력값",
  "Test": "시험 실행",
- "What to return": "완료 후 전달할 결과"
+ "What to return": "완료 후 전달할 결과",
+ "Notifications during quiet hours": "방해 금지 시간 중 알림",
+ "Wait until they end": "끝날 때까지 대기",
+ "Arrive silently": "무음으로 받기"
 }

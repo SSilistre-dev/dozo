@@ -493,5 +493,8 @@
  "How to check": "如何檢查",
  "Inputs": "輸入",
  "Test": "測試",
- "What to return": "回傳內容"
+ "What to return": "回傳內容",
+ "Notifications during quiet hours": "安靜時段內的通知",
+ "Wait until they end": "等到結束後",
+ "Arrive silently": "靜音送達"
 }

@@ -265,6 +265,14 @@ it("changes one edge and keeps the other", async () => {
   });
 });
 
+it("saves what pushes do inside quiet hours on its own", async () => {
+  api.get.mockResolvedValue({ hours: null, ranges: [NIGHT], notifications: "wait" });
+  await loaded();
+  expect(select("Notifications during quiet hours")?.value).toBe("wait");
+  await choose(select("Notifications during quiet hours"), "silent");
+  expect(api.set).toHaveBeenCalledWith({ notifications: "silent" });
+});
+
 it("keeps a start set off the hour among the choices", async () => {
   api.get.mockResolvedValue({
     hours: null,
