@@ -1305,6 +1305,12 @@ Accepted by the owner for now, stated here once:
   turns all of them off. The previous release's single-range table is always written with the
   first range's times in the same save, so while a deploy or a rollback runs that release, its
   range gone reads as quiet hours off and other times as a change to the first range.
+  Phone pushes keep quiet hours too (`packages/adapters/src/notifications/dozo-quiet-push.ts`): the
+  account picks "Wait until they end" (the default) or "Arrive silently". Waiting puts each push
+  in a `push.held` job due when the hours end, one per chat and kind, so a later one replaces it;
+  silent sends at once with no sound. A held push keeps the old end when the hours change, and a
+  read of the hours that fails sends as if there were none. Browser and desktop notifications of
+  an open app do not follow quiet hours.
   `dozoQuietHours.suggest` (at most 5 a minute per account, per API process) fits ranges to the
   hours of the last four weeks in which the account wrote least (only messages it wrote itself,
   in the app or from a linked messaging app, counted per local hour; nothing is kept), or answers

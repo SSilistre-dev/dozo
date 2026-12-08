@@ -506,5 +506,8 @@
  "How to check": "Como verificar",
  "Inputs": "Entradas",
  "Test": "Teste",
- "What to return": "O que devolver"
+ "What to return": "O que devolver",
+ "Notifications during quiet hours": "Notificações durante o horário silencioso",
+ "Wait until they end": "Esperar até terminar",
+ "Arrive silently": "Chegar em silêncio"
 }

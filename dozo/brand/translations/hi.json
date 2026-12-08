@@ -495,5 +495,8 @@
  "How to check": "जांच कैसे करें",
  "Inputs": "इनपुट",
  "Test": "टेस्ट करें",
- "What to return": "क्या लौटाना है"
+ "What to return": "क्या लौटाना है",
+ "Notifications during quiet hours": "शांत घंटों के दौरान सूचनाएँ",
+ "Wait until they end": "उनके खत्म होने तक रुकें",
+ "Arrive silently": "चुपचाप आएँ"
 }

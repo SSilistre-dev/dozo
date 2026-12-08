@@ -494,5 +494,8 @@
  "Failure handling": "Obsługa błędów",
  "How to check": "Jak sprawdzić",
  "Inputs": "Dane wejściowe",
- "What to return": "Co zwrócić"
+ "What to return": "Co zwrócić",
+ "Notifications during quiet hours": "Powiadomienia w godzinach ciszy",
+ "Wait until they end": "Poczekaj do ich końca",
+ "Arrive silently": "Dostarczaj bez dźwięku"
 }

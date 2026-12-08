@@ -20,7 +20,12 @@ export {
   dozoQuietHoursEnd,
   dozoQuietRangesAfter,
 } from "./dozo-quiet-hours-clock.js";
-export { readDozoQuietHours, saveDozoQuietHours } from "./dozo-quiet-hours-store.js";
+export {
+  readDozoQuietHours,
+  readDozoQuietState,
+  saveDozoQuietHours,
+  saveDozoQuietNotifications,
+} from "./dozo-quiet-hours-store.js";
 
 interface WakeDeps {
   prisma: PrismaClient;

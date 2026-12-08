@@ -630,6 +630,21 @@ describe("general settings on mobile", () => {
     expect(text()).not.toContain("10:00 PM");
   });
 
+  it("saves what pushes do inside quiet hours on its own", async () => {
+    answers["dozoQuietHours/get"] = { hours: null, ranges: [NIGHT], notifications: "wait" };
+    answers["dozoQuietHours/set"] = { hours: null, ranges: [NIGHT], notifications: "silent" };
+    answers["audit/events"] = new Error("Forbidden");
+    await render(<DozoGeneralRows />);
+    await settle(() => expect(text()).toContain("Wait until they end"));
+    const menu = rangeMenu("Notifications during quiet hours");
+    expect(menu.actions.map((action) => [action.id, action.state])).toEqual([
+      ["wait", "on"],
+      ["silent", "off"],
+    ]);
+    await act(async () => menu.press("silent"));
+    expect(sets()).toEqual([{ notifications: "silent" }]);
+  });
+
   it("picks the days by name or one by one, never none", async () => {
     answers["dozoQuietHours/get"] = { hours: null, ranges: [NIGHT] };
     answers["audit/events"] = new Error("Forbidden");

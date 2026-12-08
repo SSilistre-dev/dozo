@@ -507,5 +507,8 @@
  "How to check": "วิธีตรวจสอบ",
  "Inputs": "อินพุต",
  "Test": "ทดสอบ",
- "What to return": "สิ่งที่จะส่งกลับ"
+ "What to return": "สิ่งที่จะส่งกลับ",
+ "Notifications during quiet hours": "การแจ้งเตือนระหว่างช่วงเวลาเงียบ",
+ "Wait until they end": "รอจนกว่าจะสิ้นสุด",
+ "Arrive silently": "มาถึงแบบเงียบ"
 }
