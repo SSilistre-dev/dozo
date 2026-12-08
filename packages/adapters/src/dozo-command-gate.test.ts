@@ -15,6 +15,7 @@ vi.mock("@rakazo/db", async (importOriginal) => ({
 
 import { routineWriterIsOwner, runStartedFromOutside } from "@rakazo/core";
 import {
+  dozoAlwaysCannotPass,
   dozoBlockedRefusal,
   dozoCommandBlockRefusal,
   dozoHostedCommandGate,
@@ -263,5 +264,33 @@ describe("dozoRunStartedFromOutside for a routine", () => {
   it("takes a routine with no writer on record as its owner's, where the lasting-write rule does not", async () => {
     db.writer.mockResolvedValue(undefined);
     expect(await dozoRunStartedFromOutside(routineRun())).toBe(false);
+  });
+});
+
+describe("dozoAlwaysCannotPass", () => {
+  const none = { batch: undefined, unattendedWatch: false, ignoresAllowRules: false };
+
+  it("lets a card offer Always allow where a rule for what it names passes the call", () => {
+    expect(dozoAlwaysCannotPass(none)).toBe(false);
+    expect(
+      dozoAlwaysCannotPass({ ...none, batch: { actions: ["gmail_send"], complete: true } }),
+    ).toBe(false);
+  });
+
+  it("offers no Always allow on a batch with an entry that names no action", () => {
+    expect(
+      dozoAlwaysCannotPass({ ...none, batch: { actions: ["gmail_send"], complete: false } }),
+    ).toBe(true);
+  });
+
+  it("offers no Always allow on a batch with no action a rule may allow", () => {
+    expect(dozoAlwaysCannotPass({ ...none, batch: { actions: ["resume"], complete: true } })).toBe(
+      true,
+    );
+  });
+
+  it("offers no Always allow where the gate asks whatever the rules say", () => {
+    expect(dozoAlwaysCannotPass({ ...none, unattendedWatch: true })).toBe(true);
+    expect(dozoAlwaysCannotPass({ ...none, ignoresAllowRules: true })).toBe(true);
   });
 });
