@@ -35,6 +35,13 @@ describe("alwaysTargets", () => {
   it("names nothing where Always allow saves no approval rule, or not one for every action", async () => {
     expect(await alwaysTargets(noServer, effect("shell", { command: "ls" }))).toBeUndefined();
     expect(await alwaysTargets(noServer, effect("web_fetch"))).toBeUndefined();
+    for (const kind of ["command", "http"])
+      expect(
+        await alwaysTargets(noServer, effect("schedule_create", { watch: { kind } })),
+      ).toBeUndefined();
+    expect(
+      await alwaysTargets(noServer, effect("schedule_create", { watch: { kind: "tool" } })),
+    ).toEqual({ tools: ["schedule_create"] });
     expect(await alwaysTargets(noServer, effect("multi", {}, []))).toBeUndefined();
     expect(await alwaysTargets(noServer, effect("multi", {}, ["a_send", "resume"]))).toBeUndefined();
     const scoped = { connectionId: "c-1", path: "send", connectionName: "Mail" };

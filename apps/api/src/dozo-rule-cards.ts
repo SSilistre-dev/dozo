@@ -33,13 +33,17 @@ type Targets = {
  * What "Always allow" on a card for this effect saves, as thread-ask.ts saves it: the site of a
  * request to one, else each action of the call. Nothing when it saves no approval rule, or not one
  * for every action: a command (a command rule, which its own gate reads), an action no rule may
- * allow, an unreadable batch, or a connection that changed since the card was shown.
+ * allow, an unreadable batch, or a connection that changed since the card was shown. Nor for a
+ * command or request a routine repeats unattended, which no rule passes: the gate offers no Always
+ * allow there, and this holds for a card an earlier release posted too.
  */
 export async function alwaysTargets(
   db: Pick<Prisma.TransactionClient, "$queryRaw" | "mcpServer">,
   effect: { id: string; kind: string; request: unknown; batchActions: Prisma.JsonValue },
 ): Promise<Targets | undefined> {
   if (dozoCommandComputer(effect.kind)) return undefined;
+  const watch = (effect.request as { watch?: { kind?: unknown } } | null)?.watch?.kind;
+  if (watch === "command" || watch === "http") return undefined;
   const url = SITE_SENDING_TOOLS.has(effect.kind)
     ? (effect.request as { url?: unknown } | null)?.url
     : undefined;
@@ -171,9 +175,9 @@ export async function dozoApproveRuleCards(deps: Deps, member: Member): Promise<
  * the command rule, it saved), and the member's other cards the rule passes are approved.
  */
 export async function dozoAlwaysAnswered(deps: Deps, member: Member): Promise<void> {
-  await deps.events.publishSpaceChange?.(
-    accountPreferencesChangesScope(member.userId),
-    "preferences",
+  await bestEffort(
+    "signal a rule saved from a card",
+    deps.events.publishSpaceChange?.(accountPreferencesChangesScope(member.userId), "preferences"),
   );
   await dozoApproveRuleCards(deps, member);
 }
