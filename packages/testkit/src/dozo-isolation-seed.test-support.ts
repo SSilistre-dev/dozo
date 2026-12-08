@@ -969,14 +969,19 @@ async function seedHeldMessage(db: PrismaClient, owner: Person, target: Target) 
     data: { messageId: message.id, botId, userId: owner.userId },
   });
   target.ids.waitingMessageId = message.id;
-  // Two messages the owner queued in the same chat: one edited, reordered and removed, the other
-  // sent now. The bot never runs there, so they stay queued.
-  for (const key of ["queuedMessageId", "sendQueuedMessageId"] as const) {
+  // A message the owner queued in the same chat, edited, reordered and removed; and one queued in
+  // the second bot's chat, sent now. Sending it may start a turn that takes the messages held in its
+  // chat, so it is not this chat, whose held message the owner cancels. No run starts in either.
+  const second = await system.thread.findUniqueOrThrow({ where: { botId: target.ids.secondBotId! } });
+  for (const [key, chat] of [
+    ["queuedMessageId", { threadId: thread.id, botId }],
+    ["sendQueuedMessageId", { threadId: second.id, botId: target.ids.secondBotId! }],
+  ] as const) {
     const id = randomUUID();
     await system.$executeRaw`
       INSERT INTO "dozo_queued_messages" (id, "spaceId", "threadId", "botId", "userId", text, position)
-      VALUES (${id}, ${target.spaceId}, ${thread.id}, ${botId}, ${owner.userId}, 'iso queued message',
-        ${key === "queuedMessageId" ? 1 : 2})`;
+      VALUES (${id}, ${target.spaceId}, ${chat.threadId}, ${chat.botId}, ${owner.userId},
+        'iso queued message', 1)`;
     target.ids[key] = id;
   }
 }

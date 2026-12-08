@@ -157,7 +157,7 @@ describe("queued messages", () => {
         ring: { byId: async () => ({ ...key, spaceId: "space-2" }) },
       }),
     };
-    await expect(texts(other as typeof db)).rejects.toThrow("space mismatch");
+    await expect(texts(other as unknown as typeof db)).rejects.toThrow("space mismatch");
   });
 
   it("starts the turn at once when the chat is free, and caps a writer's queue", async () => {
