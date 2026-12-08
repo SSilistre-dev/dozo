@@ -29,7 +29,7 @@ const scheduleRunsTool: ConnectorTool = {
 };
 
 /** One run of a routine now, as the person's Run now starts it; its timing does not change. */
-export const scheduleRunNowTool: ConnectorTool = {
+const scheduleRunNowTool: ConnectorTool = {
   name: SCHEDULE_RUN_NOW_TOOL,
   description:
     "Run one of this bot's schedules once now, by routineId or exact name, or another bot's by bot_id or exact bot_name. Its timing stays as it is; it posts where its scheduled runs do.",
