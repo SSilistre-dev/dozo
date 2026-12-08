@@ -27,7 +27,7 @@ type Message = { id: string; runId?: string | null; blocks: readonly Block[] };
  * The server's labels on the user's-computer approval, whose "allow" covers the whole Space, so it
  * is not an "Allow once" (the same labels as the web card's).
  */
-const SPACE_WIDE_ALLOW = new Set(["Allow in this space", "Allow for this chat"]);
+const SPACE_WIDE_ALLOW = ["Allow in this space", "Allow for this chat"];
 
 /**
  * The pending approval cards several of which can be answered at once, each with the answers it
@@ -55,7 +55,7 @@ export function dozoBulkApprovalCards<M extends Message>(
     // An approval card always offers allow and deny (isApprovalAskBlock).
     const actions = block.actions!;
     const answers: DozoBulkAnswer[] = [];
-    if (!SPACE_WIDE_ALLOW.has(actions.find((action) => action.id === "allow")!.label))
+    if (!SPACE_WIDE_ALLOW.includes(actions.find((action) => action.id === "allow")!.label))
       answers.push("allow");
     if (
       actions.some((action) => action.id === "always") &&
