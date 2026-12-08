@@ -17,11 +17,6 @@ vi.mock("../../lib/query/rpc", () => {
   };
 });
 vi.mock("../../lib/dozo-error-text", () => ({ toastError: api.toastError }));
-vi.mock("@lingui/react/macro", () => ({
-  useLingui: () => ({
-    t: (strings: TemplateStringsArray) => strings.join(""),
-  }),
-}));
 vi.mock("./bots/bot-settings-sections", () => ({
   SwitchRow: ({
     label,

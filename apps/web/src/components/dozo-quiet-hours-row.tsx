@@ -56,8 +56,7 @@ export function DozoQuietHoursRow() {
     onFailed: (error) => toastError(t`Couldn't update quiet hours`, error),
   });
   const notify = useSave({
-    save: (notifications: DozoQuietNotifications, rpc) =>
-      rpc.dozoQuietHours.set({ notifications }),
+    save: (notifications: DozoQuietNotifications, rpc) => rpc.dozoQuietHours.set({ notifications }),
     stale: [queries.dozoQuietHours.get.key()],
     onFailed: (error) => toastError(t`Couldn't update quiet hours`, error),
   });

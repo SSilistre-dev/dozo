@@ -4,10 +4,6 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-vi.mock("@lingui/react/macro", () => ({
-  useLingui: () => ({ t: (strings: TemplateStringsArray) => strings.join("") }),
-  Trans: ({ children }: { children: ReactNode }) => children,
-}));
 vi.mock("@rakazo/ui-web", () => ({
   OptionSelect: ({
     options,
@@ -37,7 +33,10 @@ vi.mock("./settings/SettingsRows", () => ({
   ),
 }));
 
-import { dozoDeviceNotifies, dozoDeviceNotifyPreference } from "../lib/preferences/dozo-device-notify";
+import {
+  dozoDeviceNotifies,
+  dozoDeviceNotifyPreference,
+} from "../lib/preferences/dozo-device-notify";
 import { DozoDeviceNotifyRow } from "./dozo-device-notify-row";
 
 let container: HTMLDivElement;

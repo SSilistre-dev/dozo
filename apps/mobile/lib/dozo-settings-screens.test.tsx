@@ -209,6 +209,7 @@ import DozoActivity from "../app/(settings)/dozo-activity";
 import DozoCommands from "../app/(settings)/dozo-commands";
 import DozoUsage from "../app/(settings)/dozo-usage";
 import { DozoCommandsRow, dozoUsageLink } from "../components/dozo-account-rows";
+import { DozoBotNotifyRow } from "../components/dozo-bot-notify-row";
 import { DozoGeneralRows } from "../components/dozo-general-rows";
 import { DozoModelPoolSwitch } from "../components/dozo-model-pool-switch";
 import { dozoActivityAction } from "./dozo-activity";
@@ -991,5 +992,28 @@ describe("the model pool on mobile", () => {
     });
     await render(<DozoModelPoolSwitch key="past" credentialId="c1" />);
     await settle(() => expect(text()).toBe("Use the next connection when one runs out"));
+  });
+});
+
+describe("a bot's notifications on mobile", () => {
+  it("narrows the bot to when it needs you, and reads again on a roster signal", async () => {
+    answers["dozoNotifyLevels/bot/get"] = { neededOnly: false };
+    await render(<DozoBotNotifyRow botId="bot-1" />);
+    await settle(() => expect(text()).toBe("Only when I'm needed"));
+    answers["dozoNotifyLevels/bot/set"] = { neededOnly: true };
+    answers["dozoNotifyLevels/bot/get"] = { neededOnly: true };
+    await act(async () => container.querySelector("input")!.click());
+    await settle(() => expect(container.querySelector("input")!.checked).toBe(true));
+    expect(calls("dozoNotifyLevels/bot/set")[0]![1]).toEqual({ botId: "bot-1", neededOnly: true });
+
+    const before = calls("dozoNotifyLevels/bot/get").length;
+    await act(async () => {
+      for (const read of ui.rosterReads) await read();
+    });
+    expect(calls("dozoNotifyLevels/bot/get").length).toBeGreaterThan(before);
+
+    answers["dozoNotifyLevels/bot/set"] = new Error("Refused");
+    await act(async () => container.querySelector("input")!.click());
+    await settle(() => expect(ui.alert).toHaveBeenCalled());
   });
 });

@@ -56,7 +56,9 @@ function dozoHeldPushJob(push: BackgroundJobPayloads["push.held"], until: Date):
  * hours sends as if there were none, as a routine runs when its hold cannot be read.
  */
 export class DozoExpoPushProvider extends ExpoPushProvider {
-  private readonly quietNow: (userId: string) => Promise<{ mode: DozoQuietNotifications; until: Date } | null>;
+  private readonly quietNow: (
+    userId: string,
+  ) => Promise<{ mode: DozoQuietNotifications; until: Date } | null>;
   private readonly heldJobs?: JobPublisher;
   private readonly prisma: PrismaClient;
 
@@ -82,7 +84,10 @@ export class DozoExpoPushProvider extends ExpoPushProvider {
     if (!(await this.hasPushRecipient(context.userId))) return "undeliverable";
     const { badge: _badge, ...held } = message;
     await this.heldJobs.enqueue(
-      dozoHeldPushJob({ userId: context.userId, spaceId: context.spaceId, message: held }, quiet.until),
+      dozoHeldPushJob(
+        { userId: context.userId, spaceId: context.spaceId, message: held },
+        quiet.until,
+      ),
     );
     return "delivered";
   }

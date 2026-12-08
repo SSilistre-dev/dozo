@@ -46,22 +46,21 @@ describe("dozoDevicesFor", () => {
 
   it("keeps each phone to its own level, and one without a level gets everything", async () => {
     const laptop = { token: "ExponentPushToken[other]" };
-    expect(await dozoDevicesFor(quiet.prisma, "user-1", "completion", [phone, tablet, laptop])).toEqual([
-      laptop,
-    ]);
-    expect(await dozoDevicesFor(quiet.prisma, "user-1", "failure", [phone, tablet, laptop])).toEqual([
-      phone,
-      laptop,
-    ]);
+    expect(
+      await dozoDevicesFor(quiet.prisma, "user-1", "completion", [phone, tablet, laptop]),
+    ).toEqual([laptop]);
+    expect(
+      await dozoDevicesFor(quiet.prisma, "user-1", "failure", [phone, tablet, laptop]),
+    ).toEqual([phone, laptop]);
   });
 
   it("reads nothing without a phone and sends to all when the levels cannot be read", async () => {
     const none = db([]);
     expect(await dozoDevicesFor(none.prisma, "user-1", "help", [])).toEqual([]);
     expect(none.queryRaw).not.toHaveBeenCalled();
-    expect(await dozoDevicesFor(db(new Error("down")).prisma, "user-1", "completion", [tablet])).toEqual([
-      tablet,
-    ]);
+    expect(
+      await dozoDevicesFor(db(new Error("down")).prisma, "user-1", "completion", [tablet]),
+    ).toEqual([tablet]);
   });
 });
 
@@ -83,7 +82,10 @@ describe("level reads and writes", () => {
     const { prisma, statements } = recorder();
     await writeBotNeededOnly(prisma, "bot-1", true);
     await writeBotNeededOnly(prisma, "bot-1", false);
-    expect(statements.map((statement) => statement.sql.split(" ")[0])).toEqual(["INSERT", "DELETE"]);
+    expect(statements.map((statement) => statement.sql.split(" ")[0])).toEqual([
+      "INSERT",
+      "DELETE",
+    ]);
     expect(statements.every((statement) => statement.values[0] === "bot-1")).toBe(true);
   });
 
@@ -92,7 +94,10 @@ describe("level reads and writes", () => {
     const token = "ExponentPushToken[phone]";
     await writeDeviceLevel(prisma, "user-1", token, "off");
     await writeDeviceLevel(prisma, "user-1", token, "all");
-    expect(statements.map((statement) => statement.sql.split(" ")[0])).toEqual(["INSERT", "DELETE"]);
+    expect(statements.map((statement) => statement.sql.split(" ")[0])).toEqual([
+      "INSERT",
+      "DELETE",
+    ]);
     expect(statements[0]?.values).toEqual(["user-1", credentialDigest(token), "off"]);
     expect(statements.flatMap((statement) => statement.values)).not.toContain(token);
     expect(await readDeviceLevel(prisma, "user-1", token)).toBe("all");
