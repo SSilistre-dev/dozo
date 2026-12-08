@@ -184,15 +184,14 @@ REUSE=()
 if [ -n "${DOZO_E2E_REUSE_DIR:-}" ]; then REUSE=(-v "$DOZO_E2E_REUSE_DIR:/reuse:ro" -e DOZO_E2E_REUSE_DIR=/reuse); fi
 
 # The app only accepts the origin it was configured with (127.0.0.1:<port>), so the browser must
-# reach the stack under that same name. Linux: --network host. Docker Desktop / Colima (macOS): the
-# browser container joins the stack's own network and a 5-line forwarder inside it listens on
-# 127.0.0.1:<port> and relays to the web service by name, so the browser still sees 127.0.0.1:<port>
-# and no request goes through the VM's published-port forwarding, which stalled under many parallel
+# reach the stack under that same name. The browser container joins the stack's own network and a
+# 5-line forwarder inside it listens on 127.0.0.1:<port> and relays to the web service by name, so
+# the browser still sees 127.0.0.1:<port>. On the host's network the browser saw every interface a
+# computer container added or removed, and Chrome then dropped its requests in flight
+# (ERR_NETWORK_CHANGED), a lost chunk reloading the page mid-scenario; under Docker Desktop / Colima
+# it also keeps requests off the VM's published-port forwarding, which stalled under many parallel
 # page loads. Closing either side of a relayed connection closes the other, so no stream leaks.
 PORT="$(printf '%s' "$BASE" | sed -n 's#^https\{0,1\}://[^:/]*:\([0-9]*\).*#\1#p')"
-NET=(--network "$NETWORK")
-FORWARD=1
-if [ "$(uname -s)" = Linux ]; then NET=(--network host); FORWARD=0; fi
 
 # The computer image's own checks that need no stack: the signed-in sites script against a real
 # browser, offline (dozo/e2e/site-sessions-image.sh).
@@ -208,12 +207,12 @@ elif [ -n "${CI:-}" ]; then
 else
   say "skipped: no computer image $COMPUTER_IMAGE for the signed-in sites check"
 fi
-say "browser: docker ($IMAGE), base $BASE, forwarder=$FORWARD"
+say "browser: docker ($IMAGE), base $BASE, through a forwarder on network $NETWORK"
 # The quoted script is expanded by the container's shell, not this one (SC2016).
 # shellcheck disable=SC2016
-drun "$NAME" --cpus "${DOZO_E2E_CPUS:-3}" --memory "${DOZO_E2E_MEMORY:-6g}" --ipc=host --user "$(id -u):$(id -g)" "${NET[@]}" \
+drun "$NAME" --cpus "${DOZO_E2E_CPUS:-3}" --memory "${DOZO_E2E_MEMORY:-6g}" --ipc=host --user "$(id -u):$(id -g)" --network "$NETWORK" \
   -e HOME=/tmp -e DOZO_E2E_BASE_URL="$BASE" -e DOZO_E2E_OUT=/out \
-  -e DOZO_E2E_ARGS="${DOZO_E2E_ARGS:-}" -e FORWARD="$FORWARD" -e PORT="${PORT:-80}" -e VERSION="$VERSION" \
+  -e DOZO_E2E_ARGS="${DOZO_E2E_ARGS:-}" -e PORT="${PORT:-80}" -e VERSION="$VERSION" \
   -e DOZO_E2E_MODEL_URL="http://$MODEL_IP:8787/v1" -e DOZO_E2E_SRC=/webapp-src \
   -e DOZO_E2E_ADMIN_EMAIL="$ADMIN_EMAIL" -e DOZO_E2E_ADMIN_PASSWORD="$ADMIN_PASSWORD" \
   -e DOZO_E2E_VERIFY_EMAIL="$VERIFY_EMAIL" -e DOZO_E2E_VERIFY_PASSWORD="$VERIFY_PASSWORD" \
@@ -239,18 +238,16 @@ drun "$NAME" --cpus "${DOZO_E2E_CPUS:-3}" --memory "${DOZO_E2E_MEMORY:-6g}" --ip
       mv "$mods.tmp" "$mods"
     fi
     ln -s "$mods/node_modules" node_modules
-    if [ "$FORWARD" = 1 ]; then
-      node -e "const net=require(\"net\");net.createServer(c=>{const u=net.connect(5173,\"web\");c.pipe(u);u.pipe(c);const e=()=>{c.destroy();u.destroy()};c.on(\"error\",e);u.on(\"error\",e);c.on(\"close\",e);u.on(\"close\",e)}).listen(+process.env.PORT,\"127.0.0.1\")" &
-      fwd=$!
-      # Wait for the port (at most 10 s) instead of a fixed sleep; a forwarder that died is an error.
-      up=0
-      for _ in $(seq 1 50); do
-        kill -0 "$fwd" 2>/dev/null || break
-        if (: < /dev/tcp/127.0.0.1/"$PORT") 2>/dev/null; then up=1; break; fi
-        sleep 0.2
-      done
-      [ "$up" = 1 ] || { echo "e2e: the forwarder is not listening on 127.0.0.1:$PORT" >&2; exit 2; }
-    fi
+    node -e "const net=require(\"net\");net.createServer(c=>{const u=net.connect(5173,\"web\");c.pipe(u);u.pipe(c);const e=()=>{c.destroy();u.destroy()};c.on(\"error\",e);u.on(\"error\",e);c.on(\"close\",e);u.on(\"close\",e)}).listen(+process.env.PORT,\"127.0.0.1\")" &
+    fwd=$!
+    # Wait for the port (at most 10 s) instead of a fixed sleep; a forwarder that died is an error.
+    up=0
+    for _ in $(seq 1 50); do
+      kill -0 "$fwd" 2>/dev/null || break
+      if (: < /dev/tcp/127.0.0.1/"$PORT") 2>/dev/null; then up=1; break; fi
+      sleep 0.2
+    done
+    [ "$up" = 1 ] || { echo "e2e: the forwarder is not listening on 127.0.0.1:$PORT" >&2; exit 2; }
     set +e
     # shellcheck disable=SC2086
     npx playwright test $DOZO_E2E_ARGS
