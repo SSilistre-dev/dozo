@@ -197,6 +197,9 @@ site() {
   local conf=$dir/deploy.conf log=$dir/site.log tag domain previous rc=0 why back
   [ -r "$conf" ] || die "no settings at $conf: run setup first"
   tag=$(git -C "$repo" rev-parse --short=12 HEAD)
+  # ponytail: the first parent is main before this commit for a merge (main takes merge commits
+  # only); a push of several commits or a skipped earlier run makes it a page that never ran.
+  # Record the published commit on the host if that starts to happen.
   previous=$(git -C "$repo" rev-parse --short=12 HEAD^ 2>/dev/null || true)
   # shellcheck source=/dev/null
   domain=$(. "$conf" && printf '%s' "${DOZO_SITE_DOMAIN:-}")

@@ -748,8 +748,10 @@ published), then runs `deploy.sh site`. Last line `DEPLOY-CI: PASS (landing page
 at ...)` or `DEPLOY-CI: FAIL (...)`. When `deploy.sh site` fails after it began copying the page to
 the host, the run publishes the landing page of the commit before (the first parent: `main`
 before this commit) with that commit's own `deploy.sh site`, and still fails. That is the page that
-ran before when every earlier publish went through this workflow; one published by hand from
-another commit is not known to it. A first publish, with no page answering yet, is done by hand.
+ran before when every earlier publish went through this workflow and `main` moved by one merge;
+a page published by hand from another commit, a push of several commits at once or an earlier run
+that was skipped is not known to it. A first publish, and a fix for a page that does not answer,
+are done by hand: the look before stops the run, as it does for the app (Limits).
 
 ### What the run's log shows
 
