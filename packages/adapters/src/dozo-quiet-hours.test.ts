@@ -11,7 +11,9 @@ import {
   dozoQuietHoursCoverWeek,
   dozoQuietHoursEnd,
   readDozoQuietHours,
+  readDozoQuietState,
   saveDozoQuietHours,
+  saveDozoQuietNotifications,
 } from "./dozo-quiet-hours.js";
 import { wakeRoutine } from "./runs/assembly/run-routines.js";
 import type { ExecutorDeps } from "./runs/executor/executor-deps.js";
@@ -279,6 +281,9 @@ function fakeDatabase() {
   /** The previous release's single range, kept in step with the first of the new ones. */
   const quiet = new Map<string, { startMinute: number; endMinute: number }>();
   const users = new Map<string, { timezone: string | null }>();
+  const modes = new Map<string, "wait" | "silent">();
+  /** When each save put the account's held pushes and alerts. */
+  const moved: Date[] = [];
   const sql = (strings: TemplateStringsArray) => strings.join("?");
   /** Both tables as the queries select them: array_agg gives null for no rows. */
   const quietColumns = (userId: string) => {
@@ -292,6 +297,7 @@ function fakeDatabase() {
       rangeStarts: column((range) => range.startMinute),
       rangeEnds: column((range) => range.endMinute),
       rangeDays: column((range) => range.days),
+      notifications: modes.get(userId) ?? null,
     };
   };
   const client = {
@@ -368,8 +374,12 @@ function fakeDatabase() {
           crons,
           timezone,
         });
+      } else if (text.includes("INSERT INTO dozo_quiet_notifications")) {
+        const [userId, mode] = values as [string, "wait" | "silent"];
+        modes.set(userId, mode);
       } else if (text.includes("UPDATE graphile_worker._private_jobs")) {
-        // Held pushes and alerts move with the save; the Postgres test checks where.
+        // The Postgres test checks which jobs move; here, to when.
+        moved.push(new Date(values[0] as string));
         return 0;
       } else throw new Error(`unexpected statement: ${text}`);
       return 1;
@@ -464,6 +474,7 @@ function fakeDatabase() {
     ranges,
     quiet,
     users,
+    moved,
     deps,
     enqueued,
     publishSpaceChange,
@@ -695,6 +706,23 @@ describe("saving quiet hours", () => {
   it("reads nothing before they are set", async () => {
     const db = fakeDatabase();
     expect(await readDozoQuietHours(db.deps.prisma, "user-1")).toEqual([]);
+  });
+
+  it("moves held pushes and alerts to the end of the hours, or to now when they let them go", async () => {
+    vi.useFakeTimers({ toFake: ["Date"], now: NOW });
+    try {
+      const db = fakeDatabase();
+      db.users.set("user-1", { timezone: "UTC" });
+      // Friday 23:00 UTC, inside 22:00-07:00 on every day.
+      await saveDozoQuietHours(db.deps, "user-1", [
+        { startMinute: 22 * 60, endMinute: 7 * 60, days: DOZO_QUIET_DAYS.ALL },
+      ]);
+      await saveDozoQuietNotifications(db.deps.prisma, "user-1", "silent");
+      expect((await readDozoQuietState(db.deps.prisma, "user-1")).notifications).toBe("silent");
+      expect(db.moved).toEqual([new Date("2026-11-21T07:00:00Z"), NOW]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("sets, changes and clears them", async () => {
