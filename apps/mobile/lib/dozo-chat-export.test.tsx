@@ -36,6 +36,9 @@ vi.mock("../components/dozo-night-notes-row", () => ({ DozoNightNotesRow: () => 
 vi.mock("../components/dozo-bot-stats-row", () => ({ DozoBotStatsRow: () => null }));
 vi.mock("../components/dozo-bot-calls-row", () => ({ DozoBotCallsRow: () => null }));
 vi.mock("../components/dozo-bot-share", () => ({ useDozoBotShareActions: () => [] }));
+vi.mock("../components/dozo-computer-files-action", () => ({
+  useDozoComputerFilesActions: () => [],
+}));
 vi.mock("./dozo-trust-bot", () => ({ useDozoTrustActions: () => api.trust }));
 vi.mock("./dozo-bot-chats", () => ({ useDozoNewChat: () => ({ run: api.newChat }) }));
 vi.mock("./api/user-error", () => ({

@@ -69,14 +69,15 @@ probe stream "200 401" -X POST -H 'accept: text/event-stream' "${json[@]}" "$bas
 probe socket "101 401" --http1.1 -H 'Connection: Upgrade' -H 'Upgrade: websocket' \
   -H 'Sec-WebSocket-Version: 13' -H 'Sec-WebSocket-Key: ZG96by1kZXBsb3ktcHJvYmU=' "$base/api/devices/connect" &
 
-finish() {
-  trap - TERM INT
-  # shellcheck disable=SC2046 # one pid per word; no jobs means no arguments
-  kill $(jobs -p) 2>/dev/null
-  wait 2>/dev/null
-  summary
-  exit 0
-}
-trap finish TERM INT
-while kill -0 "$parent" 2>/dev/null; do sleep 1 & wait $!; done
-finish
+# The trap only ends the loop: a `wait` inside a trap that cut the loop's `wait` short can spin
+# forever on bash 5.2 (SIGCHLD stays blocked there), and the deploy waits on this script.
+stop=0
+trap 'stop=1' TERM INT
+while [ "$stop" = 0 ] && kill -0 "$parent" 2>/dev/null; do sleep 1 & wait $!; done
+trap - TERM INT
+pids=$(jobs -p)
+# shellcheck disable=SC2086 # one pid per word; no jobs means no arguments
+kill $pids 2>/dev/null
+for p in $pids; do wait "$p" 2>/dev/null; done
+summary
+exit 0

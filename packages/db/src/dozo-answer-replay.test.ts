@@ -27,6 +27,8 @@ function pendingApprovalCard() {
   };
   const tx = {
     $queryRaw: vi.fn().mockResolvedValue([{ id: "thread-1" }]),
+    // user-2 is a member of the Space, not its owner (dozo-space-owner-answers.ts).
+    spaceMember: { findUnique: vi.fn(async () => ({ role: "member" })) },
     message: {
       findFirst: vi.fn(async () => ({ id: "message-1", blocks: state.blocks })),
       update: vi.fn(async ({ data }: { data: { blocks: typeof state.blocks } }) => {
@@ -46,13 +48,12 @@ function pendingApprovalCard() {
       findUnique: vi.fn(async () => ({ status: state.runStatus })),
     },
     task: { update: vi.fn(async () => ({ id: "task-1" })) },
-    // bot-1 is bot-owner's; nobody here owns the Space (dozo-space-owner-answers.ts).
+    // bot-1 is bot-owner's (dozo-space-owner-answers.ts).
     bot: {
       count: vi.fn(async ({ where }: { where: { id: string; userId: string } }) =>
         where.id === "bot-1" && where.userId === "bot-owner" ? 1 : 0,
       ),
     },
-    spaceMember: { findUnique: vi.fn(async () => null) },
     externalEffect: {
       findFirst: vi.fn(async ({ where }: { where: { status: string } }) =>
         where.status === state.effectStatus
