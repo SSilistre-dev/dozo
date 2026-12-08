@@ -101,6 +101,7 @@ export type PoolKey =
   | "soloOrganizationId"
   | "removableDocumentId"
   | "waitBotId"
+  | "queueBotId"
   | "waitingRunId"
   | "waitingMessageId"
   | "queuedMessageId"

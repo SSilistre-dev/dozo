@@ -475,8 +475,8 @@ export async function seedExtras(
       });
     ids.waitBotId = (await quietBot("waitbot")).id;
     // The message the owner sends now waits in a chat of its own: no turn ends there to start it.
-    const sender = await quietBot("queuebot");
-    await seedHeldMessage(db, owner, target, sender.id);
+    ids.queueBotId = (await quietBot("queuebot")).id;
+    await seedHeldMessage(db, owner, target);
     // Until a test seeds a fresh one, the queued run the base seed left names a waiting run.
     ids.waitingRunId = ids.runId;
   });
@@ -956,12 +956,7 @@ export async function releaseWaitingRun(db: PrismaClient, target: Target) {
  * Not a canary: no read of the owner's shows a held message; it is a message like the chat's,
  * whose canary every message read is scanned for.
  */
-async function seedHeldMessage(
-  db: PrismaClient,
-  owner: Person,
-  target: Target,
-  senderBotId: string,
-) {
+async function seedHeldMessage(db: PrismaClient, owner: Person, target: Target) {
   const system = asSystem(db);
   const botId = target.ids.waitBotId!;
   const thread = await system.thread.findUniqueOrThrow({ where: { botId } });
@@ -979,6 +974,7 @@ async function seedHeldMessage(
   target.ids.waitingMessageId = message.id;
   // A message the owner queued here, edited, reordered and removed (the held message keeps a turn
   // end from starting it), and one sent now in the chat no turn ends in, where it starts a turn.
+  const senderBotId = target.ids.queueBotId!;
   const sender = await system.thread.findUniqueOrThrow({ where: { botId: senderBotId } });
   for (const [key, chat] of [
     ["queuedMessageId", { threadId: thread.id, botId }],

@@ -27,6 +27,7 @@ export const DESIGNED_SHARING: Readonly<Record<string, readonly string[]>> = {
   "artifacts/listVersions": ["artifact"],
   bootstrap: [
     "waitbot",
+    "queuebot",
     "artifact",
     "attachment",
     "attachmentmessage",
@@ -51,7 +52,7 @@ export const DESIGNED_SHARING: Readonly<Record<string, readonly string[]>> = {
   ],
   "bots/duplicate": ["bot", "botdescription", "instructionsnext"],
   "bots/get": ["bot", "botdescription", "instructions", "instructionsnext"],
-  "bots/list": ["waitbot", "bot", "botdescription", "instructionsnext", "secondbot"],
+  "bots/list": ["waitbot", "queuebot", "bot", "botdescription", "instructionsnext", "secondbot"],
   "bots/update": ["bot", "botdescription", "instructions", "instructionsnext"],
   "botSections/list": ["section"],
   "computer/downloadFile": ["file"],
@@ -119,6 +120,7 @@ export const DESIGNED_SHARING: Readonly<Record<string, readonly string[]>> = {
   "skills/updateDraft": ["draftskill"],
   "spaces/list": [
     "waitbot",
+    "queuebot",
     "artifact",
     "bot",
     "botdescription",
@@ -216,7 +218,7 @@ export const DESIGNED_SHARING: Readonly<Record<string, readonly string[]>> = {
   // The bots (id, name, colour, avatar, archived or not) of each Space the caller belongs to, for
   // limiting an account vault item to some of them (`accountVaultSpaces`, read as a named system
   // read): what the roster (`bots/list`) already shows every member and guest of that Space.
-  "vault/bots": ["waitbot", "bot", "secondbot"],
+  "vault/bots": ["waitbot", "queuebot", "bot", "secondbot"],
 };
 
 /**

@@ -488,7 +488,7 @@ class Generator {
         const others =
           id && field && poolKeyFor(this.procedure, field) === "botId"
             ? (this.procedure === "bots/reorder"
-                ? (["secondBotId", "waitBotId"] as const)
+                ? (["secondBotId", "waitBotId", "queueBotId"] as const)
                 : (["secondBotId"] as const)
               )
                 .map((key) => this.resolve(key))
