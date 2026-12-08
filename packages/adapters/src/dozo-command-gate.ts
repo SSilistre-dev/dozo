@@ -7,6 +7,7 @@ import {
   readOnlyPipeline,
   routineWriterIsOwner,
   runStartedFromOutside,
+  toolAllowsStandingApproval,
 } from "@rakazo/core";
 import { readDozoCommandRules, readDozoHostedAsks, readRoutineWriter } from "@rakazo/db";
 import { reviewArgsTooLong } from "./approvals/auto-review.js";
@@ -204,6 +205,26 @@ export function dozoHeldInputOnceOnly(
   hold: string | undefined,
 ): boolean {
   return hold !== undefined && heldAsInput(name, args);
+}
+
+/**
+ * Whether the card for a call must not offer Always allow because no rule it saves would pass the
+ * call: a batch with an entry that names no action (nothing to save) or with no action a rule may
+ * allow, a command or request a routine repeats unattended, or a call held whatever the rules say.
+ * Offering it there approves once and saves nothing, or a rule the gate ignores. So a waiting card
+ * that offers it is one a rule for what it names passes (apps/api/src/dozo-rule-cards.ts).
+ */
+export function dozoAlwaysCannotPass(input: {
+  batch: { actions: readonly string[]; complete: boolean } | undefined;
+  unattendedWatch: boolean;
+  ignoresAllowRules: boolean;
+}): boolean {
+  const { batch } = input;
+  return (
+    input.unattendedWatch ||
+    input.ignoresAllowRules ||
+    Boolean(batch && (!batch.complete || !batch.actions.some(toolAllowsStandingApproval)))
+  );
 }
 
 function hostedMatch(ctx: RunContext, args: Record<string, unknown>) {

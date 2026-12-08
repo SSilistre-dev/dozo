@@ -6,9 +6,9 @@ import { asSystem, runAsTenant } from "./database/row-security.js";
 import { createThreadMessage } from "./threads/messages.js";
 import { answerRunInput } from "./threads/thread-ask.js";
 
-// A Space's owner answers another member's approval card (dozo-space-owner-answers.ts and the rules
-// on packages/db/src/threads/thread-ask.ts). Runs on the branded tree only, against a migrated
-// database; the fork's unit gate has no database and skips it.
+// A Space's owner, or the run bot's owner, answers another member's approval card
+// (dozo-space-owner-answers.ts and the rules on packages/db/src/threads/thread-ask.ts). Runs on the
+// branded tree only, against a migrated database; the fork's unit gate has no database and skips it.
 
 const describePostgres =
   process.env.VERIFY_DATABASE && process.env.DATABASE_URL ? describe : describe.skip;
@@ -66,7 +66,8 @@ describePostgres("the Space owner's answer (PostgreSQL)", () => {
       },
     });
     const linusId = await user("Linus");
-    for (const member of [linusId]) {
+    const botOwnerId = await user("Bob");
+    for (const member of [linusId, botOwnerId]) {
       await system.member.create({
         data: { id: `m-${member}`, organizationId: userId, userId: member, role: "member", createdAt },
       });
@@ -81,11 +82,11 @@ describePostgres("the Space owner's answer (PostgreSQL)", () => {
         },
       });
     }
-    // From here on the run, its bot and its chat are Grace's.
+    // From here on the run and its chat are Grace's, on Bob's bot.
     const ownerId = userId;
     const runUserId = otherId;
     const bot = await system.bot.create({
-      data: { spaceId, userId: runUserId, name: "Chef", color: "slate" },
+      data: { spaceId, userId: botOwnerId, name: "Chef", color: "slate" },
     });
     const thread = await system.thread.create({
       data: { spaceId, userId: runUserId, botId: bot.id },
@@ -157,8 +158,9 @@ describePostgres("the Space owner's answer (PostgreSQL)", () => {
     const rules = async () =>
       (await system.actionApprovalRule.count({ where: { spaceId } })) +
       (await system.userActionApprovalRule.count({ where: { userId: runUserId } })) +
-      (await system.userActionApprovalRule.count({ where: { userId: ownerId } }));
-    return { ownerId, runUserId, linusId, answer, effectStatus, rules };
+      (await system.userActionApprovalRule.count({ where: { userId: ownerId } })) +
+      (await system.userActionApprovalRule.count({ where: { userId: botOwnerId } }));
+    return { ownerId, runUserId, linusId, botOwnerId, answer, effectStatus, rules };
   }
 
   beforeAll(() => {
@@ -194,5 +196,14 @@ describePostgres("the Space owner's answer (PostgreSQL)", () => {
     expect(await card.effectStatus()).toBe("intended");
     expect(await card.rules()).toBe(0);
     expect(await card.answer(card.runUserId)).toBe(true);
+  });
+
+  it("takes the bot owner's Allow once, refuses their Always allow, and keeps only the first answer", async () => {
+    const card = await approvalCard();
+    expect(await card.answer(card.botOwnerId, "always")).toBeFalsy();
+    expect(await card.answer(card.botOwnerId)).toBe(true);
+    expect(await card.answer(card.runUserId, "deny")).toBeFalsy();
+    expect(await card.effectStatus()).toBe("approved");
+    expect(await card.rules()).toBe(0);
   });
 });
