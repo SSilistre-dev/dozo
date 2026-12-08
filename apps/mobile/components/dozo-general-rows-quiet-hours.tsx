@@ -1,7 +1,11 @@
 import { MenuView } from "@expo/ui/community/menu";
 import { useLingui } from "@lingui/react/macro";
-import type { DozoQuietRange } from "@rakazo/contracts";
-import { DOZO_MAX_QUIET_RANGES, DOZO_QUIET_DAYS } from "@rakazo/contracts";
+import type { DozoQuietNotifications, DozoQuietRange } from "@rakazo/contracts";
+import {
+  DOZO_MAX_QUIET_RANGES,
+  DOZO_QUIET_DAYS,
+  DOZO_QUIET_NOTIFICATIONS,
+} from "@rakazo/contracts";
 import type { DozoQuietDayPreset } from "@rakazo/core";
 import {
   DOZO_DEFAULT_QUIET_RANGE,
@@ -21,7 +25,8 @@ import { useResolvedAppearance } from "../lib/native/native";
 import { queryClient, rpcQuery, useSave } from "../lib/query/query";
 import { SettingsGroup, SettingsRow, SettingsSwitch } from "./settings/settings-group";
 
-// General settings' quiet hours rows: the ranges in which the account's routines start nothing.
+// General settings' quiet hours rows: the ranges in which the account's routines start nothing and
+// its pushes wait or arrive silently.
 
 export const HOUR_MINUTES = Array.from({ length: 24 }, (_, hour) => hour * 60);
 
@@ -41,7 +46,19 @@ export function DozoQuietHoursRows() {
     onFailed: (error) =>
       Alert.alert(t`Couldn't update quiet hours`, errorText(error, t`Try again.`)),
   });
+  const notify = useSave({
+    save: (notifications: DozoQuietNotifications, send) =>
+      send("dozoQuietHours/set", { notifications }),
+    stale: [read.queryKey],
+    onFailed: (error) =>
+      Alert.alert(t`Couldn't update quiet hours`, errorText(error, t`Try again.`)),
+  });
   const ranges = save.pending ? (save.input ?? []) : (quiet.data?.ranges ?? []);
+  const notifications = notify.pending ? notify.input : quiet.data?.notifications;
+  const notificationLabel: Record<DozoQuietNotifications, string> = {
+    wait: t`Wait until they end`,
+    silent: t`Arrive silently`,
+  };
   const time = new Intl.DateTimeFormat(locale, {
     hour: "numeric",
     minute: "2-digit",
@@ -168,6 +185,28 @@ export function DozoQuietHoursRows() {
         onChange={(on) => save.run(on ? [DOZO_DEFAULT_QUIET_RANGE] : [])}
       />
       {ranges.map(rangeRow)}
+      {ranges.length > 0 && notifications ? (
+        <MenuView
+          title={t`Notifications during quiet hours`}
+          colorScheme={colorScheme}
+          actions={DOZO_QUIET_NOTIFICATIONS.map((mode) => ({
+            id: mode,
+            title: notificationLabel[mode],
+            state: mode === notifications ? ("on" as const) : ("off" as const),
+          }))}
+          onPressAction={({ nativeEvent }) =>
+            notify.run(nativeEvent.event as DozoQuietNotifications)
+          }
+        >
+          <SettingsRow
+            accessible
+            accessibilityRole="button"
+            dimmed={notify.pending}
+            title={t`Notifications`}
+            value={notificationLabel[notifications]}
+          />
+        </MenuView>
+      ) : null}
       {ranges.length > 0 && ranges.length < DOZO_MAX_QUIET_RANGES ? (
         <SettingsRow
           accessibilityRole="button"

@@ -494,5 +494,11 @@
  "How to check": "如何检查",
  "Inputs": "输入",
  "Test": "测试",
- "What to return": "返回什么"
+ "What to return": "返回什么",
+ "Notifications during quiet hours": "安静时段内的通知",
+ "Wait until they end": "等到结束后",
+ "Arrive silently": "静音送达",
+ "Only when I'm needed": "仅在需要我时",
+ "When I'm needed": "需要我时",
+ "Notifications on this device": "此设备上的通知"
 }

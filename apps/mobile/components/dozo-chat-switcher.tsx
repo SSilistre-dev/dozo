@@ -4,26 +4,48 @@ import { useLingui } from "@lingui/react/macro";
 import type { DozoBotChat } from "@rakazo/contracts";
 import { useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
-import { dozoChatRoute, useDozoBotChats, useDozoNewChat } from "../lib/dozo-bot-chats";
+import {
+  dozoChatRoute,
+  useDozoBotChats,
+  useDozoChatContext,
+  useDozoNewChat,
+} from "../lib/dozo-bot-chats";
 import { native, useResolvedAppearance } from "../lib/native/native";
 import { useInboxBot } from "../lib/search/search-inbox";
 import { NativeSymbol } from "./native/native-symbol";
 
 const MAIN = "main";
 const NEW_CHAT = "new";
+const COMPACT = "compact";
 const CHAT_PREFIX = "chat:";
 
 /**
  * The menu's rows: the bot's main chat, each open extra chat (the open one marked), then New chat
- * on its own, as web's header menu lists them. `open` is the extra chat on screen, none for the
- * main chat.
+ * on its own, as web's header menu lists them, then how full the open chat's context is and
+ * Compact context, each only when the server backs it. `open` is the extra chat on screen, none for
+ * the main chat.
  */
 export function dozoChatSwitcherActions(
   botName: string,
   chats: readonly DozoBotChat[],
   open: string | undefined,
   newChat: { label: string; disabled: boolean },
+  context: { meter?: string; compact?: { label: string; disabled: boolean } } = {},
 ): MenuAction[] {
+  const contextRows: MenuAction[] = [
+    ...(context.meter
+      ? [{ id: "context", title: context.meter, attributes: { disabled: true } }]
+      : []),
+    ...(context.compact
+      ? [
+          {
+            id: COMPACT,
+            title: context.compact.label,
+            attributes: { disabled: context.compact.disabled },
+          },
+        ]
+      : []),
+  ];
   return [
     { id: MAIN, title: botName, state: open ? "off" : "on" },
     ...chats.map((chat) => ({
@@ -44,6 +66,9 @@ export function dozoChatSwitcherActions(
         },
       ],
     },
+    ...(contextRows.length
+      ? [{ id: "context-section", title: "", displayInline: true, subactions: contextRows }]
+      : []),
   ];
 }
 
@@ -71,17 +96,30 @@ export function DozoChatSwitcher({
   const botName = useInboxBot(botId)?.name ?? name ?? "";
   const newChat = useDozoNewChat(botId, botName);
   const open = chats?.find((chat) => chat.id === (chatId ?? threadId))?.id;
+  const { context, compact } = useDozoChatContext(botId, open);
   return (
     <MenuView
-      actions={dozoChatSwitcherActions(botName || t`Chats`, chats ?? [], open, {
-        label: t`New chat`,
-        disabled: newChat.pending,
-      })}
+      actions={dozoChatSwitcherActions(
+        botName || t`Chats`,
+        chats ?? [],
+        open,
+        {
+          label: t`New chat`,
+          disabled: newChat.pending,
+        },
+        {
+          meter: context?.percent == null ? undefined : t`Context ${context.percent}%`,
+          compact: context?.compactable
+            ? { label: t`Compact context`, disabled: compact.pending }
+            : undefined,
+        },
+      )}
       colorScheme={colorScheme}
       title={t`Chats`}
       onPressAction={({ nativeEvent }) => {
         const id = nativeEvent.event;
         if (id === NEW_CHAT) newChat.run(undefined);
+        else if (id === COMPACT) compact.run(undefined);
         else if (id === MAIN) {
           if (open) router.replace({ pathname: "/thread", params: { botId, name: botName } });
         } else if (id.startsWith(CHAT_PREFIX)) {

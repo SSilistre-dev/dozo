@@ -5,8 +5,9 @@ import { z } from "zod";
  * agent, and its sign-in, there. The server names only which agent (an id the app looks up in its
  * own fixed catalog, with the program and arguments it starts) and sends what a turn needs: the
  * bot's instructions, the conversation, the bot's tools and their results. It never sends a
- * program, an argument, a folder or an answer to the agent's own permission requests: the app asks
- * the person for those on the computer itself, and only tells the server it is waiting.
+ * program, an argument or a folder. The agent's own permission requests are asked on the computer
+ * itself, or, for an app that declared `agent-ask`, put to the chat as a card only the run's
+ * owner (the computer's owner) answers: the server then sends only that yes or no back.
  */
 
 /** How much one request or frame may carry, in characters. */
@@ -22,6 +23,8 @@ export const AGENT_DEVICE_LIMITS = {
   toolArgs: 256 * 1024,
   line: 1024,
   message: 4096,
+  /** What a permission question names (its title, places and input), for the chat's card. */
+  question: 2000,
 } as const;
 
 /** A whole agent turn: the server lets its stream run this long before it gives up. */
@@ -70,6 +73,23 @@ export const agentTurnRequest = z.strictObject({
     .refine((tools) => JSON.stringify(tools).length <= AGENT_DEVICE_LIMITS.tools, {
       message: "tools too large",
     }),
+  /**
+   * The agent's permission questions go to the chat (`approvalAsk`), not to a window on the
+   * computer. Sent only to an app that declared `agent-ask`: an older one would refuse the field.
+   */
+  askInChat: z.literal(true).optional(),
+});
+
+/**
+ * The person's answer to the question the turn put to the chat (`approvalAsk`). The app holds the
+ * turn while the question is open; this request's stream carries the rest of it, as `agentTurn`'s
+ * does, from `started` on. A question that is no longer open ends it with `failed`.
+ */
+export const agentAnswerRequest = z.strictObject({
+  ...ids,
+  method: z.literal("agentAnswer"),
+  id: callId,
+  allow: z.boolean(),
 });
 
 /** The result of one bot tool the agent called (`toolCall`), for the turn that waits on it. */
@@ -107,6 +127,16 @@ export const agentTurnFrame = z.discriminatedUnion("type", [
   }),
   /** The agent asks the person, on the computer, before it goes on. */
   z.strictObject({ type: z.literal("approvalWaiting"), summary: line }),
+  /**
+   * The agent asks before it goes on, and the turn asked for its questions in the chat: the turn
+   * waits for `agentAnswer` with this id. The last frame the server reads of this stream.
+   */
+  z.strictObject({
+    type: z.literal("approvalAsk"),
+    id: callId,
+    summary: line,
+    detail: z.string().max(AGENT_DEVICE_LIMITS.question),
+  }),
   /** Nobody answered on the computer in time: the agent was told no. */
   z.strictObject({ type: z.literal("approvalExpired"), summary: line }),
   /** The account's usage ran out, with when it opens again (epoch ms) when the agent said. */

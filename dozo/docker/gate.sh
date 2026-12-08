@@ -185,6 +185,7 @@ olc_job_end() { # $1 = step name, last line of its subshell: hands its failures 
   # Written whole to a temporary file and moved into place: a failed write (full disk) leaves no
   # file, which the parent reports as "did not finish" (red), never as an empty list (green).
   local f tmp="$OLC_TMP/$1.fails.tmp"
+  echo "$((SECONDS - OLC_T0))" > "$OLC_TMP/$1.secs" 2>/dev/null || true
   { for f in ${FAILS[@]+"${FAILS[@]}"}; do printf '%s\n' "$f"; done; } > "$tmp" 2>/dev/null \
     && mv "$tmp" "$OLC_TMP/$1.fails" 2>/dev/null || rm -f "$tmp" 2>/dev/null || true
 }
@@ -207,10 +208,23 @@ olc_collect() {
     if [ -f "$OLC_TMP/$n.fails" ]; then while IFS= read -r f; do [ -z "$f" ] || FAILS+=("$f"); done < "$OLC_TMP/$n.fails"
     else fail "$n: the step did not finish"; fi
   done
+  echo "[olc] step times: $(olc_times)"
   rm -rf "$OLC_TMP"
+}
+# Each finished step with its seconds, slowest first; a qa timeout names the steps still running.
+olc_times() {
+  local n
+  for n in "${OLC_STEPS[@]}"; do [ ! -f "$OLC_TMP/$n.secs" ] || echo "$(cat "$OLC_TMP/$n.secs") $n"; done \
+    | sort -rn | awk '{ printf "%s%s %ss", (NR > 1 ? ", " : ""), $2, $1 }'
+}
+olc_unfinished() {
+  local n
+  [ -n "${OLC_TMP:-}" ] && [ -d "$OLC_TMP" ] || return 0
+  for n in "${OLC_STEPS[@]}"; do [ ! -f "$OLC_TMP/$n.out" ] || [ -f "$OLC_TMP/$n.secs" ] || printf '%s ' "$n"; done
 }
 olc() {
   local s out f tests report low missing brand_src rc e2e_tests mjs
+  OLC_T0=$SECONDS
   OLC_TMP=$(mktemp -d "${TMPDIR:-/tmp}/dozo-olc-XXXXXX") || { fail "olc: cannot create its scratch directory under ${TMPDIR:-/tmp}"; return 0; }
   # Every shell script under dozo/ (docker, sync, e2e/run.sh, brand assets), found, not listed, so a
   # new one is covered. The e2e .ts files have no cheap check (node --check cannot strip types, tsc
@@ -857,6 +871,8 @@ QA_OWNS_STACK=0
 on_signal() { # $1 = exit code (128 + signal number)
   trap ':' INT TERM   # a second signal must not cut the cleanup short; ':' is not inherited by children
   echo "[gate] interrupted"
+  local left; left=$(olc_unfinished)
+  [ -z "$left" ] || echo "[olc] steps still running: $left(finished: $(olc_times))"
   wt_stop
   if [ "$QA_OWNS_STACK" -eq 1 ]; then
     QA_OWNS_STACK=0

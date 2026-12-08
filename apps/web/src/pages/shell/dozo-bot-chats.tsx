@@ -18,6 +18,7 @@ import {
   useDozoChatRedirect,
   useNewChat,
 } from "./dozo-bot-chats-data";
+import { DozoChatContextItems } from "./dozo-chat-context";
 
 /**
  * A bot's extra chats. The bot's main chat stays `/app/<bot>`; an extra chat is
@@ -101,6 +102,7 @@ export function DozoChatSwitcher({ botId, botName }: { botId: string; botName: s
           <Plus />
           {t`New chat`}
         </DropdownMenuItem>
+        <DozoChatContextItems botId={botId} chatId={open} />
       </DropdownMenuContent>
     </DropdownMenu>
   );
