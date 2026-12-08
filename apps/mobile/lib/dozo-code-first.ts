@@ -1,4 +1,4 @@
-import type { AuthMode } from "./auth/auth-routing";
+import type { AuthMode } from "@rakazo/core";
 
 /**
  * Code-first sign-in on mobile. A server that can email a code asks for the code before a password:
