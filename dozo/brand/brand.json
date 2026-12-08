@@ -7407,7 +7407,7 @@
     {
       "file": "packages/adapters/src/computers/host/host-computer-protocol.ts",
       "find": "import { z } from \"zod\";\nimport { hostScreenMethods } from \"../screens/host-screen.js\";\n",
-      "replace": "import { z } from \"zod\";\nimport {\n  AGENT_TURN_DEADLINE_MS,\n  agentStopRequest,\n  agentToolResultRequest,\n  agentTurnRequest,\n} from \"../../dozo-agent-device-protocol.js\";\nimport {\n  pageBrowserClearedRequest,\n  pageBrowserRequest,\n  pageBrowserSignInRequest,\n} from \"../../dozo-page-browser-protocol.js\";\nimport {\n  phoneCalendarCreateRequest,\n  phoneCalendarReadRequest,\n  phoneContactsSearchRequest,\n  phoneLocationRequest,\n  phoneReminderCreateRequest,\n  phoneRemindersReadRequest,\n} from \"../../dozo-phone-protocol.js\";\nimport { hostScreenMethods } from \"../screens/host-screen.js\";\n",
+      "replace": "import { z } from \"zod\";\nimport {\n  AGENT_TURN_DEADLINE_MS,\n  agentAnswerRequest,\n  agentStopRequest,\n  agentToolResultRequest,\n  agentTurnRequest,\n} from \"../../dozo-agent-device-protocol.js\";\nimport {\n  pageBrowserClearedRequest,\n  pageBrowserRequest,\n  pageBrowserSignInRequest,\n} from \"../../dozo-page-browser-protocol.js\";\nimport {\n  phoneCalendarCreateRequest,\n  phoneCalendarReadRequest,\n  phoneContactsSearchRequest,\n  phoneLocationRequest,\n  phoneReminderCreateRequest,\n  phoneRemindersReadRequest,\n} from \"../../dozo-phone-protocol.js\";\nimport { hostScreenMethods } from \"../screens/host-screen.js\";\n",
       "requires": [
         "packages/adapters/src/dozo-agent-device-protocol.ts",
         "packages/adapters/src/dozo-page-browser-protocol.ts",
@@ -7418,7 +7418,7 @@
     {
       "file": "packages/adapters/src/computers/host/host-computer-protocol.ts",
       "find": "export function hostComputerDeadlineMs(request: HostComputerRequest) {\n  if (request.method === \"execute\")\n",
-      "replace": "export function hostComputerDeadlineMs(request: HostComputerRequest) {\n  if (request.method === \"agentTurn\") return AGENT_TURN_DEADLINE_MS;\n  if (request.method === \"execute\")\n",
+      "replace": "export function hostComputerDeadlineMs(request: HostComputerRequest) {\n  if (request.method === \"agentTurn\" || request.method === \"agentAnswer\")\n    return AGENT_TURN_DEADLINE_MS;\n  if (request.method === \"execute\")\n",
       "requires": [
         "packages/adapters/src/dozo-agent-device-protocol.ts"
       ],
@@ -7427,7 +7427,7 @@
     {
       "file": "packages/adapters/src/computers/host/host-computer-protocol.ts",
       "find": "  z.object({ ...base, method: z.literal(\"screenAct\"), ...hostScreenMethods.screenAct }),\n]);\n",
-      "replace": "  z.object({ ...base, method: z.literal(\"screenAct\"), ...hostScreenMethods.screenAct }),\n  pageBrowserRequest,\n  pageBrowserSignInRequest,\n  pageBrowserClearedRequest,\n  phoneCalendarReadRequest,\n  phoneContactsSearchRequest,\n  phoneLocationRequest,\n  phoneRemindersReadRequest,\n  phoneCalendarCreateRequest,\n  phoneReminderCreateRequest,\n  agentTurnRequest,\n  agentToolResultRequest,\n  agentStopRequest,\n]);\n",
+      "replace": "  z.object({ ...base, method: z.literal(\"screenAct\"), ...hostScreenMethods.screenAct }),\n  pageBrowserRequest,\n  pageBrowserSignInRequest,\n  pageBrowserClearedRequest,\n  phoneCalendarReadRequest,\n  phoneContactsSearchRequest,\n  phoneLocationRequest,\n  phoneRemindersReadRequest,\n  phoneCalendarCreateRequest,\n  phoneReminderCreateRequest,\n  agentTurnRequest,\n  agentToolResultRequest,\n  agentStopRequest,\n  agentAnswerRequest,\n]);\n",
       "requires": [
         "packages/adapters/src/dozo-agent-device-protocol.ts",
         "packages/adapters/src/dozo-page-browser-protocol.ts",
