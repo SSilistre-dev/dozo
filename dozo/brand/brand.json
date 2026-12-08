@@ -19218,7 +19218,10 @@
     "packages/ui-tokens/assets/Rakazo.icon/Assets/orange-bot.png": "shared/icon-layer.png",
     "infra/sandboxes/computer/dozo-desktop-background": "computer/dozo-desktop-background",
     "infra/sandboxes/computer/dozo-desktop-background.png": "computer/background.png",
-    "scripts/checks/ratchets/settings-surfaces.baseline.json": "checks/settings-surfaces.baseline.json"
+    "scripts/checks/no-unreferenced-exports.baseline.json": "checks/no-unreferenced-exports.baseline.json",
+    "scripts/checks/ratchets/no-module-mocks-in-adapters-tests.baseline.json": "checks/no-module-mocks-in-adapters-tests.baseline.json",
+    "scripts/checks/ratchets/no-native-module-mocks-in-mobile-tests.baseline.json": "checks/no-native-module-mocks-in-mobile-tests.baseline.json",
+    "scripts/checks/ratchets/tests/no-lingui-macro-mocks.baseline.json": "checks/no-lingui-macro-mocks.baseline.json"
   },
   "literals": [
     {
