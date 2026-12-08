@@ -225,11 +225,26 @@ certificate on each one, and a team holds only a few. So here `build.sh archive`
   reused, one of that name that is not is replaced, and no other profile is touched. A profile
   carries what its app id has in the developer portal (push, which calls use too, the app group,
   Communication Notifications), so the one-time portal setup above is all the capabilities need.
-- The certificate lasts a year. An expired one fails the job's setup step before anything is built
-  ("no valid distribution identity"); one that was revoked fails the archive before it compiles
-  ("not one the team holds"). In its last 30 days every run carries a warning. Then: create a new
-  Apple Distribution certificate, export it with its key as a `.p12`, replace the two secrets.
-  The profiles follow by themselves.
+- The certificate lasts a year and renews itself: the monthly `dozo-ios-cert` workflow
+  (`ios-cert.sh`) reads it from the secret and, in its last 45 days, makes a key and a CSR on the
+  runner, asks the App Store Connect API for a new certificate of the same type, builds a `.p12`
+  with a fresh random password (3DES and a SHA-1 MAC, which macOS's keychain imports), checks it
+  (it opens, the key is the certificate's, it outlives the window, it chains to Apple's root
+  through the WWDR intermediate it names) and replaces the two secrets. A second job then runs
+  the release's own setup step on the stored secrets on the release's macOS image. The old
+  certificate is not revoked: it expires within those 45 days, so it holds no slot of the
+  team's few when the next renewal comes. A certificate made by a run that then failed before
+  storing it is revoked again. The profiles follow by themselves (above). Nothing but the run's
+  verdict line is printed; the key, the password and the `.p12` live in a scratch directory
+  that is wiped when the job ends, however it ends.
+  Run workflow, mode `dry-run`: everything up to asking Apple for a certificate (the `.p12`
+  opens and chains to Apple's root, the token writes and removes a probe secret, App Store
+  Connect lists the team's distribution certificates, a key and a CSR are made), nothing
+  replaced. Mode `renew`: renews now (a `.p12` that no longer opens, a key that leaked).
+  An expired certificate fails the release's setup step before anything is built ("no valid
+  distribution identity"); one that was revoked fails the archive before it compiles ("not one
+  the team holds"). In its last 30 days, which a working renewal never reaches, every release
+  run carries a warning.
 
 Why not Xcode's cloud-managed signing, which needs no certificate in a secret: it signs the export
 only. Signed automatically, the archive wants a development certificate, which a new runner does
@@ -255,6 +270,11 @@ Setup, once:
     its private key (Keychain Access, My Certificates, export; `base64 -i dist.p12`).
   - `DOZO_IOS_DIST_CERT_PASSWORD`: the password that `.p12` was exported with (not an empty one).
     The `.p12` holds that one certificate only.
+    `dozo-ios-cert` replaces these two; the key must be allowed to create a distribution
+    certificate (Apple's answer names the role when it is not, in that run's verdict).
+- The repository secret `DOZO_SYNC_TOKEN` (`dozo/SYNC.md`) for `dozo-ios-cert`: writing an
+  environment's secrets takes a classic token with the `repo` scope, which `GITHUB_TOKEN`
+  cannot be. Only that workflow's renewal step names it.
 - The repository variable `DOZO_AUTO_IOS_RELEASE=on` for the scheduled run.
 - Optional: a tag `ios-v<version>` on the commit the last release by hand was built from
   (`git tag ios-v1.0.25 <commit> && git push origin ios-v1.0.25`). Without one the first run

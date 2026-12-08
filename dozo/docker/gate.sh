@@ -179,7 +179,7 @@ syntax_check() { # $1 = script
 # `olc` runs its independent steps side by side (each in a subshell with its output in a file) and
 # prints them in the order they started, so the gate takes as long as its slowest step, not the sum.
 # A step's failures travel back in a file, since a subshell cannot add to FAILS. No check is dropped.
-OLC_STEPS=(syntax compose previewrouter deploylock hosthealth buildlimit deployship deployci relaydeploy desktoprelease iosrelease imageprune tunnel nodecheck brandtests e2ehelpers mobilecfg deps cli syncagent verdict threadsowner bundle rules leak)
+OLC_STEPS=(syntax compose previewrouter deploylock hosthealth buildlimit deployship deployci relaydeploy desktoprelease iosrelease ioscert imageprune tunnel nodecheck brandtests e2ehelpers mobilecfg deps cli syncagent verdict threadsowner bundle rules leak)
 OLC_NODE_STEPS=(nodecheck brandtests e2ehelpers mobilecfg deps cli verdict threadsowner bundle rules leak)
 olc_job_end() { # $1 = step name, last line of its subshell: hands its failures to the parent
   # Written whole to a temporary file and moved into place: a failed write (full disk) leaves no
@@ -282,6 +282,13 @@ olc() {
   if out=$(bash dozo/mobile/release-ci.test.sh 2>&1); then echo "[olc] ios release ok (dozo/mobile/release-ci.test.sh)"
   else printf '%s\n' "$out"; fail "ios release (dozo/mobile/release-ci.test.sh)"; fi
     olc_job_end iosrelease) > "$OLC_TMP/iosrelease.out" 2>&1 &
+  # The distribution certificate's renewal (dozo-ios-cert workflow): when it renews, the .p12 it
+  # stores and checks, what it revokes, what it leaves on disk, the workflow's guards (stub App
+  # Store Connect and gh, a made-up CA, real openssl; about 15 seconds).
+  ( FAILS=()
+  if out=$(bash dozo/mobile/ios-cert.test.sh 2>&1); then echo "[olc] ios certificate ok (dozo/mobile/ios-cert.test.sh)"
+  else printf '%s\n' "$out"; fail "ios certificate (dozo/mobile/ios-cert.test.sh)"; fi
+    olc_job_end ioscert) > "$OLC_TMP/ioscert.out" 2>&1 &
   # The host's old-image cleanup after a release: newest N kept, containers' images (stopped too)
   # kept, other projects untouched, never forced, a failure never fails the release (stub docker).
   ( FAILS=()

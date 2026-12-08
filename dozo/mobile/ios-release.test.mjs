@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath } from "node:url";
-import { nextVersion, plan, profiles, submit } from "./ios-release.mjs";
+import { createCertificate, nextVersion, plan, profiles, submit } from "./ios-release.mjs";
 
 // The App Store Connect side of the unattended release against a stand-in for Apple's API, with
 // upstream's real submission code (.github/scripts/app-store-review.mjs): if a sync changes what
@@ -285,7 +285,11 @@ function portal({ certificates, existing = [] }) {
   state.request = async (method, url, data) => {
     calls.push(`${method} ${url.split("?")[0]}`);
     const route = url.split("?")[0];
-    if (route === "/v1/certificates") return { data: certificates };
+    if (method === "GET" && route === "/v1/certificates") return { data: certificates };
+    if (method === "POST" && route === "/v1/certificates") {
+      state.made = data;
+      return { data: { id: "C-new", attributes: { serialNumber: "05EED", certificateContent: "ZGVy" } } };
+    }
     if (route === "/v1/bundleIds")
       return {
         data: [`${APP}.widgets`, APP, `${APP}.notifications`].map((identifier) => ({
@@ -313,9 +317,23 @@ function portal({ certificates, existing = [] }) {
 
 const DAY = 86_400_000;
 const NOW = Date.parse("2026-12-07T06:00:00Z");
-const certificate = (id, serialNumber, days) => ({
+const certificate = (id, serialNumber, days, certificateType = "DISTRIBUTION") => ({
   id,
-  attributes: { serialNumber, expirationDate: new Date(NOW + days * DAY).toISOString() },
+  attributes: { serialNumber, certificateType, expirationDate: new Date(NOW + days * DAY).toISOString() },
+});
+
+describe("the renewal of the distribution certificate", () => {
+  it("asks for one of the current certificate's type, or IOS_DISTRIBUTION when the team lacks it", async () => {
+    for (const [serial, type] of [["0aaa", "IOS_DISTRIBUTION"], ["7B01CAFE", "DISTRIBUTION"], ["", "IOS_DISTRIBUTION"], ["DEAD", "IOS_DISTRIBUTION"]]) {
+      const state = portal({ certificates: [certificate("C-old", "0AAA", 20, "IOS_DISTRIBUTION"), certificate("C1", "7B01CAFE", 200)] });
+      const made = await createCertificate(state.request, "-----BEGIN CERTIFICATE REQUEST-----", serial);
+      assert.deepEqual(made, { id: "C-new", serial: "5EED", content: "ZGVy" });
+      assert.deepEqual(state.made, {
+        type: "certificates",
+        attributes: { certificateType: type, csrContent: "-----BEGIN CERTIFICATE REQUEST-----" },
+      });
+    }
+  });
 });
 const profile = (id, bundleId, certificateId, profileState = "ACTIVE", name = `Dozo release ${bundleId}`) => ({
   id,
@@ -352,7 +370,7 @@ describe("the profiles a signed build needs", () => {
 
   it("stops when the keychain's certificate is not the team's any more, or an app id is missing", async () => {
     const state = portal({ certificates });
-    await assert.rejects(profiles(state.request, [APP], "DEAD", { now: NOW }), /expired or revoked.*DOZO_IOS_DIST_CERT_P12/);
+    await assert.rejects(profiles(state.request, [APP], "DEAD", { now: NOW }), /expired or revoked.*mode renew/);
     assert.ok(!state.calls.some((call) => call.includes("/v1/profiles")));
     await assert.rejects(profiles(state.request, [`${APP}.watchkitapp`], "7B01CAFE", { now: NOW }), /no app id dev\.ssilistre\.dozo\.watchkitapp/);
   });
