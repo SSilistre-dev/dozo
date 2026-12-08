@@ -195,6 +195,7 @@ const ComposerBody = memo(function Composer({
     ].slice(0, 3);
   }
   function commitComposition(next: typeof composition, persist = true) {
+    console.log(`DBG commit ${JSON.stringify(next.text).slice(0, 30)} persist=${persist} ${performance.now().toFixed(0)} ${new Error().stack?.split("\n").slice(2, 7).map((l) => l.trim()).join(" | ")}`);
     setLargePaste(null);
     compositionRef.current = next;
     setComposition(next);
@@ -279,6 +280,7 @@ const ComposerBody = memo(function Composer({
   useEffect(
     () =>
       subscribeComposerDraftAccepted(draftKey, (text) => {
+        console.log(`DBG accepted ${JSON.stringify(text)}`);
         if (compositionRef.current.text === text)
           commitComposition({ text: "", bindings: [] }, false);
         setMentionQuery(null);
@@ -295,6 +297,7 @@ const ComposerBody = memo(function Composer({
   // Read through a ref: the subscription outlives the render whose pickers state it would see.
   const showReplacedDraft = useRef((_text: string) => {});
   showReplacedDraft.current = (text) => {
+    console.log(`DBG replaced ${JSON.stringify(text)}`);
     // An edit like typing: a send still in flight must not restore its older text over it.
     markEdited();
     const bindings = readComposerDraftBindings(draftKey);
