@@ -4,7 +4,8 @@
 # four the release workflow's (dozo-desktop-release.yml), which runs on a desktop-v<version> tag.
 #   plan     Is there anything to release, and under which versions? Reads the last successful
 #            dozo-deploy run, the published releases (gh) and the tags of this checkout. Writes
-#            sha, desktop, server, server_new and release=yes to $GITHUB_OUTPUT.
+#            sha, desktop, server, server_new and release=yes to $GITHUB_OUTPUT. A scheduled run
+#            also needs an upstream sync merged since the last published release.
 #            Last line: DESKTOP-AUTO: PLAN|SKIP|FAIL (...).
 #   run      Tags $SHA and starts the workflows on the tags, one after the other: the local server
 #            (only when SERVER_NEW=yes; its release is then published, never as the latest), then
@@ -80,6 +81,14 @@ changed() {
   [ "$rc" -le 1 ] || verdict DESKTOP-AUTO FAIL "git could not compare $1 and $2"
   [ "$rc" -eq 1 ]
 }
+# synced_since <tag> <commit>: true when <commit> holds an upstream commit <tag> does not, that is
+# an upstream sync merged in between. No origin/upstream-main ends the run: never read as "no sync".
+synced_since() {
+  local up
+  up=$(git -C "$repo" merge-base "$2" origin/upstream-main 2>/dev/null) ||
+    verdict DESKTOP-AUTO FAIL "${2:0:12} and origin/upstream-main share no commit (the checkout needs upstream-main)"
+  ! git -C "$repo" merge-base --is-ancestor "$up" "$1"
+}
 # Published, not merely tagged: a release whose build failed reached nobody.
 published() {
   gh api "repos/$R/releases?per_page=100" --paginate --jq '.[] | select(.draft | not) | .tag_name'
@@ -114,6 +123,11 @@ plan() {
     verdict DESKTOP-AUTO SKIP "production runs ${sha:0:12}, from before this release path: it starts with the first deploy that has it"
   changed "$base" "$sha" "${DESKTOP_PATHS[@]}" "${SERVER_PATHS[@]}" ||
     verdict DESKTOP-AUTO SKIP "nothing the app or its local server is built from changed between $base and ${sha:0:12}"
+  # The schedule follows the monthly upstream sync (dozo/SYNC.md): no sync merged since $base, no
+  # release. A person who starts the run asks regardless.
+  if [ "${GITHUB_EVENT_NAME:-}" != workflow_dispatch ] && ! synced_since "$base" "$sha"; then
+    verdict DESKTOP-AUTO SKIP "no upstream sync merged between $base and ${sha:0:12}"
+  fi
 
   # The next patch after the newest tag, published or not (a number is never used twice), or the
   # tree's own version when a person raised it past that.

@@ -362,7 +362,7 @@ olc() {
       else printf '%s\n' "$out"; fail "dozo command (dozo/cli/dozo.test.mjs)"; fi
     else fail "dozo/cli/dozo.test.mjs missing: the dozo command is not tested"; fi
       olc_job_end cli) > "$OLC_TMP/cli.out" 2>&1 &
-    # What the daily sync may publish and auto-merge after its agent (dozo/sync-agent/check.mjs).
+    # What the monthly sync may publish and auto-merge after its agent (dozo/sync-agent/check.mjs).
     ( FAILS=()
     if [ -f dozo/sync-agent/check.test.mjs ]; then
       if out=$(drun syncagent-test --user "$(id -u):$(id -g)" -v "$ROOT:/r:ro" -w /r "$NODE_IMAGE" node --test dozo/sync-agent/check.test.mjs 2>&1); then

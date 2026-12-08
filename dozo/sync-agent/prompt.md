@@ -1,4 +1,4 @@
-Daily upstream sync for the Dozo fork, running unattended on a GitHub Actions runner. Do not ask questions. Read `dozo/SYNC.md` first: it is the procedure and the rules.
+Monthly upstream sync for the Dozo fork, running unattended on a GitHub Actions runner. Do not ask questions. Read `dozo/SYNC.md` first: it is the procedure and the rules.
 
 You are in a checkout of this repository, on the branch `sync/upstream-<sha>` that `dozo/sync.sh` made: `main` merged with upstream (elie222/rakazo `main`), merge commit already made. `make olc` fails on it; its output is in the file named at the end of this message. You have no push credentials and no GitHub access: do not push, do not open pull requests, do not call `gh`. A later step publishes your commits and decides, with a check you cannot change, whether the pull request merges by itself.
 

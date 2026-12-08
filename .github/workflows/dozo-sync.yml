@@ -1,6 +1,6 @@
 name: dozo-sync
 
-# Daily upstream sync, entirely on GitHub runners (dozo/SYNC.md, step 4). Three jobs:
+# Monthly upstream sync, entirely on GitHub runners (dozo/SYNC.md, step 4). Three jobs:
 # - merge: dozo/sync.sh builds sync/upstream-<sha> from main and runs make olc. Read-only token, no
 #   secret. Nothing to merge, or an open sync pull request already carries this upstream tip: done,
 #   no model is called.
@@ -22,9 +22,11 @@ name: dozo-sync
 # request with it also makes dozo-gate run on it, which GITHUB_TOKEN would not.
 # Third-party actions are pinned to a full commit SHA with the version in a comment; the agent's
 # OpenCode CLI to an exact npm version.
+# Once a month, on the 1st: the desktop release (3rd) and the iOS release (4th) follow and build only
+# when a sync merged since their last release.
 on:
   schedule:
-    - cron: "37 5 * * *"
+    - cron: "37 5 1 * *"
   workflow_dispatch:
     inputs:
       fast:

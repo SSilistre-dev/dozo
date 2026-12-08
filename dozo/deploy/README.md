@@ -627,7 +627,7 @@ would never retire them.
 ## Automatic deploy
 
 `.github/workflows/dozo-deploy.yml` deploys `main` from a GitHub runner after it moves, so the
-daily upstream sync and every merged pull request reach the host with no person's machine
+monthly upstream sync and every merged pull request reach the host with no person's machine
 involved. It runs `deploy.sh`, the same path as above, and `deploy.sh` from a machine keeps
 working: the two take turns through the deploy lock.
 

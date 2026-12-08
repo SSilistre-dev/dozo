@@ -33,11 +33,12 @@ name: dozo-mobile-ios
 # are the same expression and change together.
 # Third-party actions are pinned to a full commit SHA with the version in a comment (the same
 # SHAs the other dozo-* workflows use).
-# About every two weeks, which is how long App Review tends to take: the 1st and the 15th of each
-# month. Cron has no "every other week", and days of the month need no rule for a year's end.
+# Once a month, on the 4th: three days after the monthly upstream sync (dozo-sync), for its pull
+# request to merge and deploy. A scheduled run builds only when a sync merged since the newest
+# ios-v* tag; "Run workflow" does not wait for one.
 on:
   schedule:
-    - cron: "23 6 1,15 * *"
+    - cron: "23 6 4 * *"
   workflow_dispatch:
     inputs:
       attempt:
