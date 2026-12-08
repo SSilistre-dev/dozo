@@ -1,13 +1,14 @@
 import type { ThreadSnapshot } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
-import { isSpaceOwner } from "@rakazo/db";
+import { isSpaceOwner, OTHERS_CARD_ANSWERS } from "@rakazo/db";
 import { threadSnapshot as upstreamThreadSnapshot } from "./thread-snapshot.js";
 import type { ThreadTarget } from "./thread-target.js";
 
 /**
  * A chat's snapshot, saying when the viewer owns its Space: the clients then offer them the
  * approval cards of other members' runs too, which the server lets the owner answer
- * (packages/db/src/dozo-space-owner-answers.ts). Reached through the routes' imports (brand.json).
+ * (packages/db/src/dozo-space-owner-answers.ts), offering only the answers the server takes.
+ * Reached through the routes' imports (brand.json).
  */
 export async function threadSnapshot(
   deps: { prisma: PrismaClient },
@@ -22,6 +23,6 @@ export async function threadSnapshot(
     select: { spaceId: true },
   });
   return thread && (await isSpaceOwner(deps.prisma, { spaceId: thread.spaceId, userId: viewerId }))
-    ? { ...snapshot, viewerOwnsSpace: true }
+    ? { ...snapshot, viewerOwnsSpace: true, othersCardAnswers: [...OTHERS_CARD_ANSWERS] }
     : snapshot;
 }

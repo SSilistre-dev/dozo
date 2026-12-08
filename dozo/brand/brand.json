@@ -19477,6 +19477,66 @@
       "reason": "Space owner answers: a chat's snapshot says when the viewer owns its Space (dozo-thread-snapshot.ts)"
     },
     {
+      "file": "packages/contracts/src/threads/thread.ts",
+      "find": "  activeRuns: z.array(RunSchema).optional(),\n  computer: ComputerStatusSchema.optional(),\n",
+      "replace": "  activeRuns: z.array(RunSchema).optional(),\n  /** What the viewer may answer on another member's card; the clients offer only these. */\n  othersCardAnswers: z.array(z.string()).optional(),\n  computer: ComputerStatusSchema.optional(),\n",
+      "reason": "Space owner answers: the snapshot names the answers the server takes from the viewer on another member's card, so the clients offer no choice it would refuse"
+    },
+    {
+      "file": "packages/db/src/index.ts",
+      "find": "export * from \"./spaces/groups.js\";\nexport * from \"./spaces/name-claims.js\";",
+      "replace": "export * from \"./spaces/groups.js\";\nexport * from \"./dozo-space-owner-answers.js\";\nexport * from \"./spaces/name-claims.js\";",
+      "requires": [
+        "packages/db/src/dozo-space-owner-answers.ts"
+      ],
+      "reason": "Space owner answers: the answers the owner may give, which the chat's snapshot sends (dozo-thread-snapshot.ts)"
+    },
+    {
+      "file": "packages/core/src/index.ts",
+      "find": "export * from \"./asks/ask-replies.js\";\nexport * from \"./asks/chat-app-asks.js\";",
+      "replace": "export * from \"./asks/ask-replies.js\";\nexport * from \"./dozo-offered-answers.js\";\nexport * from \"./asks/chat-app-asks.js\";",
+      "requires": [
+        "packages/core/src/dozo-offered-answers.ts"
+      ],
+      "reason": "Space owner answers: the chat views offer on another member's card only the answers the server takes (dozo-offered-answers.ts)"
+    },
+    {
+      "file": "apps/web/src/pages/shell/chat/use-transcript-view.ts",
+      "find": "  dismissableAskMessageIds,\n  foldPeerReplies,\n",
+      "replace": "  dismissableAskMessageIds,\n  dozoOfferedAnswers,\n  foldPeerReplies,\n",
+      "requires": [
+        "packages/core/src/dozo-offered-answers.ts"
+      ],
+      "reason": "Space owner answers: the import of the rule below"
+    },
+    {
+      "file": "apps/web/src/pages/shell/chat/use-transcript-view.ts",
+      "find": "    () => foldPeerReplies(activeSnapshot?.messages ?? [], { includePeerReceipts: true }),\n    [activeSnapshot?.messages],",
+      "replace": "    () =>\n      foldPeerReplies(dozoOfferedAnswers(activeSnapshot, meId) ?? [], {\n        includePeerReceipts: true,\n      }),\n    [activeSnapshot, meId],",
+      "requires": [
+        "packages/core/src/dozo-offered-answers.ts"
+      ],
+      "reason": "Space owner answers: another member's card offers the viewer only the answers the server takes from them (dozo-offered-answers.ts)"
+    },
+    {
+      "file": "apps/mobile/components/thread/thread-screen.tsx",
+      "find": "  displayName as safeDisplayName,\n  shownBotThreadId,\n",
+      "replace": "  displayName as safeDisplayName,\n  dozoOfferedAnswers,\n  shownBotThreadId,\n",
+      "requires": [
+        "packages/core/src/dozo-offered-answers.ts"
+      ],
+      "reason": "Space owner answers: the import of the rule below"
+    },
+    {
+      "file": "apps/mobile/components/thread/thread-screen.tsx",
+      "find": "  const transcript = useThreadTranscript(snap?.messages, inGroup);\n",
+      "replace": "  const offeredMessages = useMemo(() => dozoOfferedAnswers(snap, userId), [snap, userId]);\n  const transcript = useThreadTranscript(offeredMessages, inGroup);\n",
+      "requires": [
+        "packages/core/src/dozo-offered-answers.ts"
+      ],
+      "reason": "Space owner answers: another member's card offers the viewer only the answers the server takes from them (dozo-offered-answers.ts)"
+    },
+    {
       "file": "packages/adapters/src/runs/tools/run-tools-tasks.ts",
       "find": "*/\nasync function routineVisibilityFor(",
       "replace": "*/\nexport async function routineVisibilityFor(",

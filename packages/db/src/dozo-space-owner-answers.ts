@@ -8,6 +8,9 @@ import { isSpaceOwner } from "./spaces/space-members.js";
  * the run with that member's accounts, so the owner may let an action go ahead or stop it, never
  * change it or let it go ahead again.
  */
+/** What the Space's owner may answer on another member's approval card; the snapshot sends it. */
+export const OTHERS_CARD_ANSWERS: readonly string[] = ["allow", "deny"];
+
 export async function dozoAnswersFor(
   tx: Prisma.TransactionClient,
   input: { spaceId: string; answeredByUserId: string; answer: string },
@@ -17,7 +20,7 @@ export async function dozoAnswersFor(
   if (runUserId === input.answeredByUserId) return true;
   if (!approvalAsk) return false;
   // A draft card's answer is the draft itself (outgoing-draft.ts), checked unchanged below.
-  if (!["allow", "deny"].includes(input.answer) && !input.answer.startsWith("{")) return false;
+  if (!OTHERS_CARD_ANSWERS.includes(input.answer) && !input.answer.startsWith("{")) return false;
   return isSpaceOwner(tx, { spaceId: input.spaceId, userId: input.answeredByUserId });
 }
 
