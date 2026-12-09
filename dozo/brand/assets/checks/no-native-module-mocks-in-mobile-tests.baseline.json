@@ -167,6 +167,7 @@
   "apps/mobile/lib/dozo-computer-sign-in.test.tsx": 2,
   "apps/mobile/lib/dozo-connection-line.test.tsx": 1,
   "apps/mobile/lib/dozo-feedback.test.tsx": 2,
+  "apps/mobile/lib/dozo-group-leader-row.test.tsx": 1,
   "apps/mobile/lib/dozo-handoff-marker.test.tsx": 1,
   "apps/mobile/lib/dozo-hosted-asks-row.test.tsx": 1,
   "apps/mobile/lib/dozo-inbox-chat-row.test.tsx": 2,

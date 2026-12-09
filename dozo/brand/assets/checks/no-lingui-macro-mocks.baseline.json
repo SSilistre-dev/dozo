@@ -12,6 +12,7 @@
   "apps/mobile/lib/dozo-chat-export.test.tsx": 1,
   "apps/mobile/lib/dozo-chat-switcher.test.tsx": 1,
   "apps/mobile/lib/dozo-connection-line.test.tsx": 1,
+  "apps/mobile/lib/dozo-group-leader-row.test.tsx": 1,
   "apps/mobile/lib/dozo-handoff-marker.test.tsx": 1,
   "apps/mobile/lib/dozo-inbox-chat-row.test.tsx": 1,
   "apps/mobile/lib/dozo-learning-setting.test.tsx": 1,
