@@ -12,6 +12,9 @@ const fake = vi.hoisted(() => ({
   startLogin: vi.fn(),
   sendCode: vi.fn(),
   cancel: vi.fn(),
+  canAddAgent: vi.fn(),
+  saveAgent: vi.fn(),
+  removeAgent: vi.fn(),
 }));
 
 vi.mock("@rakazo/adapters", async (importOriginal) => ({
@@ -21,6 +24,9 @@ vi.mock("@rakazo/adapters", async (importOriginal) => ({
   startCliAccountLogin: fake.startLogin,
   sendCliLoginCode: fake.sendCode,
   cancelCliLogin: fake.cancel,
+  canAddCustomAgent: fake.canAddAgent,
+  saveCustomAgent: fake.saveAgent,
+  removeCustomAgent: fake.removeAgent,
 }));
 vi.mock("./models/model-credentials.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./models/model-credentials.js")>()),
@@ -81,13 +87,16 @@ describe("CLI account routes", () => {
     fake.startLogin.mockReset().mockResolvedValue({ status: "waiting" });
     fake.sendCode.mockReset();
     fake.cancel.mockReset().mockResolvedValue(undefined);
+    fake.canAddAgent.mockReset().mockResolvedValue(true);
+    fake.saveAgent.mockReset().mockResolvedValue(undefined);
+    fake.removeAgent.mockReset().mockResolvedValue(undefined);
     publishRosterChange.mockClear();
     executed.length = 0;
     existing.id = null;
   });
 
   it("lists the caller's tools", async () => {
-    expect(await client("ada").list()).toEqual({ tools: [TOOL] });
+    expect(await client("ada").list()).toEqual({ tools: [TOOL], canAddAgent: true });
     expect(fake.read).toHaveBeenCalledWith({ prisma, secretStore: secrets }, "ada");
   });
 
@@ -95,6 +104,7 @@ describe("CLI account routes", () => {
     fake.read.mockResolvedValueOnce([{ ...TOOL, connected: true }]);
     expect(await client("ada").connect({ provider: "tool-a" })).toEqual({
       tools: [{ ...TOOL, connected: true }],
+      canAddAgent: true,
     });
     expect(fake.connection).toHaveBeenCalledWith(
       { prisma, secretStore: secrets },
@@ -171,7 +181,10 @@ describe("CLI account routes", () => {
   });
 
   it("starts another account's sign-in, and saves it as the caller's own once the tool says so", async () => {
-    expect(await client("ada").addAccount({ provider: "tool-a" })).toEqual({ tools: [TOOL] });
+    expect(await client("ada").addAccount({ provider: "tool-a" })).toEqual({
+      tools: [TOOL],
+      canAddAgent: true,
+    });
     const [, userId, provider, handlers] = fake.startLogin.mock.calls[0]!;
     expect([userId, provider]).toEqual(["ada", "tool-a"]);
     // The sign-in ends after the request; its steps signal the caller's apps.
@@ -192,6 +205,28 @@ describe("CLI account routes", () => {
     await client("ada").cancelLogin({ provider: "tool-a" });
     expect(fake.cancel).toHaveBeenCalledWith("ada", "tool-a");
     expect(publishRosterChange).toHaveBeenCalledWith({ userIds: ["ada"] });
+  });
+
+  it("saves and removes the caller's own agent, and signals only the caller's apps", async () => {
+    await client("ada").saveAgent({ id: "a-1", name: "Mine", command: "my-agent" });
+    expect(fake.saveAgent).toHaveBeenCalledWith(
+      { prisma, secretStore: secrets },
+      "ada",
+      { name: "Mine", command: "my-agent", args: [], envNames: [] },
+      "a-1",
+    );
+    await client("ada").removeAgent({ id: "a-1" });
+    expect(fake.removeAgent).toHaveBeenCalledWith({ prisma, secretStore: secrets }, "ada", "a-1");
+    expect(publishRosterChange).toHaveBeenCalledTimes(2);
+    expect(publishRosterChange).toHaveBeenCalledWith({ userIds: ["ada"] });
+  });
+
+  it("passes an agent's refusal on and signals nothing", async () => {
+    fake.saveAgent.mockRejectedValue(new ClientError("FORBIDDEN", "Not on this server."));
+    await expect(client("ada").saveAgent({ name: "Mine", command: "my-agent" })).rejects.toThrow(
+      "Not on this server.",
+    );
+    expect(publishRosterChange).not.toHaveBeenCalled();
   });
 
   it("refuses a caller who is not signed in", async () => {

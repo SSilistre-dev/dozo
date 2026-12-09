@@ -32,6 +32,8 @@ function table(initial: string[] = [], credentials: Record<string, string> = {})
   const prisma = {
     $queryRaw: vi.fn(async (strings: TemplateStringsArray, provider?: string) => {
       const text = sql(strings);
+      // The person added no agents of their own here.
+      if (text.includes("dozo_custom_agents")) return [];
       if (text.includes("WHERE provider")) return rows.has(provider!) ? [{ provider }] : [];
       return [...rows.values()].map((credentialId) => ({ credentialId }));
     }),

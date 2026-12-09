@@ -131,6 +131,9 @@ describe.skipIf(process.platform === "win32")("agent mode with Codex", () => {
       runtime().run(request({ model: { provider: "openrouter", id: "m" } }), {}),
     );
     expect(textOf(events)).toBe("from the model");
+    // A runtime that reads no person's own agents leaves their ids to the model runtime too.
+    const own = request({ model: { provider: "custom-agent-a1", id: "default" } });
+    expect(textOf(await collect(runtime().run(own, {})))).toBe("from the model");
     await expect(collect(runtime().run(request(), {}))).rejects.toThrow(/not turned on/);
     // On a hosted server (no person's computer) the catalog lists the agent so a connection to one
     // on a paired computer can name it (dozo-device-agent.ts), but no turn streams from the copy.
@@ -831,6 +834,37 @@ describe.skipIf(process.platform === "win32")("the server's runtime", () => {
     // With the setting on, the run goes on to ask who started it, as with the file.
     row.current = true;
     await expect(collect(serverRuntime.run(request(), {}))).rejects.toThrow(AGENT_OWN_RUNS_ONLY);
+  });
+
+  it("runs a person's own agent only while its row is there, asking who started it", async () => {
+    computer("reply", { enabled: false });
+    const provider = "custom-agent-a1";
+    const agents = {
+      current: [
+        { id: "a1", userId: "ada", name: "Mine", command: "codex", args: [], envNames: [] },
+      ],
+    };
+    const prisma = {
+      user: { count: async () => 1 },
+      // The person's own agents, and the setting that turned the first one on.
+      $queryRaw: async (strings: TemplateStringsArray) =>
+        strings.join("?").includes("dozo_custom_agents") ? agents.current : [{ provider }],
+      run: {
+        findUnique: async () => ({ trigger: "messaging", userId: "ada", sourceMessage: null }),
+      },
+    } as unknown as Parameters<typeof cliModelRuntime>[2]["prisma"];
+    const serverRuntime = cliModelRuntime(
+      { defaultProvider: "openrouter", defaultModel: "m", deploymentModelConfigured: false },
+      model,
+      { prisma, billingEnabled: false },
+    );
+    const own = request({
+      model: { provider, id: "default", apiKey: "dozo-cli-account:home" },
+    });
+    await expect(collect(serverRuntime.run(own, {}))).rejects.toThrow(AGENT_OWN_RUNS_ONLY);
+    agents.current = [];
+    await expect(collect(serverRuntime.run(own, {}))).rejects.toThrow(AGENT_RECONNECT_ERROR);
+    expect(logged()).toEqual([]);
   });
 });
 

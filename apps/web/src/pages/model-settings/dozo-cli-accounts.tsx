@@ -1,7 +1,20 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { DozoCliTool } from "@rakazo/contracts";
-import { Button, Checkbox, Input } from "@rakazo/ui-web";
-import { useState } from "react";
+import { DOZO_CUSTOM_AGENT_LIMITS, DozoCustomAgentInputSchema } from "@rakazo/contracts";
+import {
+  Button,
+  Checkbox,
+  Field,
+  FieldDescription,
+  FieldError,
+  FieldGroup,
+  FieldLabel,
+  Input,
+  Textarea,
+} from "@rakazo/ui-web";
+import { Plus, Trash2 } from "lucide-react";
+import { useId, useState } from "react";
+import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { SettingsGroup, SettingsRow } from "../../components/settings/SettingsRows";
 import { toastError } from "../../lib/dozo-error-text";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
@@ -11,14 +24,16 @@ import { TOOLS_KEY, useCliTools } from "./dozo-cli-providers";
 export { dozoCliAccountsChanged, useDozoCliProviders } from "./dozo-cli-providers";
 
 /** One action on a tool, saved through the server; a failure says what it could not do. */
-function useToolAction(
-  save: (provider: string, rpc: RpcClient) => Promise<unknown>,
+function useToolAction<Input = string>(
+  save: (input: Input, rpc: RpcClient) => Promise<unknown>,
   failed: string,
+  onSaved?: () => void,
 ) {
   const queries = useSpaceQueries();
   return useSave({
     save,
     stale: [TOOLS_KEY, queries.models.credentials.queryKey(), queries.models.list.queryKey()],
+    ...(onSaved ? { onSaved } : {}),
     onFailed: (error) => toastError(failed, error),
   });
 }
@@ -147,12 +162,176 @@ function DownloadLink({ href }: { href: string }) {
   );
 }
 
+/**
+ * A program on this computer that the person runs as an agent of their own: added without `tool`,
+ * edited or removed with it. Arguments go one per line because one may hold spaces; the variables
+ * are names only, their values read from the person's login shell each time the agent starts.
+ */
+function CustomAgentForm({ tool, onDone }: { tool?: DozoCliTool; onDone: () => void }) {
+  const { t } = useLingui();
+  const id = useId();
+  const custom = tool?.custom;
+  const [name, setName] = useState(tool?.name ?? "");
+  const [command, setCommand] = useState(custom?.command ?? "");
+  const [args, setArgs] = useState(custom?.args.join("\n") ?? "");
+  const [envNames, setEnvNames] = useState(custom?.envNames.join(" ") ?? "");
+  const [removing, setRemoving] = useState(false);
+  const parsed = DozoCustomAgentInputSchema.safeParse({
+    name,
+    command,
+    // An argument may hold spaces of its own: only empty lines are dropped.
+    args: args.split(/\r?\n/).filter(Boolean),
+    envNames: [...new Set(envNames.split(/[\s,]+/).filter(Boolean))],
+  });
+  const invalid = new Set(parsed.error?.issues.map((issue) => issue.path[0]));
+  const save = useToolAction(
+    (agent: NonNullable<typeof parsed.data>, rpc) =>
+      rpc.dozoCliAccounts.saveAgent({ ...agent, ...(custom ? { id: custom.id } : {}) }),
+    t`Could not save the agent`,
+    onDone,
+  );
+  const remove = useToolAction(
+    (agentId: string, rpc) => rpc.dozoCliAccounts.removeAgent({ id: agentId }),
+    t`Could not remove the agent`,
+    onDone,
+  );
+  // Only a name change keeps the connection; the server drops it for anything the agent runs with.
+  const reconnects =
+    tool?.connected === true &&
+    custom !== undefined &&
+    parsed.data !== undefined &&
+    (parsed.data.command !== custom.command ||
+      parsed.data.args.join("\n") !== custom.args.join("\n") ||
+      parsed.data.envNames.join(" ") !== custom.envNames.join(" "));
+  return (
+    <>
+      <form
+        className="mt-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (parsed.data) save.run(parsed.data);
+        }}
+      >
+        <FieldGroup>
+          <Field>
+            <FieldLabel htmlFor={`${id}-name`}>
+              <Trans>Name</Trans>
+            </FieldLabel>
+            <Input
+              id={`${id}-name`}
+              value={name}
+              maxLength={DOZO_CUSTOM_AGENT_LIMITS.name}
+              autoFocus
+              onChange={(event) => setName(event.target.value)}
+            />
+          </Field>
+          <Field>
+            <FieldLabel htmlFor={`${id}-command`}>
+              <Trans>Command</Trans>
+            </FieldLabel>
+            <Input
+              id={`${id}-command`}
+              value={command}
+              placeholder="my-agent"
+              maxLength={DOZO_CUSTOM_AGENT_LIMITS.command}
+              spellCheck={false}
+              autoCapitalize="off"
+              autoCorrect="off"
+              onChange={(event) => setCommand(event.target.value)}
+            />
+          </Field>
+          <Field data-invalid={invalid.has("args") || undefined}>
+            <FieldLabel htmlFor={`${id}-args`}>
+              <Trans>Arguments, one per line</Trans>
+            </FieldLabel>
+            <Textarea
+              id={`${id}-args`}
+              value={args}
+              placeholder="--acp"
+              rows={2}
+              spellCheck={false}
+              autoCapitalize="off"
+              autoCorrect="off"
+              aria-invalid={invalid.has("args") || undefined}
+              onChange={(event) => setArgs(event.target.value)}
+            />
+            {invalid.has("args") ? (
+              <FieldError>
+                {t`Up to ${DOZO_CUSTOM_AGENT_LIMITS.args} arguments of up to ${DOZO_CUSTOM_AGENT_LIMITS.arg} characters each.`}
+              </FieldError>
+            ) : null}
+          </Field>
+          <Field data-invalid={invalid.has("envNames") || undefined}>
+            <FieldLabel htmlFor={`${id}-env`}>
+              <Trans>Environment variable names</Trans>
+            </FieldLabel>
+            <Input
+              id={`${id}-env`}
+              value={envNames}
+              placeholder="MY_AGENT_API_KEY"
+              spellCheck={false}
+              autoCapitalize="characters"
+              autoCorrect="off"
+              aria-invalid={invalid.has("envNames") || undefined}
+              onChange={(event) => setEnvNames(event.target.value)}
+            />
+            {invalid.has("envNames") ? (
+              <FieldError>
+                {t`Up to ${DOZO_CUSTOM_AGENT_LIMITS.envNames} names of capital letters, digits and _.`}
+              </FieldError>
+            ) : (
+              <FieldDescription>
+                <Trans>Values come from your login shell.</Trans>
+              </FieldDescription>
+            )}
+          </Field>
+          {reconnects ? (
+            <p className="text-body-sm text-muted-foreground">
+              <Trans>Changing the command, arguments or variables means connecting again.</Trans>
+            </p>
+          ) : null}
+          <Field orientation="horizontal">
+            <Button type="submit" size="sm" disabled={save.pending || !parsed.success}>
+              {custom ? <Trans>Save</Trans> : <Trans>Add</Trans>}
+            </Button>
+            <Button type="button" variant="ghost" size="sm" onClick={onDone}>
+              <Trans>Cancel</Trans>
+            </Button>
+            {custom ? (
+              <Button
+                type="button"
+                variant="destructive-secondary"
+                size="sm"
+                className="ms-auto"
+                onClick={() => setRemoving(true)}
+              >
+                <Trash2 aria-hidden data-icon="inline-start" />
+                <Trans>Remove</Trans>
+              </Button>
+            ) : null}
+          </Field>
+        </FieldGroup>
+      </form>
+      {removing && tool && custom ? (
+        <ConfirmDialog
+          title={t`Remove ${tool.name}?`}
+          onCancel={() => setRemoving(false)}
+          busy={remove.pending}
+          confirmLabel={<Trans>Remove</Trans>}
+          onConfirm={() => remove.run(custom.id)}
+        />
+      ) : null}
+    </>
+  );
+}
+
 function CliToolRow({ tool }: { tool: DozoCliTool }) {
   const { t } = useLingui();
   const agent = tool.mode === "agent";
   // An agent on one of the person's computers was turned on in that computer's app: nothing to agree to here.
   const asksConsent = agent && !tool.deviceId;
   const [asking, setAsking] = useState(false);
+  const [editing, setEditing] = useState(false);
   const connect = useToolAction(
     (provider, rpc) =>
       rpc.dozoCliAccounts.connect({
@@ -184,7 +363,12 @@ function CliToolRow({ tool }: { tool: DozoCliTool }) {
       control={
         <>
           {tool.downloadUrl ? <DownloadLink href={tool.downloadUrl} /> : null}
-          {tool.connected || asking || !tool.found ? null : tool.signedIn === false ? (
+          {tool.custom && !tool.found ? (
+            <span className="text-body-sm text-muted-foreground">
+              <Trans>Command not found</Trans>
+            </span>
+          ) : null}
+          {tool.connected || asking || editing || !tool.found ? null : tool.signedIn === false ? (
             <span className="text-body-sm text-muted-foreground">
               <Trans>Not signed in</Trans>
             </span>
@@ -208,9 +392,22 @@ function CliToolRow({ tool }: { tool: DozoCliTool }) {
               <Trans>Add account</Trans>
             </Button>
           ) : null}
+          {tool.custom && !editing ? (
+            <Button
+              size="sm"
+              variant="text"
+              onClick={() => {
+                setAsking(false);
+                setEditing(true);
+              }}
+            >
+              <Trans>Edit</Trans>
+            </Button>
+          ) : null}
         </>
       }
     >
+      {editing ? <CustomAgentForm tool={tool} onDone={() => setEditing(false)} /> : null}
       {asking && !tool.connected ? (
         <AgentConsent
           termsRisk={tool.termsRisk === true}
@@ -225,19 +422,41 @@ function CliToolRow({ tool }: { tool: DozoCliTool }) {
 }
 
 /**
- * One row per installed tool with something to do, and one per agent that is not installed, with
- * its maker's page; nothing at all where there is none.
+ * One row per installed tool with something to do, one per agent that is not installed, with its
+ * maker's page, and one per agent of the person's own, which stays to be edited; nothing at all
+ * where there is none and no agent may be added.
  */
 export function DozoCliAccounts() {
-  const tools = useCliTools().filter((tool) =>
-    tool.found ? !tool.connected || tool.canAdd || tool.login : tool.downloadUrl,
+  const { tools: all, canAddAgent } = useCliTools();
+  const [adding, setAdding] = useState(false);
+  const tools = all.filter(
+    (tool) =>
+      tool.custom || (tool.found ? !tool.connected || tool.canAdd || tool.login : tool.downloadUrl),
   );
-  if (!tools.length) return null;
+  const add =
+    canAddAgent && !adding ? (
+      <Button size="sm" variant="secondary" onClick={() => setAdding(true)}>
+        <Plus aria-hidden data-icon="inline-start" />
+        <Trans>Add agent</Trans>
+      </Button>
+    ) : null;
+  // An empty group would draw an empty bordered box under the button.
+  if (!tools.length && !adding)
+    return add ? (
+      <div className="mt-3 flex justify-end" data-testid="dozo-cli-accounts">
+        {add}
+      </div>
+    ) : null;
   return (
-    <SettingsGroup className="mt-3" data-testid="dozo-cli-accounts">
+    <SettingsGroup className="mt-3" action={add} data-testid="dozo-cli-accounts">
       {tools.map((tool) => (
         <CliToolRow key={`${tool.provider}:${tool.deviceId ?? ""}`} tool={tool} />
       ))}
+      {adding ? (
+        <SettingsRow label={<Trans>New agent</Trans>}>
+          <CustomAgentForm onDone={() => setAdding(false)} />
+        </SettingsRow>
+      ) : null}
     </SettingsGroup>
   );
 }

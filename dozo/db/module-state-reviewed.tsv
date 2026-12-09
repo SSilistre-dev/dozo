@@ -43,6 +43,7 @@ packages/adapters/src/cli-models/acp/dozo-acp-agent-approval.ts	module	const TOO
 packages/adapters/src/cli-models/acp/dozo-acp-agent.ts	fn acpSession	let lead = instructions.trim() ? `Instructions:\n${instructions.trim()}\n\n` : "";	local	per-call local, dies with the call
 packages/adapters/src/cli-models/acp/dozo-acp-agent.ts	fn acpSession	const waiting = new Map<string, { id: number | string; params: Record<string, unknown> }>();	run	permission requests of one agent session, answered or cancelled when it ends
 packages/adapters/src/cli-models/acp/dozo-acp-agent.ts	fn answeringRequests	const requests: Started["requests"] = {};	run	requests of one agent process, answered in its own run
+packages/adapters/src/cli-models/acp/dozo-custom-agents.ts	module	const RESERVED_ENV = new Set(["PATH", "HOME", "USER", "LOGNAME", "SHELL"]);	global-safe	constant set of fixed variable names, never changed after load
 packages/adapters/src/cli-models/codex/dozo-codex-agent.ts	fn codexSession	const waiting = new Map<	run	one agent session's pending requests and turn state, dies with the session
 packages/adapters/src/cli-models/codex/dozo-codex-agent.ts	fn codexSession	let turnId: Promise<string | undefined> = Promise.resolve(undefined);	run	one agent session's pending requests and turn state, dies with the session
 packages/adapters/src/cli-models/codex/dozo-codex-agent.ts	fn codexSession	let resetsAt: number | undefined;	run	one agent session's pending requests and turn state, dies with the session

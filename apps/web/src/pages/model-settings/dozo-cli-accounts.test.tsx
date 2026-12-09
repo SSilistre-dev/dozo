@@ -12,6 +12,8 @@ const api = vi.hoisted(() => ({
   addAccount: vi.fn(),
   sendCode: vi.fn(),
   cancelLogin: vi.fn(),
+  saveAgent: vi.fn(),
+  removeAgent: vi.fn(),
   toastError: vi.fn(),
 }));
 
@@ -26,11 +28,20 @@ vi.mock("../../lib/query/rpc", () => {
       addAccount: api.addAccount,
       sendCode: api.sendCode,
       cancelLogin: api.cancelLogin,
+      saveAgent: api.saveAgent,
+      removeAgent: api.removeAgent,
     },
   });
   return { rpc, rpcForSpace: () => rpc, createSpaceRpc: () => rpc, selectedSpaceId: () => null };
 });
 vi.mock("../../lib/dozo-error-text", () => ({ toastError: api.toastError }));
+vi.mock("../../components/ConfirmDialog", () => ({
+  ConfirmDialog: ({ title, onConfirm }: { title: ReactNode; onConfirm: () => void }) => (
+    <button type="button" data-testid="confirm" onClick={onConfirm}>
+      {title}
+    </button>
+  ),
+}));
 vi.mock("@lingui/react/macro", () => ({
   useLingui: () => ({
     t: (strings: TemplateStringsArray, ...values: unknown[]) =>
@@ -45,6 +56,14 @@ vi.mock("@rakazo/ui-web", () => ({
     </button>
   ),
   Input: (props: ComponentProps<"input">) => <input {...props} />,
+  Textarea: (props: ComponentProps<"textarea">) => <textarea {...props} />,
+  Field: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  FieldGroup: ({ children }: { children: ReactNode }) => <div>{children}</div>,
+  FieldLabel: ({ htmlFor, children }: { htmlFor: string; children: ReactNode }) => (
+    <label htmlFor={htmlFor}>{children}</label>
+  ),
+  FieldDescription: ({ children }: { children: ReactNode }) => <p>{children}</p>,
+  FieldError: ({ children }: { children: ReactNode }) => <div role="alert">{children}</div>,
   Checkbox: ({
     checked,
     onCheckedChange,
@@ -88,9 +107,15 @@ const button = (text: string) =>
   [...container.querySelectorAll("button")].find((element) => element.textContent === text);
 const codeField = () => container.querySelector<HTMLInputElement>('input[aria-label="Code"]');
 
+/** The field a form label names. */
+const field = (label: string) => {
+  const named = [...container.querySelectorAll("label")].find((l) => l.textContent === label);
+  return document.getElementById(named?.htmlFor ?? "") as HTMLInputElement | HTMLTextAreaElement;
+};
+
 /** Types into a controlled field the way a person does. */
-function type(input: HTMLInputElement, value: string) {
-  const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+function type(input: HTMLInputElement | HTMLTextAreaElement, value: string) {
+  const setter = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(input), "value")?.set;
   setter?.call(input, value);
   input.dispatchEvent(new Event("input", { bubbles: true }));
 }
@@ -348,6 +373,111 @@ describe("an agent on one of the person's computers", () => {
     await render(<DozoCliAccounts />);
     await vi.waitFor(() => expect(container.textContent).toContain("Desktop"));
     expect(container.textContent).not.toContain("Laptop");
+  });
+});
+
+describe("an agent of the person's own", () => {
+  const own = (over: Partial<DozoCliTool> = {}) =>
+    tool({
+      mode: "agent",
+      signedIn: null,
+      provider: "custom-agent-a1",
+      name: "My agent",
+      custom: { id: "a1", command: "my-agent", args: ["--acp"], envNames: ["MY_KEY"] },
+      ...over,
+    });
+
+  it("is offered only where the server allows it, and saves what the form says", async () => {
+    api.list.mockResolvedValue({ tools: [], canAddAgent: true });
+    api.saveAgent.mockImplementation(async () => {
+      const saved = { tools: [own()], canAddAgent: true };
+      api.list.mockResolvedValue(saved);
+      return saved;
+    });
+    await render(<DozoCliAccounts />);
+    await vi.waitFor(() => expect(button("Add agent")).toBeDefined());
+    await act(async () => button("Add agent")?.click());
+    expect(button("Add")?.disabled).toBe(true);
+    await act(async () => {
+      type(field("Name"), " My agent ");
+      type(field("Command"), "my-agent");
+      type(field("Arguments, one per line"), "--acp\n\n--model fast\n");
+      type(field("Environment variable names"), "MY_KEY, OTHER_KEY MY_KEY");
+    });
+    await act(async () => button("Add")?.click());
+    expect(api.saveAgent).toHaveBeenCalledWith({
+      name: "My agent",
+      command: "my-agent",
+      args: ["--acp", "--model fast"],
+      envNames: ["MY_KEY", "OTHER_KEY"],
+    });
+    await vi.waitFor(() => expect(field("Name")).toBeNull());
+    expect(container.textContent).toContain("My agent");
+  });
+
+  it("keeps the form from saving a variable name the server would refuse", async () => {
+    api.list.mockResolvedValue({ tools: [], canAddAgent: true });
+    await render(<DozoCliAccounts />);
+    await vi.waitFor(() => expect(button("Add agent")).toBeDefined());
+    await act(async () => button("Add agent")?.click());
+    await act(async () => {
+      type(field("Name"), "My agent");
+      type(field("Command"), "my-agent");
+      type(field("Environment variable names"), "my_key");
+    });
+    expect(button("Add")?.disabled).toBe(true);
+    expect(container.querySelector('[role="alert"]')).not.toBeNull();
+  });
+
+  it("stays listed once connected, and edits it under its id, saying when it must connect again", async () => {
+    api.list.mockResolvedValue({ tools: [own({ connected: true })], canAddAgent: false });
+    api.saveAgent.mockResolvedValue({ tools: [own({ connected: false })], canAddAgent: false });
+    await render(<DozoCliAccounts />);
+    await vi.waitFor(() => expect(button("Edit")).toBeDefined());
+    expect(button("Add agent")).toBeUndefined();
+    await act(async () => button("Edit")?.click());
+    expect(field("Command").value).toBe("my-agent");
+    expect(field("Arguments, one per line").value).toBe("--acp");
+    await act(async () => type(field("Name"), "Renamed"));
+    expect(container.textContent).not.toContain("connecting again");
+    await act(async () => type(field("Command"), "/opt/agent/bin/agent"));
+    expect(container.textContent).toContain("connecting again");
+    await act(async () => button("Save")?.click());
+    expect(api.saveAgent).toHaveBeenCalledWith({
+      id: "a1",
+      name: "Renamed",
+      command: "/opt/agent/bin/agent",
+      args: ["--acp"],
+      envNames: ["MY_KEY"],
+    });
+  });
+
+  it("is removed only once the person confirms", async () => {
+    api.list.mockResolvedValue({ tools: [own()] });
+    api.removeAgent.mockResolvedValue({ tools: [] });
+    await render(<DozoCliAccounts />);
+    await vi.waitFor(() => expect(button("Edit")).toBeDefined());
+    await act(async () => button("Edit")?.click());
+    await act(async () => button("Remove")?.click());
+    expect(api.removeAgent).not.toHaveBeenCalled();
+    await act(async () =>
+      container.querySelector<HTMLButtonElement>('[data-testid="confirm"]')?.click(),
+    );
+    expect(api.removeAgent).toHaveBeenCalledWith({ id: "a1" });
+  });
+
+  it("says so when the server refuses it", async () => {
+    api.list.mockResolvedValue({ tools: [own()] });
+    const failure = new Error("Not found on this computer.");
+    api.saveAgent.mockRejectedValue(failure);
+    await render(<DozoCliAccounts />);
+    await vi.waitFor(() => expect(button("Edit")).toBeDefined());
+    await act(async () => button("Edit")?.click());
+    await act(async () => button("Save")?.click());
+    await vi.waitFor(() =>
+      expect(api.toastError).toHaveBeenCalledWith("Could not save the agent", failure),
+    );
+    expect(field("Name")).not.toBeNull();
   });
 });
 

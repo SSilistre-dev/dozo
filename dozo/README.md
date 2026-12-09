@@ -692,7 +692,8 @@ unverified. Nothing is edited by hand any more:
   the agent passes its check, the connection is saved and a row in `dozo_agent_modes` names the
   agent and that connection (no row is off). It is a setting of the server, written only by its one
   person's signed-in session (an access token never reaches this call), that holds an agent id and a
-  connection and nothing else: never a path or a command line. If saving the connection goes through
+  connection and nothing else: never a path or a command line (the person's own agents, below, name
+  theirs in a table of their own). If saving the connection goes through
   and writing the row does not, the agent shows as not connected, and connecting again takes the
   saved connection over. Nothing restarts: the agents are always in the catalog, and a run reads
   the setting.
@@ -723,6 +724,18 @@ unverified. Nothing is edited by hand any more:
   Grok cannot be connected), its sign-in from `session/new`, and waits for it to list Dozo's tools.
   Antigravity also asks the person to accept, separately, that Google's terms count this use as a
   reason to close their account. ACP reports no usage limits: an agent's own error is shown as is.
+- **Your own ACP agents:** on the same servers the person can add up to 8 ACP agents of their own
+  (`acp/dozo-custom-agents.ts`, table `dozo_custom_agents`): a name, a program (a name on their login
+  `PATH` or a full path to an executable file), its arguments and the names of up to 16 variables
+  it gets from their login shell. Unlike the mode table this names a program, and only there: the
+  server that runs on their own computer and serves only them, which starts it as them. The server
+  checks it when it is saved and again at each start (no shell, no relative path, no control
+  characters, no `PATH`, `HOME`, `USER`, `LOGNAME` or `SHELL`), reads the variables' values from a
+  login shell at each start and never stores them. Connecting asks for the same agreement and check
+  as a built-in agent, except that no agent version is checked, only ACP version 1. Changing the
+  program, its arguments or its variables, or removing it, removes its connection. Never on the
+  hosted service: the device connection never lets a server name a program for a computer to
+  start.
 - **Not in agent mode:** runs that text sent with an access token reached (until the bot is trusted
   again), and every run the person did not start with their own message in Dozo.
 - **Not yet:** more accounts or the model pool for agents, a way to turn an agent's mode off in the

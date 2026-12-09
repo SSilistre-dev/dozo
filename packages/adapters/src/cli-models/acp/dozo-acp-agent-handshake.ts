@@ -1,6 +1,6 @@
 import { constants } from "node:fs";
-import { access } from "node:fs/promises";
-import { delimiter, join } from "node:path";
+import { access, stat } from "node:fs/promises";
+import { delimiter, isAbsolute, join } from "node:path";
 import type { AgentStart } from "../dozo-agent.js";
 import type { AgentProcess } from "../dozo-agent-rpc.js";
 import { RpcError } from "../dozo-agent-rpc.js";
@@ -25,7 +25,14 @@ export interface AcpAgentEntry {
   authenticate?: (methods: readonly { id?: unknown }[]) => Record<string, unknown> | undefined;
   termsRisk?: true;
   /** The maker's own page to get the agent from: fixed and https. */
-  downloadUrl: string;
+  downloadUrl?: string;
+  /**
+   * An agent the person added themselves (dozo-custom-agents.ts): no version of it was checked
+   * with Dozo, so only the protocol is; they vouch for their own program.
+   */
+  custom?: true;
+  /** Variables from the person's login shell the agent gets on top of its own environment. */
+  envNames?: readonly string[];
 }
 
 const PROTOCOL_VERSION = 1;
@@ -48,8 +55,20 @@ function inRange(version: unknown, range: AcpAgentEntry["versions"]): boolean {
   return compare(range.min) >= 0 && compare(range.below) < 0;
 }
 
-/** Whether `command` is an executable file on the person's PATH, found without running it. */
+/**
+ * Whether `command` is an executable file on the person's PATH, or at the full path a person's own
+ * agent names, found without running it.
+ */
 export async function onPath(command: string, host: LocalCliHost): Promise<boolean> {
+  if (isAbsolute(command)) {
+    try {
+      if (!(await stat(command)).isFile()) return false;
+      await access(command, constants.X_OK);
+      return true;
+    } catch {
+      return false;
+    }
+  }
   for (const folder of (host.path ?? "").split(delimiter).filter(Boolean)) {
     try {
       await access(join(folder, command), constants.X_OK);
@@ -74,9 +93,11 @@ export async function initialize(agent: AgentProcess, entry: AcpAgentEntry) {
   });
   if (
     answer.protocolVersion !== PROTOCOL_VERSION ||
-    !inRange(answer.agentInfo?.version, entry.versions)
+    (!entry.custom && !inRange(answer.agentInfo?.version, entry.versions))
   )
-    throw new UncheckedAgent(ACP_UNCHECKED(entry.name));
+    throw new UncheckedAgent(
+      entry.custom ? `${entry.name} does not speak ACP version 1.` : ACP_UNCHECKED(entry.name),
+    );
   const step = entry.authenticate?.(answer.authMethods ?? []);
   if (step) await agent.request("authenticate", step);
 }

@@ -1,9 +1,12 @@
 import {
+  canAddCustomAgent,
   cancelCliLogin,
   cliHomeConnection,
   isAgentProvider,
   readCliTools,
+  removeCustomAgent,
   saveAgentConnection,
+  saveCustomAgent,
   sendCliLoginCode,
   startCliAccountLogin,
 } from "@rakazo/adapters";
@@ -12,8 +15,8 @@ import type { RouterContext } from "./routes/context.js";
 
 /**
  * The provider tools on the person's own computer that can run as their models (cli-models in
- * adapters). Only a server the desktop app runs there offers any. Each change, a sign-in step
- * included, signals only their own apps, on the roster stream.
+ * adapters), and the agents the person adds there. Only a server the desktop app runs there offers
+ * any. Each change, a sign-in step included, signals only their own apps, on the roster stream.
  */
 export function dozoCliAccountsRoutes(ctx: RouterContext) {
   const { deps, authed, codexCatalog } = ctx;
@@ -21,7 +24,13 @@ export function dozoCliAccountsRoutes(ctx: RouterContext) {
   const changed = (userId: string) => {
     void deps.events?.publishRosterChange?.({ userIds: [userId] });
   };
-  const tools = async (userId: string) => ({ tools: await readCliTools(cliDeps, userId) });
+  const tools = async (userId: string) => {
+    const [list, canAddAgent] = await Promise.all([
+      readCliTools(cliDeps, userId),
+      canAddCustomAgent(cliDeps, userId),
+    ]);
+    return { tools: list, canAddAgent };
+  };
   return {
     dozoCliAccounts: {
       list: authed.dozoCliAccounts.list.handler(({ context }) => tools(context.actor.userId)),
@@ -73,6 +82,17 @@ export function dozoCliAccountsRoutes(ctx: RouterContext) {
       }),
       cancelLogin: authed.dozoCliAccounts.cancelLogin.handler(async ({ context, input }) => {
         await cancelCliLogin(context.actor.userId, input.provider);
+        changed(context.actor.userId);
+        return tools(context.actor.userId);
+      }),
+      saveAgent: authed.dozoCliAccounts.saveAgent.handler(async ({ context, input }) => {
+        const { id, ...agent } = input;
+        await saveCustomAgent(cliDeps, context.actor.userId, agent, id);
+        changed(context.actor.userId);
+        return tools(context.actor.userId);
+      }),
+      removeAgent: authed.dozoCliAccounts.removeAgent.handler(async ({ context, input }) => {
+        await removeCustomAgent(cliDeps, context.actor.userId, input.id);
         changed(context.actor.userId);
         return tools(context.actor.userId);
       }),

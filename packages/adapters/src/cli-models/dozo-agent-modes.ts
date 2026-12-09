@@ -1,16 +1,21 @@
 import type { PrismaClient } from "@rakazo/db";
+import { customAgentDriver } from "./acp/dozo-custom-agents.js";
 import { enabledAgentProviders } from "./dozo-agent.js";
+import { CUSTOM_AGENT_PREFIX } from "./dozo-agent-types.js";
 import { AGENT_DRIVERS } from "./dozo-cli-providers.js";
 
 // The agents the owner of this server turned on (migration 20270124120000_dozo_agent_modes), read
 // and written with SQL: the table has no model in schema.prisma. One row per agent: on or off,
-// never a path or a command line, so the setting cannot name a program to start.
+// never a path or a command line. Only a person's own agent names a program, in its own table
+// (acp/dozo-custom-agents.ts), and changing that program drops the connection this row belongs to.
 
 type Db = Pick<PrismaClient, "$queryRaw" | "$executeRaw">;
 
-/** The ids the setting may name: the agents Dozo knows, never anything the caller sends. */
-const knownAgent = (provider: string) =>
-  AGENT_DRIVERS.some((driver) => driver.provider === provider);
+const builtIn = (provider: string) => AGENT_DRIVERS.some((driver) => driver.provider === provider);
+
+/** The ids the setting may name: the agents Dozo knows or a person added, never anything else. */
+const knownAgent = async (db: Db, provider: string) =>
+  builtIn(provider) || (await customAgentDriver(db, provider)) !== undefined;
 
 /**
  * Whether the agent's mode is on for this server: the setting, or the line the file
@@ -21,7 +26,7 @@ export async function agentModeEnabled(
   provider: string,
   env: NodeJS.ProcessEnv = process.env,
 ): Promise<boolean> {
-  if (!knownAgent(provider)) return false;
+  if (!(await knownAgent(db, provider))) return false;
   if (enabledAgentProviders(env).has(provider)) return true;
   const rows = await db.$queryRaw<Array<{ provider: string }>>`
     SELECT provider FROM dozo_agent_modes WHERE provider = ${provider}`;
@@ -36,7 +41,7 @@ export async function setAgentMode(
   credentialId?: string,
 ): Promise<void> {
   if (typeof enabled !== "boolean") throw new TypeError("An agent's mode is on or off.");
-  if (!knownAgent(provider)) throw new TypeError("This is not an agent Dozo knows.");
+  if (!(await knownAgent(db, provider))) throw new TypeError("This is not an agent Dozo knows.");
   if (!enabled) {
     await db.$executeRaw`DELETE FROM dozo_agent_modes WHERE provider = ${provider}`;
     return;
@@ -56,8 +61,12 @@ export async function agentModeConnections(db: Db): Promise<Set<string>> {
   return new Set(rows.map((row) => row.credentialId));
 }
 
-/** Whether `provider` is an agent Dozo knows: the only connections this module makes. */
-export const isAgentProvider = knownAgent;
+/**
+ * Whether `provider` is an agent's: the only connections this module makes. A person's own agent
+ * is told by its id alone, which only the server makes; connecting it read its row already.
+ */
+export const isAgentProvider = (provider: string) =>
+  builtIn(provider) || provider.startsWith(CUSTOM_AGENT_PREFIX);
 
 /**
  * Saves an agent's connection and turns its mode on, once the person agreed and the agent passed

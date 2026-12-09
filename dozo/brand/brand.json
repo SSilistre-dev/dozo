@@ -10588,6 +10588,42 @@
       "reason": "agent mode on a paired computer: the catalog every app reads (web and mobile alike) lists an agent only once the person has a connection to it (a saved choice stays), on a hosted server, so no app offers one as a provider that asks for a key"
     },
     {
+      "file": "apps/api/src/routes/context.ts",
+      "find": "  createFaviconResolver,\n  decisionModelCatalog,\n",
+      "replace": "  createFaviconResolver,\n  customAgentCatalogEntries,\n  decisionModelCatalog,\n",
+      "requires": [
+        "packages/adapters/src/cli-models/dozo-cli-accounts.ts"
+      ],
+      "reason": "a person's own agents: the import of the rule below"
+    },
+    {
+      "file": "apps/api/src/routes/context.ts",
+      "find": "      ...personalCliEntries,\n      ...(role === \"approval\"",
+      "replace": "      ...personalCliEntries,\n      ...(role === \"main\" ? await customAgentCatalogEntries(deps.prisma, actor.userId) : []),\n      ...(role === \"approval\"",
+      "requires": [
+        "packages/adapters/src/cli-models/dozo-cli-accounts.ts"
+      ],
+      "reason": "a person's own agents: the catalog every app reads lists the agents the person added and connected, read for each request because the catalog the server builds once holds only the built-in ones, so a bot can choose one in any app's picker"
+    },
+    {
+      "file": "packages/adapters/src/models/model-selection.ts",
+      "find": "} from \"@rakazo/db\";\nimport {\n  assertPersonalCliAvailable,\n",
+      "replace": "} from \"@rakazo/db\";\nimport { CUSTOM_AGENT_PREFIX } from \"../cli-models/dozo-agent-types.js\";\nimport {\n  assertPersonalCliAvailable,\n",
+      "requires": [
+        "packages/adapters/src/cli-models/dozo-agent-types.ts"
+      ],
+      "reason": "a person's own agents: the import of the rule below"
+    },
+    {
+      "file": "packages/adapters/src/models/model-selection.ts",
+      "find": "      return enabled.includes(modelId.trim()) ? undefined : UNKNOWN_PROVIDER_MODEL;\n    }\n    return UNKNOWN_PROVIDER_MODEL;\n",
+      "replace": "      return enabled.includes(modelId.trim()) ? undefined : UNKNOWN_PROVIDER_MODEL;\n    }\n    if (provider.startsWith(CUSTOM_AGENT_PREFIX) && credential.defaultModel === modelId.trim())\n      return undefined;\n    return UNKNOWN_PROVIDER_MODEL;\n",
+      "requires": [
+        "packages/adapters/src/cli-models/dozo-agent-types.ts"
+      ],
+      "reason": "a person's own agents: an agent the person added is in no catalog (the server builds it once, for every person), so its connection's one model, the one connecting it saved, is the model it serves; without this its runs on a backup or a routine, and the check that a connection is ready, refuse it as an unknown model"
+    },
+    {
       "file": "packages/adapter-kit/src/agent-runtime.ts",
       "find": "  };\n  script?: ScriptedTurn[];",
       "replace": "  };\n  /**\n   * The runtime took in content from outside the run (an agent that reads on the person's own\n   * computer): the run is then one that read outside content, with the protections that go with it.\n   */\n  readOutsideContent?: () => Promise<void>;\n  script?: ScriptedTurn[];",
@@ -10643,6 +10679,15 @@
         "apps/web/src/pages/model-settings/dozo-cli-accounts.tsx"
       ],
       "reason": "CLI accounts: the Turkish copy of the settings row: a tool that is not signed in, adding another account through the tool's own sign-in, and what each action says when it fails"
+    },
+    {
+      "file": "packages/i18n/locales/tr/messages.po",
+      "find": "msgstr \"İçe aktarılmadı\"\n\n#: apps/mobile/app/space-members.tsx",
+      "replace": "msgstr \"İçe aktarılmadı\"\n\n#: apps/web/src/pages/model-settings/dozo-cli-accounts.tsx\nmsgid \"Add agent\"\nmsgstr \"Ajan ekle\"\n\n#: apps/web/src/pages/model-settings/dozo-cli-accounts.tsx\nmsgid \"New agent\"\nmsgstr \"Yeni ajan\"\n\n#: apps/web/src/pages/model-settings/dozo-cli-accounts.tsx\nmsgid \"Arguments, one per line\"\nmsgstr \"Argümanlar, her satıra bir tane\"\n\n#: apps/web/src/pages/model-settings/dozo-cli-accounts.tsx\nmsgid \"Environment variable names\"\nmsgstr \"Ortam değişkeni adları\"\n\n#: apps/web/src/pages/model-settings/dozo-cli-accounts.tsx\nmsgid \"Values come from your login shell.\"\nmsgstr \"Değerler giriş kabuğundan alınır.\"\n\n#: apps/web/src/pages/model-settings/dozo-cli-accounts.tsx\nmsgid \"Changing the command, arguments or variables means connecting again.\"\nmsgstr \"Komutu, argümanları ya da değişkenleri değiştirirsen yeniden bağlaman gerekir.\"\n\n#: apps/web/src/pages/model-settings/dozo-cli-accounts.tsx\nmsgid \"Command not found\"\nmsgstr \"Komut bulunamadı\"\n\n#: apps/web/src/pages/model-settings/dozo-cli-accounts.tsx\nmsgid \"Could not save the agent\"\nmsgstr \"Ajan kaydedilemedi\"\n\n#: apps/web/src/pages/model-settings/dozo-cli-accounts.tsx\nmsgid \"Could not remove the agent\"\nmsgstr \"Ajan kaldırılamadı\"\n\n#: apps/web/src/pages/model-settings/dozo-cli-accounts.tsx\nmsgid \"Up to {0} arguments of up to {1} characters each.\"\nmsgstr \"En fazla {0} argüman, her biri en fazla {1} karakter.\"\n\n#: apps/web/src/pages/model-settings/dozo-cli-accounts.tsx\nmsgid \"Up to {0} names of capital letters, digits and _.\"\nmsgstr \"Büyük harf, rakam ve _ içeren en fazla {0} ad.\"\n\n#: apps/mobile/app/space-members.tsx",
+      "requires": [
+        "apps/web/src/pages/model-settings/dozo-cli-accounts.tsx"
+      ],
+      "reason": "a person's own agents: the Turkish copy of adding, editing and removing an agent in the settings row"
     },
     {
       "file": "packages/adapters/src/providers/cli-model/claude-code/stream.ts",

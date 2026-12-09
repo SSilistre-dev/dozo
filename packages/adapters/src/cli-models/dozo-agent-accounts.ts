@@ -1,13 +1,16 @@
 import { mkdir } from "node:fs/promises";
+import type { ModelCatalogEntry } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { defaultCatalogModelId } from "../models/model-selection.js";
+import { acpAgentDriver } from "./acp/dozo-acp-agent.js";
+import { customAgentEntry, readCustomAgents } from "./acp/dozo-custom-agents.js";
 import type { AgentDriver } from "./dozo-agent.js";
 import { AGENT_OWN_MODEL, agentDataFolder, enabledAgentProviders } from "./dozo-agent.js";
 import { agentModeConnections } from "./dozo-agent-modes.js";
 import type { LocalCliHost } from "./dozo-cli-driver.js";
-import { cliAccountRef } from "./dozo-cli-driver.js";
-import { availableAgentDrivers } from "./dozo-cli-providers.js";
+import { cliAccountRef, localCliHost } from "./dozo-cli-driver.js";
+import { availableAgentDrivers, ownModel } from "./dozo-cli-providers.js";
 
 /** An agent as settings show it: installed or not, and whether it is connected. */
 export interface AgentToolView {
@@ -22,6 +25,8 @@ export interface AgentToolView {
   termsRisk?: true;
   /** The maker's page to get it from, only while it is not installed here. */
   downloadUrl?: string;
+  /** One the person added themselves, as they set it. */
+  custom?: { id: string; command: string; args: string[]; envNames: string[] };
 }
 
 class AgentConsentError extends ClientError {
@@ -64,21 +69,31 @@ export async function agentConnected(
   );
 }
 
-/** The agents this computer offers, each read fresh: installed, and connected or not. */
+/**
+ * The agents this computer offers, then the ones the person added, each read fresh: installed,
+ * and connected or not.
+ */
 export async function readAgentTools(
   prisma: PrismaClient,
   userId: string,
   host: LocalCliHost,
 ): Promise<AgentToolView[]> {
-  const drivers = availableAgentDrivers();
-  if (!drivers.length) return [];
+  const own = await readCustomAgents(prisma, userId);
+  const agents = [
+    ...availableAgentDrivers().map((driver) => ({ driver, custom: undefined })),
+    ...own.map((agent) => ({
+      driver: acpAgentDriver(customAgentEntry(agent)),
+      custom: { id: agent.id, command: agent.command, args: agent.args, envNames: agent.envNames },
+    })),
+  ];
+  if (!agents.length) return [];
   const connected = await agentConnected(
     prisma,
     userId,
-    drivers.map((driver) => driver.provider),
+    agents.map(({ driver }) => driver.provider),
   );
   return Promise.all(
-    drivers.map(async (driver) => {
+    agents.map(async ({ driver, custom }) => {
       const found = await driver.installed(host);
       return {
         provider: driver.provider,
@@ -90,9 +105,50 @@ export async function readAgentTools(
         canAdd: false as const,
         ...(driver.termsRisk ? { termsRisk: true as const } : {}),
         ...(!found && driver.downloadUrl ? { downloadUrl: driver.downloadUrl } : {}),
+        ...(custom ? { custom } : {}),
       };
     }),
   );
+}
+
+/**
+ * The person's own agents they connected, for their model catalog: the cached catalog of the
+ * built-in agents (dozo-cli-providers.ts) cannot hold them, so each request reads them fresh. Each
+ * is listed as a built-in agent that chooses its own model is.
+ */
+export async function customAgentCatalogEntries(
+  prisma: PrismaClient,
+  userId: string,
+): Promise<ModelCatalogEntry[]> {
+  if (!localCliHost()) return [];
+  const own = await readCustomAgents(prisma, userId);
+  if (!own.length) return [];
+  const drivers = own.map((agent) => acpAgentDriver(customAgentEntry(agent)));
+  const connected = await agentConnected(
+    prisma,
+    userId,
+    drivers.map((driver) => driver.provider),
+  );
+  return drivers
+    .filter((driver) => connected.has(driver.provider))
+    .map((driver) => {
+      const model = ownModel(driver);
+      return {
+        provider: driver.provider,
+        providerName: `${driver.name} agent`,
+        id: model.id,
+        recommended: false,
+        label: driver.name,
+        billing: `Runs ${driver.name} on this computer. Dozo does not pay for model usage.`,
+        auth: "api-key" as const,
+        subscription: false,
+        reasoning: false,
+        thinkingLevels: ["off" as const],
+        images: false,
+        contextWindow: model.contextWindow,
+        maxTokens: model.maxTokens,
+      };
+    });
 }
 
 export function agentDriverFor(provider: string): AgentDriver | undefined {

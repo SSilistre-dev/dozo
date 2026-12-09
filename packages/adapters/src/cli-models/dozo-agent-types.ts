@@ -62,6 +62,9 @@ export interface AgentDriver {
 /** The model id of an agent that chooses its own model. */
 export const AGENT_OWN_MODEL = "default";
 
+/** The provider id of an agent a person added themselves begins so (acp/dozo-custom-agents.ts). */
+export const CUSTOM_AGENT_PREFIX = "custom-agent-";
+
 /** The one action the person may take on an agent's request besides declining it. */
 export const ALLOW_ONCE = "Allow once";
 export const DECLINE = "Decline";

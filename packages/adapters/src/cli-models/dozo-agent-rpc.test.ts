@@ -1,9 +1,9 @@
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { RpcMessage } from "./dozo-agent-rpc.js";
-import { AgentProcess, agentEnv, EXITED, RpcError } from "./dozo-agent-rpc.js";
+import { AgentProcess, agentEnv, EXITED, loginShellEnv, RpcError } from "./dozo-agent-rpc.js";
 
 /** A tiny JSON-RPC peer: it prints junk, answers by method, and exits on "bye". */
 const PEER = `import { createInterface } from "node:readline";
@@ -31,6 +31,10 @@ function peer() {
 }
 
 describe.skipIf(process.platform === "win32")("an agent's JSON-RPC process", () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
   it("answers requests and passes the agent's own messages on", async () => {
     const agent = peer();
     const seen: RpcMessage[] = [];
@@ -65,5 +69,15 @@ describe.skipIf(process.platform === "win32")("an agent's JSON-RPC process", () 
     expect(env.HOME).toBe("/home/ada");
     expect(env.PATH).toBe(process.env.PATH);
     expect(agentEnv({ home: "/home/ada", path: "/opt/bin" }).PATH).toBe("/opt/bin");
+  });
+
+  it("reads the listed variables from the login shell, which gets only the agent's environment", async () => {
+    const host = { home: mkdtempSync(join(tmpdir(), "dozo-rpc-home-")) };
+    vi.stubEnv("LANGUAGE", "dozo-marker");
+    vi.stubEnv("DOZO_SERVER_SECRET", "fake-secret");
+    expect(await loginShellEnv(["LANGUAGE", "DOZO_SERVER_SECRET", "MISSING"], host)).toEqual({
+      LANGUAGE: "dozo-marker",
+    });
+    expect(await loginShellEnv([], host)).toEqual({});
   });
 });

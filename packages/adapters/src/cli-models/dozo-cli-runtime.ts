@@ -6,6 +6,7 @@ import type { RunRuntimeEnv } from "../runs/assembly/run-runtime.js";
 import { userComputerOwner } from "../runs/tools/run-tools-user-computer.js";
 import { createRuntimeModels } from "../runtime/pi/pi-runtime-models.js";
 import { withRuntimeModels } from "../runtime/pi/pi-runtime-scope.js";
+import { customAgentDriver } from "./acp/dozo-custom-agents.js";
 import { AGENT_OWN_RUNS_ONLY, AGENT_TOKEN_TEXT, withAgentRuntime } from "./dozo-agent.js";
 import { agentModeEnabled } from "./dozo-agent-modes.js";
 import { localCliHost } from "./dozo-cli-driver.js";
@@ -49,6 +50,8 @@ export function cliModelRuntime(
     accessCheck,
     runAllowed: (runId) => ownRun(deps.prisma, runId),
     enabled: (provider) => agentModeEnabled(deps.prisma, provider),
+    // A person's own agent: whoever's it is, the checks above let only that one person run it.
+    customDriver: (provider) => customAgentDriver(deps.prisma, provider),
   });
 }
 

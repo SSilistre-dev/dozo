@@ -4,10 +4,16 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { PrismaClient } from "@rakazo/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { CUSTOM_AGENT_PREFIX } from "./acp/dozo-custom-agents.js";
 import { CODEX_AGENT_PROVIDER_ID, CODEX_SIGNED_OUT_ERROR } from "./codex/dozo-codex-agent.js";
-import { agentConnection } from "./dozo-agent-accounts.js";
+import { AGENT_OWN_MODEL } from "./dozo-agent.js";
+import {
+  agentConnection,
+  customAgentCatalogEntries,
+  readAgentTools,
+} from "./dozo-agent-accounts.js";
 import { cliHomeConnection, readCliTools } from "./dozo-cli-accounts.js";
-import { cliAccountRef } from "./dozo-cli-driver.js";
+import { cliAccountRef, localCliHost } from "./dozo-cli-driver.js";
 
 const FAKE = fileURLToPath(
   new URL("./codex/dozo-fake-app-server.test-support.mjs", import.meta.url),
@@ -151,3 +157,75 @@ describe.skipIf(process.platform === "win32")("connecting an agent", () => {
     });
   });
 });
+
+describe.skipIf(process.platform === "win32")(
+  "a person's own agents in settings and the catalog",
+  () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
+    const row = { userId: "ada", args: ["acp"], envNames: ["MY_API_KEY"] };
+    const own = [
+      { ...row, id: "a1", name: "Mine", command: "my-agent" },
+      { ...row, id: "a2", name: "Other", command: "other-agent" },
+    ];
+    const mine = `${CUSTOM_AGENT_PREFIX}a1`;
+
+    /** The person's own agents and their connections, the first one's mode on. */
+    function prisma(agents = own) {
+      return {
+        userModelCredential: {
+          findMany: async ({ where }: { where: { provider: { in: string[] } } }) =>
+            where.provider.in.includes(mine) ? [{ provider: mine, id: "c-mine" }] : [],
+        },
+        $queryRaw: async (strings: TemplateStringsArray) =>
+          strings.join("?").includes("dozo_custom_agents") ? agents : [{ credentialId: "c-mine" }],
+      } as unknown as PrismaClient;
+    }
+
+    it("lists them after the built-in agents, as the person set them", async () => {
+      computer(null, false);
+      writeFileSync(join(process.env.HOST_USER_PATH!, "my-agent"), "#!/bin/sh\n", { mode: 0o755 });
+      const tools = await readAgentTools(prisma(), "ada", localCliHost()!);
+      expect(tools.filter((tool) => tool.custom)).toEqual([
+        {
+          provider: mine,
+          name: "Mine",
+          mode: "agent",
+          found: true,
+          signedIn: null,
+          connected: true,
+          canAdd: false,
+          custom: { id: "a1", command: "my-agent", args: ["acp"], envNames: ["MY_API_KEY"] },
+        },
+        {
+          provider: `${CUSTOM_AGENT_PREFIX}a2`,
+          name: "Other",
+          mode: "agent",
+          found: false,
+          signedIn: null,
+          connected: false,
+          canAdd: false,
+          custom: { id: "a2", command: "other-agent", args: ["acp"], envNames: ["MY_API_KEY"] },
+        },
+      ]);
+    });
+
+    it("puts only the connected ones in the catalog, and none on a hosted server", async () => {
+      computer(null, false);
+      expect(await customAgentCatalogEntries(prisma(), "ada")).toEqual([
+        expect.objectContaining({
+          provider: mine,
+          providerName: "Mine agent",
+          id: AGENT_OWN_MODEL,
+          label: "Mine",
+          auth: "api-key",
+        }),
+      ]);
+      expect(await customAgentCatalogEntries(prisma([]), "ada")).toEqual([]);
+      vi.stubEnv("HOST_USER_HOME", undefined);
+      expect(await customAgentCatalogEntries(prisma(), "ada")).toEqual([]);
+    });
+  },
+);

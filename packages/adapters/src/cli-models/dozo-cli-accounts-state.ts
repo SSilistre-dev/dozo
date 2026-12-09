@@ -46,6 +46,8 @@ export interface CliToolView {
   downloadUrl?: string;
   /** The paired computer an agent runs on; set only on a hosted server's rows. */
   deviceId?: string;
+  /** An agent the person added themselves, as they set it (acp/dozo-custom-agents.ts). */
+  custom?: { id: string; command: string; args: string[]; envNames: string[] };
 }
 
 /**
