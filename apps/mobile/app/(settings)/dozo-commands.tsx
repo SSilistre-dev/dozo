@@ -6,6 +6,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Alert, ScrollView, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { commandRulesRead } from "../../components/dozo-account-rows";
+import { DozoBulkCommandRules } from "../../components/dozo-bulk-rules";
 import { SettingsGroup, SettingsRow } from "../../components/settings/settings-group";
 import { errorText } from "../../lib/api/user-error";
 import { useSideInsets } from "../../lib/layout/side-insets";
@@ -18,7 +19,8 @@ type Effect = DozoCommandRule["effect"];
 /**
  * The member's command rules for each bot in this Space, as the web app lists them: what each one
  * does (allow, allow with arguments, block), the bot, and, for a rule that allows, the folder and
- * whether it is for the bot's computer. Each row's menu changes what it does or removes it.
+ * whether it is for the bot's computer. Each row's menu changes what it does or removes it, and
+ * Select under them changes or removes several at once.
  */
 export default function DozoCommands() {
   const { t } = useLingui();
@@ -98,6 +100,7 @@ export default function DozoCommands() {
             );
           })}
         </SettingsGroup>
+        <DozoBulkCommandRules rules={rules} queryKey={read.queryKey} />
       </ScrollView>
     </SafeAreaView>
   );
@@ -106,6 +109,6 @@ export default function DozoCommands() {
 function createStyles() {
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: native.groupedPage },
-    content: { width: "100%", padding: 20, paddingBottom: 40 },
+    content: { width: "100%", padding: 20, gap: 24, paddingBottom: 40 },
   });
 }

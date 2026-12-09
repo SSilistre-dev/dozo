@@ -28,6 +28,8 @@ vi.mock("../lib/query/query", async (importOriginal) => ({
     },
   }),
 }));
+// Select and its dialog are dozo-bulk-rules.test.tsx's.
+vi.mock("./dozo-bulk-rules", () => ({ DozoBulkCommandRules: () => null }));
 vi.mock("../../../../packages/i18n/src/user-error", () => ({
   errorText: (_error: unknown, fallback: string) => fallback,
 }));

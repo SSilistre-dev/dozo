@@ -29,6 +29,7 @@ const ui = vi.hoisted(() => ({
   alert: vi.fn(),
   share: vi.fn(),
   push: vi.fn(),
+  haptic: vi.fn(),
   header: undefined as Header | undefined,
   rosterReads: [] as (() => unknown)[],
   menus: [] as { title: string; actions: MenuAction[]; press: (id: string) => void }[],
@@ -42,6 +43,9 @@ vi.mock("react-native", () => ({
   StyleSheet: { create: <T,>(styles: T) => styles },
   ScrollView: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
   Text: ({ children }: { children?: ReactNode }) => <p>{children}</p>,
+  View: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
+  ActivityIndicator: () => <i>busy</i>,
+  Modal: ({ children }: { children?: ReactNode }) => <dialog open>{children}</dialog>,
 }));
 vi.mock("react-native-safe-area-context", () => ({
   SafeAreaView: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
@@ -67,6 +71,7 @@ vi.mock("./appearance/appearance", () => ({ mobileTokens: () => ({ destructive: 
 vi.mock("./native/native", () => ({
   native: { groupedPage: "grouped", secondaryLabel: "secondary" },
   useResolvedAppearance: () => "dark",
+  useMobileTokens: () => ({}),
   useThemedStyles: (create: () => unknown) => create(),
 }));
 vi.mock("./i18n/i18n", () => ({ dateLocaleForUi: () => "en-US", useUiLocale: () => "en" }));
@@ -75,7 +80,25 @@ vi.mock("./navigation/screen-header", () => ({
     ui.header = header;
   },
 }));
-vi.mock("./layout/side-insets", () => ({ useSideInsets: () => ({}) }));
+vi.mock("./layout/side-insets", () => ({ useSideInsets: () => ({}), useSheetPadding: () => ({}) }));
+vi.mock("./native/haptics", () => ({ hapticSuccess: ui.haptic }));
+vi.mock("../components/native/glass-surface", () => ({
+  GlassSurface: ({ children }: { children?: ReactNode }) => <>{children}</>,
+}));
+vi.mock("../components/native/native-symbol", () => ({ NativeSymbol: () => null }));
+vi.mock("../components/native/sheet-bar", () => ({
+  SheetBar: ({ leading, trailing }: { leading: ReactNode; trailing: ReactNode }) => (
+    <header>
+      {leading}
+      {trailing}
+    </header>
+  ),
+  SheetBarClose: ({ label, onPress }: { label: string; onPress: () => void }) => (
+    <button type="button" onClick={onPress}>
+      {label}
+    </button>
+  ),
+}));
 vi.mock("./api/roster-signals", () => ({
   useRosterSignals: (read: () => unknown, enabled: boolean) => {
     if (enabled) ui.rosterReads.push(read);
@@ -139,6 +162,8 @@ vi.mock("../components/native/native-action-button", () => ({
     </button>
   ),
 }));
+// Select and its sheet are tested on their own, at the end.
+vi.mock("../components/dozo-bulk-rules", () => ({ DozoBulkCommandRules: () => null }));
 vi.mock("../components/settings/settings-group", () => ({
   SettingsGroup: ({ children }: { children?: ReactNode }) => <ul>{children}</ul>,
   SettingsRow: ({
@@ -147,6 +172,7 @@ vi.mock("../components/settings/settings-group", () => ({
     value,
     dimmed,
     onPress,
+    accessibilityState,
     accessibilityActions,
     onAccessibilityAction,
   }: {
@@ -155,6 +181,7 @@ vi.mock("../components/settings/settings-group", () => ({
     value?: string;
     dimmed?: boolean;
     onPress?: () => void;
+    accessibilityState?: { checked?: boolean };
     accessibilityActions?: { name: string; label: string }[];
     onAccessibilityAction?: (event: { nativeEvent: { actionName: string } }) => void;
   }) => {
@@ -167,6 +194,7 @@ vi.mock("../components/settings/settings-group", () => ({
       <li data-dimmed={dimmed ? "yes" : undefined}>
         <button
           type="button"
+          data-checked={accessibilityState?.checked}
           onClick={onPress}
           onDoubleClick={() => onAccessibilityAction?.({ nativeEvent: { actionName: "remove" } })}
         >
@@ -212,6 +240,8 @@ import { DozoCommandsRow, dozoUsageLink } from "../components/dozo-account-rows"
 import { DozoBotNotifyRow } from "../components/dozo-bot-notify-row";
 import { DozoGeneralRows } from "../components/dozo-general-rows";
 import { DozoModelPoolSwitch } from "../components/dozo-model-pool-switch";
+import { DozoBulkApprovals } from "../components/thread/dozo-bulk-approvals";
+import type { MobileMessage, MobileSnapshot } from "./api/mobile-types";
 import { dozoActivityAction } from "./dozo-activity";
 import { queryClient } from "./query/query";
 
@@ -240,7 +270,7 @@ beforeEach(() => {
     if (value instanceof Error) throw value;
     return typeof value === "function" ? value(input) : value;
   });
-  for (const mock of [ui.alert, ui.share, ui.push]) mock.mockReset();
+  for (const mock of [ui.alert, ui.share, ui.push, ui.haptic]) mock.mockReset();
   ui.share.mockResolvedValue({ action: "sharedAction" });
   ui.header = undefined;
   ui.rosterReads = [];
@@ -1018,5 +1048,212 @@ describe("a bot's notifications on mobile", () => {
     answers["dozoNotifyLevels/bot/set"] = new Error("Refused");
     await act(async () => container.querySelector("input")!.click());
     await settle(() => expect(ui.alert).toHaveBeenCalled());
+  });
+});
+
+// Several approval cards answered, and several rules changed, at once (brand.json).
+describe("several at once on mobile", () => {
+  const bulkRules = () =>
+    vi.importActual<typeof import("../components/dozo-bulk-rules")>(
+      "../components/dozo-bulk-rules",
+    );
+  const menu = (title: string) => ui.menus.filter((entry) => entry.title === title).at(-1)!;
+  const pick = (title: string, id: string) =>
+    act(async () => {
+      menu(title).press(id);
+      await flush();
+    });
+  const disabled = (title: string) =>
+    menu(title)
+      .actions.filter((action) => action.attributes?.disabled)
+      .map((action) => action.id);
+  const press = (label: string) => act(async () => button(label)!.click());
+
+  const card = (id: string, runId: string, actions = ["allow", "always", "deny"]) =>
+    ({
+      id,
+      runId,
+      role: "assistant",
+      blocks: [
+        {
+          kind: "ask",
+          text: `Send ${id}?`,
+          approvalEffectId: `effect-${id}`,
+          status: "pending",
+          actions: actions.map((action) => ({ id: action, label: action })),
+        },
+      ],
+    }) as unknown as MobileMessage;
+  const snap = (runs: string[], messages: MobileMessage[], userId = "me") =>
+    ({
+      messages,
+      run: null,
+      activeRuns: runs.map((id) => ({ id, userId, status: "waiting_input" })),
+    }) as unknown as MobileSnapshot;
+  const rules = [
+    { id: "r1", effect: "require_approval", matchKind: "site", matchValue: "example.com" },
+    { id: "r2", effect: "deny", matchKind: "site", matchValue: "example.org" },
+  ] as never[];
+
+  it("offers on another member's card only what the server takes, and tells a refusal apart", async () => {
+    const answer = vi.fn(async (message: MobileMessage, _choice: string) => {
+      if (message.id === "b") throw Object.assign(new Error("answered"), { code: "CONFLICT" });
+      if (message.id === "c") throw Object.assign(new Error("refused"), { code: "FORBIDDEN" });
+    });
+    const messages = [card("a", "run-a"), card("b", "run-b"), card("c", "run-c")];
+    // The Space's owner: the server takes only these answers on the member's card (run-c).
+    const chat = {
+      messages,
+      run: null,
+      activeRuns: [
+        { id: "run-a", userId: "me", status: "waiting_input" },
+        { id: "run-b", userId: "me", status: "waiting_input" },
+        { id: "run-c", userId: "member", status: "waiting_input" },
+      ],
+      viewerAnswersApprovals: true,
+      othersCardAnswers: ["allow", "deny"],
+    } as unknown as MobileSnapshot;
+    await render(<DozoBulkApprovals snap={chat} userId="me" readOnly={false} answer={answer} />);
+    await press("Answer several");
+    expect(text()).toContain("3 selected");
+    expect(disabled("Answer")).toEqual(["always"]);
+    await pick("Answer", "allow");
+    await settle(() => expect(ui.alert).toHaveBeenCalled());
+    expect(answer.mock.calls.map(([message, choice]) => [message.id, choice])).toEqual([
+      ["a", "allow"],
+      ["b", "allow"],
+      ["c", "allow"],
+    ]);
+    expect(ui.alert).toHaveBeenCalledWith("1 done\n1 was no longer waiting\n1 was refused");
+    expect(text()).not.toContain("selected");
+  });
+
+  it("ticks rows off and on, disables what not all of them offer, and closes", async () => {
+    const answer = vi.fn(async () => {});
+    const messages = [card("a", "run-a"), card("b", "run-b", ["allow", "deny"])];
+    const chat = snap(["run-a", "run-b"], messages);
+    await render(<DozoBulkApprovals snap={chat} userId="me" readOnly={false} answer={answer} />);
+    await press("Answer several");
+    expect(disabled("Answer")).toEqual(["always"]);
+    await press("2 selected");
+    expect(disabled("Answer")).toEqual(["allow", "always", "deny"]);
+    await press("0 selected");
+    await press("Send a?");
+    expect(button("Send a?")!.getAttribute("data-checked")).toBe("false");
+    await press("Send a?");
+    await press("Send a?");
+    expect(text()).toContain("1 selected");
+    expect(disabled("Answer")).toEqual(["always"]);
+    await pick("Answer", "deny");
+    await settle(() => expect(ui.haptic).toHaveBeenCalled());
+    expect(answer).toHaveBeenCalledWith(messages[1], "deny");
+    await press("Answer several");
+    await press("Cancel");
+    expect(text()).not.toContain("selected");
+    expect(answer).toHaveBeenCalledTimes(1);
+  });
+
+  it("shows the batch running, and a batch where nothing went through", async () => {
+    const pending = deferred<void>();
+    const answer = vi.fn(async (message: MobileMessage) => {
+      if (message.id === "a") await pending.promise;
+      throw new Error("offline");
+    });
+    const chat = snap(["run-a", "run-b"], [card("a", "run-a"), card("b", "run-b")]);
+    await render(<DozoBulkApprovals snap={chat} userId="me" readOnly={false} answer={answer} />);
+    await press("Answer several");
+    await pick("Answer", "allow");
+    expect(text()).toContain("busy");
+    await act(async () => {
+      pending.resolve();
+      await flush();
+    });
+    await settle(() => expect(ui.alert).toHaveBeenCalledWith("2 could not be changed"));
+  });
+
+  it("stays out of the way with one waiting card, in a read-only chat, or before the chat loads", async () => {
+    const answer = vi.fn();
+    const two = snap(["run-a", "run-b"], [card("a", "run-a"), card("b", "run-b")]);
+    await render(
+      <DozoBulkApprovals
+        snap={snap(["run-a"], [card("a", "run-a")])}
+        userId="me"
+        readOnly={false}
+        answer={answer}
+      />,
+    );
+    expect(text()).toBe("");
+    await render(<DozoBulkApprovals snap={two} userId="me" readOnly answer={answer} />);
+    expect(text()).toBe("");
+    await render(<DozoBulkApprovals snap={null} userId="me" readOnly={false} answer={answer} />);
+    expect(text()).toBe("");
+    const noRuns = { messages: [card("a", "run-a"), card("b", "run-b")], run: null };
+    await render(
+      <DozoBulkApprovals snap={noRuns as never} userId="me" readOnly={false} answer={answer} />,
+    );
+    expect(text()).toBe("");
+    const single = {
+      messages: [card("a", "run-a"), card("b", "run-a")],
+      run: { id: "run-a", status: "waiting_input", userId: "me" },
+    } as unknown as MobileSnapshot;
+    await render(<DozoBulkApprovals snap={single} userId="me" readOnly={false} answer={answer} />);
+    expect(text()).toBe("Answer several");
+  });
+
+  it("sets several rules, each with its own save, and removes them", async () => {
+    const { DozoBulkApprovalRules } = await bulkRules();
+    const target = { scope: "space", spaceId: "space" } as const;
+    await render(<DozoBulkApprovalRules target={target} rules={rules} queryKey={["rules"]} />);
+    await press("Select");
+    await pick("Edit", "deny");
+    await settle(() => expect(ui.haptic).toHaveBeenCalled());
+    expect(calls("approvalRules/set").map(([, input]) => input)).toEqual([
+      { scope: "space", effect: "deny", matchKind: "site", matchValue: "example.com" },
+    ]);
+    await press("Select");
+    await pick("Edit", "remove");
+    await settle(() => expect(calls("approvalRules/remove")).toHaveLength(2));
+    expect(calls("approvalRules/remove").map(([, input]) => input)).toEqual([
+      { scope: "space", id: "r1" },
+      { scope: "space", id: "r2" },
+    ]);
+  });
+
+  it("offers Select only once there are two rules, closes untouched, and changes several commands", async () => {
+    const { DozoBulkApprovalRules, DozoBulkCommandRules } = await bulkRules();
+    const account = { scope: "account" } as const;
+    await render(<DozoBulkApprovalRules target={account} rules={null} queryKey={["rules"]} />);
+    expect(text()).toBe("");
+    await render(<DozoBulkCommandRules rules={[]} queryKey={["commands"]} />);
+    expect(text()).toBe("");
+    await render(<DozoBulkApprovalRules target={account} rules={rules} queryKey={["rules"]} />);
+    await press("Select");
+    expect(text()).toContain("example.org");
+    await press("Cancel");
+    expect(text()).not.toContain("example.org");
+
+    let first = true;
+    answers["dozoCommandRules/update"] = () => {
+      if (!first) return { ok: true };
+      first = false;
+      throw new Error("offline");
+    };
+    const commands = [
+      { id: "c1", botName: "Chef", words: ["ls"], cwd: "", effect: "allow" },
+      { id: "c2", botName: "Chef", words: ["git", "status"], cwd: "", effect: "allow" },
+    ] as never[];
+    await render(<DozoBulkCommandRules rules={commands} queryKey={["commands"]} />);
+    await press("Select");
+    expect(text()).toContain("git status");
+    await pick("Edit", "block");
+    await settle(() => expect(ui.alert).toHaveBeenCalledWith("1 done\n1 could not be changed"));
+    expect(calls("dozoCommandRules/update").map(([, input]) => input)).toEqual([
+      { id: "c1", effect: "block" },
+      { id: "c2", effect: "block" },
+    ]);
+    await press("Select");
+    await pick("Edit", "remove");
+    await settle(() => expect(calls("dozoCommandRules/remove")).toHaveLength(2));
+    expect(calls("dozoCommandRules/remove").at(-1)![1]).toEqual({ id: "c2" });
   });
 });

@@ -138,8 +138,11 @@ export function loadTranslations(dir = TRANSLATIONS) {
   return byLanguage;
 }
 
-/** `text` with the `msgstr` of every entry still English (or empty) that `translations` has replaced, and how many. */
-function applyTranslations(text, translations) {
+/**
+ * `text` with the `msgstr` of every entry still English (or empty) that `translations` has replaced,
+ * and how many. A plural source the fill gave this language's categories is still English too.
+ */
+function applyTranslations(text, translations, language) {
   let count = 0;
   const parts = text.split(/(\n\n+)/);
   for (let i = 0; i < parts.length; i += 2) {
@@ -149,7 +152,9 @@ function applyTranslations(text, translations) {
     const translation = translations.get(key);
     if (translation === undefined) continue;
     const current = joinedId(lines.slice(at));
-    if (current !== "" && current !== key.slice(key.indexOf(KEY_SEPARATOR) + 1)) continue;
+    const source = key.slice(key.indexOf(KEY_SEPARATOR) + 1);
+    if (current !== "" && current !== source && current !== withPluralCategories(source, language))
+      continue;
     parts[i] = [...lines.slice(0, at), `msgstr ${JSON.stringify(translation)}`].join("\n");
     count++;
   }
@@ -194,7 +199,7 @@ export function fillCatalogs(root, read, translations = loadTranslations()) {
     }
     const filled =
       blocks.length === 0 ? text : `${text.replace(/\n*$/, "\n")}\n${blocks.join("\n\n")}\n`;
-    const result = applyTranslations(filled, translations.get(language) ?? new Map());
+    const result = applyTranslations(filled, translations.get(language) ?? new Map(), language);
     if (result.text === text) continue;
     changed.set(rel(language), result.text);
     added += blocks.length;

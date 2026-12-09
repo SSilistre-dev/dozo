@@ -501,5 +501,14 @@
  "Arrive silently": "무음으로 받기",
  "Only when I'm needed": "내가 필요할 때만",
  "When I'm needed": "내가 필요할 때",
- "Notifications on this device": "이 기기의 알림"
+ "Notifications on this device": "이 기기의 알림",
+ "Answer several": "여러 개 한꺼번에 답하기",
+ "Select": "선택",
+ "{done, plural, one {# done} other {# done}}": "{done, plural, other {#개 완료}}",
+ "{skipped, plural, one {# didn't offer this} other {# didn't offer this}}": "{skipped, plural, other {#개는 이 항목을 제공하지 않음}}",
+ "{closed, plural, one {# was no longer waiting} other {# were no longer waiting}}": "{closed, plural, other {#개는 더 이상 대기 중이 아님}}",
+ "{refused, plural, one {# was refused} other {# were refused}}": "{refused, plural, other {#개 거부됨}}",
+ "{failed, plural, one {# could not be changed} other {# could not be changed}}": "{failed, plural, other {#개 변경 실패}}",
+ "You can't answer this card that way.": "이 카드에는 그렇게 답할 수 없습니다.",
+ "That answer doesn't fit this card.": "이 답은 이 카드에 맞지 않습니다."
 }

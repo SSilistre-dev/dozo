@@ -500,5 +500,14 @@
  "Arrive silently": "靜音送達",
  "Only when I'm needed": "僅在需要我時",
  "When I'm needed": "需要我時",
- "Notifications on this device": "此裝置上的通知"
+ "Notifications on this device": "此裝置上的通知",
+ "Answer several": "一次回答多個",
+ "Select": "選取",
+ "{done, plural, one {# done} other {# done}}": "{done, plural, other {已完成 # 項}}",
+ "{skipped, plural, one {# didn't offer this} other {# didn't offer this}}": "{skipped, plural, other {# 項不提供此選項}}",
+ "{closed, plural, one {# was no longer waiting} other {# were no longer waiting}}": "{closed, plural, other {# 項已不再等待}}",
+ "{refused, plural, one {# was refused} other {# were refused}}": "{refused, plural, other {# 項遭拒絕}}",
+ "{failed, plural, one {# could not be changed} other {# could not be changed}}": "{failed, plural, other {# 項無法變更}}",
+ "You can't answer this card that way.": "你無法以這種方式回答此卡片。",
+ "That answer doesn't fit this card.": "這個回答不適用於此卡片。"
 }

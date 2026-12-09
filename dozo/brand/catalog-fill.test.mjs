@@ -186,6 +186,16 @@ describe("translations", () => {
     assert.equal(run(german).changed.get(po("de")).includes("Geteilt"), false);
   });
 
+  it("translates a plural the fill gave the language's categories", () => {
+    const id = "{n, plural, one {# done} other {# done}}";
+    const ru = "{n, plural, one {Готово: #} few {Готово: #} many {Готово: #} other {Готово: #}}";
+    const plural = catalog(`#: e.tsx\nmsgid "${id}"\nmsgstr "${id}"`);
+    const root = tree({ [po("tr")]: plural, [po("ru")]: catalog() });
+    const russian = new Map([["ru", new Map([[`\u0004${id}`, ru]])]]);
+    const { changed } = fillCatalogs(root, readFrom(root), russian);
+    assert.ok(changed.get(po("ru")).includes(`msgstr "${ru}"`));
+  });
+
   it("changes nothing on a catalog it already translated", () => {
     const { root, changed } = run(english);
     for (const [rel, text] of changed) fs.writeFileSync(path.join(root, rel), text);

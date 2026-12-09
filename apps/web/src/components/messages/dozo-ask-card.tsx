@@ -14,14 +14,21 @@ import { errorText } from "../../lib/query/user-error";
 import { BuiCard } from "../ai/primitives";
 import type { AskCardProps } from "./AskCard";
 import { AskCard as UpstreamAskCard } from "./AskCard";
+import { DozoBulkApprovalsTrigger } from "./dozo-bulk-approvals";
 import { OptionRow } from "./OptionRow";
 
-/** Upstream's card, or the fork's for several questions or one that takes several options. */
+/**
+ * Upstream's card, or the fork's for several questions or one that takes several options. The last
+ * of several waiting approval cards also opens them together (dozo-bulk-approvals.tsx).
+ */
 export function AskCard(props: AskCardProps) {
   return dozoIsQuestionsCard(props.block) ? (
     <QuestionsCard {...props} />
   ) : (
-    <UpstreamAskCard {...props} />
+    <>
+      <UpstreamAskCard {...props} />
+      <DozoBulkApprovalsTrigger approvalEffectId={props.block.approvalEffectId} />
+    </>
   );
 }
 
