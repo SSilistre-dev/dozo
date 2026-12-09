@@ -40,6 +40,7 @@ it.each([
   ["TOKEN_EXPIRED", "This link is invalid or expired"],
   ["invalid_token", "This link is invalid or expired"],
   ["token_expired", "This link is invalid or expired"],
+  ["INVALID_PAIRING_CODE", "This pairing code is invalid or has expired."],
   ["TOO_MANY_REQUESTS", "Too many attempts. Try again in a few minutes."],
   ["SOCIAL_ACCOUNT_ALREADY_LINKED", "This account is already linked"],
   ["LINKED_ACCOUNT_ALREADY_EXISTS", "This account is already linked"],

@@ -17169,6 +17169,24 @@
       "reason": "the agent CLI tool server is named dozo (ACP_TOOL_SERVER rule on acp-runtime.ts): upstream's fake agent calls the app's tools under that server's name, so the runtime takes them for its own and not for a tool of the CLI it must stop"
     },
     {
+      "file": "packages/adapters/src/runtime/acp/fake-acp-agent.test-support.mjs",
+      "find": "toolCall: { toolCallId: \"call-6\", title: \"mcp_rakazo_get_weather\" },",
+      "replace": "toolCall: { toolCallId: \"call-6\", title: \"mcp_dozo_get_weather\" },",
+      "reason": "the agent CLI tool server is named dozo (ACP_TOOL_SERVER rule on acp-runtime.ts): upstream's fake agent asks permission for the app's own tool under that server's name, so the runtime approves it as its own; under the old name it is a tool of the CLI and stays refused"
+    },
+    {
+      "file": "packages/adapters/src/runtime/acp/fake-acp-agent.test-support.mjs",
+      "find": "toolCall: { toolCallId: \"call-7\", title: \"rakazo_get_weather\" },",
+      "replace": "toolCall: { toolCallId: \"call-7\", title: \"dozo_get_weather\" },",
+      "reason": "the agent CLI tool server is named dozo (ACP_TOOL_SERVER rule on acp-runtime.ts): the unprefixed permission title of the same case"
+    },
+    {
+      "file": "packages/adapters/src/cli-models/personal-cli-connections.test.ts",
+      "find": "signInCommand: 'agy acp --gemini-dir \"$HOME/.rakazo-antigravity\" --login',",
+      "replace": "signInCommand: 'agy acp --gemini-dir \"$HOME/.dozo-antigravity\" --login',",
+      "reason": "the Antigravity CLI's profile folder is .dozo-antigravity (PROFILE_DIRECTORY rule on antigravity-agent.ts): the test expects the sign-in command that names it"
+    },
+    {
       "file": "packages/adapters/src/runtime/acp/acp-runtime.test.ts",
       "find": "expect(start.argv.slice(1)).toEqual([\"You are Pip.\", \"rakazo\"]);",
       "replace": "expect(start.argv.slice(1)).toEqual([\"You are Pip.\", \"dozo\"]);",

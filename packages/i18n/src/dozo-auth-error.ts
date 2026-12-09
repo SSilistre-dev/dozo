@@ -46,6 +46,8 @@ function codeText(code: string | undefined, copy: AuthErrorCopy): string | undef
     case "invalid_token":
     case "token_expired":
       return t`This link is invalid or expired`;
+    case "INVALID_PAIRING_CODE":
+      return t`This pairing code is invalid or has expired.`;
     case "TOO_MANY_REQUESTS":
       return t`Too many attempts. Try again in a few minutes.`;
     case "SOCIAL_ACCOUNT_ALREADY_LINKED":
