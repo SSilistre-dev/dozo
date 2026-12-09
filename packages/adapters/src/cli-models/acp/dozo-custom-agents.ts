@@ -189,15 +189,15 @@ export async function saveCustomAgent(
       SELECT command, args, "envNames" FROM dozo_custom_agents
       WHERE id = ${id} AND "userId" = ${userId} FOR UPDATE`;
     if (!saved) throw new ClientError("NOT_FOUND", "This agent is no longer here.");
+    const program = (row: CustomAgentInput) =>
+      JSON.stringify([row.command, row.args, row.envNames]);
+    const changed = program(saved) !== program(agent);
     await tx.$executeRaw`
       UPDATE dozo_custom_agents SET name = ${agent.name}, command = ${agent.command},
         args = ${agent.args}::text[], "envNames" = ${agent.envNames}::text[],
         "updatedAt" = CURRENT_TIMESTAMP
       WHERE id = ${id}`;
-    const program = (row: CustomAgentInput) =>
-      JSON.stringify([row.command, row.args, row.envNames]);
-    if (program(saved) !== program(agent))
-      await dropConnections(tx, userId, customAgentProvider(id));
+    if (changed) await dropConnections(tx, userId, customAgentProvider(id));
   });
 }
 
