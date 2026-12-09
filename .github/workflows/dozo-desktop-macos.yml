@@ -40,7 +40,6 @@ jobs:
       - name: Rust toolchain
         run: |
           rustup toolchain install
-          rustup target add x86_64-apple-darwin
 
       # A release writes its version into the tree with this script, on this system's own shell
       # and awk (dozo-desktop-release), and builds with --locked: both have to work here before a
@@ -67,10 +66,6 @@ jobs:
           cargo fmt --check
           cargo clippy --all-targets --locked -- -D warnings
           cargo test --locked
-
-      # The other architecture of the universal release build must compile too.
-      - name: Check Intel
-        run: cargo check --locked --target x86_64-apple-darwin
 
       # A debug bundle (signed ad hoc, as tauri.conf.json says): the microphone's purpose string
       # reaches the app (Info.plist; a missing string makes macOS end the app when a page asks for

@@ -4,9 +4,10 @@
 #   <dir> holds the release's update packages under their fixed names, each with its .sig:
 #   Dozo-macOS.app.tar.gz, Dozo-Windows-x64-setup.exe, Dozo-Linux-x86_64.AppImage,
 #   Dozo-Linux-amd64.deb. A missing one fails: a manifest without a platform leaves it behind.
-# The updater looks up "<os>-<arch>-<install kind>" first, then "<os>-<arch>"; the universal
-# macOS app serves both Mac architectures. White space around a signature is dropped: a line
-# break left in a .sig file would make it fail to verify. Needs jq. Exit 0 ok, 2 failed, 64 usage.
+# The updater looks up "<os>-<arch>-<install kind>" first, then "<os>-<arch>". The Mac app is
+# for Apple silicon only: Intel Macs find no entry and get no update. White space around a
+# signature is dropped: a line break left in a .sig file would make it fail to verify. Needs jq.
+# Exit 0 ok, 2 failed, 64 usage.
 set -euo pipefail
 on_exit() { local rc=$?; [ "$rc" -eq 0 ] || [ "$rc" -eq 64 ] || exit 2; }
 trap on_exit EXIT
@@ -17,7 +18,6 @@ version=$1 base=${2%/} dir=$3
 # platform key, then file
 entries=(
   darwin-aarch64 Dozo-macOS.app.tar.gz
-  darwin-x86_64 Dozo-macOS.app.tar.gz
   windows-x86_64 Dozo-Windows-x64-setup.exe
   linux-x86_64 Dozo-Linux-x86_64.AppImage
   linux-x86_64-appimage Dozo-Linux-x86_64.AppImage

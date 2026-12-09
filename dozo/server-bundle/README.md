@@ -35,9 +35,8 @@ Both run in Docker with `--cpus 3 --memory 6g` and their own container names; ne
 local stack. `build.sh` keeps the pnpm store in the volume `dozo-server-bundle-store`
 (`DOZO_PNPM_STORE_VOLUME`); remove it when done.
 
-CI (`.github/workflows/dozo-server-bundle.yml`) builds linux-x64, macOS arm64 and x64 and Windows
-x64, runs the smoke test on linux-x64, and the desktop app installs, starts and stops each bundle
-it built and pairs a phone through it: on Linux and macOS (Apple silicon and Intel) natively
+CI (`.github/workflows/dozo-server-bundle.yml`) builds linux-x64, macOS arm64 and Windows x64, runs the smoke test on linux-x64, and the desktop app installs, starts and stops each bundle
+it built and pairs a phone through it: on Linux and macOS (Apple silicon) natively
 (`dozo/desktop/tests/stack_e2e_native.sh`, which also updates a server installed from a published
 release to it), on Windows with `dozo/desktop/tests/stack_e2e_windows.ps1`. All of those have to
 pass. A `server-v*` tag, or a manual run given a tag, puts the bundles, the Node and Postgres
@@ -60,7 +59,7 @@ makes the addresses in the manifest live.
 }
 ```
 
-Platforms: `linux-x64`, `darwin-arm64`, `darwin-x64`, `win-x64`; one is missing when its build
+Platforms: `linux-x64`, `darwin-arm64`, `win-x64`; one is missing when its build
 failed. The version is upstream's (`apps/desktop/package.json`) with the fork's revision after it,
 like `0.16.0-13`, and the release's tag is `server-v<version>`. A release takes its revision from
 its tag (the workflow passes it as `DOZO_SERVER_REVISION`), so the scheduled desktop release

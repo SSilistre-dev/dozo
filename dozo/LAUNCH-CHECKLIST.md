@@ -97,8 +97,8 @@ stage (`dozo/brand/README.md`, CLI). It is not part of any gate. Placeholder add
       push topic and in its app-association file. What is off until then: `dozo/mobile/README.md`.
 - [ ] **Desktop and Android apps** (can follow). Store listings, the Electron and Android ids and
       signing are out of phase 1. The `apps/desktop` and `apps/mobile` release
-      workflows must stay disabled until then. The fork's own macOS app (`dozo/desktop/`) is a
-      universal build. `dozo/desktop/build.sh` signs it with a Developer ID and has it notarized,
+      workflows must stay disabled until then. The fork's own macOS app (`dozo/desktop/`) is built
+      for Apple silicon only. `dozo/desktop/build.sh` signs it with a Developer ID and has it notarized,
       but only on a Mac that holds the owner's settings file (`dozo/desktop/README.md`, Signing and
       distribution): CI does not sign. Its bundle id (`dev.ssilistre.dozo`) was chosen without the
       owner; changing it later loses each user's saved server and session. Its Windows installer

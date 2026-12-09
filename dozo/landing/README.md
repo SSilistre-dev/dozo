@@ -80,7 +80,7 @@ footer. The big kanji behind headings (画面, 承認, 日課, 記憶, 接続, �
 words are motif, the same in every language, and hidden from screen readers.
 
 - **Hero.** The headline, the lede (it names the product: `landing-seo.test.mjs`), one primary action,
-  Download, beside "Self-host for free" and the plain macOS, Windows, Linux and iOS links (`#get`, the
+  Download, beside "Self-host for free" and the plain macOS (Apple silicon), Windows, Linux and iOS links (`#get`, the
   fixed release asset names `releases/latest/download/Dozo-macOS.dmg`, `Dozo-Windows-x64-setup.exe`,
   `Dozo-Linux-x86_64.AppImage`, and the App Store listing, the same address as `IOS_APP_STORE_URL` in
   `dozo/brand/brand.json`). Without the script Download opens the latest release page; `landing.js`
