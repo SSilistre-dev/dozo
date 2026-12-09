@@ -395,7 +395,8 @@ export async function person(
   const cookie = await signupVerified(app, db, email, name);
   await confirmIdentity(app, cookie);
   // Every lab on, so the procedures behind one (the board) answer from real code.
-  await rpc({ app }, cookie, "preferences/update", { labs: [...LabFeatureSchema.options] });
+  for (const feature of LabFeatureSchema.options)
+    await rpc({ app }, cookie, "preferences/update", { labToggle: { feature, enabled: true } });
   const user = await db.user.findUniqueOrThrow({ where: { email }, select: { id: true } });
   const space = await db.space.findFirstOrThrow({
     where: { createdByUserId: user.id, isDefault: true },
