@@ -423,6 +423,8 @@
  "Days": "ימים",
  "Custom": "מותאם אישית",
  "Daily digest": "סיכום יומי",
+ "Waiting approvals": "אישורים ממתינים",
+ "Nothing waiting": "אין דבר ממתין",
  "Daily digest time": "שעת הסיכום היומי",
  "Daily digest bot": "בוט הסיכום היומי",
  "Couldn't update the daily digest": "לא ניתן היה לעדכן את הסיכום היומי",
@@ -513,5 +515,13 @@
  "{refused, plural, one {# was refused} other {# were refused}}": "{refused, plural, one {# נדחה} two {# נדחו} other {# נדחו}}",
  "{failed, plural, one {# could not be changed} other {# could not be changed}}": "{failed, plural, one {לא ניתן היה לשנות #} two {לא ניתן היה לשנות #} other {לא ניתן היה לשנות #}}",
  "You can't answer this card that way.": "אי אפשר לענות על הכרטיס הזה כך.",
- "That answer doesn't fit this card.": "התשובה הזו לא מתאימה לכרטיס הזה."
+ "That answer doesn't fit this card.": "התשובה הזו לא מתאימה לכרטיס הזה.",
+ "Lock with Face ID": "נעילה עם Face ID",
+ "Lock with Touch ID": "נעילה עם Touch ID",
+ "Lock with fingerprint": "נעילה עם טביעת אצבע",
+ "Lock with passcode": "נעילה עם קוד גישה",
+ "Lock after": "נעילה אחרי",
+ "Immediately": "מיד",
+ "{minutes, plural, one {# minute} other {# minutes}}": "{minutes, plural, one {# דקה} two {# דקות} other {# דקות}}",
+ "Unlock": "ביטול נעילה"
 }

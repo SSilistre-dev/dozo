@@ -8,6 +8,7 @@ import { dozoPortPreviewContract } from "./dozo-port-preview.js";
 import { dozoReplaysContract } from "./dozo-replays.js";
 import { dozoShareLinksContract } from "./dozo-share-links.js";
 import { dozoSpokenBriefingsContract } from "./dozo-spoken-briefings.js";
+import { dozoWaitingWorkContract } from "./dozo-waiting-work.js";
 
 export * from "./dozo-bot-calls.js";
 export * from "./dozo-bot-shares.js";
@@ -20,6 +21,7 @@ export * from "./dozo-port-preview.js";
 export * from "./dozo-replays.js";
 export * from "./dozo-share-links.js";
 export * from "./dozo-spoken-briefings.js";
+export * from "./dozo-waiting-work.js";
 
 /**
  * The fork's feature procedures, spread into the app contract by one anchored rule. A feature adds
@@ -37,4 +39,5 @@ export const dozoFeaturesContract = /* @__PURE__ */ (() => ({
   dozoPortPreview: dozoPortPreviewContract,
   dozoNotifyLevels: dozoNotifyLevelsContract,
   dozoChatContext: dozoChatContextContract,
+  dozoWaitingWork: dozoWaitingWorkContract,
 }))();

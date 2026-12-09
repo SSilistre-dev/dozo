@@ -422,6 +422,8 @@
  "Days": "요일",
  "Custom": "사용자 지정",
  "Daily digest": "일일 요약",
+ "Waiting approvals": "대기 중인 승인",
+ "Nothing waiting": "대기 중인 항목 없음",
  "Daily digest time": "일일 요약 시간",
  "Daily digest bot": "일일 요약 봇",
  "Couldn't update the daily digest": "일일 요약을 업데이트하지 못했습니다",
@@ -512,5 +514,13 @@
  "{refused, plural, one {# was refused} other {# were refused}}": "{refused, plural, other {#개 거부됨}}",
  "{failed, plural, one {# could not be changed} other {# could not be changed}}": "{failed, plural, other {#개 변경 실패}}",
  "You can't answer this card that way.": "이 카드에는 그렇게 답할 수 없습니다.",
- "That answer doesn't fit this card.": "이 답은 이 카드에 맞지 않습니다."
+ "That answer doesn't fit this card.": "이 답은 이 카드에 맞지 않습니다.",
+ "Lock with Face ID": "Face ID로 잠금",
+ "Lock with Touch ID": "Touch ID로 잠금",
+ "Lock with fingerprint": "지문으로 잠금",
+ "Lock with passcode": "암호로 잠금",
+ "Lock after": "잠금 시간",
+ "Immediately": "즉시",
+ "{minutes, plural, one {# minute} other {# minutes}}": "{minutes, plural, other {#분}}",
+ "Unlock": "잠금 해제"
 }

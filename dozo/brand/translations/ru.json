@@ -411,6 +411,8 @@
  "Days": "Дни",
  "Custom": "Свой",
  "Daily digest": "Ежедневная сводка",
+ "Waiting approvals": "Ожидающие подтверждения",
+ "Nothing waiting": "Ничего не ожидает",
  "Daily digest time": "Время ежедневной сводки",
  "Daily digest bot": "Бот ежедневной сводки",
  "Couldn't update the daily digest": "Не удалось обновить ежедневную сводку",
@@ -501,5 +503,13 @@
  "{refused, plural, one {# was refused} other {# were refused}}": "{refused, plural, one {Отклонено: #} few {Отклонено: #} many {Отклонено: #} other {Отклонено: #}}",
  "{failed, plural, one {# could not be changed} other {# could not be changed}}": "{failed, plural, one {Не удалось изменить: #} few {Не удалось изменить: #} many {Не удалось изменить: #} other {Не удалось изменить: #}}",
  "You can't answer this card that way.": "На эту карточку нельзя ответить таким образом.",
- "That answer doesn't fit this card.": "Этот ответ не подходит к этой карточке."
+ "That answer doesn't fit this card.": "Этот ответ не подходит к этой карточке.",
+ "Lock with Face ID": "Блокировать с Face ID",
+ "Lock with Touch ID": "Блокировать с Touch ID",
+ "Lock with fingerprint": "Блокировать отпечатком",
+ "Lock with passcode": "Блокировать код-паролем",
+ "Lock after": "Блокировать через",
+ "Immediately": "Сразу",
+ "{minutes, plural, one {# minute} other {# minutes}}": "{minutes, plural, one {# минуту} few {# минуты} many {# минут} other {# минуты}}",
+ "Unlock": "Разблокировать"
 }

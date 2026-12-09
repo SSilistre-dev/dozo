@@ -435,6 +435,8 @@
  "Days": "วัน",
  "Custom": "กำหนดเอง",
  "Daily digest": "สรุปรายวัน",
+ "Waiting approvals": "การอนุมัติที่รออยู่",
+ "Nothing waiting": "ไม่มีรายการที่รออยู่",
  "Daily digest time": "เวลาสรุปรายวัน",
  "Daily digest bot": "บอทสรุปรายวัน",
  "Couldn't update the daily digest": "อัปเดตสรุปรายวันไม่สำเร็จ",
@@ -525,5 +527,13 @@
  "{refused, plural, one {# was refused} other {# were refused}}": "{refused, plural, other {ถูกปฏิเสธ # รายการ}}",
  "{failed, plural, one {# could not be changed} other {# could not be changed}}": "{failed, plural, other {เปลี่ยนไม่ได้ # รายการ}}",
  "You can't answer this card that way.": "คุณตอบการ์ดนี้แบบนั้นไม่ได้",
- "That answer doesn't fit this card.": "คำตอบนี้ไม่ตรงกับการ์ดนี้"
+ "That answer doesn't fit this card.": "คำตอบนี้ไม่ตรงกับการ์ดนี้",
+ "Lock with Face ID": "ล็อกด้วย Face ID",
+ "Lock with Touch ID": "ล็อกด้วย Touch ID",
+ "Lock with fingerprint": "ล็อกด้วยลายนิ้วมือ",
+ "Lock with passcode": "ล็อกด้วยรหัส",
+ "Lock after": "ล็อกหลังจาก",
+ "Immediately": "ทันที",
+ "{minutes, plural, one {# minute} other {# minutes}}": "{minutes, plural, other {# นาที}}",
+ "Unlock": "ปลดล็อก"
 }

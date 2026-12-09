@@ -171,16 +171,23 @@ describe("the ids and release fields a store build relies on", () => {
     config.ios.infoPlist.NSCameraUsageDescription = "Rakazo uses the camera.";
     config.ios.infoPlist.UIViewControllerBasedStatusBarAppearance = true;
     config.ios.privacyManifests.NSPrivacyAccessedAPITypes.shift();
-    config.plugins = config.plugins.map((plugin) =>
-      [plugin].flat()[0] === "expo-secure-store" ? "expo-secure-store" : plugin,
-    );
+    config.plugins = [
+      ...config.plugins
+        .filter((plugin) => [plugin].flat()[0] !== "expo-local-authentication")
+        .map((plugin) =>
+          [plugin].flat()[0] === "expo-secure-store" ? "expo-secure-store" : plugin,
+        ),
+      ["expo-local-authentication", { faceIDPermission: "Allow Face ID." }],
+    ];
     const found = problems({ expo: config }).join("\n");
     for (const part of [
       "NSPhotoLibraryAddUsageDescription is undefined",
       "NSCameraUsageDescription is",
       "UIViewControllerBasedStatusBarAppearance is not false",
       "does not declare reason CA92.1",
-      "Face ID purpose string",
+      "expo-secure-store would write its own Face ID purpose string",
+      'Face ID purpose string is "Allow Face ID."',
+      "not listed before expo-secure-store",
     ])
       assert.ok(found.includes(part), `${part}\n${found}`);
   });

@@ -25,6 +25,7 @@ three issue forms the fork replaces whole. Today these are:
   LICENSE-DOZO
   Makefile
   apps/**/dozo-*
+  apps/**/dozo-*/**
   packages/**/dozo-*
   infra/**/dozo-*
   docs/**/dozo-*

@@ -422,6 +422,8 @@
  "Days": "天数",
  "Custom": "自定义",
  "Daily digest": "每日摘要",
+ "Waiting approvals": "待批准",
+ "Nothing waiting": "没有待处理的内容",
  "Daily digest time": "每日摘要时间",
  "Daily digest bot": "每日摘要 Bot",
  "Couldn't update the daily digest": "无法更新每日摘要",
@@ -512,5 +514,13 @@
  "{refused, plural, one {# was refused} other {# were refused}}": "{refused, plural, other {# 项被拒绝}}",
  "{failed, plural, one {# could not be changed} other {# could not be changed}}": "{failed, plural, other {# 项无法更改}}",
  "You can't answer this card that way.": "你不能以这种方式回答此卡片。",
- "That answer doesn't fit this card.": "该回答不适用于此卡片。"
+ "That answer doesn't fit this card.": "该回答不适用于此卡片。",
+ "Lock with Face ID": "使用面容 ID 锁定",
+ "Lock with Touch ID": "使用触控 ID 锁定",
+ "Lock with fingerprint": "使用指纹锁定",
+ "Lock with passcode": "使用密码锁定",
+ "Lock after": "锁定时间",
+ "Immediately": "立即",
+ "{minutes, plural, one {# minute} other {# minutes}}": "{minutes, plural, other {# 分钟}}",
+ "Unlock": "解锁"
 }

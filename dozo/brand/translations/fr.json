@@ -464,6 +464,8 @@
  "Days": "Jours",
  "Custom": "Personnalisé",
  "Daily digest": "Résumé quotidien",
+ "Waiting approvals": "Approbations en attente",
+ "Nothing waiting": "Rien en attente",
  "Daily digest time": "Heure du résumé quotidien",
  "Daily digest bot": "Bot du résumé quotidien",
  "Couldn't update the daily digest": "Impossible de mettre à jour le résumé quotidien",
@@ -554,5 +556,13 @@
  "{refused, plural, one {# was refused} other {# were refused}}": "{refused, plural, one {# a été refusée} many {# ont été refusées} other {# ont été refusées}}",
  "{failed, plural, one {# could not be changed} other {# could not be changed}}": "{failed, plural, one {# n’a pas pu être modifiée} many {# n’ont pas pu être modifiées} other {# n’ont pas pu être modifiées}}",
  "You can't answer this card that way.": "Vous ne pouvez pas répondre à cette carte de cette façon.",
- "That answer doesn't fit this card.": "Cette réponse ne correspond pas à cette carte."
+ "That answer doesn't fit this card.": "Cette réponse ne correspond pas à cette carte.",
+ "Lock with Face ID": "Verrouiller avec Face ID",
+ "Lock with Touch ID": "Verrouiller avec Touch ID",
+ "Lock with fingerprint": "Verrouiller par empreinte",
+ "Lock with passcode": "Verrouiller avec le code",
+ "Lock after": "Verrouiller après",
+ "Immediately": "Immédiatement",
+ "{minutes, plural, one {# minute} other {# minutes}}": "{minutes, plural, one {# minute} many {# minutes} other {# minutes}}",
+ "Unlock": "Déverrouiller"
 }

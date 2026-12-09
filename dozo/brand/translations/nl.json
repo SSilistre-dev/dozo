@@ -500,6 +500,8 @@
  "Days": "Dagen",
  "Custom": "Aangepast",
  "Daily digest": "Dagelijks overzicht",
+ "Waiting approvals": "Wachtende goedkeuringen",
+ "Nothing waiting": "Niets in afwachting",
  "Daily digest time": "Tijd van dagelijks overzicht",
  "Daily digest bot": "Bot voor dagelijks overzicht",
  "Couldn't update the daily digest": "Het dagelijks overzicht bijwerken mislukt",
@@ -590,5 +592,13 @@
  "{refused, plural, one {# was refused} other {# were refused}}": "{refused, plural, one {# is geweigerd} other {# zijn geweigerd}}",
  "{failed, plural, one {# could not be changed} other {# could not be changed}}": "{failed, plural, one {# kon niet worden gewijzigd} other {# konden niet worden gewijzigd}}",
  "You can't answer this card that way.": "Je kunt deze kaart niet op die manier beantwoorden.",
- "That answer doesn't fit this card.": "Dat antwoord past niet bij deze kaart."
+ "That answer doesn't fit this card.": "Dat antwoord past niet bij deze kaart.",
+ "Lock with Face ID": "Vergrendelen met Face ID",
+ "Lock with Touch ID": "Vergrendelen met Touch ID",
+ "Lock with fingerprint": "Vergrendelen met vingerafdruk",
+ "Lock with passcode": "Vergrendelen met toegangscode",
+ "Lock after": "Vergrendelen na",
+ "Immediately": "Direct",
+ "{minutes, plural, one {# minute} other {# minutes}}": "{minutes, plural, one {# minuut} other {# minuten}}",
+ "Unlock": "Ontgrendelen"
 }

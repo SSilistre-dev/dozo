@@ -84,14 +84,18 @@ export function newChatName(
   return i18n.date(now, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
-/** Makes a new chat of the bot and opens it. */
-export function useDozoNewChat(botId: string, botName: string) {
+/** Makes a new chat of the bot and opens it, over the screen or, with `replace`, in its place. */
+export function useDozoNewChat(botId: string, botName: string, replace = false) {
   const { t, i18n } = useLingui();
   const router = useRouter();
   return useSave({
     save: (_: undefined, send) => send("dozoChats/create", { botId, name: newChatName(i18n) }),
     stale: [botChatsRead(botId).queryKey, spaceChatsRead().queryKey],
-    onSaved: ({ chat }) => router.push(dozoChatRoute(botId, chat.id, botName)),
+    onSaved: ({ chat }) => {
+      const route = dozoChatRoute(botId, chat.id, botName);
+      if (replace) router.replace(route);
+      else router.push(route);
+    },
     onFailed: (error) => Alert.alert(t`Could not update chat`, errorText(error, t`Try again.`)),
   });
 }

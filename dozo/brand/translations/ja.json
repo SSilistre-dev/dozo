@@ -423,6 +423,8 @@
  "Days": "曜日",
  "Custom": "カスタム",
  "Daily digest": "毎日のダイジェスト",
+ "Waiting approvals": "承認待ち",
+ "Nothing waiting": "待機中の項目はありません",
  "Daily digest time": "毎日のダイジェストの時刻",
  "Daily digest bot": "毎日のダイジェストのボット",
  "Couldn't update the daily digest": "毎日のダイジェストを更新できませんでした",
@@ -513,5 +515,13 @@
  "{refused, plural, one {# was refused} other {# were refused}}": "{refused, plural, other {#件は拒否されました}}",
  "{failed, plural, one {# could not be changed} other {# could not be changed}}": "{failed, plural, other {#件は変更できませんでした}}",
  "You can't answer this card that way.": "このカードにはその方法で回答できません。",
- "That answer doesn't fit this card.": "その回答はこのカードに合いません。"
+ "That answer doesn't fit this card.": "その回答はこのカードに合いません。",
+ "Lock with Face ID": "Face IDでロック",
+ "Lock with Touch ID": "Touch IDでロック",
+ "Lock with fingerprint": "指紋でロック",
+ "Lock with passcode": "パスコードでロック",
+ "Lock after": "ロックまでの時間",
+ "Immediately": "すぐに",
+ "{minutes, plural, one {# minute} other {# minutes}}": "{minutes, plural, other {#分}}",
+ "Unlock": "ロックを解除"
 }
