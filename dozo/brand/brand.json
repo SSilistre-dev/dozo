@@ -20834,24 +20834,6 @@
       "reason": "collection targets: the import of the rules below"
     },
     {
-      "file": "packages/db/src/artifacts/collections.ts",
-      "find": "    (input.memberOnly || actor.privateWritesOnly) && !actor.spaceOnly ? actor.userId : null;\n  try {\n    const row = await prisma.collection.create({",
-      "replace": "    (input.memberOnly || actor.privateWritesOnly) && !actor.spaceOnly ? actor.userId : null;\n  await dozoCheckCollectionTargets(prisma, collectionVisibilityWhere(actor), input.fields);\n  try {\n    const row = await prisma.collection.create({",
-      "requires": [
-        "packages/db/src/dozo-collection-targets.ts"
-      ],
-      "reason": "collection targets (tenant isolation): a new collection's relation fields may only point at collections its author can see in the same Space; upstream stored any targetCollectionId as sent, so a member could save another Space's collection id and read it back in collections/list (isolation matrix)"
-    },
-    {
-      "file": "packages/db/src/artifacts/collections.ts",
-      "find": "  await requireVisibleCollection(prisma, actor, input.collectionId, { forWrite: true });\n  const row = await prisma.collection.update({\n    where: { id: input.collectionId },",
-      "replace": "  await requireVisibleCollection(prisma, actor, input.collectionId, { forWrite: true });\n  await dozoCheckCollectionTargets(prisma, collectionVisibilityWhere(actor), input.fields);\n  const row = await prisma.collection.update({\n    where: { id: input.collectionId },",
-      "requires": [
-        "packages/db/src/dozo-collection-targets.ts"
-      ],
-      "reason": "collection targets (tenant isolation): the same check when a collection's fields are changed"
-    },
-    {
       "file": "packages/db/src/index.ts",
       "find": "export * from \"./dozo-space-owner-answers.js\";\nexport * from \"./spaces/name-claims.js\";",
       "replace": "export * from \"./dozo-space-owner-answers.js\";\nexport * from \"./dozo-group-leaders.js\";\nexport * from \"./spaces/name-claims.js\";",
@@ -20886,6 +20868,24 @@
         "packages/adapters/src/dozo-group-leader.ts"
       ],
       "reason": "group leader: the leader's group context says that messages naming no one reach it alone and that it answers them or hands them on"
+    },
+    {
+      "file": "packages/db/src/artifacts/collections.ts",
+      "find": "    (input.memberOnly || actor.privateWritesOnly) && !actor.spaceOnly ? actor.userId : null;\n  try {\n    const row = await prisma.collection.create({",
+      "replace": "    (input.memberOnly || actor.privateWritesOnly) && !actor.spaceOnly ? actor.userId : null;\n  await dozoCheckCollectionTargets(prisma, collectionVisibilityWhere(actor), input.fields);\n  try {\n    const row = await prisma.collection.create({",
+      "requires": [
+        "packages/db/src/dozo-collection-targets.ts"
+      ],
+      "reason": "collection targets (tenant isolation): a new collection's relation fields may only point at collections its author can see in the same Space; upstream stored any targetCollectionId as sent, so a member could save another Space's collection id and read it back in collections/list (isolation matrix)"
+    },
+    {
+      "file": "packages/db/src/artifacts/collections.ts",
+      "find": "  await requireVisibleCollection(prisma, actor, input.collectionId, { forWrite: true });\n  const row = await prisma.collection.update({\n    where: { id: input.collectionId },",
+      "replace": "  await requireVisibleCollection(prisma, actor, input.collectionId, { forWrite: true });\n  await dozoCheckCollectionTargets(prisma, collectionVisibilityWhere(actor), input.fields);\n  const row = await prisma.collection.update({\n    where: { id: input.collectionId },",
+      "requires": [
+        "packages/db/src/dozo-collection-targets.ts"
+      ],
+      "reason": "collection targets (tenant isolation): the same check when a collection's fields are changed"
     }
   ],
   "assets": {
