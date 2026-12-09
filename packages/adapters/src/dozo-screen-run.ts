@@ -1,6 +1,7 @@
 import type { MessageBlock } from "@rakazo/contracts";
 import type { ApprovalMode } from "@rakazo/core";
 import { storedMessageBlocks } from "@rakazo/db";
+import { dozoBotAlwaysAsks } from "./dozo-bot-trust.js";
 import { heldAsInput } from "./dozo-command-gate.js";
 import type { RunContext, RunState } from "./runs/assembly/run-context.js";
 
@@ -25,7 +26,7 @@ const granted = new WeakMap<RunState, Promise<boolean>>();
  * gate works out whether a model would judge it. Once the member allowed it for this run it then
  * goes to that model, and still asks when the model asks, fails or there is none; until then
  * dozoScreenRunChecker keeps it asking. Runs outside text started, a token's run, other triggers,
- * commands, Never ask and Auto are unchanged.
+ * commands, Never ask, Auto and a bot that always asks (dozo-bot-trust.ts) are unchanged.
  */
 export async function dozoScreenRunMode(
   ctx: RunContext,
@@ -41,6 +42,7 @@ export async function dozoScreenRunMode(
   if (mode !== "ask" || call.hold !== "review" || call.approved) return mode;
   if (!ctx.source.ownerStartedRun) return mode;
   if (!heldAsInput(call.name, call.args)) return mode;
+  if (await dozoBotAlwaysAsks(ctx)) return mode;
   if (!(await screenRunGranted(ctx))) pending.add(call.args);
   return "auto";
 }

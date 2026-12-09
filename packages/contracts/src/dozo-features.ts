@@ -1,6 +1,7 @@
 import { dozoBotCallsContract } from "./dozo-bot-calls.js";
 import { dozoBotSharesContract } from "./dozo-bot-shares.js";
 import { dozoBotStatsContract } from "./dozo-bot-stats.js";
+import { dozoBotTrustContract } from "./dozo-bot-trust.js";
 import { dozoChatContextContract } from "./dozo-chat-context.js";
 import { dozoComputerWallContract } from "./dozo-computer-wall.js";
 import { dozoGroupLeaderContract } from "./dozo-group-leader.js";
@@ -13,6 +14,7 @@ import { dozoSpokenBriefingsContract } from "./dozo-spoken-briefings.js";
 export * from "./dozo-bot-calls.js";
 export * from "./dozo-bot-shares.js";
 export * from "./dozo-bot-stats.js";
+export * from "./dozo-bot-trust.js";
 export * from "./dozo-chat-context.js";
 export * from "./dozo-computer-wall.js";
 export * from "./dozo-group-leader.js";
@@ -38,6 +40,7 @@ export const dozoFeaturesContract = /* @__PURE__ */ (() => ({
   dozoReplays: dozoReplaysContract,
   dozoPortPreview: dozoPortPreviewContract,
   dozoNotifyLevels: dozoNotifyLevelsContract,
+  dozoBotTrust: dozoBotTrustContract,
   dozoChatContext: dozoChatContextContract,
   dozoGroupLeader: dozoGroupLeaderContract,
 }))();

@@ -9,6 +9,7 @@ import {
 } from "@rakazo/core";
 import { buildApprovalAskBlock as buildUpstreamAskBlock } from "./approvals/approval-ask.js";
 import { dozoTruncate } from "./dozo-approval-cut.js";
+import { dozoBotTrustAsk } from "./dozo-bot-trust.js";
 import { dozoChatAllowAsk } from "./dozo-chat-allow.js";
 import {
   commandAsked,
@@ -61,7 +62,8 @@ export async function userComputerGate(
  * Upstream's card, except for a command asked about on its own, and for every command on the bot's
  * computer: Allow once, Deny, and Always allow this command when the card shows the whole command as
  * it will be saved. A send held for the daily limit says so (dozo-send-limit.ts). Any other card
- * that offers Always allow also offers Allow in this chat (dozo-chat-allow.ts).
+ * that offers Always allow also offers Allow in this chat (dozo-chat-allow.ts). A bot that always
+ * asks offers neither (dozo-bot-trust.ts).
  */
 export function buildApprovalAskBlock(
   ...input: Parameters<typeof buildUpstreamAskBlock>
@@ -84,21 +86,19 @@ export function buildApprovalAskBlock(
     block.kind !== "ask" ||
     !(hosted || (toolName === USER_COMPUTER_SHELL_TOOL && commandAsked(args)))
   )
-    return dozoChatAllowAsk(block, options);
+    return dozoBotTrustAsk(dozoChatAllowAsk(block, options), options);
   const command = String(args.command ?? "");
   // As the card writes it, so a redacted or shortened command is never saved unseen.
   const cwd = typeof args.cwd === "string" ? args.cwd.trim() : "";
   const shown = block.detail === `${cwd ? `cd ${cwd}\n` : ""}${command}`;
-  return {
-    ...block,
-    actions: [
-      { id: "allow", label: "Allow once" },
-      ...(shown && literalCommandWords(command)
-        ? [{ id: "always", label: "Always allow this command" }]
-        : []),
-      { id: "deny", label: "Deny" },
-    ],
-  };
+  const actions = [
+    { id: "allow", label: "Allow once" },
+    ...(shown && literalCommandWords(command)
+      ? [{ id: "always", label: "Always allow this command" }]
+      : []),
+    { id: "deny", label: "Deny" },
+  ];
+  return dozoBotTrustAsk({ ...block, actions }, options);
 }
 
 /**

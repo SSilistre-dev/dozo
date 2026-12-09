@@ -1152,6 +1152,28 @@ bot under its Memory: Off (the default, no call, job or row), Ask first, or Auto
   Delete; one whose typed values still wait for a decision offers only Delete there, and its steps
   are edited on the web. The learned list and its undo are web only for now.
 
+## A bot's trust level
+
+Upstream sets how much a member is asked per account or Space (Ask, Auto review, Never ask), the
+same for every bot. The fork adds a level per bot, in the bot's settings on web, desktop and mobile
+(table `dozo_bot_trust`, `packages/db/src/dozo-bot-trust.ts`; the run reads it through
+`packages/adapters/src/dozo-bot-trust.ts` from anchored rules on `run-trust.ts`). It builds on
+upstream's approval modes and the Space's policy rather than adding a second gate.
+
+- Default (no row): asks for risky actions as the member's own mode decides, as before.
+- Always ask: every member's run of the bot runs in Ask, whatever mode they picked, and reads no
+  allow rule: not an Always allow rule, an Allow in this chat, nor a command's Allow. Input on the
+  bot's screen and file writes on its computer ask too. Block and ask rules still apply, and its
+  cards offer only Allow once and Deny.
+- Trusted: the owner's own runs of the bot run in Never ask, so everything Never ask keeps still
+  holds: a block rule and the Space's policy refuse, a call outside content could have steered is
+  refused, and lasting writes after outside content need a person.
+- Who: only the bot's owner changes it (`canChange` from the server; others see it read-only), and
+  the change is in the audit log. Trusted counts only for the person who set it, while they own the
+  bot, and only in a run of their own words: another member's runs, and a webhook's, a channel's or
+  another bot's, keep their own mode, since those spend that member's connections or carry someone
+  else's text.
+
 ## The approval model's backups
 
 In Auto review an action that would ask goes to the approval model. A member who picked only backup

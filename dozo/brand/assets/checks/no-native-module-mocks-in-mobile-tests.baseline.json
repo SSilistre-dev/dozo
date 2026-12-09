@@ -152,6 +152,7 @@
   "apps/mobile/lib/dozo-bot-chats-group.test.tsx": 2,
   "apps/mobile/lib/dozo-bot-chats.test.tsx": 2,
   "apps/mobile/lib/dozo-bot-share.test.tsx": 2,
+  "apps/mobile/lib/dozo-bot-trust-row.test.tsx": 1,
   "apps/mobile/lib/dozo-chat-composer.test.tsx": 2,
   "apps/mobile/lib/dozo-chat-echo.test.tsx": 3,
   "apps/mobile/lib/dozo-chat-export.test.tsx": 2,

@@ -513,5 +513,7 @@
  "{refused, plural, one {# was refused} other {# were refused}}": "{refused, plural, one {# अस्वीकार किया गया} other {# अस्वीकार किए गए}}",
  "{failed, plural, one {# could not be changed} other {# could not be changed}}": "{failed, plural, one {# बदला नहीं जा सका} other {# बदले नहीं जा सके}}",
  "You can't answer this card that way.": "आप इस कार्ड का इस तरह जवाब नहीं दे सकते।",
- "That answer doesn't fit this card.": "यह जवाब इस कार्ड से मेल नहीं खाता।"
+ "That answer doesn't fit this card.": "यह जवाब इस कार्ड से मेल नहीं खाता।",
+ "Trusted": "भरोसेमंद",
+ "Acts without asking. Block rules still apply.": "बिना पूछे काम करता है। ब्लॉक नियम फिर भी लागू होते हैं।"
 }

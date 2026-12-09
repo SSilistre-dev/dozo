@@ -512,5 +512,7 @@
  "{refused, plural, one {# was refused} other {# were refused}}": "{refused, plural, other {#개 거부됨}}",
  "{failed, plural, one {# could not be changed} other {# could not be changed}}": "{failed, plural, other {#개 변경 실패}}",
  "You can't answer this card that way.": "이 카드에는 그렇게 답할 수 없습니다.",
- "That answer doesn't fit this card.": "이 답은 이 카드에 맞지 않습니다."
+ "That answer doesn't fit this card.": "이 답은 이 카드에 맞지 않습니다.",
+ "Trusted": "신뢰함",
+ "Acts without asking. Block rules still apply.": "묻지 않고 실행합니다. 차단 규칙은 계속 적용됩니다."
 }

@@ -14,6 +14,7 @@ vi.mock("@rakazo/db", async (importOriginal) => ({
 }));
 
 import { routineWriterIsOwner, runStartedFromOutside } from "@rakazo/core";
+import { dozoBotTrustPreference } from "./dozo-bot-trust.js";
 import {
   dozoAlwaysCannotPass,
   dozoBlockedRefusal,
@@ -220,6 +221,23 @@ describe("dozoHostedCommandHold", () => {
     const args = { command: "ls && rm -rf build" };
     expect(await dozoHostedCommandHold(ctx, "shell", args)).toBeUndefined();
     expect(await dozoHostedCommandGate(ctx, "shell", args, NO_RULE, "allow")).toBe("deny");
+  });
+
+  it("lets no allow rule pass a command of a bot that always asks, and still refuses a blocked one", async () => {
+    db.rules.mockResolvedValue([rule(["rm"], "block"), rule(["npm", "test"])]);
+    const ctx = context("ask");
+    const preference = dozoBotTrustPreference("always_ask", {
+      enabled: true,
+      skipApprovals: false,
+    });
+    ctx.trust.loadAutoReviewPreference = async () => preference;
+    expect(await dozoHostedCommandHold(ctx, "shell", { command: "npm test" })).toBe("review");
+    expect(await dozoHostedCommandGate(ctx, "shell", { command: "npm test" }, NO_RULE, "ask")).toBe(
+      "ask",
+    );
+    expect(await dozoHostedCommandGate(ctx, "shell", { command: "rm x" }, NO_RULE, "ask")).toBe(
+      "deny",
+    );
   });
 
   it("reads the rules once for the hold and the gate", async () => {

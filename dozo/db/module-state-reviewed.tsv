@@ -68,6 +68,8 @@ packages/adapters/src/cli-models/dozo-cli-login.ts	fn startCliLogin	let output =
 packages/adapters/src/cli-models/dozo-device-agent-turn.ts	module	export const active = new Map<string, () => Promise<void>>();	run	stop of the turn running on a computer, by runId in this process; set and deleted by that run's own attempt, and abort(runId) reads only the caller's own runId
 packages/adapters/src/cli-models/dozo-device-agent-turn.ts	fn turnOnDevice	let stoppedFromOutside = false;	local	per-call local of one attempt, set only by that attempt's own stop, dies with the call
 packages/adapters/src/dozo-bot-model-backups.ts	module	let missingTableReported = false;	global-safe	one-time flag that a missing table was logged; holds no person data
+packages/adapters/src/dozo-bot-trust.ts	module	const alwaysAsking = new WeakSet<Preference>();	run	marks the preference object one run's loader made for a bot that always asks, by identity; flag only, weak, so it goes with the run
+packages/adapters/src/dozo-bot-trust.ts	fn dozoBotTrustLoader	let level: Promise<DozoBotTrustLevel> | undefined;	run	the bot's level for one run's member, held by that run's own loader and gone with it
 packages/adapters/src/dozo-call-preflight.ts	module	let registryAddresses: Map<string, string | undefined> | undefined;	global-safe	provider id to the model registry's public base address, built once from the built-in catalog; same for everyone
 packages/adapters/src/dozo-command-gate.ts	module	const commandBlocks = new WeakSet<Record<string, unknown>>();	request	marks a tool-call object by identity; flag only
 packages/adapters/src/dozo-command-gate.ts	module	const commandAsks = new WeakSet<Record<string, unknown>>();	request	marks a tool-call object by identity; flag only
