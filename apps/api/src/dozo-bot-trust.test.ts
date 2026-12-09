@@ -16,6 +16,7 @@ const prisma = {
       : null;
     return 1;
   }),
+  space: { findUnique: async () => null },
 };
 
 function client(userId: string) {

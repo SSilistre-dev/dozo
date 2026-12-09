@@ -80,6 +80,8 @@ describe("DozoBotTrustRow", () => {
     const select = await render();
     expect(select.value).toBe("default");
     expect(select.disabled).toBe(false);
+    // The save marks the level stale, so the row reads it again from the server.
+    api.get.mockResolvedValue({ level: "trusted", canChange: true });
     await act(async () => {
       select.value = "trusted";
       select.dispatchEvent(new Event("change", { bubbles: true }));
