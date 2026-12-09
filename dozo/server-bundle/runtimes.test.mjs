@@ -73,16 +73,20 @@ describe("runtimes", () => {
   it("pins every platform of both runtimes with a name, a sha256 and a size", () => {
     const runtimes = readRuntimes();
     const names = new Set();
+    let pinned = 0;
     for (const name of ["node", "postgres"]) {
       for (const [platform, entry] of Object.entries(runtimes[name].platforms)) {
         assert.match(entry.sha256, /^[0-9a-f]{64}$/, `${name} ${platform}`);
         assert.ok(entry.size > 0, `${name} ${platform}`);
         assert.ok(entry.url.startsWith("https://"), `${name} ${platform}`);
         names.add(fileName(entry.url));
+        pinned += 1;
       }
     }
+    // Both runtimes for each of linux-x64, darwin-arm64 and win-x64.
+    assert.equal(pinned, 6);
     // One release holds them all, so no two may share a file name.
-    assert.equal(names.size, 8);
+    assert.equal(names.size, pinned);
   });
 
   it("makes no manifest that points at a runtime the folder does not hold", () => {
