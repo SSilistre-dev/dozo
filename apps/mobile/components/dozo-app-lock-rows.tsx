@@ -4,15 +4,14 @@ import { useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { useSyncExternalStore } from "react";
 import { Platform } from "react-native";
-import type { DozoAppLockAfter } from "../lib/dozo-app-lock";
 import {
   appLockMethod,
   appLockState,
   authenticateAppLock,
-  DOZO_APP_LOCK_AFTER,
   setAppLockSetting,
   subscribeAppLock,
 } from "../lib/dozo-app-lock";
+import { DOZO_APP_LOCK_AFTER, type DozoAppLockAfter } from "../lib/dozo-app-lock-timing";
 import { useResolvedAppearance } from "../lib/native/native";
 import { queryClient } from "../lib/query/query";
 import { SettingsGroup, SettingsRow, SettingsSwitch } from "./settings/settings-group";

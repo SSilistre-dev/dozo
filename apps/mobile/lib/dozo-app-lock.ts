@@ -1,32 +1,16 @@
+import { bestEffort } from "@rakazo/logging/best-effort";
 import * as SecureStore from "expo-secure-store";
 import { AppState } from "react-native";
+import { type DozoAppLockSetting, lockOnReturn, readAppLockSetting } from "./dozo-app-lock-timing";
 
 /**
  * App lock: Face ID, Touch ID or the device passcode when the app opens, and again after it has
  * been away for the chosen minutes. Kept on this phone only; the server has no field for it.
  */
 
-export const DOZO_APP_LOCK_AFTER = [0, 1, 5, 15] as const;
-export type DozoAppLockAfter = (typeof DOZO_APP_LOCK_AFTER)[number];
-/** Minutes away before the app locks again; null is off. */
-export type DozoAppLockSetting = DozoAppLockAfter | null;
-export type DozoAppLockMethod = "face" | "fingerprint" | "passcode";
+type DozoAppLockMethod = "face" | "fingerprint" | "passcode";
 
 const KEY = "dozo.appLock";
-
-export function readAppLockSetting(stored: string | null | undefined): DozoAppLockSetting {
-  const minutes = Number(stored);
-  return stored && DOZO_APP_LOCK_AFTER.some((after) => after === minutes)
-    ? (minutes as DozoAppLockAfter)
-    : null;
-}
-
-/** A clock that went back counts as away long enough: the lock fails closed. */
-export function lockOnReturn(setting: DozoAppLockSetting, awaySince: number | null, now: number) {
-  if (setting === null || awaySince === null) return false;
-  const away = now - awaySince;
-  return away < 0 || away >= setting * 60_000;
-}
 
 type State = {
   /** undefined until the stored setting is read. */
@@ -75,8 +59,9 @@ readStoredSetting();
 
 export function setAppLockSetting(setting: DozoAppLockSetting) {
   update({ setting });
-  void SecureStore.setItemAsync(KEY, setting === null ? "off" : String(setting)).catch(
-    () => undefined,
+  void bestEffort(
+    "save the app lock choice",
+    SecureStore.setItemAsync(KEY, setting === null ? "off" : String(setting)),
   );
 }
 
@@ -111,7 +96,8 @@ async function enrolledMethod(): Promise<DozoAppLockMethod | null> {
 }
 
 /** null also where the module is missing (web, a build without it): the setting stays hidden. */
-export const appLockMethod = () => enrolledMethod().catch(() => null);
+export const appLockMethod = async () =>
+  (await bestEffort("read how this phone unlocks", enrolledMethod())) ?? null;
 
 /**
  * Asks the phone's owner to prove it is them, with the passcode as fallback. Unlocks on success.

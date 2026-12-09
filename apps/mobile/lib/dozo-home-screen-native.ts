@@ -1,7 +1,7 @@
 import { bestEffort } from "@rakazo/logging/best-effort";
 import { requireOptionalNativeModule } from "expo-modules-core";
 
-export type DozoWidgetSnapshot = {
+type DozoWidgetSnapshot = {
   signedIn: boolean;
   approvals: number;
   unreadChats: number;
@@ -9,7 +9,7 @@ export type DozoWidgetSnapshot = {
   inboxUrl: string;
 };
 
-export type DozoShortcutItem = {
+type DozoShortcutItem = {
   id: string;
   title: string;
   subtitle?: string;

@@ -1,11 +1,5 @@
-import { describe, expect, it, vi } from "vitest";
-import { lockOnReturn, readAppLockSetting } from "./dozo-app-lock";
-
-vi.mock("react-native", () => ({ AppState: { currentState: "active" } }));
-vi.mock("expo-secure-store", () => ({
-  getItemAsync: vi.fn(async () => null),
-  setItemAsync: vi.fn(async () => undefined),
-}));
+import { describe, expect, it } from "vitest";
+import { lockOnReturn, readAppLockSetting } from "./dozo-app-lock-timing";
 
 const minute = 60_000;
 
