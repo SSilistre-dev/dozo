@@ -1216,6 +1216,15 @@ tools) for the same member's later runs in that chat only.
 - Not covered: a bot's main chat cannot be archived, so its allows last until the chat or the bot is
   deleted; rewinding a chat keeps them.
 
+## Group leader
+
+A group can have one leader, a member bot (`apps/api/src/dozo-group-leader.ts`, table
+`dozo_group_leaders`). A message that names nobody, replies to no member and answers no waiting
+question reaches the leader alone (an anchored rule in `apps/api/src/threads/thread-target.ts`); the
+leader answers it or hands it to a better-suited member with `handoff_to_bot`, as its group context
+tells it (`packages/adapters/src/dozo-group-leader.ts`). A mention or a reply keeps its routing. A
+leader that leaves the group or is archived is ignored, and the group goes back to every member.
+
 ## Status and known limits
 
 Accepted by the owner for now, stated here once:
