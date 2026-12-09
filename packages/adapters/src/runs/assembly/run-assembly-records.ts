@@ -1,5 +1,11 @@
 import type { SemanticMemoryProvider } from "@rakazo/adapter-kit";
-import { hasLab, resolveLabs, spaceToolAllowed, spaceToolKey } from "@rakazo/contracts";
+import {
+  commandVariableName,
+  hasLab,
+  resolveLabs,
+  spaceToolAllowed,
+  spaceToolKey,
+} from "@rakazo/contracts";
 import { BACKGROUND_HELPER_TRIGGER, isMessagingChannelRun, messagingChannelId } from "@rakazo/core";
 import {
   connectionListIn,
@@ -24,6 +30,7 @@ import {
 } from "../../computers/computer-model-settings.js";
 import { privateChatComputer } from "../../computers/member-computers.js";
 import { formatAgentEnvironmentInstruction } from "../../computers/sandbox/agent-environment.prompt.js";
+import { credentialProxyInstruction } from "../../credential-proxy/credential-proxy.prompt.js";
 import {
   connectedContext,
   loadLivePlugins,
@@ -179,7 +186,7 @@ export async function loadRunRecords(
   hold: RunHold,
   parts: { saved: SavedTurn },
 ) {
-  const { contextStrategy } = services;
+  const { contextStrategy, credentialProxy } = services;
   const { deps, run, secrets: runSecrets } = hold;
   const { pinnedComputerModels } = parts.saved;
   const origin = await loadRunOrigin(deps.prisma, run);
@@ -340,7 +347,10 @@ export async function loadRunRecords(
     fromUser: messages.find((message) => message.id === run.sourceMessageId)?.role === "user",
     nonOwnerChat: nonOwnerChatRun,
   });
-  const ticketBoardEnabled = hasLab(resolveLabs(ownerLabs, deps.deploymentLabs), "board");
+  const effectiveLabs = resolveLabs(ownerLabs, deps.deploymentLabs);
+  const ticketBoardEnabled = hasLab(effectiveLabs, "board");
+  const calendarEnabled = hasLab(effectiveLabs, "calendar");
+  const collectionsEnabled = hasLab(effectiveLabs, "collections");
   const historySearchBeforeSeq =
     contextStrategy !== "current" && conversationRun.sourceMessageId
       ? (messages.find((message) => message.id === conversationRun.sourceMessageId)?.seq ??
@@ -367,6 +377,12 @@ export async function loadRunRecords(
   const agentEnvironmentInstruction = formatAgentEnvironmentInstruction(
     initialBotCommandEnvironment,
   );
+  // For a Linux shell, which goes through the credential proxy when the vault gives this bot one.
+  const shellProxyInstruction =
+    credentialProxy &&
+    initialBotCommandEnvironment[commandVariableName(credentialProxy.credentialName)]
+      ? credentialProxyInstruction(credentialProxy.displayName)
+      : undefined;
   const policy = await readSpacePolicy(deps.prisma, run.spaceId);
   // modelPinned distinguishes the captured choice from an attempt's recorded model. A model the
   // Space locks wins over both, keeping the bot's thinking level unless it was for another model.
@@ -432,8 +448,11 @@ export async function loadRunRecords(
     nonOwnerChatRun,
     replaysToolHistory,
     ticketBoardEnabled,
+    calendarEnabled,
+    collectionsEnabled,
     historySearchBeforeSeq,
     agentEnvironmentInstruction,
+    shellProxyInstruction,
     modelChoice,
     modelLocked: Boolean(policy.model),
     // A saved turn can't switch models midway, so a lock set since it started ends it.

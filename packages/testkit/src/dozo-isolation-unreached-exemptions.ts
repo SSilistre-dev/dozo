@@ -227,7 +227,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     kind: "unreached",
 
     verifiedByCode:
-      'apps/api/src/routes/models.ts:202 "await validateRoleChoices( context.actor, role, [...(primary ? [primary] : []), ...(backups ?? [])], reads, );" \u2014 the choices are checked against the caller\'s own connections',
+      'apps/api/src/routes/models.ts:216 "if (primary) await validateRoleChoices(context.actor, role, [primary], reads);" \u2014 the choices are checked against the caller\'s own connections (the backups the same way on the next line)',
     reason:
       "The world's model connection has no provider set up, so the owner's choice is refused (400).",
   },
@@ -422,6 +422,22 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
       'apps/api/src/routes/mcp.ts:71 "if (botIds) await chooseMcpServerBots(tx, actor, row.id, botIds);" — the bots are chosen as the caller\'s actor, after the address check',
     reason:
       "The generated server address names a host that does not exist, so every caller is refused when the address is checked (400), before the bots are looked up.",
+  },
+  {
+    path: "mcp/servers/addAccount",
+    kind: "unreached",
+    verifiedByCode:
+      'apps/api/src/routes/mcp-server-accounts.ts:109 "const ownParent = { id: input.id, ...personalOrOrganizationItemIn(actor), userId: actor.userId, };" — the server is looked up among the caller\'s own in the caller\'s Space or organization, before its address is checked',
+    reason:
+      "The handler found the owner's server; its address names a host that does not exist in a test with no network, so the new account is refused when that address is checked (400).",
+  },
+  {
+    path: "mail/send",
+    kind: "unreached",
+    verifiedByCode:
+      'packages/adapters/src/providers/mail/bot/bot-mail-provider.ts:448 "where: { id: mailboxId, spaceId: actor.spaceId, userId: actor.userId, archivedAt: null, }," — the mailbox is a bot of the caller\'s own in the caller\'s Space; the email replied to is then read for that bot only',
+    reason:
+      "The handler found the owner's mailbox; no outgoing email is configured in tests, so the send is refused before the email replied to is looked up (400).",
   },
   {
     path: "mcp/servers/save",

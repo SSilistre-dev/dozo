@@ -172,6 +172,7 @@ export async function cloneBotShare<PreparedKey>(
         routines: definition.routines.map((_, index) => `routine-${index}`),
         apiKeys: [],
         leftovers: [],
+        workspaceFiles: [],
       },
       build: async () => {
         const built = templatePlan(

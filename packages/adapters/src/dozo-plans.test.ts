@@ -26,7 +26,7 @@ import { resolveModelKey } from "./runs/turn/run-model.js";
 // The plan's size has its own test beside the billing service; here it only has to answer.
 vi.mock("@rakazo/db", async (original) => ({
   ...(await original<typeof Db>()),
-  planComputerSize: vi.fn(async () => "standard"),
+  planComputerStart: vi.fn(async () => ({ size: "standard", trial: false })),
 }));
 
 /** One organization: how it pays, and whether the server bills at all. */

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildTurnPrompt } from "./runs/assembly/run-assembly-context.js";
 import { userTurnInstructions } from "./runs/assembly/run-instructions.prompt.js";
+import { formatRecalledMemory } from "./runtime/context/history-compaction.prompt.js";
 
 type Input = Parameters<typeof buildTurnPrompt>;
 
@@ -18,7 +19,7 @@ const prisma = new Proxy(
   },
 );
 
-async function turn(recalledMemory: string) {
+async function turn(recalledMemories: Array<{ memory: string }>) {
   const hold = {
     deps: { prisma, now: () => new Date("2026-01-01T00:00:00Z") },
     run: { id: "r", userId: "u", spaceId: "s", botId: "b", trigger: "user", routineId: null },
@@ -44,7 +45,7 @@ async function turn(recalledMemory: string) {
     },
     connected: { connectedPlugins: [], context: {} },
     thread: { compactedHistory: { usedLocalSummary: false }, people: undefined },
-    turnContext: { history, historyMessages: [], recalledMemory, turnBlocks: [] },
+    turnContext: { history, historyMessages: [], recalledMemories, turnBlocks: [] },
     model: { resolved: {} },
     computer: { modelSeesImages: false },
     capabilities: { disabledBuiltinTools: new Set() },
@@ -61,17 +62,17 @@ async function turn(recalledMemory: string) {
 
 describe("recalled memory in a run without a compacted summary", () => {
   it("goes last in the history and still marks it untrusted in the system prompt", async () => {
-    const { built, system } = await turn("Memory recalled from earlier conversations. x");
+    const { built, system } = await turn([{ memory: "x" }]);
     expect(built.runtimeHistory.map((m) => m.content)).toEqual([
       "earlier question",
       "earlier answer",
-      "Memory recalled from earlier conversations. x",
+      formatRecalledMemory([{ memory: "x" }]),
     ]);
     expect(system).toContain(UNTRUSTED_HISTORY);
   });
 
   it("adds no such line when nothing was recalled", async () => {
-    const { built, system } = await turn("");
+    const { built, system } = await turn([]);
     expect(built.runtimeHistory).toHaveLength(2);
     expect(system).not.toContain(UNTRUSTED_HISTORY);
   });

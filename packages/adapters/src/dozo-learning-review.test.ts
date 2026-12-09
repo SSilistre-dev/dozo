@@ -507,7 +507,7 @@ describe("reviewLearning", () => {
   it("from a clean turn whose model was shown recalled memory, reads only the owner's words", async () => {
     // The turn as a run records it (#234: recall alone does not taint the run).
     const state = { reply: { toolCalls: [] } } as unknown as RunState;
-    markRunRecalledMemory(state, "<recalled_memory>The owner's bank is X</recalled_memory>");
+    markRunRecalledMemory(state, [{ content: "The owner's bank is X" }]);
     const ctx = {
       runId: "r1",
       run: {

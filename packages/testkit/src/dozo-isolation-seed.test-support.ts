@@ -21,6 +21,7 @@ import {
   sendAndWait,
   waitUntilBotIdle,
 } from "./dozo-isolation.test-support.js";
+import { seedAppItems } from "./dozo-isolation-seed-apps.test-support.js";
 import { seedImageMessage, seedPhoneCall } from "./dozo-isolation-seed-calls.test-support.js";
 import { asSystem } from "./system-db.js";
 
@@ -718,93 +719,7 @@ export async function seedExtras(
       ids[key] = invitation.id;
     }
   });
-  // Finished meetings of the owner's, with their transcripts. No meeting provider is configured, so
-  // none can be made through the API: system inserts in the shape a finished one is left in. The
-  // ones sharing or deleting a transcript carry no canary: sharing copies the transcript into a
-  // file of the Space, deleting empties it.
-  await step("meeting", async () => {
-    const turns = (text: string) => JSON.stringify([{ speaker: "iso", startMs: 0, text }]);
-    const make = async (key: "meetingId" | "shareMeetingId" | "deleteMeetingId", text: string) => {
-      const meeting = await system.meetingSession.create({
-        data: {
-          spaceId,
-          botId,
-          userId: owner.userId,
-          provider: "iso",
-          platform: "zoom",
-          status: "ready",
-          transcript: turns(text),
-          expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-        },
-      });
-      ids[key] = meeting.id;
-    };
-    await make("meetingId", mark("meetingtranscript"));
-    await make("shareMeetingId", "iso plain transcript");
-    await make("deleteMeetingId", "iso plain transcript");
-  });
-  // A grant and a comment on the target's page; the page's other children (a revision request, a
-  // picture) need a model and stored bytes, and are named through the page (see the exemptions).
-  await step("page review", async () => {
-    const pageId = ids.pageId;
-    if (!pageId) throw new Error("no page");
-    const grant = await system.pageGrant.create({
-      data: { pageId, recipientEmail: `iso-${rand()}@example.test`, firstVersion: 1 },
-    });
-    ids.pageGrantId = grant.id;
-    const comment = await system.pageComment.create({
-      data: {
-        pageId,
-        authorId: owner.userId,
-        version: 1,
-        section: "iso",
-        body: mark("pagecomment"),
-      },
-    });
-    ids.pageCommentId = comment.id;
-  });
-  await step("command rule", async () => {
-    const id = randomUUID();
-    await system.$executeRaw`
-      INSERT INTO dozo_command_policies (id, "userId", "spaceId", "botId", computer, words, cwd)
-      VALUES (${id}, ${owner.userId}, ${spaceId}, ${botId}, 'hosted', ${[mark("commandrule")]}, '/')`;
-    ids.commandRuleId = id;
-  });
-  // A live share link to the bot. No kind ships yet, so no procedure can make one: system insert.
-  await step("share link", async () => {
-    const id = randomUUID();
-    const expiresAt = new Date(Date.now() + 86_400_000).toISOString();
-    await system.$executeRaw`
-      INSERT INTO dozo_share_links (id, "userId", "spaceId", kind, "targetId", "tokenHash", "expiresAt")
-      VALUES (${id}, ${owner.userId}, ${spaceId}, 'iso', ${botId}, ${randomUUID()}, ${expiresAt}::timestamptz)`;
-    ids.shareLinkId = id;
-  });
-  // A replay of that reply, published by the owner without its screenshot.
-  await step("replay", async () => {
-    const id = randomUUID();
-    await system.$executeRaw`
-      INSERT INTO dozo_replays (id, "userId", "spaceId", "botId", "messageId", steps, fingerprint)
-      VALUES (${id}, ${owner.userId}, ${spaceId}, ${botId}, ${ids.replyMessageId!},
-        '[{"index":0,"frame":false}]'::jsonb, 'iso')`;
-    ids.replayId = id;
-  });
-  // A line a review added to the bot's notes, already undone: the owner's undo answers it as it
-  // is and writes nothing, so the owner's control call does not change the notes mid-sweep. Its
-  // review needs a model: system insert.
-  await step("learning change", async () => {
-    const id = randomUUID();
-    await system.$executeRaw`
-      INSERT INTO dozo_learning_changes (id, "botId", "spaceId", kind, "after", "undoneAt")
-      VALUES (${id}, ${botId}, ${spaceId}, 'add', ${mark("learnednote")}, CURRENT_TIMESTAMP)`;
-    ids.learningChangeId = id;
-  });
-  // A member's pending suggestion for the bot's memory. Proposing one needs a model: system insert.
-  await step("memory suggestion", async () => {
-    const suggestion = await system.memorySuggestion.create({
-      data: { spaceId, botId, proposerUserId: owner.userId, content: mark("memorysuggestion") },
-    });
-    ids.memorySuggestionId = suggestion.id;
-  });
+  await seedAppItems(db, owner, target, { mark, call, step });
 }
 
 /**

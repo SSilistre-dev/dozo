@@ -441,6 +441,27 @@ export const ISOLATION_EXEMPTIONS: readonly IsolationExemption[] = [
       "The OAuth client id the person types in for a tool server: an outside provider's value, not a stored record.",
   },
   {
+    path: "mcp/servers/addAccount",
+    kind: "no-target",
+    fields: ["clientId"],
+    reason:
+      "The OAuth client id the person types in for the new account: an outside provider's value, not a stored record; `id` names the target's server.",
+  },
+  {
+    path: "collections/create",
+    kind: "no-target",
+    fields: ["id", "groupByFieldId", "sortByFieldId", "visibleFieldIds"],
+    reason:
+      "The ids of the new collection's own fields, options and views, which the person makes up inside the input (packages/contracts/src/artifacts/collections.ts): keys within one collection, not stored records; `targetCollectionId` names the target's collection.",
+  },
+  {
+    path: "collections/update",
+    kind: "no-target",
+    fields: ["id", "groupByFieldId", "sortByFieldId", "visibleFieldIds"],
+    reason:
+      "The ids of the collection's own fields, options and views, which the person makes up inside the input (packages/contracts/src/artifacts/collections.ts): keys within one collection, not stored records; `collectionId` and `targetCollectionId` name the target's collection.",
+  },
+  {
     path: "onboarding/choose",
     kind: "no-target",
     fields: ["optionId"],

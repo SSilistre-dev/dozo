@@ -18,7 +18,7 @@ import { LocalAgentHomeStore } from "./storage/home.js";
 
 vi.mock("@rakazo/db", async (importOriginal) => ({
   ...(await importOriginal<typeof Db>()),
-  planComputerSize: vi.fn(async () => "standard"),
+  planComputerStart: vi.fn(async () => ({ size: "standard", trial: false })),
   recordComputerRunStart: vi.fn(async () => undefined),
 }));
 

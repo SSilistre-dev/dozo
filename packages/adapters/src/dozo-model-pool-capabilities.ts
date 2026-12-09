@@ -10,4 +10,6 @@ export const POOLABLE_CONNECTION_KINDS: Readonly<Record<ModelCredentialAuthKind,
   api_key: true,
   openai_compatible: true,
   oauth: true,
+  // A command-line tool signed in on one computer runs only there, so it cannot serve a pool.
+  cli: false,
 };
