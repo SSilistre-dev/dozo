@@ -29,7 +29,7 @@ export function dozoQuietPush(
   return { mode: quiet.notifications, until: dozoQuietHoursEnd(quiet.ranges, now, timeZone) };
 }
 
-async function readQuietPush(prisma: PrismaClient, userId: string) {
+export async function readQuietPush(prisma: PrismaClient, userId: string) {
   const [quiet, user] = await Promise.all([
     readDozoQuietState(prisma, userId),
     prisma.user.findUnique({ where: { id: userId }, select: { timezone: true } }),
