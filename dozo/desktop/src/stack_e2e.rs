@@ -505,14 +505,33 @@ async fn e2e_backs_up_and_restores() {
     assert!(left.is_empty(), "still running after stop: {left:?}");
 }
 
+/// The status a start settles on, within `seconds` of its own. Downloading and unpacking take what
+/// the network and the machine's disk take (minutes on a slow runner), so they are not counted, as
+/// the first start (`e2e_ready`) has no limit either. Each stage is printed with its time.
 async fn settled_for(local: &Local, seconds: u64) -> Status {
-    let mut status = local.status();
-    let wait = status.wait_for(|status| matches!(status, Status::Ready(_) | Status::Failed(_)));
-    tokio::time::timeout(Duration::from_secs(seconds), wait)
-        .await
-        .unwrap()
-        .unwrap()
-        .clone()
+    let started = std::time::Instant::now();
+    let mut left = Duration::from_secs(seconds);
+    let mut seen = local.status();
+    let mut stage = None;
+    loop {
+        let status = seen.borrow_and_update().clone();
+        if stage != Some(std::mem::discriminant(&status)) {
+            stage = Some(std::mem::discriminant(&status));
+            println!("E2E: {status:?} at {} ms", started.elapsed().as_millis());
+        }
+        match status {
+            Status::Ready(_) | Status::Failed(_) => return status,
+            Status::Downloading(_) | Status::Preparing => seen.changed().await.unwrap(),
+            _ => {
+                let since = std::time::Instant::now();
+                tokio::time::timeout(left, seen.changed())
+                    .await
+                    .unwrap()
+                    .unwrap();
+                left = left.saturating_sub(since.elapsed());
+            }
+        }
+    }
 }
 
 async fn e2e_ready() -> (Arc<Local>, PathBuf, Ports) {
