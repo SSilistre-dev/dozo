@@ -1,15 +1,15 @@
 import type { BackgroundJob, JobPublisher } from "@rakazo/adapter-kit";
 import { RetryJobLaterError } from "@rakazo/adapter-kit";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
-import { createPendingSteeringRun, runAsSystem, startQueuedMessage } from "@rakazo/db";
+import { createPendingSteeringRun, queuedChats, runAsSystem, startQueuedMessage } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import { wakeRun } from "./runs/wakeups/wake-run.js";
 
 /**
  * Starting a chat's queued messages (packages/db/src/dozo-queued-messages.ts). A message queued
- * records the chat's backup job in its own transaction; a turn that ends (completes or fails)
- * starts the next one at once after its commit. The job catches a turn end no process acted on,
- * such as a stop or an expired run, and waits again while the chat is busy.
+ * records the chat's backup job in its own transaction; a turn that ends (completes, fails, is
+ * stopped or expires) starts the next one at once after its commit. The job catches a turn end no
+ * process acted on, such as a crash before that, and waits again while the chat is busy.
  */
 
 type Chat = { spaceId: string; threadId: string; botId: string };
@@ -17,7 +17,7 @@ type StartMessage = typeof startQueuedMessage;
 type Deps = {
   prisma: PrismaClient;
   jobs: Pick<JobPublisher, "enqueue" | "cancel">;
-  events: Pick<ThreadEvents, "notify" | "publishSpaceChange">;
+  events?: Pick<ThreadEvents, "notify" | "publishSpaceChange">;
 };
 
 /** How long the backup job waits, and waits again while a turn holds the chat. */
@@ -40,8 +40,8 @@ async function start(deps: Deps, chat: Chat, startMessage: StartMessage) {
     startMessage(deps.prisma, chat, createPendingSteeringRun),
   );
   if (started.seq !== null) {
-    await deps.events.notify(chat.threadId, started.seq);
-    await deps.events.publishSpaceChange?.(chat.spaceId, "runs");
+    await deps.events?.notify(chat.threadId, started.seq);
+    await deps.events?.publishSpaceChange?.(chat.spaceId, "runs");
   }
   if (started.runId) await wakeRun(deps.jobs, started.runId);
   return started;
@@ -57,12 +57,28 @@ export async function dozoStartQueued(
   chat: Chat,
   startMessage: StartMessage = startQueuedMessage,
 ): Promise<void> {
+  await bestEffort("start a queued message", startAndRearm(deps, chat, startMessage));
+}
+
+async function startAndRearm(deps: Deps, chat: Chat, startMessage: StartMessage) {
+  const started = await start(deps, chat, startMessage);
+  if (started.left === 0) await deps.jobs.cancel(queueStartJobKey(chat));
+  else if (started.seq !== null) await deps.jobs.enqueue(queueStartJob(chat));
+}
+
+/** After a Stop's commit: each chat of the thread with messages queued starts its next one. */
+export async function dozoStartQueuedInThread(
+  deps: Deps,
+  threadId: string,
+  startMessage: StartMessage = startQueuedMessage,
+): Promise<void> {
   await bestEffort(
-    "start a queued message",
+    "start the queued messages of a stopped thread",
     (async () => {
-      const started = await start(deps, chat, startMessage);
-      if (started.left === 0) await deps.jobs.cancel(queueStartJobKey(chat));
-      else if (started.seq !== null) await deps.jobs.enqueue(queueStartJob(chat));
+      const chats = await runAsSystem("find a thread's queued chats", () =>
+        queuedChats(deps.prisma, threadId),
+      );
+      for (const chat of chats) await startAndRearm(deps, chat, startMessage);
     })(),
   );
 }

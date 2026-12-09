@@ -226,6 +226,12 @@ const holdingRuns = (
   });
 
 /** The queued messages of people still in the Space, first to be sent first. */
+/** The chats of a thread with messages queued: those a Stop may have freed. */
+export const queuedChats = (prisma: PrismaClient, threadId: string) =>
+  prisma.$queryRaw<Chat[]>`
+    SELECT DISTINCT "spaceId", "threadId", "botId" FROM "dozo_queued_messages"
+    WHERE "threadId" = ${threadId}`;
+
 const waitingRows = (tx: Db, chat: Chat) =>
   tx.$queryRaw<Row[]>`
     SELECT q.id, q."spaceId", q."threadId", q."botId", q."userId", q.text

@@ -20363,6 +20363,51 @@
       "find": "          ...(desktop ? { silent: !playSound } : {}),\n",
       "replace": "          ...(desktop || alert.silent ? { silent: !playSound } : {}),\n",
       "reason": "quiet hours for alerts: an alert the server marks silent shows without sound in a browser too"
+    },
+    {
+      "file": "apps/api/src/threads/thread-stop.ts",
+      "find": "import type { SandboxProvider } from \"@rakazo/adapter-kit\";\nimport {\n  cancelComputerRunWork,\n",
+      "replace": "import type { JobPublisher, SandboxProvider } from \"@rakazo/adapter-kit\";\nimport {\n  cancelComputerRunWork,\n  dozoStartQueuedInThread,\n",
+      "requires": [
+        "packages/adapters/src/dozo-queue-start.ts"
+      ],
+      "reason": "message queue: Stop starts the chat's next queued message after its commit"
+    },
+    {
+      "file": "apps/api/src/threads/thread-stop.ts",
+      "find": "    sandbox: SandboxProvider;\n    events: Pick<ThreadEvents, \"notify\" | \"publishSpaceChange\">;\n  },",
+      "replace": "    sandbox: SandboxProvider;\n    events: Pick<ThreadEvents, \"notify\" | \"publishSpaceChange\">;\n    jobs?: Pick<JobPublisher, \"enqueue\" | \"cancel\">;\n  },",
+      "requires": [
+        "packages/adapters/src/dozo-queue-start.ts"
+      ],
+      "reason": "message queue: the jobs a Stop needs to start the next queued message"
+    },
+    {
+      "file": "apps/api/src/threads/thread-stop.ts",
+      "find": "  await expireComputerExecutionLeases(deps.prisma, { runId: { in: runIds } });\n}",
+      "replace": "  await expireComputerExecutionLeases(deps.prisma, { runId: { in: runIds } });\n  // The freed chat starts its next queued message now; the queue's backup job is only the backup.\n  if (runIds.length > 0 && deps.jobs) {\n    await dozoStartQueuedInThread({ ...deps, jobs: deps.jobs }, target.threadId);\n  }\n}",
+      "requires": [
+        "packages/adapters/src/dozo-queue-start.ts"
+      ],
+      "reason": "message queue: after a Stop's commit and teardown, the next queued message starts at once"
+    },
+    {
+      "file": "packages/adapters/src/runs/lifecycle/stuck-work.ts",
+      "find": "import { getLogger } from \"@rakazo/logging\";\nimport { ExpoPushProvider }",
+      "replace": "import { getLogger } from \"@rakazo/logging\";\nimport { dozoStartQueued } from \"../../dozo-queue-start.js\";\nimport { ExpoPushProvider }",
+      "requires": [
+        "packages/adapters/src/dozo-queue-start.ts"
+      ],
+      "reason": "message queue: an expired run starts the chat's next queued message after its commit"
+    },
+    {
+      "file": "packages/adapters/src/runs/lifecycle/stuck-work.ts",
+      "find": "  if (expired.continuationRunId) await wakeRun(deps.jobs, expired.continuationRunId);\n  if (!noticesEnabled(run)) return;\n",
+      "replace": "  if (expired.continuationRunId) await wakeRun(deps.jobs, expired.continuationRunId);\n  await dozoStartQueued(deps, run);\n  if (!noticesEnabled(run)) return;\n",
+      "requires": [
+        "packages/adapters/src/dozo-queue-start.ts"
+      ],
+      "reason": "message queue: after an expired run's commit, the next queued message starts at once"
     }
   ],
   "assets": {

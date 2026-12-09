@@ -2,7 +2,12 @@ import { RetryJobLaterError } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
 import { createPendingSteeringRun } from "@rakazo/db";
 import { describe, expect, it, vi } from "vitest";
-import { dozoQueueStartJob, dozoStartQueued, queueStartJob } from "./dozo-queue-start.js";
+import {
+  dozoQueueStartJob,
+  dozoStartQueued,
+  dozoStartQueuedInThread,
+  queueStartJob,
+} from "./dozo-queue-start.js";
 
 const chat = { spaceId: "space-1", threadId: "thread-1", botId: "bot-1" };
 const key = "dozo.queue-start:thread-1:bot-1";
@@ -58,6 +63,19 @@ describe("starting a chat's queued messages", () => {
       throw new Error("database down");
     });
     await expect(dozoStartQueued(deps, chat, failing)).resolves.toBeUndefined();
+  });
+
+  it("after a Stop, starts each chat of the thread with messages queued, even with no events", async () => {
+    const other = { ...chat, botId: "bot-2" };
+    const { deps, startMessage } = setup({ runId: "run-5", seq: 3, left: 0 });
+    const quiet = {
+      jobs: deps.jobs,
+      prisma: { $queryRaw: vi.fn(async () => [chat, other]) } as unknown as PrismaClient,
+    };
+    await dozoStartQueuedInThread(quiet, "thread-1", startMessage);
+    expect(startMessage.mock.calls.map(([, at]) => at)).toEqual([chat, other]);
+    expect(quiet.prisma.$queryRaw).toHaveBeenCalledWith(expect.anything(), "thread-1");
+    expect(deps.jobs.cancel).toHaveBeenCalledWith("dozo.queue-start:thread-1:bot-2");
   });
 
   it("as the backup job, waits again without using an attempt while messages wait", async () => {
