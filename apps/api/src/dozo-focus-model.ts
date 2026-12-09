@@ -28,7 +28,7 @@ export function dozoFocus(deps: RouterDeps) {
     ) {
       if (await cannotRun(actor, botId))
         throw new ClientError("BAD_REQUEST", MODEL_REQUIRED_SEND_ERROR);
-      await chooseFocus(onboardingDeps, actor, botId, optionId);
+      return chooseFocus(onboardingDeps, actor, botId, optionId);
     },
   };
 }
