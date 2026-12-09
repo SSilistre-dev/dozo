@@ -11716,13 +11716,6 @@
       "file": "apps/mobile/app.json",
       "find": "\"./plugins/dozo-without-location-services\",\n      [",
       "replace": "\"./plugins/dozo-without-location-services\",\n      \"./plugins/dozo-home-screen\",\n      [",
-      "requires": [
-        "apps/mobile/plugins/dozo-home-screen.js",
-        "apps/mobile/ios-intents/dozo-new-chat-intent.swift",
-        "apps/mobile/ios-widgets/dozo-waiting-widget.swift",
-        "apps/mobile/ios-widgets/dozo-waiting-snapshot.swift",
-        "apps/mobile/native/notifications/dozo-widget-push.swift"
-      ],
       "reason": "home screen widget, quick actions and the New Chat Siri action: the plugin adds its sources to the app, widget and notification extension targets and gives both extensions the App Group; listed before with-agent-notifications and with-app-intents, because the mod of the plugin listed first runs last and those two create the targets"
     },
     {
