@@ -1020,8 +1020,12 @@
       },
       {
         "file": "apps/web/src/pages/shell/bots/agent-import.tsx",
-        "text": "origin === \"rakazo\"",
-        "count": 4,
+        "text": "const batchRows = origin === \"rakazo\" ? rakazoBots",
+        "reason": "the import-source id and test ids of the bot-export source card; the card's own label is the translated product name"
+      },
+      {
+        "file": "apps/web/src/pages/shell/bots/agent-import.tsx",
+        "text": "        origin === \"rakazo\"",
         "reason": "the import-source id and test ids of the bot-export source card; the card's own label is the translated product name"
       },
       {
