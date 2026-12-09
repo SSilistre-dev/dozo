@@ -92,6 +92,16 @@ describe("DozoBotTrustRow", () => {
     );
   });
 
+  it("says so when the save fails", async () => {
+    api.set.mockRejectedValue(new Error("no"));
+    const select = await render();
+    await act(async () => {
+      select.value = "always_ask";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    await vi.waitFor(() => expect(api.toastError).toHaveBeenCalled());
+  });
+
   it("only shows the level to someone who cannot change it", async () => {
     api.get.mockResolvedValue({ level: "always_ask", canChange: false });
     const select = await render();

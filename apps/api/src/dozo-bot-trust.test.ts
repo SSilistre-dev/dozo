@@ -60,6 +60,8 @@ describe("bot trust", () => {
       canChange: false,
     });
     expect(publishRosterChange).toHaveBeenCalledWith({ spaceIds: ["space-1"] });
+    await client(OWNER).set({ botId: "bot-1", level: "default" });
+    expect(stored.row).toBeNull();
   });
 
   it("refuses anyone but the owner, and changes nothing", async () => {
