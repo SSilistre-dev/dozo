@@ -614,7 +614,7 @@ impl Running {
     /// After a sign-in: a new blank tab for the bot, and every other page closed, the sign-in's
     /// tab and any window it or the person opened among them. Nothing holds the new tab (no
     /// opener, no window name, no history), so nothing the sign-in left can send it anywhere.
-    /// Fails, and the browser should end, unless the new tab is then the only page.
+    /// Fails, and the browser should end, when another page will not close.
     async fn fresh_tab(&self) -> Result<String, String> {
         let _attaching = self.attach.lock().await;
         let pages = || async {
@@ -636,22 +636,25 @@ impl Running {
             .as_str()
             .ok_or(CLOSED)?
             .to_owned();
-        let mut others = Vec::new();
-        for _ in 0..50 {
-            others = pages().await?;
-            others.retain(|page| *page != created);
-            if others.is_empty() {
-                break;
+        // Every page but the new tab is closed, again until none is left. A window the sign-in
+        // opened can keep sending the old tab back or open one more page while this runs, so a
+        // page can still turn up after a pass that found none.
+        let close_others = || async {
+            for _ in 0..50 {
+                let mut others = pages().await?;
+                others.retain(|page| *page != created);
+                if others.is_empty() {
+                    return Ok(());
+                }
+                for page in &others {
+                    let close = json!({ "targetId": page });
+                    let _ = self.pipe.call("Target.closeTarget", close, None).await;
+                }
+                tokio::time::sleep(Duration::from_millis(100)).await;
             }
-            for page in &others {
-                let close = json!({ "targetId": page });
-                let _ = self.pipe.call("Target.closeTarget", close, None).await;
-            }
-            tokio::time::sleep(Duration::from_millis(100)).await;
-        }
-        if !others.is_empty() {
-            return Err(CLOSED.to_owned());
-        }
+            Err::<(), String>(CLOSED.to_owned())
+        };
+        close_others().await?;
         *self.pipe.session.lock().unwrap() = None;
         let session = self.attach_to(created.clone()).await?;
         // A new tab holds until it has the guard (`guard_target`): it is used once it answers.
@@ -667,9 +670,11 @@ impl Running {
             }
             tokio::time::sleep(Duration::from_millis(100)).await;
         }
-        if !ready || pages().await? != [created] {
+        if !ready {
             return Err(CLOSED.to_owned());
         }
+        // What came up meanwhile goes too: the browser ends only when a page will not close.
+        close_others().await?;
         Ok(session)
     }
 
