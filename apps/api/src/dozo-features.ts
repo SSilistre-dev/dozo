@@ -24,9 +24,9 @@ export function dozoFeatureRoutes(ctx: RouterContext) {
     ...dozoBotShareRoutes(ctx),
     ...dozoSpokenBriefingRoutes(ctx),
     ...dozoReplayRoutes(ctx),
+    ...dozoWaitingWorkRoutes(ctx),
     ...dozoPortPreviewRoutes(ctx),
     ...dozoNotifyLevelRoutes(ctx),
     ...dozoChatContextRoutes(ctx),
-    ...dozoWaitingWorkRoutes(ctx),
   };
 }

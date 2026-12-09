@@ -510,12 +510,6 @@
  "Answer several": "まとめて回答",
  "Select": "選択",
  "{done, plural, one {# done} other {# done}}": "{done, plural, other {#件完了}}",
- "{skipped, plural, one {# didn't offer this} other {# didn't offer this}}": "{skipped, plural, other {#件はこの操作に対応していません}}",
- "{closed, plural, one {# was no longer waiting} other {# were no longer waiting}}": "{closed, plural, other {#件はすでに待機していません}}",
- "{refused, plural, one {# was refused} other {# were refused}}": "{refused, plural, other {#件は拒否されました}}",
- "{failed, plural, one {# could not be changed} other {# could not be changed}}": "{failed, plural, other {#件は変更できませんでした}}",
- "You can't answer this card that way.": "このカードにはその方法で回答できません。",
- "That answer doesn't fit this card.": "その回答はこのカードに合いません。",
  "Lock with Face ID": "Face IDでロック",
  "Lock with Touch ID": "Touch IDでロック",
  "Lock with fingerprint": "指紋でロック",
@@ -523,5 +517,11 @@
  "Lock after": "ロックまでの時間",
  "Immediately": "すぐに",
  "{minutes, plural, one {# minute} other {# minutes}}": "{minutes, plural, other {#分}}",
- "Unlock": "ロックを解除"
+ "Unlock": "ロックを解除",
+ "{skipped, plural, one {# didn't offer this} other {# didn't offer this}}": "{skipped, plural, other {#件はこの操作に対応していません}}",
+ "{closed, plural, one {# was no longer waiting} other {# were no longer waiting}}": "{closed, plural, other {#件はすでに待機していません}}",
+ "{refused, plural, one {# was refused} other {# were refused}}": "{refused, plural, other {#件は拒否されました}}",
+ "{failed, plural, one {# could not be changed} other {# could not be changed}}": "{failed, plural, other {#件は変更できませんでした}}",
+ "You can't answer this card that way.": "このカードにはその方法で回答できません。",
+ "That answer doesn't fit this card.": "その回答はこのカードに合いません。"
 }

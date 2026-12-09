@@ -498,12 +498,6 @@
  "Answer several": "Ответить на несколько",
  "Select": "Выбрать",
  "{done, plural, one {# done} other {# done}}": "{done, plural, one {Готово: #} few {Готово: #} many {Готово: #} other {Готово: #}}",
- "{skipped, plural, one {# didn't offer this} other {# didn't offer this}}": "{skipped, plural, one {Без этого варианта: #} few {Без этого варианта: #} many {Без этого варианта: #} other {Без этого варианта: #}}",
- "{closed, plural, one {# was no longer waiting} other {# were no longer waiting}}": "{closed, plural, one {Уже не ждали: #} few {Уже не ждали: #} many {Уже не ждали: #} other {Уже не ждали: #}}",
- "{refused, plural, one {# was refused} other {# were refused}}": "{refused, plural, one {Отклонено: #} few {Отклонено: #} many {Отклонено: #} other {Отклонено: #}}",
- "{failed, plural, one {# could not be changed} other {# could not be changed}}": "{failed, plural, one {Не удалось изменить: #} few {Не удалось изменить: #} many {Не удалось изменить: #} other {Не удалось изменить: #}}",
- "You can't answer this card that way.": "На эту карточку нельзя ответить таким образом.",
- "That answer doesn't fit this card.": "Этот ответ не подходит к этой карточке.",
  "Lock with Face ID": "Блокировать с Face ID",
  "Lock with Touch ID": "Блокировать с Touch ID",
  "Lock with fingerprint": "Блокировать отпечатком",
@@ -511,5 +505,11 @@
  "Lock after": "Блокировать через",
  "Immediately": "Сразу",
  "{minutes, plural, one {# minute} other {# minutes}}": "{minutes, plural, one {# минуту} few {# минуты} many {# минут} other {# минуты}}",
- "Unlock": "Разблокировать"
+ "Unlock": "Разблокировать",
+ "{skipped, plural, one {# didn't offer this} other {# didn't offer this}}": "{skipped, plural, one {Без этого варианта: #} few {Без этого варианта: #} many {Без этого варианта: #} other {Без этого варианта: #}}",
+ "{closed, plural, one {# was no longer waiting} other {# were no longer waiting}}": "{closed, plural, one {Уже не ждали: #} few {Уже не ждали: #} many {Уже не ждали: #} other {Уже не ждали: #}}",
+ "{refused, plural, one {# was refused} other {# were refused}}": "{refused, plural, one {Отклонено: #} few {Отклонено: #} many {Отклонено: #} other {Отклонено: #}}",
+ "{failed, plural, one {# could not be changed} other {# could not be changed}}": "{failed, plural, one {Не удалось изменить: #} few {Не удалось изменить: #} many {Не удалось изменить: #} other {Не удалось изменить: #}}",
+ "You can't answer this card that way.": "На эту карточку нельзя ответить таким образом.",
+ "That answer doesn't fit this card.": "Этот ответ не подходит к этой карточке."
 }

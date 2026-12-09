@@ -20811,6 +20811,24 @@
       "reason": "message queue: after a Stop's commit and teardown, the next queued message starts at once"
     },
     {
+      "file": "packages/db/src/index.ts",
+      "find": "export * from \"./threads/tool-questions.js\";\nexport * from \"./threads/unread-inbox-chats.js\";",
+      "replace": "export * from \"./threads/tool-questions.js\";\nexport * from \"./dozo-waiting-approvals.js\";\nexport * from \"./threads/unread-inbox-chats.js\";",
+      "requires": [
+        "packages/db/src/dozo-waiting-approvals.ts"
+      ],
+      "reason": "waiting work: the approval cards waiting for a person, read by the phone's summary and counted into its pushes"
+    },
+    {
+      "file": "packages/adapters/src/notifications/expo-push.ts",
+      "find": "    ...(message.groupId ? { groupId: message.groupId } : {}),\n  };\n}",
+      "replace": "    ...(message.groupId ? { groupId: message.groupId } : {}),\n    ...(\"dozoApprovals\" in message ? { dozoApprovals: message.dozoApprovals } : {}),\n  };\n}",
+      "requires": [
+        "packages/adapters/src/notifications/dozo-quiet-push.ts"
+      ],
+      "reason": "waiting work: a push that carries the unread badge also carries the approval count DozoExpoPushProvider adds, so the phone's widget follows it"
+    },
+    {
       "file": "apps/api/src/threads/thread-target.ts",
       "find": "import { notifyMemberMessage, wakeRun } from \"@rakazo/adapters\";",
       "replace": "import { dozoStartQueuedInThread, notifyMemberMessage, wakeRun } from \"@rakazo/adapters\";",
@@ -20878,24 +20896,6 @@
         "packages/db/src/dozo-collection-targets.ts"
       ],
       "reason": "collection targets (tenant isolation): the same check when a collection's fields are changed"
-    },
-    {
-      "file": "packages/db/src/index.ts",
-      "find": "export * from \"./threads/tool-questions.js\";\nexport * from \"./threads/unread-inbox-chats.js\";",
-      "replace": "export * from \"./threads/tool-questions.js\";\nexport * from \"./dozo-waiting-approvals.js\";\nexport * from \"./threads/unread-inbox-chats.js\";",
-      "requires": [
-        "packages/db/src/dozo-waiting-approvals.ts"
-      ],
-      "reason": "waiting work: the approval cards waiting for a person, read by the phone's summary and counted into its pushes"
-    },
-    {
-      "file": "packages/adapters/src/notifications/expo-push.ts",
-      "find": "    ...(message.groupId ? { groupId: message.groupId } : {}),\n  };\n}",
-      "replace": "    ...(message.groupId ? { groupId: message.groupId } : {}),\n    ...(\"dozoApprovals\" in message ? { dozoApprovals: message.dozoApprovals } : {}),\n  };\n}",
-      "requires": [
-        "packages/adapters/src/notifications/dozo-quiet-push.ts"
-      ],
-      "reason": "waiting work: a push that carries the unread badge also carries the approval count DozoExpoPushProvider adds, so the phone's widget follows it"
     }
   ],
   "assets": {
