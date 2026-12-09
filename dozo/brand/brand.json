@@ -17740,14 +17740,14 @@
     },
     {
       "file": "apps/web/src/pages/space/GroupPanel.tsx",
-      "find": "{saving ? <Trans>Saving…</Trans> : <Trans>Save</Trans>}\n        </Button>\n",
-      "replace": "{saving ? <Trans>Saving…</Trans> : <Trans>Save</Trans>}\n        </Button>\n        {dozoLeader}\n",
+      "find": "{saving ? <Trans>Saving…</Trans> : <Trans>Save</Trans>}\n        </Button>\n        {pages ? (",
+      "replace": "{saving ? <Trans>Saving…</Trans> : <Trans>Save</Trans>}\n        </Button>\n        {dozoLeader}\n        {pages ? (",
       "reason": "group leader: the picker sits under Save and above Pages, a setting that saves on its own"
     },
     {
       "file": "apps/web/src/pages/shell/side-panel.tsx",
-      "find": "pages={<PagesList groupId={activeGroup.id} />}",
-      "replace": "pages={<PagesList groupId={activeGroup.id} />}\n              dozoLeader={<DozoGroupLeaderRow group={activeGroup} />}",
+      "find": "pages={<PagesList groupId={activeGroup.id} />}\n              onSave={async (input) => {",
+      "replace": "pages={<PagesList groupId={activeGroup.id} />}\n              dozoLeader={<DozoGroupLeaderRow group={activeGroup} />}\n              onSave={async (input) => {",
       "requires": [
         "apps/web/src/pages/shell/dozo-group-leader-row.tsx"
       ],
@@ -17755,8 +17755,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/side-panel.tsx",
-      "find": "import { BotSettings } from \"./bots/bot-panel\";\n",
-      "replace": "import { BotSettings } from \"./bots/bot-panel\";\nimport { DozoGroupLeaderRow } from \"./dozo-group-leader-row\";\n",
+      "find": "import { BotSettings } from \"./bots/bot-panel\";\nimport { PanelHeader } from \"./panel-header\";",
+      "replace": "import { BotSettings } from \"./bots/bot-panel\";\nimport { DozoGroupLeaderRow } from \"./dozo-group-leader-row\";\nimport { PanelHeader } from \"./panel-header\";",
       "requires": [
         "apps/web/src/pages/shell/dozo-group-leader-row.tsx"
       ],
