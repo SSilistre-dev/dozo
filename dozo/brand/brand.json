@@ -20231,8 +20231,8 @@
     },
     {
       "file": "packages/adapters/src/runs/lifecycle/run-complete.ts",
-      "find": "import { dozoSpokenBriefingAfterRun } from \"../../dozo-spoken-briefing.js\";\nimport {\n  answeredSteeringMessageIds,",
-      "replace": "import { dozoSpokenBriefingAfterRun } from \"../../dozo-spoken-briefing.js\";\nimport { dozoStartQueued } from \"../../dozo-queue-start.js\";\nimport {\n  answeredSteeringMessageIds,",
+      "find": "import { dozoSpokenBriefingAfterRun } from \"../../dozo-spoken-briefing.js\";\nimport { dozoComputerFileMentions }",
+      "replace": "import { dozoSpokenBriefingAfterRun } from \"../../dozo-spoken-briefing.js\";\nimport { dozoStartQueued } from \"../../dozo-queue-start.js\";\nimport { dozoComputerFileMentions }",
       "requires": [
         "packages/adapters/src/dozo-queue-start.ts"
       ],
