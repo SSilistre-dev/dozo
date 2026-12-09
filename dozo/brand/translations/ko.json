@@ -510,9 +510,6 @@
  "{skipped, plural, one {# didn't offer this} other {# didn't offer this}}": "{skipped, plural, other {#개는 이 항목을 제공하지 않음}}",
  "{closed, plural, one {# was no longer waiting} other {# were no longer waiting}}": "{closed, plural, other {#개는 더 이상 대기 중이 아님}}",
  "{refused, plural, one {# was refused} other {# were refused}}": "{refused, plural, other {#개 거부됨}}",
- "{failed, plural, one {# could not be changed} other {# could not be changed}}": "{failed, plural, other {#개 변경 실패}}",
- "You can't answer this card that way.": "이 카드에는 그렇게 답할 수 없습니다.",
- "That answer doesn't fit this card.": "이 답은 이 카드에 맞지 않습니다.",
  "Add agent": "에이전트 추가",
  "New agent": "새 에이전트",
  "Arguments, one per line": "인수(한 줄에 하나씩)",
@@ -523,5 +520,8 @@
  "Could not save the agent": "에이전트를 저장할 수 없습니다",
  "Could not remove the agent": "에이전트를 제거할 수 없습니다",
  "Up to {0} arguments of up to {1} characters each.": "인수는 최대 {0}개, 각각 최대 {1}자입니다.",
- "Up to {0} names of capital letters, digits and _.": "대문자, 숫자, _로 된 이름 최대 {0}개."
+ "Up to {0} names of capital letters, digits and _.": "대문자, 숫자, _로 된 이름 최대 {0}개.",
+ "{failed, plural, one {# could not be changed} other {# could not be changed}}": "{failed, plural, other {#개 변경 실패}}",
+ "You can't answer this card that way.": "이 카드에는 그렇게 답할 수 없습니다.",
+ "That answer doesn't fit this card.": "이 답은 이 카드에 맞지 않습니다."
 }
