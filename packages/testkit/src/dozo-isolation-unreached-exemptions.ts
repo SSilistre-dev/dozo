@@ -424,6 +424,14 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
       "The generated server address names a host that does not exist, so every caller is refused when the address is checked (400), before the bots are looked up.",
   },
   {
+    path: "mcp/servers/addAccount",
+    kind: "unreached",
+    verifiedByCode:
+      'apps/api/src/routes/mcp-server-accounts.ts:109 "const ownParent = { id: input.id, ...personalOrOrganizationItemIn(actor), userId: actor.userId, };" — the server is looked up among the caller\'s own in the caller\'s Space or organization, before its address is checked',
+    reason:
+      "The handler found the owner's server; its address names a host that does not exist in a test with no network, so the new account is refused when that address is checked (400).",
+  },
+  {
     path: "mcp/servers/save",
     kind: "unreached",
     verifiedByCode:

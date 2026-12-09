@@ -805,6 +805,58 @@ export async function seedExtras(
     });
     ids.memorySuggestionId = suggestion.id;
   });
+  // A collection with a record. The record carries no canary: a member's save replaces its values
+  // while the sweep's reads run; its id shows in a foreign answer all the same.
+  await step("collection", async () => {
+    const collection = await call<{ id: string }>("collections/create", {
+      name: mark("collection"),
+      fields: [{ id: "title", name: "Title", type: "text", primary: true }],
+    });
+    ids.collectionId = collection.id;
+    const record = await call<{ id: string }>("collections/records/save", {
+      collectionId: collection.id,
+      values: { title: "iso record" },
+    });
+    ids.recordId = record.id;
+  });
+  // A calendar entry, a day ahead so the generated range holds it: a record of its own collection.
+  await step("calendar entry", async () => {
+    const entry = await call<{ recordId: string | null }>("calendar/createEntry", {
+      title: mark("calendarentry"),
+      startsAt: new Date(Date.now() + 86_400_000).toISOString(),
+    });
+    if (!entry.recordId) throw new Error("no record");
+    ids.calendarRecordId = entry.recordId;
+  });
+  await step("sidebar pin", async () => {
+    if (!ids.pageId) throw new Error("no page");
+    ids.pinId = (await call<{ id: string }>("pins/pin", { pageId: ids.pageId })).id;
+  });
+  // The bot's mailbox: a label through the public API, and a received email, which only inbound
+  // mail writes: system insert.
+  await step("mail", async () => {
+    const label = await call<{ id: string }>("mail/labels/create", {
+      mailboxId: botId,
+      name: mark("maillabel"),
+    });
+    ids.mailLabelId = label.id;
+    const message = await system.botEmailMessage.create({
+      data: {
+        spaceId,
+        botId,
+        key: `iso-${rand()}`,
+        fromAddress: "sender@example.test",
+        fromName: "Iso sender",
+        verified: true,
+        to: [],
+        cc: [],
+        references: [],
+        subject: mark("mail"),
+        text: "iso mail",
+      },
+    });
+    ids.mailThreadId = message.id;
+  });
 }
 
 /**

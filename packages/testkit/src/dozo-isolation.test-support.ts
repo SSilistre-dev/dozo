@@ -118,6 +118,12 @@ export type PoolKey =
   | "pageGrantId"
   | "pageCommentId"
   | "filePath"
+  | "collectionId"
+  | "recordId"
+  | "calendarRecordId"
+  | "pinId"
+  | "mailLabelId"
+  | "mailThreadId"
   // The owner's account and organization, not one Space: the same thing in P's and S's pools.
   | "apiKeyId"
   | "organizationModelConnectionId"

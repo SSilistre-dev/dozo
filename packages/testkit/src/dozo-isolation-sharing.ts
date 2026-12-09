@@ -52,6 +52,9 @@ export const DESIGNED_SHARING: Readonly<Record<string, readonly string[]>> = {
   ],
   "bots/duplicate": ["bot", "botdescription", "instructionsnext"],
   "bots/get": ["bot", "botdescription", "instructions", "instructionsnext"],
+  // A group restored from an export: `groups/create`'s own `createGroup` for the caller's actor,
+  // which takes only bots of the caller's Space (apps/api/src/bots/agent-import-groups.ts).
+  "bots/importGroups": ["secondbot"],
   "bots/list": ["waitbot", "queuebot", "bot", "botdescription", "instructionsnext", "secondbot"],
   "bots/update": ["bot", "botdescription", "instructions", "instructionsnext"],
   "botSections/list": ["section"],

@@ -81,6 +81,18 @@ const FIELD_KEYS: Record<string, PoolKey> = {
   commentId: "pageCommentId",
   suggestionId: "memorySuggestionId",
   organizationConnectionId: "organizationConnectionId",
+  collectionId: "collectionId",
+  // A relation field's target collection.
+  targetCollectionId: "collectionId",
+  recordId: "recordId",
+  pinIds: "pinId",
+  // A mailbox is a bot's.
+  mailboxId: "botId",
+  labelId: "mailLabelId",
+  labelIds: "mailLabelId",
+  // An email of the bot's mailbox; the first of a thread is its thread's id.
+  throughMessageId: "mailThreadId",
+  inReplyToMessageId: "mailThreadId",
 };
 /** Fields that name another kind of thing in one procedure than everywhere else. */
 const PATH_FIELD_KEYS: Record<string, Record<string, PoolKey>> = {
@@ -150,6 +162,13 @@ const PATH_FIELD_KEYS: Record<string, Record<string, PoolKey>> = {
   "phoneCalls/transcript": { callId: "phoneCallId" },
   "phoneCalls/say": { callId: "phoneCallId" },
   "phoneCalls/end": { callId: "phoneCallId" },
+  // A calendar entry is a record of the Space's calendar collection, not of the other one.
+  "calendar/updateEntry": { recordId: "calendarRecordId" },
+  "calendar/deleteEntry": { recordId: "calendarRecordId" },
+  // A thread of the bot's mailbox, not a chat.
+  "mail/thread": { threadId: "mailThreadId" },
+  "mail/setThreadState": { threadId: "mailThreadId" },
+  "mail/labels/setOnThread": { threadId: "mailThreadId" },
 };
 /** Values a procedure's own field needs, where the plain string of the generic ones is refused. */
 const PATH_FIELD_VALUES: Record<string, Record<string, string>> = {
@@ -161,6 +180,8 @@ const PATH_FIELD_VALUES: Record<string, Record<string, string>> = {
   // A link's token in its own shape: no live link has it, so both are refused as not found.
   "dozoBotShares/open": { token: "A".repeat(43) },
   "dozoBotShares/clone": { token: "A".repeat(43) },
+  // A range must end after it starts: from a day back, up to FUTURE (the next string tried).
+  "calendar/range": { from: new Date(Date.now() - 86_400_000).toISOString() },
 };
 /**
  * The pool key of the target's thing each share-link kind points at (a bot, a published replay).
