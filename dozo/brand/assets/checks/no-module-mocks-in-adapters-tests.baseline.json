@@ -17,6 +17,7 @@
   "packages/adapters/src/dozo-bot-calls.test.ts": 5,
   "packages/adapters/src/dozo-bot-model-backups.test.ts": 2,
   "packages/adapters/src/dozo-call-preflight.test.ts": 2,
+  "packages/adapters/src/dozo-chat-allow.test.ts": 4,
   "packages/adapters/src/dozo-chat-hold.test.ts": 1,
   "packages/adapters/src/dozo-command-gate.test.ts": 1,
   "packages/adapters/src/dozo-computer-announce-wiring.test.ts": 1,

@@ -7,6 +7,7 @@
  "Shared space": "共享空间",
  "Answered by {model}": "由 {model} 回答",
  "Allow for this run": "本次运行允许",
+ "Allow in this chat": "在此聊天中允许",
  "Block {name}?": "阻止 {name}？",
  "Report": "举报",
  "Their messages are hidden on this phone.": "对方的消息已在这部手机上隐藏。",

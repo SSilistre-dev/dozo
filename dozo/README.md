@@ -1188,6 +1188,34 @@ Known gaps this does not change:
   counts as clean: only replayed tool results in history are checked, not the summary.
 - `scratchpad_add` and `scratchpad_update` are not held.
 
+## Allow in this chat
+
+An approval card that offers Always allow also offers Allow in this chat, just before it, on web,
+desktop and mobile (`packages/adapters/src/dozo-chat-allow.ts`, the card through
+`packages/adapters/src/dozo-user-computer-gate.ts`). It allows the call on the card once, and keeps
+what Always allow would have saved (the tool, the site of a fetch or paid request, a connection's
+tools) for the same member's later runs in that chat only.
+
+- Who: the run's member alone, as for Always allow. A Space's or bot's owner answering another
+  member's card may only allow once or deny (`packages/db/src/dozo-space-owner-answers.ts`); the
+  server refuses anything else (anchored rules in `packages/db/src/threads/thread-ask.ts`).
+- Where it is kept: `dozo_chat_allows` (one row per chat, member and target;
+  `packages/db/src/dozo-chat-allows.ts`), never as an approval rule, so Settings › Rules never lists
+  it. Deleting the chat deletes its rows, archiving an extra chat clears them (one brought back
+  starts clean), and a member leaving the Space takes theirs. A new chat starts clean.
+- What it does: a run of the member's own words in that chat (their message, follow-up, call or own
+  chat app) reads the rows as allow rules beside their saved ones (an anchored rule on
+  `run-trust.ts`), so the gate treats a matching call exactly as an Always allow rule: a block rule
+  still refuses, an ask rule still asks, and purchases, saved cards and logins, tools that need a
+  person every time, unattended watches, a token's run and calls that ignore allow rules still ask.
+  A routine's run, another bot's, a webhook's and a helper's do not read them.
+- What it does not do: it never lifts a hold only the bot owner's saved Allow lifts (a lasting write
+  after outside content, `ownerAllowsTool`), so such a card offers none; and a site allowed in a chat
+  stays new to a routine, whose later runs are outside the chat. A command's card offers none: its
+  Always allow saves a rule for those words (`dozo_command_policies`), which this does not mirror.
+- Not covered: a bot's main chat cannot be archived, so its allows last until the chat or the bot is
+  deleted; rewinding a chat keeps them.
+
 ## Status and known limits
 
 Accepted by the owner for now, stated here once:

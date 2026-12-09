@@ -8,6 +8,7 @@
  "Shared space": "共有スペース",
  "Answered by {model}": "{model}の回答",
  "Allow for this run": "この実行のみ許可",
+ "Allow in this chat": "このチャットで許可",
  "Block {name}?": "{name}をブロックしますか？",
  "Report": "報告",
  "Their messages are hidden on this phone.": "このスマートフォンでは、相手のメッセージは非表示になります。",

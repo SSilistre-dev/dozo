@@ -7,7 +7,8 @@ import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-// The approval card's Allow for this run (dozo/brand/brand.json, AskCard.tsx). Runs on the staged tree.
+// The approval card's Allow for this run and Allow in this chat (dozo/brand/brand.json, AskCard.tsx).
+// Runs on the staged tree.
 
 vi.mock("@lingui/react/macro", () => ({
   Trans: ({ children }: { children: ReactNode }) => children,
@@ -99,4 +100,39 @@ it("shows an answered card as its button said it", async () => {
 it("names only that answer", () => {
   expect(dozoRunAllowLabel("allow_run")).toBe("Allow for this run");
   expect(dozoRunAllowLabel("allow")).toBeUndefined();
+});
+
+// Allow in this chat (packages/adapters/src/dozo-chat-allow.ts), just before Always allow.
+const chatCard: AskBlock = {
+  kind: "ask",
+  approvalEffectId: "effect-2",
+  text: "Allow Web fetch → example.com?",
+  site: "example.com",
+  status: "pending",
+  actions: [
+    { id: "allow", label: "Allow once" },
+    { id: "allow_chat", label: "Allow in this chat" },
+    { id: "always", label: "Always allow example.com" },
+    { id: "deny", label: "Deny" },
+  ],
+};
+
+it("offers Allow in this chat as an approval answer and sends its id", async () => {
+  const onAnswer = vi.fn(async () => undefined);
+  await render(chatCard, onAnswer);
+  const buttons = [...container.querySelectorAll("button")];
+  expect(buttons.map((item) => item.textContent)).toEqual([
+    "Allow once",
+    "Allow in this chat",
+    "Always allow example.com",
+    "Deny",
+  ]);
+  await act(async () => buttons[1]!.click());
+  expect(onAnswer).toHaveBeenCalledWith("allow_chat");
+});
+
+it("shows a card answered with Allow in this chat as its button said it", async () => {
+  await render({ ...chatCard, status: "answered", answer: "allow_chat" }, async () => undefined);
+  expect(container.textContent).toContain("Allow in this chat");
+  expect(container.textContent).not.toContain("allow_chat");
 });

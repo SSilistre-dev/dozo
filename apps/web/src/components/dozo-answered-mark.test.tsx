@@ -53,6 +53,18 @@ describe("which answers leave the seal", () => {
     expect(dozoSealsAnswer(block, "allow_run")).toBe(true);
   });
 
+  it("Allow in this chat", () => {
+    const block = approval("allow_chat", {
+      actions: [
+        { id: "allow", label: "Allow once" },
+        { id: "allow_chat", label: "Allow in this chat" },
+        { id: "always", label: "Always allow this tool" },
+        { id: "deny", label: "Deny" },
+      ],
+    });
+    expect(dozoSealsAnswer(block, "allow_chat")).toBe(true);
+  });
+
   it("an instruction change that was applied", () => {
     const block = approval("allow", {
       approvalEffectId: undefined,

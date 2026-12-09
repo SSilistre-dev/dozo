@@ -7,7 +7,7 @@ import {
 } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "@rakazo/db";
-import { IsolationError } from "@rakazo/db";
+import { clearDozoChatAllows, IsolationError } from "@rakazo/db";
 
 // A bot's extra chats in the database: read, create, rename and archive one, within the limits.
 
@@ -146,5 +146,7 @@ export async function archiveChat(
     UPDATE dozo_bot_chats
     SET "archivedAt" = CASE WHEN ${input.archived}::boolean THEN CURRENT_TIMESTAMP ELSE NULL END
     WHERE "threadId" = ${input.chatId} AND "spaceId" = ${actor.spaceId}`;
+  // Allow in this chat ends with the chat: one taken out of the archive starts clean.
+  if (input.archived) await clearDozoChatAllows(tx, input.chatId);
   return chatRow(tx, actor, input.chatId).then(toChat);
 }

@@ -68,6 +68,7 @@
  "Shared space": "Gemeinsamer Speicher",
  "Answered by {model}": "Beantwortet von {model}",
  "Allow for this run": "Für diese Ausführung erlauben",
+ "Allow in this chat": "In diesem Chat erlauben",
  "Block {name}?": "{name} blockieren?",
  "Report": "Melden",
  "Their messages are hidden on this phone.": "Ihre Nachrichten sind auf diesem Telefon ausgeblendet.",

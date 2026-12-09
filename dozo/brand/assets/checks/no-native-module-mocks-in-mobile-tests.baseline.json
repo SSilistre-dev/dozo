@@ -13,6 +13,7 @@
   "apps/mobile/components/cards/change-undo.test.tsx": 1,
   "apps/mobile/components/cards/choice-card.test.tsx": 1,
   "apps/mobile/components/cards/computer-card.test.tsx": 1,
+  "apps/mobile/components/cards/dozo-ask-actions-chat.test.tsx": 1,
   "apps/mobile/components/cards/import-setup-card.test.tsx": 1,
   "apps/mobile/components/cards/mcp-approval-card.test.tsx": 1,
   "apps/mobile/components/cards/run-error-sheet.test.tsx": 1,

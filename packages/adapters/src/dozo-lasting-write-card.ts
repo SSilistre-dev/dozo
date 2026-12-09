@@ -14,6 +14,7 @@ import {
 import { readRoutineWriter } from "@rakazo/db";
 import type { FleetCardSummary } from "./approvals/approval-ask.js";
 import { approvalDetailLength } from "./approvals/approval-ask.js";
+import { savedApprovalRules } from "./dozo-chat-allow.js";
 import { runReadHistory, runReadOutsideContent } from "./dozo-read-outside.js";
 import { runCameByToken } from "./dozo-token-run.js";
 import { routineTaskInstructions } from "./routines/routine-watch.js";
@@ -44,14 +45,14 @@ export function ownerRulesCount(ctx: Pick<RunContext, "run" | "bot">): boolean {
 /**
  * Whether the bot's owner set this tool to Allow. That counts as their approval for a call the gate
  * would otherwise hold because someone else could have asked for it: a lasting write, or a call
- * Never ask holds for the same reason.
+ * Never ask holds for the same reason. Only a saved rule: an Allow in this chat does not lift these.
  */
 export async function ownerAllowsTool(
   ctx: Pick<RunContext, "run" | "bot" | "trust">,
   name: string,
 ): Promise<boolean> {
   if (!ownerRulesCount(ctx)) return false;
-  const rules = await ctx.trust.loadApprovalRules();
+  const rules = savedApprovalRules(await ctx.trust.loadApprovalRules());
   return resolveActionApprovalForTools({ tools: [{ name }], rules }).source === "always_allow";
 }
 

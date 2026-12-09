@@ -20,6 +20,7 @@
  "Shared space": "สเปซที่ใช้ร่วมกัน",
  "Answered by {model}": "ตอบโดย {model}",
  "Allow for this run": "อนุญาตสำหรับการรันนี้",
+ "Allow in this chat": "อนุญาตในแชทนี้",
  "Block {name}?": "บล็อก {name} หรือไม่",
  "Report": "รายงาน",
  "Their messages are hidden on this phone.": "ข้อความของผู้ใช้นี้ถูกซ่อนบนโทรศัพท์เครื่องนี้",

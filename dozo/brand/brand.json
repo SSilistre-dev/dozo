@@ -20365,6 +20365,105 @@
       "reason": "quiet hours for alerts: an alert the server marks silent shows without sound in a browser too"
     },
     {
+      "file": "packages/db/src/index.ts",
+      "find": "export * from \"./dozo-command-rules.js\";\nexport * from \"./bots/bot-email-address.js\";",
+      "replace": "export * from \"./dozo-command-rules.js\";\nexport * from \"./dozo-chat-allows.js\";\nexport * from \"./bots/bot-email-address.js\";",
+      "requires": [
+        "packages/db/src/dozo-chat-allows.ts"
+      ],
+      "reason": "Allow in this chat: the package exports what the run's gate reads and archiving a chat clears"
+    },
+    {
+      "file": "packages/db/src/threads/thread-ask.ts",
+      "find": "from \"../dozo-command-rules.js\";\nimport { contentEncryptionOf }",
+      "replace": "from \"../dozo-command-rules.js\";\nimport { saveDozoChatAllow } from \"../dozo-chat-allows.js\";\nimport { contentEncryptionOf }",
+      "requires": [
+        "packages/db/src/dozo-chat-allows.ts"
+      ],
+      "reason": "Allow in this chat: the import of the rules below"
+    },
+    {
+      "file": "packages/db/src/threads/thread-ask.ts",
+      "find": "    if (input.answer === \"always\") {\n      if (run.userId !== input.answeredByUserId) return null;\n",
+      "replace": "    // Allow in this chat (dozo-chat-allow.ts) is the run's member's alone, like Always allow, and\n    // never on a command, whose Always allow saves a command rule instead.\n    if (input.answer === \"allow_chat\" && dozoCommandComputer(approvalEffect.kind)) return null;\n    if (input.answer === \"always\" || input.answer === \"allow_chat\") {\n      if (run.userId !== input.answeredByUserId) return null;\n",
+      "reason": "Allow in this chat: only the run's own member may give it (anyone else's answer is refused, as Always allow is), never on a command card, and it works out the same tool, site or connection tools Always allow would save"
+    },
+    {
+      "file": "packages/db/src/threads/thread-ask.ts",
+      "find": "approvalAnswer === \"allow_run\" ? \"approved\" : \"denied\";",
+      "replace": "approvalAnswer === \"allow_run\" || approvalAnswer === \"allow_chat\" ? \"approved\" : \"denied\";",
+      "reason": "Allow in this chat: it also allows the call on the card, once"
+    },
+    {
+      "file": "packages/db/src/threads/thread-ask.ts",
+      "find": "        await saveApprovalRule(\n          tx,\n          { userId: input.answeredByUserId, spaceId: input.spaceId },\n          { effect: \"always_allow\", ...target },\n        );\n",
+      "replace": "        if (input.answer === \"allow_chat\")\n          await saveDozoChatAllow(tx, { threadId: input.threadId, userId: input.answeredByUserId, spaceId: input.spaceId }, target);\n        else\n          await saveApprovalRule(\n            tx,\n            { userId: input.answeredByUserId, spaceId: input.spaceId },\n            { effect: \"always_allow\", ...target },\n          );\n",
+      "requires": [
+        "packages/db/src/dozo-chat-allows.ts"
+      ],
+      "reason": "Allow in this chat: what Always allow would save as an approval rule is saved for this chat and member only (dozo-chat-allows.ts), never as a rule Settings lists"
+    },
+    {
+      "file": "packages/adapters/src/runs/assembly/run-trust.ts",
+      "find": "from \"../turn/run-model.js\";\n\n/**",
+      "replace": "from \"../turn/run-model.js\";\nimport { savedApprovalRules, withDozoChatAllows } from \"../../dozo-chat-allow.js\";\n\n/**",
+      "requires": [
+        "packages/adapters/src/dozo-chat-allow.ts"
+      ],
+      "reason": "Allow in this chat: the import of the rules below"
+    },
+    {
+      "file": "packages/adapters/src/runs/assembly/run-trust.ts",
+      "find": "    }).then((rules) => rules as ActionApprovalRule[]);",
+      "replace": "    }).then((rules) => withDozoChatAllows(deps.prisma, input, rules as ActionApprovalRule[]));",
+      "requires": [
+        "packages/adapters/src/dozo-chat-allow.ts"
+      ],
+      "reason": "Allow in this chat: a run of the member's own words in a chat reads what they allowed there as allow rules, beside their saved ones, so every guard an allow rule meets applies unchanged"
+    },
+    {
+      "file": "packages/adapters/src/runs/assembly/run-trust.ts",
+      "find": "    const rules = await loadApprovalRules();\n    return [...sitesInText(prompt)]",
+      "replace": "    const rules = savedApprovalRules(await loadApprovalRules());\n    return [...sitesInText(prompt)]",
+      "requires": [
+        "packages/adapters/src/dozo-chat-allow.ts"
+      ],
+      "reason": "Allow in this chat: a site allowed in this chat is still new to a routine, whose later runs are outside the chat"
+    },
+    {
+      "file": "packages/core/src/runs/action-approval.ts",
+      "find": "id === \"deny\" || id === \"allow_run\")",
+      "replace": "id === \"deny\" || id === \"allow_run\" || id === \"allow_chat\")",
+      "reason": "Allow in this chat: a card with Allow in this chat (allow_chat, packages/adapters/src/dozo-chat-allow.ts) is still an approval card on every surface"
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tool-gate.ts",
+      "find": "dozoAlwaysCannotPass({ batch, unattendedWatch, ignoresAllowRules }),\n    outgoingDraft:",
+      "replace": "dozoAlwaysCannotPass({ batch, unattendedWatch, ignoresAllowRules }), dozoNoChatAllow: lastingWriteGated,\n    outgoingDraft:",
+      "requires": [
+        "packages/adapters/src/dozo-chat-allow.ts"
+      ],
+      "reason": "Allow in this chat: a lasting write held because someone else could have asked for it is lifted only by the bot owner's saved Allow (ownerAllowsTool), so its card offers no Allow in this chat (dozo-chat-allow.ts); on the same line, as the file is at the 1000-line limit"
+    },
+    {
+      "file": "packages/i18n/locales/tr/messages.po",
+      "find": "msgstr \"Bu çalışma boyunca izin ver\"\n\n#: packages/i18n/src/routine-approval.ts",
+      "replace": "msgstr \"Bu çalışma boyunca izin ver\"\n\n#: apps/web/src/components/dozo-ask-label.ts\n#: apps/mobile/lib/dozo-ask-label.ts\nmsgid \"Allow in this chat\"\nmsgstr \"Bu sohbette izin ver\"\n\n#: packages/i18n/src/routine-approval.ts",
+      "reason": "Allow in this chat: the Turkish label of the new card button"
+    },
+    {
+      "file": "packages/adapters/src/runs/executor/executor-mcp-session.test.ts",
+      "find": "String(sql).includes(\"dozo_run_account_waits\") ? []",
+      "replace": "String(sql).includes(\"dozo_run_account_waits\") || String(sql).includes(\"dozo_chat_allows\") ? []",
+      "reason": "Allow in this chat: the run's rule loader reads the chat's allows (dozo-chat-allow.ts); this fixture's chat has none"
+    },
+    {
+      "file": "packages/adapters/src/runs/executor/executor-user-progress.test.ts",
+      "find": "String(sql).includes(\"dozo_run_account_waits\") ? []",
+      "replace": "String(sql).includes(\"dozo_run_account_waits\") || String(sql).includes(\"dozo_chat_allows\") ? []",
+      "reason": "Allow in this chat: the run's rule loader reads the chat's allows (dozo-chat-allow.ts); this fixture's chat has none"
+    },
+    {
       "file": "apps/api/src/threads/thread-stop.ts",
       "find": "import type { SandboxProvider } from \"@rakazo/adapter-kit\";\nimport {\n  cancelComputerRunWork,\n",
       "replace": "import type { JobPublisher, SandboxProvider } from \"@rakazo/adapter-kit\";\nimport {\n  cancelComputerRunWork,\n  dozoStartQueuedInThread,\n",

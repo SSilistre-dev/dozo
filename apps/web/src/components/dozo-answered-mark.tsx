@@ -3,8 +3,11 @@ import { Check } from "lucide-react";
 import { DozoApprovalSeal } from "../lib/dozo-lazy-surfaces";
 import type { AskBlock } from "./messages/AskCard";
 
-/** The answers that allow what the card asked: once, always, and for this run (dozo-screen-run.ts). */
-const ALLOWING = new Set(["allow", "always", "allow_run"]);
+/**
+ * The answers that allow what the card asked: once, always, for this run (dozo-screen-run.ts) and
+ * in this chat (dozo-chat-allow.ts).
+ */
+const ALLOWING = new Set(["allow", "always", "allow_run", "allow_chat"]);
 
 /**
  * Whether an answered card leaves the approval seal: an approval or an instruction change that
