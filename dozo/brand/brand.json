@@ -20066,6 +20066,18 @@
       "find": "msgstr \"Bu çalışma boyunca izin ver\"\n\n#: packages/i18n/src/routine-approval.ts",
       "replace": "msgstr \"Bu çalışma boyunca izin ver\"\n\n#: apps/web/src/components/dozo-ask-label.ts\n#: apps/mobile/lib/dozo-ask-label.ts\nmsgid \"Allow in this chat\"\nmsgstr \"Bu sohbette izin ver\"\n\n#: packages/i18n/src/routine-approval.ts",
       "reason": "Allow in this chat: the Turkish label of the new card button"
+    },
+    {
+      "file": "packages/adapters/src/runs/executor/executor-mcp-session.test.ts",
+      "find": "String(sql).includes(\"dozo_run_account_waits\") ? []",
+      "replace": "String(sql).includes(\"dozo_run_account_waits\") || String(sql).includes(\"dozo_chat_allows\") ? []",
+      "reason": "Allow in this chat: the run's rule loader reads the chat's allows (dozo-chat-allow.ts); this fixture's chat has none"
+    },
+    {
+      "file": "packages/adapters/src/runs/executor/executor-user-progress.test.ts",
+      "find": "String(sql).includes(\"dozo_run_account_waits\") ? []",
+      "replace": "String(sql).includes(\"dozo_run_account_waits\") || String(sql).includes(\"dozo_chat_allows\") ? []",
+      "reason": "Allow in this chat: the run's rule loader reads the chat's allows (dozo-chat-allow.ts); this fixture's chat has none"
     }
   ],
   "assets": {
