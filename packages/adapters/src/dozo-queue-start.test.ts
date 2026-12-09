@@ -65,17 +65,19 @@ describe("starting a chat's queued messages", () => {
     await expect(dozoStartQueued(deps, chat, failing)).resolves.toBeUndefined();
   });
 
-  it("after a Stop, starts each chat of the thread with messages queued, even with no events", async () => {
+  it("after a Stop, starts each chat of the thread with messages queued, with no events or cancel", async () => {
     const other = { ...chat, botId: "bot-2" };
     const { deps, startMessage } = setup({ runId: "run-5", seq: 3, left: 0 });
     const quiet = {
-      jobs: deps.jobs,
+      jobs: { enqueue: deps.jobs.enqueue },
       prisma: { $queryRaw: vi.fn(async () => [chat, other]) } as unknown as PrismaClient,
     };
     await dozoStartQueuedInThread(quiet, "thread-1", startMessage);
     expect(startMessage.mock.calls.map(([, at]) => at)).toEqual([chat, other]);
     expect(quiet.prisma.$queryRaw).toHaveBeenCalledWith(expect.anything(), "thread-1");
-    expect(deps.jobs.cancel).toHaveBeenCalledWith("dozo.queue-start:thread-1:bot-2");
+    expect(deps.jobs.enqueue).toHaveBeenCalledWith(
+      expect.objectContaining({ name: "run.continue" }),
+    );
   });
 
   it("as the backup job, waits again without using an attempt while messages wait", async () => {

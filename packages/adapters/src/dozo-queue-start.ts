@@ -16,7 +16,8 @@ type Chat = { spaceId: string; threadId: string; botId: string };
 type StartMessage = typeof startQueuedMessage;
 type Deps = {
   prisma: PrismaClient;
-  jobs: Pick<JobPublisher, "enqueue" | "cancel">;
+  /** Without `cancel`, a backup job left behind finds nothing and ends. */
+  jobs: Pick<JobPublisher, "enqueue"> & Partial<Pick<JobPublisher, "cancel">>;
   events?: Pick<ThreadEvents, "notify" | "publishSpaceChange">;
 };
 
@@ -62,7 +63,7 @@ export async function dozoStartQueued(
 
 async function startAndRearm(deps: Deps, chat: Chat, startMessage: StartMessage) {
   const started = await start(deps, chat, startMessage);
-  if (started.left === 0) await deps.jobs.cancel(queueStartJobKey(chat));
+  if (started.left === 0) await deps.jobs.cancel?.(queueStartJobKey(chat));
   else if (started.seq !== null) await deps.jobs.enqueue(queueStartJob(chat));
 }
 

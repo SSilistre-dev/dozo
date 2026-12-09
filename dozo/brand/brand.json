@@ -20268,7 +20268,7 @@
     {
       "file": "packages/adapters/src/index.ts",
       "find": "export * from \"./dozo-port-preview.js\";\nexport { compactionRequestJob }",
-      "replace": "export * from \"./dozo-port-preview.js\";\nexport { dozoStartQueued, queueStartJob } from \"./dozo-queue-start.js\";\nexport { compactionRequestJob }",
+      "replace": "export * from \"./dozo-port-preview.js\";\nexport { dozoStartQueued, dozoStartQueuedInThread, queueStartJob } from \"./dozo-queue-start.js\";\nexport { compactionRequestJob }",
       "requires": [
         "packages/adapters/src/dozo-queue-start.ts"
       ],
@@ -20473,24 +20473,6 @@
       "reason": "message queue: Stop starts the chat's next queued message after its commit"
     },
     {
-      "file": "apps/api/src/threads/thread-stop.ts",
-      "find": "    sandbox: SandboxProvider;\n    events: Pick<ThreadEvents, \"notify\" | \"publishSpaceChange\">;\n  },",
-      "replace": "    sandbox: SandboxProvider;\n    events: Pick<ThreadEvents, \"notify\" | \"publishSpaceChange\">;\n    jobs?: Pick<JobPublisher, \"enqueue\" | \"cancel\">;\n  },",
-      "requires": [
-        "packages/adapters/src/dozo-queue-start.ts"
-      ],
-      "reason": "message queue: the jobs a Stop needs to start the next queued message"
-    },
-    {
-      "file": "apps/api/src/threads/thread-stop.ts",
-      "find": "  await expireComputerExecutionLeases(deps.prisma, { runId: { in: runIds } });\n}",
-      "replace": "  await expireComputerExecutionLeases(deps.prisma, { runId: { in: runIds } });\n  // The freed chat starts its next queued message now; the queue's backup job is only the backup.\n  if (runIds.length > 0 && deps.jobs) {\n    await dozoStartQueuedInThread({ ...deps, jobs: deps.jobs }, target.threadId);\n  }\n}",
-      "requires": [
-        "packages/adapters/src/dozo-queue-start.ts"
-      ],
-      "reason": "message queue: after a Stop's commit and teardown, the next queued message starts at once"
-    },
-    {
       "file": "packages/adapters/src/runs/lifecycle/stuck-work.ts",
       "find": "import { getLogger } from \"@rakazo/logging\";\nimport { ExpoPushProvider }",
       "replace": "import { getLogger } from \"@rakazo/logging\";\nimport { dozoStartQueued } from \"../../dozo-queue-start.js\";\nimport { ExpoPushProvider }",
@@ -20507,6 +20489,60 @@
         "packages/adapters/src/dozo-queue-start.ts"
       ],
       "reason": "message queue: after an expired run's commit, the next queued message starts at once"
+    },
+    {
+      "file": "apps/api/src/threads/thread-stop.ts",
+      "find": "    sandbox: SandboxProvider;\n    events: ThreadEvents;\n  },",
+      "replace": "    sandbox: SandboxProvider;\n    events: ThreadEvents;\n    jobs?: Pick<JobPublisher, \"enqueue\" | \"cancel\">;\n  },",
+      "requires": [
+        "packages/adapters/src/dozo-queue-start.ts"
+      ],
+      "reason": "message queue: the jobs a Stop needs to start the next queued message"
+    },
+    {
+      "file": "apps/api/src/threads/thread-stop.ts",
+      "find": "  await finishThreadStop(deps, actor, target, stop);\n}",
+      "replace": "  await finishThreadStop(deps, actor, target, stop);\n  // The freed chat starts its next queued message now; the queue's backup job is only the backup.\n  if (deps.jobs) await dozoStartQueuedInThread({ ...deps, jobs: deps.jobs }, target.threadId);\n}",
+      "requires": [
+        "packages/adapters/src/dozo-queue-start.ts"
+      ],
+      "reason": "message queue: after a Stop's commit and teardown, the next queued message starts at once"
+    },
+    {
+      "file": "apps/api/src/threads/thread-target.ts",
+      "find": "import { notifyMemberMessage, wakeRun } from \"@rakazo/adapters\";",
+      "replace": "import { dozoStartQueuedInThread, notifyMemberMessage, wakeRun } from \"@rakazo/adapters\";",
+      "requires": [
+        "packages/adapters/src/dozo-queue-start.ts"
+      ],
+      "reason": "message queue: a Stop sent as a message starts the next queued message after its commit"
+    },
+    {
+      "file": "apps/api/src/threads/thread-target.ts",
+      "find": "    await finishThreadStop(deps, actor, target, committed.stop);\n    return sendResult(",
+      "replace": "    await finishThreadStop(deps, actor, target, committed.stop);\n    await dozoStartQueuedInThread(deps, target.threadId);\n    return sendResult(",
+      "requires": [
+        "packages/adapters/src/dozo-queue-start.ts"
+      ],
+      "reason": "message queue: after a Stop sent as a message commits, the next queued message starts at once"
+    },
+    {
+      "file": "apps/api/src/messaging/messaging-owner-commands.ts",
+      "find": "import { linkedChatThread, ownerStopKey } from \"@rakazo/adapters\";",
+      "replace": "import { dozoStartQueuedInThread, linkedChatThread, ownerStopKey } from \"@rakazo/adapters\";",
+      "requires": [
+        "packages/adapters/src/dozo-queue-start.ts"
+      ],
+      "reason": "message queue: the owner's Stop from a messaging app starts the next queued message after its commit"
+    },
+    {
+      "file": "apps/api/src/messaging/messaging-owner-commands.ts",
+      "find": "  if (stop?.runIds.length) await finishThreadStop(deps, identity, target, stop);\n}",
+      "replace": "  if (stop?.runIds.length) await finishThreadStop(deps, identity, target, stop);\n  await dozoStartQueuedInThread(deps, target.threadId);\n}",
+      "requires": [
+        "packages/adapters/src/dozo-queue-start.ts"
+      ],
+      "reason": "message queue: after the owner's Stop from a messaging app commits, the next queued message starts at once"
     }
   ],
   "assets": {
