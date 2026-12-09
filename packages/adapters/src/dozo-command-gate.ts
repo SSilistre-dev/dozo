@@ -35,6 +35,9 @@ const FILE_WRITE_TOOL = "write_file";
 /** computer_act's actions that only point, scroll or wait; any other one types or starts a program. */
 const POINTER_ONLY_ACTIONS = new Set(["click", "move", "down", "up", "scroll", "wait"]);
 
+/** For the run gate, which reads the fork gates from here (an anchored rule in run-tool-gate.ts). */
+export { dozoBotAlwaysAsks };
+
 /** Calls a block rule refused, so the refusal says why. */
 const commandBlocks = new WeakSet<Record<string, unknown>>();
 /** Each call's rule match, read once for the hold and the gate. */

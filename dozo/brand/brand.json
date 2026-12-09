@@ -20829,12 +20829,12 @@
     },
     {
       "file": "packages/adapters/src/runs/tools/run-tool-gate.ts",
-      "find": "import { wholeApprovalRefusal } from \"../../dozo-whole-approval.js\";\nimport { callMediaTool } from \"./run-tools-files.js\";\n",
-      "replace": "import { wholeApprovalRefusal } from \"../../dozo-whole-approval.js\";\nimport { dozoBotAlwaysAsks } from \"../../dozo-bot-trust.js\";\nimport { callMediaTool } from \"./run-tools-files.js\";\n",
+      "find": "dozoHostedCommandHold } from \"../../dozo-command-gate.js\";",
+      "replace": "dozoHostedCommandHold, dozoBotAlwaysAsks } from \"../../dozo-command-gate.js\";",
       "requires": [
-        "packages/adapters/src/dozo-bot-trust.ts"
+        "packages/adapters/src/dozo-command-gate.ts"
       ],
-      "reason": "bot trust: the import of the rule below"
+      "reason": "bot trust: the import of the rule below, beside the other fork gates"
     },
     {
       "file": "packages/adapters/src/runs/tools/run-tool-gate.ts",
