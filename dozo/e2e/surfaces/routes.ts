@@ -153,29 +153,52 @@ export const routes: Surface[] = [
     },
   },
   {
-    name: "board (after switching it on in Labs)",
+    name: "workspace apps: mail, calendar, board, collections (after switching them on in Labs)",
     group: "routes",
     once: true,
-    covers: ["route:/app/board"],
+    covers: [
+      "route:/app/mail",
+      "route:/app/calendar",
+      "route:/app/board",
+      "route:/app/collections",
+      "route:/app/collections/:collectionId",
+    ],
     async reach({ page, world, scan }) {
       await openBot(page, world.chiefId, "Chief");
-      // Board is switched on for the visit and back off at the end, so later screens start from the
-      // surface a new account has.
-      const switchBoard = async (on: boolean) => {
+      // The apps are switched on for the visit and back off at the end, so later screens start from
+      // the surface a new account has.
+      const switchApps = async (on: boolean) => {
         await gotoStable(page, `/app/${world.chiefId}?settings=labs`);
-        const toggle = page.getByTestId("lab-board-toggle");
-        await expect(toggle).toBeVisible();
-        if ((await toggle.getAttribute("aria-checked")) !== String(on)) await toggle.click();
-        await expect(toggle).toHaveAttribute("aria-checked", String(on));
+        for (const app of ["mail", "calendar", "board", "collections"]) {
+          const toggle = page.getByTestId(`lab-${app}-toggle`);
+          await expect(toggle).toBeVisible();
+          if ((await toggle.getAttribute("aria-checked")) !== String(on)) await toggle.click();
+          await expect(toggle).toHaveAttribute("aria-checked", String(on));
+          // The switch flips at once; the save is done when the switches are enabled again.
+          await expect(toggle).toBeEnabled();
+        }
         await page.getByRole("button", { name: "Close user settings" }).click();
       };
-      await switchBoard(true);
+      const heading = (name: string) => page.getByRole("heading", { name, exact: true });
+      await switchApps(true);
       try {
+        await gotoStable(page, "/app/mail");
+        await expect(page.getByTestId("mail-page")).toBeVisible();
+        await scan("mail");
+        await gotoStable(page, "/app/calendar");
+        await expect(heading("Calendar")).toBeVisible();
+        await scan("calendar");
         await gotoStable(page, "/app/board");
         await expect(page).toHaveURL(/\/app\/board/);
         await scan("board");
+        await gotoStable(page, "/app/collections");
+        await expect(heading("Collections")).toBeVisible();
+        await scan("collections");
+        // An unknown id falls back to the list of all collections.
+        await gotoStable(page, "/app/collections/e2e-no-such-collection");
+        await expect(heading("Collections")).toBeVisible();
       } finally {
-        await switchBoard(false);
+        await switchApps(false);
       }
     },
   },
