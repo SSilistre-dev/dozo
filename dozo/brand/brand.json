@@ -12112,6 +12112,33 @@
     },
     {
       "file": "apps/api/src/routes/threads.ts",
+      "find": "    if (!answered) {\n      throw new ORPCError(\"CONFLICT\", {\n        message: \"This prompt is no longer awaiting an answer\",\n      });\n    }\n",
+      "replace": "    if (!answered) throw await dozoUnanswered(deps.prisma, actor.spaceId, threadId, input);\n",
+      "requires": [
+        "apps/api/src/threads/dozo-unanswered.ts"
+      ],
+      "reason": "answer several at once: a card that still waits answers a refused answer as refused, not as no longer waiting, so a batch counts the two apart (dozo-unanswered.ts)"
+    },
+    {
+      "file": "apps/api/src/routes/threads.ts",
+      "find": "import { listMessagePins, setMessagePin } from \"../threads/thread-pins.js\";\nimport { reactToThreadMessage }",
+      "replace": "import { listMessagePins, setMessagePin } from \"../threads/thread-pins.js\";\nimport { dozoUnanswered } from \"../threads/dozo-unanswered.js\";\nimport { reactToThreadMessage }",
+      "requires": [
+        "apps/api/src/threads/dozo-unanswered.ts"
+      ],
+      "reason": "answer several at once: the import of the rule above"
+    },
+    {
+      "file": "apps/api/src/threads/router-threads.test.ts",
+      "find": "    const answerRunInput = vi.fn().mockResolvedValue(answered);\n    const enqueue = vi.fn().mockResolvedValue(undefined);\n    const prisma = {\n      bot: {",
+      "replace": "    const answerRunInput = vi.fn().mockResolvedValue(answered);\n    const enqueue = vi.fn().mockResolvedValue(undefined);\n    const prisma = {\n      // Dozo: after a refused answer the route reads whether the card still waits; here it does not.\n      run: { count: vi.fn().mockResolvedValue(0) },\n      bot: {",
+      "requires": [
+        "apps/api/src/threads/dozo-unanswered.ts"
+      ],
+      "reason": "upstream test fixture: when the card takes no answer the fork reads whether it still waits, to tell a refused answer from one no longer waiting (dozo-unanswered.ts); the fake database had no runs, so its run no longer waits, as the test means"
+    },
+    {
+      "file": "apps/api/src/routes/threads.ts",
       "find": "      react: authed.threads.react.handler(async ({ context, input }) => {\n        const target = await resolveThreadTarget(deps.prisma, context.actor, input);\n        // Without a model or while teaching, the reaction is still saved; it just starts no turn.\n",
       "replace": "      react: authed.threads.react.handler(async ({ context, input }) => {\n        const target = await resolveThreadTarget(deps.prisma, context.actor, input);\n        // Dozo: only the person on a call adds to its conversation.\n        await dozoAssertOwnCallNonce(\n          deps.prisma,\n          context.actor,\n          target.threadId,\n          input.clientNonce,\n        );\n        // Without a model or while teaching, the reaction is still saved; it just starts no turn.\n",
       "requires": [
@@ -19539,11 +19566,12 @@
     {
       "file": "packages/core/src/index.ts",
       "find": "export * from \"./asks/ask-replies.js\";\nexport * from \"./asks/chat-app-asks.js\";",
-      "replace": "export * from \"./asks/ask-replies.js\";\nexport * from \"./dozo-offered-answers.js\";\nexport * from \"./asks/chat-app-asks.js\";",
+      "replace": "export * from \"./asks/ask-replies.js\";\nexport * from \"./dozo-offered-answers.js\";\nexport * from \"./dozo-bulk-answers.js\";\nexport * from \"./asks/chat-app-asks.js\";",
       "requires": [
-        "packages/core/src/dozo-offered-answers.ts"
+        "packages/core/src/dozo-offered-answers.ts",
+        "packages/core/src/dozo-bulk-answers.ts"
       ],
-      "reason": "Space owner answers: the chat views offer on another member's card only the answers the server takes (dozo-offered-answers.ts)"
+      "reason": "Space owner answers: the chat views offer on another member's card only the answers the server takes (dozo-offered-answers.ts); answer several at once: which waiting approval cards can be answered together and the answers all of them take, and a batch that runs each item on its own, one reading for web and mobile (dozo-bulk-answers.ts)"
     },
     {
       "file": "apps/web/src/pages/shell/chat/use-transcript-view.ts",
@@ -20083,15 +20111,6 @@
       "reason": "Always allow saves a rule: a command rule saved from a card shows at once on the mobile Commands screen, re-read on the preferences signal like the other rules"
     },
     {
-      "file": "packages/core/src/index.ts",
-      "find": "export * from \"./asks/ask-replies.js\";\nexport * from \"./asks/chat-app-asks.js\";",
-      "replace": "export * from \"./asks/ask-replies.js\";\nexport * from \"./dozo-bulk-answers.js\";\nexport * from \"./asks/chat-app-asks.js\";",
-      "requires": [
-        "packages/core/src/dozo-bulk-answers.ts"
-      ],
-      "reason": "answer several at once: which waiting approval cards can be answered together and what each offers, and a batch that runs each item on its own, one reading for web and mobile"
-    },
-    {
       "file": "apps/web/src/pages/Shell.tsx",
       "find": "import { Transcript } from \"./shell/chat/transcript\";",
       "replace": "import { Transcript } from \"./shell/dozo-transcript\";",
@@ -20099,15 +20118,6 @@
         "apps/web/src/pages/shell/dozo-transcript.tsx"
       ],
       "reason": "answer several at once: the chat's transcript offers its waiting approval cards together (dozo-transcript.tsx)"
-    },
-    {
-      "file": "apps/web/src/pages/Shell.tsx",
-      "find": "            meId={userId}\n            scrollRef={thread.messageScroll}",
-      "replace": "            meId={userId} dozoSnapshot={activeSnapshot}\n            scrollRef={thread.messageScroll}",
-      "requires": [
-        "apps/web/src/pages/shell/dozo-transcript.tsx"
-      ],
-      "reason": "answer several at once: the transcript is told the chat's runs, so \"Always allow\" is offered only on the viewer's own (no line added: the file is at its line limit)"
     },
     {
       "file": "apps/web/src/pages/ConversationAsksPage.tsx",
@@ -20208,7 +20218,7 @@
     {
       "file": "packages/i18n/locales/tr/messages.po",
       "find": "msgid \"Answered\"\nmsgstr \"Yanıtlandı\"\n\n#: apps/mobile/components/thread/ask-block.tsx",
-      "replace": "msgid \"Answered\"\nmsgstr \"Yanıtlandı\"\n\n#: apps/web/src/components/messages/dozo-bulk-approvals.tsx\n#: apps/mobile/components/thread/dozo-bulk-approvals.tsx\nmsgid \"Answer several\"\nmsgstr \"Birkaçını birden yanıtla\"\n\n#: apps/web/src/components/dozo-bulk-rules.tsx\n#: apps/mobile/components/dozo-bulk-rules.tsx\nmsgid \"Select\"\nmsgstr \"Seç\"\n\n#: apps/web/src/components/dozo-bulk-dialog.tsx\n#: apps/mobile/components/dozo-bulk-sheet.tsx\nmsgid \"{done, plural, one {# done} other {# done}}\"\nmsgstr \"{done, plural, one {# tamamlandı} other {# tamamlandı}}\"\n\n#: apps/web/src/components/dozo-bulk-dialog.tsx\n#: apps/mobile/components/dozo-bulk-sheet.tsx\nmsgid \"{skipped, plural, one {# didn't offer this} other {# didn't offer this}}\"\nmsgstr \"{skipped, plural, one {# bunu sunmuyordu} other {# bunu sunmuyordu}}\"\n\n#: apps/web/src/components/dozo-bulk-dialog.tsx\n#: apps/mobile/components/dozo-bulk-sheet.tsx\nmsgid \"{closed, plural, one {# was no longer waiting} other {# were no longer waiting}}\"\nmsgstr \"{closed, plural, one {# artık beklemiyordu} other {# artık beklemiyordu}}\"\n\n#: apps/web/src/components/dozo-bulk-dialog.tsx\n#: apps/mobile/components/dozo-bulk-sheet.tsx\nmsgid \"{failed, plural, one {# could not be changed} other {# could not be changed}}\"\nmsgstr \"{failed, plural, one {# değiştirilemedi} other {# değiştirilemedi}}\"\n\n#: apps/mobile/components/thread/ask-block.tsx",
+      "replace": "msgid \"Answered\"\nmsgstr \"Yanıtlandı\"\n\n#: apps/web/src/components/messages/dozo-bulk-approvals.tsx\n#: apps/mobile/components/thread/dozo-bulk-approvals.tsx\nmsgid \"Answer several\"\nmsgstr \"Birkaçını birden yanıtla\"\n\n#: apps/web/src/components/dozo-bulk-rules.tsx\n#: apps/mobile/components/dozo-bulk-rules.tsx\nmsgid \"Select\"\nmsgstr \"Seç\"\n\n#: apps/web/src/components/dozo-bulk-dialog.tsx\n#: apps/mobile/components/dozo-bulk-sheet.tsx\nmsgid \"{done, plural, one {# done} other {# done}}\"\nmsgstr \"{done, plural, one {# tamamlandı} other {# tamamlandı}}\"\n\n#: apps/web/src/components/dozo-bulk-dialog.tsx\n#: apps/mobile/components/dozo-bulk-sheet.tsx\nmsgid \"{skipped, plural, one {# didn't offer this} other {# didn't offer this}}\"\nmsgstr \"{skipped, plural, one {# bunu sunmuyordu} other {# bunu sunmuyordu}}\"\n\n#: apps/web/src/components/dozo-bulk-dialog.tsx\n#: apps/mobile/components/dozo-bulk-sheet.tsx\nmsgid \"{closed, plural, one {# was no longer waiting} other {# were no longer waiting}}\"\nmsgstr \"{closed, plural, one {# artık beklemiyordu} other {# artık beklemiyordu}}\"\n\n#: apps/web/src/components/dozo-bulk-dialog.tsx\n#: apps/mobile/components/dozo-bulk-sheet.tsx\nmsgid \"{refused, plural, one {# was refused} other {# were refused}}\"\nmsgstr \"{refused, plural, one {# reddedildi} other {# reddedildi}}\"\n\n#: apps/web/src/components/dozo-bulk-dialog.tsx\n#: apps/mobile/components/dozo-bulk-sheet.tsx\nmsgid \"{failed, plural, one {# could not be changed} other {# could not be changed}}\"\nmsgstr \"{failed, plural, one {# değiştirilemedi} other {# değiştirilemedi}}\"\n\n#: apps/mobile/components/thread/ask-block.tsx",
       "reason": "answer several at once and change several rules at once: the Turkish copy of the new button, Select and the messages that sum up a batch"
     }
   ],

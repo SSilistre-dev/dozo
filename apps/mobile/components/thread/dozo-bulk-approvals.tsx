@@ -1,6 +1,12 @@
 import { useLingui } from "@lingui/react/macro";
 import type { DozoBulkAnswer } from "@rakazo/core";
-import { answerableAskMessageIds, dozoBulkApprovalCards, dozoEach } from "@rakazo/core";
+import {
+  answerableAskMessageIds,
+  dozoBulkApprovalCards,
+  dozoCommonAnswers,
+  dozoEach,
+  dozoOfferedAnswers,
+} from "@rakazo/core";
 import { useMemo, useState } from "react";
 import type { MobileMessage, MobileSnapshot } from "../../lib/api/mobile-types";
 import { useSave } from "../../lib/query/query";
@@ -9,8 +15,9 @@ import { NativeActionButton } from "../native/native-action-button";
 
 /**
  * Above the composer while several approval cards wait on this person: opens them in one sheet to
- * answer together. Each card is still answered on its own through `answer`, the call its own
- * buttons make, so the server checks every one; "Always allow" only on the person's own runs.
+ * answer together, with only the answers every chosen card offers (on another member's card the
+ * answers the server takes, dozoOfferedAnswers). Each card is still answered on its own through
+ * `answer`, the call its own buttons make, so the server checks every one.
  */
 export function DozoBulkApprovals({
   snap,
@@ -27,9 +34,10 @@ export function DozoBulkApprovals({
   const [open, setOpen] = useState(false);
   const cards = useMemo(() => {
     if (!snap || readOnly) return [];
-    const runs = snap.activeRuns ?? (snap.run ? [snap.run] : []);
-    const own = new Set(runs.filter((run) => run.userId === userId).map((run) => run.id));
-    return dozoBulkApprovalCards(snap.messages, answerableAskMessageIds(snap, userId), own);
+    return dozoBulkApprovalCards(
+      dozoOfferedAnswers(snap, userId) ?? [],
+      answerableAskMessageIds(snap, userId),
+    );
   }, [snap, userId, readOnly]);
   const save = useSave({
     save: ({ choice, ids }: { choice: DozoBulkAnswer; ids: string[] }) =>
@@ -44,8 +52,8 @@ export function DozoBulkApprovals({
     },
   });
   if (cards.length < 2 && !open) return null;
-  const offers = (choice: DozoBulkAnswer) => (id: string) =>
-    cards.some((card) => card.id === id && card.answers.includes(choice));
+  const offers = (choice: DozoBulkAnswer) => (ids: readonly string[]) =>
+    dozoCommonAnswers(cards, ids).includes(choice);
   return (
     <>
       <NativeActionButton

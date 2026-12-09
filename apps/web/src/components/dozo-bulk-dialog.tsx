@@ -18,18 +18,17 @@ import { useState } from "react";
 
 export type DozoBulkRow = { id: string; label: string; detail?: string };
 
-/** One press over the chosen rows; `offered` says which rows it can act on. */
+/** One press over the chosen rows; `offered` says whether it can act on the rows chosen. */
 export type DozoBulkChoice = {
   id: string;
   label: string;
-  offered: (rowId: string) => boolean;
+  offered: (rowIds: readonly string[]) => boolean;
   remove?: true;
 };
 
 /**
  * Several rows chosen with a checkbox each, every one at first, and one action for all of them.
- * An action none of the chosen rows offers is disabled; rows that do not offer the one pressed are
- * left as they are.
+ * An action not offered on the chosen rows is disabled.
  */
 export function DozoBulkDialog({
   open,
@@ -127,7 +126,7 @@ function Rows({
           <Button
             key={choice.id}
             variant={choice.remove ? "destructive-secondary" : "outline"}
-            disabled={busy || !ids.some(choice.offered)}
+            disabled={busy || !choice.offered(ids)}
             onClick={() => onRun(choice.id, ids)}
           >
             {choice.remove ? <Trash2 aria-hidden data-icon="inline-start" /> : null}
@@ -141,7 +140,7 @@ function Rows({
 
 /** One toast for a whole batch: what was done, and what was not and why. */
 export function dozoBulkToast(results: readonly DozoEachResult[]) {
-  const { done, skipped, closed, failed } = dozoEachCounts(results);
+  const { done, skipped, closed, refused, failed } = dozoEachCounts(results);
   if (done === results.length) return void toast.success(t`Done`);
   const parts = [
     done ? plural(done, { one: "# done", other: "# done" }) : "",
@@ -149,9 +148,10 @@ export function dozoBulkToast(results: readonly DozoEachResult[]) {
     closed
       ? plural(closed, { one: "# was no longer waiting", other: "# were no longer waiting" })
       : "",
+    refused ? plural(refused, { one: "# was refused", other: "# were refused" }) : "",
     failed
       ? plural(failed, { one: "# could not be changed", other: "# could not be changed" })
       : "",
   ].filter(Boolean);
-  (failed ? toast.error : toast)(parts.join(", "));
+  (failed || refused ? toast.error : toast)(parts.join(", "));
 }

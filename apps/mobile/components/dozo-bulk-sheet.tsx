@@ -16,18 +16,17 @@ import { SettingsGroup, SettingsRow } from "./settings/settings-group";
 
 export type DozoBulkSheetRow = { id: string; title: string; detail?: string };
 
-/** One press over the chosen rows; `offered` says which rows it can act on. */
+/** One press over the chosen rows; `offered` says whether it can act on the rows chosen. */
 export type DozoBulkSheetChoice = {
   id: string;
   title: string;
-  offered: (rowId: string) => boolean;
+  offered: (rowIds: readonly string[]) => boolean;
   remove?: true;
 };
 
 /**
  * A sheet of rows, each ticked on or off (every one at first), and one native menu of what to do
- * to the ticked ones. A choice none of them offers is disabled; rows that do not offer the one
- * picked are left as they are.
+ * to the ticked ones. A choice not offered on the ticked rows is disabled.
  */
 export function DozoBulkSheet({
   rows,
@@ -87,7 +86,7 @@ export function DozoBulkSheet({
                 id: choice.id,
                 title: choice.title,
                 attributes: {
-                  disabled: busy || !ids.some(choice.offered),
+                  disabled: busy || !choice.offered(ids),
                   destructive: choice.remove,
                 },
               }))}
@@ -158,7 +157,7 @@ export function DozoBulkSheet({
 
 /** One alert for a whole batch that did not all go through: what was done, and what was not. */
 export function dozoBulkAlert(results: readonly DozoEachResult[]) {
-  const { done, skipped, closed, failed } = dozoEachCounts(results);
+  const { done, skipped, closed, refused, failed } = dozoEachCounts(results);
   if (done === results.length) return hapticSuccess();
   const parts = [
     done ? plural(done, { one: "# done", other: "# done" }) : "",
@@ -166,6 +165,7 @@ export function dozoBulkAlert(results: readonly DozoEachResult[]) {
     closed
       ? plural(closed, { one: "# was no longer waiting", other: "# were no longer waiting" })
       : "",
+    refused ? plural(refused, { one: "# was refused", other: "# were refused" }) : "",
     failed
       ? plural(failed, { one: "# could not be changed", other: "# could not be changed" })
       : "",

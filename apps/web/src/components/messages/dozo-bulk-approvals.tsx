@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import type { ThreadMessage } from "@rakazo/contracts";
 import type { DozoBulkAnswer } from "@rakazo/core";
-import { dozoBulkApprovalCards, dozoEach } from "@rakazo/core";
+import { dozoBulkApprovalCards, dozoCommonAnswers, dozoEach } from "@rakazo/core";
 import { Button } from "@rakazo/ui-web";
 import type { ReactNode } from "react";
 import { createContext, use, useMemo, useState } from "react";
@@ -14,32 +14,28 @@ type Answer = (message: ThreadMessage, answer: DozoBulkAnswer) => Promise<unknow
 const Bulk = createContext<{ lastEffectId: string; open: () => void } | null>(null);
 
 /**
- * Lets the person answer several waiting approval cards at once. Each card is still answered on its
- * own through `answer`, the same call its own buttons make, so the server checks every one.
+ * Lets the person answer several waiting approval cards at once, with only the answers every chosen
+ * card offers (on another member's card the answers the server takes, dozoOfferedAnswers). Each
+ * card is still answered on its own through `answer`, the same call its own buttons make, so the
+ * server checks every one.
  */
 export function DozoBulkApprovals({
   messages,
   answerable,
-  ownRunIds,
   answer,
   children,
 }: {
   messages: readonly ThreadMessage[];
   /** The messages whose cards this person may answer; all of them when left out. */
   answerable?: ReadonlySet<string>;
-  /** The person's own runs, whose cards also take "Always allow"; left out when not known. */
-  ownRunIds?: ReadonlySet<string>;
   answer: Answer;
   children: ReactNode;
 }) {
   const { t } = useLingui();
   const [open, setOpen] = useState(false);
-  const cards = useMemo(
-    () => dozoBulkApprovalCards(messages, answerable, ownRunIds),
-    [messages, answerable, ownRunIds],
-  );
-  const offers = (choice: DozoBulkAnswer) => (id: string) =>
-    cards.some((card) => card.id === id && card.answers.includes(choice));
+  const cards = useMemo(() => dozoBulkApprovalCards(messages, answerable), [messages, answerable]);
+  const offers = (choice: DozoBulkAnswer) => (ids: readonly string[]) =>
+    dozoCommonAnswers(cards, ids).includes(choice);
   const save = useSave({
     save: ({ choice, ids }: { choice: DozoBulkAnswer; ids: string[] }) =>
       dozoEach(

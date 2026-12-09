@@ -63,11 +63,10 @@ const messages = [
 
 async function render(
   answer = vi.fn(async (_message: ThreadMessage, _answer: string) => {}),
-  ownRunIds?: ReadonlySet<string>,
   shown = messages,
 ) {
   await show(
-    <DozoBulkApprovals messages={shown} ownRunIds={ownRunIds} answer={answer}>
+    <DozoBulkApprovals messages={shown} answer={answer}>
       {shown.map((message) => (
         <DozoBulkApprovalsTrigger key={message.id} approvalEffectId={`effect-${message.id}`} />
       ))}
@@ -93,30 +92,26 @@ it("offers the cards together only under the last of several waiting", async () 
   expect(buttons().filter((node) => node.textContent === "Answer several")).toHaveLength(1);
   await show(<DozoBulkApprovalsTrigger approvalEffectId="effect-a" />);
   expect(buttons()).toHaveLength(0);
-  await render(undefined, undefined, [messages[0]!]);
+  await render(undefined, [messages[0]!]);
   expect(buttons()).toHaveLength(0);
 });
 
-it("answers each chosen card on its own, skipping one that does not offer the answer", async () => {
+it("offers only the answers every chosen card takes", async () => {
   const answer = await render();
   await click(button("Answer several"));
   expect(document.body.textContent).toContain("Send a?");
   expect(document.body.textContent).toContain("to: sam@example.test");
   expect(document.body.textContent).toContain("2 selected");
+  expect(button("Always allow").disabled).toBe(true);
+  expect(button("Allow once").disabled).toBe(false);
+  await click(boxes()[2]!);
   await click(button("Always allow"));
   expect(answer.mock.calls.map(([message, choice]) => [message.id, choice])).toEqual([
     ["a", "always"],
   ]);
-  await vi.waitFor(() => expect(toast).toHaveBeenCalledWith("1 done, 1 didn't offer this"));
+  await vi.waitFor(() => expect(toast.success).toHaveBeenCalledWith("Done"));
   expect(button("Answer several")).toBeDefined();
-  expect(document.body.textContent).not.toContain("2 selected");
-});
-
-it("keeps Always to the viewer's own runs", async () => {
-  await render(undefined, new Set(["run-b"]));
-  await click(button("Answer several"));
-  expect(button("Always allow").disabled).toBe(true);
-  expect(button("Deny").disabled).toBe(false);
+  expect(document.body.textContent).not.toContain("1 selected");
 });
 
 it("answers only the cards still ticked, and says done when every one went through", async () => {
@@ -141,17 +136,20 @@ it("unticks and ticks every card at once", async () => {
   expect(document.body.textContent).toContain("2 selected");
 });
 
-it("shows a card answered first elsewhere as no longer waiting, and a failure as one", async () => {
+it("tells a card answered first elsewhere, a refused answer and a failure apart", async () => {
   const answer = vi.fn(async (message: ThreadMessage) => {
     if (message.id === "a") throw Object.assign(new Error("answered"), { code: "CONFLICT" });
+    if (message.id === "b") throw Object.assign(new Error("refused"), { code: "FORBIDDEN" });
     throw new Error("offline");
   });
-  await render(answer);
+  await render(answer, [...messages, card("c", "run-c")]);
   await click(button("Answer several"));
   await click(button("Allow once"));
-  expect(answer).toHaveBeenCalledTimes(2);
+  expect(answer).toHaveBeenCalledTimes(3);
   await vi.waitFor(() =>
-    expect(toast.error).toHaveBeenCalledWith("1 was no longer waiting, 1 could not be changed"),
+    expect(toast.error).toHaveBeenCalledWith(
+      "1 was no longer waiting, 1 was refused, 1 could not be changed",
+    ),
   );
 });
 

@@ -35,8 +35,8 @@ export function DozoBulkApprovalRules({
   if (!rules || rules.length < 2) return null;
   const scope = target.scope;
   const byId = new Map(rules.map((rule) => [rule.id, rule]));
-  const offers = (choice: RuleChoice) => (id: string) =>
-    dozoApprovalRuleOffers(byId.get(id)!, choice);
+  const offers = (choice: RuleChoice) => (ids: readonly string[]) =>
+    ids.some((id) => dozoApprovalRuleOffers(byId.get(id)!, choice));
   return (
     <BulkRules
       target={target}
@@ -84,6 +84,7 @@ export function DozoBulkCommandRules({
   const { t } = useLingui();
   if (!rules || rules.length < 2) return null;
   const every = () => true;
+  const any = (ids: readonly string[]) => ids.length > 0;
   return (
     <BulkRules
       queryKey={queryKey}
@@ -93,9 +94,9 @@ export function DozoBulkCommandRules({
         detail: rule.botName,
       }))}
       choices={[
-        { id: "allow", title: t`Allow`, offered: every },
-        { id: "block", title: t`Block`, offered: every },
-        { id: "remove", title: t`Remove`, offered: every, remove: true },
+        { id: "allow", title: t`Allow`, offered: any },
+        { id: "block", title: t`Block`, offered: any },
+        { id: "remove", title: t`Remove`, offered: any, remove: true },
       ]}
       run={(choice, ids, send) =>
         dozoEach(ids, every, (id) =>

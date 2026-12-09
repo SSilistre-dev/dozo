@@ -45,7 +45,7 @@ afterEach(async () => {
   vi.unstubAllGlobals();
 });
 
-const card = (id: string, runId: string) =>
+const card = (id: string, runId: string, actions: string[]) =>
   ({
     id,
     runId,
@@ -55,21 +55,23 @@ const card = (id: string, runId: string) =>
         text: `Send ${id}?`,
         approvalEffectId: `effect-${id}`,
         status: "pending",
-        actions: ["allow", "always", "deny"].map((action) => ({ id: action, label: action })),
+        actions: actions.map((action) => ({ id: action, label: action })),
       },
     ],
   }) as unknown as ThreadMessage;
 
-const messages = [card("own", "run-own"), card("member", "run-member")];
+// Another member's card as the transcript view hands it on: only the answers the server takes.
+const messages = [
+  card("own", "run-own", ["allow", "always", "deny"]),
+  card("member", "run-member", ["allow", "deny"]),
+];
 
-async function render(snapshot: ComponentProps<typeof Transcript>["dozoSnapshot"]) {
+it("answers several cards through the chat's own answer, with the answers all of them take", async () => {
   const onAnswer = vi.fn(async () => {});
   const props = {
     transcript: { messages },
     answerableAskIds: new Set(["own", "member"]),
-    meId: "me",
     onAnswer,
-    dozoSnapshot: snapshot,
   } as unknown as ComponentProps<typeof Transcript>;
   await act(async () =>
     root.render(
@@ -78,34 +80,11 @@ async function render(snapshot: ComponentProps<typeof Transcript>["dozoSnapshot"
       </QueryClientProvider>,
     ),
   );
-  return onAnswer;
-}
-
-const button = (name: string) =>
-  [...document.querySelectorAll("button")].find((node) => node.textContent === name)!;
-const click = (name: string) => act(async () => button(name).click());
-
-it("answers several cards through the chat's own answer, Always only on the viewer's runs", async () => {
-  const onAnswer = await render({
-    run: null,
-    activeRuns: [
-      { id: "run-own", status: "waiting_input", userId: "me" },
-      { id: "run-member", status: "waiting_input", userId: "member" },
-    ],
-  } as never);
-  await click("Answer several");
-  await click("Always allow");
-  await vi.waitFor(() => expect(onAnswer).toHaveBeenCalledTimes(1));
-  expect(onAnswer).toHaveBeenCalledWith(messages[0], "always");
-});
-
-it("reads the chat's one run when it lists no others, and none before the chat arrives", async () => {
-  await render({ run: { id: "run-member", status: "waiting_input", userId: "me" } } as never);
-  await click("Answer several");
-  expect(button("Always allow").disabled).toBe(false);
-  await act(async () => root.unmount());
-  root = createRoot(container);
-  await render(null);
-  await click("Answer several");
+  const button = (name: string) =>
+    [...document.querySelectorAll("button")].find((node) => node.textContent === name)!;
+  await act(async () => button("Answer several").click());
   expect(button("Always allow").disabled).toBe(true);
+  await act(async () => button("Deny").click());
+  await vi.waitFor(() => expect(onAnswer).toHaveBeenCalledTimes(2));
+  expect(onAnswer).toHaveBeenCalledWith(messages[1], "deny");
 });

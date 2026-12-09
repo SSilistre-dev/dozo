@@ -35,8 +35,8 @@ export function DozoBulkApprovalRules({
   const { t } = useLingui();
   const queries = useSpaceQueries();
   const byId = new Map(rules.map((rule) => [rule.id, rule]));
-  const offers = (choice: RuleChoice) => (id: string) =>
-    dozoApprovalRuleOffers(byId.get(id)!, choice);
+  const offers = (choice: RuleChoice) => (ids: readonly string[]) =>
+    ids.some((id) => dozoApprovalRuleOffers(byId.get(id)!, choice));
   return (
     <div className="flex items-center gap-2">
       {rules.length > 1 ? (
@@ -84,6 +84,7 @@ export function DozoBulkCommandRules({ rules }: { rules: readonly DozoCommandRul
   const queries = useSpaceQueries();
   if (rules.length < 2) return null;
   const every = () => true;
+  const any = (ids: readonly string[]) => ids.length > 0;
   return (
     <BulkRules
       title={t`Commands`}
@@ -93,9 +94,9 @@ export function DozoBulkCommandRules({ rules }: { rules: readonly DozoCommandRul
         detail: rule.botName,
       }))}
       choices={[
-        { id: "allow", label: t`Allow`, offered: every },
-        { id: "block", label: t`Block`, offered: every },
-        { id: "remove", label: t`Remove`, offered: every, remove: true },
+        { id: "allow", label: t`Allow`, offered: any },
+        { id: "block", label: t`Block`, offered: any },
+        { id: "remove", label: t`Remove`, offered: any, remove: true },
       ]}
       stale={[queries.dozoCommandRules.list.key()]}
       run={(choice, ids, rpc) =>

@@ -1095,36 +1095,46 @@ describe("several at once on mobile", () => {
     { id: "r2", effect: "deny", matchKind: "site", matchValue: "example.org" },
   ] as never[];
 
-  it("answers each card on its own, Always only on the person's runs", async () => {
+  it("offers on another member's card only what the server takes, and tells a refusal apart", async () => {
     const answer = vi.fn(async (message: MobileMessage, _choice: string) => {
       if (message.id === "b") throw Object.assign(new Error("answered"), { code: "CONFLICT" });
+      if (message.id === "c") throw Object.assign(new Error("refused"), { code: "FORBIDDEN" });
     });
-    const messages = [
-      card("a", "run-a"),
-      card("b", "run-b"),
-      card("c", "run-c", ["allow", "deny"]),
-    ];
-    const chat = snap(["run-a", "run-b", "run-c"], messages);
+    const messages = [card("a", "run-a"), card("b", "run-b"), card("c", "run-c")];
+    // The Space's owner: the server takes only these answers on the member's card (run-c).
+    const chat = {
+      messages,
+      run: null,
+      activeRuns: [
+        { id: "run-a", userId: "me", status: "waiting_input" },
+        { id: "run-b", userId: "me", status: "waiting_input" },
+        { id: "run-c", userId: "member", status: "waiting_input" },
+      ],
+      viewerAnswersApprovals: true,
+      othersCardAnswers: ["allow", "deny"],
+    } as unknown as MobileSnapshot;
     await render(<DozoBulkApprovals snap={chat} userId="me" readOnly={false} answer={answer} />);
     await press("Answer several");
     expect(text()).toContain("3 selected");
-    await pick("Answer", "always");
+    expect(disabled("Answer")).toEqual(["always"]);
+    await pick("Answer", "allow");
     await settle(() => expect(ui.alert).toHaveBeenCalled());
     expect(answer.mock.calls.map(([message, choice]) => [message.id, choice])).toEqual([
-      ["a", "always"],
-      ["b", "always"],
+      ["a", "allow"],
+      ["b", "allow"],
+      ["c", "allow"],
     ]);
-    expect(ui.alert).toHaveBeenCalledWith("1 done\n1 didn't offer this\n1 was no longer waiting");
+    expect(ui.alert).toHaveBeenCalledWith("1 done\n1 was no longer waiting\n1 was refused");
     expect(text()).not.toContain("selected");
   });
 
-  it("ticks rows off and on, disables what none of them offers, and closes", async () => {
+  it("ticks rows off and on, disables what not all of them offer, and closes", async () => {
     const answer = vi.fn(async () => {});
     const messages = [card("a", "run-a"), card("b", "run-b", ["allow", "deny"])];
     const chat = snap(["run-a", "run-b"], messages);
     await render(<DozoBulkApprovals snap={chat} userId="me" readOnly={false} answer={answer} />);
     await press("Answer several");
-    expect(disabled("Answer")).toEqual([]);
+    expect(disabled("Answer")).toEqual(["always"]);
     await press("2 selected");
     expect(disabled("Answer")).toEqual(["allow", "always", "deny"]);
     await press("0 selected");
