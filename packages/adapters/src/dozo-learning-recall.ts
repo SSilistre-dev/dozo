@@ -4,8 +4,8 @@ import type { RunState } from "./runs/assembly/run-context.js";
 const recalledStates = new WeakSet<RunState>();
 
 /** At assembly: memory recalled for this turn goes into the model's history. */
-export function markRunRecalledMemory(state: RunState, recalledMemory: string): void {
-  if (recalledMemory) recalledStates.add(state);
+export function markRunRecalledMemory(state: RunState, recalled: readonly unknown[]): void {
+  if (recalled.length > 0) recalledStates.add(state);
 }
 
 /** Whether this attempt's model was shown recalled memory. */

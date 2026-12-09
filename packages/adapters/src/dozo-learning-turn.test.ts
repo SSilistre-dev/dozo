@@ -108,7 +108,7 @@ function harness(options: Options = {}) {
     },
   } as unknown as RunContext;
   if (options.readOutside) markRunReadOutside(ctx.state);
-  markRunRecalledMemory(ctx.state, options.recalled ? "<recalled_memory>…" : "");
+  markRunRecalledMemory(ctx.state, options.recalled ? [{ content: "…" }] : []);
   const started: Array<() => Promise<unknown>> = [];
   const start = vi.fn((work: () => Promise<unknown>) => {
     started.push(work);

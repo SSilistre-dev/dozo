@@ -15296,7 +15296,7 @@
     {
       "file": "packages/adapters/src/runs/assembly/run-assembly-context.ts",
       "find": "  markAssemblyReadOutside(state, parts.turnContext.history, parts.saved);\n  /** Fleet tools take every scope from the run, never from arguments. */",
-      "replace": "  markAssemblyReadOutside(state, parts.turnContext.history, parts.saved);\n  markRunRecalledMemory(state, parts.turnContext.recalledMemory);\n  /** Fleet tools take every scope from the run, never from arguments. */",
+      "replace": "  markAssemblyReadOutside(state, parts.turnContext.history, parts.saved);\n  markRunRecalledMemory(state, parts.turnContext.recalledMemories);\n  /** Fleet tools take every scope from the run, never from arguments. */",
       "requires": [
         "packages/adapters/src/dozo-learning-recall.ts"
       ],
