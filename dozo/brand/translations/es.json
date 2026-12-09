@@ -31,6 +31,7 @@
  "Shared space": "Espacio compartido",
  "Answered by {model}": "Respondido por {model}",
  "Allow for this run": "Permitir en esta ejecución",
+ "Allow in this chat": "Permitir en este chat",
  "Block {name}?": "¿Bloquear a {name}?",
  "Report": "Denunciar",
  "Their messages are hidden on this phone.": "Sus mensajes están ocultos en este teléfono.",

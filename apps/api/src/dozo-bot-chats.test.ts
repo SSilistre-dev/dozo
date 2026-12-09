@@ -213,6 +213,19 @@ describe("renameChat and archiveChat", () => {
     });
     expect(back.archivedAt).toBeNull();
   });
+
+  it("ends every Allow in this chat when the chat is archived, and keeps none for its return", async () => {
+    const clears = (statements: Sql[]) =>
+      statements.filter((sql) => sql.text.startsWith("DELETE FROM dozo_chat_allows"));
+    const open = fakeDb({ row: chat() });
+    await archiveChat(open.db as never, actor, { chatId: "thread-2", archived: true });
+    expect(clears(open.statements)).toEqual([
+      { text: 'DELETE FROM dozo_chat_allows WHERE "threadId" = ?', values: ["thread-2"] },
+    ]);
+    const back = fakeDb({ row: chat({ archivedAt: createdAt }), open: 1 });
+    await archiveChat(back.db as never, actor, { chatId: "thread-2", archived: false });
+    expect(clears(back.statements)).toEqual([]);
+  });
 });
 
 describe("dozoBotChats", () => {

@@ -6,6 +6,7 @@
  "Shared space": "Общее хранилище",
  "Answered by {model}": "Ответил {model}",
  "Allow for this run": "Разрешить на этот запуск",
+ "Allow in this chat": "Разрешить в этом чате",
  "Block {name}?": "Заблокировать {name}?",
  "Report": "Пожаловаться",
  "Their messages are hidden on this phone.": "Сообщения скрыты на этом телефоне.",
