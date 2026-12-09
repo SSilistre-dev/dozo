@@ -9,7 +9,7 @@ import {
 import type { RouterContext } from "./routes/context.js";
 
 /** A leader was picked that is not an active member of the group. */
-export class GroupLeaderNotMemberError extends ClientError {
+class GroupLeaderNotMemberError extends ClientError {
   constructor() {
     super("BAD_REQUEST", "Only a member of this group can lead it.");
     this.name = "GroupLeaderNotMemberError";

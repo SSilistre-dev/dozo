@@ -7,7 +7,6 @@ import { Id } from "./ids.js";
  * hands it to a better-suited member. Null when the group has none, and every member hears it.
  */
 const DozoGroupLeaderSchema = /* @__PURE__ */ (() => z.object({ botId: Id.nullable() }))();
-export type DozoGroupLeader = z.infer<typeof DozoGroupLeaderSchema>;
 
 export const dozoGroupLeaderContract = /* @__PURE__ */ (() => ({
   get: oc.input(z.object({ groupId: Id })).output(DozoGroupLeaderSchema),

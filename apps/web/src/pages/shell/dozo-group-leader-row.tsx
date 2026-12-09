@@ -3,7 +3,6 @@ import type { Group } from "@rakazo/contracts";
 import { OptionSelect } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { useId } from "react";
-import { errorText } from "../../lib/dozo-error-text";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
 
 const NONE = "none";
@@ -21,6 +20,7 @@ export function DozoGroupLeaderRow({ group }: { group: Group }) {
   const save = useSave({
     save: (botId: string | null, rpc) => rpc.dozoGroupLeader.set({ groupId: group.id, botId }),
     stale: [queries.dozoGroupLeader.get.key({ input })],
+    failed: t`Could not save`,
   });
   if (!read) return null;
   const leader = save.pending ? save.input : read.botId;
@@ -43,11 +43,6 @@ export function DozoGroupLeaderRow({ group }: { group: Group }) {
       <p className="mt-2 text-body text-muted-foreground">
         <Trans>Gets messages that mention no one</Trans>
       </p>
-      {save.error ? (
-        <p role="alert" className="mt-2 text-body text-destructive">
-          {errorText(save.error, t`Could not save`)}
-        </p>
-      ) : null}
     </div>
   );
 }

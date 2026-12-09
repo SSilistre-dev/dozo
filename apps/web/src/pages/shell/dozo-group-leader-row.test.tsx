@@ -118,11 +118,3 @@ it("saves the chosen member, and None as no leader", async () => {
   await choose("none");
   expect(api.set).toHaveBeenLastCalledWith({ groupId: "group-1", botId: null });
 });
-
-it("says so beside the picker when the save fails", async () => {
-  api.set.mockRejectedValue(new Error("down"));
-  await loaded();
-  await choose("bot-2");
-  await vi.waitFor(() => expect(container.querySelector('[role="alert"]')).not.toBeNull());
-  expect(select()!.value).toBe("none");
-});
