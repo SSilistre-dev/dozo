@@ -47,6 +47,7 @@ import {
   listPluginSubmissions,
   reviewPluginSubmission,
 } from "../integrations/plugin-submissions.js";
+import { searchSkillDirectory } from "../integrations/skill-directory.js";
 import { signalOrganizationCapabilities } from "../spaces/organization-capabilities.js";
 import type { RouterContext } from "./context.js";
 
@@ -56,7 +57,8 @@ export function capabilitiesRoutes(ctx: RouterContext) {
     mcpOAuth.inspectOAuthRequirements(endpoint, signal);
   const onOrganizationChange = (id: string) =>
     signalOrganizationCapabilities(deps.prisma, deps.events, id);
-  const pluginMarketplace = createPluginMarketplace(deps.pluginMarketplaceRead);
+  const pluginMarketplace =
+    deps.pluginMarketplace ?? createPluginMarketplace(deps.pluginMarketplaceRead);
   /** Removes an install and, for a plugin, the servers, secrets and skills it added. */
   const removeInstall = async (actor: Actor, id: string) => {
     const notify: Array<{ threadId: string; seq: number }> = [];
@@ -116,6 +118,15 @@ export function capabilitiesRoutes(ctx: RouterContext) {
           ].sort(comparePlugins),
         };
       }),
+      skillDirectorySearch: authed.marketplace.skillDirectorySearch.handler(
+        async ({ context, input }) => ({
+          results: await searchSkillDirectory({
+            query: input.query,
+            signal: context.signal ?? new AbortController().signal,
+            fetch: deps.remoteConnectors?.fetch,
+          }),
+        }),
+      ),
       submissions: authed.marketplace.submissions.handler(async ({ context, input }) => {
         await requireAdmin(deps, context.actor.userId);
         return listPluginSubmissions(deps.prisma, input.status);

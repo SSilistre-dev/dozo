@@ -19,6 +19,7 @@ import {
   Checkbox,
   Field,
   FieldLabel,
+  FormActions,
   SectionHeading,
   Skeleton,
   Textarea,
@@ -42,7 +43,8 @@ import { useOrganizations } from "../../lib/spaces/organizations";
 const NO_DOCS: MemoryDocument[] = [];
 const NO_SKILLS: AgentSkillCatalogEntry[] = [];
 
-const fieldClass = "mt-2 w-full font-mono text-body-sm leading-relaxed";
+const fieldClass =
+  "mt-2 w-full bg-background font-mono text-body-sm leading-relaxed md:text-body-sm";
 
 function rowClass(open: boolean): string {
   return `h-auto w-full justify-start whitespace-normal px-2.5 py-2.5 text-start ${open ? "bg-muted" : ""}`;
@@ -314,16 +316,27 @@ function MemoryDocumentList({
                     dir="auto"
                   />
                   {readOnly ? null : (
-                    <div className="mt-2 flex gap-2">
-                      <Button
-                        variant="secondary"
-                        size="sm"
-                        type="button"
-                        disabled={busy || conflicted || draft === doc.content}
-                        onClick={() => change.run({ kind: "save", doc })}
-                      >
-                        <Trans>Save</Trans>
-                      </Button>
+                    <FormActions
+                      className="mt-2"
+                      destructive={
+                        isDeletableMemoryDocument(doc.path) ? (
+                          <Button
+                            variant="ghost"
+                            type="button"
+                            disabled={busy}
+                            onClick={() => remove(doc)}
+                            size="sm"
+                            className="text-destructive"
+                          >
+                            {confirmingDelete ? (
+                              <Trans>Confirm delete</Trans>
+                            ) : (
+                              <Trans>Delete</Trans>
+                            )}
+                          </Button>
+                        ) : null
+                      }
+                    >
                       <Button
                         variant="ghost"
                         type="button"
@@ -333,19 +346,16 @@ function MemoryDocumentList({
                       >
                         <Trans>Cancel</Trans>
                       </Button>
-                      {isDeletableMemoryDocument(doc.path) ? (
-                        <Button
-                          variant="ghost"
-                          type="button"
-                          disabled={busy}
-                          onClick={() => remove(doc)}
-                          size="sm"
-                          className="ml-auto text-destructive"
-                        >
-                          {confirmingDelete ? <Trans>Confirm delete</Trans> : <Trans>Delete</Trans>}
-                        </Button>
-                      ) : null}
-                    </div>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        type="button"
+                        disabled={busy || conflicted || draft === doc.content}
+                        onClick={() => change.run({ kind: "save", doc })}
+                      >
+                        <Trans>Save</Trans>
+                      </Button>
+                    </FormActions>
                   )}
                 </div>
               ) : null}
@@ -388,7 +398,7 @@ Steps the agent should follow.
 `;
 
 /** Your own skills in this space, plus the built-in ones; plugin skills are listed by plugin. */
-export function AgentSkills() {
+export function AgentSkills({ onCreateWithChat }: { onCreateWithChat?: () => void } = {}) {
   const organizationList = useOrganizations();
   const canShare = canShareWithOrganization(activeOrganizationForSpace(organizationList));
   const organizationScopeId = useId();
@@ -596,20 +606,36 @@ export function AgentSkills() {
             className={fieldClass}
             dir="auto"
           />
-          <div className="mt-2 flex items-center gap-2">
-            {!open?.readOnly ? (
-              <Button
-                variant="ghost"
-                type="button"
-                disabled={busy || !draft.trim() || (!creating && draft === open?.content)}
-                onClick={() => void save()}
-                className="bg-muted px-3 py-1.5 text-body-sm text-foreground disabled:opacity-50"
-              >
-                <Trans>Save</Trans>
-              </Button>
-            ) : null}
+          <FormActions
+            className="mt-3"
+            destructive={
+              open && !open.readOnly ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void remove(open)}
+                  className={
+                    confirmingDelete ? "bg-destructive/10 text-destructive" : "text-destructive"
+                  }
+                >
+                  {confirmingDelete ? (
+                    reachesOtherSpaces(open.availability, spaceCount) ? (
+                      <Trans>Remove from every space?</Trans>
+                    ) : (
+                      <Trans>Confirm delete</Trans>
+                    )
+                  ) : (
+                    <Trans>Delete</Trans>
+                  )}
+                </Button>
+              ) : null
+            }
+          >
             <Button
               variant="ghost"
+              size="sm"
               type="button"
               disabled={busy}
               onClick={() => {
@@ -618,32 +644,22 @@ export function AgentSkills() {
                 setCreating(false);
                 setConfirmingDelete(false);
               }}
-              className="px-3 py-1.5 text-body-sm text-muted-foreground"
+              className="text-muted-foreground"
             >
               {open?.readOnly ? <Trans>Close</Trans> : <Trans>Cancel</Trans>}
             </Button>
-            {open && !open.readOnly ? (
+            {!open?.readOnly ? (
               <Button
-                variant="ghost"
+                variant="secondary"
+                size="sm"
                 type="button"
-                disabled={busy}
-                onClick={() => void remove(open)}
-                className={`ms-auto px-3 py-1.5 text-body-sm ${
-                  confirmingDelete ? "bg-destructive/10 text-destructive" : "text-destructive"
-                }`}
+                disabled={busy || !draft.trim() || (!creating && draft === open?.content)}
+                onClick={() => void save()}
               >
-                {confirmingDelete ? (
-                  reachesOtherSpaces(open.availability, spaceCount) ? (
-                    <Trans>Remove from every space?</Trans>
-                  ) : (
-                    <Trans>Confirm delete</Trans>
-                  )
-                ) : (
-                  <Trans>Delete</Trans>
-                )}
+                <Trans>Save</Trans>
               </Button>
             ) : null}
-          </div>
+          </FormActions>
         </div>
       ) : (
         <Button
@@ -651,6 +667,10 @@ export function AgentSkills() {
           type="button"
           disabled={busy}
           onClick={() => {
+            if (onCreateWithChat) {
+              onCreateWithChat();
+              return;
+            }
             selection.current += 1;
             setOpen(null);
             setForOrganization(false);
