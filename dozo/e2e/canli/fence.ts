@@ -26,6 +26,7 @@ export const READS = new Set([
   "accessGrants/list",
   "marketplace/catalog",
   "marketplace/submissions",
+  "marketplace/skillDirectorySearch",
 ]);
 
 /** Procedures that change something: refused on the live run, whoever is signed in. */
