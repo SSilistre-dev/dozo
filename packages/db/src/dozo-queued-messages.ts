@@ -226,7 +226,7 @@ const holdingRuns = (
   });
 
 /** The queued messages of people still in the Space, first to be sent first. */
-const waitingRows = (tx: Prisma.TransactionClient, chat: Chat) =>
+const waitingRows = (tx: Db, chat: Chat) =>
   tx.$queryRaw<Row[]>`
     SELECT q.id, q."spaceId", q."threadId", q."botId", q."userId", q.text
     FROM "dozo_queued_messages" q
@@ -245,6 +245,8 @@ export async function startQueuedMessage(
   chat: Chat,
   createPendingRun: CreatePendingRun,
 ): Promise<{ runId: string | null; seq: number | null; left: number }> {
+  // Most turns end with nothing queued: no thread lock for them.
+  if (!(await waitingRows(prisma, chat)).length) return { runId: null, seq: null, left: 0 };
   await loadSpaceContentKeys(prisma, chat.spaceId);
   return prisma.$transaction(async (tx) => {
     await lockThread(tx, chat.threadId);
