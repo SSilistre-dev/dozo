@@ -1,6 +1,9 @@
 import type { Prisma } from "./database/client.js";
 import { isSpaceOwner } from "./spaces/space-members.js";
 
+/** What an owner may answer on another member's approval card; the chat's snapshot sends it. */
+export const OTHERS_CARD_ANSWERS: readonly string[] = ["allow", "deny"];
+
 /**
  * Who answers a card besides its run's member: the Space's owner and the owner of the run's bot,
  * and only an approval card, with Allow once or Deny (anchored rules in threads/thread-ask.ts). A
@@ -17,7 +20,7 @@ export async function dozoAnswersFor(
   if (run.userId === input.answeredByUserId) return true;
   if (!approvalAsk) return false;
   // A draft card's answer is the draft itself (outgoing-draft.ts), checked unchanged below.
-  if (!["allow", "deny"].includes(input.answer) && !input.answer.startsWith("{")) return false;
+  if (!OTHERS_CARD_ANSWERS.includes(input.answer) && !input.answer.startsWith("{")) return false;
   const ownsBot = await tx.bot.count({
     where: { id: run.botId, spaceId: input.spaceId, userId: input.answeredByUserId },
   });

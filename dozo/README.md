@@ -1336,9 +1336,11 @@ Accepted by the owner for now, stated here once:
   Phone pushes keep quiet hours too (`packages/adapters/src/notifications/dozo-quiet-push.ts`): the
   account picks "Wait until they end" (the default) or "Arrive silently". Waiting puts each push
   in a `push.held` job due when the hours end, one per chat and kind, so a later one replaces it;
-  silent sends at once with no sound. A held push keeps the old end when the hours change, and a
-  read of the hours that fails sends as if there were none. Browser and desktop notifications of
-  an open app do not follow quiet hours.
+  silent sends at once with no sound. The alerts open browsers and the desktop app show do the
+  same (`dozo-quiet-alerts.ts`): an `alert.held` job per chat and kind, or the alert marked
+  `silent`. A save of the hours or the choice moves both kinds of held job, in its transaction, to
+  the new end, or to now when the hours no longer hold them. A read of the hours that fails sends
+  as if there were none.
   `dozoQuietHours.suggest` (at most 5 a minute per account, per API process) fits ranges to the
   hours of the last four weeks in which the account wrote least (only messages it wrote itself,
   in the app or from a linked messaging app, counted per local hour; nothing is kept), or answers
@@ -1351,8 +1353,10 @@ Accepted by the owner for now, stated here once:
   switch above it, and group chats keep announcing everything. Each device also has its own level
   (All, When I'm needed, Off): a phone's is kept on the server under a digest of its push token and
   filters its pushes; a browser's or desktop app's is kept on that device and filters its own
-  notifications. A read that fails lets the notice through. The web chat open on screen and
-  Android's live connection do not apply either level yet.
+  notifications. A read that fails lets the notice through. A browser or the desktop app shows
+  the server's alert for the open chat too while its window is in the background, instead of
+  deriving one from the chat's stream, so it shows what the server decided. Android's live
+  connection applies neither level nor quiet hours yet.
 - Generated images and videos leave one usage record each (`packages/adapters/src/dozo-media-usage.ts`,
   provider `media`, model `generate_image` or `generate_video`), so they show in usage. The media
   service reports no price, so their cost reads as unknown; nothing is charged against model credit.

@@ -184,6 +184,47 @@ describePostgres("quiet hours on routines (PostgreSQL)", () => {
     });
   });
 
+  it("moves the pushes and alerts held for quiet hours with each save, and no one else's", async () => {
+    const actor = await person();
+    const other = await person();
+    const deps = { prisma, jobs: { enqueue: vi.fn() } as unknown as JobPublisher };
+    const keys = [
+      `push.held:${actor.userId}:thread-1:help`,
+      `alert.held:${actor.userId}:thread-1:help`,
+      `push.held:${other.userId}:thread-1:help`,
+    ];
+    const later = new Date(Date.now() + 20 * 60 * MINUTE);
+    // A task no worker knows, so a worker of another test file leaves the jobs where they are.
+    for (const key of keys)
+      await system.$executeRaw`
+        SELECT graphile_worker.add_job('dozo-test-held', '{}'::json,
+          run_at => ${later.toISOString()}::timestamptz, job_key => ${key})`;
+    const runAt = async () =>
+      (
+        await system.$queryRaw<Array<{ key: string; runAt: Date }>>`
+          SELECT key, run_at AS "runAt" FROM graphile_worker._private_jobs
+          WHERE key = ANY(${keys}::text[]) ORDER BY key`
+      ).map((job) => [job.key.split(":")[0], job.key.includes(other.userId), job.runAt.getTime()]);
+    try {
+      const minute = new Date().getUTCHours() * 60 + new Date().getUTCMinutes();
+      const now = Date.now();
+      await saveDozoQuietHours(deps, actor.userId, [
+        { startMinute: (minute + 1380) % 1440, endMinute: (minute + 120) % 1440, days: ALL },
+      ]);
+      // About two hours from now, the new end; the other account's job stays where it was.
+      for (const [, others, at] of await runAt()) {
+        if (others) expect(at).toBe(later.getTime());
+        else
+          expect(Math.abs((at as number) - (now + 120 * MINUTE))).toBeLessThanOrEqual(2 * MINUTE);
+      }
+      await saveDozoQuietNotifications(prisma, actor.userId, "silent");
+      for (const [, others, at] of await runAt())
+        expect((at as number) <= Date.now()).toBe(!others);
+    } finally {
+      await system.$executeRaw`DELETE FROM graphile_worker._private_jobs WHERE key = ANY(${keys}::text[])`;
+    }
+  });
+
   it("keeps a bot's narrowing and each phone's level, and drops them with their owner", async () => {
     const actor = await person();
     const bot = await runAsTenant(actor, () =>
