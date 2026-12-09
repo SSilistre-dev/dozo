@@ -4,7 +4,7 @@ import type { PrismaClient } from "@rakazo/db";
 import { pendingAskIn } from "@rakazo/db";
 
 /** A card still waits, but not on this answer from this person. */
-export class DozoAnswerRefusedError extends ClientError {
+class DozoAnswerRefusedError extends ClientError {
   constructor() {
     super("FORBIDDEN", "You can't answer this card that way.");
   }
