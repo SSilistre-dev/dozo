@@ -21,7 +21,7 @@ type Deps = {
 };
 
 /** How long the backup job waits, and waits again while a turn holds the chat. */
-export const QUEUE_START_BACKUP_MS = 2 * 60_000;
+const QUEUE_START_BACKUP_MS = 2 * 60_000;
 
 const queueStartJobKey = (chat: Chat) => `dozo.queue-start:${chat.threadId}:${chat.botId}`;
 

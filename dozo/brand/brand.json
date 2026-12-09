@@ -19998,7 +19998,7 @@
     {
       "file": "packages/adapter-kit/src/background-jobs.ts",
       "find": "    coHostBotId: z.string().min(1),\n  }),\n  \"push.held\": z.object({",
-      "replace": "    coHostBotId: z.string().min(1),\n  }),\n  \"chat.file-mentions\": z.object({\n    runId: z.string().min(1),\n    computerId: z.string().min(1),\n  }),\n  \"push.held\": z.object({",
+      "replace": "    coHostBotId: z.string().min(1),\n  }),\n  \"chat.file-mentions\": z.object({ runId: z.string().min(1), computerId: z.string().min(1) }),\n  \"push.held\": z.object({",
       "reason": "files a reply names: the payload of the job; beside the fork's other jobs"
     },
     {
@@ -20178,7 +20178,7 @@
     {
       "file": "packages/adapter-kit/src/background-jobs.ts",
       "find": "    settleOnly: z.boolean().optional(),\n  }),\n  \"routine.spoken-briefing\"",
-      "replace": "    settleOnly: z.boolean().optional(),\n  }),\n  \"dozo.queue-start\": z.object({\n    spaceId: z.string().min(1),\n    threadId: z.string().min(1),\n    botId: z.string().min(1),\n  }),\n  \"routine.spoken-briefing\"",
+      "replace": "    settleOnly: z.boolean().optional(),\n  }),\n  \"dozo.queue-start\": z.object({ spaceId: z.string(), threadId: z.string(), botId: z.string() }),\n  \"routine.spoken-briefing\"",
       "requires": [
         "packages/adapters/src/dozo-queue-start.ts"
       ],
