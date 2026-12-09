@@ -1014,6 +1014,47 @@
         "reason": "stored import-source value of an exported bot (\"rakazo\", beside \"grok_bot\"), never displayed"
       },
       {
+        "file": "packages/adapters/src/providers/remote-disk/archil/archil-remote-disk.ts",
+        "text": "const DEFAULT_DISK_PREFIX = \"rakazo-\";",
+        "reason": "default name prefix of the disks the Archil provider creates, which upstream's tests pin; an operator sets REMOTE_DISK_PREFIX to change it; never shown in the app"
+      },
+      {
+        "file": "apps/web/src/pages/shell/bots/agent-import.tsx",
+        "text": "origin === \"rakazo\"",
+        "count": 4,
+        "reason": "the import-source id and test ids of the bot-export source card; the card's own label is the translated product name"
+      },
+      {
+        "file": "apps/web/src/pages/shell/bots/bot-export-picker.tsx",
+        "text": "(!rakazo || !left)",
+        "reason": "local variable and error-text helper names of the bot-export branch of the picker, never displayed"
+      },
+      {
+        "file": "apps/web/src/pages/shell/bots/bot-export-picker.tsx",
+        "text": "{first && (rakazo || (!canImport && picked.length === 0)) ? (",
+        "reason": "local variable and error-text helper names of the bot-export branch of the picker, never displayed"
+      },
+      {
+        "file": "packages/adapters/src/providers/credential-proxy/onecli/onecli-credential-proxy.ts",
+        "text": "kind: \"rakazo\"",
+        "reason": "the agent kind sent to the OneCLI credential proxy's sign-up API, a value of that API; never shown"
+      },
+      {
+        "file": "packages/contracts/src/clients/phone-pairing.ts",
+        "text": "\"rakazo:\"",
+        "reason": "the kept deep-link scheme, compared with a URL's protocol"
+      },
+      {
+        "file": "packages/adapters/src/runtime/pi/pi-runtime.ts",
+        "text": "(elie222/rakazo#8232)",
+        "reason": "developer comment citing an upstream issue; never shown"
+      },
+      {
+        "file": "packages/adapters/src/runtime/pi/pi-runtime.ts",
+        "text": "Alternative rakazo#8232 trigger",
+        "reason": "developer comment citing an upstream issue; never shown"
+      },
+      {
         "file": "apps/web/src/pages/shell/bots/agent-import.tsx",
         "text": "type Origin = AgentImportAssistant[\"id\"] | \"rakazo\" | \"another\";",
         "reason": "the import-source id and test ids of the bot-export source card; the card's own label is the translated product name"
@@ -4300,6 +4341,12 @@
       "find": "export const IOS_APP_STORE_URL = \"https://apps.apple.com/app/rakazo/id6801531099\";\nexport const ANDROID_APK_URL =\n  \"https://github.com/elie222/rakazo/releases/download/android/rakazo.apk\";\nexport const ANDROID_APP_STORE_URL = \"https://play.google.com/store/apps/details?id=com.rakazo.app\";\n",
       "replace": "export const IOS_APP_STORE_URL = \"https://apps.apple.com/app/dozo-bot/id6837702832\";\nexport const ANDROID_APK_URL = \"https://dozo.bot/\";\nexport const ANDROID_APP_STORE_URL = \"https://dozo.bot/\";\n",
       "reason": "the iOS links open Dozo's own App Store listing; Dozo has no Play listing and no APK, so the Android links open the landing page"
+    },
+    {
+      "file": "packages/contracts/src/clients/client-build.ts",
+      "find": "export const CHANGELOG_URL = \"https://rakazo.com/changelog/\";",
+      "replace": "export const CHANGELOG_URL = \"https://github.com/SSilistre-dev/dozo/releases\";",
+      "reason": "the Changelog links (account menu, desktop update notice, mobile settings) open Dozo's own releases, where the fork's changes are listed, not upstream's changelog"
     },
     {
       "file": "apps/web/src/pages/shell/sidebar/sidebar-footer.tsx",
@@ -17092,6 +17139,18 @@
       "find": "join(tmpdir(), \"rakazo-agent-cli-turn-\")",
       "replace": "join(tmpdir(), \"dozo-agent-cli-turn-\")",
       "reason": "an agent CLI turn's working folder, which the CLI tells the model as its folder: the app's own name"
+    },
+    {
+      "file": "packages/adapters/src/runtime/acp/acp-probe.ts",
+      "find": "join(tmpdir(), \"rakazo-acp-probe-\")",
+      "replace": "join(tmpdir(), \"dozo-acp-probe-\")",
+      "reason": "the working folder an agent CLI is started in to list its models, which the CLI can name: the app's own name"
+    },
+    {
+      "file": "packages/adapters/src/runtime/acp/acp-probe.ts",
+      "find": "join(tmpdir(), \"rakazo-acp-probe-files-\")",
+      "replace": "join(tmpdir(), \"dozo-acp-probe-files-\")",
+      "reason": "the files folder of the same model listing: the app's own name"
     },
     {
       "file": "packages/adapters/src/runtime/acp/fake-acp-agent.test-support.mjs",
