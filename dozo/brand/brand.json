@@ -348,7 +348,7 @@
         "reason": "originator value validated by the Codex backend; changing it can break sign-in (AUDIT 20)"
       },
       {
-        "file": "packages/adapters/src/billing/plan-limits.ts",
+        "file": "packages/adapters/src/billing/plan-limits-providers.ts",
         "text": "originator: \"rakazo\"",
         "reason": "originator value validated by the Codex backend; changing it can break sign-in (AUDIT 20)"
       },
@@ -1020,11 +1020,6 @@
       },
       {
         "file": "apps/web/src/pages/shell/bots/agent-import.tsx",
-        "text": "origin === \"rakazo\" &&",
-        "reason": "the import-source id and test ids of the bot-export source card; the card's own label is the translated product name"
-      },
-      {
-        "file": "apps/web/src/pages/shell/bots/agent-import.tsx",
         "text": "onClick={() => setOrigin(\"rakazo\")}",
         "reason": "the import-source id and test ids of the bot-export source card; the card's own label is the translated product name"
       },
@@ -1065,17 +1060,7 @@
       },
       {
         "file": "apps/web/src/pages/shell/bots/bot-export-picker.tsx",
-        "text": "if (made && reasons.size === 0 && (!rakazo || !left)) onImported(made);",
-        "reason": "local variable and error-text helper names of the bot-export branch of the picker, never displayed"
-      },
-      {
-        "file": "apps/web/src/pages/shell/bots/bot-export-picker.tsx",
         "text": "rakazo &&",
-        "reason": "local variable and error-text helper names of the bot-export branch of the picker, never displayed"
-      },
-      {
-        "file": "apps/web/src/pages/shell/bots/bot-export-picker.tsx",
-        "text": "{first && (rakazo || picked.length === 0) ? (",
         "reason": "local variable and error-text helper names of the bot-export branch of the picker, never displayed"
       },
       {
@@ -1489,8 +1474,8 @@
     },
     {
       "file": "packages/adapters/src/computers/sandbox/sandbox-allowance.test.ts",
-      "find": "    expect(await limit(\"trialing\", \"ultra\")).toBe(3_000_000);\n",
-      "replace": "    expect(await limit(\"trialing\", \"max\")).toBe(3_000_000);\n",
+      "find": "    expect(await limit(\"trialing\", \"ultra\")).toBe(1_000_000);\n",
+      "replace": "    expect(await limit(\"trialing\", \"max\")).toBe(1_000_000);\n",
       "reason": "plans: Dozo sells three tiers (standard, pro, max); upstream's Ultra is removed from the tier list (billing.ts rules), so the largest tier this case names is Max"
     },
     {
@@ -2704,8 +2689,8 @@
     },
     {
       "file": "apps/web/src/lib/query/space-changes.ts",
-      "find": "    [\"usage\", \"breakdown\"],\n  ],\n  routines:",
-      "replace": "    [\"usage\", \"breakdown\"],\n    [\"dozoUsage\", \"cacheSavings\"],\n    [\"dozoUsage\", \"breakdown\"],\n  ],\n  routines:",
+      "find": "    [\"mail\", \"threads\"],\n  ],\n  routines:",
+      "replace": "    [\"mail\", \"threads\"],\n    [\"dozoUsage\", \"cacheSavings\"],\n    [\"dozoUsage\", \"breakdown\"],\n  ],\n  routines:",
       "reason": "cache share and usage breakdown on Usage: a finished run records its usage, and its runs signal re-reads both while Usage is open"
     },
     {
@@ -3415,8 +3400,8 @@
     },
     {
       "file": "packages/adapters/src/runs/assembly/run-assembly-context.ts",
-      "find": "  const { web, mediaGeneration, paidServices, browser } = services;\n",
-      "replace": "  const { web, mediaGeneration, paidServices, browser } = await planRunServices(services, hold);\n",
+      "find": "  const { web, mediaGeneration, paidServices, credentialProxy, browser } = services;\n",
+      "replace": "  const { web, mediaGeneration, paidServices, credentialProxy, browser } = await planRunServices(\n    services,\n    hold,\n  );\n",
       "requires": [
         "packages/adapters/src/dozo-plans.ts"
       ],
@@ -4318,8 +4303,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/sidebar/sidebar-footer.tsx",
-      "find": "import { ANDROID_APP_STORE_URL, IOS_APP_STORE_URL } from \"@rakazo/contracts\";\nimport {\n",
-      "replace": "import { IOS_APP_STORE_URL } from \"@rakazo/contracts\";\nimport {\n",
+      "find": "import { ANDROID_APP_STORE_URL, CHANGELOG_URL, IOS_APP_STORE_URL } from \"@rakazo/contracts\";\nimport {\n",
+      "replace": "import { CHANGELOG_URL, IOS_APP_STORE_URL } from \"@rakazo/contracts\";\nimport {\n",
       "reason": "the account menu's mobile app link opens the App Store only (below): Dozo has no Play listing"
     },
     {
@@ -5471,8 +5456,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/sidebar/sidebar-footer.tsx",
-      "find": "              <Trans>Docs</Trans>\n            </a>\n            <div className=\"my-1 border-t border-border\" />\n",
-      "replace": "              <Trans>Docs</Trans>\n            </a>\n            </DozoSelfHostOnly>\n            <div className=\"my-1 border-t border-border\" />\n",
+      "find": "              <Trans>Docs</Trans>\n            </a>\n            <a\n",
+      "replace": "              <Trans>Docs</Trans>\n            </a>\n            </DozoSelfHostOnly>\n            <a\n",
       "requires": [
         "apps/web/src/components/dozo-self-host-only.tsx"
       ],
@@ -5489,8 +5474,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/sidebar/sidebar-footer.tsx",
-      "find": "            </DozoSelfHostOnly>\n            <div className=\"my-1 border-t border-border\" />\n",
-      "replace": "            </DozoSelfHostOnly>\n            <DozoFeedbackItem onOpen={() => onOpenChange(false)} />\n            <div className=\"my-1 border-t border-border\" />\n",
+      "find": "              <Trans>Changelog</Trans>\n            </a>\n            <div className=\"my-1 border-t border-border\" />\n",
+      "replace": "              <Trans>Changelog</Trans>\n            </a>\n            <DozoFeedbackItem onOpen={() => onOpenChange(false)} />\n            <div className=\"my-1 border-t border-border\" />\n",
       "requires": [
         "apps/web/src/components/dozo-feedback.tsx"
       ],
@@ -6272,8 +6257,8 @@
     },
     {
       "file": "apps/web/src/pages/model-settings/connection-controls.tsx",
-      "find": "Switch } from \"@rakazo/ui-web\";\nimport { useEffect",
-      "replace": "Switch } from \"@rakazo/ui-web\";\nimport { signInLabelText } from \"@rakazo/i18n/run-error\";\nimport { useEffect",
+      "find": "Switch } from \"@rakazo/ui-web\";\nimport { Check, Copy } from \"lucide-react\";\n",
+      "replace": "Switch } from \"@rakazo/ui-web\";\nimport { signInLabelText } from \"@rakazo/i18n/run-error\";\nimport { Check, Copy } from \"lucide-react\";\n",
       "requires": [
         "packages/i18n/src/dozo-server-text.ts"
       ],
@@ -6679,8 +6664,8 @@
     },
     {
       "file": "apps/api/src/router.ts",
-      "find": "    ...pagesRoutes(ctx),\n    ...paymentWalletRoutes(ctx),\n",
-      "replace": "    ...pagesRoutes(ctx),\n    ...dozoChatExportRoutes(ctx),\n    ...paymentWalletRoutes(ctx),\n",
+      "find": "    ...mailRoutes(ctx),\n    ...paymentWalletRoutes(ctx),\n",
+      "replace": "    ...mailRoutes(ctx),\n    ...dozoChatExportRoutes(ctx),\n    ...paymentWalletRoutes(ctx),\n",
       "requires": [
         "apps/api/src/dozo-chat-export.ts"
       ],
@@ -8398,8 +8383,8 @@
     },
     {
       "file": "apps/api/src/router.ts",
-      "find": "import { paymentWalletRoutes } from \"./routes/payment-wallet.js\";\nimport { routinesRoutes }",
-      "replace": "import { paymentWalletRoutes } from \"./routes/payment-wallet.js\";\nimport { dozoDailyDigestRoutes } from \"./dozo-daily-digest.js\";\nimport { dozoQuietHoursRoutes } from \"./dozo-quiet-hours.js\";\nimport { routinesRoutes }",
+      "find": "import { paymentWalletRoutes } from \"./routes/payment-wallet.js\";\nimport { pinsRoutes }",
+      "replace": "import { paymentWalletRoutes } from \"./routes/payment-wallet.js\";\nimport { dozoDailyDigestRoutes } from \"./dozo-daily-digest.js\";\nimport { dozoQuietHoursRoutes } from \"./dozo-quiet-hours.js\";\nimport { pinsRoutes }",
       "requires": [
         "apps/api/src/dozo-quiet-hours.ts",
         "apps/api/src/dozo-daily-digest.ts"
@@ -8668,8 +8653,8 @@
     },
     {
       "file": "packages/auth/src/index.ts",
-      "find": "      exactSignIn(),\n      accountSwitching(),",
-      "replace": "      exactSignIn(),\n      expireLegacyCookies(),\n      accountSwitching(),",
+      "find": "      exactSignIn(),\n      // SSO-only deployments",
+      "replace": "      exactSignIn(),\n      expireLegacyCookies(),\n      // SSO-only deployments",
       "requires": [
         "packages/auth/src/dozo-host-cookies.ts"
       ],
@@ -9313,8 +9298,8 @@
     },
     {
       "file": "packages/adapters/src/runs/tools/run-tools-user-computer.ts",
-      "find": "import { z } from \"zod\";\nimport type { HostComputerEnvironment } from \"../../computers/host/host-computer-protocol.js\";\n",
-      "replace": "import { z } from \"zod\";\nimport { USER_COMPUTER_OFFLINE } from \"../../dozo-own-computer.prompt.js\";\nimport type { HostComputerEnvironment } from \"../../computers/host/host-computer-protocol.js\";\n",
+      "find": "import { internalAgentToolResult } from \"../../approvals/approval-effect.js\";\nimport type { HostComputerEnvironment }",
+      "replace": "import { internalAgentToolResult } from \"../../approvals/approval-effect.js\";\nimport { USER_COMPUTER_OFFLINE } from \"../../dozo-own-computer.prompt.js\";\nimport type { HostComputerEnvironment }",
       "requires": [
         "packages/adapters/src/dozo-own-computer.prompt.ts"
       ],
@@ -10529,8 +10514,8 @@
     },
     {
       "file": "apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx",
-      "find": "      ...groups.map((group) => ({ id: group.id, name: group.name })),\n",
-      "replace": "      ...groups\n        .filter((group) => !cliProviders.has(group.id))\n        .map((group) => ({ id: group.id, name: group.name })),\n",
+      "find": "      ...groups.map((group) => ({\n        id: group.id,\n        name: group.name,\n        ...(group.entries[0]?.auth ? { auth: group.entries[0].auth } : {}),\n      })),\n",
+      "replace": "      ...groups\n        .filter((group) => !cliProviders.has(group.id))\n        .map((group) => ({\n          id: group.id,\n          name: group.name,\n          ...(group.entries[0]?.auth ? { auth: group.entries[0].auth } : {}),\n        })),\n",
       "requires": [
         "apps/web/src/pages/model-settings/dozo-cli-accounts.tsx"
       ],
@@ -10610,8 +10595,8 @@
     },
     {
       "file": "apps/api/src/models/model-credentials.ts",
-      "find": "  const becomesMain =\n    input.makeDefault !== false &&\n    Boolean(defaultModel) &&\n    (!input.keepExistingDefault || !mainRole.primary);",
-      "replace": "  const becomesMain =\n    Boolean(defaultModel) && dozoBecomesMain(input, mainRole.primary, credential);",
+      "find": "  const becomesMain =\n    (input.makeDefault !== false || repairingDroppedCliMain) &&\n    Boolean(defaultModel) &&\n    (!input.keepExistingDefault || !mainRole.primary || repairingDroppedCliMain);",
+      "replace": "  const becomesMain =\n    Boolean(defaultModel) &&\n    (dozoBecomesMain(input, mainRole.primary, credential) || repairingDroppedCliMain);",
       "requires": [
         "apps/api/src/dozo-main-model.ts"
       ],
@@ -10628,8 +10613,8 @@
     },
     {
       "file": "packages/adapters/src/runs/tools/run-tools.ts",
-      "find": "import { argumentGiven } from \"../../bots/update-bot-patch.js\";\nimport { phoneAppUsage }",
-      "replace": "import { argumentGiven } from \"../../bots/update-bot-patch.js\";\nimport { dozoTokenRunDone } from \"../../dozo-token-run.js\";\nimport { phoneAppUsage }",
+      "find": "import { argumentGiven } from \"../../bots/update-bot-patch.js\";\nimport {\n  credentialProxySignUpHeld,",
+      "replace": "import { argumentGiven } from \"../../bots/update-bot-patch.js\";\nimport { dozoTokenRunDone } from \"../../dozo-token-run.js\";\nimport {\n  credentialProxySignUpHeld,",
       "requires": [
         "packages/adapters/src/dozo-token-run.ts"
       ],
@@ -11374,8 +11359,8 @@
     },
     {
       "file": "packages/adapters/src/routines/routine-watch.ts",
-      "find": "import { scheduleComputerSleep } from \"../computers/computer-idle.js\";\nimport { ComputerBusyError, provisionComputer }",
-      "replace": "import { scheduleComputerSleep } from \"../computers/computer-idle.js\";\nimport { dozoWatchCommandRefusal } from \"../dozo-watch-command-rules.js\";\nimport { ComputerBusyError, provisionComputer }",
+      "find": "import { routineSleepNotAfter, scheduleComputerSleep } from \"../computers/computer-idle.js\";\nimport { ComputerBusyError, provisionComputer }",
+      "replace": "import { routineSleepNotAfter, scheduleComputerSleep } from \"../computers/computer-idle.js\";\nimport { dozoWatchCommandRefusal } from \"../dozo-watch-command-rules.js\";\nimport { ComputerBusyError, provisionComputer }",
       "requires": [
         "packages/adapters/src/dozo-watch-command-rules.ts"
       ],
@@ -11392,8 +11377,8 @@
     },
     {
       "file": "packages/adapters/src/routines/routine-watch.test.ts",
-      "find": "vi.mock(\"../computers/computer-idle.js\", () => ({ scheduleComputerSleep: vi.fn() }));\n\nconst NOW = ",
-      "replace": "vi.mock(\"../computers/computer-idle.js\", () => ({ scheduleComputerSleep: vi.fn() }));\n// The fork's block rules read the database, which this test's fake does not answer; they have\n// their own test (dozo-watch-command-rules.test.ts).\nvi.mock(\"../dozo-watch-command-rules.js\", () => ({ dozoWatchCommandRefusal: async () => undefined }));\n\nconst NOW = ",
+      "find": "  scheduleComputerSleep: vi.fn(),\n}));\n\nconst NOW = ",
+      "replace": "  scheduleComputerSleep: vi.fn(),\n}));\n// The fork's block rules read the database, which this test's fake does not answer; they have\n// their own test (dozo-watch-command-rules.test.ts).\nvi.mock(\"../dozo-watch-command-rules.js\", () => ({ dozoWatchCommandRefusal: async () => undefined }));\n\nconst NOW = ",
       "requires": [
         "packages/adapters/src/dozo-watch-command-rules.ts"
       ],
@@ -14087,8 +14072,8 @@
     },
     {
       "file": "apps/mobile/app/index.tsx",
-      "find": "hasOrganizationMenu, organizations]);\n\n  useInboxHeader({",
-      "replace": "hasOrganizationMenu, organizations]);\n  const headerTitle = useMemo(\n    () => dozoHomeTitle(dozoMark, upstreamHeaderTitle),\n    [dozoMark, upstreamHeaderTitle],\n  );\n\n  useInboxHeader({",
+      "find": "hasOrganizationMenu, organizations]);\n\n  const workspaceApps",
+      "replace": "hasOrganizationMenu, organizations]);\n  const headerTitle = useMemo(\n    () => dozoHomeTitle(dozoMark, upstreamHeaderTitle),\n    [dozoMark, upstreamHeaderTitle],\n  );\n\n  const workspaceApps",
       "requires": [
         "apps/mobile/lib/dozo-organization-mark.tsx"
       ],
@@ -15478,8 +15463,8 @@
     },
     {
       "file": "apps/api/src/routes/models.ts",
-      "find": "          reads,\n        );\n        const deployment",
-      "replace": "          reads,\n        );\n        const dozoPicked = await mainModelPicked(deps, context.actor, role, primary, scope);\n        const deployment",
+      "find": "backups, reads, { allowCli: false });\n        }\n        const deployment",
+      "replace": "backups, reads, { allowCli: false });\n        }\n        const dozoPicked = await mainModelPicked(deps, context.actor, role, primary, scope);\n        const deployment",
       "reason": "model rests: whether the save picks a main model in place of another, read before it saves; the rule below ends its rests once the save went through"
     },
     {
@@ -15727,24 +15712,6 @@
       "find": "        findUnique: vi.fn().mockResolvedValue({ trigger }),\n      },\n    } as unknown as PrismaClient;",
       "replace": "        findUnique: vi.fn().mockResolvedValue({ trigger }),\n      },\n      // Dozo: the stream's membership check, answering that the person is still in the Space.\n      $queryRaw: vi.fn().mockResolvedValue([{ member: true, seq: null }]),\n    } as unknown as PrismaClient;",
       "reason": "upstream test fixture: a chat stream checks membership before delivering anything newer than its last check (chat stream membership), and this fake database had no answer for it; it answers that the person is still a member, so the session re-checks the tests are about decide as before"
-    },
-    {
-      "file": "apps/api/src/routes/boards.ts",
-      "find": "} from \"@rakazo/db\";\nimport type { RouterContext } from \"./context.js\";\n",
-      "replace": "} from \"@rakazo/db\";\nimport { dozoWhileAllowed } from \"../dozo-stream-membership.js\";\nimport type { RouterContext } from \"./context.js\";\n",
-      "requires": [
-        "apps/api/src/dozo-stream-membership.ts"
-      ],
-      "reason": "live stream checks: the import of the rule below"
-    },
-    {
-      "file": "apps/api/src/routes/boards.ts",
-      "find": "        const events = withHeartbeats(context, (signal) =>\n          deps.boardEvents.follow(spaceId, signal),\n        );\n",
-      "replace": "        const events = withHeartbeats(context, (signal) =>\n          dozoWhileAllowed(deps.prisma, context, deps.boardEvents.follow(spaceId, signal)),\n        );\n",
-      "requires": [
-        "apps/api/src/dozo-stream-membership.ts"
-      ],
-      "reason": "live stream checks: the open board stream checks that the person may still read the Space and their session still holds before it passes on a board change, one check for every change already waiting, so someone removed, signed out or deactivated sees no change after that and the stream ends at once"
     },
     {
       "file": "packages/auth/src/index.ts",
@@ -19490,8 +19457,8 @@
     },
     {
       "file": "packages/adapters/src/runs/tools/run-tool-selection.ts",
-      "find": "  \"read_history\",\n  READ_MEETING_TRANSCRIPT,\n",
-      "replace": "  \"read_history\",\n  \"read_queue\",\n  READ_MEETING_TRANSCRIPT,\n",
+      "find": "  \"read_history\",\n  \"read_memory_archive\",\n  READ_MEETING_TRANSCRIPT,\n",
+      "replace": "  \"read_history\",\n  \"read_queue\",\n  \"read_memory_archive\",\n  READ_MEETING_TRANSCRIPT,\n",
       "requires": [
         "packages/adapters/src/dozo-queue-read.ts"
       ],
@@ -19815,8 +19782,8 @@
     },
     {
       "file": "packages/adapters/src/runs/tools/run-tools.ts",
-      "find": "  ...Object.entries(taskTools),\n  ...Object.entries(messagingTools),",
-      "replace": "  ...Object.entries(taskTools),\n  ...Object.entries(routineRunHandlers),\n  ...Object.entries(messagingTools),",
+      "find": "  ...Object.entries(collectionTools),\n  ...Object.entries(messagingTools),",
+      "replace": "  ...Object.entries(collectionTools),\n  ...Object.entries(routineRunHandlers),\n  ...Object.entries(messagingTools),",
       "requires": [
         "packages/adapters/src/dozo-routine-run-tools.ts"
       ],
@@ -19833,8 +19800,8 @@
     },
     {
       "file": "packages/adapters/src/tools/builtin.tool-definition.ts",
-      "find": "  ...workTools,\n  ...personalCalendarTools,",
-      "replace": "  ...workTools,\n  ...routineRunTools,\n  ...personalCalendarTools,",
+      "find": "  ...workTools,\n  ...collectionToolDefinitions,",
+      "replace": "  ...workTools,\n  ...routineRunTools,\n  ...collectionToolDefinitions,",
       "requires": [
         "packages/adapters/src/dozo-routine-runs.tool-definition.ts"
       ],

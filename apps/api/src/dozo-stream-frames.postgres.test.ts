@@ -1,4 +1,3 @@
-import { randomUUID } from "node:crypto";
 import type { Actor } from "@rakazo/contracts";
 import { describe, expect, it, vi } from "vitest";
 import type { SharedSpace, Stream } from "./dozo-stream-world.test-support.js";
@@ -43,26 +42,20 @@ describePostgres("a signal stream after its caller stops being allowed (PostgreS
   }
 
   it.each(endings)(
-    "ends a board stream before a board change made after its caller is %s",
+    "ends a notification stream before a board change made after its caller is %s",
     async (_, ending) => {
       const space = await sharedSpace();
       const openedAt = Date.now();
-      const { ended, stays } = await both(space, "boards/subscribe");
-      const before = `ticket-${randomUUID()}`;
-      const after = `ticket-${randomUUID()}`;
-      await vi.waitFor(
-        async () => {
-          await world.deps.boardEvents.notify(space.spaceId, { ticketId: before });
-          expect(ended.text).toContain(before);
-          expect(stays.text).toContain(before);
-        },
-        { timeout: 5_000 },
-      );
+      // A board change reaches the apps as a Space change signal, sent once as a stream opens.
+      const { ended, stays } = await both(space, "notifications/subscribe");
+      for (const stream of [ended, stays])
+        await vi.waitFor(() => expect(count(stream, "board")).toBe(1), { timeout: 5_000 });
 
       await ending(space, ended);
-      await world.deps.boardEvents.notify(space.spaceId, { ticketId: after });
+      await world.deps.boardEvents.notify(space.spaceId);
       assertStillWithin(openedAt, SESSION_RECHECK_MS);
-      await endedBefore(ended, stays, (stream) => stream.text.includes(after));
+      await endedBefore(ended, stays, (stream) => count(stream, "board") > 1);
+      expect(count(ended, "board")).toBe(1);
     },
   );
 
