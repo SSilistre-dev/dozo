@@ -20,7 +20,7 @@ function StartChat({ botId, name, onFailed }: { botId: string; name: string; onF
   useEffect(() => {
     if (started.current) return;
     started.current = true;
-    start.run();
+    start.run(undefined);
   }, [start]);
   useEffect(() => {
     if (start.error) onFailed();
