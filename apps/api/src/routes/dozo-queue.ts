@@ -18,6 +18,7 @@ import {
 import { resolveThreadTarget } from "../threads/thread-target.js";
 import type { RouterContext } from "./context.js";
 import { loadDozoQueue } from "./dozo-queue-load.js";
+import { queuedMessageRoutes } from "./dozo-queued-messages.js";
 
 export { loadDozoQueue } from "./dozo-queue-load.js";
 
@@ -166,6 +167,7 @@ export function dozoQueueRoutes(ctx: RouterContext) {
         else await cancelMessage(context.actor, input.messageId);
         return { cancelled: true as const };
       }),
+      ...queuedMessageRoutes(ctx),
     },
   };
 }

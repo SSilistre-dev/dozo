@@ -496,6 +496,8 @@
  "Inputs": "输入",
  "Test": "测试",
  "What to return": "返回什么",
+ "Queue": "加入队列",
+ "Send now": "立即发送",
  "Notifications during quiet hours": "安静时段内的通知",
  "Wait until they end": "等到结束后",
  "Arrive silently": "静音送达",

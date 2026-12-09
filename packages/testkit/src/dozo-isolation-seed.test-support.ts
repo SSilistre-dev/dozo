@@ -465,14 +465,17 @@ export async function seedExtras(
 
   await step("waiting work", async () => {
     // On a bot of its own, in no group and named by no other seed, so nothing else wakes it.
-    const waiter = await call<{ id: string }>("bots/create", {
-      name: mark("waitbot").slice(0, 40),
-      title: "",
-      description: "",
-      instructions: "",
-      notifyOnFinish: false,
-    });
-    ids.waitBotId = waiter.id;
+    const quietBot = (name: string) =>
+      call<{ id: string }>("bots/create", {
+        name: mark(name).slice(0, 40),
+        title: "",
+        description: "",
+        instructions: "",
+        notifyOnFinish: false,
+      });
+    ids.waitBotId = (await quietBot("waitbot")).id;
+    // The message the owner sends now waits in a chat of its own: no turn ends there to start it.
+    ids.queueBotId = (await quietBot("queuebot")).id;
     await seedHeldMessage(db, owner, target);
     // Until a test seeds a fresh one, the queued run the base seed left names a waiting run.
     ids.waitingRunId = ids.runId;
@@ -969,6 +972,21 @@ async function seedHeldMessage(db: PrismaClient, owner: Person, target: Target) 
     data: { messageId: message.id, botId, userId: owner.userId },
   });
   target.ids.waitingMessageId = message.id;
+  // A message the owner queued here, edited, reordered and removed (the held message keeps a turn
+  // end from starting it), and one sent now in the chat no turn ends in, where it starts a turn.
+  const senderBotId = target.ids.queueBotId!;
+  const sender = await system.thread.findUniqueOrThrow({ where: { botId: senderBotId } });
+  for (const [key, chat] of [
+    ["queuedMessageId", { threadId: thread.id, botId }],
+    ["sendQueuedMessageId", { threadId: sender.id, botId: senderBotId }],
+  ] as const) {
+    const id = randomUUID();
+    await system.$executeRaw`
+      INSERT INTO "dozo_queued_messages" (id, "spaceId", "threadId", "botId", "userId", text, position)
+      VALUES (${id}, ${target.spaceId}, ${chat.threadId}, ${chat.botId}, ${owner.userId},
+        'iso queued message', 1)`;
+    target.ids[key] = id;
+  }
 }
 
 function notes(target: Target, line: string) {

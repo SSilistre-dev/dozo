@@ -485,6 +485,8 @@
  "Inputs": "Входы",
  "Test": "Тест",
  "What to return": "Что вернуть",
+ "Queue": "В очередь",
+ "Send now": "Отправить сейчас",
  "Notifications during quiet hours": "Уведомления в тихие часы",
  "Wait until they end": "Ждать их окончания",
  "Arrive silently": "Приходить без звука",
