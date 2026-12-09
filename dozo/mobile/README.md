@@ -60,7 +60,9 @@ One-time setup in the Apple Developer portal before the first archive, for the a
 
 - extension ids `dev.ssilistre.dozo.notifications`, `dev.ssilistre.dozo.widgets` and
   `dev.ssilistre.dozo.expo-sharing-extension`;
-- the App Group `group.dev.ssilistre.dozo`, assigned to the app and to the sharing extension;
+- the App Group `group.dev.ssilistre.dozo`, assigned to the app, the sharing extension, the widget
+  extension (the waiting widget reads what the app saved) and the notification extension (a push
+  updates the widget's counts);
 - Communication Notifications on `dev.ssilistre.dozo.notifications`.
 
 CI: the `dozo-mobile-ios-sim` workflow runs `build.sh sim` on GitHub's hosted `xcode-27` image, on

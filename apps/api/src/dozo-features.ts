@@ -10,6 +10,7 @@ import { dozoPortPreviewRoutes } from "./dozo-port-preview.js";
 import { dozoReplayRoutes } from "./dozo-replays.js";
 import { dozoShareLinkRoutes } from "./dozo-share-links.js";
 import { dozoSpokenBriefingRoutes } from "./dozo-spoken-briefings.js";
+import { dozoWaitingWorkRoutes } from "./dozo-waiting-work.js";
 import type { RouterContext } from "./routes/context.js";
 
 /**
@@ -25,6 +26,7 @@ export function dozoFeatureRoutes(ctx: RouterContext) {
     ...dozoBotShareRoutes(ctx),
     ...dozoSpokenBriefingRoutes(ctx),
     ...dozoReplayRoutes(ctx),
+    ...dozoWaitingWorkRoutes(ctx),
     ...dozoPortPreviewRoutes(ctx),
     ...dozoNotifyLevelRoutes(ctx),
     ...dozoBotTrustRoutes(ctx),

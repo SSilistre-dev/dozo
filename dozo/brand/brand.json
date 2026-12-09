@@ -742,6 +742,16 @@
         "reason": "widget target name in Xcode; never shown"
       },
       {
+        "file": "apps/mobile/plugins/dozo-home-screen.js",
+        "text": "\"RakazoWidgets\"",
+        "reason": "upstream's widget target name in Xcode, which the fork's widget joins; never shown"
+      },
+      {
+        "file": "apps/mobile/ios-intents/dozo-new-chat-intent.swift",
+        "text": "RakazoShortcuts",
+        "reason": "upstream's Swift shortcuts provider, refreshed after the bots change; never shown"
+      },
+      {
         "file": "apps/api/src/http/drain.ts",
         "text": "org.rakazo.run-drain-signal",
         "reason": "docker label key named in a developer comment; the label itself is a kept identifier, never shown"
@@ -11736,7 +11746,37 @@
       "file": "apps/mobile/app.json",
       "find": "\"expo-router\",\n      \"expo-secure-store\",\n      [",
       "replace": "\"expo-router\",\n      [\"expo-secure-store\", { \"faceIDPermission\": false }],\n      [",
-      "reason": "App Store: the app never asks for Face ID (no item is stored behind biometrics), so the secure-store plugin writes no Face ID purpose string; its default text named no feature"
+      "reason": "App Store: no item is stored behind biometrics, so the secure-store plugin writes no Face ID purpose string; its default text named no feature"
+    },
+    {
+      "file": "apps/mobile/app.json",
+      "find": "\"expo-router\",\n      [\"expo-secure-store\", { \"faceIDPermission\": false }],",
+      "replace": "\"expo-router\",\n      [\n        \"expo-local-authentication\",\n        {\n          \"faceIDPermission\": \"Rakazo uses Face ID to unlock the app when you have turned on its lock in Settings.\"\n        }\n      ],\n      [\"expo-secure-store\", { \"faceIDPermission\": false }],",
+      "reason": "app lock: the module's plugin writes the Face ID purpose string with the app's own text; listed before secure-store, whose false removes the key, because the mod of the plugin listed first runs last (dozo/mobile/check-config.mjs holds both)"
+    },
+    {
+      "file": "apps/mobile/locales/tr.json",
+      "find": "\"NSFaceIDUsageDescription\": \"Rakazo'nun Face ID kullanmasına izin verin.\"",
+      "replace": "\"NSFaceIDUsageDescription\": \"Rakazo, Ayarlar'da uygulama kilidini etkinleştirdiyseniz uygulamanın kilidini Face ID ile açar.\"",
+      "reason": "app lock: the localized Face ID prompt follows the English one in app.json"
+    },
+    {
+      "file": "apps/mobile/locales/es.json",
+      "find": "\"NSFaceIDUsageDescription\": \"Permite que Rakazo acceda a tus datos biométricos de Face ID.\"",
+      "replace": "\"NSFaceIDUsageDescription\": \"Rakazo usa Face ID para desbloquear la app cuando activas su bloqueo en Ajustes.\"",
+      "reason": "app lock: the localized Face ID prompt follows the English one in app.json"
+    },
+    {
+      "file": "apps/mobile/locales/pl.json",
+      "find": "\"NSFaceIDUsageDescription\": \"Zezwól Rakazo na korzystanie z Face ID.\"",
+      "replace": "\"NSFaceIDUsageDescription\": \"Rakazo używa Face ID do odblokowania aplikacji, gdy włączysz jej blokadę w Ustawieniach.\"",
+      "reason": "app lock: the localized Face ID prompt follows the English one in app.json"
+    },
+    {
+      "file": "packages/i18n/locales/tr/messages.po",
+      "find": "msgstr \"Çıkış yap\"\n\n#: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx",
+      "replace": "msgstr \"Çıkış yap\"\n\n#: apps/mobile/components/dozo-app-lock-rows.tsx\nmsgid \"Lock with Face ID\"\nmsgstr \"Face ID ile kilitle\"\n\n#: apps/mobile/components/dozo-app-lock-rows.tsx\nmsgid \"Lock with Touch ID\"\nmsgstr \"Touch ID ile kilitle\"\n\n#: apps/mobile/components/dozo-app-lock-rows.tsx\nmsgid \"Lock with fingerprint\"\nmsgstr \"Parmak iziyle kilitle\"\n\n#: apps/mobile/components/dozo-app-lock-rows.tsx\nmsgid \"Lock with passcode\"\nmsgstr \"Parolayla kilitle\"\n\n#: apps/mobile/components/dozo-app-lock-rows.tsx\nmsgid \"Lock after\"\nmsgstr \"Kilitlenme süresi\"\n\n#: apps/mobile/components/dozo-app-lock-rows.tsx\nmsgid \"Immediately\"\nmsgstr \"Hemen\"\n\n#: apps/mobile/components/dozo-app-lock-rows.tsx\nmsgid \"{minutes, plural, one {# minute} other {# minutes}}\"\nmsgstr \"{minutes, plural, one {# dakika} other {# dakika}}\"\n\n#: apps/mobile/components/dozo-app-lock.tsx\nmsgid \"Unlock\"\nmsgstr \"Kilidi aç\"\n\n#: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx",
+      "reason": "app lock: the Turkish copy of the lock switch, its delay and the Unlock button"
     },
     {
       "file": "apps/mobile/app/(settings)/account.tsx",
@@ -11770,6 +11810,44 @@
       "find": "\"expo-localization\",\n      [\n        \"expo-media-library\"",
       "replace": "\"expo-localization\",\n      [\n        \"expo-calendar\",\n        {\n          \"calendarPermission\": \"Bots you allow can read your calendar and add events when you ask them.\",\n          \"remindersPermission\": \"Bots you allow can read and add reminders when you ask them.\"\n        }\n      ],\n      [\n        \"expo-contacts\",\n        {\n          \"contactsPermission\": \"Bots you allow can look up a contact when you ask them.\"\n        }\n      ],\n      [\n        \"expo-location\",\n        {\n          \"locationWhenInUsePermission\": \"Bots you allow can see where you are when you ask them.\",\n          \"locationAlwaysAndWhenInUsePermission\": false,\n          \"locationAlwaysPermission\": false,\n          \"locationFullAccuracyPermission\": false,\n          \"motionUsagePermission\": false,\n          \"isIosBackgroundLocationEnabled\": false,\n          \"isAndroidBackgroundLocationEnabled\": false,\n          \"isAndroidForegroundServiceEnabled\": false\n        }\n      ],\n      \"./plugins/dozo-without-location-services\",\n      [\n        \"expo-media-library\"",
       "reason": "phone calendar, reminders, contacts and location: each module's plugin writes its iOS purpose string with the app's own text (calendar and reminders name the events and reminders a bot may add when the user approves), and nothing the app never asks for: no write-only calendar access, no location in the background or always (no background mode), no temporary full accuracy and no motion; the location module's two background location services are removed from the Android manifest"
+    },
+    {
+      "file": "apps/mobile/app.json",
+      "find": "\"./plugins/dozo-without-location-services\",\n      [",
+      "replace": "\"./plugins/dozo-without-location-services\",\n      \"./plugins/dozo-home-screen\",\n      [",
+      "reason": "home screen widget, quick actions and the New Chat Siri action: the plugin adds its sources to the app, widget and notification extension targets and gives both extensions the App Group; listed before with-agent-notifications and with-app-intents, because the mod of the plugin listed first runs last and those two create the targets"
+    },
+    {
+      "file": "apps/mobile/ios-widgets/RakazoWidgets.swift",
+      "find": "    WorkLiveActivity()\n  }\n}",
+      "replace": "    WorkLiveActivity()\n    DozoWaitingWidget()\n  }\n}",
+      "requires": [
+        "apps/mobile/ios-widgets/dozo-waiting-widget.swift",
+        "apps/mobile/ios-widgets/dozo-waiting-snapshot.swift",
+        "apps/mobile/plugins/dozo-home-screen.js"
+      ],
+      "reason": "home screen widget: approvals waiting and unread chats join the widget extension's single bundle"
+    },
+    {
+      "file": "apps/mobile/ios-intents/RakazoIntents.swift",
+      "find": "      systemImageName: \"mic\")\n  }\n}",
+      "replace": "      systemImageName: \"mic\")\n    AppShortcut(\n      intent: NewChatIntent(),\n      phrases: [\n        \"Start a new chat with \\(\\.$bot) in \\(.applicationName)\",\n        \"Start a new chat in \\(.applicationName)\",\n      ],\n      shortTitle: \"New Chat\",\n      systemImageName: \"square.and.pencil\")\n  }\n}",
+      "requires": [
+        "apps/mobile/ios-intents/dozo-new-chat-intent.swift",
+        "apps/mobile/plugins/dozo-home-screen.js"
+      ],
+      "reason": "Siri and Shortcuts: New Chat starts a new chat with a bot; an app has one shortcuts provider, so the action joins upstream's"
+    },
+    {
+      "file": "apps/mobile/native/notifications/NotificationService.swift",
+      "find": "    fallback = request.content\n    let data",
+      "replace": "    fallback = request.content\n    DozoWidgetPush.update(from: request.content)\n    let data",
+      "requires": [
+        "apps/mobile/native/notifications/dozo-widget-push.swift",
+        "apps/mobile/ios-widgets/dozo-waiting-snapshot.swift",
+        "apps/mobile/plugins/dozo-home-screen.js"
+      ],
+      "reason": "home screen widget: a push that reaches the notification extension updates the widget's counts while the app is closed"
     },
     {
       "file": "apps/mobile/app.json",
@@ -11819,6 +11897,37 @@
         "apps/mobile/lib/dozo-phone-device.ts"
       ],
       "reason": "phone calendar: the app keeps the phone's device connection while it is in the foreground, signed in to a direct server, with a kind switched on"
+    },
+    {
+      "file": "apps/mobile/app/_layout.tsx",
+      "find": "import { IncomingCall } from \"../components/calls/IncomingCall\";\nimport { VoicePlayerBar }",
+      "replace": "import { IncomingCall } from \"../components/calls/IncomingCall\";\nimport { DozoRoot } from \"../components/dozo-root\";\nimport { VoicePlayerBar }",
+      "requires": [
+        "apps/mobile/components/dozo-root.tsx",
+        "apps/mobile/components/dozo-app-lock.tsx",
+        "apps/mobile/lib/dozo-home-screen-native.ts",
+        "apps/mobile/lib/dozo-waiting-work.ts"
+      ],
+      "reason": "app lock, widget and quick actions: the import of the rule below"
+    },
+    {
+      "file": "apps/mobile/app/_layout.tsx",
+      "find": "              <IncomingCall />\n            </ThemeProvider>",
+      "replace": "              <IncomingCall />\n              <DozoRoot ready={ready} />\n            </ThemeProvider>",
+      "requires": [
+        "apps/mobile/components/dozo-root.tsx"
+      ],
+      "reason": "app lock, widget and quick actions: one mount over the app holds the lock screen and keeps the home screen widget, quick actions and Siri shortcuts in step with the signed-in person"
+    },
+    {
+      "file": "packages/i18n/locales/tr/messages.po",
+      "find": "msgstr \"Alan değiştirilemedi\"\n\n#: apps/web/src/pages/shell/computers/use-computer-controls.tsx\nmsgid \"Could not take control\"",
+      "replace": "msgstr \"Alan değiştirilemedi\"\n\n#: apps/mobile/app/dozo-waiting.tsx\n#: apps/mobile/components/dozo-root.tsx\nmsgid \"Waiting approvals\"\nmsgstr \"Bekleyen onaylar\"\n\n#: apps/mobile/app/dozo-waiting.tsx\nmsgid \"Nothing waiting\"\nmsgstr \"Bekleyen bir şey yok\"\n\n#: apps/web/src/pages/shell/computers/use-computer-controls.tsx\nmsgid \"Could not take control\"",
+      "requires": [
+        "apps/mobile/app/dozo-waiting.tsx",
+        "apps/mobile/components/dozo-root.tsx"
+      ],
+      "reason": "waiting approvals (app): the Turkish copy of the quick action and screen title and of its empty list"
     },
     {
       "file": "apps/mobile/lib/settings/settings-sheet.ts",
@@ -20831,6 +20940,24 @@
         "packages/adapters/src/dozo-queue-start.ts"
       ],
       "reason": "message queue: after a Stop's commit and teardown, the next queued message starts at once"
+    },
+    {
+      "file": "packages/db/src/index.ts",
+      "find": "export * from \"./threads/tool-questions.js\";\nexport * from \"./threads/unread-inbox-chats.js\";",
+      "replace": "export * from \"./threads/tool-questions.js\";\nexport * from \"./dozo-waiting-approvals.js\";\nexport * from \"./threads/unread-inbox-chats.js\";",
+      "requires": [
+        "packages/db/src/dozo-waiting-approvals.ts"
+      ],
+      "reason": "waiting work: the approval cards waiting for a person, read by the phone's summary and counted into its pushes"
+    },
+    {
+      "file": "packages/adapters/src/notifications/expo-push.ts",
+      "find": "    ...(message.groupId ? { groupId: message.groupId } : {}),\n  };\n}",
+      "replace": "    ...(message.groupId ? { groupId: message.groupId } : {}),\n    ...(\"dozoApprovals\" in message ? { dozoApprovals: message.dozoApprovals } : {}),\n  };\n}",
+      "requires": [
+        "packages/adapters/src/notifications/dozo-quiet-push.ts"
+      ],
+      "reason": "waiting work: a push that carries the unread badge also carries the approval count DozoExpoPushProvider adds, so the phone's widget follows it"
     },
     {
       "file": "apps/api/src/threads/thread-target.ts",

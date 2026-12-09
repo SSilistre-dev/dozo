@@ -104,12 +104,23 @@ export function problems(input, apiUrl) {
     plist.UIViewControllerBasedStatusBarAppearance === false,
     "ios.infoPlist.UIViewControllerBasedStatusBarAppearance is not false: the status bar ignores the app's theme",
   );
-  const secureStore = (config.plugins ?? []).find(
-    (plugin) => [plugin].flat()[0] === "expo-secure-store",
+  // App lock asks for Face ID with the app's own text. Secure-store keeps nothing behind Face ID,
+  // so it writes none, and its `false` deletes the key: the mod of the plugin listed first runs
+  // last, so local authentication must be listed before it for its text to stay.
+  const plugins = (config.plugins ?? []).map((plugin) => [plugin].flat());
+  const secureStore = plugins.findIndex(([name]) => name === "expo-secure-store");
+  const localAuth = plugins.findIndex(([name]) => name === "expo-local-authentication");
+  want(
+    plugins[secureStore]?.[1]?.faceIDPermission === false,
+    "expo-secure-store would write its own Face ID purpose string",
   );
   want(
-    Array.isArray(secureStore) && secureStore[1]?.faceIDPermission === false,
-    "expo-secure-store would add a Face ID purpose string the app never uses",
+    /^Dozo /.test(plugins[localAuth]?.[1]?.faceIDPermission ?? ""),
+    `expo-local-authentication's Face ID purpose string is ${JSON.stringify(plugins[localAuth]?.[1]?.faceIDPermission)}`,
+  );
+  want(
+    localAuth !== -1 && localAuth < secureStore,
+    "expo-local-authentication is not listed before expo-secure-store, which would delete its Face ID purpose string",
   );
   const reasons = (config.ios?.privacyManifests?.NSPrivacyAccessedAPITypes ?? []).flatMap(
     (entry) => entry.NSPrivacyAccessedAPITypeReasons ?? [],

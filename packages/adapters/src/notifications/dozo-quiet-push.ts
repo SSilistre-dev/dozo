@@ -7,7 +7,7 @@ import type {
 } from "@rakazo/adapter-kit";
 import type { DozoQuietNotifications, DozoQuietRange } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
-import { runAsSystem } from "@rakazo/db";
+import { dozoWaitingApprovals, runAsSystem } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import { dozoInQuietHours, dozoQuietHoursEnd } from "../dozo-quiet-hours-clock.js";
 import { readDozoQuietState } from "../dozo-quiet-hours-store.js";
@@ -80,7 +80,8 @@ export class DozoExpoPushProvider extends ExpoPushProvider {
     context: AdapterContext,
   ): Promise<ExpoPushDelivery> {
     const quiet = this.heldJobs ? await this.quietNow(context.userId) : null;
-    if (!this.heldJobs || quiet?.mode !== "wait") return super.deliver(message, context);
+    if (!this.heldJobs || quiet?.mode !== "wait")
+      return super.deliver(await this.withApprovals(message, context), context);
     if (!(await this.hasPushRecipient(context.userId))) return "undeliverable";
     const { badge: _badge, ...held } = message;
     await this.heldJobs.enqueue(
@@ -90,6 +91,28 @@ export class DozoExpoPushProvider extends ExpoPushProvider {
       ),
     );
     return "delivered";
+  }
+
+  /**
+   * A push with the unread badge also carries the approval cards waiting for its person, so the
+   * phone's widget is right without opening the app (expoPushData, brand.json). Without a count
+   * the push goes as it is.
+   */
+  private async withApprovals(
+    message: NotificationMessage,
+    context: AdapterContext,
+  ): Promise<NotificationMessage> {
+    if (message.badge === undefined) return message;
+    const waiting = await bestEffort(
+      "count approval cards for a push",
+      dozoWaitingApprovals(this.prisma, context),
+    );
+    if (!waiting) return message;
+    const counted: NotificationMessage & { dozoApprovals: number } = {
+      ...message,
+      dozoApprovals: waiting.count,
+    };
+    return counted;
   }
 
   protected override async registrationsFor(
