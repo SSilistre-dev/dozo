@@ -6,6 +6,7 @@
  "Shared space": "共用空間",
  "Answered by {model}": "由 {model} 回答",
  "Allow for this run": "本次執行允許",
+ "Allow in this chat": "在此聊天中允許",
  "Block {name}?": "要封鎖 {name} 嗎？",
  "Report": "檢舉",
  "Their messages are hidden on this phone.": "他們的訊息已在這支手機上隱藏。",

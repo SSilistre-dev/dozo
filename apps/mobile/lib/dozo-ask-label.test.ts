@@ -40,3 +40,12 @@ describe("the approval card's Allow for this run", () => {
     expect(dozoRunAllowLabel("allow")).toBeUndefined();
   });
 });
+
+describe("the approval card's Allow in this chat", () => {
+  it("names the chat, on the button and on the answered card", () => {
+    expect(
+      askActionLabel({ id: "allow_chat", label: "Allow in this chat" }, { approval: true }),
+    ).toBe("Allow in this chat");
+    expect(dozoRunAllowLabel("allow_chat")).toBe("Allow in this chat");
+  });
+});

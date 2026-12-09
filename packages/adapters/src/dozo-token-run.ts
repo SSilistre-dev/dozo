@@ -1,5 +1,6 @@
 import type { MessageBlock } from "@rakazo/contracts";
 import { outsideRunToolRequiresApproval } from "@rakazo/core";
+import { CHAT_ALLOW } from "./dozo-chat-allow.js";
 import type { DozoMarkDb } from "./dozo-token-marks.js";
 import { dozoBotTokenTainted, dozoMarkBot } from "./dozo-token-marks.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
@@ -152,9 +153,9 @@ export async function dozoTokenRunDone(
 }
 
 /**
- * An approval card in a run reached by a token's text: no Always allow, so no lasting rule comes
- * from it (the answer must be one of the card's actions), a first line saying why it asks, and for
- * a call that makes lasting work, a second saying the mark lasts too.
+ * An approval card in a run reached by a token's text: no Always allow and no Allow in this chat, so
+ * no rule comes from it (the answer must be one of the card's actions), a first line saying why it
+ * asks, and for a call that makes lasting work, a second saying the mark lasts too.
  */
 export async function dozoTokenRunAsk(
   ctx: Pick<RunContext, "deps" | "run">,
@@ -168,6 +169,12 @@ export async function dozoTokenRunAsk(
   return {
     ...block,
     detail: block.detail ? `${why}\n\n${block.detail}` : why,
-    ...(block.actions ? { actions: block.actions.filter((action) => action.id !== "always") } : {}),
+    ...(block.actions
+      ? {
+          actions: block.actions.filter(
+            (action) => action.id !== "always" && action.id !== CHAT_ALLOW,
+          ),
+        }
+      : {}),
   };
 }
