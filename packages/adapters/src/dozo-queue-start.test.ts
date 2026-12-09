@@ -73,7 +73,8 @@ describe("starting a chat's queued messages", () => {
       prisma: { $queryRaw: vi.fn(async () => [chat, other]) } as unknown as PrismaClient,
     };
     await dozoStartQueuedInThread(quiet, "thread-1", startMessage);
-    expect(startMessage.mock.calls.map(([, at]) => at)).toEqual([chat, other]);
+    expect(startMessage).toHaveBeenNthCalledWith(1, quiet.prisma, chat, createPendingSteeringRun);
+    expect(startMessage).toHaveBeenNthCalledWith(2, quiet.prisma, other, createPendingSteeringRun);
     expect(quiet.prisma.$queryRaw).toHaveBeenCalledWith(expect.anything(), "thread-1");
     expect(deps.jobs.enqueue).toHaveBeenCalledWith(
       expect.objectContaining({ name: "run.continue" }),
