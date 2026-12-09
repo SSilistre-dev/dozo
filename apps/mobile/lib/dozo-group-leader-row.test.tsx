@@ -18,6 +18,8 @@ const api = vi.hoisted(() => ({
   saves: [] as Save[],
   pending: false,
   input: undefined as string | null | undefined,
+  invalidate: vi.fn(),
+  onRoster: undefined as (() => unknown) | undefined,
 }));
 
 vi.mock("@lingui/react/macro", () => ({
@@ -31,12 +33,16 @@ vi.mock("react-native", () => ({
   View: ({ children }: { children: ReactNode }) => <div>{children}</div>,
 }));
 vi.mock("@tanstack/react-query", () => ({ useQuery: () => ({ data: api.leader }) }));
-vi.mock("./api/roster-signals", () => ({ useRosterSignals: vi.fn() }));
+vi.mock("./api/roster-signals", () => ({
+  useRosterSignals: (onSignal: () => unknown) => {
+    api.onRoster = onSignal;
+  },
+}));
 vi.mock("./api/user-error", () => ({
   errorText: (error: Error, fallback: string) => error.message || fallback,
 }));
 vi.mock("./query/query", () => ({
-  queryClient: {},
+  queryClient: { invalidateQueries: api.invalidate },
   rpcQuery: (proc: string, input?: unknown, spaceId?: string) => {
     api.reads.push([proc, input, spaceId]);
     return { queryKey: [proc, input] };
@@ -100,6 +106,7 @@ beforeEach(() => {
   api.input = undefined;
   api.send.mockReset();
   api.alert.mockReset();
+  api.invalidate.mockReset();
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -151,6 +158,14 @@ describe("DozoGroupLeaderRow", () => {
     await render();
     await act(async () => choice("Kumo").click());
     expect(api.alert).toHaveBeenCalledWith("That bot is not in this group.");
+  });
+
+  it("reads the leader again on a roster signal", async () => {
+    await render();
+    api.onRoster?.();
+    expect(api.invalidate).toHaveBeenCalledWith({
+      queryKey: ["dozoGroupLeader/get", { groupId: "group-1" }],
+    });
   });
 
   it("shows nothing until the leader is read", async () => {
