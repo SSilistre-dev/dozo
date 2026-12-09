@@ -20772,8 +20772,8 @@
     },
     {
       "file": "packages/db/src/index.ts",
-      "find": "export * from \"./dozo-chat-allows.js\";\n",
-      "replace": "export * from \"./dozo-chat-allows.js\";\nexport * from \"./dozo-bot-trust.js\";\n",
+      "find": "export * from \"./dozo-chat-allows.js\";\nexport * from \"./bots/bot-email-address.js\";",
+      "replace": "export * from \"./dozo-chat-allows.js\";\nexport * from \"./dozo-bot-trust.js\";\nexport * from \"./bots/bot-email-address.js\";",
       "requires": [
         "packages/db/src/dozo-bot-trust.ts"
       ],
@@ -20781,8 +20781,8 @@
     },
     {
       "file": "apps/api/src/auth/security-audit.ts",
-      "find": "  \"dozoCommandRules.remove\": { type: \"approval.policy.changed\", fields: [\"id\"] },\n",
-      "replace": "  \"dozoCommandRules.remove\": { type: \"approval.policy.changed\", fields: [\"id\"] },\n  \"dozoBotTrust.set\": { type: \"approval.policy.changed\", fields: [\"botId\", \"level\"] },\n",
+      "find": "  \"dozoCommandRules.remove\": { type: \"approval.policy.changed\", fields: [\"id\"] },\n  \"dozoCommandRules.update\": { type: \"approval.policy.changed\", fields: [\"id\", \"effect\"] },\n",
+      "replace": "  \"dozoCommandRules.remove\": { type: \"approval.policy.changed\", fields: [\"id\"] },\n  \"dozoBotTrust.set\": { type: \"approval.policy.changed\", fields: [\"botId\", \"level\"] },\n  \"dozoCommandRules.update\": { type: \"approval.policy.changed\", fields: [\"id\", \"effect\"] },\n",
       "reason": "bot trust: changing how a bot's calls are approved is an approval policy change in the audit log, like changing the approval mode"
     },
     {
@@ -20793,8 +20793,8 @@
     },
     {
       "file": "packages/adapters/src/runs/assembly/run-trust.ts",
-      "find": "import { savedApprovalRules, withDozoChatAllows } from \"../../dozo-chat-allow.js\";\n",
-      "replace": "import { savedApprovalRules, withDozoChatAllows } from \"../../dozo-chat-allow.js\";\nimport { dozoBotTrustLoader, dozoBotTrustPreference, dozoBotTrustRules } from \"../../dozo-bot-trust.js\";\n",
+      "find": "import { savedApprovalRules, withDozoChatAllows } from \"../../dozo-chat-allow.js\";\n\n",
+      "replace": "import { savedApprovalRules, withDozoChatAllows } from \"../../dozo-chat-allow.js\";\nimport { dozoBotTrustLoader, dozoBotTrustPreference, dozoBotTrustRules } from \"../../dozo-bot-trust.js\";\n\n",
       "requires": [
         "packages/adapters/src/dozo-bot-trust.ts"
       ],
@@ -20802,8 +20802,8 @@
     },
     {
       "file": "packages/adapters/src/runs/assembly/run-trust.ts",
-      "find": "  let approvalRulesPromise: Promise<ActionApprovalRule[]> | undefined;\n",
-      "replace": "  const loadDozoBotTrust = dozoBotTrustLoader(deps.prisma, {\n    botId,\n    userId: run.userId,\n    ownerWords: ownerStartedRun && !messagingChannelRun,\n  });\n  let approvalRulesPromise: Promise<ActionApprovalRule[]> | undefined;\n",
+      "find": "  } = input;\n  let approvalRulesPromise: Promise<ActionApprovalRule[]> | undefined;\n",
+      "replace": "  } = input;\n  const loadDozoBotTrust = dozoBotTrustLoader(deps.prisma, {\n    botId,\n    userId: run.userId,\n    ownerWords: ownerStartedRun && !messagingChannelRun,\n  });\n  let approvalRulesPromise: Promise<ActionApprovalRule[]> | undefined;\n",
       "requires": [
         "packages/adapters/src/dozo-bot-trust.ts"
       ],
@@ -20829,8 +20829,8 @@
     },
     {
       "file": "packages/adapters/src/runs/tools/run-tool-gate.ts",
-      "find": "import { wholeApprovalRefusal } from \"../../dozo-whole-approval.js\";\n",
-      "replace": "import { wholeApprovalRefusal } from \"../../dozo-whole-approval.js\";\nimport { dozoBotAlwaysAsks } from \"../../dozo-bot-trust.js\";\n",
+      "find": "import { wholeApprovalRefusal } from \"../../dozo-whole-approval.js\";\nimport { callMediaTool } from \"./run-tools-files.js\";\n",
+      "replace": "import { wholeApprovalRefusal } from \"../../dozo-whole-approval.js\";\nimport { dozoBotAlwaysAsks } from \"../../dozo-bot-trust.js\";\nimport { callMediaTool } from \"./run-tools-files.js\";\n",
       "requires": [
         "packages/adapters/src/dozo-bot-trust.ts"
       ],
