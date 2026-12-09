@@ -1,5 +1,5 @@
+import { isOwnerRole } from "./billing/billing.js";
 import type { Prisma } from "./database/client.js";
-import { isSpaceOwner } from "./spaces/space-members.js";
 
 /** What an owner may answer on another member's approval card; the chat's snapshot sends it. */
 export const OTHERS_CARD_ANSWERS: readonly string[] = ["allow", "deny"];
@@ -24,7 +24,14 @@ export async function dozoAnswersFor(
   const ownsBot = await tx.bot.count({
     where: { id: run.botId, spaceId: input.spaceId, userId: input.answeredByUserId },
   });
-  return ownsBot > 0 || isSpaceOwner(tx, { spaceId: input.spaceId, userId: input.answeredByUserId });
+  if (ownsBot > 0) return true;
+  // spaces/space-members.ts's isSpaceOwner, which this file cannot import: that module reaches
+  // threads/thread-ask.ts, which imports this one.
+  const member = await tx.spaceMember.findUnique({
+    where: { spaceId_userId: { spaceId: input.spaceId, userId: input.answeredByUserId } },
+    select: { role: true },
+  });
+  return Boolean(member && isOwnerRole(member.role));
 }
 
 /** The draft the owner let go ahead is the one the bot wrote, word for word. */

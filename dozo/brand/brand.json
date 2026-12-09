@@ -2388,6 +2388,15 @@
     },
     {
       "file": "packages/db/src/computers/computers.ts",
+      "find": "/**\n * Per-user ceiling on Computer records that still back a live bot, or 0 when unset.\n *\n * Each Computer row becomes a sandbox container once provisioned, so an unbounded\n * record count means an unbounded container fleet for one user. A team computer is\n * one row per space and user, shared by that user's bots there, and counts once, not per bot.\n */\nexport function resolveMaxComputersPerUser(\n  value = process.env.SANDBOX_MAX_COMPUTERS_PER_USER,\n): number {\n  if (value === undefined || value.trim() === \"\" || value.trim() === \"0\") return 0;\n  const limit = Number(value);\n  if (!Number.isSafeInteger(limit) || limit < 1) {\n    throw new Error(\n      \"SANDBOX_MAX_COMPUTERS_PER_USER must be a positive integer, or 0 for no configured cap\",\n    );\n  }\n  return limit;\n}\n",
+      "replace": "export { resolveMaxComputersPerUser } from \"../dozo-computer-cap.js\";\n",
+      "requires": [
+        "packages/db/src/dozo-computer-cap.ts"
+      ],
+      "reason": "plan limits: SANDBOX_MAX_COMPUTERS_PER_USER is read in dozo-computer-cap.ts (upstream's function, moved there) and re-exported here, so the fork's limit files that read it do not import computers.ts back (no import cycle)"
+    },
+    {
+      "file": "packages/db/src/computers/computers.ts",
       "find": "  const limit = resolveMaxComputersPerUser();\n  if (limit <= 0) return;\n",
       "replace": "  const limit = await computerLimitFor(prisma, { computerId: input.computerId });\n  if (limit <= 0) return;\n",
       "requires": [
@@ -19140,7 +19149,7 @@
       "find": "function busyRunWhere(\n  run: Pick<ChatWaitingRun, \"id\" | \"botId\" | \"createdAt\">,\n  now: Date,\n): Prisma.RunWhereInput {\n  return {\n    id: { not: run.id },",
       "replace": "function busyRunWhere(\n  run: Pick<ChatWaitingRun, \"id\" | \"botId\" | \"createdAt\">,\n  now: Date,\n  parked: readonly string[] = [],\n): Prisma.RunWhereInput {\n  return {\n    id: { notIn: [run.id, ...parked] },",
       "requires": [
-        "packages/adapters/src/dozo-chat-hold.ts"
+        "packages/adapters/src/dozo-parked-runs.ts"
       ],
       "reason": "account waits: a run waiting for a model account (`parked`, read by dozoParkedRunIds) does not hold its chat, so the chat's scheduled tasks and other bots' messages do not wait hours for it; any other run waiting between attempts holds it as before"
     },
@@ -19149,7 +19158,7 @@
       "find": "  now: Date,\n): Prisma.RunWhereInput {\n  const chatFree: Prisma.RunWhereInput = { thread: { runs: { none: busyRunWhere(run, now) } } };",
       "replace": "  now: Date,\n  parked: readonly string[] = [],\n): Prisma.RunWhereInput {\n  const chatFree: Prisma.RunWhereInput = {\n    thread: { runs: { none: busyRunWhere(run, now, parked) } },\n  };",
       "requires": [
-        "packages/adapters/src/dozo-chat-hold.ts"
+        "packages/adapters/src/dozo-parked-runs.ts"
       ],
       "reason": "account waits: a claim's chat check leaves out the bot's runs that wait for a model account"
     },
@@ -19158,25 +19167,26 @@
       "find": "      where: { threadId: run.threadId, ...busyRunWhere(run, new Date()) },",
       "replace": "      where: {\n        threadId: run.threadId,\n        ...busyRunWhere(run, new Date(), await parkedRunIds(deps.prisma, run.botId, new Date())),\n      },",
       "requires": [
-        "packages/adapters/src/dozo-chat-hold.ts"
+        "packages/adapters/src/dozo-parked-runs.ts"
       ],
       "reason": "account waits: a held run's look at its chat leaves out the bot's runs that wait for a model account"
     },
     {
       "file": "packages/adapters/src/runs/lifecycle/chat-wait.ts",
       "find": "import type { ExecutorDeps } from \"../executor/executor-deps.js\";\nimport { wakeRun }",
-      "replace": "import type { ExecutorDeps } from \"../executor/executor-deps.js\";\nimport { parkedRunIds } from \"../../dozo-chat-hold.js\";\nimport { wakeRun }",
+      "replace": "import type { ExecutorDeps } from \"../executor/executor-deps.js\";\nimport { parkedRunIds } from \"../../dozo-parked-runs.js\";\nimport { wakeRun }",
       "requires": [
-        "packages/adapters/src/dozo-chat-hold.ts"
+        "packages/adapters/src/dozo-parked-runs.ts"
       ],
       "reason": "account waits: the import of the rule above"
     },
     {
       "file": "packages/adapters/src/runs/lifecycle/run-lifecycle.ts",
       "find": "} from \"./chat-wait.js\";\nimport { notifyRun }",
-      "replace": "} from \"./chat-wait.js\";\nimport type { ChatHold } from \"../../dozo-chat-hold.js\";\nimport { afterChatHold, holdForChat, parkedRunIds } from \"../../dozo-chat-hold.js\";\nimport { notifyRun }",
+      "replace": "} from \"./chat-wait.js\";\nimport type { ChatHold } from \"../../dozo-chat-hold.js\";\nimport { afterChatHold, holdForChat } from \"../../dozo-chat-hold.js\";\nimport { parkedRunIds } from \"../../dozo-parked-runs.js\";\nimport { notifyRun }",
       "requires": [
-        "packages/adapters/src/dozo-chat-hold.ts"
+        "packages/adapters/src/dozo-chat-hold.ts",
+        "packages/adapters/src/dozo-parked-runs.ts"
       ],
       "reason": "account waits: the import of the three rules below and the one after them"
     },
@@ -19185,7 +19195,8 @@
       "find": "  const waitsForChat = isWaitingForFirstChatTurn(run);\n  const leaseRun = () =>",
       "replace": "  const waitsForChat = isWaitingForFirstChatTurn(run);\n  // A run that waits for its chat leaves out the bot's runs that wait for a model account and are\n  // not due; one woken from such a wait waits for a run working in its chat (holdForChat).\n  const chatHold: ChatHold = {};\n  const parked = waitsForChat ? await parkedRunIds(deps.prisma, run.botId, new Date()) : [];\n  const leaseRun = () =>",
       "requires": [
-        "packages/adapters/src/dozo-chat-hold.ts"
+        "packages/adapters/src/dozo-chat-hold.ts",
+        "packages/adapters/src/dozo-parked-runs.ts"
       ],
       "reason": "account waits: what a claim needs for its chat check: the bot's runs waiting for a model account, read only for a run that waits for its chat"
     },

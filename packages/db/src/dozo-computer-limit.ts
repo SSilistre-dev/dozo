@@ -1,7 +1,7 @@
 import { ClientError } from "@rakazo/core";
-import { resolveMaxComputersPerUser } from "./computers/computers.js";
 import type { PrismaClient } from "./database/client.js";
 import { runAsSystemInTransaction } from "./database/row-security.js";
+import { resolveMaxComputersPerUser } from "./dozo-computer-cap.js";
 import { DOZO_PLAN_GRANT_SELECT, paidTierOf, tierInForce } from "./dozo-plan-grant.js";
 import { readPlanLimits } from "./dozo-plan-quotas.js";
 import { readSiteSettings } from "./dozo-site-settings.js";
