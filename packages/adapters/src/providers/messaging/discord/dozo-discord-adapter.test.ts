@@ -379,13 +379,14 @@ describe("Discord sends", () => {
   ])("reports %s without the token", async (_case, response, expected) => {
     const { adapter } = restAdapter(() => response);
 
-    const error = await adapter
-      .postMessage(DM, "hi")
-      .catch((caught: unknown) => caught as DiscordApiError);
+    const error: unknown = await adapter.postMessage(DM, "hi").then(
+      () => undefined,
+      (caught: unknown) => caught,
+    );
 
     expect(error).toBeInstanceOf(DiscordApiError);
     expect(error).toMatchObject(expected);
-    expect(error.message).not.toContain(TOKEN);
+    expect((error as DiscordApiError).message).not.toContain(TOKEN);
   });
 });
 
@@ -492,10 +493,13 @@ describe("Discord link address", () => {
       Response.json({ message: "401: Unauthorized" }, { status: 401 }),
     );
 
-    const error = await adapter.resolveLinkAddress().catch((caught: unknown) => caught as Error);
+    const error = await adapter.resolveLinkAddress().then(
+      () => undefined,
+      (caught: unknown) => caught as Error,
+    );
 
-    expect(error.message).toBe("Messaging link address unavailable");
-    expect(error.message).not.toContain(TOKEN);
+    expect(error?.message).toBe("Messaging link address unavailable");
+    expect(error?.message).not.toContain(TOKEN);
     expect(adapter.verifiedLinkAddress).toBeUndefined();
     expect(await adapter.resolveLinkAddress()).toBeUndefined();
     expect(requests).toHaveLength(1);
