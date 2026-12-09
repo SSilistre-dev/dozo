@@ -38,6 +38,6 @@ export const dozoFeaturesContract = /* @__PURE__ */ (() => ({
   dozoReplays: dozoReplaysContract,
   dozoPortPreview: dozoPortPreviewContract,
   dozoNotifyLevels: dozoNotifyLevelsContract,
-  dozoChatContext: dozoChatContextContract,
   dozoBotTrust: dozoBotTrustContract,
+  dozoChatContext: dozoChatContextContract,
 }))();
