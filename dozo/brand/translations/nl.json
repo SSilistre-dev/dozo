@@ -579,5 +579,14 @@
  "Arrive silently": "Stil binnenkomen",
  "Only when I'm needed": "Alleen als ik nodig ben",
  "When I'm needed": "Als ik nodig ben",
- "Notifications on this device": "Meldingen op dit apparaat"
+ "Notifications on this device": "Meldingen op dit apparaat",
+ "Answer several": "Meerdere beantwoorden",
+ "Select": "Selecteren",
+ "{done, plural, one {# done} other {# done}}": "{done, plural, one {# gedaan} other {# gedaan}}",
+ "{skipped, plural, one {# didn't offer this} other {# didn't offer this}}": "{skipped, plural, one {# bood dit niet aan} other {# boden dit niet aan}}",
+ "{closed, plural, one {# was no longer waiting} other {# were no longer waiting}}": "{closed, plural, one {# wachtte niet meer} other {# wachtten niet meer}}",
+ "{refused, plural, one {# was refused} other {# were refused}}": "{refused, plural, one {# is geweigerd} other {# zijn geweigerd}}",
+ "{failed, plural, one {# could not be changed} other {# could not be changed}}": "{failed, plural, one {# kon niet worden gewijzigd} other {# konden niet worden gewijzigd}}",
+ "You can't answer this card that way.": "Je kunt deze kaart niet op die manier beantwoorden.",
+ "That answer doesn't fit this card.": "Dat antwoord past niet bij deze kaart."
 }

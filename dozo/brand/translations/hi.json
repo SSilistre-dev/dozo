@@ -502,5 +502,14 @@
  "Arrive silently": "चुपचाप आएँ",
  "Only when I'm needed": "केवल जब मेरी ज़रूरत हो",
  "When I'm needed": "जब मेरी ज़रूरत हो",
- "Notifications on this device": "इस डिवाइस पर सूचनाएँ"
+ "Notifications on this device": "इस डिवाइस पर सूचनाएँ",
+ "Answer several": "कई का एक साथ जवाब दें",
+ "Select": "चुनें",
+ "{done, plural, one {# done} other {# done}}": "{done, plural, one {# पूरा हुआ} other {# पूरे हुए}}",
+ "{skipped, plural, one {# didn't offer this} other {# didn't offer this}}": "{skipped, plural, one {# में यह विकल्प नहीं था} other {# में यह विकल्प नहीं था}}",
+ "{closed, plural, one {# was no longer waiting} other {# were no longer waiting}}": "{closed, plural, one {# अब प्रतीक्षा में नहीं था} other {# अब प्रतीक्षा में नहीं थे}}",
+ "{refused, plural, one {# was refused} other {# were refused}}": "{refused, plural, one {# अस्वीकार किया गया} other {# अस्वीकार किए गए}}",
+ "{failed, plural, one {# could not be changed} other {# could not be changed}}": "{failed, plural, one {# बदला नहीं जा सका} other {# बदले नहीं जा सके}}",
+ "You can't answer this card that way.": "आप इस कार्ड का इस तरह जवाब नहीं दे सकते।",
+ "That answer doesn't fit this card.": "यह जवाब इस कार्ड से मेल नहीं खाता।"
 }

@@ -501,5 +501,14 @@
  "Arrive silently": "Dostarczaj bez dźwięku",
  "Only when I'm needed": "Tylko gdy jestem potrzebny",
  "When I'm needed": "Gdy jestem potrzebny",
- "Notifications on this device": "Powiadomienia na tym urządzeniu"
+ "Notifications on this device": "Powiadomienia na tym urządzeniu",
+ "Answer several": "Odpowiedz na kilka",
+ "Select": "Wybierz",
+ "{done, plural, one {# done} other {# done}}": "{done, plural, one {Gotowe: #} few {Gotowe: #} many {Gotowe: #} other {Gotowe: #}}",
+ "{skipped, plural, one {# didn't offer this} other {# didn't offer this}}": "{skipped, plural, one {Bez tej opcji: #} few {Bez tej opcji: #} many {Bez tej opcji: #} other {Bez tej opcji: #}}",
+ "{closed, plural, one {# was no longer waiting} other {# were no longer waiting}}": "{closed, plural, one {Już nie czekały: #} few {Już nie czekały: #} many {Już nie czekały: #} other {Już nie czekały: #}}",
+ "{refused, plural, one {# was refused} other {# were refused}}": "{refused, plural, one {Odrzucone: #} few {Odrzucone: #} many {Odrzucone: #} other {Odrzucone: #}}",
+ "{failed, plural, one {# could not be changed} other {# could not be changed}}": "{failed, plural, one {Nie udało się zmienić: #} few {Nie udało się zmienić: #} many {Nie udało się zmienić: #} other {Nie udało się zmienić: #}}",
+ "You can't answer this card that way.": "Nie możesz odpowiedzieć na tę kartę w ten sposób.",
+ "That answer doesn't fit this card.": "Ta odpowiedź nie pasuje do tej karty."
 }

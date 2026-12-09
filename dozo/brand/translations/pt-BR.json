@@ -513,5 +513,14 @@
  "Arrive silently": "Chegar em silêncio",
  "Only when I'm needed": "Só quando precisarem de mim",
  "When I'm needed": "Quando precisarem de mim",
- "Notifications on this device": "Notificações neste dispositivo"
+ "Notifications on this device": "Notificações neste dispositivo",
+ "Answer several": "Responder várias",
+ "Select": "Selecionar",
+ "{done, plural, one {# done} other {# done}}": "{done, plural, one {# concluída} many {# concluídas} other {# concluídas}}",
+ "{skipped, plural, one {# didn't offer this} other {# didn't offer this}}": "{skipped, plural, one {# não oferecia isso} many {# não ofereciam isso} other {# não ofereciam isso}}",
+ "{closed, plural, one {# was no longer waiting} other {# were no longer waiting}}": "{closed, plural, one {# já não estava aguardando} many {# já não estavam aguardando} other {# já não estavam aguardando}}",
+ "{refused, plural, one {# was refused} other {# were refused}}": "{refused, plural, one {# foi recusada} many {# foram recusadas} other {# foram recusadas}}",
+ "{failed, plural, one {# could not be changed} other {# could not be changed}}": "{failed, plural, one {# não pôde ser alterada} many {# não puderam ser alteradas} other {# não puderam ser alteradas}}",
+ "You can't answer this card that way.": "Você não pode responder a este cartão dessa forma.",
+ "That answer doesn't fit this card.": "Essa resposta não combina com este cartão."
 }

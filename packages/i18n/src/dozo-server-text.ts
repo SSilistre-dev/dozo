@@ -37,6 +37,8 @@ export const SERVER_SENTENCES: ReadonlySet<string> = new Set([
   "The page browser could not accept this request, so nothing was done.",
   "The bot is no longer waiting",
   "The bot is waiting for someone else",
+  "You can't answer this card that way.",
+  "That answer doesn't fit this card.",
   "Space not found",
   "Space name must be readable and between 1 and 60 characters",
   "The default space cannot be deleted",
