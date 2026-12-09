@@ -503,6 +503,33 @@ Requests name an extra chat as `chatBotId` with `chatId`, never as `botId`. Depl
 writing to the main chat. Clearing works in the main chat only; it clears the helper threads the
 main chat started, not those of an extra chat.
 
+## Discord
+
+Discord is one more chat app beside Telegram and Slack, off until the operator saves a bot token as
+a deployment messaging connection:
+
+```sh
+echo '{"botToken":"<token from the Discord developer portal>"}' \
+  | node apps/api/dist/cli/admin.js messaging set discord
+```
+
+`messaging pause|enable|remove discord` work as for Linq. The token is stored encrypted in
+`integration_provider_configs`; no environment variable reads it.
+
+- Code: `packages/adapters/src/providers/messaging/discord/` (`dozo-discord-gateway.ts`,
+  `dozo-discord-adapter.ts`, `dozo-discord-messaging.ts`), registered by the wrapper
+  `packages/adapters/src/messaging/dozo-deployment-messaging-codecs.ts`; the name "Discord" is an
+  anchored rule in `packages/core/src/messaging/messaging-providers.ts`.
+- No dependency: Node's own WebSocket holds one Gateway session in the API process (the one that
+  owns the inbound sink); the worker only sends over REST. The adapter module loads on first use.
+- A person links a DM by sending the link code from Settings → Messaging to the bot's `@username`.
+  In a server channel the bot hears only messages that mention it (it asks for no privileged
+  intent), and the channel becomes a group chat as on Telegram.
+- Replies never ping: every send carries `allowed_mentions: { parse: [] }`.
+- Known limits: approval cards arrive as text with their link, not Discord buttons; no slash
+  commands; several API instances would each open a session and see every message twice (the
+  inbound handle dedupes it, but one API process is the supported shape).
+
 ## Organization logo
 
 An organization's owner uploads its logo under Settings, Organization
@@ -1215,33 +1242,6 @@ tools) for the same member's later runs in that chat only.
   Always allow saves a rule for those words (`dozo_command_policies`), which this does not mirror.
 - Not covered: a bot's main chat cannot be archived, so its allows last until the chat or the bot is
   deleted; rewinding a chat keeps them.
-
-## Discord
-
-Discord is one more chat app beside Telegram and Slack, off until the operator saves a bot token as
-a deployment messaging connection:
-
-```sh
-echo '{"botToken":"<token from the Discord developer portal>"}' \
-  | node apps/api/dist/cli/admin.js messaging set discord
-```
-
-`messaging pause|enable|remove discord` work as for Linq. The token is stored encrypted in
-`integration_provider_configs`; no environment variable reads it.
-
-- Code: `packages/adapters/src/providers/messaging/discord/` (`dozo-discord-gateway.ts`,
-  `dozo-discord-adapter.ts`, `dozo-discord-messaging.ts`), registered by the wrapper
-  `packages/adapters/src/messaging/dozo-deployment-messaging-codecs.ts`; the name "Discord" is an
-  anchored rule in `packages/core/src/messaging/messaging-providers.ts`.
-- No dependency: Node's own WebSocket holds one Gateway session in the API process (the one that
-  owns the inbound sink); the worker only sends over REST. The adapter module loads on first use.
-- A person links a DM by sending the link code from Settings → Messaging to the bot's `@username`.
-  In a server channel the bot hears only messages that mention it (it asks for no privileged
-  intent), and the channel becomes a group chat as on Telegram.
-- Replies never ping: every send carries `allowed_mentions: { parse: [] }`.
-- Known limits: approval cards arrive as text with their link, not Discord buttons; no slash
-  commands; several API instances would each open a session and see every message twice (the
-  inbound handle dedupes it, but one API process is the supported shape).
 
 ## Status and known limits
 

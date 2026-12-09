@@ -20729,6 +20729,24 @@
       "reason": "message queue: the owner's Stop from a messaging app starts the next queued message after its commit"
     },
     {
+      "file": "packages/adapters/src/messaging/deployment-messaging-settings.ts",
+      "find": "import { deploymentMessagingCodecs } from \"./deployment-messaging-codecs.js\";",
+      "replace": "import { deploymentMessagingCodecs } from \"./dozo-deployment-messaging-codecs.js\";",
+      "requires": [
+        "packages/adapters/src/messaging/dozo-deployment-messaging-codecs.ts",
+        "packages/adapters/src/providers/messaging/discord/dozo-discord-messaging.ts",
+        "packages/adapters/src/providers/messaging/discord/dozo-discord-adapter.ts",
+        "packages/adapters/src/providers/messaging/discord/dozo-discord-gateway.ts"
+      ],
+      "reason": "Discord chat app: its bot token is a deployment messaging connection (admin messaging set discord), so its codec joins upstream's list through a wrapper"
+    },
+    {
+      "file": "packages/core/src/messaging/messaging-providers.ts",
+      "find": "  teams: \"Microsoft Teams\",\n};",
+      "replace": "  teams: \"Microsoft Teams\",\n  discord: \"Discord\",\n};",
+      "reason": "Discord chat app: the user-facing name in the chat-app catalog, so settings, routines and the integrations catalog call it Discord"
+    },
+    {
       "file": "apps/api/src/messaging/messaging-owner-commands.ts",
       "find": "  if (stop?.runIds.length) await finishThreadStop(deps, identity, target, stop);\n}",
       "replace": "  if (stop?.runIds.length) await finishThreadStop(deps, identity, target, stop);\n  await dozoStartQueuedInThread(deps, target.threadId);\n}",
@@ -20769,24 +20787,6 @@
         "packages/db/src/dozo-collection-targets.ts"
       ],
       "reason": "collection targets (tenant isolation): the same check when a collection's fields are changed"
-    },
-    {
-      "file": "packages/adapters/src/messaging/deployment-messaging-settings.ts",
-      "find": "import { deploymentMessagingCodecs } from \"./deployment-messaging-codecs.js\";",
-      "replace": "import { deploymentMessagingCodecs } from \"./dozo-deployment-messaging-codecs.js\";",
-      "requires": [
-        "packages/adapters/src/messaging/dozo-deployment-messaging-codecs.ts",
-        "packages/adapters/src/providers/messaging/discord/dozo-discord-messaging.ts",
-        "packages/adapters/src/providers/messaging/discord/dozo-discord-adapter.ts",
-        "packages/adapters/src/providers/messaging/discord/dozo-discord-gateway.ts"
-      ],
-      "reason": "Discord chat app: its bot token is a deployment messaging connection (admin messaging set discord), so its codec joins upstream's list through a wrapper"
-    },
-    {
-      "file": "packages/core/src/messaging/messaging-providers.ts",
-      "find": "  teams: \"Microsoft Teams\",\n};",
-      "replace": "  teams: \"Microsoft Teams\",\n  discord: \"Discord\",\n};",
-      "reason": "Discord chat app: the user-facing name in the chat-app catalog, so settings, routines and the integrations catalog call it Discord"
     }
   ],
   "assets": {
