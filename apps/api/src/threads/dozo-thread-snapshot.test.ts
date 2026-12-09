@@ -26,6 +26,7 @@ describe("a chat's snapshot and the Space's owner", () => {
     expect(await threadSnapshot(deps, target, "ada", read)).toEqual({
       ...base,
       viewerAnswersApprovals: true,
+      othersCardAnswers: ["allow", "deny"],
     });
     for (const viewer of ["grace", "stranger", undefined])
       expect(await threadSnapshot(deps, target, viewer, read)).toEqual(base);
@@ -38,6 +39,7 @@ describe("a chat's snapshot and the Space's owner", () => {
     expect(await threadSnapshot(deps, chat, "linus", read)).toEqual({
       ...base,
       viewerAnswersApprovals: true,
+      othersCardAnswers: ["allow", "deny"],
     });
     expect(await threadSnapshot(deps, chat, "grace", read)).toEqual(base);
   });

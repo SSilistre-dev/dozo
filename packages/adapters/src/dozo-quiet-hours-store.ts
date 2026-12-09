@@ -6,7 +6,12 @@ import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import { runAsSystem } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import type { DozoQuietHoursChange } from "./dozo-quiet-hours-clock.js";
-import { dozoQuietRangesAfter, withFirstHours } from "./dozo-quiet-hours-clock.js";
+import {
+  dozoInQuietHours,
+  dozoQuietHoursEnd,
+  dozoQuietRangesAfter,
+  withFirstHours,
+} from "./dozo-quiet-hours-clock.js";
 
 // The account's quiet hours in the database: reading them and saving a change (see
 // dozo-quiet-hours.ts).
@@ -77,15 +82,51 @@ export async function readDozoQuietState(
   return { ranges: quietRanges(row), notifications: row?.notifications ?? "wait" };
 }
 
-/** Sets what the account's pushes do inside its quiet hours. */
+type QuietTx = Pick<PrismaClient, "$queryRaw" | "$executeRaw" | "user">;
+
+/** One save at a time per account, until the transaction ends. */
+async function lockQuiet(tx: QuietTx, userId: string) {
+  await tx.$queryRaw`
+    SELECT pg_advisory_xact_lock(hashtextextended(${`dozo-quiet-hours:${userId}`}, 0))::text AS "lock"`;
+}
+
+/**
+ * Moves the pushes and alerts held for the account's quiet hours (the push.held and alert.held
+ * jobs) to when the hours as saved now end, or to now when they no longer hold them, in the
+ * save's transaction. A job already running is left to deliver.
+ */
+async function moveHeldNotices(tx: QuietTx, userId: string) {
+  const [row] = await selectQuiet(tx, userId);
+  const user = await tx.user.findUnique({ where: { id: userId }, select: { timezone: true } });
+  const ranges = quietRanges(row);
+  const timeZone = user?.timezone ?? "UTC";
+  const now = new Date();
+  const holds =
+    (row?.notifications ?? "wait") === "wait" &&
+    ranges.length > 0 &&
+    dozoInQuietHours(ranges, now, timeZone);
+  const runAt = holds ? dozoQuietHoursEnd(ranges, now, timeZone) : now;
+  await tx.$executeRaw`
+    UPDATE graphile_worker._private_jobs SET run_at = ${runAt.toISOString()}::timestamptz
+    WHERE locked_at IS NULL
+      AND (starts_with(key, ${`push.held:${userId}:`}) OR starts_with(key, ${`alert.held:${userId}:`}))`;
+}
+
+/** Sets what the account's pushes and alerts do inside its quiet hours. */
 export async function saveDozoQuietNotifications(
   prisma: PrismaClient,
   userId: string,
   notifications: DozoQuietNotifications,
 ): Promise<void> {
-  await prisma.$executeRaw`
-    INSERT INTO dozo_quiet_notifications ("userId", mode) VALUES (${userId}, ${notifications})
-    ON CONFLICT ("userId") DO UPDATE SET mode = EXCLUDED.mode, "updatedAt" = CURRENT_TIMESTAMP`;
+  await runAsSystem("set what an account's notices do in quiet hours", () =>
+    prisma.$transaction(async (tx) => {
+      await lockQuiet(tx, userId);
+      await tx.$executeRaw`
+        INSERT INTO dozo_quiet_notifications ("userId", mode) VALUES (${userId}, ${notifications})
+        ON CONFLICT ("userId") DO UPDATE SET mode = EXCLUDED.mode, "updatedAt" = CURRENT_TIMESTAMP`;
+      await moveHeldNotices(tx, userId);
+    }),
+  );
 }
 
 interface SaveDeps {
@@ -97,7 +138,8 @@ interface SaveDeps {
 /**
  * Changes the account's quiet hours (see {@link dozoQuietRangesAfter}), or clears them with no
  * ranges, and returns what they are now. Routines held for the old hours go back to when they were
- * due and wake now, so the new hours decide again whether they run or wait.
+ * due and wake now, so the new hours decide again whether they run or wait; held pushes and alerts
+ * move to the new end.
  */
 export async function saveDozoQuietHours(
   deps: SaveDeps,
@@ -110,8 +152,7 @@ export async function saveDozoQuietHours(
       deps.prisma.$transaction(async (tx) => {
         // One save at a time per account, so two at once cannot both write position 0, and new
         // times for the first range land on the ranges as they are.
-        await tx.$queryRaw`
-        SELECT pg_advisory_xact_lock(hashtextextended(${`dozo-quiet-hours:${userId}`}, 0))::text AS "lock"`;
+        await lockQuiet(tx, userId);
         const current = "hours" in change ? quietRanges((await selectQuiet(tx, userId))[0]) : [];
         const ranges = dozoQuietRangesAfter(current, change);
         await tx.$executeRaw`DELETE FROM dozo_quiet_hour_ranges WHERE "userId" = ${userId}`;
@@ -155,6 +196,7 @@ export async function saveDozoQuietHours(
           });
           if (count === 1) woken.push(hold);
         }
+        await moveHeldNotices(tx, userId);
         return { ranges, released: woken };
       }),
   );
