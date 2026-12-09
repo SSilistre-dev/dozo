@@ -572,5 +572,7 @@
  "{refused, plural, one {# was refused} other {# were refused}}": "{refused, plural, one {# wurde abgelehnt} other {# wurden abgelehnt}}",
  "{failed, plural, one {# could not be changed} other {# could not be changed}}": "{failed, plural, one {# konnte nicht geändert werden} other {# konnten nicht geändert werden}}",
  "You can't answer this card that way.": "Diese Karte können Sie so nicht beantworten.",
- "That answer doesn't fit this card.": "Diese Antwort passt nicht zu dieser Karte."
+ "That answer doesn't fit this card.": "Diese Antwort passt nicht zu dieser Karte.",
+ "Trusted": "Vertrauenswürdig",
+ "Acts without asking. Block rules still apply.": "Handelt ohne zu fragen. Sperrregeln gelten weiterhin."
 }

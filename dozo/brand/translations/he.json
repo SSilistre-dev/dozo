@@ -513,5 +513,7 @@
  "{refused, plural, one {# was refused} other {# were refused}}": "{refused, plural, one {# נדחה} two {# נדחו} other {# נדחו}}",
  "{failed, plural, one {# could not be changed} other {# could not be changed}}": "{failed, plural, one {לא ניתן היה לשנות #} two {לא ניתן היה לשנות #} other {לא ניתן היה לשנות #}}",
  "You can't answer this card that way.": "אי אפשר לענות על הכרטיס הזה כך.",
- "That answer doesn't fit this card.": "התשובה הזו לא מתאימה לכרטיס הזה."
+ "That answer doesn't fit this card.": "התשובה הזו לא מתאימה לכרטיס הזה.",
+ "Trusted": "מהימן",
+ "Acts without asking. Block rules still apply.": "פועל בלי לשאול. כללי החסימה עדיין חלים."
 }

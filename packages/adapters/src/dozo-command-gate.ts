@@ -11,6 +11,7 @@ import {
 } from "@rakazo/core";
 import { readDozoCommandRules, readDozoHostedAsks, readRoutineWriter } from "@rakazo/db";
 import { reviewArgsTooLong } from "./approvals/auto-review.js";
+import { dozoBotAlwaysAsks } from "./dozo-bot-trust.js";
 import { runCameByToken } from "./dozo-token-run.js";
 import { routineTaskInstructions } from "./routines/routine-watch.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
@@ -50,7 +51,8 @@ export const commandAsked = (args: Record<string, unknown>) => commandAsks.has(a
 /**
  * What the rules of the run's member for this bot say about the call's command on this computer
  * (packages/core/src/dozo-command-rule-match.ts). In a group chat the rules are those of the member
- * whose run it is. A call a block rule refuses is remembered for its refusal.
+ * whose run it is. A call a block rule refuses is remembered for its refusal. A bot that always
+ * asks (dozo-bot-trust.ts) has no allow rule.
  */
 export async function commandRuleMatch(
   ctx: RunContext,
@@ -67,6 +69,7 @@ export async function commandRuleMatch(
     computer,
   });
   if (match === "block") commandBlocks.add(args);
+  else if (match && (await dozoBotAlwaysAsks(ctx))) return undefined;
   return match;
 }
 
@@ -137,7 +140,7 @@ async function runInputHold(
   ctx: RunContext,
   args: Record<string, unknown>,
 ): Promise<"review" | "person" | undefined> {
-  if (await dozoRunStartedFromOutside(ctx)) return "person";
+  if ((await dozoRunStartedFromOutside(ctx)) || (await dozoBotAlwaysAsks(ctx))) return "person";
   if (!(await isRunTainted(ctx))) return undefined;
   if (reviewArgsTooLong({ args } as AutoReviewRequest)) return "person";
   return (await readDozoHostedAsks(ctx.deps.prisma, ctx.run.userId)) ? "person" : "review";

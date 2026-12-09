@@ -511,5 +511,7 @@
  "{refused, plural, one {# was refused} other {# were refused}}": "{refused, plural, other {# 項遭拒絕}}",
  "{failed, plural, one {# could not be changed} other {# could not be changed}}": "{failed, plural, other {# 項無法變更}}",
  "You can't answer this card that way.": "你無法以這種方式回答此卡片。",
- "That answer doesn't fit this card.": "這個回答不適用於此卡片。"
+ "That answer doesn't fit this card.": "這個回答不適用於此卡片。",
+ "Trusted": "受信任",
+ "Acts without asking. Block rules still apply.": "無需詢問即可執行。封鎖規則仍然適用。"
 }

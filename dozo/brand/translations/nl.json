@@ -590,5 +590,7 @@
  "{refused, plural, one {# was refused} other {# were refused}}": "{refused, plural, one {# is geweigerd} other {# zijn geweigerd}}",
  "{failed, plural, one {# could not be changed} other {# could not be changed}}": "{failed, plural, one {# kon niet worden gewijzigd} other {# konden niet worden gewijzigd}}",
  "You can't answer this card that way.": "Je kunt deze kaart niet op die manier beantwoorden.",
- "That answer doesn't fit this card.": "Dat antwoord past niet bij deze kaart."
+ "That answer doesn't fit this card.": "Dat antwoord past niet bij deze kaart.",
+ "Trusted": "Vertrouwd",
+ "Acts without asking. Block rules still apply.": "Handelt zonder te vragen. Blokkeerregels blijven gelden."
 }

@@ -524,5 +524,7 @@
  "{refused, plural, one {# was refused} other {# were refused}}": "{refused, plural, one {# foi recusada} many {# foram recusadas} other {# foram recusadas}}",
  "{failed, plural, one {# could not be changed} other {# could not be changed}}": "{failed, plural, one {# não pôde ser alterada} many {# não puderam ser alteradas} other {# não puderam ser alteradas}}",
  "You can't answer this card that way.": "Você não pode responder a este cartão dessa forma.",
- "That answer doesn't fit this card.": "Essa resposta não combina com este cartão."
+ "That answer doesn't fit this card.": "Essa resposta não combina com este cartão.",
+ "Trusted": "Confiável",
+ "Acts without asking. Block rules still apply.": "Age sem perguntar. As regras de bloqueio continuam valendo."
 }

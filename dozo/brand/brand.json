@@ -20769,6 +20769,81 @@
         "packages/db/src/dozo-collection-targets.ts"
       ],
       "reason": "collection targets (tenant isolation): the same check when a collection's fields are changed"
+    },
+    {
+      "file": "packages/db/src/index.ts",
+      "find": "export * from \"./dozo-chat-allows.js\";\n",
+      "replace": "export * from \"./dozo-chat-allows.js\";\nexport * from \"./dozo-bot-trust.js\";\n",
+      "requires": [
+        "packages/db/src/dozo-bot-trust.ts"
+      ],
+      "reason": "bot trust: the package exports the level a bot's runs and its settings read"
+    },
+    {
+      "file": "apps/api/src/auth/security-audit.ts",
+      "find": "  \"dozoCommandRules.remove\": { type: \"approval.policy.changed\", fields: [\"id\"] },\n",
+      "replace": "  \"dozoCommandRules.remove\": { type: \"approval.policy.changed\", fields: [\"id\"] },\n  \"dozoBotTrust.set\": { type: \"approval.policy.changed\", fields: [\"botId\", \"level\"] },\n",
+      "reason": "bot trust: changing how a bot's calls are approved is an approval policy change in the audit log, like changing the approval mode"
+    },
+    {
+      "file": "packages/i18n/locales/tr/messages.po",
+      "find": "msgstr \"Bu cihazdaki bildirimler\"\n\n#: apps/web/src/components/dozo-quiet-hours-row.tsx",
+      "replace": "msgstr \"Bu cihazdaki bildirimler\"\n\n#: apps/mobile/components/dozo-bot-trust-row.tsx\n#: apps/web/src/pages/shell/dozo-bot-trust-row.tsx\nmsgid \"Trusted\"\nmsgstr \"Güvenilir\"\n\n#: apps/mobile/components/dozo-bot-trust-row.tsx\n#: apps/web/src/pages/shell/dozo-bot-trust-row.tsx\nmsgid \"Acts without asking. Block rules still apply.\"\nmsgstr \"Sormadan çalışır. Engelle kuralları yine geçerlidir.\"\n\n#: apps/web/src/components/dozo-quiet-hours-row.tsx",
+      "reason": "bot trust: the Turkish copy of the Trusted level and the line shown under it"
+    },
+    {
+      "file": "packages/adapters/src/runs/assembly/run-trust.ts",
+      "find": "import { savedApprovalRules, withDozoChatAllows } from \"../../dozo-chat-allow.js\";\n",
+      "replace": "import { savedApprovalRules, withDozoChatAllows } from \"../../dozo-chat-allow.js\";\nimport { dozoBotTrustLoader, dozoBotTrustPreference, dozoBotTrustRules } from \"../../dozo-bot-trust.js\";\n",
+      "requires": [
+        "packages/adapters/src/dozo-bot-trust.ts"
+      ],
+      "reason": "bot trust: the import of the rules below"
+    },
+    {
+      "file": "packages/adapters/src/runs/assembly/run-trust.ts",
+      "find": "  let approvalRulesPromise: Promise<ActionApprovalRule[]> | undefined;\n",
+      "replace": "  const loadDozoBotTrust = dozoBotTrustLoader(deps.prisma, {\n    botId,\n    userId: run.userId,\n    ownerWords: ownerStartedRun && !messagingChannelRun,\n  });\n  let approvalRulesPromise: Promise<ActionApprovalRule[]> | undefined;\n",
+      "requires": [
+        "packages/adapters/src/dozo-bot-trust.ts"
+      ],
+      "reason": "bot trust: the run reads its bot's level once; trusted counts only in a run of the owner's own words"
+    },
+    {
+      "file": "packages/adapters/src/runs/assembly/run-trust.ts",
+      "find": "    }).then((rules) => withDozoChatAllows(deps.prisma, input, rules as ActionApprovalRule[]));\n",
+      "replace": "    }).then(async (rules) =>\n      dozoBotTrustRules(\n        await loadDozoBotTrust(),\n        await withDozoChatAllows(deps.prisma, input, rules as ActionApprovalRule[]),\n      ),\n    );\n",
+      "requires": [
+        "packages/adapters/src/dozo-bot-trust.ts"
+      ],
+      "reason": "bot trust: a bot that always asks reads no allow rule, saved or allowed in this chat, so every gate that reads the run's rules asks; block and ask rules stay"
+    },
+    {
+      "file": "packages/adapters/src/runs/assembly/run-trust.ts",
+      "find": "    }).then((row) => ({\n      enabled: row?.enabled ?? true,\n      skipApprovals: row?.skipApprovals ?? false,\n    }));\n",
+      "replace": "    }).then(async (row) => dozoBotTrustPreference(await loadDozoBotTrust(), {\n      enabled: row?.enabled ?? true,\n      skipApprovals: row?.skipApprovals ?? false,\n    }));\n",
+      "requires": [
+        "packages/adapters/src/dozo-bot-trust.ts"
+      ],
+      "reason": "bot trust: the run's approval mode is Ask for a bot that always asks and Never ask for the owner's own runs of a bot they trust, whatever mode the member picked"
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tool-gate.ts",
+      "find": "import { wholeApprovalRefusal } from \"../../dozo-whole-approval.js\";\n",
+      "replace": "import { wholeApprovalRefusal } from \"../../dozo-whole-approval.js\";\nimport { dozoBotAlwaysAsks } from \"../../dozo-bot-trust.js\";\n",
+      "requires": [
+        "packages/adapters/src/dozo-bot-trust.ts"
+      ],
+      "reason": "bot trust: the import of the rule below"
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tool-gate.ts",
+      "find": "dozoNoChatAllow: lastingWriteGated,\n",
+      "replace": "dozoNoChatAllow: lastingWriteGated, dozoAlwaysAsk: await dozoBotAlwaysAsks(ctx),\n",
+      "requires": [
+        "packages/adapters/src/dozo-bot-trust.ts"
+      ],
+      "reason": "bot trust: the card of a bot that always asks offers no Always allow, Allow in this chat or Always allow this command (dozoBotTrustAsk in dozo-user-computer-gate.ts), since the gate ignores what they save"
     }
   ],
   "assets": {

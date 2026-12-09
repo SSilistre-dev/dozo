@@ -16,6 +16,7 @@ import {
   listApprovalRules,
   PENDING_ASK_SCAN,
   pendingAskIn,
+  readDozoBotTrust,
   readJsonColumn,
   storedBatchActions,
 } from "@rakazo/db";
@@ -115,19 +116,22 @@ export function rulesPassCard(rules: ActionApprovalRule[], kind: string, targets
  * and only a card that offers Always allow. The gate offers it only where a rule for what the card
  * names passes the call (dozoAlwaysCannotPass in packages/adapters/src/dozo-command-gate.ts), so a
  * purchase, a saved card or login, an action that asks each time, an unattended watch, a call that
- * ignores allow rules, a token's run or a once-only card is never found. A card that cannot be read
- * is skipped: it waits for its person.
+ * ignores allow rules, a token's run or a once-only card is never found. Nor is a card of a bot
+ * that now always asks (dozo-bot-trust.ts), posted before it did. A card that cannot be read is skipped:
+ * it waits for its person.
  */
 export async function findRuleCoveredCards(prisma: PrismaClient, member: Member) {
   const runs = await prisma.run.findMany({
     where: { spaceId: member.spaceId, userId: member.userId, status: "waiting_input" },
-    select: { id: true },
+    select: { id: true, botId: true },
   });
   if (!runs.length) return [];
   // As the gate reads them (run-trust.ts), from the copy that applies in this Space.
   const rules = (await listApprovalRules(prisma, member)) as ActionApprovalRule[];
   const cards: Array<{ runId: string; threadId: string; messageId: string }> = [];
   for (const run of runs) {
+    const level = await readDozoBotTrust(prisma, { botId: run.botId, userId: member.userId });
+    if (level === "always_ask") continue;
     const messages = await prisma.message.findMany({
       where: { runId: run.id, role: "bot" },
       orderBy: { seq: "desc" },

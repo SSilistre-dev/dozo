@@ -3,6 +3,7 @@ import type { BotProfileAction } from "./bots/bot-profile-menu";
 import { DozoBotCallsRow } from "./dozo-bot-calls-row";
 import { useDozoBotShareActions } from "./dozo-bot-share";
 import { DozoBotStatsRow } from "./dozo-bot-stats-row";
+import { DozoBotTrustRow } from "./dozo-bot-trust-row";
 import { useDozoComputerFilesActions } from "./dozo-computer-files-action";
 import { DozoNightNotesRow } from "./dozo-night-notes-row";
 
@@ -11,6 +12,7 @@ const BOT_SETTINGS_ROWS: ComponentType<{ botId: string }>[] = [
   DozoBotStatsRow,
   DozoNightNotesRow,
   DozoBotCallsRow,
+  DozoBotTrustRow,
 ];
 
 export function DozoBotSettingsRows({

@@ -554,5 +554,7 @@
  "{refused, plural, one {# was refused} other {# were refused}}": "{refused, plural, one {# a été refusée} many {# ont été refusées} other {# ont été refusées}}",
  "{failed, plural, one {# could not be changed} other {# could not be changed}}": "{failed, plural, one {# n’a pas pu être modifiée} many {# n’ont pas pu être modifiées} other {# n’ont pas pu être modifiées}}",
  "You can't answer this card that way.": "Vous ne pouvez pas répondre à cette carte de cette façon.",
- "That answer doesn't fit this card.": "Cette réponse ne correspond pas à cette carte."
+ "That answer doesn't fit this card.": "Cette réponse ne correspond pas à cette carte.",
+ "Trusted": "De confiance",
+ "Acts without asking. Block rules still apply.": "Agit sans demander. Les règles de blocage s'appliquent toujours."
 }

@@ -525,5 +525,7 @@
  "{refused, plural, one {# was refused} other {# were refused}}": "{refused, plural, other {ถูกปฏิเสธ # รายการ}}",
  "{failed, plural, one {# could not be changed} other {# could not be changed}}": "{failed, plural, other {เปลี่ยนไม่ได้ # รายการ}}",
  "You can't answer this card that way.": "คุณตอบการ์ดนี้แบบนั้นไม่ได้",
- "That answer doesn't fit this card.": "คำตอบนี้ไม่ตรงกับการ์ดนี้"
+ "That answer doesn't fit this card.": "คำตอบนี้ไม่ตรงกับการ์ดนี้",
+ "Trusted": "เชื่อถือได้",
+ "Acts without asking. Block rules still apply.": "ทำงานโดยไม่ถาม กฎการบล็อกยังมีผลอยู่"
 }

@@ -25,6 +25,7 @@ const BOT_SETTINGS_ROWS: DozoLazyLoader<DozoBotSettingsRowProps>[] = [
   () => import("./dozo-bot-stats").then((module) => module.default),
   () => import("./dozo-night-notes-row").then((module) => module.DozoNightNotesRow),
   () => import("./dozo-bot-calls-row").then((module) => module.DozoBotCallsRow),
+  () => import("./dozo-bot-trust-row").then((module) => module.DozoBotTrustRow),
 ];
 
 const menuItems = dozoLazyEntries(BOT_MENU_ITEMS);
