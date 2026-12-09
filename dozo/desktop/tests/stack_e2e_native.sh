@@ -185,6 +185,10 @@ if [ -z "$RELAY" ]; then
   # browser ends with a killed app. On Linux in a real window under Xvfb, with a screenshot of the
   # page and, when ImageMagick is there, of the whole screen (the window and its address bar).
   say "0. the bot's own browser"
+  case "$OS" in
+    macos-*) "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome" --version ;;
+    linux) google-chrome --version ;;
+  esac 2> /dev/null || true
   browser_test() {
     "$BIN" --ignored --exact "browser::e2e::$1" --nocapture > "$LOGS/$1.log" 2>&1
     local rc=$?

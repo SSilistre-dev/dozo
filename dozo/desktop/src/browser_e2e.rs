@@ -562,11 +562,13 @@ async fn e2e_browser_guard_holds_in_windows_and_frames() {
          <button onclick=\"Notification.requestPermission().then(p=>r(p==='granted'?'notify-granted':'notify-refused'))\">Notify</button>"
     );
     let inner = format!(
-        "<button style='width:100%;height:100%' onclick=\"{COPY}parent.postMessage(document.execCommand('copy')?'site-wrote':'site-refused','*')\">Inside</button>"
+        "<button style='width:100%;height:100%' onclick=\"if(self.tried)return;self.tried=1;{COPY}parent.postMessage(document.execCommand('copy')?'site-wrote':'site-refused','*')\">Inside</button>"
     );
     let port = serve_pages(vec![("/inner", inner), ("/", String::new())]);
-    // The outer page names the inner one on another site (localhost against 127.0.0.1), so the
-    // frame runs in a process of its own.
+    // The outer page names the inner one on another site (a public name for 127.0.0.1, as the
+    // proxy refuses localhost), so the frame runs in a process of its own. The name is looked up
+    // outside, so the frame can still be loading when the other buttons are done: it is clicked
+    // until it answers, and it answers once.
     let outer = format!(
         "<!doctype html><title>guard</title>{script}<iframe style='width:300px;height:80px' src='http://127.0.0.1.nip.io:{port}/inner'></iframe>"
     );
@@ -588,9 +590,11 @@ async fn e2e_browser_guard_holds_in_windows_and_frames() {
         .iter()
         .find(|(role, _, _)| role == "Iframe")
         .unwrap_or_else(|| panic!("no frame in {found:?}"));
-    click(&browsers, frame.2).await;
     let mut probe = String::new();
-    for _ in 0..50 {
+    for tries in 0..50 {
+        if tries % 10 == 0 && !probe.contains("site-") {
+            click(&browsers, frame.2).await;
+        }
         probe = nodes(&browsers)
             .await
             .into_iter()
