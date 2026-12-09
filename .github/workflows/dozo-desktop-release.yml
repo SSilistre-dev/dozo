@@ -1,7 +1,7 @@
 name: dozo-desktop-release
 
-# On a `desktop-v<version>` tag, builds the fork's desktop app (dozo/desktop, Tauri 2) for macOS,
-# Windows and Linux, signs each update package with the updater key and puts everything, with the
+# On a `desktop-v<version>` tag, builds the fork's desktop app (dozo/desktop, Tauri 2) for macOS on
+# Apple silicon, Windows and Linux, signs each update package with the updater key and puts everything, with the
 # update manifest latest.json, on a draft GitHub release, then publishes it as the latest release.
 # Publishing is what ships it: the apps read releases/latest/download/latest.json
 # (dozo/desktop/README.md, "Updates"). It is published only when all three built, every file is on
@@ -97,7 +97,7 @@ jobs:
       - name: Toolchain
         run: |
           rustup toolchain install
-          rustup target add aarch64-apple-darwin x86_64-apple-darwin
+          rustup target add aarch64-apple-darwin
           cargo install tauri-cli --version "$(sed -n 's/^TAURI_CLI=//p' build.sh)" --locked
       - name: Icon and logo
         run: |
@@ -141,8 +141,8 @@ jobs:
             unset APPLE_ID APPLE_PASSWORD APPLE_TEAM_ID
             [ -n "$APPLE_API_KEY_PATH" ] || echo "no notary credentials: not notarized"
           fi
-          cargo tauri build --target universal-apple-darwin --bundles app --config "$UPDATER" -- --locked
-          out=target/universal-apple-darwin/release/bundle/macos
+          cargo tauri build --target aarch64-apple-darwin --bundles app --config "$UPDATER" -- --locked
+          out=target/aarch64-apple-darwin/release/bundle/macos
           # Publishing waits on this: Apple's ticket is stapled to the app only once it is notarized.
           if xcrun stapler validate "$out/Dozo.app"; then
             echo "notarized=yes" >> "$GITHUB_OUTPUT"
@@ -303,7 +303,7 @@ jobs:
         run: |
           gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --draft --verify-tag \
             --title "Dozo desktop ${GITHUB_REF_NAME#desktop-v}" \
-            --notes "Dozo desktop for macOS, Windows and Linux. Checksums are in SHA256SUMS.txt." \
+            --notes "Dozo desktop for macOS (Apple silicon), Windows and Linux. Checksums are in SHA256SUMS.txt." \
             dist/*
       # What ships it to every installed app. Any refusal leaves the draft as it is.
       - name: Publish as the latest release

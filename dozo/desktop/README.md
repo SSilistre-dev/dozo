@@ -706,7 +706,7 @@ end to end (below); the code builds for macOS, where it has run by hand only.
   `run/<name>.pid`, and the next start first ends, with its process group, each one still running
   a program from `versions/` (asked, then killed after 10 s); a pid now used by anything else is
   left alone (the program is checked: `/proc/<pid>/exe` on Linux, `ps -o command=` elsewhere).
-  CI runs it on macOS (Apple silicon and Intel) and on Linux with `PR_SET_PDEATHSIG` turned off
+  CI runs it on macOS (Apple silicon) and on Linux with `PR_SET_PDEATHSIG` turned off
   (`tests/stack_e2e_native.sh`).
   Windows: each process runs in a job object of its own, which ends it with what it started and,
   as only the app holds it, with the app however the app ends (`src/stack_windows.rs`).
@@ -832,8 +832,8 @@ Tests: unit tests in each `src/stack*.rs` (stand-in processes for order, restart
 end-to-end tests (`src/stack_e2e.rs`, ignored in a plain `cargo test`) need a bundle built by
 `dozo/server-bundle/build.sh` and run without a window. `tests/stack_e2e_native.sh <dist>
 <workspace>` runs them on Linux or macOS without Docker; the `Desktop stack e2e` jobs of
-`dozo-server-bundle` run it on Ubuntu 22.04, the newest macOS on Apple silicon and macOS 15 on
-Intel, with the bundle that run built, on every pull request that touches this directory, the
+`dozo-server-bundle` run it on Ubuntu 22.04 and the newest macOS on Apple silicon, with the
+bundle that run built, on every pull request that touches this directory, the
 bundle or the relay code. Locally, in the Linux build image:
 
 ```sh
@@ -887,8 +887,8 @@ directory: rustup, Rust and the Tauri CLI go into `.toolchain/` and the build ou
 `target/` (about 4 GB together; both git-ignored). The first run downloads and compiles for several minutes.
 Versions are pinned in `rust-toolchain.toml`, `build.sh` (`TAURI_CLI`) and `Cargo.lock`.
 
-Output: `dist/Dozo.app` and `dist/Dozo.dmg`, one universal app for Apple silicon and Intel Macs
-(macOS 12 or later). The icon and the logo are generated from
+Output: `dist/Dozo.app` and `dist/Dozo.dmg`, for Macs with Apple silicon
+(macOS 12 or later); Intel Macs are not supported. The icon and the logo are generated from
 `dozo/brand/assets/` at build time and are not committed here.
 
 `make olc` does not run `check` (it runs in Docker and Rust is on the host): run it by hand after
@@ -998,6 +998,7 @@ only on the Mac that built it; a downloaded copy is blocked by Gatekeeper.
   başlat" on a Turkish system), holding that one item. Nothing installs until it is picked. On
   Windows the installer closes the app and opens the new one; on macOS and Linux the app restarts.
   If the install fails, the update stays waiting and the menu can be picked again.
+- Intel Macs get no updates: `latest.json` lists only `darwin-aarch64`, the Apple silicon app.
 - A failed check, download, signature or install changes nothing and adds a line to `updates.log`
   (cut to a fresh file past 64 KB, keeping one older file) in the app's log folder (`~/Library/Logs/dev.ssilistre.dozo/`,
   `%LOCALAPPDATA%\dev.ssilistre.dozo\logs\`, `~/.local/share/dev.ssilistre.dozo/logs/`).

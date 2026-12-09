@@ -3,7 +3,7 @@ name: dozo-server-bundle
 # Builds the local server bundle (dozo/server-bundle/README.md) from the branded tree, one per
 # platform, runs the end-to-end smoke test on linux-x64, and the desktop app's own code installs,
 # starts and stops each bundle and pairs a phone through it: natively, without Docker, on Linux and
-# on macOS (Apple silicon and Intel; dozo/desktop/tests/stack_e2e_native.sh, which also updates a
+# on macOS (Apple silicon only; dozo/desktop/tests/stack_e2e_native.sh, which also updates a
 # server installed from a published release to this bundle), and on Windows
 # (dozo/desktop/tests/stack_e2e_windows.ps1). Every one of those has to pass; a macOS bundle that
 # does not build fails its desktop job rather than the bundle job.
@@ -83,7 +83,6 @@ jobs:
           # 22.04: anything compiled during install links against an older glibc.
           - { platform: linux-x64, os: ubuntu-22.04 }
           - { platform: darwin-arm64, os: macos-latest }
-          - { platform: darwin-x64, os: macos-15-intel }
           - { platform: win-x64, os: windows-latest }
     runs-on: ${{ matrix.os }}
     continue-on-error: ${{ startsWith(matrix.platform, 'darwin-') }}
@@ -227,7 +226,6 @@ jobs:
         include:
           - { platform: linux-x64, os: ubuntu-22.04 }
           - { platform: darwin-arm64, os: macos-latest }
-          - { platform: darwin-x64, os: macos-15-intel }
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     defaults:

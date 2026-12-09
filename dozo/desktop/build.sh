@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Builds the Dozo macOS app (Tauri 2, Rust). It runs on the host: Docker cannot build a macOS app.
 # Usage: dozo/desktop/build.sh [check]
-#   (no argument)  install the toolchain if it is missing, build a universal app (Apple silicon
-#                  and Intel), write dist/Dozo.app and dist/Dozo.dmg and print their paths.
+#   (no argument)  install the toolchain if it is missing, build the app for Apple silicon,
+#                  write dist/Dozo.app and dist/Dozo.dmg and print their paths.
 #                  With ~/.config/dozo/sign.conf (see sign.conf.example) both are signed with a
 #                  Developer ID and notarized, or the build fails; without that file the app is
 #                  signed ad hoc.
@@ -95,7 +95,7 @@ gatekeeper() {
 }
 
 build() {
-  local out=target/universal-apple-darwin/release/bundle/macos/Dozo.app app=dist/Dozo.app
+  local out=target/aarch64-apple-darwin/release/bundle/macos/Dozo.app app=dist/Dozo.app
   local dmg=dist/Dozo.dmg stage=target/dmg
   local signed=""
   if [ -e "$SIGN_CONF" ]; then
@@ -106,13 +106,13 @@ build() {
       || die "sign.conf must set DOZO_SIGN_IDENTITY and DOZO_NOTARY_PROFILE (sign.conf.example)"
     signed=1
   fi
-  rustup target add aarch64-apple-darwin x86_64-apple-darwin
+  rustup target add aarch64-apple-darwin
   # Ad-hoc signed by the bundler (tauri.conf.json: signingIdentity "-"); signed again below.
-  cargo tauri build --target universal-apple-darwin --bundles app -- --locked
+  cargo tauri build --target aarch64-apple-darwin --bundles app -- --locked
   rm -rf dist; mkdir -p dist
   ditto "$out" "$app"
-  [ "$(lipo -archs "$app"/Contents/MacOS/* | xargs -n1 | sort | xargs)" = "arm64 x86_64" ] \
-    || die "the app is not universal (arm64 and x86_64)"
+  [ "$(lipo -archs "$app"/Contents/MacOS/* | xargs -n1 | sort -u | xargs)" = "arm64" ] \
+    || die "the app is not for Apple silicon (arm64)"
   [ -z "$signed" ] || sign "$app" Entitlements.plist
   codesign --verify --deep --strict "$app" || die "the app's signature does not verify"
   if [ -n "$signed" ]; then
