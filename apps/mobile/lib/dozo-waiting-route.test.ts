@@ -19,3 +19,17 @@ it("opens a card in an extra chat as that chat, never the bot's main chat", () =
     params: { botId: "b1", chatId: "t-extra", name: "Ada", spaceId: "s1" },
   });
 });
+
+it("opens a card in a group as the group's chat, in its Space", () => {
+  expect(waitingApprovalRoute({ ...card, groupId: "g1" })).toEqual({
+    pathname: "/group-thread",
+    params: { groupId: "g1", threadId: "t-extra", spaceId: "s1" },
+  });
+});
+
+it("opens a card in the bot's main chat by its thread", () => {
+  expect(waitingApprovalRoute(card)).toEqual({
+    pathname: "/thread",
+    params: { botId: "b1", threadId: "t-extra", name: "Ada", spaceId: "s1" },
+  });
+});
