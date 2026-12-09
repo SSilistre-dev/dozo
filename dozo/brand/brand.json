@@ -20780,6 +20780,18 @@
       "find": "wuying-sandbox.ts\": 1,\n  \"packages/adapters/src/runs/tools/run-tool-request.ts\"",
       "replace": "wuying-sandbox.ts\": 1,\n  \"packages/adapters/src/runs/assembly/run-assembly-capabilities.ts\": 1,\n  \"packages/adapters/src/runs/tools/run-tool-request.ts\"",
       "reason": "repository checks on the branded tree: upstream f4c1ec9e0 grew run-assembly-capabilities.ts to 961 lines, and the anchored rules on it (computer, phone, token gate and owner-run checks) take it three lines past the 1000-line limit; the rules are unchanged"
+    },
+    {
+      "file": "packages/adapters/src/providers/computer/local-vm/apple-container-sandbox.test.ts",
+      "find": "HOME='/home/rakazo' RAKAZO_BROWSER_ARGS_STDIN=1",
+      "replace": "HOME='/home/dozo' RAKAZO_BROWSER_ARGS_STDIN=1",
+      "reason": "upstream test fixture: test files keep upstream's name, and the page helper runs with HOME set to the computer's home, which is /home/dozo"
+    },
+    {
+      "file": "packages/core/src/runs/action-approval.property.test.ts",
+      "find": "          if (mode === \"never\") {\n            if (flags.steerable || resolved.source === \"stale_connection\") {\n              expect(gate).toBe(\"deny\");\n            } else {\n              expect(gate).toBe(\"allow\");\n            }\n            return;\n          }\n          if (flags.purchase || flags.mandatory || resolved.decision === \"ask\") {",
+      "replace": "          if (flags.purchase) {\n            expect(gate).toBe(\"ask\");\n            return;\n          }\n          if (mode === \"never\") {\n            if (flags.steerable || resolved.source === \"stale_connection\") {\n              expect(gate).toBe(\"ask\");\n            } else {\n              expect(gate).toBe(\"allow\");\n            }\n            return;\n          }\n          if (flags.mandatory || resolved.decision === \"ask\") {",
+      "reason": "approval: a purchase asks a person in every mode, and Never ask asks a person for a call outside text could steer or after an MCP connection changed instead of refusing it (the planActionGate rule above); the property asserts that, and a block still refuses"
     }
   ],
   "assets": {
