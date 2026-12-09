@@ -512,5 +512,16 @@
  "{refused, plural, one {# was refused} other {# were refused}}": "{refused, plural, one {Odrzucone: #} few {Odrzucone: #} many {Odrzucone: #} other {Odrzucone: #}}",
  "{failed, plural, one {# could not be changed} other {# could not be changed}}": "{failed, plural, one {Nie udało się zmienić: #} few {Nie udało się zmienić: #} many {Nie udało się zmienić: #} other {Nie udało się zmienić: #}}",
  "You can't answer this card that way.": "Nie możesz odpowiedzieć na tę kartę w ten sposób.",
- "That answer doesn't fit this card.": "Ta odpowiedź nie pasuje do tej karty."
+ "That answer doesn't fit this card.": "Ta odpowiedź nie pasuje do tej karty.",
+ "Add agent": "Dodaj agenta",
+ "New agent": "Nowy agent",
+ "Arguments, one per line": "Argumenty, po jednym w wierszu",
+ "Environment variable names": "Nazwy zmiennych środowiskowych",
+ "Values come from your login shell.": "Wartości pochodzą z powłoki logowania.",
+ "Changing the command, arguments or variables means connecting again.": "Zmiana polecenia, argumentów lub zmiennych wymaga ponownego połączenia.",
+ "Command not found": "Nie znaleziono polecenia",
+ "Could not save the agent": "Nie udało się zapisać agenta",
+ "Could not remove the agent": "Nie udało się usunąć agenta",
+ "Up to {0} arguments of up to {1} characters each.": "Do {0} argumentów, każdy do {1} znaków.",
+ "Up to {0} names of capital letters, digits and _.": "Do {0} nazw z wielkich liter, cyfr i _."
 }

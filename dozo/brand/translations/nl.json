@@ -590,5 +590,16 @@
  "{refused, plural, one {# was refused} other {# were refused}}": "{refused, plural, one {# is geweigerd} other {# zijn geweigerd}}",
  "{failed, plural, one {# could not be changed} other {# could not be changed}}": "{failed, plural, one {# kon niet worden gewijzigd} other {# konden niet worden gewijzigd}}",
  "You can't answer this card that way.": "Je kunt deze kaart niet op die manier beantwoorden.",
- "That answer doesn't fit this card.": "Dat antwoord past niet bij deze kaart."
+ "That answer doesn't fit this card.": "Dat antwoord past niet bij deze kaart.",
+ "Add agent": "Agent toevoegen",
+ "New agent": "Nieuwe agent",
+ "Arguments, one per line": "Argumenten, één per regel",
+ "Environment variable names": "Namen van omgevingsvariabelen",
+ "Values come from your login shell.": "De waarden komen uit je login-shell.",
+ "Changing the command, arguments or variables means connecting again.": "Als je de opdracht, argumenten of variabelen wijzigt, moet je opnieuw verbinden.",
+ "Command not found": "Opdracht niet gevonden",
+ "Could not save the agent": "Kan de agent niet opslaan",
+ "Could not remove the agent": "Kan de agent niet verwijderen",
+ "Up to {0} arguments of up to {1} characters each.": "Tot {0} argumenten van elk tot {1} tekens.",
+ "Up to {0} names of capital letters, digits and _.": "Tot {0} namen van hoofdletters, cijfers en _."
 }

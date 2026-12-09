@@ -525,5 +525,16 @@
  "{refused, plural, one {# was refused} other {# were refused}}": "{refused, plural, other {ถูกปฏิเสธ # รายการ}}",
  "{failed, plural, one {# could not be changed} other {# could not be changed}}": "{failed, plural, other {เปลี่ยนไม่ได้ # รายการ}}",
  "You can't answer this card that way.": "คุณตอบการ์ดนี้แบบนั้นไม่ได้",
- "That answer doesn't fit this card.": "คำตอบนี้ไม่ตรงกับการ์ดนี้"
+ "That answer doesn't fit this card.": "คำตอบนี้ไม่ตรงกับการ์ดนี้",
+ "Add agent": "เพิ่มเอเจนต์",
+ "New agent": "เอเจนต์ใหม่",
+ "Arguments, one per line": "อาร์กิวเมนต์ บรรทัดละหนึ่งรายการ",
+ "Environment variable names": "ชื่อตัวแปรสภาพแวดล้อม",
+ "Values come from your login shell.": "ค่ามาจากเชลล์ล็อกอินของคุณ",
+ "Changing the command, arguments or variables means connecting again.": "การเปลี่ยนคำสั่ง อาร์กิวเมนต์ หรือตัวแปร ต้องเชื่อมต่อใหม่",
+ "Command not found": "ไม่พบคำสั่ง",
+ "Could not save the agent": "บันทึกเอเจนต์ไม่ได้",
+ "Could not remove the agent": "นำเอเจนต์ออกไม่ได้",
+ "Up to {0} arguments of up to {1} characters each.": "อาร์กิวเมนต์ได้สูงสุด {0} รายการ รายการละไม่เกิน {1} อักขระ",
+ "Up to {0} names of capital letters, digits and _.": "ชื่อได้สูงสุด {0} ชื่อ ใช้ตัวพิมพ์ใหญ่ ตัวเลข และ _"
 }

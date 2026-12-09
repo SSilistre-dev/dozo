@@ -513,5 +513,16 @@
  "{refused, plural, one {# was refused} other {# were refused}}": "{refused, plural, one {# נדחה} two {# נדחו} other {# נדחו}}",
  "{failed, plural, one {# could not be changed} other {# could not be changed}}": "{failed, plural, one {לא ניתן היה לשנות #} two {לא ניתן היה לשנות #} other {לא ניתן היה לשנות #}}",
  "You can't answer this card that way.": "אי אפשר לענות על הכרטיס הזה כך.",
- "That answer doesn't fit this card.": "התשובה הזו לא מתאימה לכרטיס הזה."
+ "That answer doesn't fit this card.": "התשובה הזו לא מתאימה לכרטיס הזה.",
+ "Add agent": "הוספת סוכן",
+ "New agent": "סוכן חדש",
+ "Arguments, one per line": "ארגומנטים, אחד בכל שורה",
+ "Environment variable names": "שמות משתני סביבה",
+ "Values come from your login shell.": "הערכים נלקחים מ-shell ההתחברות שלך.",
+ "Changing the command, arguments or variables means connecting again.": "שינוי הפקודה, הארגומנטים או המשתנים מחייב התחברות מחדש.",
+ "Command not found": "הפקודה לא נמצאה",
+ "Could not save the agent": "לא ניתן לשמור את הסוכן",
+ "Could not remove the agent": "לא ניתן להסיר את הסוכן",
+ "Up to {0} arguments of up to {1} characters each.": "עד {0} ארגומנטים, עד {1} תווים כל אחד.",
+ "Up to {0} names of capital letters, digits and _.": "עד {0} שמות מאותיות גדולות, ספרות ו-_."
 }

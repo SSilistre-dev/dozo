@@ -513,5 +513,16 @@
  "{refused, plural, one {# was refused} other {# were refused}}": "{refused, plural, one {# अस्वीकार किया गया} other {# अस्वीकार किए गए}}",
  "{failed, plural, one {# could not be changed} other {# could not be changed}}": "{failed, plural, one {# बदला नहीं जा सका} other {# बदले नहीं जा सके}}",
  "You can't answer this card that way.": "आप इस कार्ड का इस तरह जवाब नहीं दे सकते।",
- "That answer doesn't fit this card.": "यह जवाब इस कार्ड से मेल नहीं खाता।"
+ "That answer doesn't fit this card.": "यह जवाब इस कार्ड से मेल नहीं खाता।",
+ "Add agent": "एजेंट जोड़ें",
+ "New agent": "नया एजेंट",
+ "Arguments, one per line": "आर्ग्युमेंट, हर पंक्ति में एक",
+ "Environment variable names": "एनवायरनमेंट वेरिएबल के नाम",
+ "Values come from your login shell.": "मान आपके लॉगिन शेल से आते हैं।",
+ "Changing the command, arguments or variables means connecting again.": "कमांड, आर्ग्युमेंट या वेरिएबल बदलने पर फिर से कनेक्ट करना होगा।",
+ "Command not found": "कमांड नहीं मिला",
+ "Could not save the agent": "एजेंट सहेजा नहीं जा सका",
+ "Could not remove the agent": "एजेंट हटाया नहीं जा सका",
+ "Up to {0} arguments of up to {1} characters each.": "अधिकतम {0} आर्ग्युमेंट, हर एक अधिकतम {1} अक्षर।",
+ "Up to {0} names of capital letters, digits and _.": "बड़े अक्षरों, अंकों और _ वाले अधिकतम {0} नाम।"
 }
