@@ -50,7 +50,7 @@ export function DozoBulkDialog({
   return (
     <Dialog open={open} onOpenChange={(next) => !busy && onOpenChange(next)}>
       <DialogContent size="md">
-        <DialogHeader>
+        <DialogHeader className="px-6 pt-6 pe-14 pb-4">
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
         {open ? <Rows rows={rows} choices={choices} busy={busy} onRun={onRun} /> : null}
@@ -88,7 +88,7 @@ function Rows({
     });
   return (
     <>
-      <div className="max-h-[50vh] space-y-1 overflow-y-auto">
+      <div className="rk-scroll min-h-0 space-y-1 overflow-y-auto px-6 pb-4">
         <Label className="flex items-center gap-3 py-1.5 font-normal text-muted-foreground">
           <Checkbox
             checked={count === rows.length}
@@ -121,7 +121,7 @@ function Rows({
           </Label>
         ))}
       </div>
-      <DialogFooter>
+      <DialogFooter className="mx-0 mb-0">
         {choices.map((choice) => (
           <Button
             key={choice.id}
