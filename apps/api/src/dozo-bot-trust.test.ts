@@ -24,7 +24,10 @@ function client(userId: string) {
     events: { notify: () => undefined, publishSpaceChange: () => undefined, publishRosterChange },
     env: {},
   } as unknown as RouterDeps);
-  const getBot = async () => ({ id: "bot-1", userId: OWNER });
+  const getBot = (async () => ({
+    id: "bot-1",
+    userId: OWNER,
+  })) as unknown as typeof ctx.repos.getBot;
   return createRouterClient(dozoBotTrustRoutes({ ...ctx, repos: { ...ctx.repos, getBot } }), {
     context: {
       actor: { userId, spaceId: "space-1", email: "a@example.test", isDeploymentOwner: false },
