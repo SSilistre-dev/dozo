@@ -1,6 +1,6 @@
 import type { JobPublisher } from "@rakazo/adapter-kit";
-import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
-import { holdParkedRunForChat, lockRunChat, readParkedRunIds } from "@rakazo/db";
+import type { Prisma, ThreadEvents } from "@rakazo/db";
+import { holdParkedRunForChat, lockRunChat } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import { CHAT_WAIT_MS } from "./runs/lifecycle/chat-wait.js";
 import { wakeRun } from "./runs/wakeups/wake-run.js";
@@ -15,16 +15,6 @@ import { wakeRun } from "./runs/wakeups/wake-run.js";
 
 /** Where a claim that held its run for the chat moved it to, for after the claim commits. */
 export type ChatHold = { until?: Date; spaceId?: string };
-
-/** The bot's runs that wait for an account and are not due; none when they cannot be read. */
-export async function parkedRunIds(
-  prisma: Pick<PrismaClient, "$queryRaw" | "$executeRaw">,
-  botId: string,
-  now: Date,
-): Promise<string[]> {
-  const ids = (await bestEffort("parked runs read", readParkedRunIds(prisma, botId, now))) ?? [];
-  return ids.filter((id) => typeof id === "string");
-}
 
 /**
  * Inside a claim's transaction: whether the run, waking from a wait for an account, waits a while

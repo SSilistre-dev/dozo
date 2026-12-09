@@ -10,7 +10,8 @@ vi.mock("@rakazo/db", async (importOriginal) => ({
 }));
 
 import type { ChatHold } from "./dozo-chat-hold.js";
-import { afterChatHold, holdForChat, parkedRunIds } from "./dozo-chat-hold.js";
+import { afterChatHold, holdForChat } from "./dozo-chat-hold.js";
+import { parkedRunIds } from "./dozo-parked-runs.js";
 import { CHAT_WAIT_MS } from "./runs/lifecycle/chat-wait.js";
 
 const tx = { tx: true } as never;
