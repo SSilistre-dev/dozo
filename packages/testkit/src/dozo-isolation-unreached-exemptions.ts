@@ -432,6 +432,14 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
       "The handler found the owner's server; its address names a host that does not exist in a test with no network, so the new account is refused when that address is checked (400).",
   },
   {
+    path: "mail/send",
+    kind: "unreached",
+    verifiedByCode:
+      'packages/adapters/src/providers/mail/bot/bot-mail-provider.ts:448 "where: { id: mailboxId, spaceId: actor.spaceId, userId: actor.userId, archivedAt: null, }," — the mailbox is a bot of the caller\'s own in the caller\'s Space; the email replied to is then read for that bot only',
+    reason:
+      "The handler found the owner's mailbox; no outgoing email is configured in tests, so the send is refused before the email replied to is looked up (400).",
+  },
+  {
     path: "mcp/servers/save",
     kind: "unreached",
     verifiedByCode:
