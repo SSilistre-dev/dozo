@@ -41,3 +41,22 @@ export function queuedCall(botId: string, change: QueuedChange) {
       return ["dozoQueue/reorderQueued", { botId, ids: change.ids }] as const;
   }
 }
+
+/**
+ * The change a menu choice other than Edit makes to the message `id` among `ids`; null for a move
+ * with no place to go. Edit asks for the new text first (`editedQueued`).
+ */
+export function queuedChange(
+  action: Exclude<QueuedAction, "edit">,
+  id: string,
+  ids: readonly string[],
+): QueuedChange | null {
+  if (action === "send" || action === "remove") return { kind: action, id };
+  const order = moveQueued(ids, id, action === "up" ? -1 : 1);
+  return order && { kind: "order", ids: order };
+}
+
+/** The edit to save from the dialog: none for an emptied or unchanged text. */
+export function editedQueued(id: string, text: string, next: string): QueuedChange | null {
+  return next && next !== text ? { kind: "edit", id, text: next } : null;
+}

@@ -6,6 +6,8 @@ import { queuedMessageRoutes } from "./dozo-queued-messages.js";
 
 const mocks = vi.hoisted(() => ({
   wakeRun: vi.fn(),
+  dozoStartQueued: vi.fn(),
+  queueStartJob: vi.fn((chat: unknown) => ({ name: "dozo.queue-start", payload: chat })),
   resolveThreadTarget: vi.fn(),
   assertTeachingSendAllowed: vi.fn(),
   modelSetup: vi.fn(),
@@ -22,7 +24,11 @@ const mocks = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@rakazo/adapters", () => ({ wakeRun: mocks.wakeRun }));
+vi.mock("@rakazo/adapters", () => ({
+  wakeRun: mocks.wakeRun,
+  dozoStartQueued: mocks.dozoStartQueued,
+  queueStartJob: mocks.queueStartJob,
+}));
 vi.mock("@rakazo/db", () => mocks.db);
 vi.mock("../threads/thread-target.js", () => ({ resolveThreadTarget: mocks.resolveThreadTarget }));
 vi.mock("../bots/taught-skills.js", () => ({
@@ -42,16 +48,16 @@ const own = (id: string) => ({ id, spaceId: "space-1", userId: "me" });
 function setup() {
   const deps = {
     prisma: { fake: true },
-    jobs: { enqueue: vi.fn() },
+    jobs: { enqueue: vi.fn(), enqueueIn: vi.fn() },
     events: { publishSpaceChange: vi.fn(), notify: vi.fn() },
   };
   const authed = {
     dozoQueue: new Proxy({}, { get: () => ({ handler: (handler: Handler) => handler }) }),
   };
-  const routes = queuedMessageRoutes({ deps, authed } as unknown as RouterContext) as unknown as Record<
-    string,
-    Handler
-  >;
+  const routes = queuedMessageRoutes({
+    deps,
+    authed,
+  } as unknown as RouterContext) as unknown as Record<string, Handler>;
   const call = (name: string, input: Record<string, unknown>) =>
     routes[name]!({ context: { actor }, input });
   return { call, deps };
@@ -60,7 +66,11 @@ function setup() {
 describe("queued message routes", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mocks.resolveThreadTarget.mockResolvedValue({ kind: "bot", botId: "bot-1", threadId: "thread-1" });
+    mocks.resolveThreadTarget.mockResolvedValue({
+      kind: "bot",
+      botId: "bot-1",
+      threadId: "thread-1",
+    });
     mocks.modelSetup.mockResolvedValue({ needsModel: false });
   });
 
@@ -71,24 +81,30 @@ describe("queued message routes", () => {
       messages: [{ id: "q1", text: "Next" }],
     });
     expect(mocks.resolveThreadTarget).toHaveBeenCalledWith(deps.prisma, actor, { botId: "bot-1" });
-    expect(mocks.db.listQueuedMessages).toHaveBeenCalledWith(deps.prisma, { ...chat, userId: "me" });
+    expect(mocks.db.listQueuedMessages).toHaveBeenCalledWith(deps.prisma, {
+      ...chat,
+      userId: "me",
+    });
   });
 
-  it("queues behind the turn, wakes a turn it started at once, and signals the change", async () => {
+  it("queues with the chat's backup job, starts it after commit, and signals the change", async () => {
     const { call, deps } = setup();
-    mocks.db.enqueueMessage.mockResolvedValueOnce({ id: "q1", runId: null });
+    mocks.db.enqueueMessage.mockImplementationOnce(async (_db, _input, recordBackup) => {
+      await recordBackup("tx");
+      return { id: "q1" };
+    });
     expect(await call("enqueue", { botId: "bot-1", text: "Later" })).toEqual({ id: "q1" });
     expect(mocks.db.enqueueMessage).toHaveBeenCalledWith(
       deps.prisma,
       { ...chat, userId: "me", text: "Later" },
-      mocks.db.createPendingSteeringRun,
+      expect.any(Function),
     );
-    expect(mocks.wakeRun).not.toHaveBeenCalled();
+    expect(deps.jobs.enqueueIn).toHaveBeenCalledWith("tx", {
+      name: "dozo.queue-start",
+      payload: chat,
+    });
+    expect(mocks.dozoStartQueued).toHaveBeenCalledWith(deps, chat);
     expect(deps.events.publishSpaceChange).toHaveBeenCalledWith("space-1", "runs");
-
-    mocks.db.enqueueMessage.mockResolvedValueOnce({ id: "q2", runId: "run-2" });
-    await call("enqueue", { botId: "bot-1", text: "Now" });
-    expect(mocks.wakeRun).toHaveBeenCalledWith(deps.jobs, "run-2");
   });
 
   it("refuses to queue what a send would refuse, before writing", async () => {

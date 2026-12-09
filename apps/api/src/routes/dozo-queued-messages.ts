@@ -1,5 +1,5 @@
 import { ORPCError } from "@orpc/server";
-import { wakeRun } from "@rakazo/adapters";
+import { dozoStartQueued, queueStartJob, wakeRun } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import { MODEL_REQUIRED_SEND_ERROR } from "@rakazo/core";
 import {
@@ -58,9 +58,10 @@ export function queuedMessageRoutes(ctx: RouterContext) {
       const queued = await enqueueMessage(
         deps.prisma,
         { ...chat, userId: context.actor.userId, text: input.text },
-        createPendingSteeringRun,
+        (tx) => deps.jobs.enqueueIn(tx, queueStartJob(chat)),
       );
-      if (queued.runId) await wakeRun(deps.jobs, queued.runId);
+      // A free chat sends it at once; a busy one when its turn ends.
+      await dozoStartQueued(deps, chat);
       await changed(context.actor);
       return { id: queued.id };
     }),
@@ -77,7 +78,11 @@ export function queuedMessageRoutes(ctx: RouterContext) {
     }),
     reorderQueued: authed.dozoQueue.reorderQueued.handler(async ({ context, input }) => {
       const chat = await botChat(context.actor, input.botId);
-      await reorderQueuedMessages(deps.prisma, { ...chat, userId: context.actor.userId }, input.ids);
+      await reorderQueuedMessages(
+        deps.prisma,
+        { ...chat, userId: context.actor.userId },
+        input.ids,
+      );
       await changed(context.actor);
       return { reordered: true as const };
     }),

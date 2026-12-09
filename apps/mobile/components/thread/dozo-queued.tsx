@@ -6,7 +6,7 @@ import { Alert, ScrollView, Text, View } from "react-native";
 import { useSpaceChanges } from "../../lib/api/roster-signals";
 import { errorText } from "../../lib/api/user-error";
 import type { QueuedAction, QueuedChange } from "../../lib/dozo-queued";
-import { moveQueued, queuedActions, queuedCall } from "../../lib/dozo-queued";
+import { editedQueued, queuedActions, queuedCall, queuedChange } from "../../lib/dozo-queued";
 import { useMobileTokens, useResolvedAppearance } from "../../lib/native/native";
 import { queryClient, rpcQuery, useSave } from "../../lib/query/query";
 import { useScreenQuery } from "../../lib/query/screen-query";
@@ -93,14 +93,11 @@ function Queued({ botId, running, composerRef, children }: Props & { botId: stri
   };
   const ids = messages.map((message) => message.id);
   function act(action: QueuedAction, id: string, text: string) {
-    if (action === "edit") {
-      edit.ask(text, (next) => {
-        if (next && next !== text) change.run({ kind: "edit", id, text: next });
-      });
-    } else if (action === "up" || action === "down") {
-      const order = moveQueued(ids, id, action === "up" ? -1 : 1);
-      if (order) change.run({ kind: "order", ids: order });
-    } else change.run({ kind: action, id });
+    const run = (next: QueuedChange | null) => {
+      if (next) change.run(next);
+    };
+    if (action === "edit") edit.ask(text, (next) => run(editedQueued(id, text, next)));
+    else run(queuedChange(action, id, ids));
   }
   return (
     <>

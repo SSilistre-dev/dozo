@@ -10,6 +10,7 @@ import {
   removeQueuedMessage,
   reorderQueuedMessages,
   sendQueuedMessageNow,
+  startQueuedMessage,
 } from "./dozo-queued-messages.js";
 import { storedMessageBlocks } from "./threads/message-blocks.js";
 import { createPendingSteeringRun } from "./threads/thread-steering.js";
@@ -89,15 +90,17 @@ describePostgres("messages queued in a bot's chat (PostgreSQL)", () => {
     });
     const at = { spaceId: id, threadId: thread.id, botId: bot.id };
     const queue = (text: string, userId = id) =>
-      enqueueMessage(system, { ...at, userId, text }, createPendingSteeringRun);
-    /** The turn under way ends, as finalizing a run does. */
-    const endTurn = async () => {
-      await system.run.update({ where: { id: run.id }, data: { status: "completed" } });
-      return system.$transaction((tx) => createPendingSteeringRun(tx, at));
+      enqueueMessage(system, { ...at, userId, text }, async () => {});
+    const start = () => startQueuedMessage(system, at, createPendingSteeringRun);
+    /** The turn under way ends, as finalizing a run does, then starts what waits once committed. */
+    const endTurn = async (status = "completed") => {
+      await system.run.update({ where: { id: run.id }, data: { status } });
+      await system.$transaction((tx) => createPendingSteeringRun(tx, at));
+      return start();
     };
     const texts = (userId = id) =>
       listQueuedMessages(system, { ...at, userId }).then((rows) => rows.map((row) => row.text));
-    return { id, at, runId: run.id, queue, endTurn, texts };
+    return { id, at, runId: run.id, queue, start, endTurn, texts };
   }
 
   const userTexts = async (threadId: string) =>
@@ -110,18 +113,25 @@ describePostgres("messages queued in a bot's chat (PostgreSQL)", () => {
 
   it("keeps queued messages out of the chat until the turn ends, then sends one per turn", async () => {
     const home = await chat();
-    const first = await home.queue("First");
+    await home.queue("First");
     await home.queue("Second");
-    expect(first.runId).toBeNull();
+    expect(await home.start()).toEqual({ runId: null, seq: null, left: 2 });
     expect(await userTexts(home.at.threadId)).toEqual([]);
     expect(await system.steeringMessage.count({ where: { botId: home.at.botId } })).toBe(0);
 
     const next = await home.endTurn();
-    expect(next).not.toBeNull();
+    expect(next).toMatchObject({ runId: expect.any(String), left: 1 });
     expect(await userTexts(home.at.threadId)).toEqual(["First"]);
     const steering = await system.steeringMessage.findMany({ where: { botId: home.at.botId } });
-    expect(steering.map((row) => row.runId)).toEqual([next]);
+    expect(steering.map((row) => row.runId)).toEqual([next.runId]);
     expect(await home.texts()).toEqual(["Second"]);
+  });
+
+  it("starts nothing while the turn waits for an answer: it still holds the chat", async () => {
+    const home = await chat();
+    await home.queue("After the answer");
+    expect(await home.endTurn("waiting_input")).toEqual({ runId: null, seq: null, left: 1 });
+    expect(await userTexts(home.at.threadId)).toEqual([]);
   });
 
   it("edits, reorders and removes only the writer's own queued messages", async () => {
@@ -161,9 +171,9 @@ describePostgres("messages queued in a bot's chat (PostgreSQL)", () => {
     const home = await chat();
     const gone = await person(home.id);
     await home.queue("From someone who left", gone);
-    expect(await home.endTurn()).toBeNull();
-    const now = await home.queue("Hello");
-    expect(now.runId).not.toBeNull();
+    expect(await home.endTurn()).toEqual({ runId: null, seq: null, left: 0 });
+    await home.queue("Hello");
+    expect(await home.start()).toMatchObject({ runId: expect.any(String), left: 0 });
     expect(await userTexts(home.at.threadId)).toEqual(["Hello"]);
   });
 });

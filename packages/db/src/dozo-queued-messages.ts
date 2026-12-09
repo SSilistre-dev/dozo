@@ -1,14 +1,15 @@
 /**
  * Messages queued in a bot's chat while a turn ran (`dozo_queued_messages`). A queued message is
- * not in the chat: the turn under way never reads it. When the chat's turns end, the first one
- * becomes a message there and its own turn (`startQueuedMessage`, from `createPendingSteeringRun`).
- * Only its writer reads, edits, reorders or sends it.
+ * not in the chat: the turn under way never reads it. Once a turn ends and the chat is free, the
+ * first one becomes a message there and its own turn (`startQueuedMessage`, after the turn's commit
+ * and from the chat's keyed backup job). Only its writer reads, edits, reorders or sends it.
  */
 
 import { randomUUID } from "node:crypto";
 import type { MessageBlock } from "@rakazo/contracts";
 import { DOZO_QUEUED_MESSAGES_MAX } from "@rakazo/contracts";
 import {
+  ACTIVE_RUN_STATUSES,
   CHAT_WAITING_RUN_TRIGGERS,
   ClientError,
   messageSteersRun,
@@ -17,7 +18,7 @@ import {
 import type { Prisma, PrismaClient } from "./database/client.js";
 import { THREAD_LOCK_TRANSACTION_OPTIONS } from "./database/transaction-retry.js";
 import { ciphertextKeyId, decryptText, encryptText } from "./encryption/content-crypto.js";
-import { contentEncryptionOf } from "./encryption/content-encryption.js";
+import { contentEncryptionOf, loadSpaceContentKeys } from "./encryption/content-encryption.js";
 import { HOLDS_CHAT } from "./runs/chat-holding-runs.js";
 import { appendEventInTransaction } from "./threads/events.js";
 import { createThreadMessageInTransaction, loadMessageAuthor } from "./threads/messages.js";
@@ -29,8 +30,7 @@ type Chat = { spaceId: string; threadId: string; botId: string };
 type Row = Chat & { id: string; userId: string; text: string };
 type CreatePendingRun = (tx: Prisma.TransactionClient, chat: Chat) => Promise<string | null>;
 
-const queuedMessageGone = () =>
-  new ClientError("NOT_FOUND", "That message is no longer queued");
+const queuedMessageGone = () => new ClientError("NOT_FOUND", "That message is no longer queued");
 
 const locationOf = (row: { id: string; userId: string }) => ({
   table: TABLE,
@@ -68,20 +68,18 @@ export async function listQueuedMessages(
     SELECT id, "spaceId", "threadId", "botId", "userId", text FROM "dozo_queued_messages"
     WHERE "threadId" = ${chat.threadId} AND "botId" = ${chat.botId} AND "userId" = ${chat.userId}
     ORDER BY position, "createdAt", id`;
-  return Promise.all(
-    rows.map(async (row) => ({ id: row.id, text: (await open(db, row)).text })),
-  );
+  return Promise.all(rows.map(async (row) => ({ id: row.id, text: (await open(db, row)).text })));
 }
 
 /**
- * Queues the writer's message behind the chat's turns. With nothing under way and nothing ahead of
- * it, `createPendingRun` sends it at once; the run it starts, if any, is returned to be woken.
+ * Queues the writer's message behind the chat's turns, and records the chat's backup job in the
+ * same transaction (`recordBackup`). The caller starts it after commit (`startQueuedMessage`).
  */
 export async function enqueueMessage(
   prisma: PrismaClient,
   input: Chat & { userId: string; text: string },
-  createPendingRun: CreatePendingRun,
-): Promise<{ id: string; runId: string | null }> {
+  recordBackup: (tx: Prisma.TransactionClient) => Promise<void>,
+): Promise<{ id: string }> {
   const id = randomUUID();
   const text = await seal(prisma, { ...input, id });
   return prisma.$transaction(async (tx) => {
@@ -99,8 +97,8 @@ export async function enqueueMessage(
       INSERT INTO "dozo_queued_messages" (id, "spaceId", "threadId", "botId", "userId", text, position)
       VALUES (${id}, ${input.spaceId}, ${input.threadId}, ${input.botId}, ${input.userId}, ${text},
         ${counts!.next})`;
-    const runId = await createPendingRun(tx, input);
-    return { id, runId };
+    await recordBackup(tx);
+    return { id };
   }, THREAD_LOCK_TRANSACTION_OPTIONS);
 }
 
@@ -208,47 +206,61 @@ async function postQueued(
 }
 
 /**
- * The runs that keep the chat busy for a person's message, as `createPendingSteeringRun` reads
- * them: a scheduled task or a bot's message that has not started goes after people's messages.
+ * The runs that keep the chat busy, as `createPendingSteeringRun` reads them (`statuses`): a
+ * scheduled task or a bot's message that has not started goes after people's messages.
  */
-const holdingRuns = (tx: Prisma.TransactionClient, chat: Chat) =>
+const holdingRuns = (
+  tx: Prisma.TransactionClient,
+  chat: Chat,
+  statuses: readonly string[] = QUEUE_HOLDING_RUN_STATUSES,
+) =>
   tx.run.findMany({
     where: {
       threadId: chat.threadId,
       botId: chat.botId,
-      status: { in: [...QUEUE_HOLDING_RUN_STATUSES] },
+      status: { in: [...statuses] },
       ...HOLDS_CHAT,
       NOT: { status: "queued", startedAt: null, trigger: { in: [...CHAT_WAITING_RUN_TRIGGERS] } },
     },
     select: { id: true, userId: true, trigger: true },
   });
 
-/**
- * Called by `createPendingSteeringRun`, under the chat's lock, when no message waits for the bot
- * there: with no turn under way, the first queued message of someone still in the Space becomes
- * the chat's next message, and `createPendingRun` starts its turn.
- */
-export async function startQueuedMessage(
-  tx: Prisma.TransactionClient,
-  chat: Chat,
-  createPendingRun: CreatePendingRun,
-): Promise<string | null> {
-  const [row] = await tx.$queryRaw<Row[]>`
+/** The queued messages of people still in the Space, first to be sent first. */
+const waitingRows = (tx: Prisma.TransactionClient, chat: Chat) =>
+  tx.$queryRaw<Row[]>`
     SELECT q.id, q."spaceId", q."threadId", q."botId", q."userId", q.text
     FROM "dozo_queued_messages" q
     JOIN "space_members" m ON m."spaceId" = q."spaceId" AND m."userId" = q."userId"
     WHERE q."threadId" = ${chat.threadId} AND q."botId" = ${chat.botId}
-    ORDER BY q.position, q."createdAt", q.id
-    LIMIT 1`;
-  if (!row || (await holdingRuns(tx, chat)).length > 0) return null;
-  await postQueued(tx, await open(tx, row), null);
-  return createPendingRun(tx, chat);
+    ORDER BY q.position, q."createdAt", q.id`;
+
+/**
+ * With no turn of the chat under way or paused for an answer, the first queued message of someone
+ * still in the Space becomes the chat's next message and `createPendingRun` starts its turn.
+ * `left` counts the messages still waiting after it; `seq` is the message's event, when one was
+ * sent. Never inside a turn's own transaction: a turn that pauses still holds the chat.
+ */
+export async function startQueuedMessage(
+  prisma: PrismaClient,
+  chat: Chat,
+  createPendingRun: CreatePendingRun,
+): Promise<{ runId: string | null; seq: number | null; left: number }> {
+  await loadSpaceContentKeys(prisma, chat.spaceId);
+  return prisma.$transaction(async (tx) => {
+    await lockThread(tx, chat.threadId);
+    const rows = await waitingRows(tx, chat);
+    const [first] = rows;
+    if (!first || (await holdingRuns(tx, chat, ACTIVE_RUN_STATUSES)).length > 0)
+      return { runId: null, seq: null, left: rows.length };
+    const seq = await postQueued(tx, await open(tx, first), null);
+    return { runId: await createPendingRun(tx, chat), seq, left: rows.length - 1 };
+  }, THREAD_LOCK_TRANSACTION_OPTIONS);
 }
 
 /**
  * Sends the writer's queued message now: into the writer's own turn under way, as a send would
- * steer it, otherwise held for the next turn, which starts at once when the chat is free. Returns
- * the run to wake, if one was started.
+ * steer it, otherwise held for the next turn, which `createPendingRun` starts at once when the chat
+ * is free. Returns the run to wake, if one was started.
  */
 export async function sendQueuedMessageNow(
   prisma: PrismaClient,

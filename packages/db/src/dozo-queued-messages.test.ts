@@ -50,6 +50,7 @@ function fakeDb(options: { encrypted?: boolean } = {}) {
       $contentEncryption: () => ({
         ring: {
           encryptWrites: true,
+          preload: async () => {},
           current: async () => key,
           byId: async (id: string) => ({ ...key, id }),
         },
@@ -68,8 +69,7 @@ function fakeDb(options: { encrypted?: boolean } = {}) {
           },
         ];
       }
-      if (text.includes("space_members"))
-        return ordered().filter((row) => members.has(row.userId)).slice(0, 1);
+      if (text.includes("space_members")) return ordered().filter((row) => members.has(row.userId));
       if (text.includes('SELECT "threadId"')) {
         const [id, spaceId, userId] = values;
         return rows.filter((r) => r.id === id && r.spaceId === spaceId && r.userId === userId);
@@ -134,8 +134,11 @@ describe("queued messages", () => {
     mocks.loadAuthor.mockResolvedValue({ id: "me", name: "Ada" });
   });
 
+  const recordBackup = vi.fn(async () => {});
   const queue = (db: ReturnType<typeof fakeDb>, text: string, userId = "me") =>
-    enqueueMessage(asClient(db), { ...chat, userId, text }, createPendingRun);
+    enqueueMessage(asClient(db), { ...chat, userId, text }, recordBackup);
+  const start = (db: ReturnType<typeof fakeDb>) =>
+    startQueuedMessage(asClient(db), chat, createPendingRun);
   const texts = (db: ReturnType<typeof fakeDb>, userId = "me") =>
     listQueuedMessages(asClient(db), { ...chat, userId }).then((r) => r.map((row) => row.text));
 
@@ -163,11 +166,11 @@ describe("queued messages", () => {
     await expect(texts(other as unknown as typeof db)).rejects.toThrow("space mismatch");
   });
 
-  it("starts the turn at once when the chat is free, and caps a writer's queue", async () => {
+  it("records the chat's backup job with the message, and caps a writer's queue", async () => {
     const db = fakeDb();
-    createPendingRun.mockResolvedValueOnce("run-1");
-    expect(await queue(db, "Go")).toEqual({ id: expect.any(String), runId: "run-1" });
-    expect(createPendingRun).toHaveBeenCalledWith(db, { ...chat, userId: "me", text: "Go" });
+    expect(await queue(db, "Go")).toEqual({ id: expect.any(String) });
+    expect(recordBackup).toHaveBeenCalledWith(db);
+    expect(createPendingRun).not.toHaveBeenCalled();
     for (let i = db.rows.length; i < DOZO_QUEUED_MESSAGES_MAX; i++) await queue(db, `m${i}`);
     await expect(queue(db, "one more")).rejects.toThrow(`Up to ${DOZO_QUEUED_MESSAGES_MAX}`);
   });
@@ -205,14 +208,14 @@ describe("queued messages", () => {
     );
   });
 
-  describe("when the chat's turns end", () => {
+  describe("once a turn has ended", () => {
     it("writes the first queued message of a member into the chat and starts its turn", async () => {
       const db = fakeDb();
       await queue(db, "From someone who left", "gone");
       await queue(db, "First");
       await queue(db, "Second");
       createPendingRun.mockResolvedValueOnce("run-2");
-      expect(await startQueuedMessage(db as never, chat, createPendingRun)).toBe("run-2");
+      expect(await start(db)).toEqual({ runId: "run-2", seq: 5, left: 1 });
       expect(mocks.createMessage).toHaveBeenCalledWith(db, {
         threadId: "thread-1",
         role: "user",
@@ -232,13 +235,20 @@ describe("queued messages", () => {
       expect(db.rows.map((row) => row.text)).toEqual(["From someone who left", "Second"]);
     });
 
-    it("waits while a turn still holds the chat, and does nothing with no queue", async () => {
+    it("waits while a turn holds the chat, paused for an answer too, and does nothing with no queue", async () => {
       const db = fakeDb();
-      expect(await startQueuedMessage(db as never, chat, createPendingRun)).toBeNull();
+      expect(await start(db)).toEqual({ runId: null, seq: null, left: 0 });
       await queue(db, "Later");
       db.runs.push({ id: "run-1", userId: "ben", trigger: "user" });
-      expect(await startQueuedMessage(db as never, chat, createPendingRun)).toBeNull();
+      expect(await start(db)).toEqual({ runId: null, seq: null, left: 1 });
       expect(db.rows).toHaveLength(1);
+      expect(db.run.findMany).toHaveBeenLastCalledWith(
+        expect.objectContaining({
+          where: expect.objectContaining({
+            status: { in: expect.arrayContaining(["running", "waiting_input"]) },
+          }),
+        }),
+      );
     });
   });
 
@@ -248,7 +258,6 @@ describe("queued messages", () => {
       const a = await queue(db, "Now");
       db.runs.push({ id: "theirs", userId: "ben", trigger: "user" });
       db.runs.push({ id: "mine", userId: "me", trigger: "user" });
-      createPendingRun.mockClear();
       const sent = await sendQueuedMessageNow(asClient(db), own(a.id), createPendingRun);
       expect(sent).toEqual({ chat: expect.objectContaining(chat), seq: 5, runId: null });
       expect(db.steeringMessage.create).toHaveBeenCalledWith({
