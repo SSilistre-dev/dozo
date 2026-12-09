@@ -19,6 +19,14 @@ const approval = (status?: string, extra: object = {}) => ({
     },
   ],
 });
+/** A card reviewing an outgoing message, as the schema keeps it. */
+const draft = approval(undefined, {
+  outgoingDraft: {
+    source: "chat",
+    values: { kind: "message", to: "#general", body: "Hi" },
+    keys: { to: "to", body: "body" },
+  },
+});
 const secret = { id: "m1", blocks: [{ kind: "ask", text: "Your key?", input: "secret" }] };
 
 /** A database whose run waits or not, holding the card as given. */
@@ -48,13 +56,11 @@ describe("why a card took no answer", () => {
     expect(await code(prisma(true, login), { answer: "", username: "ada" })).not.toBe(
       "BAD_REQUEST",
     );
-    const draft = approval(undefined, { outgoingDraft: { to: "sam@example.test" } });
     expect(await code(prisma(true, draft), { answer: "{not json" })).toBe("BAD_REQUEST");
   });
 
   it("says a fitting answer was refused while the card still waits", async () => {
     expect(await code(prisma(true, approval()), { answer: "always" })).toBe("FORBIDDEN");
-    const draft = approval(undefined, { outgoingDraft: { to: "sam@example.test" } });
     expect(await code(prisma(true, draft), { answer: '{"values":{}}' })).toBe("FORBIDDEN");
     expect(await code(prisma(true, secret), { answer: "", dismiss: true })).toBe("FORBIDDEN");
   });
