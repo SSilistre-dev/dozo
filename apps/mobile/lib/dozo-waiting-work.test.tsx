@@ -70,14 +70,14 @@ it("reads the summary once, then again on a roster or runs signal", async () => 
     await api.roster.at(-1)?.read();
   });
   expect(api.rpc).toHaveBeenCalledTimes(2);
-  expect(seen?.data).toEqual(summary(2));
+  await act(() => vi.waitFor(() => expect(seen?.data).toEqual(summary(2))));
 
   api.rpc.mockResolvedValueOnce(summary(3));
   await act(async () => {
     await api.changes.at(-1)?.onChange();
   });
   expect(api.rpc).toHaveBeenCalledTimes(3);
-  expect(seen?.data).toEqual(summary(3));
+  await act(() => vi.waitFor(() => expect(seen?.data).toEqual(summary(3))));
 });
 
 it("reads nothing and listens to nothing while off", async () => {
