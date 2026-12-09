@@ -97,8 +97,14 @@ export const DESIGNED_SHARING: Readonly<Record<string, readonly string[]>> = {
   "dozoDailyDigest/set": ["bot"],
   "dozoTeach/decideSaved": ["draftskill"],
   "dozoTeach/save": ["draftskill"],
+  // The bot's setup, memory, routines, own chat and home files (`exportBotManifest`,
+  // apps/api/src/bots/bot-export.ts). The home is as the seed's last run saved it: a run saves a
+  // team computer's home only while no person holds its screen (`checkpointRunComputerWorkspace`,
+  // packages/adapters/src/computers/computer-workspace.ts, since upstream's #8318), and the seed's
+  // teaching recording holds S's for the whole sweep. That run is the send in the bot's extra chat,
+  // whose generic scripted turn wrote its prompt to `notes/last-task.md` (`inferScript`): the
+  // message members read in that chat (`threads/messages`).
   "export/bot": [
-    "artifactbody",
     "attachment",
     "attachmentbody",
     "attachmentmessage",
@@ -106,6 +112,7 @@ export const DESIGNED_SHARING: Readonly<Record<string, readonly string[]>> = {
     "botdescription",
     "callopening",
     "callreason",
+    "chatmessage",
     "draftskill",
     "file",
     "instructionsnext",
@@ -306,11 +313,11 @@ export const DESIGNED_SHARING_SOMETIMES: Readonly<Record<string, readonly Someti
   ],
   "export/bot": [
     {
-      kinds: ["artifact"],
+      kinds: ["artifact", "artifactbody"],
       shownWhen:
-        "The bot's home file `notes/last-task.md` holds the prompt of the last run that reached its second turn, and that run is the group send with the artifact (prompt `User attached file \"<name>\"`, `buildSendPrompt`, apps/api/src/threads/thread-target.ts); `export.bot` lists the home's files (`exportHome`, apps/api/src/routes/content.ts). The generic scripted turn writes the file (`inferScript`, packages/adapters/src/runtime/scripted-runtime.ts).",
+        "The group send with the artifact (`threads/send` with `groupId` and `artifactIds`) ran and saved the bot's home before the read; `export.bot` lists the saved home's files (`exportHome`, apps/api/src/routes/content.ts). Its run copies the artifact into the home under the artifact's id (`materializeCurrentTurnFiles`, packages/adapters/src/storage/thread-artifacts.ts): the body. Its generic scripted turn writes its prompt (`User attached file \"<name>\"`, `buildSendPrompt`, apps/api/src/content/artifacts.ts) to `notes/last-task.md` (`inferScript`, packages/adapters/src/runtime/scripted-runtime.ts): the name, until a later generic turn writes over it.",
       hiddenWhen:
-        "A later run of the bot that takes the generic scripted turn (a routine test run, another send) wrote its own prompt over `notes/last-task.md`, or the group send's run had not reached its second turn at the read. The artifact's name is in no message of the bot's own chat: the sends that name it there answer 409 in the sweep, and the group send goes to the group's chat.",
+        "A person holds the computer's screen: a run saves a team computer's home only while no one does (`checkpointRunComputerWorkspace`, packages/adapters/src/computers/computer-workspace.ts; upstream's #8318 dropped the exception for the controlling bot's own runs), and the seed's teaching recording holds S's for the whole sweep, so neither is shown there. Otherwise the group send's run had not saved yet at the read, or (the name) a later generic turn (a routine test run, another send) wrote over `notes/last-task.md`. The artifact's name is in no message of the bot's own chat: the sends that name it there answer 409 in the sweep, and the group send goes to the group's chat.",
     },
   ],
   // The sweep asks for the `active` filter only (the contract's enum names it first and the input
