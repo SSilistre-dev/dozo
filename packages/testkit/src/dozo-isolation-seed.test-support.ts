@@ -828,9 +828,10 @@ export async function seedExtras(
     if (!entry.recordId) throw new Error("no record");
     ids.calendarRecordId = entry.recordId;
   });
+  // The collection's pin, not the page's: the sweep's `pages/pin` unpins the page.
   await step("sidebar pin", async () => {
-    if (!ids.pageId) throw new Error("no page");
-    ids.pinId = (await call<{ id: string }>("pins/pin", { pageId: ids.pageId })).id;
+    if (!ids.collectionId) throw new Error("no collection");
+    ids.pinId = (await call<{ id: string }>("pins/pin", { collectionId: ids.collectionId })).id;
   });
   // The bot's mailbox: a label through the public API, and a received email, which only inbound
   // mail writes: system insert.

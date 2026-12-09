@@ -171,7 +171,7 @@ const PATH_FIELD_KEYS: Record<string, Record<string, PoolKey>> = {
   "mail/labels/setOnThread": { threadId: "mailThreadId" },
 };
 /** Values a procedure's own field needs, where the plain string of the generic ones is refused. */
-const PATH_FIELD_VALUES: Record<string, Record<string, string>> = {
+const PATH_FIELD_VALUES: Record<string, Record<string, string | boolean>> = {
   // A quoted passage is checked against its message: the seed's first message ends in "hello".
   "threads/send": { text: "hello" },
   "threads/sendWithRoutines": { text: "hello" },
@@ -182,6 +182,8 @@ const PATH_FIELD_VALUES: Record<string, Record<string, string>> = {
   "dozoBotShares/clone": { token: "A".repeat(43) },
   // A range must end after it starts: from a day back, up to FUTURE (the next string tried).
   "calendar/range": { from: new Date(Date.now() - 86_400_000).toISOString() },
+  // Its one-lab switch turns the first lab, mail, on: off, the owner's later mail calls are refused.
+  "preferences/update": { enabled: true },
 };
 /**
  * The pool key of the target's thing each share-link kind points at (a bot, a published replay).
@@ -480,8 +482,9 @@ class Generator {
       case "string": {
         const id = this.id(field);
         const hint = field === undefined ? undefined : FIELD_VALUES[field];
-        const pathHint =
+        const pathValue =
           field === undefined ? undefined : PATH_FIELD_VALUES[this.procedure]?.[field];
+        const pathHint = typeof pathValue === "string" ? pathValue : undefined;
         for (const value of [
           id,
           pathHint,
@@ -495,10 +498,14 @@ class Generator {
       case "number":
       case "int":
         return NUMBERS.find((value) => schema.safeParse(value).success) ?? FAIL;
-      case "boolean":
+      case "boolean": {
+        const pathValue =
+          field === undefined ? undefined : PATH_FIELD_VALUES[this.procedure]?.[field];
+        if (typeof pathValue === "boolean") return pathValue;
         return field !== undefined && typeof FIELD_VALUES[field] === "boolean"
           ? FIELD_VALUES[field]
           : false;
+      }
       case "literal":
         return (def.values as unknown[])[0];
       case "enum":

@@ -54,7 +54,19 @@ export const DESIGNED_SHARING: Readonly<Record<string, readonly string[]>> = {
   "bots/get": ["bot", "botdescription", "instructions", "instructionsnext"],
   // A group restored from an export: `groups/create`'s own `createGroup` for the caller's actor,
   // which takes only bots of the caller's Space (apps/api/src/bots/agent-import-groups.ts).
-  "bots/importGroups": ["secondbot"],
+  "bots/importGroups": ["bot", "secondbot"],
+  // The Space's calendar: its dated records, which a member reads and edits as the owner does
+  // (listWorkspaceCalendarRange and updateWorkspaceCalendarEntry, packages/db/src/artifacts/calendar.ts,
+  // both for the caller's actor and the Space's own or the caller's private records).
+  "calendar/range": ["calendarentry"],
+  "calendar/updateEntry": ["calendarentry"],
+  // The Space's collections, which every member keeps (packages/db/src/artifacts/collections.ts:
+  // the caller's Space, shared or the caller's own private ones; apps/api/src/routes/collections.ts
+  // asks only for membership of the Space).
+  "collections/archive": ["collection"],
+  "collections/get": ["collection"],
+  "collections/list": ["collection"],
+  "collections/update": ["collection"],
   "bots/list": ["waitbot", "queuebot", "bot", "botdescription", "instructionsnext", "secondbot"],
   "bots/update": ["bot", "botdescription", "instructions", "instructionsnext"],
   "botSections/list": ["section"],
@@ -113,6 +125,10 @@ export const DESIGNED_SHARING: Readonly<Record<string, readonly string[]>> = {
   "groups/update": ["artifact", "bot", "group", "secondbot"],
   "memory/exportMarkdown": ["memory"],
   "memory/list": ["memory"],
+  // A member's own pin of the Space's collection, which answers with the collection's name
+  // (pinSidebarCollection, apps/api/src/content/sidebar-pins.ts: the caller's Space, shared or the
+  // caller's own private collection; the pin is the caller's).
+  "pins/pin": ["collection"],
   "routines/list": ["routine", "routineprompt"],
   "routines/listForMentions": ["routine", "routineprompt"],
   "scratchpad/list": ["scratchpad"],

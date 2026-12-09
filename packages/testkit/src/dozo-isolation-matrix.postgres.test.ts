@@ -68,6 +68,8 @@ const OWNER_WRITES_FIRST = new Set(["bots/reorder", "skills/appendEvent"]);
  * remove, so a removal made earlier would answer the rest "not found" for the owner too.
  */
 const OWNER_REMOVES_LAST = [
+  "collections/records/archive",
+  "collections/archive",
   "messaging/identities/unlink",
   "threads/clear",
   "dozoChats/archive",

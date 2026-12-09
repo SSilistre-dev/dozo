@@ -227,7 +227,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     kind: "unreached",
 
     verifiedByCode:
-      'apps/api/src/routes/models.ts:202 "await validateRoleChoices( context.actor, role, [...(primary ? [primary] : []), ...(backups ?? [])], reads, );" \u2014 the choices are checked against the caller\'s own connections',
+      'apps/api/src/routes/models.ts:216 "if (primary) await validateRoleChoices(context.actor, role, [primary], reads);" \u2014 the choices are checked against the caller\'s own connections (the backups the same way on the next line)',
     reason:
       "The world's model connection has no provider set up, so the owner's choice is refused (400).",
   },
