@@ -50,6 +50,59 @@ export function agentEnv(host: LocalCliHost): Record<string, string> {
   });
 }
 
+const LOGIN_ENV_MARK = "__DOZO_ENV__";
+const LOGIN_ENV_MS = 5_000;
+
+/** The listed variables in what `env -0` printed after the marker; one not set is left out. */
+export function pickLoginEnv(output: string, names: readonly string[]): Record<string, string> {
+  const at = output.lastIndexOf(LOGIN_ENV_MARK);
+  if (at < 0) return {};
+  const wanted = new Set(names);
+  const env: Record<string, string> = {};
+  for (const entry of output.slice(at + LOGIN_ENV_MARK.length).split("\0")) {
+    const split = entry.indexOf("=");
+    const name = entry.slice(0, split);
+    if (split > 0 && wanted.has(name)) env[name] = entry.slice(split + 1);
+  }
+  return env;
+}
+
+/**
+ * The listed variables as the person's login shell sets them, read at each start and never kept:
+ * what it prints after a marker, so a profile that prints something of its own does not matter.
+ * The shell gets the agent's environment, never the server's. After 5 seconds it and what its
+ * profile started in its group are ended, as the desktop app does reading PATH (stack_setup.rs).
+ */
+export function loginShellEnv(
+  names: readonly string[],
+  host: LocalCliHost,
+): Promise<Record<string, string>> {
+  if (!names.length) return Promise.resolve({});
+  return new Promise((resolve) => {
+    const child = spawn(
+      userInfo().shell ?? "/bin/sh",
+      ["-l", "-c", `printf '\\n${LOGIN_ENV_MARK}'; /usr/bin/env -0`],
+      { env: agentEnv(host), stdio: ["ignore", "pipe", "ignore"], detached: true },
+    );
+    let output = "";
+    child.stdout.setEncoding("utf8");
+    child.stdout.on("data", (chunk: string) => {
+      output += chunk;
+    });
+    let done = false;
+    const finish = () => {
+      if (done) return;
+      done = true;
+      clearTimeout(timer);
+      stopGroup(child.pid);
+      resolve(pickLoginEnv(output, names));
+    };
+    const timer = setTimeout(finish, LOGIN_ENV_MS);
+    child.once("close", finish);
+    child.once("error", finish);
+  });
+}
+
 export type RpcMessage = {
   id?: number | string;
   method?: string;
@@ -130,11 +183,12 @@ export class AgentProcess {
     args: readonly string[],
     host: LocalCliHost,
     cwd: string,
+    extraEnv: Record<string, string> = {},
   ): AgentProcess {
     return new AgentProcess(
       spawn(command, [...args], {
         cwd,
-        env: agentEnv(host),
+        env: { ...agentEnv(host), ...extraEnv },
         stdio: ["pipe", "pipe", "ignore"],
         detached: true,
       }),

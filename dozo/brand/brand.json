@@ -10534,6 +10534,42 @@
       "reason": "agent mode on a paired computer: the catalog every app reads (web and mobile alike) lists an agent only once the person has a connection to it (a saved choice stays), on a hosted server, so no app offers one as a provider that asks for a key"
     },
     {
+      "file": "apps/api/src/routes/context.ts",
+      "find": "  createFaviconResolver,\n  decisionModelCatalog,\n",
+      "replace": "  createFaviconResolver,\n  customAgentCatalogEntries,\n  decisionModelCatalog,\n",
+      "requires": [
+        "packages/adapters/src/cli-models/dozo-cli-accounts.ts"
+      ],
+      "reason": "a person's own agents: the import of the rule below"
+    },
+    {
+      "file": "apps/api/src/routes/context.ts",
+      "find": "      ...personalCliEntries,\n      ...(role === \"approval\"",
+      "replace": "      ...personalCliEntries,\n      ...(role === \"main\" ? await customAgentCatalogEntries(deps.prisma, actor.userId) : []),\n      ...(role === \"approval\"",
+      "requires": [
+        "packages/adapters/src/cli-models/dozo-cli-accounts.ts"
+      ],
+      "reason": "a person's own agents: the catalog every app reads lists the agents the person added and connected, read for each request because the catalog the server builds once holds only the built-in ones, so a bot can choose one in any app's picker"
+    },
+    {
+      "file": "packages/adapters/src/models/model-selection.ts",
+      "find": "} from \"@rakazo/db\";\nimport {\n  assertPersonalCliAvailable,\n",
+      "replace": "} from \"@rakazo/db\";\nimport { CUSTOM_AGENT_PREFIX } from \"../cli-models/dozo-agent-types.js\";\nimport {\n  assertPersonalCliAvailable,\n",
+      "requires": [
+        "packages/adapters/src/cli-models/dozo-agent-types.ts"
+      ],
+      "reason": "a person's own agents: the import of the rule below"
+    },
+    {
+      "file": "packages/adapters/src/models/model-selection.ts",
+      "find": "      return enabled.includes(modelId.trim()) ? undefined : UNKNOWN_PROVIDER_MODEL;\n    }\n    return UNKNOWN_PROVIDER_MODEL;\n",
+      "replace": "      return enabled.includes(modelId.trim()) ? undefined : UNKNOWN_PROVIDER_MODEL;\n    }\n    if (provider.startsWith(CUSTOM_AGENT_PREFIX) && credential.defaultModel === modelId.trim())\n      return undefined;\n    return UNKNOWN_PROVIDER_MODEL;\n",
+      "requires": [
+        "packages/adapters/src/cli-models/dozo-agent-types.ts"
+      ],
+      "reason": "a person's own agents: an agent the person added is in no catalog (the server builds it once, for every person), so its connection's one model, the one connecting it saved, is the model it serves; without this its runs on a backup or a routine, and the check that a connection is ready, refuse it as an unknown model"
+    },
+    {
       "file": "packages/adapter-kit/src/agent-runtime.ts",
       "find": "  };\n  script?: ScriptedTurn[];",
       "replace": "  };\n  /**\n   * The runtime took in content from outside the run (an agent that reads on the person's own\n   * computer): the run is then one that read outside content, with the protections that go with it.\n   */\n  readOutsideContent?: () => Promise<void>;\n  script?: ScriptedTurn[];",

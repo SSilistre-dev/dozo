@@ -369,6 +369,13 @@ describe("the checked ACP versions", () => {
     );
   });
 
+  it("drives any version of a person's own agent, but only on protocol version 1", async () => {
+    const own: AcpAgentEntry = { ...entry(undefined), custom: true };
+    await expect(initialize(reporting("dev-build"), own)).resolves.toBeUndefined();
+    const v2 = { request: async () => ({ protocolVersion: 2 }) } as unknown as AgentProcess;
+    await expect(initialize(v2, own)).rejects.toThrow("Test does not speak ACP version 1.");
+  });
+
   it("offers the sign-in step an empty list when the agent names no methods", async () => {
     const authenticate = vi.fn(() => ({ methodId: "none" }));
     const request = vi.fn(async (method: string) =>

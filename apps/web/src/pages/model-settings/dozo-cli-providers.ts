@@ -16,13 +16,14 @@ import { rpc } from "../../lib/query/rpc";
 const NONE: readonly DozoCliTool[] = [];
 export const TOOLS_KEY = ["dozoCliAccounts"];
 
-export function useCliTools(): readonly DozoCliTool[] {
+/** The tools, and whether the server lets the person add an agent of their own now. */
+export function useCliTools(): { tools: readonly DozoCliTool[]; canAddAgent: boolean } {
   const tools = useQuery({
     queryKey: [...TOOLS_KEY, useQueryUserId()],
     queryFn: () => rpc.dozoCliAccounts.list(),
     refetchOnWindowFocus: "always",
   });
-  return tools.data?.tools ?? NONE;
+  return { tools: tools.data?.tools ?? NONE, canAddAgent: tools.data?.canAddAgent === true };
 }
 
 /** Reads the tools again; the roster signal carries a change. */
@@ -32,6 +33,6 @@ export function dozoCliAccountsChanged(client = queryClient): Promise<void> {
 
 /** The providers connected only from here, left out of the list that asks for a key. */
 export function useDozoCliProviders(): ReadonlySet<string> {
-  const tools = useCliTools();
+  const { tools } = useCliTools();
   return useMemo(() => new Set(tools.map((tool) => tool.provider)), [tools]);
 }

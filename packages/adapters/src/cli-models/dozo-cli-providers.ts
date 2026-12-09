@@ -53,7 +53,7 @@ export const AGENT_CATALOG_ERROR = "An agent's turn runs in agent mode, not as a
  * models the agent takes. Agent mode runs the turn (dozo-agent.ts); this copy never streams.
  */
 /** The one model of an agent that chooses its own: whatever it is set to use. */
-function ownModel(driver: AgentDriver): Model<Api> {
+export function ownModel(driver: Pick<AgentDriver, "provider" | "name">): Model<Api> {
   return {
     id: AGENT_OWN_MODEL,
     name: driver.name,

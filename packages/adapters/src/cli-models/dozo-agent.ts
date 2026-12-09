@@ -21,6 +21,7 @@ import {
   AGENT_INTERRUPTED_ERROR,
   AGENT_RECONNECT_ERROR,
   ALLOW_ONCE,
+  CUSTOM_AGENT_PREFIX,
   DECLINE,
 } from "./dozo-agent-types.js";
 import { localCliHost, parseCliAccountRef } from "./dozo-cli-driver.js";
@@ -104,6 +105,8 @@ export interface AgentRuntimeOptions {
   waitLimitMs?: number;
   /** Whether the agent's mode was turned on in settings (dozo-agent-modes.ts); the file counts too. */
   enabled?: (provider: string) => Promise<boolean>;
+  /** The driver of an agent a person added themselves, read fresh for each run. */
+  customDriver?: (provider: string) => Promise<AgentDriver | undefined>;
 }
 
 export function withAgentRuntime(
@@ -118,9 +121,17 @@ export function withAgentRuntime(
       await next.abort(runId);
     },
     run(request, context) {
-      const driver = drivers.find((entry) => entry.provider === request.model.provider);
-      if (!driver) return next.run(request, context);
-      return runAgent(driver, request, context?.signal, options);
+      const { provider } = request.model;
+      const driver = drivers.find((entry) => entry.provider === provider);
+      if (driver) return runAgent(driver, request, context?.signal, options);
+      const { customDriver } = options;
+      if (!customDriver || !provider.startsWith(CUSTOM_AGENT_PREFIX))
+        return next.run(request, context);
+      return (async function* () {
+        const found = await customDriver(provider);
+        if (!found) throw new Error(AGENT_RECONNECT_ERROR);
+        yield* runAgent(found, request, context?.signal, options);
+      })();
     },
   };
 }

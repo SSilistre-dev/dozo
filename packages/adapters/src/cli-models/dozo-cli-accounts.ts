@@ -1,5 +1,6 @@
 import { ClientError } from "@rakazo/core";
 import { defaultCatalogModelId } from "../models/model-selection.js";
+import { customAgentDriver } from "./acp/dozo-custom-agents.js";
 import { enabledAgentProviders } from "./dozo-agent.js";
 import {
   agentConnected,
@@ -27,6 +28,14 @@ import {
   readDeviceAgentRows,
 } from "./dozo-device-agent.js";
 
+export type { CustomAgentInput } from "./acp/dozo-custom-agents.js";
+export {
+  CUSTOM_AGENT_PREFIX,
+  canAddCustomAgent,
+  removeCustomAgent,
+  saveCustomAgent,
+} from "./acp/dozo-custom-agents.js";
+export { customAgentCatalogEntries } from "./dozo-agent-accounts.js";
 export { isAgentProvider, saveAgentConnection } from "./dozo-agent-modes.js";
 export type { CliAccountsDeps, CliToolView } from "./dozo-cli-accounts-state.js";
 export { MAX_CLI_ACCOUNTS } from "./dozo-cli-accounts-state.js";
@@ -150,7 +159,8 @@ export async function cliHomeConnection(
   options: { consent?: boolean; termsConsent?: boolean; deviceId?: string } = {},
 ): Promise<ReturnType<typeof cliConnection>> {
   if (options.deviceId) return deviceConnection(deps, userId, provider, options.deviceId);
-  const agent = agentDriverFor(provider);
+  const agent =
+    agentDriverFor(provider) ?? (await customAgentDriver(deps.prisma, provider, userId));
   if (agent) {
     const host = await usableHost(deps, userId);
     if (!host) throw new ClientError("NOT_FOUND", "This tool cannot be used on this server.");

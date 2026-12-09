@@ -207,6 +207,20 @@ export const ISOLATION_EXEMPTIONS: readonly IsolationExemption[] = [
       "An installed page app, which exists only once its owner's device holds the token issued at install, so no record of the target's fills it. The delete is filtered by the caller's own user id and answers the same for any id, so a foreign id removes nothing and tells nothing.",
   },
   {
+    path: "dozoCliAccounts/saveAgent",
+    kind: "no-target",
+    fields: ["id"],
+    reason:
+      "A person's own agent, which exists only on a server the desktop app runs on that person's computer and that serves only them; the test world's server is not one, so no target has one. Every read and write of one is filtered by the caller's own user id.",
+  },
+  {
+    path: "dozoCliAccounts/removeAgent",
+    kind: "no-target",
+    fields: ["id"],
+    reason:
+      "A person's own agent, which exists only on a server the desktop app runs on that person's computer and that serves only them; the test world's server is not one, so no target has one. Every read and write of one is filtered by the caller's own user id.",
+  },
+  {
     path: "dozoTeach/removeTarget",
     kind: "no-target",
     fields: ["targetId"],

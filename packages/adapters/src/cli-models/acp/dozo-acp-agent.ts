@@ -2,7 +2,7 @@ import { pollUntil } from "@rakazo/core";
 import type { AgentDriver, AgentSession, AgentSessionEvent } from "../dozo-agent.js";
 import { startAgentBridge } from "../dozo-agent-bridge.js";
 import type { RpcMessage } from "../dozo-agent-rpc.js";
-import { AgentProcess, EXITED } from "../dozo-agent-rpc.js";
+import { AgentProcess, EXITED, loginShellEnv } from "../dozo-agent-rpc.js";
 import type { LocalCliHost } from "../dozo-cli-driver.js";
 import { acpApproval, acpOutcome } from "./dozo-acp-agent-approval.js";
 import type { AcpAgentEntry } from "./dozo-acp-agent-handshake.js";
@@ -168,20 +168,29 @@ export function acpAgentDriver(
   entry: AcpAgentEntry,
   options: { bridgeWaitMs?: number } = {},
 ): AgentDriver {
-  const begin = (host: LocalCliHost, cwd: string) =>
-    answeringRequests(AgentProcess.start(entry.name, entry.command, entry.args, host, cwd));
+  const begin = async (host: LocalCliHost, cwd: string) =>
+    answeringRequests(
+      AgentProcess.start(
+        entry.name,
+        entry.command,
+        entry.args,
+        host,
+        cwd,
+        await loginShellEnv(entry.envNames ?? [], host),
+      ),
+    );
   return {
     provider: entry.provider,
     name: entry.name,
     command: entry.command,
     ...(entry.termsRisk ? { termsRisk: true as const } : {}),
-    downloadUrl: entry.downloadUrl,
+    ...(entry.downloadUrl ? { downloadUrl: entry.downloadUrl } : {}),
     installed: (host) => onPath(entry.command, host),
     async selfTest(host, workDir) {
       if (!(await onPath(entry.command, host)))
         return `${entry.name} is not installed on this computer.`;
       const bridge = await startAgentBridge();
-      const { agent } = begin(host, workDir);
+      const { agent } = await begin(host, workDir);
       try {
         await initialize(agent, entry);
         await newSession(agent, entry, { cwd: workDir, bridge: bridge.launch });
@@ -201,7 +210,7 @@ export function acpAgentDriver(
       }
     },
     async start(options) {
-      const started = begin(options.host, options.cwd);
+      const started = await begin(options.host, options.cwd);
       try {
         await initialize(started.agent, entry);
         const sessionId = await newSession(started.agent, entry, options);
