@@ -450,11 +450,14 @@ describe("stored plugin catalog", () => {
     const names = async () => (await marketplace.catalog("")).entries.map((row) => row.name);
     marketplace.markUnreadable(entry().source);
     expect(await names()).toEqual([]);
+    expect(marketplace.isUnreadable(entry().source)).toBe(true);
     marketplace.clearUnreadable(entry().source);
     expect(await names()).toEqual(["notes"]);
+    expect(marketplace.isUnreadable(entry().source)).toBe(false);
     marketplace.markUnreadable(entry().source);
     advance(60 * 60_000);
     expect(await names()).toEqual(["notes"]);
+    expect(marketplace.isUnreadable(entry().source)).toBe(false);
   });
 
   it("records a source without an image and does not link the registry's own address", async () => {

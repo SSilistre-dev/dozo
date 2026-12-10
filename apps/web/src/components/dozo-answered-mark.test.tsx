@@ -38,7 +38,7 @@ const approval = (answer?: string, extra: Partial<AskBlock> = {}): AskBlock => (
 });
 
 describe("which answers leave the seal", () => {
-  it.each(["allow", "always"])("an approval answered %s", (answer) => {
+  it.each(["allow", "always", "always_any_site"])("an approval answered %s", (answer) => {
     expect(dozoSealsAnswer(approval(answer), answer)).toBe(true);
   });
 

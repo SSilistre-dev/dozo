@@ -1,5 +1,5 @@
 import type { ComponentType } from "react";
-import type { BotProfileAction } from "./bots/bot-profile-menu";
+import type { BotProfileAction } from "./bots/bot-actions-menu";
 import { DozoBotCallsRow } from "./dozo-bot-calls-row";
 import { useDozoBotShareActions } from "./dozo-bot-share";
 import { DozoBotStatsRow } from "./dozo-bot-stats-row";

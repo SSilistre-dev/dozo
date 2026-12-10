@@ -141,12 +141,12 @@ export async function gateRunComputer<
     run: { modelProvider?: string | null; modelId?: string | null };
     takeover: { heldForTakeover: boolean };
   },
-  saved: { pinnedComputerModels?: unknown; turnCheckpoint?: string },
+  saved: { savedComputerMode?: unknown; turnCheckpoint?: string },
   stored: { spaceId: string } | null,
   prepare: () => Promise<T>,
 ): Promise<T & { cloudComputerWithheld: NoComputerReason | false }> {
   const resumedWithComputer =
-    Boolean(saved.pinnedComputerModels) ||
+    Boolean(saved.savedComputerMode) ||
     hold.takeover.heldForTakeover ||
     checkpointUsedComputer(saved.turnCheckpoint, {
       provider: hold.run.modelProvider ?? "",

@@ -392,6 +392,10 @@ export function createPersistentPluginMarketplace(options: PersistentPluginMarke
     markUnreadable(source: string) {
       unreadable.set(source, now() + 60 * 60_000);
     },
+    /** Whether a plugin is hidden from browse now (upstream's curated packs read it too). */
+    isUnreadable(source: string) {
+      return (unreadable.get(source) ?? 0) > now();
+    },
     clearUnreadable(source: string) {
       unreadable.delete(source);
     },

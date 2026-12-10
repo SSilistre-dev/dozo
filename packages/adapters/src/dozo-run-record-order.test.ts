@@ -32,7 +32,7 @@ describe("records listed in the system prompt", () => {
     } as unknown as Input[1];
     await expect(
       loadRunRecords({ contextStrategy: "current" } as unknown as Input[0], hold, {
-        saved: { pinnedComputerModels: null },
+        saved: { pinnedTurnModels: null },
       } as unknown as Input[2]),
     ).rejects.toThrow();
     const order = [{ createdAt: "asc" }, { id: "asc" }];

@@ -92,7 +92,7 @@ export function rulesPassCard(rules: ActionApprovalRule[], kind: string, targets
     )
   )
     return false;
-  if (targets.site && !siteAlwaysAllowed(rules, targets.site)) return false;
+  if (targets.site && !siteAlwaysAllowed(rules, targets.site, kind)) return false;
   return (
     resolveActionApprovalForTools({
       tools: targets.tools.map((tool) =>
