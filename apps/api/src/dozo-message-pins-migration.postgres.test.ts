@@ -33,7 +33,6 @@ describePostgres("fork pins move to upstream's chat pins (PostgreSQL)", () => {
   let db: ReturnType<typeof createDb>;
   let system: PrismaClient;
   let owner: ReturnType<typeof createPool>;
-  let botId: string;
 
   beforeAll(async () => {
     db = createDb(databaseUrl!);
@@ -57,10 +56,6 @@ describePostgres("fork pins move to upstream's chat pins (PostgreSQL)", () => {
         data: { id: randomUUID(), spaceId, organizationId: id, userId: user, role, createdAt },
       });
     }
-    const bot = await system.bot.create({
-      data: { spaceId, userId: id, name: "Chef", color: "blue" },
-    });
-    botId = bot.id;
   });
 
   beforeEach(async () => {
@@ -76,8 +71,11 @@ describePostgres("fork pins move to upstream's chat pins (PostgreSQL)", () => {
     await owner.end();
   });
 
-  /** A chat with this many bot messages, oldest first. */
+  /** A bot's chat with this many of its messages, oldest first. A bot has one main thread. */
   async function chat(count: number) {
+    const { id: botId } = await system.bot.create({
+      data: { spaceId, userId: id, name: "Chef", color: "blue" },
+    });
     const thread = await system.thread.create({ data: { spaceId, botId, userId: id } });
     const messages: string[] = [];
     for (let index = 0; index < count; index++) {
