@@ -11,6 +11,7 @@ import {
 import type { PrismaClient } from "@rakazo/db";
 import { asSystem, createDb, createRepos, createThreadEvents, runAsTenant } from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { dozoImportChat } from "./dozo-bot-chats.js";
 import type { RouterDeps } from "./router.js";
 import { createRouter } from "./router.js";
 import { handleRpcError } from "./rpc-errors.js";
@@ -297,11 +298,24 @@ describePostgres("a bot's extra chats (PostgreSQL)", () => {
   it("caps a bot's chats in all, so creating and archiving cannot grow them forever", async () => {
     const me = await person();
     const { botId } = await bot(me);
-    for (let i = 0; i < DOZO_BOT_CHATS_TOTAL_MAX; i += 1) {
-      const made = await create(me, botId, `Chat ${i}`);
-      expect(made.status).toBe(200);
-      expect((await archive(me, made.chat.id)).status).toBe(200);
-    }
+    // Imported archived chats count toward the same cap at a fraction of the HTTP round trips.
+    for (let i = 1; i < DOZO_BOT_CHATS_TOTAL_MAX; i += 1)
+      await runAsTenant(me, () =>
+        dozoImportChat(prisma, {
+          spaceId: me.spaceId,
+          userId: me.userId,
+          botId,
+          chat: { name: `Chat ${i}`, archivedAt: new Date().toISOString() },
+          thread: {
+            historyCompactedUpToSeq: null,
+            historyCompactionSummary: null,
+            createdAt: new Date().toISOString(),
+          },
+        }),
+      );
+    const last = await create(me, botId, "The last place");
+    expect(last.status).toBe(200);
+    expect((await archive(me, last.chat.id)).status).toBe(200);
     const refused = await create(me, botId, "One too many");
     expect(refused.status).toBe(409);
     expect(refused.json).toMatchObject({ code: DOZO_BOT_CHATS_TOTAL_LIMIT_CODE });

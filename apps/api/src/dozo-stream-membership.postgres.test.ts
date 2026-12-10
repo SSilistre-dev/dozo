@@ -58,7 +58,7 @@ describePostgres("a stream after its caller stops being allowed (PostgreSQL)", (
       });
       expect(ended.text, "the ended caller's stream got the message").not.toContain(after);
       expect(ended.ended).toBe(true);
-      assertStillWithin(writtenAt, ENDS_WITHIN_MS);
+      assertStillWithin(writtenAt, ENDS_WITHIN_MS, ended.endedAt);
       expect(ended.unauthorized).toBe(true);
       expect(stays.ended).toBe(false);
     },
