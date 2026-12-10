@@ -21355,6 +21355,15 @@
       "reason": "catalog: upstream 96c9d4585..b6b68c2da added the credit links on the admin access page, the reset wait units and the meeting attendee lines without extracting them, so the checks step's lingui compile --strict fails with 11 missing translations in every language; they are added to the Turkish catalog with their translations (a model translation, like the fork's other translations), and catalog-fill gives the other catalogs their English source (the three explicit meeting ids are their own English text)"
     },
     {
+      "file": "apps/web/src/pages/shell/app-rail.test.tsx",
+      "find": "vi.mock(\"../../lib/query/query\", () => ({ useQueryUserId: () => \"user-1\" }));\n\nlet host: HTMLDivElement;",
+      "replace": "vi.mock(\"../../lib/query/query\", () => ({ useQueryUserId: () => \"user-1\" }));\n// The fork's sidebar start reads the organization logo with a query (dozo-organization-mark.tsx),\n// and this test renders no query client; the collapsed header shows no logo, only the controls.\nvi.mock(\"./dozo-organization-mark\", () => ({\n  DozoSidebarStart: ({ chrome }: { chrome: unknown }) => chrome,\n}));\n\nlet host: HTMLDivElement;",
+      "requires": [
+        "apps/web/src/pages/shell/dozo-organization-mark.tsx"
+      ],
+      "reason": "upstream test fixture: the collapsed sidebar header test renders SidebarHeader, whose fork start (rule on sidebar-header.tsx) reads the organization logo with a query; the test mocks the query module without it and has no query client, so the start passes the window controls through as it does with no logo"
+    },
+    {
       "file": "packages/i18n/locales/en/messages.po",
       "find": "msgstr \"Zero data retention\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
       "replace": "msgstr \"Zero data retention\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}× usage\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
