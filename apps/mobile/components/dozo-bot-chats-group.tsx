@@ -6,7 +6,6 @@ import { useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import { mobileTokens } from "../lib/appearance/appearance";
 import { dozoChatRoute, useDozoBotChats, useDozoChatMenu } from "../lib/dozo-bot-chats";
-import { useDozoPins } from "../lib/dozo-message-actions";
 import { formatSnoozeWake } from "../lib/inbox/inbox";
 import { SettingsGroup, SettingsRow } from "./settings/settings-group";
 
@@ -31,7 +30,7 @@ export function DozoBotChatsGroup({ botId, botName }: { botId: string; botName: 
             chat={chat}
             snoozed={chatSnoozed(chat, now)}
             onOpen={() => router.push(dozoChatRoute(botId, chat.id, botName))}
-            onMenu={(snoozed, pinned) => menu.open(chat, snoozed, pinned)}
+            onMenu={(snoozed) => menu.open(chat, snoozed)}
           />
         ))}
       </SettingsGroup>
@@ -49,24 +48,22 @@ function ChatRow({
   chat: DozoBotChat;
   snoozed: boolean;
   onOpen: () => void;
-  onMenu: (snoozed: boolean, pinned: boolean) => void;
+  onMenu: (snoozed: boolean) => void;
 }) {
   const { t } = useLingui();
-  // Pinned is in the sheet only while the chat has pinned messages, as in the web header.
-  const pinned = Boolean(useDozoPins(chat.id)?.length);
   return (
     <SettingsRow
       accessibilityRole="button"
       accessibilityLabel={chat.unread ? `${chat.name}${t` (unread)`}` : chat.name}
       accessibilityActions={[{ name: "more", label: t`More` }]}
-      onAccessibilityAction={() => onMenu(snoozed, pinned)}
+      onAccessibilityAction={() => onMenu(snoozed)}
       chevron="right"
       dimmed={snoozed}
       title={chat.name}
       value={snoozed && chat.snoozedUntil ? formatSnoozeWake(chat.snoozedUntil) : undefined}
       trailing={chat.unread ? <UnreadDot /> : undefined}
       onPress={onOpen}
-      onLongPress={() => onMenu(snoozed, pinned)}
+      onLongPress={() => onMenu(snoozed)}
     />
   );
 }

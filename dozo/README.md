@@ -386,22 +386,21 @@ change again whenever its newest message or a run changes (`apps/mobile/lib/dozo
 
 ## Pinned messages
 
-Any message in a bot's or a group's chat can be pinned from its More menu
-(`apps/api/src/dozo-message-pins.ts`, table `dozo_message_pins`). A pin belongs to the person who
-made it, like their read state: other members of the Space who share the chat never see it, since
-a pin marks what one person wants to find again, not a decision for everyone. Leaving the Space
-drops that person's pins there. While a chat has pins, a pin in its header lists them, newest first,
-and opens the chat at the one chosen. A chat keeps the 50 newest pins.
+Pins are upstream's: a pin is the chat's, seen by everyone who can open it, at most 20 per chat
+(`apps/api/src/threads/thread-pins.ts`, column `messages."pinnedAt"`). The fork no longer has pins
+of its own. Its earlier personal pins (table `dozo_message_pins`) in a chat one person reads (a
+member's own chat with a private bot, or any chat of a Space with one member) were copied into
+upstream's by `20270202120000_dozo_message_pins_to_upstream`: each message keeps the earliest time
+it was pinned, a chat keeps its newest 20 counting the pins it already had, and who pinned is lost
+(upstream does not record it). Pins in chats others share are not copied, so no member sees what
+another pinned for themselves. The deferred `20270202120100_dozo_message_pins_drop` copies, by the
+same rule, the pins the previous release made during the deploy, then drops the table with the
+shared chats' pins.
 
-A deleted message takes its pins with it: a regenerated reply, a cleared chat. An edited message
-keeps its pin with the new text. A pin change sends the person's own roster signal; the web app
-reads the open chat's pins again on every roster signal, so a pin made on another device and a
-message deleted elsewhere both show within the roster's signal spacing (10 seconds). Chat export
-leaves pins out.
-
-Mobile pins from the same long-press menu, and lists a chat's pins from the bot profile's menu or
-group settings, only while there are some; choosing one opens the chat at it. The app reads a
-chat's pins again on every roster signal.
+A bot's extra chat pins its own messages on web, desktop and mobile: web's pin requests name the
+open chat (one rule on `apps/web/src/pages/Shell.tsx`), mobile's through the rules on
+`apps/mobile/components/thread/thread-pins.ts`. An Edit or Regenerate that removes a pinned message
+takes its pin with it, as clearing a chat does, and signals the chat's pins to be read again.
 
 ## Task replays
 
@@ -445,7 +444,7 @@ rows do; an extra chat has its own unread dot.
 
 On the phone a bot's extra chats are on its profile (reached from the chat's title), under Chats,
 only when it has some: a tap opens one on its own route, a long press opens its sheet (rename, mark
-as read or unread, snooze, pinned, export, archive). New chat is in the profile's "..." menu, and
+as read or unread, snooze, export, archive). New chat is in the profile's "..." menu, and
 names the chat by when it began, as on web.
 
 The inbox lists them as web's roster does: each open, awake extra chat is its own row under its
@@ -458,8 +457,7 @@ marking an extra chat (a tap, or its sheet: a long press, or the row's action) c
 alone. A snoozed chat leaves the list until it wakes. Known limits: only the selected Space's bots
 have chat rows (the roster stream is that Space's; another Space's bot shows them once it is
 selected), a bot pinned as a tile on Android shows none (its tile is not a row; its chats are on
-its profile), and the inbox's chat sheet has no Pinned entry (that would read every chat's pins:
-it is on the profile).
+its profile).
 
 The chat's title has a menu beside it (`components/dozo-chat-switcher.tsx`) in a one-to-one chat of
 a bot that is not archived: the bot's main chat and each open extra chat (the open one marked),
@@ -467,7 +465,7 @@ then New chat, as web's header menu. A switch replaces the chat on screen, so go
 never stacks routes; New chat opens the chat it makes, as on the profile. A route from a
 notification marks the extra chat its thread names. The chat's "…" menu offers the profile's
 actions (`components/dozo-bot-profile-menu.tsx`) but Duplicate; in an extra chat, its Export and
-Pinned are that chat's, and Clear conversation (the bot's main chat only) is left out.
+upstream's Pinned messages are that chat's, and Clear conversation (the bot's main chat only) is left out.
 
 A chat route holds one chat (`DozoChatScope`, from its
 `chatId`, or from the `threadId` of a notification: the main chat opens at once, with no request,

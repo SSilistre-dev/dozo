@@ -45,7 +45,6 @@ vi.mock("@rakazo/db", async (importOriginal) => ({
   appendEventInTransaction: mocks.appendEventInTransaction,
   spaceTakesWork: mocks.spaceTakesWork,
   loadMessageAuthor: mocks.loadMessageAuthor,
-  runAsSystemInTransaction: (_tx: unknown, _reason: string, read: () => unknown) => read(),
 }));
 
 const ME = "user-me";
@@ -119,13 +118,9 @@ function chat() {
     events: [] as Array<{ runId: string; type: string }>,
     /** Runs with a recorded external effect. */
     effects: [] as string[],
-    /** Every member's pins in the chat. */
-    pins: [] as Array<{ messageId: string; userId: string }>,
     /** The Space's memory learns from each finished turn. */
     learns: false,
     retryAfter: null as number | null,
-    /** Pins another member adds after the plan read the chat's pins. */
-    latePins: [] as Array<{ messageId: string; userId: string }>,
   };
 }
 type Chat = ReturnType<typeof chat>;
@@ -219,26 +214,13 @@ function fakeDb(state: Chat) {
         state.effects.filter((runId) => where.runId.in.includes(runId)).map((runId) => ({ runId })),
       ),
     },
-    // The one raw read: every member's pins on the given messages.
-    $queryRaw: vi.fn(async (sql: TemplateStringsArray, ...values: unknown[]) => {
-      const text = sql.join("?");
-      // The lock on what goes.
-      if (text.includes("FOR UPDATE")) return [];
-      // The plan reads the chat's pins; the read again under the lock also sees later ones.
-      const ids = values.at(-1) as string[];
-      const pins = text.includes('"threadId"') ? state.pins : [...state.pins, ...state.latePins];
-      return pins.filter((pin) => ids.includes(pin.messageId));
-    }),
   };
 }
 type FakeDb = ReturnType<typeof fakeDb>;
 
 const thread = { id: "thread-1", historyCompactedUpToSeq: null };
 const historyOf = async (state: Chat) => ({
-  ...(await loadRevisionHistory(fakeDb(state) as never, thread, {
-    userId: ME,
-    learnsTurns: state.learns,
-  })),
+  ...(await loadRevisionHistory(fakeDb(state) as never, thread, { learnsTurns: state.learns })),
   compactedUpToSeq: state.compacted,
 });
 const revisable = async (state: Chat) => {
@@ -354,7 +336,7 @@ describe("planRevision", () => {
     const state = twoTurns();
     state.runs.push({ ...byRun(state, "r-1"), id: "r-0" });
     const db = fakeDb(state);
-    await loadRevisionHistory(db as never, thread, { userId: ME, learnsTurns: false });
+    await loadRevisionHistory(db as never, thread, { learnsTurns: false });
     const runId = { in: ["r-2", "r-1", "r-0"] };
     expect(db.event.findMany).toHaveBeenCalledWith({
       where: {
@@ -466,21 +448,6 @@ describe("planRevision", () => {
     expect(await revisable(state)).toEqual(NOTHING);
   });
 
-  it("goes back past the caller's own pins, but not past another member's", async () => {
-    const state = twoTurns();
-    state.pins = [
-      { messageId: "m-reply-2", userId: ME },
-      { messageId: "m-ask", userId: "someone" },
-    ];
-    // The other pin is on the earlier message itself, which stays when it changes.
-    expect((await revisable(state)).earlierEditMessageIds).toEqual(["m-ask"]);
-    state.pins.push({ messageId: "m-ask-2", userId: "someone" });
-    expect((await revisable(state)).earlierEditMessageIds).toBeUndefined();
-    // On a reply that would go, it stops the turn itself.
-    state.pins = [{ messageId: "m-reply-2", userId: "someone" }];
-    expect(await revisable(state)).toEqual(NOTHING);
-  });
-
   it("does not go back past a later message with a file", async () => {
     const state = twoTurns();
     byMessage(state, "m-ask-2").blocks = [
@@ -588,7 +555,6 @@ describe("reviseInTransaction", () => {
     expect(await revise(db, "m-reply", { kind: "regenerate" })).toEqual({
       runId: "r-new",
       seq: 41,
-      pinnedBy: [],
     });
     expect(db.message.deleteMany).toHaveBeenCalledWith({ where: { id: { in: ["m-reply"] } } });
     expect(db.thread.update).toHaveBeenLastCalledWith({
@@ -668,9 +634,8 @@ describe("reviseInTransaction", () => {
     state.messages.pop();
     byRun(state, "r-1").status = "cancelled";
     const db = fakeDb(state);
-    // Nothing went, so no one's pins are read again.
     expect(await revise(db, "m-ask", { kind: "edit", text: "Again" })).toMatchObject({
-      pinnedBy: [],
+      runId: "r-new",
     });
     expect(db.message.deleteMany).toHaveBeenCalledWith({ where: { id: { in: [] } } });
     expect(mocks.appendEventInTransaction).toHaveBeenCalledTimes(1);
@@ -678,14 +643,12 @@ describe("reviseInTransaction", () => {
 
   it("edits an earlier message: every later message goes, oldest first, and the run starts there", async () => {
     const state = twoTurns();
-    // The caller's own pin on a message that goes, and a summary that was too long.
-    state.pins = [{ messageId: "m-reply-2", userId: ME }];
+    // A summary that was too long.
     state.retryAfter = 60;
     const db = fakeDb(state);
     expect(await revise(db, "m-ask", { kind: "edit", text: "Plan lunch" }, THREE_GO)).toEqual({
       runId: "r-new",
       seq: 44,
-      pinnedBy: [ME],
     });
     const removed = ["m-reply", "m-ask-2", "m-reply-2"];
     expect(db.message.deleteMany).toHaveBeenCalledWith({ where: { id: { in: removed } } });
@@ -826,28 +789,6 @@ describe("reviseInTransaction", () => {
     expect(db.message.deleteMany).toHaveBeenCalledWith({ where: { id: { in: ["m-reply-2"] } } });
   });
 
-  it("holds what goes, then refuses over another member's pin added since the plan", async () => {
-    const state = twoTurns();
-    state.latePins = [{ messageId: "m-ask-2", userId: "someone" }];
-    const db = fakeDb(state);
-    await expect(revise(db, "m-ask", { kind: "edit", text: "x" }, THREE_GO)).rejects.toBeInstanceOf(
-      MessageNotRevisableError,
-    );
-    const sql = db.$queryRaw.mock.calls.map(([text]) => (text as TemplateStringsArray).join("?"));
-    const lock = sql.findIndex((text) => text.includes("FOR UPDATE"));
-    expect(lock).toBeGreaterThan(-1);
-    expect(sql.slice(lock + 1).some((text) => text.includes("dozo_message_pins"))).toBe(true);
-    expect(db.message.deleteMany).not.toHaveBeenCalled();
-  });
-
-  it("goes ahead over the caller's own pin added since the plan", async () => {
-    const state = twoTurns();
-    state.latePins = [{ messageId: "m-ask-2", userId: ME }];
-    const db = fakeDb(state);
-    await revise(db, "m-ask", { kind: "edit", text: "x" }, THREE_GO);
-    expect(db.message.deleteMany).toHaveBeenCalled();
-  });
-
   it("refuses in a Space that is being deleted", async () => {
     mocks.spaceTakesWork.mockResolvedValue(false);
     const db = fakeDb(chat());
@@ -891,7 +832,7 @@ describe("dozoMessagesRoutes", () => {
     };
     const authed = {
       dozoMessages: Object.fromEntries(
-        ["revisable", "edit", "regenerate", "pins", "pin"].map((name) => [
+        ["revisable", "edit", "regenerate"].map((name) => [
           name,
           { handler: (handler: Handler) => handler },
         ]),
@@ -962,7 +903,7 @@ describe("dozoMessagesRoutes", () => {
     );
   });
 
-  it("regenerates, signals the chat, and wakes the new run", async () => {
+  it("regenerates, signals the chat and its pins, and wakes the new run", async () => {
     const { call, deps } = setup(chat());
     expect(await call("regenerate", { threadId: "thread-1", messageId: "m-reply" })).toEqual({
       runId: "r-new",
@@ -970,6 +911,8 @@ describe("dozoMessagesRoutes", () => {
     expect(mocks.assertTeachingSendAllowed).toHaveBeenCalledWith(deps.prisma, actor, "bot-1");
     expect(deps.events.notify).toHaveBeenCalledWith("thread-1", 41);
     expect(deps.events.publishSpaceChange).toHaveBeenCalledWith("space-1", "runs");
+    // The reply that went may have been pinned.
+    expect(deps.events.publishSpaceChange).toHaveBeenCalledWith("space-1", "messagePins");
     expect(mocks.wakeRun).toHaveBeenCalledWith(deps.jobs, "r-new");
   });
 
@@ -980,21 +923,6 @@ describe("dozoMessagesRoutes", () => {
       call("regenerate", { threadId: "thread-1", messageId: "m-reply" }),
     ).resolves.toEqual({ runId: "r-new" });
     expect(mocks.wakeRun).toHaveBeenCalledWith(deps.jobs, "r-new");
-  });
-
-  it("tells the caller to read their pins again when one went", async () => {
-    const state = twoTurns();
-    state.pins = [{ messageId: "m-ask-2", userId: ME }];
-    const { call, deps } = setup(state);
-    const publishRosterChange = vi.fn(async () => undefined);
-    Object.assign(deps.events, { publishRosterChange });
-    await call("edit", {
-      threadId: "thread-1",
-      messageId: "m-ask",
-      text: "Plan lunch",
-      confirmed: THREE_GO,
-    });
-    expect(publishRosterChange).toHaveBeenCalledWith({ userIds: [ME] });
   });
 
   it("names nothing, rather than failing, when the Space's memory cannot be read", async () => {

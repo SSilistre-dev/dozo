@@ -13,12 +13,9 @@ const api = vi.hoisted(() => ({
   share: vi.fn(),
   alert: vi.fn(),
   sheet: vi.fn(),
-  push: vi.fn(),
   newChat: vi.fn(),
   upstream: vi.fn(),
   trust: [] as { id: string; text: string; onPress: () => void }[],
-  pins: { threadId: undefined as string | undefined, pins: undefined as unknown[] | undefined },
-  chatPins: vi.fn(),
 }));
 
 vi.mock("@lingui/react/macro", () => ({
@@ -28,16 +25,9 @@ vi.mock("@lingui/react/macro", () => ({
   }),
 }));
 vi.mock("react-native", () => ({ Alert: { alert: api.alert }, Share: { share: api.share } }));
-vi.mock("expo-router", () => ({ useRouter: () => ({ push: api.push }) }));
 vi.mock("./api/api", () => ({ rpc: api.rpc }));
 vi.mock("./appearance/appearance", () => ({ resolveMobileAppearance: () => "dark" }));
 vi.mock("./messages/message-action-sheet", () => ({ presentMessageActionSheet: api.sheet }));
-vi.mock("./dozo-message-actions", () => ({
-  useDozoChatPins: (target: unknown) => {
-    api.chatPins(target);
-    return api.pins;
-  },
-}));
 vi.mock("../components/dozo-night-notes-row", () => ({ DozoNightNotesRow: () => null }));
 vi.mock("../components/dozo-bot-stats-row", () => ({ DozoBotStatsRow: () => null }));
 vi.mock("../components/dozo-bot-calls-row", () => ({ DozoBotCallsRow: () => null }));
@@ -95,20 +85,10 @@ function Exporter() {
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.useRealTimers();
-  for (const mock of [
-    api.rpc,
-    api.share,
-    api.alert,
-    api.sheet,
-    api.push,
-    api.newChat,
-    api.upstream,
-    api.chatPins,
-  ])
+  for (const mock of [api.rpc, api.share, api.alert, api.sheet, api.newChat, api.upstream])
     mock.mockReset();
   api.upstream.mockReturnValue([clear]);
   api.share.mockResolvedValue({ action: "sharedAction" });
-  api.pins = { threadId: undefined, pins: undefined };
   api.trust = [];
   container = document.createElement("div");
   root = createRoot(container);
@@ -217,40 +197,14 @@ describe("the bot profile's menu", () => {
     expect(api.newChat).toHaveBeenCalledOnce();
   });
 
-  it("offers Pinned only while the chat has pins, and opens the list", async () => {
-    api.pins = { threadId: "thread-1", pins: [] };
-    await render(<Profile />);
-    expect(actions.map((action) => action.id)).toEqual(["newChat", "export", "clear"]);
-    api.pins = { threadId: "thread-1", pins: [{ messageId: "m-1" }] };
-    await render(<Profile />);
-    expect(actions.map((action) => action.text)).toEqual([
-      "New chat",
-      "Export",
-      "Pinned",
-      "Clear conversation",
-    ]);
-    actions[2]!.onPress();
-    expect(api.push).toHaveBeenCalledWith({
-      pathname: "/dozo-pins",
-      params: { threadId: "thread-1", botId: "bot-1", name: "Ada" },
-    });
-  });
-
   it("is about the extra chat it is shown in, in that chat's header", async () => {
-    api.pins = { threadId: "chat-1", pins: [{ messageId: "m-1" }] };
     await render(
       <DozoChatContext.Provider value="chat-1">
         <Profile />
       </DozoChatContext.Provider>,
     );
-    expect(api.chatPins).toHaveBeenLastCalledWith({ botId: "bot-1", chatId: "chat-1" });
     // Upstream's Clear conversation clears the bot's main chat, never this one.
-    expect(actions.map((action) => action.id)).toEqual(["newChat", "export", "pinned"]);
-    actions[2]!.onPress();
-    expect(api.push).toHaveBeenCalledWith({
-      pathname: "/dozo-pins",
-      params: { threadId: "chat-1", botId: "bot-1", chatId: "chat-1", name: "Ada" },
-    });
+    expect(actions.map((action) => action.id)).toEqual(["newChat", "export"]);
     api.rpc.mockResolvedValueOnce({ markdown: "# Launch\n", truncated: false });
     actions[1]!.onPress();
     chooseRange("Whole chat");
@@ -286,20 +240,11 @@ describe("the bot profile's menu for a marked bot", () => {
 describe("group settings", () => {
   const buttons = () => [...container.querySelectorAll("button")];
 
-  it("offer Export, and Pinned only while the group's chat has pins", async () => {
+  it("offer Export", async () => {
     await render(<DozoGroupChatActions groupId="group-1" name="Team" />);
     expect(buttons().map((button) => button.textContent)).toEqual(["Export"]);
     act(() => buttons()[0]!.click());
     expect(api.sheet).toHaveBeenCalledOnce();
-
-    api.pins = { threadId: "thread-g", pins: [{ messageId: "m-1" }] };
-    await render(<DozoGroupChatActions groupId="group-1" name="Team" />);
-    expect(buttons().map((button) => button.textContent)).toEqual(["Export", "Pinned"]);
-    act(() => buttons()[1]!.click());
-    expect(api.push).toHaveBeenCalledWith({
-      pathname: "/dozo-pins",
-      params: { threadId: "thread-g", groupId: "group-1", name: "Team" },
-    });
     await act(() => flush());
   });
 });

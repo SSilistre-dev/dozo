@@ -829,7 +829,6 @@
   "packages/contracts/src/dozo-feedback.ts:DozoServerDiagnosticsSchema",
   "packages/contracts/src/dozo-learning.ts:DozoLearningChangeSchema",
   "packages/contracts/src/dozo-local-models.ts:DozoLocalModelServerSchema",
-  "packages/contracts/src/dozo-message-pins.ts:DozoMessagePinSchema",
   "packages/contracts/src/dozo-message-revision.ts:DozoRevisableSchema",
   "packages/contracts/src/dozo-message-revision.ts:DozoRevisionConfirmedSchema",
   "packages/contracts/src/dozo-night-notes.ts:dozoNightNotesRoutine",

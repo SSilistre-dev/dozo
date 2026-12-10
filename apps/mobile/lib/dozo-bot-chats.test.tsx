@@ -347,9 +347,9 @@ describe("a chat's sheet", () => {
     menu = useDozoChatMenu("bot-1");
     return null;
   }
-  const open = async (entry: DozoBotChat, snoozed = false, pinned = false) => {
+  const open = async (entry: DozoBotChat, snoozed = false) => {
     await render(createElement(Menu));
-    act(() => menu.open(entry, snoozed, pinned));
+    act(() => menu.open(entry, snoozed));
   };
 
   it("offers the web menu's actions, titled by the chat", async () => {
@@ -431,16 +431,6 @@ describe("a chat's sheet", () => {
     expect(api.rpc).toHaveBeenCalledExactlyOnceWith("dozoChats/rename", {
       chatId: "chat-1",
       name: "Launch plan",
-    });
-  });
-
-  it("lists the chat's pins from the sheet, as that chat's", async () => {
-    await open(chat(), false, true);
-    expect(sheetActions().map((action) => action.text)).toContain("Pinned");
-    press("Pinned");
-    expect(api.push).toHaveBeenCalledWith({
-      pathname: "/dozo-pins",
-      params: { threadId: "chat-1", botId: "bot-1", chatId: "chat-1", name: "Nov 21, 5:41 PM" },
     });
   });
 

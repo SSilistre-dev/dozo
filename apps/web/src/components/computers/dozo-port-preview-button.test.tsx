@@ -4,7 +4,7 @@ import { flush } from "@rakazo/core/test-async";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { dozoPinsChanged } from "../../lib/dozo-stream-changed";
+import { dozoRosterChanged } from "../../lib/dozo-stream-changed";
 import type * as Query from "../../lib/query/query";
 import { createQueryRoot as createRoot } from "../../lib/query/query-root.test-support";
 
@@ -152,7 +152,7 @@ it("reads the ports again on the roster signal, which the bot's tool call sends"
   api.list.mockResolvedValueOnce({ ports: [] }).mockResolvedValue({ ports: [8080] });
   await show();
   expect(container.querySelector("button")).toBeNull();
-  await act(async () => dozoPinsChanged(root.queryClient));
+  await act(async () => dozoRosterChanged(root.queryClient));
   await act(async () => flush());
   expect(button("Open port 8080")).not.toBeNull();
 });

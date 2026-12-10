@@ -34,10 +34,6 @@ vi.mock("../pages/shell/dozo-bot-backups", loading.module("DozoBotBackups"));
 vi.mock("../components/teach/dozo-skill-draft-card", loading.module("SkillDraftCard"));
 vi.mock("../components/teach/dozo-teach-capture-overlay", loading.module("TeachCaptureOverlay"));
 vi.mock("../components/dozo-announcement-lines", loading.module("DozoAnnouncementLines"));
-vi.mock(
-  "../pages/shell/dozo-message-pins",
-  loading.module("DozoPinMenuItem", "DozoPinnedMessages"),
-);
 vi.mock("../pages/shell/dozo-message-extensions", loading.module("DozoMessageMenuItems"));
 vi.mock("../components/dozo-approval-seal", loading.module("DozoApprovalSeal"));
 vi.mock("../components/dozo-dragon-asleep", loading.module("DozoDragonAsleep"));
@@ -56,9 +52,8 @@ import {
   DozoEmptyDragon,
   DozoHiddenLibrarySkills,
   DozoLibraryBadge,
+  DozoMessageMenuItems,
   DozoOrganizationLibrarySwitch,
-  DozoPinMenuItem,
-  DozoPinnedMessages,
   OwnComputerRow,
   preloadDozoSurfaces,
   SiteSessionsControl,
@@ -95,12 +90,11 @@ describe("the fork's screens that load when first shown", () => {
     ["DozoBotBackups", DozoBotBackups],
     ["SkillDraftCard", SkillDraftCard],
     ["DozoAnnouncementLines", DozoAnnouncementLines],
-    ["DozoPinMenuItem", DozoPinMenuItem],
-    ["DozoPinnedMessages", DozoPinnedMessages],
+    ["DozoMessageMenuItems", DozoMessageMenuItems],
   ];
 
   // The badge and the hidden list come from the same file as the switch, loaded by the time they run.
-  const sharesCode = new Set(["DozoLibraryBadge", "DozoHiddenLibrarySkills", "DozoPinnedMessages"]);
+  const sharesCode = new Set(["DozoLibraryBadge", "DozoHiddenLibrarySkills"]);
   // These take no props, so none reach the screen.
   const takesNone = new Set([
     "DozoCliAccounts",
@@ -134,16 +128,6 @@ describe("the fork's screens that load when first shown", () => {
       );
     });
   }
-});
-
-it("draws the fork's other message items after Pin, with the same props", async () => {
-  await act(async () => root.render(createElement(DozoPinMenuItem, { id: "a" } as never)));
-  await vi.waitFor(() =>
-    expect(
-      [...host.querySelectorAll("[data-stub]")].map((node) => node.getAttribute("data-stub")),
-    ).toEqual(["DozoPinMenuItem", "DozoMessageMenuItems"]),
-  );
-  expect(host.querySelector('[data-stub="DozoMessageMenuItems"]')?.textContent).toBe('{"id":"a"}');
 });
 
 describe("the teaching capture overlay", () => {
@@ -203,5 +187,5 @@ it.each([
 });
 
 it("is fetched ahead, all of them, for the idle moment after the page has drawn", async () => {
-  await expect(preloadDozoSurfaces()).resolves.toHaveLength(15);
+  await expect(preloadDozoSurfaces()).resolves.toHaveLength(14);
 });
