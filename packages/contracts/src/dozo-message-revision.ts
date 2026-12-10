@@ -1,10 +1,7 @@
 import { oc } from "@orpc/contract";
 import * as z from "zod";
-import { dozoMessagePinsContract } from "./dozo-message-pins.js";
 import { Id } from "./ids.js";
 import { THREAD_MESSAGE_TEXT_MAX_LENGTH } from "./threads/thread.js";
-
-export * from "./dozo-message-pins.js";
 
 /**
  * Editing a message and regenerating a reply in a person's own chat with a bot. The server decides
@@ -64,5 +61,4 @@ export const dozoMessagesContract = /* @__PURE__ */ (() => ({
   regenerate: oc
     .input(ThreadInput.extend({ messageId: Id, confirmed: DozoRevisionConfirmedSchema.optional() }))
     .output(RevisedOutput),
-  ...dozoMessagePinsContract,
 }))();

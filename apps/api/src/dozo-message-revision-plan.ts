@@ -11,10 +11,6 @@ type Said = {
   id: string;
   /** Only words: no file, picture, card or anything else a removal would leave behind. */
   textOnly: boolean;
-  /** Another member pinned it: their own record, which a rewind must not take. */
-  pinnedByOthers: boolean;
-  /** The caller pinned it. */
-  pinnedByCaller: boolean;
 };
 
 /** One person turn of a direct chat and everything that answered it. */
@@ -74,9 +70,9 @@ export interface RevisionTarget {
  * after its message, so every turn from there on must be wholly the caller's and the bot's own
  * conversation: their own words from the app (not a chat app, which already holds the reply, and
  * not a spoken call), outside the compaction summary, answered in words only by finished runs of
- * their own that did nothing outside the chat, with nothing another member pinned. The first turn
- * that is not stops the walk. A message of theirs that started no run and got no reply (a
- * reaction) goes with a rewind but offers nothing.
+ * their own that did nothing outside the chat. The first turn that is not stops the walk. A message
+ * of theirs that started no run and got no reply (a reaction) goes with a rewind but offers
+ * nothing. A pinned message goes with a rewind, as it goes with a clear.
  */
 export function planRevision(history: RevisionHistory | null, userId: string): RevisionTarget[] {
   if (!history || history.busy || history.learnsTurns) return [];
@@ -94,7 +90,7 @@ export function planRevision(history: RevisionHistory | null, userId: string): R
     if (run && reply)
       targets.push({ kind: "regenerate", messageId: reply.id, turn, run, earlier, removes });
     // Going further back removes this message too.
-    if (!message.textOnly || message.pinnedByOthers) break;
+    if (!message.textOnly) break;
     later = removes + 1;
   }
   return targets;
@@ -169,11 +165,7 @@ function quietTurn(turn: RevisionTurn, compactedUpToSeq: number | null, userId: 
   const run = runs[0];
   return replies.every(
     (reply) =>
-      reply.role === "bot" &&
-      run !== undefined &&
-      reply.runId === run.id &&
-      reply.textOnly &&
-      !reply.pinnedByOthers,
+      reply.role === "bot" && run !== undefined && reply.runId === run.id && reply.textOnly,
   );
 }
 

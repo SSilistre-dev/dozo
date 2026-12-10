@@ -15,20 +15,19 @@ export function dozoSiteChanged(client = queryClient): Promise<void> {
 }
 
 /**
- * Fork reads the roster signal carries, each named by the end of its query path: a pin change, a
- * computer starting or going to sleep (its event lands in a chat every member's roster follows),
- * a port a bot opens for preview (its tool call does too), and a group's leader. A feature whose
- * data changes with that signal adds one entry here.
+ * Fork reads the roster signal carries, each named by the end of its query path: a computer
+ * starting or going to sleep (its event lands in a chat every member's roster follows), a port a
+ * bot opens for preview (its tool call does too), and a group's leader. A feature whose data
+ * changes with that signal adds one entry here.
  */
 const ROSTER_READS: readonly string[] = [
-  "dozoMessages.pins",
   "dozoComputerWall.list",
   "dozoPortPreview.list",
   "dozoGroupLeader.get",
 ];
 
 /** Reads again every fork read the roster signal carries; only mounted screens refetch. */
-export function dozoPinsChanged(client = queryClient): Promise<void> {
+export function dozoRosterChanged(client = queryClient): Promise<void> {
   return client.invalidateQueries({
     predicate: ({ queryKey: [path] }) =>
       Array.isArray(path) && ROSTER_READS.includes(path.slice(-2).join(".")),

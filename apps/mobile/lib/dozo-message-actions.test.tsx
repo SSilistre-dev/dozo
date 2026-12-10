@@ -11,7 +11,6 @@ import type { MobileMessage } from "./api/mobile-types";
 const api = vi.hoisted(() => ({
   rpc: vi.fn(),
   alert: vi.fn(),
-  rosterReads: [] as (() => unknown)[],
   block: vi.fn(),
 }));
 vi.mock("@lingui/react/macro", () => ({
@@ -41,22 +40,15 @@ vi.mock("./api/api", () => ({
 }));
 vi.mock("./api/session", () => ({ currentSessionGeneration: () => 1 }));
 vi.mock("./dozo-blocked-people", () => ({ blockPerson: api.block }));
-vi.mock("./api/roster-signals", () => ({
-  useRosterSignals: (read: () => unknown, enabled: boolean) => {
-    if (enabled) api.rosterReads.push(read);
-  },
-}));
 
 import type { DozoMessageAction } from "./dozo-message-actions";
 import {
   dozoMenuEntries,
   dozoSheetGroups,
-  pinLabel,
   setDozoEditOpener,
   setDozoReplayOpener,
   setDozoReportOpener,
   takeEditDraft,
-  useDozoChatPins,
   useDozoMessageActions,
 } from "./dozo-message-actions";
 import { queryClient } from "./query/query";
@@ -115,10 +107,8 @@ beforeEach(() => {
   api.rpc.mockReset().mockImplementation(answer);
   api.alert.mockReset();
   api.block.mockReset();
-  api.rosterReads = [];
   answers = {
     "dozoMessages/revisable": { editMessageId: "m-user", regenerateMessageId: "m-bot" },
-    "dozoMessages/pins": { pins: [] },
     "dozoFeedback/status": { mode: null },
   };
   container = document.createElement("div");
@@ -130,20 +120,19 @@ afterEach(() => {
 });
 
 describe("a message's menu on mobile", () => {
-  it("offers Edit on the message the server names, and Pin once the pins are known", async () => {
+  it("offers Edit on the message the server names", async () => {
     await render(<Row m={message("m-user")} />);
-    await shows(["Edit", "Pin"]);
+    await shows(["Edit"]);
     expect(actions.map((action) => [action.symbol, action.icon])).toEqual([
       ["pencil", "create-outline"],
-      ["pin", "pin-outline"],
     ]);
   });
 
   it("offers Regenerate on the bot's reply it names, and nothing else changes elsewhere", async () => {
     await render(<Row m={message("m-bot", { role: "bot" })} />);
-    await shows(["Regenerate", "Pin"]);
+    await shows(["Regenerate"]);
     await render(<Row m={message("m-other")} />);
-    await shows(["Pin"]);
+    await shows([]);
   });
 
   it("says first, greyed out, which backup wrote a reply, and only on that reply", async () => {
@@ -153,7 +142,7 @@ describe("a message's menu on mobile", () => {
       backupReplies: { "m-bot": "Model B" },
     };
     await render(<Row m={message("m-bot", { role: "bot" })} />);
-    await shows(["Answered by Model B", "Pin"]);
+    await shows(["Answered by Model B"]);
     expect(actions[0]).toMatchObject({
       name: "dozoBackup",
       symbol: "info.circle",
@@ -162,40 +151,25 @@ describe("a message's menu on mobile", () => {
     });
     expect(actions[0]!.onPress()).toBeUndefined();
     await render(<Row m={message("m-other")} />);
-    await shows(["Pin"]);
+    await shows([]);
   });
 
-  it("offers Unpin on a pinned message and unpins it", async () => {
-    answers["dozoMessages/pins"] = { pins: [{ messageId: "m-other", preview: { text: "Hi" } }] };
-    await render(<Row m={message("m-other")} />);
-    await shows(["Unpin"]);
-    expect(actions.map((action) => [action.symbol, action.icon])).toEqual([["pin.slash", "pin"]]);
-    answers["dozoMessages/pin"] = { pinned: false };
-    answers["dozoMessages/pins"] = { pins: [] };
-    await act(async () => actions[0]!.onPress());
-    await shows(["Pin"]);
-    expect(api.rpc).toHaveBeenCalledWith(
-      "dozoMessages/pin",
-      { threadId: "thread-1", messageId: "m-other", pinned: false },
-      expect.anything(),
-    );
-  });
-
-  it("pins, and says why when the server refuses", async () => {
-    await render(<Row m={message("m-other")} />);
-    await shows(["Pin"]);
-    answers["dozoMessages/pin"] = new Error("Not allowed");
+  it("says why when the server refuses Regenerate for another reason", async () => {
+    await render(<Row m={message("m-bot", { role: "bot" })} />);
+    await shows(["Regenerate"]);
+    answers["dozoMessages/regenerate"] = new Error("Not allowed");
     await act(async () => actions[0]!.onPress());
     await vi.waitFor(() => expect(api.alert).toHaveBeenCalledWith("Not allowed"));
   });
 
   it("regenerates the reply and reads what may change again", async () => {
+    answers["dozoFeedback/status"] = { mode: "send" };
     await render(<Row m={message("m-bot", { role: "bot" })} />);
-    await shows(["Regenerate", "Pin"]);
+    await shows(["Regenerate", "Report"]);
     answers["dozoMessages/regenerate"] = { runId: "run-2" };
     answers["dozoMessages/revisable"] = { editMessageId: null, regenerateMessageId: null };
     await act(async () => actions[0]!.onPress());
-    await shows(["Pin"]);
+    await shows(["Report"]);
     expect(api.rpc).toHaveBeenCalledWith(
       "dozoMessages/regenerate",
       { threadId: "thread-1", messageId: "m-bot" },
@@ -217,7 +191,7 @@ describe("a message's menu on mobile", () => {
         })}
       />,
     );
-    await shows(["Edit", "Pin"]);
+    await shows(["Edit"]);
     actions[0]!.onPress();
     expect(open).toHaveBeenCalledWith("thread-1", "m-user");
     expect(takeEditDraft("m-user")).toEqual({ text: "First\n\nSecond", removes: null });
@@ -236,7 +210,7 @@ describe("a message's menu on mobile", () => {
       lastMessageId: "m-later-reply",
     };
     await render(<Row m={message("m-user")} />);
-    await shows(["Edit", "Pin"]);
+    await shows(["Edit"]);
     actions[0]!.onPress();
     // Edit opens at once; its screen asks before Send, told how many go.
     expect(api.alert).not.toHaveBeenCalled();
@@ -248,7 +222,7 @@ describe("a message's menu on mobile", () => {
     });
 
     await render(<Row m={message("m-bot", { role: "bot" })} />);
-    await shows(["Regenerate", "Pin"]);
+    await shows(["Regenerate"]);
     answers["dozoMessages/regenerate"] = { runId: "run-2" };
     actions[0]!.onPress();
     expect(api.rpc).not.toHaveBeenCalledWith(
@@ -285,7 +259,7 @@ describe("a message's menu on mobile", () => {
       lastMessageId: "m-later-reply",
     };
     await render(<Row m={message("m-bot", { role: "bot" })} />);
-    await shows(["Regenerate", "Pin"]);
+    await shows(["Regenerate"]);
     // A turn came and finished meanwhile: the server refuses, and now four go.
     answers["dozoMessages/regenerate"] = Object.assign(
       new Error("This message can no longer be changed."),
@@ -326,12 +300,12 @@ describe("a message's menu on mobile", () => {
     expect(api.rpc).not.toHaveBeenCalled();
   });
 
-  it("does not ask what may be edited in a group or a read-only chat, but still pins", async () => {
+  it("does not ask what may be edited in a group or a read-only chat", async () => {
     await render(<Row m={message("m-user")} inGroup />);
-    await shows(["Pin"]);
+    await shows([]);
     await render(<Row m={message("m-user")} readOnly />);
-    await shows(["Pin"]);
-    expect(api.rpc.mock.calls.map(([path]) => path)).toEqual(["dozoMessages/pins"]);
+    await shows([]);
+    expect(api.rpc).not.toHaveBeenCalled();
   });
 });
 
@@ -343,9 +317,9 @@ describe("sharing a replay", () => {
     const open = vi.fn();
     setDozoReplayOpener(open);
     await render(<Row m={message("m-bot", { role: "bot", runId: "run-1", ...steps } as never)} />);
-    await shows(["Pin", "Share replay"]);
-    expect([actions[1]!.symbol, actions[1]!.icon]).toEqual(["film", "film-outline"]);
-    actions[1]!.onPress();
+    await shows(["Share replay"]);
+    expect([actions[0]!.symbol, actions[0]!.icon]).toEqual(["film", "film-outline"]);
+    actions[0]!.onPress();
     expect(open).toHaveBeenCalledWith("m-bot");
   });
 
@@ -353,11 +327,11 @@ describe("sharing a replay", () => {
     answers["dozoMessages/revisable"] = { editMessageId: null, regenerateMessageId: null };
     const reply = message("m-bot", { role: "bot", runId: "run-1", ...steps } as never);
     await render(<Row m={message("m-bot", { role: "bot", runId: "run-1" })} />);
-    await shows(["Pin"]);
+    await shows([]);
     await render(<Row m={reply} inGroup />);
-    await shows(["Pin"]);
+    await shows([]);
     await render(<Row m={reply} readOnly />);
-    await shows(["Pin"]);
+    await shows([]);
   });
 });
 
@@ -370,7 +344,7 @@ describe("reporting and blocking", () => {
     const open = vi.fn();
     setDozoReportOpener(open);
     await render(<Row m={message("m-bot", { role: "bot" })} />);
-    await shows(["Pin", "Report"]);
+    await shows(["Report"]);
     expect(actions.map((action) => [action.symbol, action.icon]).at(-1)).toEqual([
       "exclamationmark.bubble",
       "flag-outline",
@@ -382,17 +356,17 @@ describe("reporting and blocking", () => {
   it("offers no Report where the server takes no feedback, nor on the person's own message", async () => {
     answers["dozoFeedback/status"] = { mode: null };
     await render(<Row m={message("m-bot", { role: "bot" })} />);
-    await shows(["Regenerate", "Pin"]);
+    await shows(["Regenerate"]);
     answers["dozoFeedback/status"] = { mode: "save" };
     await render(<Row m={message("m-other")} />);
-    await shows(["Pin"]);
+    await shows([]);
     expect(api.rpc.mock.calls.filter(([path]) => path === "dozoFeedback/status")).toHaveLength(1);
   });
 
   it("offers Report and Block on another member's message; Block asks, then hides them", async () => {
     answers["dozoFeedback/status"] = { mode: "save" };
     await render(<Row m={message("m-other")} inGroup otherAuthor={ada} />);
-    await shows(["Pin", "Report", "Block"]);
+    await shows(["Report", "Block"]);
     expect(actions.map((action) => [action.symbol, action.icon]).at(-1)).toEqual([
       "hand.raised",
       "hand-left-outline",
@@ -417,10 +391,10 @@ describe("reporting and blocking", () => {
 
 describe("the menus' own entries", () => {
   const action: DozoMessageAction = {
-    name: "dozoPin",
-    text: "Pin",
-    symbol: "pin",
-    icon: "pin-outline",
+    name: "dozoEdit",
+    text: "Edit",
+    symbol: "pencil",
+    icon: "create-outline",
     onPress: vi.fn(),
   };
 
@@ -435,7 +409,7 @@ describe("the menus' own entries", () => {
         id: "dozo",
         title: "",
         displayInline: true,
-        subactions: [{ id: "dozoPin", title: "Pin", image: "pin" }],
+        subactions: [{ id: "dozoEdit", title: "Edit", image: "pencil" }],
       },
     ]);
     expect(dozoSheetGroups([action])).toEqual([[action]]);
@@ -474,51 +448,5 @@ describe("the menus' own entries", () => {
     const [[row]] = dozoSheetGroups([note]) as [[DozoMessageAction]];
     expect(row).toMatchObject({ text: "Answered by Model B", icon: "information-circle-outline" });
     expect(row.onPress()).toBeUndefined();
-  });
-});
-
-describe("pins", () => {
-  it("label a pin by its text, else its file, else its kind", () => {
-    const pin = (preview: object) => ({ messageId: "m", preview }) as never;
-    expect(pinLabel(pin({ text: "Hi" }), "Page", "Message")).toBe("Hi");
-    expect(pinLabel(pin({ text: "", attachment: { name: "a.pdf" } }), "Page", "Message")).toBe(
-      "a.pdf",
-    );
-    expect(pinLabel(pin({ text: "", page: { id: "p" } }), "Page", "Message")).toBe("Page");
-    expect(pinLabel(pin({ text: "" }), "Page", "Message")).toBe("Message");
-  });
-
-  it("find each kind of chat's thread and read its pins again on a roster signal", async () => {
-    answers["bots/get"] = { threadId: "thread-bot" };
-    answers["groups/list"] = [
-      { id: "group-other", threadId: "thread-other" },
-      { id: "group-1", threadId: "thread-group" },
-    ];
-    answers["dozoMessages/pins"] = (input: { threadId: string }) => ({
-      pins: [{ messageId: `in-${input.threadId}`, preview: { text: "" } }],
-    });
-    let seen: ReturnType<typeof useDozoChatPins>[] = [];
-    function Chats() {
-      seen = [
-        useDozoChatPins({ botId: "bot-1" }),
-        useDozoChatPins({ botId: "bot-1", chatId: "thread-extra" }),
-        useDozoChatPins({ groupId: "group-1" }),
-      ];
-      return null;
-    }
-    await render(<Chats />);
-    await act(() => vi.waitFor(() => expect(seen.every((chat) => chat.pins)).toBe(true)));
-    expect(seen.map((chat) => [chat.threadId, chat.pins?.[0]?.messageId])).toEqual([
-      ["thread-bot", "in-thread-bot"],
-      ["thread-extra", "in-thread-extra"],
-      ["thread-group", "in-thread-group"],
-    ]);
-    // The extra chat is its own thread: only the bot's main chat is looked up.
-    expect(api.rpc.mock.calls.filter(([path]) => path === "bots/get")).toHaveLength(1);
-    const before = api.rpc.mock.calls.length;
-    await act(async () => {
-      for (const read of api.rosterReads) await read();
-    });
-    expect(api.rpc.mock.calls.length).toBeGreaterThan(before);
   });
 });

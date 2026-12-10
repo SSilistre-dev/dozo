@@ -5,8 +5,8 @@ import { lazyComponent } from "./platform/preload-recovery";
 // Anchored rules in dozo/brand/brand.json import these names where upstream's screens place them.
 // Each one sits inside something the person opens (the bot panel, the computer window, the model
 // settings, the avatar studio), or shows only when the server or a recording asks for it (a draft
-// card, the capture overlay, the lines under the page, the pins, the seal of an allowed approval
-// and the dragon of an empty chat). What the first page draws, and
+// card, the capture overlay, the lines under the page, a message's menu items, the seal of an
+// allowed approval and the dragon of an empty chat). What the first page draws, and
 // the small helpers it reads from these screens (`dozo-stream-changed.ts`), stay plain imports.
 // Nothing shows while the code is on its way; `preloadDozoSurfaces` fetches them once the app is idle, so
 // opening the panel right after the page has drawn is the only time anything moves. A chunk that
@@ -23,7 +23,6 @@ const loadBotNotifyRow = () => import("../pages/shell/dozo-bot-notify-row");
 const loadSkillDraftCard = () => import("../components/teach/dozo-skill-draft-card");
 const loadTeachCaptureOverlay = () => import("../components/teach/dozo-teach-capture-overlay");
 const loadAnnouncementLines = () => import("../components/dozo-announcement-lines");
-const loadMessagePins = () => import("../pages/shell/dozo-message-pins");
 const loadMessageExtensions = () => import("../pages/shell/dozo-message-extensions");
 const loadApprovalSeal = () => import("../components/dozo-approval-seal");
 const loadDragonAsleep = () => import("../components/dozo-dragon-asleep");
@@ -59,14 +58,8 @@ export const LazyTeachCaptureOverlay = lazyComponent(() =>
 export const LazyAnnouncementLines = lazyComponent(() =>
   loadAnnouncementLines().then((module) => module.DozoAnnouncementLines),
 );
-export const LazyPinMenuItem = lazyComponent(() =>
-  loadMessagePins().then((module) => module.DozoPinMenuItem),
-);
 export const LazyMessageMenuItems = lazyComponent(() =>
   loadMessageExtensions().then((module) => module.DozoMessageMenuItems),
-);
-export const LazyPinnedMessages = lazyComponent(() =>
-  loadMessagePins().then((module) => module.DozoPinnedMessages),
 );
 export const LazyApprovalSeal = lazyComponent(() =>
   loadApprovalSeal().then((module) => module.DozoApprovalSeal),
@@ -99,7 +92,6 @@ export function preloadDozoSurfaces() {
     loadSkillDraftCard(),
     loadTeachCaptureOverlay(),
     loadAnnouncementLines(),
-    loadMessagePins(),
     loadMessageExtensions(),
     loadApprovalSeal(),
     loadDragonAsleep(),

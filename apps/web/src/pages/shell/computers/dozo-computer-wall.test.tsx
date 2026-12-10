@@ -6,7 +6,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { SCREEN_FRAME_LOAD_TIMEOUT_MS } from "../../../lib/computers/computer-screen";
-import { dozoPinsChanged } from "../../../lib/dozo-stream-changed";
+import { dozoRosterChanged } from "../../../lib/dozo-stream-changed";
 import type * as Query from "../../../lib/query/query";
 import type { DozoWallShell } from "./dozo-use-computer-controls";
 
@@ -279,10 +279,10 @@ it("streams a screen again that dropped, once its computer slept and runs again"
   });
   await vi.waitFor(() => expect(container.querySelector("iframe")).toBeNull());
   api.list.mockResolvedValue([tile("a", "suspended")]);
-  await act(() => dozoPinsChanged(client));
+  await act(() => dozoRosterChanged(client));
   await vi.waitFor(() => expect(tiles()[0]?.state).toBe("Asleep"));
   api.list.mockResolvedValue([tile("a", "running", true)]);
-  await act(() => dozoPinsChanged(client));
+  await act(() => dozoRosterChanged(client));
   await vi.waitFor(() => expect(container.querySelector("iframe")).not.toBeNull());
   expect(api.screenUrl).toHaveBeenCalledTimes(2);
 });
@@ -303,7 +303,7 @@ it("adds a computer that started on the roster signal, with no timer of its own"
   await wall([bot("a")]);
   await vi.waitFor(() => expect(tiles()[0]?.state).toBe("Asleep"));
   api.list.mockResolvedValue([tile("a", "running", true)]);
-  await act(() => dozoPinsChanged(client));
+  await act(() => dozoRosterChanged(client));
   await vi.waitFor(() => expect(tiles()[0]?.frame).not.toBeNull());
   expect(api.list).toHaveBeenCalledTimes(2);
 });

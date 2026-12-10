@@ -140,6 +140,8 @@ describePostgres("editing a message and regenerating a reply (PostgreSQL)", () =
 
   const messagesOf = (threadId: string) =>
     system.message.findMany({ where: { threadId }, orderBy: { seq: "asc" } });
+  const pinnedIn = (threadId: string) =>
+    system.message.count({ where: { threadId, pinnedAt: { not: null } } });
   const eventsAbout = (threadId: string, messageId: string) =>
     system.event.findMany({
       where: { threadId, payload: { path: ["messageId"], equals: messageId } },
@@ -291,16 +293,15 @@ describePostgres("editing a message and regenerating a reply (PostgreSQL)", () =
     expect((await messagesOf(turn.threadId)).map((m) => m.id)).toEqual([turn.askId, turn.reply.id]);
   });
 
-  /** Two finished turns, the earlier one pinned and the whole chat read. */
+  /** Two finished turns, both replies pinned and the whole chat read. */
   async function twoTurns(me: Actor) {
     const first = await chat(me);
     const at = { threadId: first.threadId, botId: first.botId };
     const second = await turn(me, at, "Make it vegan");
-    for (const messageId of [first.reply.id, second.reply.id])
-      expect(
-        (await call(me, "dozoMessages/pin", { threadId: at.threadId, messageId, pinned: true }))
-          .status,
-      ).toBe(200);
+    await system.message.updateMany({
+      where: { id: { in: [first.reply.id, second.reply.id] } },
+      data: { pinnedAt: new Date() },
+    });
     await system.threadRead.upsert({
       where: { threadId_userId: { threadId: first.threadId, userId: me.userId } },
       create: {
@@ -347,9 +348,7 @@ describePostgres("editing a message and regenerating a reply (PostgreSQL)", () =
         { messageId: removed, removed: true },
       ]);
     // Both pins were on removed replies: they went with them.
-    expect((await call(me, "dozoMessages/pins", { threadId: first.threadId })).json).toEqual({
-      pins: [],
-    });
+    expect(await pinnedIn(first.threadId)).toBe(0);
     const state = await system.threadRead.findUniqueOrThrow({
       where: { threadId_userId: { threadId: first.threadId, userId: me.userId } },
     });
@@ -582,39 +581,11 @@ describePostgres("editing a message and regenerating a reply (PostgreSQL)", () =
     ]);
   });
 
-  it("does not go back past another member's pin, and leaves it in place", async () => {
+  it("goes back over a pinned message, which takes its pin with it", async () => {
     const me = await person();
     const { first, second } = await twoTurns(me);
-    const other = `revision-${randomUUID()}`;
-    users.push(other);
-    const createdAt = new Date();
-    const space = await system.space.findUniqueOrThrow({ where: { id: me.spaceId } });
-    await system.user.create({
-      data: { id: other, name: "Bo", email: `${other}@example.test`, emailVerified: true },
-    });
-    await system.member.create({
-      data: {
-        id: `m-${other}`,
-        organizationId: space.organizationId,
-        userId: other,
-        role: "member",
-        createdAt,
-      },
-    });
-    await system.spaceMember.create({
-      data: {
-        id: randomUUID(),
-        spaceId: me.spaceId,
-        organizationId: space.organizationId,
-        userId: other,
-        role: "member",
-        createdAt,
-      },
-    });
-    await system.$executeRaw`
-      INSERT INTO dozo_message_pins ("userId", "spaceId", "threadId", "messageId")
-      VALUES (${other}, ${me.spaceId}, ${first.threadId}, ${second.askId})`;
-    expect((await revisableIn(me, first.threadId)).earlierEditMessageIds).toBeUndefined();
+    await system.message.update({ where: { id: second.askId }, data: { pinnedAt: new Date() } });
+    expect((await revisableIn(me, first.threadId)).earlierEditMessageIds).toEqual([first.askId]);
     expect(
       (
         await call(me, "dozoMessages/edit", {
@@ -624,10 +595,9 @@ describePostgres("editing a message and regenerating a reply (PostgreSQL)", () =
           confirmed: await confirmedOf(me, first.threadId, first.askId),
         })
       ).status,
-    ).toBe(409);
-    const pins = await system.$queryRaw<Array<{ messageId: string }>>`
-      SELECT "messageId" FROM dozo_message_pins WHERE "userId" = ${other}`;
-    expect(pins).toEqual([{ messageId: second.askId }]);
+    ).toBe(200);
+    expect(await idsIn(first.threadId)).toEqual([first.askId]);
+    expect(await pinnedIn(first.threadId)).toBe(0);
   });
 
   it("treats a later run's event type it does not know as acting outside the chat", async () => {

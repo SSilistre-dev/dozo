@@ -2606,23 +2606,23 @@
     {
       "file": "apps/web/src/pages/shell/use-browser-notifications.ts",
       "find": "import { notificationIcon, prepareNotificationIcons } from \"../../lib/platform/notification-icon\";\nimport type { RpcClient }",
-      "replace": "import { notificationIcon, prepareNotificationIcons } from \"../../lib/platform/notification-icon\";\nimport { dozoModelPoolChanged, dozoPinsChanged, dozoSiteChanged } from \"../../lib/dozo-stream-changed\";\nimport { dozoCliAccountsChanged } from \"../model-settings/dozo-cli-providers\";\nimport type { RpcClient }",
+      "replace": "import { notificationIcon, prepareNotificationIcons } from \"../../lib/platform/notification-icon\";\nimport { dozoModelPoolChanged, dozoRosterChanged, dozoSiteChanged } from \"../../lib/dozo-stream-changed\";\nimport { dozoCliAccountsChanged } from \"../model-settings/dozo-cli-providers\";\nimport type { RpcClient }",
       "requires": [
         "apps/web/src/lib/dozo-stream-changed.ts",
         "apps/web/src/pages/model-settings/dozo-cli-accounts.tsx",
         "apps/web/src/pages/model-settings/dozo-cli-providers.ts"
       ],
-      "reason": "site settings, pins, the model pool and CLI accounts: the imports of the rule below"
+      "reason": "site settings, the fork's roster reads, the model pool and CLI accounts: the imports of the rule below"
     },
     {
       "file": "apps/web/src/pages/shell/use-browser-notifications.ts",
       "find": "      (frame) => {\n        if (frame.type === \"roster\") {\n          rosterRef.current?.changed();\n          void spaceChanged(\"browserRouting\");\n          void organizationUnreadMayHaveChanged();",
-      "replace": "      (frame) => {\n        if (frame.type === \"site\") dozoSiteChanged();\n        else if (frame.type === \"roster\") {\n          rosterRef.current?.changed();\n          void spaceChanged(\"browserRouting\");\n          void organizationUnreadMayHaveChanged();\n          void dozoPinsChanged();\n          void dozoModelPoolChanged();\n          void dozoCliAccountsChanged();",
+      "replace": "      (frame) => {\n        if (frame.type === \"site\") dozoSiteChanged();\n        else if (frame.type === \"roster\") {\n          rosterRef.current?.changed();\n          void spaceChanged(\"browserRouting\");\n          void organizationUnreadMayHaveChanged();\n          void dozoRosterChanged();\n          void dozoModelPoolChanged();\n          void dozoCliAccountsChanged();",
       "requires": [
         "apps/web/src/lib/dozo-stream-changed.ts",
         "apps/web/src/pages/model-settings/dozo-cli-accounts.tsx"
       ],
-      "reason": "site settings, pins and the model pool: the app's one live stream carries a content-free signal when the site settings change, so open apps re-read the announcement at once; a roster signal also re-reads the open chat's pins, since a pin change, a deleted message and a cleared chat all send one; it also re-reads the model pool, whose change sends one; and the CLI accounts, which a new connection signals"
+      "reason": "site settings, the fork's roster reads and the model pool: the app's one live stream carries a content-free signal when the site settings change, so open apps re-read the announcement at once; a roster signal also re-reads the fork's reads it carries (dozo-stream-changed.ts: the computer wall, port previews, a group's leader); it also re-reads the model pool, whose change sends one; and the CLI accounts, which a new connection signals"
     },
     {
       "file": "infra/sandboxes/computer/Dockerfile",
@@ -7011,7 +7011,7 @@
       "requires": [
         "apps/mobile/components/dozo-bot-profile-menu.tsx"
       ],
-      "reason": "bot actions in the chat header on mobile: the chat's \"…\" menu offers the same bot actions as the bot's profile (New chat, Export, Pinned, Trust this bot again, Share link, Computer files), each shown by the same server-sent fields"
+      "reason": "bot actions in the chat header on mobile: the chat's \"…\" menu offers the same bot actions as the bot's profile (New chat, Export, Trust this bot again, Share link, Computer files) after upstream's View profile and Pinned messages, each shown by the same server-sent fields"
     },
     {
       "file": "apps/mobile/components/thread/header/group-title.test.tsx",
@@ -7038,7 +7038,7 @@
       "requires": [
         "apps/mobile/lib/dozo-message-actions.ts"
       ],
-      "reason": "message actions on mobile: Edit, Regenerate and Pin for this message, as the server allows them (the web More menu's)"
+      "reason": "message actions on mobile: Edit and Regenerate for this message, as the server allows them (the web More menu's)"
     },
     {
       "file": "apps/mobile/components/thread/message-row.tsx",
@@ -7098,7 +7098,7 @@
       "requires": [
         "apps/mobile/lib/dozo-thread-menus.ts"
       ],
-      "reason": "message actions on mobile: the iOS menu is built before it opens, so the chat reads what Edit and Regenerate apply to again when a message or run changes, and its pins on each roster signal"
+      "reason": "message actions on mobile: the iOS menu is built before it opens, so the chat reads what Edit and Regenerate apply to again when a message or run changes"
     },
     {
       "file": "apps/mobile/components/thread/thread-screen.tsx",
@@ -7180,7 +7180,7 @@
       "requires": [
         "apps/mobile/components/dozo-group-chat-actions.tsx"
       ],
-      "reason": "group chat export and pins on mobile: the import of the rule below"
+      "reason": "group chat export on mobile: the import of the rule below"
     },
     {
       "file": "apps/mobile/app/group-settings.tsx",
@@ -7189,25 +7189,25 @@
       "requires": [
         "apps/mobile/components/dozo-group-chat-actions.tsx"
       ],
-      "reason": "group chat export and pins on mobile: Export with its period, and Pinned while the group's chat has pins"
+      "reason": "group chat export on mobile: Export with its period"
     },
     {
       "file": "apps/mobile/lib/bots/bot-profile.test.tsx",
       "find": "vi.mock(\"../layout/side-insets\", () => ({ useSideInsets: () => ({}) }));\nvi.mock(\"../platform/app-foreground\"",
-      "replace": "vi.mock(\"../layout/side-insets\", () => ({ useSideInsets: () => ({}) }));\nvi.mock(\"../dozo-message-actions\", () => ({ useDozoChatPins: () => ({}) }));\nvi.mock(\"../dozo-chat-export\", () => ({ useChatExport: () => () => undefined }));\nvi.mock(\"../platform/app-foreground\"",
-      "reason": "mobile export and pins: the bot profile's menu reads the chat's pins and loads the export sheet, neither of which this test stubs; they are tested in dozo-message-actions.test.tsx and dozo-chat-export.test.tsx"
+      "replace": "vi.mock(\"../layout/side-insets\", () => ({ useSideInsets: () => ({}) }));\nvi.mock(\"../dozo-chat-export\", () => ({ useChatExport: () => () => undefined }));\nvi.mock(\"../platform/app-foreground\"",
+      "reason": "mobile export: the bot profile's menu loads the export sheet, which this test does not stub; it is tested in dozo-chat-export.test.tsx"
     },
     {
       "file": "apps/mobile/lib/bots/bot-member-picker.test.tsx",
       "find": "vi.mock(\"../layout/side-insets\", () => ({ useSideInsets: () => ({}) }));\nvi.mock(\"../api/session\"",
-      "replace": "vi.mock(\"../layout/side-insets\", () => ({ useSideInsets: () => ({}) }));\nvi.mock(\"../dozo-message-actions\", () => ({ useDozoChatPins: () => ({}) }));\nvi.mock(\"../dozo-chat-export\", () => ({ useChatExport: () => () => undefined }));\nvi.mock(\"../api/session\"",
-      "reason": "mobile export and pins: group settings reads the chat's pins and loads the export sheet, neither of which this test stubs; they are tested in dozo-message-actions.test.tsx and dozo-chat-export.test.tsx"
+      "replace": "vi.mock(\"../layout/side-insets\", () => ({ useSideInsets: () => ({}) }));\nvi.mock(\"../dozo-chat-export\", () => ({ useChatExport: () => () => undefined }));\nvi.mock(\"../api/session\"",
+      "reason": "mobile export: group settings loads the export sheet, which this test does not stub; it is tested in dozo-chat-export.test.tsx"
     },
     {
       "file": "apps/mobile/lib/inbox/archived/inbox-archived.test.tsx",
       "find": "vi.mock(\"../../layout/side-insets\", () => ({ useSideInsets: () => ({}) }));\nvi.mock(\"../../thread/scroll/thread-edges\"",
-      "replace": "vi.mock(\"../../layout/side-insets\", () => ({ useSideInsets: () => ({}) }));\nvi.mock(\"../../dozo-message-actions\", () => ({ useDozoChatPins: () => ({}) }));\nvi.mock(\"../../dozo-chat-export\", () => ({ useChatExport: () => () => undefined }));\nvi.mock(\"../../thread/scroll/thread-edges\"",
-      "reason": "mobile export and pins: group settings reads the chat's pins and loads the export sheet, neither of which this test stubs; they are tested in dozo-message-actions.test.tsx and dozo-chat-export.test.tsx"
+      "replace": "vi.mock(\"../../layout/side-insets\", () => ({ useSideInsets: () => ({}) }));\nvi.mock(\"../../dozo-chat-export\", () => ({ useChatExport: () => () => undefined }));\nvi.mock(\"../../thread/scroll/thread-edges\"",
+      "reason": "mobile export: group settings loads the export sheet, which this test does not stub; it is tested in dozo-chat-export.test.tsx"
     },
     {
       "file": "apps/mobile/app/group-settings.tsx",
@@ -8736,12 +8736,12 @@
     {
       "file": "apps/web/src/pages/shell/chat/message-hover-actions.tsx",
       "find": "import { useState } from \"react\";\nimport { MessageHoverMetadata } from \"../../../components/messages/MessageHoverMetadata\";\n",
-      "replace": "import { useState } from \"react\";\nimport { DozoPinMenuItem } from \"../../../lib/dozo-lazy-surfaces\";\nimport { useDozoMessageRevision } from \"../dozo-message-revision\";\nimport { MessageHoverMetadata } from \"../../../components/messages/MessageHoverMetadata\";\n",
+      "replace": "import { useState } from \"react\";\nimport { DozoMessageMenuItems } from \"../../../lib/dozo-lazy-surfaces\";\nimport { useDozoMessageRevision } from \"../dozo-message-revision\";\nimport { MessageHoverMetadata } from \"../../../components/messages/MessageHoverMetadata\";\n",
       "requires": [
         "apps/web/src/pages/shell/dozo-message-revision.tsx",
-        "apps/web/src/pages/shell/dozo-message-pins.tsx"
+        "apps/web/src/pages/shell/dozo-message-extensions.tsx"
       ],
-      "reason": "message revision and pins: the imports of the three rules below"
+      "reason": "message revision and the fork's message menu items: the imports of the three rules below"
     },
     {
       "file": "apps/web/src/pages/shell/chat/message-hover-actions.tsx",
@@ -8755,12 +8755,12 @@
     {
       "file": "apps/web/src/pages/shell/chat/message-hover-actions.tsx",
       "find": "                  : null}\n                <DropdownMenuItem onClick={copyMessage}>\n",
-      "replace": "                  : null}\n                {dozoRevision.items}\n                <DozoPinMenuItem message={message} menuOpen={moreOpen} />\n                <DropdownMenuItem onClick={copyMessage}>\n",
+      "replace": "                  : null}\n                {dozoRevision.items}\n                <DozoMessageMenuItems message={message} menuOpen={moreOpen} />\n                <DropdownMenuItem onClick={copyMessage}>\n",
       "requires": [
         "apps/web/src/pages/shell/dozo-message-revision.tsx",
-        "apps/web/src/pages/shell/dozo-message-pins.tsx"
+        "apps/web/src/pages/shell/dozo-message-extensions.tsx"
       ],
-      "reason": "message revision and pins: Edit on the caller's last message and Regenerate on the bot's last reply, only where the server allows them, then Pin or Unpin on any message"
+      "reason": "message revision and the fork's message menu items: Edit on the caller's last message and Regenerate on the bot's last reply, only where the server allows them, then the fork's other items (dozo-message-extensions.tsx); pinning is upstream's Pin message"
     },
     {
       "file": "apps/web/src/pages/shell/chat/message-hover-actions.tsx",
@@ -8866,24 +8866,6 @@
         "apps/api/src/dozo-relay-session.ts"
       ],
       "reason": "phone sign-in from the user's computer: the local server gives a paired phone a session for its one account, asked for by the computer's relay agent only"
-    },
-    {
-      "file": "apps/web/src/pages/shell/chat/chat-header.tsx",
-      "find": "import { IconTooltip } from \"../../../components/IconTooltip\";\nimport { InviteDialog }",
-      "replace": "import { IconTooltip } from \"../../../components/IconTooltip\";\nimport { DozoPinnedMessages } from \"../../../lib/dozo-lazy-surfaces\";\nimport { InviteDialog }",
-      "requires": [
-        "apps/web/src/pages/shell/dozo-message-pins.tsx"
-      ],
-      "reason": "pins: the import of the rule below"
-    },
-    {
-      "file": "apps/web/src/pages/shell/chat/chat-header.tsx",
-      "find": "      <div className=\"flex items-center justify-self-end gap-2\">\n        {phoneCallsEnabled && !inGroup && active ? (",
-      "replace": "      <div className=\"flex items-center justify-self-end gap-2\">\n        <DozoPinnedMessages threadId={activeSnapshot?.threadId} />\n        {phoneCallsEnabled && !inGroup && active ? (",
-      "requires": [
-        "apps/web/src/pages/shell/dozo-message-pins.tsx"
-      ],
-      "reason": "pins: one pin in the chat header, only while the chat has pinned messages, lists them and opens the chat at the one chosen"
     },
     {
       "file": "packages/core/src/index.ts",
@@ -9798,34 +9780,28 @@
       "reason": "upstream test fixture: the fork's working line reads what waits for the bot from the server, which this test does not provide, so it shows the plain working line as the test leaves out the other server-backed parts (dozo-waiting-glyph.test.tsx covers it)"
     },
     {
-      "file": "apps/web/src/pages/shell/chat/chat-header.test.tsx",
-      "find": "const writeText = vi.hoisted(() => vi.fn(async () => undefined));\n\nvi.mock(\"@rakazo/ui-web\", async (importOriginal) => {",
-      "replace": "const writeText = vi.hoisted(() => vi.fn(async () => undefined));\n\nvi.mock(\"../dozo-message-pins\", () => ({\n  DozoPinMenuItem: () => null,\n  DozoPinnedMessages: () => null,\n}));\n\nvi.mock(\"@rakazo/ui-web\", async (importOriginal) => {",
-      "reason": "upstream test fixture: the fork's pinned messages reads the server, which this test does not provide, so it is left out as the test leaves out the other server-backed parts (dozo-message-pins.test.tsx covers it)"
-    },
-    {
       "file": "apps/web/src/pages/shell/chat/message-hover-actions.test.tsx",
       "find": "import { MessageHoverActions } from \"./message-hover-actions\";\n\nconst message: ThreadMessage = {",
-      "replace": "import { MessageHoverActions } from \"./message-hover-actions\";\n\nvi.mock(\"../dozo-message-pins\", () => ({\n  DozoPinMenuItem: () => null,\n  DozoPinnedMessages: () => null,\n}));\nvi.mock(\"../dozo-message-revision\", () => ({\n  useDozoMessageRevision: () => ({ items: null, dialog: null }),\n}));\n\nconst message: ThreadMessage = {",
-      "reason": "upstream test fixture: the fork's pin and edit actions reads the server, which this test does not provide, so it is left out as the test leaves out the other server-backed parts (dozo-message-pins.test.tsx and dozo-message-revision.test.tsx covers it)"
+      "replace": "import { MessageHoverActions } from \"./message-hover-actions\";\n\nvi.mock(\"../dozo-message-revision\", () => ({\n  useDozoMessageRevision: () => ({ items: null, dialog: null }),\n}));\n\nconst message: ThreadMessage = {",
+      "reason": "upstream test fixture: the fork's edit actions read the server, which this test does not provide, so they are left out as the test leaves out the other server-backed parts (dozo-message-revision.test.tsx covers them)"
     },
     {
       "file": "apps/web/src/pages/shell/chat/message-view.test.tsx",
       "find": "}));\nvi.mock(\"../../../lib/query/rpc\", () => ({ rpc: { skills, artifacts: { get: vi.fn() } } }));",
-      "replace": "}));\nvi.mock(\"../dozo-message-pins\", () => ({\n  DozoPinMenuItem: () => null,\n  DozoPinnedMessages: () => null,\n}));\nvi.mock(\"../dozo-message-revision\", () => ({\n  useDozoMessageRevision: () => ({ items: null, dialog: null }),\n}));\n\nvi.mock(\"../../../lib/query/rpc\", () => ({ rpc: { skills, artifacts: { get: vi.fn() } } }));",
-      "reason": "upstream test fixture: the fork's pin and edit actions on a message read the server, which this test does not provide, so they are left out as the test leaves out the other server-backed parts (dozo-message-pins.test.tsx and dozo-message-revision.test.tsx cover them)"
+      "replace": "}));\nvi.mock(\"../dozo-message-revision\", () => ({\n  useDozoMessageRevision: () => ({ items: null, dialog: null }),\n}));\n\nvi.mock(\"../../../lib/query/rpc\", () => ({ rpc: { skills, artifacts: { get: vi.fn() } } }));",
+      "reason": "upstream test fixture: the fork's edit actions on a message read the server, which this test does not provide, so they are left out as the test leaves out the other server-backed parts (dozo-message-revision.test.tsx covers them)"
     },
     {
       "file": "apps/web/src/pages/shell/chat/transcript.test.tsx",
       "find": "vi.mock(\"../../../lib/query/rpc\", () => ({ rpc: {} as never }));\n\nlet container: HTMLDivElement;\nlet root: Root;\nlet scrollRef: RefObject<HTMLDivElement | null>;",
-      "replace": "vi.mock(\"../../../lib/query/rpc\", () => ({ rpc: {} as never }));\n\nvi.mock(\"../dozo-message-pins\", () => ({\n  DozoPinMenuItem: () => null,\n  DozoPinnedMessages: () => null,\n}));\nvi.mock(\"../dozo-message-revision\", () => ({\n  useDozoMessageRevision: () => ({ items: null, dialog: null }),\n}));\n\nlet container: HTMLDivElement;\nlet root: Root;\nlet scrollRef: RefObject<HTMLDivElement | null>;",
-      "reason": "upstream test fixture: the fork's pin and edit actions on a message read the server, which this test does not provide, so they are left out as the test leaves out the other server-backed parts (dozo-message-pins.test.tsx and dozo-message-revision.test.tsx cover them)"
+      "replace": "vi.mock(\"../../../lib/query/rpc\", () => ({ rpc: {} as never }));\n\nvi.mock(\"../dozo-message-revision\", () => ({\n  useDozoMessageRevision: () => ({ items: null, dialog: null }),\n}));\n\nlet container: HTMLDivElement;\nlet root: Root;\nlet scrollRef: RefObject<HTMLDivElement | null>;",
+      "reason": "upstream test fixture: the fork's edit actions on a message read the server, which this test does not provide, so they are left out as the test leaves out the other server-backed parts (dozo-message-revision.test.tsx covers them)"
     },
     {
       "file": "apps/web/src/pages/shell/chat/transcript-member-name.test.tsx",
       "find": "vi.mock(\"../../../lib/query/rpc\", () => ({ rpc: {} }));\n\nconst G1 = \"bot-g1\";",
-      "replace": "vi.mock(\"../../../lib/query/rpc\", () => ({ rpc: {} }));\n\nvi.mock(\"../dozo-message-pins\", () => ({\n  DozoPinMenuItem: () => null,\n  DozoPinnedMessages: () => null,\n}));\nvi.mock(\"../dozo-message-revision\", () => ({\n  useDozoMessageRevision: () => ({ items: null, dialog: null }),\n}));\n\nconst G1 = \"bot-g1\";",
-      "reason": "upstream test fixture: the fork's pin and edit actions on a message read the server, which this test does not provide, so they are left out as the test leaves out the other server-backed parts (dozo-message-pins.test.tsx and dozo-message-revision.test.tsx cover them)"
+      "replace": "vi.mock(\"../../../lib/query/rpc\", () => ({ rpc: {} }));\n\nvi.mock(\"../dozo-message-revision\", () => ({\n  useDozoMessageRevision: () => ({ items: null, dialog: null }),\n}));\n\nconst G1 = \"bot-g1\";",
+      "reason": "upstream test fixture: the fork's edit actions on a message read the server, which this test does not provide, so they are left out as the test leaves out the other server-backed parts (dozo-message-revision.test.tsx covers them)"
     },
     {
       "file": "apps/web/src/pages/shell/computers/computer-overlay.test.tsx",
@@ -12516,7 +12492,7 @@
     {
       "file": "apps/web/src/pages/Shell.tsx",
       "find": "import { ArchivedChats } from \"./shell/sidebar/archived-chats\";\nimport { ShellSidebar }",
-      "replace": "import { ArchivedChats } from \"./shell/sidebar/archived-chats\";\nimport { dozoChatPath, dozoChatRpc } from \"./shell/dozo-bot-chats\";\nimport { ShellSidebar }",
+      "replace": "import { ArchivedChats } from \"./shell/sidebar/archived-chats\";\nimport { dozoChatInput, dozoChatPath, dozoChatRpc } from \"./shell/dozo-bot-chats\";\nimport { ShellSidebar }",
       "requires": [
         "apps/web/src/pages/shell/dozo-bot-chats.tsx"
       ],
@@ -12539,6 +12515,15 @@
         "apps/web/src/pages/shell/dozo-bot-chats.tsx"
       ],
       "reason": "bot chats: a notification about a bot's extra chat opens that chat"
+    },
+    {
+      "file": "apps/web/src/pages/Shell.tsx",
+      "find": "        pinTarget={groupId ? { groupId } : active ? { botId: active.id } : undefined}\n",
+      "replace": "        pinTarget={groupId ? { groupId } : active ? dozoChatInput({ botId: active.id }) : undefined}\n",
+      "requires": [
+        "apps/web/src/pages/shell/dozo-bot-chats.tsx"
+      ],
+      "reason": "bot chats: pinned messages belong to the chat on screen, so an open extra chat reads and pins its own (as chatBotId with chatId, its own cache key) instead of the bot's main chat's"
     },
     {
       "file": "apps/web/src/pages/shell/chat/use-thread-sync.ts",
@@ -12704,8 +12689,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/use-browser-notifications.ts",
-      "find": "import { dozoModelPoolChanged, dozoPinsChanged, dozoSiteChanged } from \"../../lib/dozo-stream-changed\";\nimport { dozoCliAccountsChanged }",
-      "replace": "import { dozoModelPoolChanged, dozoPinsChanged, dozoSiteChanged } from \"../../lib/dozo-stream-changed\";\nimport { dozoBotChatsChanged, dozoChatOf, dozoIsOpenChat } from \"./dozo-bot-chats\";\nimport { dozoCliAccountsChanged }",
+      "find": "import { dozoModelPoolChanged, dozoRosterChanged, dozoSiteChanged } from \"../../lib/dozo-stream-changed\";\nimport { dozoCliAccountsChanged }",
+      "replace": "import { dozoModelPoolChanged, dozoRosterChanged, dozoSiteChanged } from \"../../lib/dozo-stream-changed\";\nimport { dozoBotChatsChanged, dozoChatOf, dozoIsOpenChat } from \"./dozo-bot-chats\";\nimport { dozoCliAccountsChanged }",
       "requires": [
         "apps/web/src/pages/shell/dozo-bot-chats.tsx"
       ],
@@ -12713,8 +12698,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/use-browser-notifications.ts",
-      "find": "          void dozoPinsChanged();\n          void dozoModelPoolChanged();\n",
-      "replace": "          void dozoPinsChanged();\n          void dozoBotChatsChanged();\n          void dozoModelPoolChanged();\n",
+      "find": "          void dozoRosterChanged();\n          void dozoModelPoolChanged();\n",
+      "replace": "          void dozoRosterChanged();\n          void dozoBotChatsChanged();\n          void dozoModelPoolChanged();\n",
       "requires": [
         "apps/web/src/pages/shell/dozo-bot-chats.tsx"
       ],
@@ -12746,12 +12731,12 @@
     },
     {
       "file": "apps/web/src/pages/shell/chat/chat-header.test.tsx",
-      "find": "vi.mock(\"../dozo-message-pins\", () => ({\n  DozoPinMenuItem: () => null,\n  DozoPinnedMessages: () => null,\n}));\n\nvi.mock(\"@rakazo/ui-web\", async (importOriginal) => {",
-      "replace": "vi.mock(\"../dozo-message-pins\", () => ({\n  DozoPinMenuItem: () => null,\n  DozoPinnedMessages: () => null,\n}));\nvi.mock(\"../dozo-bot-chats\", () => ({\n  DozoChatSwitcher: () => null,\n  dozoExtraChatOpen: () => false,\n}));\n\nvi.mock(\"@rakazo/ui-web\", async (importOriginal) => {",
+      "find": "const writeText = vi.hoisted(() => vi.fn(async () => undefined));\n\nvi.mock(\"@rakazo/ui-web\", async (importOriginal) => {",
+      "replace": "const writeText = vi.hoisted(() => vi.fn(async () => undefined));\n\nvi.mock(\"../dozo-bot-chats\", () => ({\n  DozoChatSwitcher: () => null,\n  dozoExtraChatOpen: () => false,\n}));\n\nvi.mock(\"@rakazo/ui-web\", async (importOriginal) => {",
       "requires": [
         "apps/web/src/pages/shell/dozo-bot-chats.tsx"
       ],
-      "reason": "upstream test fixture: the fork's chats menu in the header reads the server and the address, which this test does not provide, so it is left out as the pins are (dozo-bot-chats.test.tsx covers it)"
+      "reason": "upstream test fixture: the fork's chats menu in the header reads the server and the address, which this test does not provide, so it is left out as the test leaves out the other server-backed parts (dozo-bot-chats.test.tsx covers it)"
     },
     {
       "file": "apps/api/src/integrations/mcp-approval.test.ts",
@@ -14875,8 +14860,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/use-browser-notifications.ts",
-      "find": "import { dozoModelPoolChanged, dozoPinsChanged, dozoSiteChanged } from \"../../lib/dozo-stream-changed\";\nimport { dozoBotChatsChanged,",
-      "replace": "import { dozoModelPoolChanged, dozoPinsChanged, dozoSiteChanged } from \"../../lib/dozo-stream-changed\";\nimport { dozoOrganizationLibraryChanged } from \"../dozo-organization-library-changed\";\nimport { dozoBotChatsChanged,",
+      "find": "import { dozoModelPoolChanged, dozoRosterChanged, dozoSiteChanged } from \"../../lib/dozo-stream-changed\";\nimport { dozoBotChatsChanged,",
+      "replace": "import { dozoModelPoolChanged, dozoRosterChanged, dozoSiteChanged } from \"../../lib/dozo-stream-changed\";\nimport { dozoOrganizationLibraryChanged } from \"../dozo-organization-library-changed\";\nimport { dozoBotChatsChanged,",
       "requires": [
         "apps/web/src/pages/dozo-organization-library-changed.ts"
       ],
@@ -14884,8 +14869,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/use-browser-notifications.ts",
-      "find": "          void dozoPinsChanged();\n          void dozoBotChatsChanged();\n",
-      "replace": "          void dozoPinsChanged();\n          void dozoOrganizationLibraryChanged();\n          void dozoBotChatsChanged();\n",
+      "find": "          void dozoRosterChanged();\n          void dozoBotChatsChanged();\n",
+      "replace": "          void dozoRosterChanged();\n          void dozoOrganizationLibraryChanged();\n          void dozoBotChatsChanged();\n",
       "requires": [
         "apps/web/src/pages/dozo-organization-library-switch.tsx"
       ],
@@ -16954,7 +16939,7 @@
     {
       "file": "scripts/feature-map/feature-map.mjs",
       "find": "        gap: \"The landing redirect and not-found page belong to the web.\",\n      },\n    ],\n  },\n];",
-      "replace": "        gap: \"The landing redirect and not-found page belong to the web.\",\n      },\n    ],\n  },\n  {\n    area: \"Dozo\",\n    features: [\n      {\n        id: \"dozo-account-pages\",\n        name: \"Verify an email address and link a hosted account\",\n        web: [\"/verify-email\", \"/dozo/hosted-login\"],\n        mobile: [],\n        exact: [],\n        status: \"missing\",\n      },\n      {\n        id: \"dozo-admin\",\n        name: \"Operator admin pages\",\n        web: [\"/admin/*\"],\n        mobile: [],\n        exact: [],\n        status: \"n/a\",\n        gap: \"The operator uses the web.\",\n      },\n      {\n        id: \"dozo-mobile-settings\",\n        name: \"Access tokens, activity log, command rules, feedback, phone link and usage\",\n        web: [],\n        mobile: [\n          \"(settings)/dozo-access-tokens\",\n          \"(settings)/dozo-activity\",\n          \"(settings)/dozo-commands\",\n          \"(settings)/dozo-feedback\",\n          \"(settings)/dozo-phone\",\n          \"(settings)/dozo-usage\",\n        ],\n        exact: [],\n        status: \"missing\",\n      },\n      {\n        id: \"dozo-mobile-chat\",\n        name: \"Share a bot, edit a message, pins, replay and pairing a phone\",\n        web: [],\n        mobile: [\"dozo-bot-share\", \"dozo-edit-message\", \"dozo-pair\", \"dozo-pins\", \"dozo-replay\"],\n        exact: [],\n        status: \"missing\",\n      },\n      {\n        id: \"dozo-computer-files\",\n        name: \"Browse, preview, download and upload a bot's computer files\",\n        web: [],\n        mobile: [\"dozo-computer-files\"],\n        exact: [],\n        status: \"missing\",\n      },\n    ],\n  },\n];",
+      "replace": "        gap: \"The landing redirect and not-found page belong to the web.\",\n      },\n    ],\n  },\n  {\n    area: \"Dozo\",\n    features: [\n      {\n        id: \"dozo-account-pages\",\n        name: \"Verify an email address and link a hosted account\",\n        web: [\"/verify-email\", \"/dozo/hosted-login\"],\n        mobile: [],\n        exact: [],\n        status: \"missing\",\n      },\n      {\n        id: \"dozo-admin\",\n        name: \"Operator admin pages\",\n        web: [\"/admin/*\"],\n        mobile: [],\n        exact: [],\n        status: \"n/a\",\n        gap: \"The operator uses the web.\",\n      },\n      {\n        id: \"dozo-mobile-settings\",\n        name: \"Access tokens, activity log, command rules, feedback, phone link and usage\",\n        web: [],\n        mobile: [\n          \"(settings)/dozo-access-tokens\",\n          \"(settings)/dozo-activity\",\n          \"(settings)/dozo-commands\",\n          \"(settings)/dozo-feedback\",\n          \"(settings)/dozo-phone\",\n          \"(settings)/dozo-usage\",\n        ],\n        exact: [],\n        status: \"missing\",\n      },\n      {\n        id: \"dozo-mobile-chat\",\n        name: \"Share a bot, edit a message, replay and pairing a phone\",\n        web: [],\n        mobile: [\"dozo-bot-share\", \"dozo-edit-message\", \"dozo-pair\", \"dozo-replay\"],\n        exact: [],\n        status: \"missing\",\n      },\n      {\n        id: \"dozo-computer-files\",\n        name: \"Browse, preview, download and upload a bot's computer files\",\n        web: [],\n        mobile: [\"dozo-computer-files\"],\n        exact: [],\n        status: \"missing\",\n      },\n    ],\n  },\n];",
       "reason": "repository checks on the branded tree: the feature map lists upstream's places; the fork's own routes and screens (dozo-* files and the routes its rules add) get an area of their own, so the map still names every place the clients have"
     },
     {
@@ -17063,7 +17048,7 @@
       "file": "apps/mobile/lib/bots/group-settings.test.tsx",
       "find": "vi.mock(\"../api/session\", () => ({ currentSessionGeneration: () => 1 }));\nvi.mock(\"../search/search-inbox\", () => ({",
       "replace": "vi.mock(\"../api/session\", () => ({ currentSessionGeneration: () => 1 }));\nvi.mock(\"../../components/dozo-group-chat-actions\", () => ({ DozoGroupChatActions: () => null }));\nvi.mock(\"../search/search-inbox\", () => ({",
-      "reason": "upstream test fixture: group settings show the fork's export and pins rows, whose export loads real Expo packages this test does not stub; they are tested in their own files"
+      "reason": "upstream test fixture: group settings show the fork's export row, which loads real Expo packages this test does not stub; it is tested in its own files"
     },
     {
       "file": "apps/mobile/lib/settings/server-screen.test.tsx",

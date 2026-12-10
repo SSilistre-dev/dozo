@@ -1,14 +1,11 @@
 import { ACTIVE_RUN_STATUSES } from "@rakazo/core";
 import type { Prisma } from "@rakazo/db";
-import { readMessageBlocks, runAsSystemInTransaction } from "@rakazo/db";
+import { readMessageBlocks } from "@rakazo/db";
 import type { RevisionHistory, RevisionTurn } from "./dozo-message-revision-plan.js";
 
 // A chat's newest person turns as read from the database (dozo-message-revision.ts).
 
-type Db = Pick<
-  Prisma.TransactionClient,
-  "message" | "run" | "event" | "externalEffect" | "$queryRaw"
->;
+type Db = Pick<Prisma.TransactionClient, "message" | "run" | "event" | "externalEffect">;
 
 /**
  * The events of a run that only talked. Any other type, one added later included, may mean the run
@@ -33,14 +30,11 @@ export const QUIET_EVENT_TYPES = [
 /** How many of the newest person turns can change; older ones are past what a chat shows first. */
 export const REVISION_TURNS = 25;
 
-/**
- * Reads the newest turns inside a transaction: whose pins they carry is read past the rule that
- * shows each member only their own.
- */
+/** Reads the chat's newest person turns and what answered each. */
 export async function loadRevisionHistory(
   db: Db,
   thread: { id: string; historyCompactedUpToSeq: number | null },
-  caller: { userId: string; learnsTurns: boolean },
+  caller: { learnsTurns: boolean },
 ): Promise<RevisionHistory> {
   const asks = await db.message.findMany({
     where: { threadId: thread.id, role: "user" },
@@ -76,33 +70,21 @@ export async function loadRevisionHistory(
     db.run.count({ where: { threadId: thread.id, status: { in: [...ACTIVE_RUN_STATUSES] } } }),
   ]);
   const runId = { in: runs.map((run) => run.id) };
-  const messageIds = [...asks, ...after].map((message) => message.id);
-  const [events, effects, pins] = await Promise.all([
+  const [events, effects] = await Promise.all([
     db.event.findMany({
       where: { runId, type: { notIn: QUIET_EVENT_TYPES } },
       select: { runId: true },
       distinct: ["runId"],
     }),
     db.externalEffect.findMany({ where: { runId }, select: { runId: true }, distinct: ["runId"] }),
-    runAsSystemInTransaction(
-      db,
-      "pins a rewind would remove, every member's",
-      () =>
-        db.$queryRaw<Array<{ messageId: string; userId: string }>>`
-        SELECT "messageId", "userId" FROM dozo_message_pins
-        WHERE "threadId" = ${thread.id} AND "messageId" = ANY(${messageIds})`,
-    ),
   ]);
   const acting = new Set([...events, ...effects].map((row) => row.runId));
   const said = (message: { id: string; blocks: unknown }) => {
     const { blocks, intact } = readMessageBlocks(message);
-    const pinnedBy = pins.filter((pin) => pin.messageId === message.id).map((pin) => pin.userId);
     return {
       blocks,
       intact,
       textOnly: intact && blocks.every((block) => block.kind === "text"),
-      pinnedByOthers: pinnedBy.some((user) => user !== caller.userId),
-      pinnedByCaller: pinnedBy.includes(caller.userId),
     };
   };
   const turns = asks.map((ask, index): RevisionTurn => {
@@ -120,10 +102,12 @@ export async function loadRevisionHistory(
       })),
       replies: after
         .filter((message) => message.seq > ask.seq && message.seq < next)
-        .map(({ id, role, runId, blocks }) => {
-          const { textOnly, pinnedByOthers, pinnedByCaller } = said({ id, blocks });
-          return { id, role, runId, textOnly, pinnedByOthers, pinnedByCaller };
-        }),
+        .map(({ id, role, runId, blocks }) => ({
+          id,
+          role,
+          runId,
+          textOnly: said({ id, blocks }).textOnly,
+        })),
       actions: own.filter((run) => acting.has(run.id)).length,
     };
   });

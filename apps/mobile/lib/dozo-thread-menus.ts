@@ -8,7 +8,6 @@ import {
   setDozoEditOpener,
   setDozoReplayOpener,
   setDozoReportOpener,
-  useDozoPins,
 } from "./dozo-message-actions";
 import { queryClient } from "./query/query";
 
@@ -24,7 +23,7 @@ setDozoReportOpener((threadId, messageId) =>
 
 /**
  * Called once by the open chat: reads what Edit and Regenerate apply to again whenever the newest
- * message or a run changes, and the pins on every roster signal.
+ * message or a run changes.
  */
 export function useDozoThreadMenus(snap: MobileSnapshot | null, readOnly: boolean): void {
   const threadId = snap?.threadId;
@@ -38,7 +37,6 @@ export function useDozoThreadMenus(snap: MobileSnapshot | null, readOnly: boolea
     { ...revisableRead(threadId ?? ""), enabled: revisable, staleTime: Infinity },
     queryClient,
   );
-  useDozoPins(threadId);
   const seen = useRef(version);
   useEffect(() => {
     if (seen.current === version) return;

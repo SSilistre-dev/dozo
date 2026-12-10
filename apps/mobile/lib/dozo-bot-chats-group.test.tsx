@@ -12,7 +12,6 @@ const api = vi.hoisted(() => ({
   open: vi.fn(),
   now: Date.parse("2026-11-22T12:00:00.000Z"),
   tick: undefined as number | null | undefined,
-  pins: {} as Record<string, unknown[] | undefined>,
 }));
 
 vi.mock("@lingui/react/macro", () => ({
@@ -33,9 +32,6 @@ vi.mock("react-native", () => ({
   View: ({ children }: { children?: ReactNode }) => createElement("span", null, children),
 }));
 vi.mock("./appearance/appearance", () => ({ mobileTokens: () => ({ unread: "#006CEB" }) }));
-vi.mock("./dozo-message-actions", () => ({
-  useDozoPins: (threadId: string) => api.pins[threadId],
-}));
 vi.mock("./inbox/inbox", () => ({ formatSnoozeWake: (iso: string) => `wakes ${iso}` }));
 vi.mock("./dozo-bot-chats", () => ({
   dozoChatRoute: (botId: string, chatId: string, name: string) => ({
@@ -107,7 +103,6 @@ beforeEach(() => {
   api.push.mockReset();
   api.open.mockReset();
   api.tick = undefined;
-  api.pins = {};
   container = document.createElement("div");
   root = createRoot(container);
 });
@@ -150,20 +145,9 @@ it("opens a chat on its own route, and its sheet on a long press or the row's ac
     params: { botId: "bot-1", chatId: "a", name: "Ada" },
   });
   act(() => void row.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true })));
-  expect(api.open).toHaveBeenLastCalledWith(api.chats[0], false, false);
+  expect(api.open).toHaveBeenLastCalledWith(api.chats[0], false);
   act(() => void row.dispatchEvent(new KeyboardEvent("keydown", { bubbles: true })));
   expect(api.open).toHaveBeenCalledTimes(2);
-});
-
-it("offers Pinned in a chat's sheet only while that chat has pinned messages", async () => {
-  api.chats = [chat("a"), chat("b")];
-  api.pins = { a: [{ messageId: "m-1" }], b: [] };
-  await render();
-  const [first, second] = [...container.querySelectorAll("[data-row]")];
-  act(() => void first!.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true })));
-  expect(api.open).toHaveBeenLastCalledWith(api.chats[0], false, true);
-  act(() => void second!.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true })));
-  expect(api.open).toHaveBeenLastCalledWith(api.chats[1], false, false);
 });
 
 it("shows when a snoozed chat wakes, and keeps the clock only while one is asleep", async () => {
@@ -177,7 +161,7 @@ it("shows when a snoozed chat wakes, and keeps the clock only while one is aslee
   act(() =>
     (asleep as HTMLElement).dispatchEvent(new MouseEvent("contextmenu", { bubbles: true })),
   );
-  expect(api.open).toHaveBeenLastCalledWith(api.chats[0], true, false);
+  expect(api.open).toHaveBeenLastCalledWith(api.chats[0], true);
   // A wake time already past is not asleep.
   api.chats = [chat("a", { snoozedUntil: "2026-11-22T09:00:00.000Z" })];
   await render();
