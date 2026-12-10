@@ -6305,6 +6305,12 @@
       "reason": "plans: the deployment hands out no promotion codes, so the plan checkout shows no code field"
     },
     {
+      "file": "packages/adapters/src/providers/billing/stripe/stripe-billing.ts",
+      "find": "\nconst STRIPE_API_VERSION = \"",
+      "replace": "\nexport const STRIPE_API_VERSION = \"",
+      "reason": "Stripe ledger: the fork's ledger reads (dozo-stripe-ledger.ts) send the same pinned Stripe API version as upstream's calls; upstream 96c9d4585 stopped exporting it, so the export comes back here instead of a second copy of the version"
+    },
+    {
       "file": "apps/api/src/app.ts",
       "find": "import {\n  isPublicPluginSubmissionPath,\n  pluginSubmissionRoutes,\n  withListedServers,\n} from \"./integrations/plugin-submissions.js\";",
       "replace": "import {\n  isPublicPluginSubmissionPath,\n  withListedServers,\n} from \"./integrations/plugin-submissions.js\";\nimport { pluginSubmissionRoutes } from \"./dozo-plugin-submissions.js\";",
