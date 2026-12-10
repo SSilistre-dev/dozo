@@ -55,11 +55,9 @@ const runOwners = new WeakMap<
 >();
 /** Fallback streams whose current move to a backup follows a connection that ran out. */
 const movingOut = new WeakSet<object>();
-/** Per fallback stream, the first place in its backup chain where a pool connection was passed over. */
-const passedOver = new WeakMap<object, number>();
 
-/** The part of the runtime's fallback stream state the pool reads and moves. */
-type FallbackState = { request: AgentRunRequest; nextIndex: number };
+/** The part of the runtime's fallback stream state the pool reads. */
+type FallbackState = { request: AgentRunRequest };
 
 /** Hands the run's pool, and whose connections rest, to the model runtime with its request. */
 export function withRunModelPool(
@@ -85,7 +83,8 @@ export function withRunModelPool(
 /**
  * Moves a failed call to the next backup. When the connection ran out, it rests first and the
  * pool's other connections may take the call, those passed over after an earlier failure of this
- * run included; after any other failure they are passed over.
+ * run included (a pass-over never marks them tried, and each move reads the chain from its start);
+ * after any other failure they are passed over.
  */
 export async function switchAfterFailure(
   state: FallbackState,
@@ -123,10 +122,6 @@ export async function switchAfterFailure(
       "model pool cooldown",
       pool.recordOut(failed.connectionId, failed.id, reason, outResetAt(error)),
     );
-  // Everything before that place was tried or ruled out, so the chain can go back to it.
-  const from = passedOver.get(state);
-  if (from !== undefined) state.nextIndex = Math.min(state.nextIndex, from);
-  passedOver.delete(state);
   movingOut.add(state);
   try {
     return await switchToNext();
@@ -136,16 +131,13 @@ export async function switchAfterFailure(
 }
 
 /**
- * Whether the backup just taken from the chain (at `state.nextIndex - 1`) is one of the pool's
- * connections the current failure may not move to. It is kept for a later failure that ran out.
+ * Whether a backup of the chain is one of the pool's connections the current failure may not move
+ * to. It stays untried, so a later failure that ran out can still move to it.
  */
 export function skipsPoolMember(state: FallbackState, choice: { connectionId?: string }): boolean {
   const pool = runPools.get(state.request);
   if (!pool || !choice.connectionId || movingOut.has(state)) return false;
-  if (!pool.members.includes(choice.connectionId)) return false;
-  const index = state.nextIndex - 1;
-  passedOver.set(state, Math.min(passedOver.get(state) ?? index, index));
-  return true;
+  return pool.members.includes(choice.connectionId);
 }
 
 /**

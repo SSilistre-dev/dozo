@@ -1,13 +1,14 @@
+import { ALLOW_ANY_SITE_ANSWER } from "@rakazo/contracts";
 import { isApprovalAskBlock } from "@rakazo/core";
 import { Check } from "lucide-react";
 import { DozoApprovalSeal } from "../lib/dozo-lazy-surfaces";
 import type { AskBlock } from "./messages/AskCard";
 
 /**
- * The answers that allow what the card asked: once, always, for this run (dozo-screen-run.ts) and
- * in this chat (dozo-chat-allow.ts).
+ * The answers that allow what the card asked: once, always (for this site or every site), for this
+ * run (dozo-screen-run.ts) and in this chat (dozo-chat-allow.ts).
  */
-const ALLOWING = new Set(["allow", "always", "allow_run", "allow_chat"]);
+const ALLOWING = new Set(["allow", "always", ALLOW_ANY_SITE_ANSWER, "allow_run", "allow_chat"]);
 
 /**
  * Whether an answered card leaves the approval seal: an approval or an instruction change that

@@ -502,6 +502,7 @@ describe("the shipped config, in literal values", () => {
         "infra/sandboxes/computer/rakazo-focus-or-launch",
         "infra/sandboxes/computer/rakazo-local-bin.sh",
         "infra/sandboxes/computer/rakazo-page-browser",
+        "infra/sandboxes/computer/rakazo-browser-egress",
         "packages/ui-tokens/assets/Rakazo.icon",
         "apps/mobile/ios-intents/RakazoIntents.swift",
         "apps/mobile/ios-widgets/RakazoWidgets.swift",

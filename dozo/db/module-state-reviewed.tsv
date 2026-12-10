@@ -119,7 +119,6 @@ packages/adapters/src/dozo-model-pool.ts	fn withPoolMembers	const members = new 
 packages/adapters/src/dozo-model-pool.ts	module	const runPools = new WeakMap<AgentRunRequest, RunModelPool>();	run	model pool keyed by the run's own request object identity
 packages/adapters/src/dozo-model-pool.ts	module	const runOwners = new WeakMap<	run	owner of one run keyed by that run's own request object identity (run.userId); never read for another request
 packages/adapters/src/dozo-model-pool.ts	module	const movingOut = new WeakSet<object>();	run	marks the run's own state object while it switches model
-packages/adapters/src/dozo-model-pool.ts	module	const passedOver = new WeakMap<object, number>();	run	model index keyed by the run's own state object
 packages/adapters/src/dozo-model-rests.ts	module	const runRests = new WeakMap<object, Promise<ActiveRest[] | undefined>>();	run	model rests read once per run, keyed by the run object identity
 packages/adapters/src/dozo-no-computer.ts	module	export const CLOUD_COMPUTER_TOOL_NAMES: ReadonlySet<string> = new Set([	global-safe	constant set of fixed words, never changed after load
 packages/adapters/src/dozo-no-computer.ts	module	const withheldComputers = new WeakSet<object>();	run	marks run objects by identity; flag only

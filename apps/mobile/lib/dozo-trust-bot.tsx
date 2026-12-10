@@ -2,7 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Alert } from "react-native";
-import type { BotProfileAction } from "../components/bots/bot-profile-menu";
+import type { BotProfileAction } from "../components/bots/bot-actions-menu";
 import { useIdentityConfirmation } from "../components/vault/confirm-identity";
 import { errorText } from "./api/user-error";
 import { queryClient, rpcQuery, useSave } from "./query/query";
@@ -26,6 +26,7 @@ export function useDozoTrustActions(botId: string): BotProfileAction[] {
     {
       id: "trust",
       text: t`Trust this bot again`,
+      icon: "checkmark.shield",
       onPress: () =>
         Alert.alert(t`Trust this bot again`, undefined, [
           { text: t`Cancel`, style: "cancel" },

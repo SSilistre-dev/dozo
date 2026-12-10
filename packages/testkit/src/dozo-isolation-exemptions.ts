@@ -50,6 +50,20 @@ export const ISOLATION_EXEMPTIONS: readonly IsolationExemption[] = [
       "A provider account's, gateway's and project's ids and model names, as the person types them in from the provider: outside values, not stored records of anyone's; `credentialId` names the target's connection.",
   },
   {
+    path: "pages/readSource",
+    kind: "no-target",
+    fields: ["sourceId"],
+    reason:
+      "A key of the live declaration inside the page's own stored source, not a record of its own: the page is named by `pageId`, which is the target's.",
+  },
+  {
+    path: "pages/followSource",
+    kind: "no-target",
+    fields: ["sourceId"],
+    reason:
+      "A key of the live declaration inside the page's own stored source, not a record of its own: the page is named by `pageId`, which is the target's.",
+  },
+  {
     path: "computer/downloadFile",
     kind: "reached-409",
     stateDependent: true,

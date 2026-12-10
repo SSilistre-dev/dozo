@@ -201,6 +201,8 @@ export const ROUTE_DATA: readonly RouteData[] = [
     ["POST /api/v1/page-app/ask", "a question to its page's bot"],
     ["DELETE /api/v1/page-app", "its own installation"],
     ["GET /api/v1/page-app/changes", "a stream of changes to its page"],
+    ["POST /api/v1/page-app/source", "a live reading of a source its page declares"],
+    ["POST /api/v1/page-app/source/follow", "a stream of signals to read that source again"],
   ].map(
     ([route, what]): RouteData => ({
       route: route!,
@@ -276,6 +278,24 @@ export const ROUTE_DATA: readonly RouteData[] = [
     reason: "a computer removes a login it linked; only its own links",
   },
   { route: "POST /api/devices/pair", kind: "write", reason: "pairs a computer to the caller" },
+  {
+    route: "GET /api/devices/browser-egress/bots/:botId",
+    kind: "real-arguments",
+    reason:
+      "a bot's name and browser routing, for a paired computer's token together with its own person's sign-in, the bot looked up among that person's own bots; the generated request carries no computer token: the devices test reads A's bot with B's computer and with A's computer under B's sign-in",
+  },
+  {
+    route: "POST /api/devices/browser-egress/bots/:botId",
+    kind: "write",
+    reason:
+      "a paired computer saves the browser routing its person confirmed on it, with that person's sign-in, for one of that person's own bots; the answer is a status only",
+  },
+  {
+    route: "DELETE /api/devices/browser-egress/bots/:botId",
+    kind: "write",
+    reason:
+      "a paired computer withdraws its pending approval on one of its own person's bots, always answering 204 with nothing; the devices test holds B's computer to A's bot unchanged",
+  },
   {
     route: "POST /api/devices/self/session",
     kind: "write",

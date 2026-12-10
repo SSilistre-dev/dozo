@@ -35,6 +35,7 @@ vi.mock("@lingui/react/macro", () => ({
   }),
 }));
 vi.mock("./i18n/i18n", () => ({ useUiLocale: () => "en" }));
+vi.mock("./layout/side-insets", () => ({ useSideInsets: () => ({}) }));
 vi.mock("expo-router", () => ({
   useRouter: () => ({ push: api.push }),
   useLocalSearchParams: () => ({ botId: "bot-1", name: "Ada" }),

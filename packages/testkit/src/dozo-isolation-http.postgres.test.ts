@@ -3,6 +3,7 @@
 // sign-in endpoints tell about an address. The world, canaries and snapshot are the RPC matrix's
 // (dozo-isolation-world.test-support.ts); a canary in a foreign caller's answer or its headers, a
 // P or S id in its headers, or a changed row of P or S, is a leak, and a leak stays red.
+import { randomUUID } from "node:crypto";
 import { EmailEmulator } from "@rakazo/adapters";
 import { unzipSync } from "fflate";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -915,9 +916,15 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
     }, 120_000);
 
     it("keeps A's paired computer from B's session and B's computer", async () => {
-      const { A, B } = world;
+      const { A, B, P } = world;
       const scan = [devices.aName, devices.aId];
       const as = (headers: Record<string, string>) => ({ headers: { origin: ORIGIN, ...headers } });
+      // A's bot's browser routing, which a computer reads and withdraws with its person's sign-in.
+      const egress = `/api/devices/browser-egress/bots/${P.ids.botId}`;
+      const egressBefore = await world.db.bot.findUniqueOrThrow({
+        where: { id: P.ids.botId! },
+        select: { browserEgress: true },
+      });
       const listB = await send(world, "/api/devices", as({ cookie: B.cookie }));
       expect(listB.status).toBe(200);
       expect(listB.text).toContain(devices.bId);
@@ -948,10 +955,27 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
           method: "POST",
           ...as({ authorization: aDevice, cookie: B.cookie }),
         }),
+        "B's computer reads A's bot's browser routing": await send(
+          world,
+          egress,
+          as({ authorization: bDevice, cookie: B.cookie }),
+        ),
+        "A's computer reads it under B's sign-in": await send(
+          world,
+          egress,
+          as({ authorization: aDevice, cookie: B.cookie }),
+        ),
+        "B's computer withdraws A's bot's browser routing": await send(world, egress, {
+          method: "DELETE",
+          ...as({ authorization: bDevice, cookie: B.cookie, "content-type": "application/json" }),
+          body: JSON.stringify({ expectedRevision: null, nonce: randomUUID() }),
+        }),
       };
       expect(
         Object.entries(answers).flatMap(([name, answer]) =>
-          foreignLeaks(answer, scan, [...scan, A.userId]).map((leak) => `${name}: ${leak}`),
+          foreignLeaks(answer, [...scan, ...P.canaries], [...scan, A.userId]).map(
+            (leak) => `${name}: ${leak}`,
+          ),
         ),
         "A's computer in B's answers",
       ).toEqual([]);
@@ -962,7 +986,18 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
         "B's computer removes A's computer": 401,
         "B's computer tied to A's sign-in": 403,
         "A's computer tied to B's sign-in": 403,
+        "B's computer reads A's bot's browser routing": 404,
+        "A's computer reads it under B's sign-in": 403,
+        // Answers the same whether or not anything was withdrawn; the row below says nothing was.
+        "B's computer withdraws A's bot's browser routing": 204,
       });
+      expect(
+        await world.db.bot.findUniqueOrThrow({
+          where: { id: P.ids.botId! },
+          select: { browserEgress: true },
+        }),
+        "A's bot's browser routing",
+      ).toEqual(egressBefore);
       // B's computer removing itself removes only itself.
       const self = await send(world, "/api/devices/self", {
         method: "DELETE",

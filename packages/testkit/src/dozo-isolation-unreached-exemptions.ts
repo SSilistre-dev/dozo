@@ -594,6 +594,14 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
       "The handler found the owner's page; the image id names no picture of that version, as the world's page has none (404).",
   },
   {
+    path: "pages/readSource",
+    kind: "unreached",
+    verifiedByCode:
+      'apps/api/src/content/page-source.ts:70 "const stored = await readPageReview(prisma, viewer, input.pageId, async (tx, access) => {" — the page is read through reviewAccess, which finds it only for its owner or a reviewer it was granted to',
+    reason:
+      "The handler found the owner's page; the world's page declares no live source, so its owner is refused with the same code as a foreigner (403 PAGE_SOURCE_FORBIDDEN).",
+  },
+  {
     path: "threads/retry",
     kind: "unreached",
     verifiedByCode:

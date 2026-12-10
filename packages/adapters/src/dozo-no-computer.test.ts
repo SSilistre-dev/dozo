@@ -474,7 +474,7 @@ describe("a resumed turn of a plan without computer hours", () => {
   it("keeps the computer when it paused in computer mode, for a takeover, or after using it", async () => {
     const reads: string[] = [];
     for (const [hold, saved] of [
-      [holdOf(false, reads), { pinnedComputerModels: {} }],
+      [holdOf(false, reads), { savedComputerMode: {} }],
       [holdOf(true, reads), {}],
       [holdOf(false, reads), { turnCheckpoint: checkpoint("shell") }],
     ] as const) {

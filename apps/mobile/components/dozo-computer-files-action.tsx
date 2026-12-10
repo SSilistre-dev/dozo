@@ -2,7 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { useRouter } from "expo-router";
 import { rpcQuery } from "../lib/query/query";
 import { useScreenQuery } from "../lib/query/screen-query";
-import type { BotProfileAction } from "./bots/bot-profile-menu";
+import type { BotProfileAction } from "./bots/bot-actions-menu";
 
 /** The profile menu's way to the bot's computer files, once it has a computer the person may read. */
 export function useDozoComputerFilesActions(botId: string): BotProfileAction[] {
@@ -14,6 +14,7 @@ export function useDozoComputerFilesActions(botId: string): BotProfileAction[] {
     {
       id: "computerFiles",
       text: t`Computer files`,
+      icon: "folder",
       onPress: () => router.push({ pathname: "/dozo-computer-files", params: { botId } }),
     },
   ];

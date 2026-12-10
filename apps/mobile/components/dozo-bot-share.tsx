@@ -2,7 +2,7 @@ import { useLingui } from "@lingui/react/macro";
 import { useRouter } from "expo-router";
 import { rpcQuery } from "../lib/query/query";
 import { useScreenQuery } from "../lib/query/screen-query";
-import type { BotProfileAction } from "./bots/bot-profile-menu";
+import type { BotProfileAction } from "./bots/bot-actions-menu";
 
 export const botShareStatusRead = (botId: string) => rpcQuery("dozoBotShares/status", { botId });
 
@@ -16,6 +16,7 @@ export function useDozoBotShareActions(botId: string, name: string): BotProfileA
     {
       id: "shareBot",
       text: t`Share link`,
+      icon: "link",
       onPress: () => router.push({ pathname: "/dozo-bot-share", params: { botId, name } }),
     },
   ];

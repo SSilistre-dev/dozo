@@ -14,6 +14,7 @@ import {
 } from "../components/settings/settings-group";
 import { errorText } from "../lib/api/user-error";
 import { useUiLocale } from "../lib/i18n/i18n";
+import { useSideInsets } from "../lib/layout/side-insets";
 import { native, useThemedStyles } from "../lib/native/native";
 import { useScreenHeader } from "../lib/navigation/screen-header";
 import { rpcQuery, useSave } from "../lib/query/query";
@@ -27,6 +28,7 @@ export default function DozoBotShare() {
   const { botId = "" } = useLocalSearchParams<{ botId?: string; name?: string }>();
   const { t, i18n } = useLingui();
   const styles = useThemedStyles(createStyles);
+  const sideInsets = useSideInsets();
   const [includePicture, setIncludePicture] = useState(false);
   const statusRead = botShareStatusRead(botId);
   const link = useScreenQuery(statusRead).data?.link;
@@ -53,6 +55,7 @@ export default function DozoBotShare() {
       <SafeAreaView edges={["bottom"]} style={styles.screen}>
         <ScrollView
           contentInsetAdjustmentBehavior="automatic"
+          style={sideInsets}
           contentContainerStyle={styles.content}
         >
           <SettingsFooter>{previewRead.error?.message ?? ""}</SettingsFooter>
@@ -77,7 +80,11 @@ export default function DozoBotShare() {
   const date = link ? i18n.date(new Date(link.expiresAt), { dateStyle: "medium" }) : "";
   return (
     <SafeAreaView edges={["bottom"]} style={styles.screen}>
-      <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.content}>
+      <ScrollView
+        contentInsetAdjustmentBehavior="automatic"
+        style={sideInsets}
+        contentContainerStyle={styles.content}
+      >
         {sections.map((section) => (
           <SettingsGroup key={section.label ?? "name"} label={section.label}>
             {section.items.map((parts, index) => (

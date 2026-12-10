@@ -2,9 +2,9 @@
 // Holds an upstream sync until someone has read every upstream migration that changes what owns a
 // thread. A bot's extra chats (20270113120000_dozo_bot_chats) are threads with no owner column set:
 // the fork relaxed upstream's threads_owner_chk to "at most one owner" and checks the rest with the
-// dozo_threads_owner triggers, which name today's owner columns. Fork migrations carry 2027 dates
-// and upstream's 2026 ones, so a new upstream migration always runs BEFORE the fork's: one that
-// redefines the check, or adds, drops or renames a column of "threads", can fail on live extra
+// dozo_threads_owner triggers, which name today's owner columns. Upstream's migrations now carry
+// 2027 dates too and interleave with the fork's, and on a live server a new one runs after the
+// fork's that are already applied: one that redefines the check, or adds, drops or renames a column of "threads", can fail on live extra
 // chats (a VALIDATE) or leave a new owner column the triggers do not count. A database test only
 // sees the final state, so this reads the files.
 // Usage: node dozo/db/threads-owner-guard.mjs [--root DIR]. Exit 0 ok, 2 an unreviewed migration,

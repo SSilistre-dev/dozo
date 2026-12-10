@@ -124,7 +124,7 @@ it("offers Allow in this chat as an approval answer and sends its id", async () 
   expect(buttons.map((item) => item.textContent)).toEqual([
     "Allow once",
     "Allow in this chat",
-    "Always allow example.com",
+    "Always allow",
     "Deny",
   ]);
   await act(async () => buttons[1]!.click());

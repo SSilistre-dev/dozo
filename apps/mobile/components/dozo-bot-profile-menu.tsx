@@ -4,7 +4,7 @@ import { useDozoNewChat } from "../lib/dozo-bot-chats";
 import { useChatExport } from "../lib/dozo-chat-export";
 import { useDozoChatPins } from "../lib/dozo-message-actions";
 import { useDozoTrustActions } from "../lib/dozo-trust-bot";
-import type { BotProfileAction } from "./bots/bot-profile-menu";
+import type { BotProfileAction } from "./bots/bot-actions-menu";
 import { useBotProfileActions as useUpstreamBotProfileActions } from "./bots/bot-profile-menu";
 import { useDozoBotActions } from "./dozo-extensions";
 
@@ -25,13 +25,24 @@ export function useBotProfileActions(botId: string, name: string): BotProfileAct
   const newChat = useDozoNewChat(botId, name);
   const featureActions = useDozoBotActions(botId, name);
   return [
-    { id: "newChat", text: t`New chat`, onPress: () => newChat.run(undefined) },
-    { id: "export", text: t`Export`, onPress: () => exportChat({ botId }, name) },
+    {
+      id: "newChat",
+      text: t`New chat`,
+      icon: "square.and.pencil",
+      onPress: () => newChat.run(undefined),
+    },
+    {
+      id: "export",
+      text: t`Export`,
+      icon: "square.and.arrow.up",
+      onPress: () => exportChat({ botId }, name),
+    },
     ...(threadId && pins?.length
       ? [
           {
             id: "pinned",
             text: t`Pinned`,
+            icon: "pin" as const,
             onPress: () =>
               router.push({ pathname: "/dozo-pins", params: { threadId, botId, name } }),
           },

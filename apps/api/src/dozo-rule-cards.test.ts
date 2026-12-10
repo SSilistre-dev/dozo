@@ -83,6 +83,10 @@ describe("rulesPassCard", () => {
     expect(rulesPassCard([allow("tool", "web_fetch")], "web_fetch", site)).toBe(false);
     expect(rulesPassCard([allow("site", "example.com")], "web_fetch", site)).toBe(true);
     expect(rulesPassCard([allow("site", "other.com")], "web_fetch", site)).toBe(false);
+    // Every site covers fetches only, as the gate reads it.
+    expect(rulesPassCard([allow("site", "*")], "web_fetch", site)).toBe(true);
+    const paid = { tools: ["paid_request"], site: "example.com" };
+    expect(rulesPassCard([allow("site", "*")], "paid_request", paid)).toBe(false);
   });
 
   it("passes an action on a connection only by a rule for that connection as it is now", () => {

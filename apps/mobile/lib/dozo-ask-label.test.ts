@@ -22,7 +22,7 @@ describe("the approval card's Always allow on a command", () => {
         { id: "always", label: "Always allow this command" },
         { approval: true, site: "example.com" },
       ),
-    ).toBe("Always allow example.com");
+    ).toBe("Always allow");
   });
 
   it("reads only the server's command label", () => {

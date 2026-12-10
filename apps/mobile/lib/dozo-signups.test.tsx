@@ -105,7 +105,7 @@ vi.mock("./auth/api-auth", () => ({
 vi.mock("./composer/incoming-share", () => ({ hasIncomingShare: () => false }));
 vi.mock("./auth/sso", () => ({ continueWithSso: vi.fn() }));
 vi.mock("./auth/passkey", () => ({
-  passkeysAvailable: vi.fn().mockResolvedValue(false),
+  passkeySignInAvailable: vi.fn().mockResolvedValue(false),
   signInWithPasskey: vi.fn(),
 }));
 vi.mock("./thread/send/unsent-send-warning", () => ({ confirmUnsentSendLoss: vi.fn() }));
