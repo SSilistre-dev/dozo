@@ -1,7 +1,10 @@
 -- The fork's personal pins (dozo_message_pins) become upstream's chat-wide ones
--- (messages."pinnedAt", at most 20 per chat). The table stays, so the previous release keeps
--- working while both run; its pins simply move to the chat. Who pinned is lost: upstream has no
--- column for it. The deferred 20270202120100_dozo_message_pins_drop copies what the previous
+-- (messages."pinnedAt", at most 20 per chat), but only in a chat one person can read: a member's
+-- own chat with a private bot, or any chat of a Space with one member. There a pin was already
+-- seen by its maker alone. A pin in a chat others share stays personal: it is not copied, so no
+-- member learns what another pinned, and it goes with the table. The table stays, so the previous
+-- release keeps working while both run. Who pinned is lost: upstream has no column for it. The
+-- deferred 20270202120100_dozo_message_pins_drop copies, by the same rules, what the previous
 -- release pins meanwhile, then drops the table.
 --
 -- One statement takes every pin it copies out of the table, so a pin added while it runs stays for
@@ -9,14 +12,22 @@
 -- timestamptz, "pinnedAt" a timestamp holding UTC). A message upstream already pinned keeps its
 -- own time. A chat's pins upstream already has count first; the newest fork pins fill the rest of
 -- its 20, the others are dropped. Migrations run as the table owner, which row security does not
--- limit, so every member's pins are read. Running it again changes nothing: the table is empty.
+-- limit, so every member's pins are read. Running it again changes nothing: what it would copy
+-- is gone.
 
 -- As upstream's 20270112000000_message_pins: a pending index build leaves the deploy's
 -- connection-wide lock timeout unset.
 SET LOCAL lock_timeout = '5s';
 
 WITH "taken" AS (
-  DELETE FROM "dozo_message_pins" RETURNING "threadId", "messageId", "createdAt"
+  DELETE FROM "dozo_message_pins" p
+  USING "threads" th
+  WHERE th."id" = p."threadId"
+    AND (
+      th."memberUserId" IS NOT NULL
+      OR (SELECT COUNT(*) FROM "space_members" sm WHERE sm."spaceId" = th."spaceId") = 1
+    )
+  RETURNING p."threadId", p."messageId", p."createdAt"
 ),
 "fork" AS (
   SELECT t."threadId", t."messageId", m."seq", MIN(t."createdAt") AT TIME ZONE 'UTC' AS "pinnedAt"

@@ -388,11 +388,14 @@ change again whenever its newest message or a run changes (`apps/mobile/lib/dozo
 
 Pins are upstream's: a pin is the chat's, seen by everyone who can open it, at most 20 per chat
 (`apps/api/src/threads/thread-pins.ts`, column `messages."pinnedAt"`). The fork no longer has pins
-of its own. Its earlier personal pins (table `dozo_message_pins`) were copied into upstream's by
-`20270202120000_dozo_message_pins_to_upstream`: each message keeps the earliest time anyone pinned
-it, a chat keeps its newest 20 counting the pins it already had, and who pinned is lost (upstream
-does not record it). The deferred `20270202120100_dozo_message_pins_drop` copies the pins the
-previous release made during the deploy, then drops the table.
+of its own. Its earlier personal pins (table `dozo_message_pins`) in a chat one person reads (a
+member's own chat with a private bot, or any chat of a Space with one member) were copied into
+upstream's by `20270202120000_dozo_message_pins_to_upstream`: each message keeps the earliest time
+it was pinned, a chat keeps its newest 20 counting the pins it already had, and who pinned is lost
+(upstream does not record it). Pins in chats others share are not copied, so no member sees what
+another pinned for themselves. The deferred `20270202120100_dozo_message_pins_drop` copies, by the
+same rule, the pins the previous release made during the deploy, then drops the table with the
+shared chats' pins.
 
 A bot's extra chat pins its own messages on web, desktop and mobile: web's pin requests name the
 open chat (one rule on `apps/web/src/pages/Shell.tsx`), mobile's through the rules on

@@ -30,6 +30,8 @@ describePostgres("fork pins move to upstream's chat pins (PostgreSQL)", () => {
   const id = `pins-move-${randomUUID()}`;
   const other = `${id}-bo`;
   const spaceId = randomUUID();
+  /** A Space with one member: every chat in it is read by that member alone. */
+  const soloSpaceId = randomUUID();
   let db: ReturnType<typeof createDb>;
   let system: PrismaClient;
   let owner: ReturnType<typeof createPool>;
@@ -45,6 +47,7 @@ describePostgres("fork pins move to upstream's chat pins (PostgreSQL)", () => {
       });
     await system.organization.create({ data: { id, name: "Team", slug: id, createdAt } });
     await system.space.create({ data: { id: spaceId, organizationId: id, name: "Home" } });
+    await system.space.create({ data: { id: soloSpaceId, organizationId: id, name: "Solo" } });
     for (const [user, role] of [
       [id, "owner"],
       [other, "member"],
@@ -56,6 +59,16 @@ describePostgres("fork pins move to upstream's chat pins (PostgreSQL)", () => {
         data: { id: randomUUID(), spaceId, organizationId: id, userId: user, role, createdAt },
       });
     }
+    await system.spaceMember.create({
+      data: {
+        id: randomUUID(),
+        spaceId: soloSpaceId,
+        organizationId: id,
+        userId: id,
+        role: "owner",
+        createdAt,
+      },
+    });
   });
 
   beforeEach(async () => {
@@ -71,12 +84,21 @@ describePostgres("fork pins move to upstream's chat pins (PostgreSQL)", () => {
     await owner.end();
   });
 
-  /** A bot's chat with this many of its messages, oldest first. A bot has one main thread. */
-  async function chat(count: number) {
+  /**
+   * A chat with this many of a new bot's messages, oldest first: by default a member's own chat
+   * with a private bot, which only they read; `shared` is the bot's main chat, which the Space
+   * shares.
+   */
+  async function chat(count: number, kind: "own" | "shared" = "own", space = spaceId) {
     const { id: botId } = await system.bot.create({
-      data: { spaceId, userId: id, name: "Chef", color: "blue" },
+      data: { spaceId: space, userId: id, name: "Chef", color: "blue" },
     });
-    const thread = await system.thread.create({ data: { spaceId, botId, userId: id } });
+    const thread = await system.thread.create({
+      data:
+        kind === "own"
+          ? { spaceId: space, memberBotId: botId, memberUserId: id, userId: id }
+          : { spaceId: space, botId, userId: id },
+    });
     const messages: string[] = [];
     for (let index = 0; index < count; index++) {
       const message = await createThreadMessage(system, {
@@ -91,11 +113,11 @@ describePostgres("fork pins move to upstream's chat pins (PostgreSQL)", () => {
   }
 
   /** A pin the previous release wrote. */
-  const pin = (userId: string, threadId: string, messageId: string, when: Date) =>
+  const pin = (userId: string, threadId: string, messageId: string, when: Date, space = spaceId) =>
     owner.query(
       `INSERT INTO "dozo_message_pins" ("userId", "spaceId", "threadId", "messageId", "createdAt")
        VALUES ($1, $2, $3, $4, $5::timestamptz)`,
-      [userId, spaceId, threadId, messageId, when.toISOString()],
+      [userId, space, threadId, messageId, when.toISOString()],
     );
 
   /** The chat's pins by message, as upstream reads them. */
@@ -160,6 +182,24 @@ describePostgres("fork pins move to upstream's chat pins (PostgreSQL)", () => {
     await owner.query(COPY);
     expect(await pinsOf(one.threadId)).toEqual({});
     expect(await pinsOf(two.threadId)).toEqual({});
+    expect(await forkPins()).toBe(0);
+  });
+
+  it("leaves a pin in a chat others share to go with the table", async () => {
+    const shared = await chat(1, "shared");
+    await pin(other, shared.threadId, shared.messages[0]!, at(2));
+    await owner.query(COPY);
+    expect(await pinsOf(shared.threadId)).toEqual({});
+    expect(await forkPins()).toBe(1);
+    await owner.query(DROP);
+    expect(await pinsOf(shared.threadId)).toEqual({});
+  });
+
+  it("copies a pin in the bot's chat of a Space with one member", async () => {
+    const solo = await chat(1, "shared", soloSpaceId);
+    await pin(id, solo.threadId, solo.messages[0]!, at(6), soloSpaceId);
+    await owner.query(COPY);
+    expect(await pinsOf(solo.threadId)).toEqual({ [solo.messages[0]!]: at(6).toISOString() });
     expect(await forkPins()).toBe(0);
   });
 
