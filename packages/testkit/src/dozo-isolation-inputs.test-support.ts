@@ -184,6 +184,10 @@ const PATH_FIELD_VALUES: Record<string, Record<string, string | boolean>> = {
   "calendar/range": { from: new Date(Date.now() - 86_400_000).toISOString() },
   // Its one-lab switch turns the first lab, mail, on: off, the owner's later mail calls are refused.
   "preferences/update": { enabled: true },
+  // A domain in its own shape (the plain string is refused before the organization is read): the
+  // probe address's, so the invitations the owner's other calls make stay allowed.
+  "organizations/members/addAllowedDomain": { domain: "example.test" },
+  "organizations/members/removeAllowedDomain": { domain: "example.test" },
 };
 /**
  * The pool key of the target's thing each share-link kind points at (a bot, a published replay).

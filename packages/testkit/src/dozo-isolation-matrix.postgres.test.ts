@@ -64,6 +64,13 @@ const READ =
 const OWNER_WRITES_FIRST = new Set(["bots/reorder", "skills/appendEvent"]);
 
 /**
+ * Writes the owner's control makes after its other writes: an allowed domain limits who may join
+ * the owner's organization, so the invitation to the owner's own address is accepted before it.
+ * Its removal, a destructive call, lifts the limit again at the end.
+ */
+const OWNER_WRITES_LAST = new Set(["organizations/members/addAllowedDomain"]);
+
+/**
  * Removals the owner's control makes last, in this order: everything else hangs off what they
  * remove, so a removal made earlier would answer the rest "not found" for the owner too.
  */
@@ -789,7 +796,8 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
         return [];
       };
       const stop = swept().filter((procedure) => procedure.path === "skills/stop");
-      const choiceLast = (procedure: Procedure) => Number(MODEL_CHOICES.includes(procedure.path));
+      const choiceLast = (procedure: Procedure) =>
+        Number(MODEL_CHOICES.includes(procedure.path) || OWNER_WRITES_LAST.has(procedure.path));
       const outcomes = [
         ...(await sweep(world.app, [owner], kept.filter(isRead))),
         ...(await sweep(

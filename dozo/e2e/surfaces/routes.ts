@@ -192,11 +192,11 @@ export const routes: Surface[] = [
         await expect(page).toHaveURL(/\/app\/board/);
         await scan("board");
         await gotoStable(page, "/app/collections");
-        await expect(heading("Collections")).toBeVisible();
+        await expect(heading("CRM")).toBeVisible();
         await scan("collections");
-        // An unknown id falls back to the list of all collections.
+        // An unknown id falls back to the list of all CRM lists.
         await gotoStable(page, "/app/collections/e2e-no-such-collection");
-        await expect(heading("Collections")).toBeVisible();
+        await expect(heading("CRM")).toBeVisible();
       } finally {
         await switchApps(false);
       }
