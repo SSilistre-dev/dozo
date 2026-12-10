@@ -22,6 +22,7 @@
  */
 import fs from "node:fs";
 import { pathToFileURL } from "node:url";
+import { stripVTControlCharacters } from "node:util";
 
 const CLASSES = {
   a: "brand text or a renamed identifier",
@@ -52,13 +53,22 @@ export function parseKnown(text) {
 
 /** The red tests of a Vitest JSON report, as `file<TAB>test` keys relative to `root`. */
 export function redTests(report, root = "/w/") {
+  return new Set(failures(report, root).keys());
+}
+
+const firstLine = (text = "") => stripVTControlCharacters(text).trim().split("\n")[0].slice(0, 300);
+
+/** Each red test of a Vitest JSON report, by `file<TAB>test` key, with the first line of its error. */
+export function failures(report, root = "/w/") {
   if (!Array.isArray(report?.testResults)) throw new Error("not a Vitest JSON report");
-  const red = new Set();
+  const red = new Map();
   for (const result of report.testResults) {
     const file = result.name.startsWith(root) ? result.name.slice(root.length) : result.name;
     const failed = result.assertionResults.filter((test) => test.status === "failed");
-    for (const test of failed) red.add(key(file, test.fullName));
-    if (result.status === "failed" && failed.length === 0) red.add(key(file, FILE));
+    for (const test of failed)
+      red.set(key(file, test.fullName), firstLine(test.failureMessages?.[0]));
+    if (result.status === "failed" && failed.length === 0)
+      red.set(key(file, FILE), firstLine(result.message));
   }
   return red;
 }
@@ -88,10 +98,13 @@ export function compare({ known, branded, pristine, recheck }) {
   };
 }
 
-function report({ added, gone, forkRed }, known) {
+function report({ added, gone, forkRed }, known, why = new Map()) {
   const lines = [];
   const show = (items, label) => {
-    for (const item of items.slice(0, 50)) lines.push(`[upstream] ${label}: ${item}`);
+    for (const item of items.slice(0, 50)) {
+      lines.push(`[upstream] ${label}: ${item}`);
+      if (why.get(item)) lines.push(`[upstream]   ${why.get(item)}`);
+    }
   };
   show(added, "new red (fix it, or list it with its class and reason)");
   show(
@@ -156,7 +169,8 @@ export function main(argv) {
         const entries = result.added.concat(result.gone.map((item) => item.entry));
         return { code: 0, lines: [...new Set(entries.map(fileOf))].sort() };
       }
-      const { lines, ok } = report(result, known);
+      const why = failures(readJson(o.branded));
+      const { lines, ok } = report(result, known, why);
       return { code: ok ? 0 : 2, lines };
     }
     throw new Error("usage: upstream-tests.mjs files|suspects|verdict --known <tsv> ...");
