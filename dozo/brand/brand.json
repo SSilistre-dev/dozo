@@ -21341,6 +21341,132 @@
       "find": "      <Pressable\n        accessibilityRole=\"link\"\n        hitSlop={8}\n        onPress={() => void openExternalUrl(MCP_OAUTH_CLIENT_GUIDE_URL)}\n        style={styles.helpLink}\n      >\n        <Text style={styles.linkText}>{t`Setup guide`}</Text>\n        <NativeSymbol\n          android=\"open-outline\"\n          color={mobileTokens().link}\n          ios=\"arrow.up.right\"\n          size={12}\n        />\n      </Pressable>\n\n      <TextInput",
       "replace": "      <TextInput",
       "reason": "Dozo has no docs site: the OAuth client setup shows no Setup guide link (upstream's guide lives on its own site)"
+    },
+    {
+      "file": "packages/i18n/locales/tr/messages.po",
+      "find": "msgstr \"Ses sağlayıcınız anahtarı reddetti.\"\n\n#: apps/mobile/app/(settings)/model-connection.tsx\n#: apps/web/src/pages/model-settings/connection-controls.tsx\nmsgid \"Zero data retention\"",
+      "replace": "msgstr \"Ses sağlayıcınız anahtarı reddetti.\"\n\nmsgid \"{0} extra usage left\"\nmsgstr \"{0} ek kullanım kaldı\"\n\nmsgid \"{0}% used\"\nmsgstr \"%{0} kullanıldı\"\n\nmsgid \"{count, plural, one {# skill} other {# skills}}\"\nmsgstr \"{count, plural, one {# beceri} other {# beceri}}\"\n\nmsgid \"{percent}%\"\nmsgstr \"%{percent}\"\n\nmsgid \"{percent}% used\"\nmsgstr \"%{percent} kullanıldı\"\n\nmsgid \"{price} / month, {usage}\"\nmsgstr \"{price} / ay, {usage}\"\n\nmsgid \"{price}, {usage}\"\nmsgstr \"{price}, {usage}\"\n\nmsgid \"{used}% of this month's usage used\"\nmsgstr \"Bu ayki kullanımın %{used} kadarı kullanıldı\"\n\nmsgid \"A product restock\"\nmsgstr \"Bir ürünün yeniden stoğa girmesi\"\n\nmsgid \"Add extra usage\"\nmsgstr \"Ek kullanım ekle\"\n\nmsgid \"AI included\"\nmsgstr \"Yapay zekâ dahil\"\n\nmsgid \"AI included with Dozo\"\nmsgstr \"Yapay zekâ Dozo ile dahil\"\n\nmsgid \"AI usage\"\nmsgstr \"Yapay zekâ kullanımı\"\n\nmsgid \"AI usage this month\"\nmsgstr \"Bu ayki yapay zekâ kullanımı\"\n\nmsgid \"Box\"\nmsgstr \"Kutu\"\n\nmsgid \"Browse\"\nmsgstr \"Göz at\"\n\nmsgid \"Copy text\"\nmsgstr \"Metni kopyala\"\n\nmsgid \"Create in chat\"\nmsgstr \"Sohbette oluştur\"\n\nmsgid \"Draw\"\nmsgstr \"Çiz\"\n\nmsgid \"Ends {date}\"\nmsgstr \"{date} tarihinde biter\"\n\nmsgid \"Ends in {reset}\"\nmsgstr \"{reset} içinde biter\"\n\nmsgid \"Extra usage left\"\nmsgstr \"Kalan ek kullanım\"\n\nmsgid \"In stock\"\nmsgstr \"Stokta var\"\n\nmsgid \"Last check {checkedAt}: {stock}\"\nmsgstr \"Son kontrol {checkedAt}: {stock}\"\n\nmsgid \"Last check {checkedAt}: {stock}, {0}\"\nmsgstr \"Son kontrol {checkedAt}: {stock}, {0}\"\n\nmsgid \"Mark\"\nmsgstr \"İşaretle\"\n\nmsgid \"Mark a spot\"\nmsgstr \"Bir yeri işaretle\"\n\nmsgid \"Mark up\"\nmsgstr \"Üzerine işaretle\"\n\nmsgid \"Monthly plan\"\nmsgstr \"Aylık plan\"\n\nmsgid \"No API key needed. AI usage included.\"\nmsgstr \"API anahtarı gerekmez. Yapay zekâ kullanımı dahil.\"\n\nmsgid \"Note {0}\"\nmsgstr \"Not {0}\"\n\nmsgid \"Notify me\"\nmsgstr \"Bana haber ver\"\n\nmsgid \"Notify me when \\\"{title}\\\" ({variant}) is back in stock: {url}\"\nmsgstr \"\\\"{title}\\\" ({variant}) yeniden stoğa girince bana haber ver: {url}\"\n\nmsgid \"Notify me when \\\"{title}\\\" is back in stock: {url}\"\nmsgstr \"\\\"{title}\\\" yeniden stoğa girince bana haber ver: {url}\"\n\nmsgid \"One-time purchase. Used after your monthly usage and does not expire.\"\nmsgstr \"Tek seferlik satın alma. Aylık kullanımınızdan sonra kullanılır ve süresi dolmaz.\"\n\nmsgid \"Out of stock\"\nmsgstr \"Stokta yok\"\n\nmsgid \"Resets {date}\"\nmsgstr \"{date} tarihinde sıfırlanır\"\n\nmsgid \"Stock unknown\"\nmsgstr \"Stok bilinmiyor\"\n\nmsgid \"Subscribe to AI included\"\nmsgstr \"Yapay zekâ dahil plana abone ol\"\n\nmsgid \"Used this month\"\nmsgstr \"Bu ay kullanılan\"\n\nmsgid \"Variant (optional)\"\nmsgstr \"Varyant (isteğe bağlı)\"\n\nmsgid \"Variant must be at most {RESTOCK_VARIANT_MAX} characters\"\nmsgstr \"Varyant en fazla {RESTOCK_VARIANT_MAX} karakter olabilir\"\n\nmsgid \"What should change?\"\nmsgstr \"Ne değişmeli?\"\n\nmsgid \"Write manually\"\nmsgstr \"Elle yaz\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}× kullanım\"\n\n#: apps/mobile/app/(settings)/model-connection.tsx\n#: apps/web/src/pages/model-settings/connection-controls.tsx\nmsgid \"Zero data retention\"",
+      "reason": "catalog: upstream 025aac590 added the plan usage meter, restock watches, picture markup and skills strings without extracting them, so the checks step's lingui compile --strict fails with 45 missing translations in every language; they are added to the Turkish catalog with their translations (a model translation, like the fork's other translations), and catalog-fill gives the other catalogs their English source"
+    },
+    {
+      "file": "packages/i18n/locales/en/messages.po",
+      "find": "msgstr \"Zero data retention\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "replace": "msgstr \"Zero data retention\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}× usage\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "reason": "catalog: upstream's plan usage multiple (\"{multiple}× usage\") has an explicit id that upstream 025aac590 did not extract; catalog-fill would give this catalog the id itself as text, and the production web build strips the message, so the entry is added with its translation (a model translation)"
+    },
+    {
+      "file": "packages/i18n/locales/de/messages.po",
+      "find": "msgstr \"Keine Datenspeicherung\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "replace": "msgstr \"Keine Datenspeicherung\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}× Nutzung\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "reason": "catalog: upstream's plan usage multiple (\"{multiple}× usage\") has an explicit id that upstream 025aac590 did not extract; catalog-fill would give this catalog the id itself as text, and the production web build strips the message, so the entry is added with its translation (a model translation)"
+    },
+    {
+      "file": "packages/i18n/locales/ko/messages.po",
+      "find": "msgstr \"데이터 보존 안 함\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "replace": "msgstr \"데이터 보존 안 함\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}배 사용량\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "reason": "catalog: upstream's plan usage multiple (\"{multiple}× usage\") has an explicit id that upstream 025aac590 did not extract; catalog-fill would give this catalog the id itself as text, and the production web build strips the message, so the entry is added with its translation (a model translation)"
+    },
+    {
+      "file": "packages/i18n/locales/hi/messages.po",
+      "find": "msgstr \"ज़ीरो डेटा रिटेंशन\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "replace": "msgstr \"ज़ीरो डेटा रिटेंशन\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}× उपयोग\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "reason": "catalog: upstream's plan usage multiple (\"{multiple}× usage\") has an explicit id that upstream 025aac590 did not extract; catalog-fill would give this catalog the id itself as text, and the production web build strips the message, so the entry is added with its translation (a model translation)"
+    },
+    {
+      "file": "packages/i18n/locales/pt-BR/messages.po",
+      "find": "msgstr \"Retenção zero de dados\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "replace": "msgstr \"Retenção zero de dados\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}× uso\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "reason": "catalog: upstream's plan usage multiple (\"{multiple}× usage\") has an explicit id that upstream 025aac590 did not extract; catalog-fill would give this catalog the id itself as text, and the production web build strips the message, so the entry is added with its translation (a model translation)"
+    },
+    {
+      "file": "packages/i18n/locales/zh-CN/messages.po",
+      "find": "msgstr \"零数据保留\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "replace": "msgstr \"零数据保留\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}× 用量\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "reason": "catalog: upstream's plan usage multiple (\"{multiple}× usage\") has an explicit id that upstream 025aac590 did not extract; catalog-fill would give this catalog the id itself as text, and the production web build strips the message, so the entry is added with its translation (a model translation)"
+    },
+    {
+      "file": "packages/i18n/locales/zh-TW/messages.po",
+      "find": "msgstr \"零資料保留\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "replace": "msgstr \"零資料保留\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}× 用量\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "reason": "catalog: upstream's plan usage multiple (\"{multiple}× usage\") has an explicit id that upstream 025aac590 did not extract; catalog-fill would give this catalog the id itself as text, and the production web build strips the message, so the entry is added with its translation (a model translation)"
+    },
+    {
+      "file": "packages/i18n/locales/es/messages.po",
+      "find": "msgstr \"Sin retención de datos\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "replace": "msgstr \"Sin retención de datos\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}× uso\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "reason": "catalog: upstream's plan usage multiple (\"{multiple}× usage\") has an explicit id that upstream 025aac590 did not extract; catalog-fill would give this catalog the id itself as text, and the production web build strips the message, so the entry is added with its translation (a model translation)"
+    },
+    {
+      "file": "packages/i18n/locales/ru/messages.po",
+      "find": "msgstr \"Без хранения данных\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "replace": "msgstr \"Без хранения данных\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}× использования\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "reason": "catalog: upstream's plan usage multiple (\"{multiple}× usage\") has an explicit id that upstream 025aac590 did not extract; catalog-fill would give this catalog the id itself as text, and the production web build strips the message, so the entry is added with its translation (a model translation)"
+    },
+    {
+      "file": "packages/i18n/locales/fr/messages.po",
+      "find": "msgstr \"Aucune conservation des données\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "replace": "msgstr \"Aucune conservation des données\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}× utilisation\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "reason": "catalog: upstream's plan usage multiple (\"{multiple}× usage\") has an explicit id that upstream 025aac590 did not extract; catalog-fill would give this catalog the id itself as text, and the production web build strips the message, so the entry is added with its translation (a model translation)"
+    },
+    {
+      "file": "packages/i18n/locales/ar/messages.po",
+      "find": "msgstr \"عدم الاحتفاظ بالبيانات\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "replace": "msgstr \"عدم الاحتفاظ بالبيانات\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}× استخدام\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "reason": "catalog: upstream's plan usage multiple (\"{multiple}× usage\") has an explicit id that upstream 025aac590 did not extract; catalog-fill would give this catalog the id itself as text, and the production web build strips the message, so the entry is added with its translation (a model translation)"
+    },
+    {
+      "file": "packages/i18n/locales/he/messages.po",
+      "find": "msgstr \"ללא שמירת נתונים\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "replace": "msgstr \"ללא שמירת נתונים\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}× שימוש\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "reason": "catalog: upstream's plan usage multiple (\"{multiple}× usage\") has an explicit id that upstream 025aac590 did not extract; catalog-fill would give this catalog the id itself as text, and the production web build strips the message, so the entry is added with its translation (a model translation)"
+    },
+    {
+      "file": "packages/i18n/locales/id/messages.po",
+      "find": "msgstr \"Tanpa retensi data\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "replace": "msgstr \"Tanpa retensi data\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}× penggunaan\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "reason": "catalog: upstream's plan usage multiple (\"{multiple}× usage\") has an explicit id that upstream 025aac590 did not extract; catalog-fill would give this catalog the id itself as text, and the production web build strips the message, so the entry is added with its translation (a model translation)"
+    },
+    {
+      "file": "packages/i18n/locales/it/messages.po",
+      "find": "msgstr \"Nessuna conservazione dei dati\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "replace": "msgstr \"Nessuna conservazione dei dati\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}× utilizzo\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "reason": "catalog: upstream's plan usage multiple (\"{multiple}× usage\") has an explicit id that upstream 025aac590 did not extract; catalog-fill would give this catalog the id itself as text, and the production web build strips the message, so the entry is added with its translation (a model translation)"
+    },
+    {
+      "file": "packages/i18n/locales/nl/messages.po",
+      "find": "msgstr \"Geen gegevensbewaring\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "replace": "msgstr \"Geen gegevensbewaring\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}× gebruik\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "reason": "catalog: upstream's plan usage multiple (\"{multiple}× usage\") has an explicit id that upstream 025aac590 did not extract; catalog-fill would give this catalog the id itself as text, and the production web build strips the message, so the entry is added with its translation (a model translation)"
+    },
+    {
+      "file": "packages/i18n/locales/ja/messages.po",
+      "find": "msgstr \"データ保持なし\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "replace": "msgstr \"データ保持なし\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}倍の使用量\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "reason": "catalog: upstream's plan usage multiple (\"{multiple}× usage\") has an explicit id that upstream 025aac590 did not extract; catalog-fill would give this catalog the id itself as text, and the production web build strips the message, so the entry is added with its translation (a model translation)"
+    },
+    {
+      "file": "packages/i18n/locales/pl/messages.po",
+      "find": "msgstr \"Bez przechowywania danych\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "replace": "msgstr \"Bez przechowywania danych\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}× użycia\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "reason": "catalog: upstream's plan usage multiple (\"{multiple}× usage\") has an explicit id that upstream 025aac590 did not extract; catalog-fill would give this catalog the id itself as text, and the production web build strips the message, so the entry is added with its translation (a model translation)"
+    },
+    {
+      "file": "packages/i18n/locales/uk/messages.po",
+      "find": "msgstr \"Без збереження даних\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "replace": "msgstr \"Без збереження даних\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}× використання\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "reason": "catalog: upstream's plan usage multiple (\"{multiple}× usage\") has an explicit id that upstream 025aac590 did not extract; catalog-fill would give this catalog the id itself as text, and the production web build strips the message, so the entry is added with its translation (a model translation)"
+    },
+    {
+      "file": "packages/i18n/locales/th/messages.po",
+      "find": "msgstr \"ไม่เก็บข้อมูล\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "replace": "msgstr \"ไม่เก็บข้อมูล\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"ใช้งาน {multiple}×\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "reason": "catalog: upstream's plan usage multiple (\"{multiple}× usage\") has an explicit id that upstream 025aac590 did not extract; catalog-fill would give this catalog the id itself as text, and the production web build strips the message, so the entry is added with its translation (a model translation)"
+    },
+    {
+      "file": "packages/i18n/locales/vi/messages.po",
+      "find": "msgstr \"Không lưu giữ dữ liệu\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "replace": "msgstr \"Không lưu giữ dữ liệu\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}× mức dùng\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "reason": "catalog: upstream's plan usage multiple (\"{multiple}× usage\") has an explicit id that upstream 025aac590 did not extract; catalog-fill would give this catalog the id itself as text, and the production web build strips the message, so the entry is added with its translation (a model translation)"
     }
   ],
   "assets": {
