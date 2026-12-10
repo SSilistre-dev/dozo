@@ -254,7 +254,12 @@ describe("a run whose main model is on a pooled connection", () => {
     const request = await runTurn();
     expect(request?.model).toMatchObject({ connectionId: "credential-a", apiKey: "fake-key-a" });
     expect(request?.fallbackModels).toEqual([
-      { provider: MAIN.provider, id: MAIN.modelId, connectionId: "credential-b" },
+      {
+        provider: MAIN.provider,
+        id: MAIN.modelId,
+        connectionId: "credential-b",
+        thinkingLevel: null,
+      },
     ]);
     // Only a connection that ran out may hand the call to it.
     expect(request && skipsPoolMember({ request }, { connectionId: "credential-b" })).toBe(true);
