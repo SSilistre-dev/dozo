@@ -10,7 +10,7 @@ import { queryClient, rpcQuery, useSave } from "./query/query";
 /** Where a bot's mark is read; trusting it again reads this again. */
 const markRead = (botId: string) => rpcQuery("dozoAccessTokens/botMark", { botId });
 
-/** The mounted host's way to start trusting a bot; the menu has closed before the check opens. */
+/** The app's host's way to start trusting a bot; the menu has closed before the check opens. */
 let requestTrust: ((botId: string) => void) | null = null;
 
 /**
@@ -37,9 +37,10 @@ export function useDozoTrustActions(botId: string): BotProfileAction[] {
 }
 
 /**
- * Mounted once on the profile, so the identity check outlives the menu that asked for it. Holds
- * only which bot to trust; the check and the save exist only while someone is trusting a bot.
- * Trusting is the owner's act from the app: the API a token reaches has no way to it.
+ * Mounted once for the whole app (dozo-root.tsx), so the identity check outlives the menu that
+ * asked for it, on the bot's profile or in its chat's header. Holds only which bot to trust; the
+ * check and the save exist only while someone is trusting a bot. Trusting is the owner's act from
+ * the app: the API a token reaches has no way to it.
  */
 export function DozoTrustBotHost() {
   const [botId, setBotId] = useState<string | null>(null);

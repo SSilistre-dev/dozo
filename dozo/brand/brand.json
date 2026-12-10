@@ -6983,21 +6983,29 @@
     {
       "file": "apps/mobile/app/bot-profile.tsx",
       "find": "import { botProfileMenuOptions, useBotProfileActions } from \"../components/bots/bot-profile-menu\";",
-      "replace": "import { botProfileMenuOptions, useBotProfileActions } from \"../components/dozo-bot-profile-menu\";\nimport { DozoTrustBotHost } from \"../lib/dozo-trust-bot\";",
+      "replace": "import { botProfileMenuOptions, useBotProfileActions } from \"../components/dozo-bot-profile-menu\";",
       "requires": [
-        "apps/mobile/components/dozo-bot-profile-menu.tsx",
-        "apps/mobile/lib/dozo-trust-bot.tsx"
+        "apps/mobile/components/dozo-bot-profile-menu.tsx"
       ],
-      "reason": "chat export: the bot profile's menu gains Export, which hands the chat as Markdown to the system share sheet; the import of the trust host below"
+      "reason": "chat export: the bot profile's menu gains Export, which hands the chat as Markdown to the system share sheet, and the fork's other bot actions"
     },
     {
-      "file": "apps/mobile/app/bot-profile.tsx",
-      "find": "      <View style={styles.identity}>\n        {bot ? (\n",
-      "replace": "      <View style={styles.identity}>\n        <DozoTrustBotHost />\n        {bot ? (\n",
+      "file": "apps/mobile/components/thread/thread-header.tsx",
+      "find": "import { useBotProfileActions } from \"../bots/bot-profile-menu\";",
+      "replace": "import { useBotProfileActions } from \"../dozo-bot-profile-menu\";",
       "requires": [
-        "apps/mobile/lib/dozo-trust-bot.tsx"
+        "apps/mobile/components/dozo-bot-profile-menu.tsx"
       ],
-      "reason": "trust a bot again on mobile: the profile holds the identity check for the menu's item, which shows only while the bot is marked by text sent with an access token"
+      "reason": "bot actions in the chat header on mobile: the chat's \"…\" menu offers the same bot actions as the bot's profile (New chat, Export, Pinned, Trust this bot again, Share link, Computer files), each shown by the same server-sent fields"
+    },
+    {
+      "file": "apps/mobile/components/thread/header/group-title.test.tsx",
+      "find": "vi.mock(\"../../bots/bot-profile-menu\", () => ({ useBotProfileActions: () => [] }));",
+      "replace": "vi.mock(\"../../dozo-bot-profile-menu\", () => ({ useBotProfileActions: () => [] }));",
+      "requires": [
+        "apps/mobile/components/dozo-bot-profile-menu.tsx"
+      ],
+      "reason": "bot actions in the chat header on mobile: the header reads the bot's actions from the fork's menu, so the test stubs that one"
     },
     {
       "file": "apps/mobile/components/thread/message-row.tsx",

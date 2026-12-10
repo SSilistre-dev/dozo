@@ -60,6 +60,7 @@ vi.mock("../lib/query/query", async () => {
     rpcQuery: (proc: string) => ({ queryKey: [proc], queryFn: () => api.rpc(proc) }),
   };
 });
+vi.mock("../lib/dozo-trust-bot", () => ({ DozoTrustBotHost: () => null }));
 vi.mock("./dozo-app-lock", () => ({
   DozoAppLock: (props: unknown) => {
     api.lock = props;

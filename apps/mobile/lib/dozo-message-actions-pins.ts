@@ -18,19 +18,24 @@ export function useDozoPins(threadId: string | undefined): DozoMessagePin[] | un
   return pins.data?.pins;
 }
 
-/** A bot's or a group's chat and its pins, for the entries that open the pinned list. */
-export function useDozoChatPins(target: { botId: string } | { groupId: string }) {
+/**
+ * A bot's or a group's chat and its pins, for the entries that open the pinned list. A bot's extra
+ * chat (`chatId`) is its own thread, so it needs no read to find it.
+ */
+export function useDozoChatPins(target: { botId: string; chatId?: string } | { groupId: string }) {
   const botId = "botId" in target ? target.botId : "";
+  const chatId = "botId" in target ? target.chatId : undefined;
   const groupId = "groupId" in target ? target.groupId : "";
   const bot = useQuery(
-    { ...rpcQuery("bots/get", { botId }), enabled: Boolean(botId) },
+    { ...rpcQuery("bots/get", { botId }), enabled: Boolean(botId) && !chatId },
     queryClient,
   ).data;
   const groups = useQuery(
     { ...rpcQuery("groups/list"), enabled: Boolean(groupId) },
     queryClient,
   ).data;
-  const threadId = botId ? bot?.threadId : groups?.find((group) => group.id === groupId)?.threadId;
+  const threadId =
+    chatId ?? (botId ? bot?.threadId : groups?.find((group) => group.id === groupId)?.threadId);
   return { threadId, pins: useDozoPins(threadId) };
 }
 

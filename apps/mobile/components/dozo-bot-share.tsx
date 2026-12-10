@@ -10,7 +10,7 @@ export const botShareStatusRead = (botId: string) => rpcQuery("dozoBotShares/sta
 export function useDozoBotShareActions(botId: string, name: string): BotProfileAction[] {
   const { t } = useLingui();
   const router = useRouter();
-  const status = useScreenQuery(botShareStatusRead(botId));
+  const status = useScreenQuery(botShareStatusRead(botId), { enabled: Boolean(botId) });
   if (status.isError || !status.data) return [];
   return [
     {
