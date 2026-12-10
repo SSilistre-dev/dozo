@@ -5,6 +5,7 @@ import type { DozoMarkDb } from "./dozo-token-marks.js";
 import { dozoBotTokenTainted, dozoMarkBot } from "./dozo-token-marks.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
 import { READ_ONLY_AGENT_TOOLS } from "./runs/tools/run-tool-selection.js";
+import { SUGGEST_APPROVAL_RULE } from "./runs/tools/run-tools-approval-rules.js";
 
 export { dozoBotTokenTainted } from "./dozo-token-marks.js";
 
@@ -90,6 +91,9 @@ export async function dozoTokenRunPlan<Plan extends string>(
   plan: Plan,
 ): Promise<Plan | "ask" | "deny"> {
   if (plan === "deny") return plan;
+  // A suggested approval rule would last beyond this run, and a token's text never sets one.
+  if (call.name === SUGGEST_APPROVAL_RULE)
+    return (await runCameByToken(ctx as RunContext)) ? "deny" : plan;
   const builtin = !call.viaConnector;
   const outward =
     call.consequential ||

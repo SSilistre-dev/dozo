@@ -88,6 +88,12 @@ describe("dozoTokenRunPlan", () => {
     expect(await dozoTokenRunPlan(context(false).ctx, call("shell"), "allow")).toBe("allow");
   });
 
+  it("refuses a suggested approval rule in a run a token reached, and leaves other runs to the gate", async () => {
+    const rule = call("suggest_approval_rule", { args: { tool: "send_email" } });
+    expect(await dozoTokenRunPlan(context(true).ctx, rule, "ask")).toBe("deny");
+    expect(await dozoTokenRunPlan(context(false).ctx, rule, "ask")).toBe("ask");
+  });
+
   it("only asks: it marks nothing, whatever bot a call names", async () => {
     const token = context(true);
     const named = call("message_bot", { args: { confirm_name: "Research", message: "Hi" } });
