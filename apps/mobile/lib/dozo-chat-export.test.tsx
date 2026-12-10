@@ -18,6 +18,7 @@ const api = vi.hoisted(() => ({
   upstream: vi.fn(),
   trust: [] as { id: string; text: string; onPress: () => void }[],
   pins: { threadId: undefined as string | undefined, pins: undefined as unknown[] | undefined },
+  chatPins: vi.fn(),
 }));
 
 vi.mock("@lingui/react/macro", () => ({
@@ -31,7 +32,12 @@ vi.mock("expo-router", () => ({ useRouter: () => ({ push: api.push }) }));
 vi.mock("./api/api", () => ({ rpc: api.rpc }));
 vi.mock("./appearance/appearance", () => ({ resolveMobileAppearance: () => "dark" }));
 vi.mock("./messages/message-action-sheet", () => ({ presentMessageActionSheet: api.sheet }));
-vi.mock("./dozo-message-actions", () => ({ useDozoChatPins: () => api.pins }));
+vi.mock("./dozo-message-actions", () => ({
+  useDozoChatPins: (target: unknown) => {
+    api.chatPins(target);
+    return api.pins;
+  },
+}));
 vi.mock("../components/dozo-night-notes-row", () => ({ DozoNightNotesRow: () => null }));
 vi.mock("../components/dozo-bot-stats-row", () => ({ DozoBotStatsRow: () => null }));
 vi.mock("../components/dozo-bot-calls-row", () => ({ DozoBotCallsRow: () => null }));
@@ -61,6 +67,7 @@ vi.mock("../components/native/native-action-button", () => ({
 import { botProfileMenuOptions, useBotProfileActions } from "../components/dozo-bot-profile-menu";
 import { DozoGroupChatActions } from "../components/dozo-group-chat-actions";
 import { useChatExport } from "./dozo-chat-export";
+import { DozoChatContext } from "./dozo-chat-target";
 
 const clear = { id: "clear", text: "Clear conversation", destructive: true, onPress: vi.fn() };
 const timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone;
@@ -96,6 +103,7 @@ beforeEach(() => {
     api.push,
     api.newChat,
     api.upstream,
+    api.chatPins,
   ])
     mock.mockReset();
   api.upstream.mockReturnValue([clear]);
@@ -226,6 +234,34 @@ describe("the bot profile's menu", () => {
       pathname: "/dozo-pins",
       params: { threadId: "thread-1", botId: "bot-1", name: "Ada" },
     });
+  });
+
+  it("is about the extra chat it is shown in, in that chat's header", async () => {
+    api.pins = { threadId: "chat-1", pins: [{ messageId: "m-1" }] };
+    await render(
+      <DozoChatContext.Provider value="chat-1">
+        <Profile />
+      </DozoChatContext.Provider>,
+    );
+    expect(api.chatPins).toHaveBeenLastCalledWith({ botId: "bot-1", chatId: "chat-1" });
+    // Upstream's Clear conversation clears the bot's main chat, never this one.
+    expect(actions.map((action) => action.id)).toEqual(["newChat", "export", "pinned"]);
+    actions[2]!.onPress();
+    expect(api.push).toHaveBeenCalledWith({
+      pathname: "/dozo-pins",
+      params: { threadId: "chat-1", botId: "bot-1", chatId: "chat-1", name: "Ada" },
+    });
+    api.rpc.mockResolvedValueOnce({ markdown: "# Launch\n", truncated: false });
+    actions[1]!.onPress();
+    chooseRange("Whole chat");
+    await vi.waitFor(() =>
+      expect(api.rpc).toHaveBeenCalledWith("dozoChatExport/markdown", {
+        chatBotId: "bot-1",
+        chatId: "chat-1",
+        since: undefined,
+        timeZone,
+      }),
+    );
   });
 });
 

@@ -8,7 +8,9 @@ import type { BotProfileAction } from "./bots/bot-actions-menu";
 export function useDozoComputerFilesActions(botId: string): BotProfileAction[] {
   const { t } = useLingui();
   const router = useRouter();
-  const status = useScreenQuery(rpcQuery("computer/status", { botId }));
+  const status = useScreenQuery(rpcQuery("computer/status", { botId }), {
+    enabled: Boolean(botId),
+  });
   if (!status.data?.computerId) return [];
   return [
     {

@@ -488,7 +488,7 @@ describe("pins", () => {
     expect(pinLabel(pin({ text: "" }), "Page", "Message")).toBe("Message");
   });
 
-  it("find a bot's or a group's chat and read its pins again on a roster signal", async () => {
+  it("find each kind of chat's thread and read its pins again on a roster signal", async () => {
     answers["bots/get"] = { threadId: "thread-bot" };
     answers["groups/list"] = [
       { id: "group-other", threadId: "thread-other" },
@@ -499,15 +499,22 @@ describe("pins", () => {
     });
     let seen: ReturnType<typeof useDozoChatPins>[] = [];
     function Chats() {
-      seen = [useDozoChatPins({ botId: "bot-1" }), useDozoChatPins({ groupId: "group-1" })];
+      seen = [
+        useDozoChatPins({ botId: "bot-1" }),
+        useDozoChatPins({ botId: "bot-1", chatId: "thread-extra" }),
+        useDozoChatPins({ groupId: "group-1" }),
+      ];
       return null;
     }
     await render(<Chats />);
     await act(() => vi.waitFor(() => expect(seen.every((chat) => chat.pins)).toBe(true)));
     expect(seen.map((chat) => [chat.threadId, chat.pins?.[0]?.messageId])).toEqual([
       ["thread-bot", "in-thread-bot"],
+      ["thread-extra", "in-thread-extra"],
       ["thread-group", "in-thread-group"],
     ]);
+    // The extra chat is its own thread: only the bot's main chat is looked up.
+    expect(api.rpc.mock.calls.filter(([path]) => path === "bots/get")).toHaveLength(1);
     const before = api.rpc.mock.calls.length;
     await act(async () => {
       for (const read of api.rosterReads) await read();

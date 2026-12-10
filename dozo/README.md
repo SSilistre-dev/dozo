@@ -465,7 +465,9 @@ The chat's title has a menu beside it (`components/dozo-chat-switcher.tsx`) in a
 a bot that is not archived: the bot's main chat and each open extra chat (the open one marked),
 then New chat, as web's header menu. A switch replaces the chat on screen, so going back and forth
 never stacks routes; New chat opens the chat it makes, as on the profile. A route from a
-notification marks the extra chat its thread names.
+notification marks the extra chat its thread names. The chat's "…" menu offers the profile's
+actions (`components/dozo-bot-profile-menu.tsx`) but Duplicate; in an extra chat, its Export and
+Pinned are that chat's, and Clear conversation (the bot's main chat only) is left out.
 
 A chat route holds one chat (`DozoChatScope`, from its
 `chatId`, or from the `threadId` of a notification: the main chat opens at once, with no request,
@@ -659,7 +661,8 @@ trusted. An approved call goes ahead once without asking again, also when replay
 the API call does not wait: its stream ends with `waiting_input`. A background helper of a marked
 bot cannot ask, so it refuses such calls.
 
-The owner ends a mark from the bot's menu in the web app: Trust this bot again, after confirming it
+The owner ends a mark from the bot's menu (web, and on mobile the bot's profile and its chat's "…"
+menu): Trust this bot again, after confirming it
 is them (logged as an approval change; no token reaches it). Messages and marks from before then no
 longer make the bot ask, though its history still counts as outside content. Not marked: a bot that
 later reads a ticket a marked run commented on or that has no owner.
@@ -670,7 +673,7 @@ counted in Postgres for every API instance (`dozo_api_minutes`); 120 requests a 
 token is looked up and 3 open streams per token, per instance. A stream holds at most 1 MB for a
 reader that stopped reading, then ends with `running`. A stream ends after 10 minutes with
 `running`. Not yet: the mobile app has no token screen (a token is for a computer's scripts; make
-one on web or desktop) and no Trust this bot again, the notice mail is in English, and there is no group chat or attachment
+one on web or desktop), the notice mail is in English, and there is no group chat or attachment
 support.
 
 ## Agent mode (unverified)

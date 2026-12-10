@@ -20,6 +20,7 @@ const api = vi.hoisted(() => ({
   push: vi.fn(),
   header: undefined as unknown,
   previewInputs: [] as unknown[],
+  statusEnabled: undefined as boolean | undefined,
   previewError: undefined as unknown,
 }));
 
@@ -79,8 +80,11 @@ vi.mock("./query/query", () => ({
   }),
 }));
 vi.mock("./query/screen-query", () => ({
-  useScreenQuery: (read: { queryKey: [string, unknown] }) => {
-    if (read.queryKey[0] === "dozoBotShares/status") return api.status;
+  useScreenQuery: (read: { queryKey: [string, unknown] }, options?: { enabled?: boolean }) => {
+    if (read.queryKey[0] === "dozoBotShares/status") {
+      api.statusEnabled = options?.enabled;
+      return api.status;
+    }
     api.previewInputs.push(read.queryKey[1]);
     return { data: api.preview, error: api.previewError };
   },
@@ -191,6 +195,13 @@ describe("bot share action", () => {
     api.status = { data: undefined, isError: false };
     await act(async () => root.render(<Actions />));
     expect(buttons()).toHaveLength(0);
+    expect(api.statusEnabled).toBe(true);
+  });
+
+  it("reads nothing in a group chat's header, which has no bot", async () => {
+    const NoBot = () => <List actions={useDozoBotShareActions("", "")} />;
+    await act(async () => root.render(<NoBot />));
+    expect(api.statusEnabled).toBe(false);
   });
 
   it("opens the share screen for an owner, through the bot actions", async () => {

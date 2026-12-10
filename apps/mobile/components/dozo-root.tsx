@@ -12,6 +12,7 @@ import {
   takePendingShortcutUrl,
 } from "../lib/dozo-home-screen-native";
 import { useSignedIn } from "../lib/dozo-signed-in";
+import { DozoTrustBotHost } from "../lib/dozo-trust-bot";
 import { useDozoWaitingWork } from "../lib/dozo-waiting-work";
 import { useAppForeground } from "../lib/platform/app-foreground";
 import { queryClient, rpcQuery } from "../lib/query/query";
@@ -81,5 +82,10 @@ export function DozoRoot({ ready }: { ready: boolean }) {
     return () => listener.remove();
   }, [ready]);
 
-  return <DozoAppLock ready={ready} signedIn={signedIn} />;
+  return (
+    <>
+      <DozoTrustBotHost />
+      <DozoAppLock ready={ready} signedIn={signedIn} />
+    </>
+  );
 }

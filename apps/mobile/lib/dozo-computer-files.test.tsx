@@ -19,6 +19,7 @@ const api = vi.hoisted(() => ({
   params: {} as Record<string, string>,
   reads: {} as Record<string, Read>,
   inputs: {} as Record<string, unknown>,
+  enabled: {} as Record<string, boolean>,
   refetch: vi.fn(),
   send: vi.fn(),
   alert: vi.fn(),
@@ -134,9 +135,10 @@ vi.mock("./query/query", () => ({
   }),
 }));
 vi.mock("./query/screen-query", () => ({
-  useScreenQuery: (read: { queryKey: [string, unknown] }) => {
+  useScreenQuery: (read: { queryKey: [string, unknown] }, options?: { enabled?: boolean }) => {
     const [proc, input] = read.queryKey;
     api.inputs[proc] = input;
+    api.enabled[proc] = options?.enabled ?? true;
     return { ...api.reads[proc], refetch: api.refetch };
   },
 }));
@@ -181,6 +183,7 @@ beforeEach(() => {
     },
   };
   api.inputs = {};
+  api.enabled = {};
   api.written = [];
   api.deleted = [];
   api.saves = [];
@@ -421,5 +424,15 @@ describe("the profile menu's Computer files", () => {
   it("stays hidden for a bot without one", async () => {
     await act(async () => root.render(<Actions />));
     expect(text()).toBe("");
+    expect(api.enabled["computer/status"]).toBe(true);
+  });
+
+  it("reads nothing in a group chat's header, which has no bot", async () => {
+    function NoBot() {
+      useDozoComputerFilesActions("");
+      return null;
+    }
+    await act(async () => root.render(<NoBot />));
+    expect(api.enabled["computer/status"]).toBe(false);
   });
 });
