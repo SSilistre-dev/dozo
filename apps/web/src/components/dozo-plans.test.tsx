@@ -43,7 +43,7 @@ vi.mock("@rakazo/ui-web", () => {
     "Card CardContent CardFooter CardHeader AlertDialog AlertDialogContent AlertDialogDescription",
     "AlertDialogFooter AlertDialogHeader AlertDialogTitle Dialog DialogContent DialogDescription",
     "DialogHeader DialogTitle Select SelectContent SelectGroup SelectItem SelectTrigger SelectValue",
-    "ToggleGroup",
+    "ToggleGroup Disclosure",
   ].flatMap((names) => names.split(" "));
   return {
     Button,

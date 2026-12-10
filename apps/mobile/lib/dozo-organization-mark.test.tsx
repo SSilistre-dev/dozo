@@ -20,9 +20,6 @@ vi.mock("./platform/app-foreground", () => ({ useAppForeground: () => true }));
 
 vi.mock("react-native", () => ({
   StyleSheet: { create: <T,>(styles: T) => styles, hairlineWidth: 1 },
-  View: ({ children, testID }: { children?: ReactNode; testID?: string }) => (
-    <div data-testid={testID}>{children}</div>
-  ),
   Image: ({
     source,
     accessibilityLabel,
@@ -52,7 +49,7 @@ vi.mock("./api/roster-signals", () => ({
   },
 }));
 
-import { dozoHomeTitle, useDozoOrganizationMark } from "./dozo-organization-mark";
+import { DozoOrganizationLogo } from "./dozo-organization-mark";
 import { queryClient } from "./query/query";
 
 const LOGO = "data:image/webp;base64,UklGRg==";
@@ -60,9 +57,8 @@ const LOGO = "data:image/webp;base64,UklGRg==";
 let container: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
 
-function Home({ enabled = true, menu }: { enabled?: boolean; menu?: () => ReactNode }) {
-  const title = dozoHomeTitle(useDozoOrganizationMark(enabled), menu);
-  return <main>{title ? title() : "untitled"}</main>;
+function Row() {
+  return <DozoOrganizationLogo fallback={<i>building</i>} />;
 }
 
 const render = (node: ReactNode) => act(async () => root.render(node));
@@ -85,27 +81,27 @@ afterEach(() => {
   container.remove();
 });
 
-it("keeps the header as it was while the organization has no logo", async () => {
+it("keeps the row's own symbol while the organization has no logo", async () => {
   state.read.mockResolvedValue({ name: "Acme", logo: null });
-  await render(<Home />);
+  await render(<Row />);
   await vi.waitFor(() => expect(state.read).toHaveBeenCalledWith("dozoOrganizationLogo/mark"));
-  expect(container.textContent).toBe("untitled");
-  await render(<Home menu={() => <b>Acme ▾</b>} />);
-  expect(container.textContent).toBe("Acme ▾");
+  expect(container.textContent).toBe("building");
+  expect(logo()).toBeNull();
 });
 
-it("shows the logo, named for the organization, before the organization menu", async () => {
+it("shows the logo, named for the organization, in place of the symbol", async () => {
   state.read.mockResolvedValue({ name: "Acme", logo: LOGO });
-  await render(<Home menu={() => <b>Acme ▾</b>} />);
+  await render(<Row />);
   await vi.waitFor(() => expect(logo()?.getAttribute("src")).toBe(LOGO));
   expect(logo()?.getAttribute("alt")).toBe("Acme");
-  expect(container.textContent).toBe("Acme ▾");
+  expect(container.textContent).toBe("");
 });
 
 it("reads it again on the roster signal a change sends", async () => {
   state.read.mockResolvedValue({ name: "Acme", logo: null });
-  await render(<Home />);
+  await render(<Row />);
   await vi.waitFor(() => expect(state.read).toHaveBeenCalledTimes(1));
+  expect(state.enabled).toContain(true);
   state.read.mockResolvedValue({ name: "Acme", logo: LOGO });
   await act(async () => {
     await state.signal?.();
@@ -113,18 +109,11 @@ it("reads it again on the roster signal a change sends", async () => {
   await vi.waitFor(() => expect(logo()?.getAttribute("src")).toBe(LOGO));
 });
 
-it("reads it again when the home screen comes back into focus", async () => {
+it("reads it again when the screen comes back into focus", async () => {
   state.read.mockResolvedValue({ name: "Acme", logo: null });
-  await render(<Home />);
+  await render(<Row />);
   await vi.waitFor(() => expect(state.read).toHaveBeenCalledTimes(1));
   state.read.mockResolvedValue({ name: "Acme", logo: LOGO });
   await act(async () => state.focus?.());
   await vi.waitFor(() => expect(logo()?.getAttribute("src")).toBe(LOGO));
-});
-
-it("reads nothing while the home screen is not signed in", async () => {
-  await render(<Home enabled={false} />);
-  expect(state.read).not.toHaveBeenCalled();
-  expect(state.enabled).toContain(false);
-  expect(container.textContent).toBe("untitled");
 });

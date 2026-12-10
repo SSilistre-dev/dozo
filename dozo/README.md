@@ -542,8 +542,8 @@ stored is a 128 px square WebP the server drew itself: cropped to the middle, th
 GIF, transparency laid on white so dark ink shows in the dark theme. Only such a value is ever
 handed to an app.
 
-The logo shows in one place: the start of the sidebar header (web and desktop), and the home header
-on mobile, for the organization the open Space belongs to. A guest of a shared Space sees the host's
+The logo shows in one place: the start of the sidebar header (web and desktop), and Account's
+Organization row on mobile, for the organization the open Space belongs to. A guest of a shared Space sees the host's
 logo there and their own in their own Spaces; someone who leaves the Space stops getting it at once.
 A change sends the roster signal of every Space of the organization. No colour is taken from the
 logo: the app stays monochrome. Mobile shows the logo only; it is uploaded on the web or desktop app.

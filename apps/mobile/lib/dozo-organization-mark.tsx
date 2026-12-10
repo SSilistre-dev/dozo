@@ -1,6 +1,6 @@
 import type { DozoOrganizationMark } from "@rakazo/contracts";
 import type { ReactNode } from "react";
-import { Image, StyleSheet, View } from "react-native";
+import { Image, StyleSheet } from "react-native";
 import { useRosterSignals } from "./api/roster-signals";
 import { native, useThemedStyles } from "./native/native";
 import { queryClient, rpcQuery } from "./query/query";
@@ -9,48 +9,38 @@ import { useScreenQuery } from "./query/screen-query";
 export const organizationMarkRead = () => rpcQuery("dozoOrganizationLogo/mark");
 
 /**
- * The logo of the organization the selected Space belongs to, when it has one: the home screen's
- * read, again on focus and on each return to the app, and on the roster signal a change sends. Mobile only shows it: the logo
+ * The logo of the organization the selected Space belongs to, when it has one: read on focus and on
+ * each return to the app, and on the roster signal a change sends. Mobile only shows it: the logo
  * is uploaded on the web or desktop app.
  */
-export function useDozoOrganizationMark(enabled: boolean): DozoOrganizationMark | undefined {
+function useOrganizationMark(): DozoOrganizationMark | undefined {
   const read = organizationMarkRead();
-  const mark = useScreenQuery(read, { enabled }).data;
-  useRosterSignals(() => queryClient.invalidateQueries({ queryKey: read.queryKey }), enabled);
+  const mark = useScreenQuery(read).data;
+  useRosterSignals(() => queryClient.invalidateQueries({ queryKey: read.queryKey }), true);
   return mark?.logo ? mark : undefined;
 }
 
-/** The home header's title: the logo before the organization menu, or either alone. */
-export function dozoHomeTitle(
-  mark: DozoOrganizationMark | undefined,
-  menu: (() => ReactNode) | undefined,
-): (() => ReactNode) | undefined {
-  const logo = mark?.logo;
-  if (!mark || !logo) return menu;
-  return () => <OrganizationTitle name={mark.name} logo={logo} menu={menu} />;
-}
-
-function OrganizationTitle({
-  name,
-  logo,
-  menu,
-}: {
-  name: string;
-  logo: string;
-  menu: (() => ReactNode) | undefined;
-}) {
+/**
+ * The Account screen's Organization row icon: the selected Space's organization logo when it has
+ * one, else the row's own symbol. Upstream moved organization switching from the home header to
+ * this row, so the logo went with it.
+ */
+export function DozoOrganizationLogo({ fallback }: { fallback: ReactNode }) {
   const styles = useThemedStyles(createStyles);
+  const mark = useOrganizationMark();
+  if (!mark?.logo) return fallback;
   return (
-    <View style={styles.title} testID="organization-mark">
-      <Image source={{ uri: logo }} accessible accessibilityLabel={name} style={styles.logo} />
-      {menu?.()}
-    </View>
+    <Image
+      source={{ uri: mark.logo }}
+      accessibilityLabel={mark.name}
+      testID="organization-mark"
+      style={styles.logo}
+    />
   );
 }
 
 function createStyles() {
   return StyleSheet.create({
-    title: { flexDirection: "row", alignItems: "center", gap: 4, flexShrink: 1, minWidth: 0 },
     logo: {
       width: 24,
       height: 24,

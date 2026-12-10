@@ -62,12 +62,13 @@ it("shows it, folded, to the deployment's admins", async () => {
   me.value = { isAdmin: true };
   await render();
   const details = await vi.waitFor(() => {
-    const found = container.querySelector("details");
+    const found = container.querySelector('[data-slot="disclosure"]');
     if (!found) throw new Error("not shown yet");
     return found;
   });
-  expect(details.open).toBe(false);
-  expect(details.querySelector("summary")?.textContent).toBe("Details");
+  const summary = details.querySelector("button");
+  expect(summary?.getAttribute("aria-expanded")).toBe("false");
+  expect(summary?.textContent).toBe("Details");
   expect(details.querySelector("pre")?.textContent).toBe(raw);
 });
 
