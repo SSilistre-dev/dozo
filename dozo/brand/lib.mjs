@@ -614,6 +614,8 @@ addStems(
     "addingAccountFrom",
     // the web app: whether the bot page's Open work section is folded
     "openWorkFolded",
+    // calls and voice notes: the playback speed a person picked
+    "speech-rate",
   ],
   (alt) => String.raw`(?<![A-Za-z0-9])rakazo\.${alt}(?![A-Za-z0-9_])`,
   dottedInCode,
@@ -662,6 +664,7 @@ addStems(
   "executables, libraries and directories installed in the computer image",
   [
     "browser",
+    "browser-egress",
     "page-browser",
     "focus-or-launch",
     "computer",

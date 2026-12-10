@@ -1275,6 +1275,11 @@
         "file": "packages/adapters/src/providers/computer/exe/exe-sandbox.ts",
         "text": "NAME_PREFIX = \"rakazo-\"",
         "reason": "prefix of the generated VM names at the vendor, which the provider recognises its own VMs by, like the other providers' rakazo-<id> names; operator-visible only"
+      },
+      {
+        "file": "apps/mobile/lib/auth/passkey.ts",
+        "text": "callback.protocol !== \"rakazo:\"",
+        "reason": "the app scheme rakazo:// is a kept identifier (dozo/brand/README.md, Identifiers); the passkey sign-in callback comes back on it, as MOBILE_SIGN_IN_CALLBACK says"
       }
     ],
     "paths": [
@@ -1296,6 +1301,10 @@
       },
       {
         "glob": "infra/sandboxes/computer/rakazo-page-browser",
+        "reason": "installed by name into the computer image (/usr/local/bin or an application entry); the image build and the supervisor refer to this name"
+      },
+      {
+        "glob": "infra/sandboxes/computer/rakazo-browser-egress",
         "reason": "installed by name into the computer image (/usr/local/bin or an application entry); the image build and the supervisor refer to this name"
       },
       {
@@ -21189,6 +21198,48 @@
       "find": "          if (mode === \"never\") {\n            if (flags.steerable || resolved.source === \"stale_connection\") {\n              expect(gate).toBe(\"deny\");\n            } else {\n              expect(gate).toBe(\"allow\");\n            }\n            return;\n          }\n          if (flags.purchase || flags.mandatory || resolved.decision === \"ask\") {",
       "replace": "          if (flags.purchase) {\n            expect(gate).toBe(\"ask\");\n            return;\n          }\n          if (mode === \"never\") {\n            if (flags.steerable || resolved.source === \"stale_connection\") {\n              expect(gate).toBe(\"ask\");\n            } else {\n              expect(gate).toBe(\"allow\");\n            }\n            return;\n          }\n          if (flags.mandatory || resolved.decision === \"ask\") {",
       "reason": "approval: a purchase asks a person in every mode, and Never ask asks a person for a call outside text could steer or after an MCP connection changed instead of refusing it (the planActionGate rule above); the property asserts that, and a block still refuses"
+    },
+    {
+      "file": "packages/core/src/integrations/mcp-oauth-issuers.ts",
+      "find": "/** Step-by-step client setup for the built-in servers that need one, and for any other issuer. */\nexport const MCP_OAUTH_CLIENT_GUIDE_URL =\n  \"https://rakazo.com/docs/self-host-integrations/#servers-that-need-your-own-oauth-client\";\n\nconst KNOWN_OAUTH_ISSUERS",
+      "replace": "const KNOWN_OAUTH_ISSUERS",
+      "reason": "Dozo has no docs site: the OAuth client setup shows no Setup guide link (upstream's guide lives on its own site); the constant goes with its three links"
+    },
+    {
+      "file": "apps/web/src/components/integrations/McpOAuthClientSetup.tsx",
+      "find": "import {\n  MCP_OAUTH_CLIENT_GUIDE_URL,\n  mcpOAuthIssuerHint,\n",
+      "replace": "import {\n  mcpOAuthIssuerHint,\n",
+      "reason": "Dozo has no docs site: the OAuth client setup shows no Setup guide link (upstream's guide lives on its own site): the import of the rule below"
+    },
+    {
+      "file": "apps/web/src/components/integrations/McpOAuthClientSetup.tsx",
+      "find": "      <a href={MCP_OAUTH_CLIENT_GUIDE_URL} target=\"_blank\" rel=\"noreferrer\" className={linkClass}>\n        <Trans>Setup guide</Trans>\n        <ArrowUpRight className=\"size-3.5\" aria-hidden=\"true\" />\n      </a>\n    </div>",
+      "replace": "    </div>",
+      "reason": "Dozo has no docs site: the OAuth client setup shows no Setup guide link (upstream's guide lives on its own site)"
+    },
+    {
+      "file": "apps/mobile/components/integrations/mcp-oauth-client-group.tsx",
+      "find": "import { MCP_OAUTH_CLIENT_GUIDE_URL, mcpOAuthIssuerHint } from \"@rakazo/core\";",
+      "replace": "import { mcpOAuthIssuerHint } from \"@rakazo/core\";",
+      "reason": "Dozo has no docs site: the OAuth client setup shows no Setup guide link (upstream's guide lives on its own site): the import of the rule below"
+    },
+    {
+      "file": "apps/mobile/components/integrations/mcp-oauth-client-group.tsx",
+      "find": "      <SettingsRow\n        key=\"client-guide\"\n        accessibilityRole=\"link\"\n        title={t`Setup guide`}\n        tinted\n        trailing={\n          <NativeSymbol\n            ios=\"arrow.up.right\"\n            android=\"open-outline\"\n            color={native.tertiaryLabel}\n            size={15}\n          />\n        }\n        onPress={() => void openExternalUrl(MCP_OAUTH_CLIENT_GUIDE_URL)}\n      />\n      <SettingsInputRow\n        key=\"client-id\"",
+      "replace": "      <SettingsInputRow\n        key=\"client-id\"",
+      "reason": "Dozo has no docs site: the OAuth client setup shows no Setup guide link (upstream's guide lives on its own site)"
+    },
+    {
+      "file": "apps/mobile/components/integrations/mcp-oauth-client-setup.tsx",
+      "find": "import {\n  MCP_OAUTH_CLIENT_GUIDE_URL,\n  mcpOAuthIssuerHint,\n",
+      "replace": "import {\n  mcpOAuthIssuerHint,\n",
+      "reason": "Dozo has no docs site: the OAuth client setup shows no Setup guide link (upstream's guide lives on its own site): the import of the rule below"
+    },
+    {
+      "file": "apps/mobile/components/integrations/mcp-oauth-client-setup.tsx",
+      "find": "      <Pressable\n        accessibilityRole=\"link\"\n        hitSlop={8}\n        onPress={() => void openExternalUrl(MCP_OAUTH_CLIENT_GUIDE_URL)}\n        style={styles.helpLink}\n      >\n        <Text style={styles.linkText}>{t`Setup guide`}</Text>\n        <NativeSymbol\n          android=\"open-outline\"\n          color={mobileTokens().link}\n          ios=\"arrow.up.right\"\n          size={12}\n        />\n      </Pressable>\n\n      <TextInput",
+      "replace": "      <TextInput",
+      "reason": "Dozo has no docs site: the OAuth client setup shows no Setup guide link (upstream's guide lives on its own site)"
     }
   ],
   "assets": {
