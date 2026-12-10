@@ -32,7 +32,7 @@ vi.mock("../components/teach/dozo-teach-capture-overlay", () => {
 vi.mock("../components/dozo-announcement-lines", () => {
   throw new Error("chunk gone");
 });
-vi.mock("../pages/shell/dozo-message-pins", () => {
+vi.mock("../pages/shell/dozo-message-extensions", () => {
   throw new Error("chunk gone");
 });
 vi.mock("@lingui/react/macro", () => ({
@@ -46,9 +46,8 @@ import {
   DozoCliAccounts,
   DozoHiddenLibrarySkills,
   DozoLibraryBadge,
+  DozoMessageMenuItems,
   DozoOrganizationLibrarySwitch,
-  DozoPinMenuItem,
-  DozoPinnedMessages,
   OwnComputerRow,
   SiteSessionsControl,
   SkillDraftCard,
@@ -115,8 +114,7 @@ it.each([
   ["DozoLibraryBadge", DozoLibraryBadge],
   ["DozoHiddenLibrarySkills", DozoHiddenLibrarySkills],
   ["DozoAnnouncementLines", DozoAnnouncementLines],
-  ["DozoPinMenuItem", DozoPinMenuItem],
-  ["DozoPinnedMessages", DozoPinnedMessages],
+  ["DozoMessageMenuItems", DozoMessageMenuItems],
 ] as Array<[string, ComponentType<never>]>)(
   "%s, a label beside the skills, stays nothing and leaves the page standing",
   async (_name, Screen) => {

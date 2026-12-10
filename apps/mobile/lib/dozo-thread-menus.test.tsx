@@ -26,7 +26,6 @@ vi.mock("./api/api", () => ({
   rpc: api.rpc,
 }));
 vi.mock("./api/session", () => ({ currentSessionGeneration: () => 1 }));
-vi.mock("./api/roster-signals", () => ({ useRosterSignals: () => undefined }));
 
 import { takeEditDraft, useDozoMessageActions } from "./dozo-message-actions";
 import { useDozoThreadMenus } from "./dozo-thread-menus";
@@ -59,13 +58,7 @@ async function render(node: React.ReactNode) {
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   queryClient.clear();
-  api.rpc
-    .mockReset()
-    .mockImplementation(async (path: string) =>
-      path === "dozoMessages/pins"
-        ? { pins: [] }
-        : { editMessageId: "m-1", regenerateMessageId: null },
-    );
+  api.rpc.mockReset().mockResolvedValue({ editMessageId: "m-1", regenerateMessageId: null });
   api.push.mockReset();
   root = createRoot(document.createElement("div"));
 });
@@ -77,7 +70,6 @@ afterEach(() => {
 it("reads what may change once, and again when the newest message or a run changes", async () => {
   await render(<Chat s={snap(["m-1"])} />);
   await vi.waitFor(() => expect(reads("dozoMessages/revisable")).toBe(1));
-  expect(reads("dozoMessages/pins")).toBe(1);
   await render(<Chat s={snap(["m-1"])} />);
   expect(reads("dozoMessages/revisable")).toBe(1);
   await render(<Chat s={snap(["m-1", "m-2"])} />);
@@ -93,8 +85,7 @@ it("never asks in a group or a read-only chat, and reads nothing before the chat
   await render(<Chat s={snap(["m-1"], [], { groupId: "group-1" })} />);
   await render(<Chat s={snap(["m-1", "m-2"], [], { groupId: "group-1" })} />);
   await render(<Chat s={snap(["m-1", "m-3"])} readOnly />);
-  expect(reads("dozoMessages/revisable")).toBe(0);
-  expect(reads("dozoMessages/pins")).toBe(1);
+  expect(api.rpc).not.toHaveBeenCalled();
 });
 
 it("opens the edit screen for the chat's message", async () => {
@@ -126,9 +117,7 @@ it("opens a message's Report on the feedback form, naming the message", async ()
   api.rpc.mockImplementation(async (path: string) =>
     path === "dozoFeedback/status"
       ? { mode: "send" }
-      : path === "dozoMessages/pins"
-        ? { pins: [] }
-        : { editMessageId: null, regenerateMessageId: null },
+      : { editMessageId: null, regenerateMessageId: null },
   );
   let actions: ReturnType<typeof useDozoMessageActions> = [];
   function Row() {
@@ -150,11 +139,9 @@ it("opens a message's Report on the feedback form, naming the message", async ()
 
 it("opens a reply's Share replay on its review, naming the message", async () => {
   api.rpc.mockImplementation(async (path: string) =>
-    path === "dozoMessages/pins"
-      ? { pins: [] }
-      : path === "dozoFeedback/status"
-        ? { mode: null }
-        : { editMessageId: null, regenerateMessageId: null },
+    path === "dozoFeedback/status"
+      ? { mode: null }
+      : { editMessageId: null, regenerateMessageId: null },
   );
   let actions: ReturnType<typeof useDozoMessageActions> = [];
   function Row() {

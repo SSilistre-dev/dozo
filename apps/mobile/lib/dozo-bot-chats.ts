@@ -111,7 +111,6 @@ type ChatChange =
  */
 export function useDozoChatMenu(botId: string) {
   const { t, i18n } = useLingui();
-  const router = useRouter();
   const exportChat = useChatExport();
   const rename = useTextEditDialog(t`Rename`, CHAT_NAME_MAX_LENGTH);
   const change = useSave<{ chat: DozoBotChat; change: ChatChange }>({
@@ -151,7 +150,7 @@ export function useDozoChatMenu(botId: string) {
     );
   return {
     dialog: rename.dialog,
-    open(chat: DozoBotChat, snoozed: boolean, pinned = false) {
+    open(chat: DozoBotChat, snoozed: boolean) {
       sheet(chat.name, [
         {
           text: t`Rename`,
@@ -171,23 +170,6 @@ export function useDozoChatMenu(botId: string) {
               onPress: () => change.run({ chat, change: { kind: "snooze", until: null } }),
             }
           : { text: t`Snooze`, onPress: () => snooze(chat) },
-        ...(pinned
-          ? [
-              {
-                text: t`Pinned`,
-                onPress: () =>
-                  router.push({
-                    pathname: "/dozo-pins" as const,
-                    params: {
-                      threadId: chat.id,
-                      botId: chat.botId,
-                      chatId: chat.id,
-                      name: chat.name,
-                    },
-                  }),
-              },
-            ]
-          : []),
         {
           text: t`Export`,
           onPress: () => exportChat({ chatBotId: chat.botId, chatId: chat.id }, chat.name),

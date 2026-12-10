@@ -194,8 +194,6 @@ export async function seedTarget(
   });
   if (chatMessage) ids.chatMessageId = chatMessage.id;
 
-  await call("dozoMessages/pin", { threadId: thread.id, messageId: firstMessage.id, pinned: true });
-
   const routine = await call<{ id: string }>("routines/create", {
     botId: bot.id,
     name: mark("routine").slice(0, 60),

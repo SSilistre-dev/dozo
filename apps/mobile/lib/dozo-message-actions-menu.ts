@@ -5,7 +5,6 @@ export type DozoMessageAction = {
     | "dozoBackup"
     | "dozoEdit"
     | "dozoRegenerate"
-    | "dozoPin"
     | "dozoReplay"
     | "dozoReport"
     | "dozoBlock";
@@ -15,8 +14,6 @@ export type DozoMessageAction = {
     | "info.circle"
     | "pencil"
     | "arrow.clockwise"
-    | "pin"
-    | "pin.slash"
     | "film"
     | "exclamationmark.bubble"
     | "hand.raised";
@@ -25,8 +22,6 @@ export type DozoMessageAction = {
     | "information-circle-outline"
     | "create-outline"
     | "refresh-outline"
-    | "pin-outline"
-    | "pin"
     | "film-outline"
     | "flag-outline"
     | "hand-left-outline";

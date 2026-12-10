@@ -12,7 +12,6 @@ const ui = vi.hoisted(() => ({
   rpc: vi.fn(),
   params: {} as Record<string, string | undefined>,
   back: vi.fn(),
-  dismissTo: vi.fn(),
   header: undefined as
     | {
         title?: string;
@@ -54,7 +53,7 @@ vi.mock("react-native-safe-area-context", () => ({
 vi.mock("expo-secure-store", () => ({ getItemAsync: async () => null, setItemAsync: vi.fn() }));
 vi.mock("expo-router", () => ({
   useLocalSearchParams: () => ui.params,
-  useRouter: () => ({ back: ui.back, dismissTo: ui.dismissTo }),
+  useRouter: () => ({ back: ui.back }),
 }));
 vi.mock("./appearance/appearance", () => ({ mobileTokens: () => ({ destructive: "red" }) }));
 vi.mock("./native/native", () => ({
@@ -85,21 +84,9 @@ vi.mock("./api/api", () => ({
   rpc: ui.rpc,
 }));
 vi.mock("./api/session", () => ({ currentSessionGeneration: () => 1 }));
-vi.mock("./api/roster-signals", () => ({ useRosterSignals: () => undefined }));
-vi.mock("../components/settings/settings-group", () => ({
-  SettingsGroup: ({ children }: { children?: ReactNode }) => <ul>{children}</ul>,
-  SettingsRow: ({ title, onPress }: { title: string; onPress: () => void }) => (
-    <li>
-      <button type="button" onClick={onPress}>
-        {title}
-      </button>
-    </li>
-  ),
-}));
 
 import { Alert } from "react-native";
 import DozoEditMessage from "../app/dozo-edit-message";
-import DozoPins from "../app/dozo-pins";
 import { setDozoEditOpener, useDozoMessageActions } from "./dozo-message-actions";
 import { queryClient } from "./query/query";
 
@@ -115,7 +102,6 @@ beforeEach(() => {
   queryClient.clear();
   ui.rpc.mockReset();
   ui.back.mockReset();
-  ui.dismissTo.mockReset();
   ui.header = undefined;
   container = document.createElement("div");
   root = createRoot(container);
@@ -139,9 +125,7 @@ describe("the edit screen", () => {
     text: string,
     revisable: Record<string, unknown> = { editMessageId: "m-1", regenerateMessageId: null },
   ) {
-    ui.rpc.mockImplementation(async (path: string) =>
-      path === "dozoMessages/pins" ? { pins: [] } : revisable,
-    );
+    ui.rpc.mockImplementation(async () => revisable);
     let actions: ReturnType<typeof useDozoMessageActions> = [];
     function Row() {
       actions = useDozoMessageActions(
@@ -276,71 +260,5 @@ describe("the edit screen", () => {
     await render(<DozoEditMessage />);
     expect(editor().value).toBe("");
     expect(ui.header?.action?.disabled).toBe(true);
-  });
-});
-
-describe("the pinned list", () => {
-  const pins = [
-    { messageId: "m-2", preview: { text: "Newest" } },
-    { messageId: "m-1", preview: { text: "", attachment: { name: "plan.pdf" } } },
-  ];
-
-  it("lists a bot chat's pins, newest first, and goes back to the chat at the one chosen", async () => {
-    ui.params = { threadId: "thread-1", botId: "bot-1", name: "Ada" };
-    ui.rpc.mockResolvedValue({ pins });
-    await render(<DozoPins />);
-    await act(() => vi.waitFor(() => expect(container.querySelectorAll("button").length).toBe(2)));
-    expect([...container.querySelectorAll("button")].map((row) => row.textContent)).toEqual([
-      "Newest",
-      "plan.pdf",
-    ]);
-    expect(ui.header?.title).toBe("Pinned");
-    act(() => container.querySelectorAll("button")[1]!.click());
-    expect(ui.dismissTo).toHaveBeenCalledWith({
-      pathname: "/thread",
-      params: { botId: "bot-1", name: "Ada", messageId: "m-1" },
-    });
-  });
-
-  it("goes back to the extra chat a pin is in, never to its bot's main chat", async () => {
-    ui.params = { threadId: "chat-1", botId: "bot-1", chatId: "chat-1", name: "Launch" };
-    ui.rpc.mockResolvedValue({ pins });
-    await render(<DozoPins />);
-    await act(() => vi.waitFor(() => expect(container.querySelectorAll("button").length).toBe(2)));
-    act(() => container.querySelectorAll("button")[0]!.click());
-    expect(ui.dismissTo).toHaveBeenCalledWith({
-      pathname: "/thread",
-      params: { botId: "bot-1", chatId: "chat-1", name: "Launch", messageId: "m-2" },
-    });
-  });
-
-  it("goes back to a group's chat", async () => {
-    ui.params = { threadId: "thread-g", groupId: "group-1" };
-    ui.rpc.mockResolvedValue({ pins });
-    await render(<DozoPins />);
-    await act(() => vi.waitFor(() => expect(container.querySelector("button")).not.toBeNull()));
-    act(() => container.querySelector("button")!.click());
-    expect(ui.dismissTo).toHaveBeenCalledWith({
-      pathname: "/group-thread",
-      params: { groupId: "group-1", name: "", messageId: "m-2" },
-    });
-  });
-
-  it("shows nothing for a missing chat, and never names a chat it was not given", async () => {
-    ui.params = { name: "Ada" };
-    await render(<DozoPins />);
-    await act(() => vi.waitFor(() => expect(ui.header?.title).toBe("Pinned")));
-    expect(container.querySelector("button")).toBeNull();
-    expect(ui.rpc).not.toHaveBeenCalled();
-
-    ui.params = { threadId: "thread-1" };
-    ui.rpc.mockResolvedValue({ pins });
-    await render(<DozoPins />);
-    await act(() => vi.waitFor(() => expect(container.querySelector("button")).not.toBeNull()));
-    act(() => container.querySelector("button")!.click());
-    expect(ui.dismissTo).toHaveBeenCalledWith({
-      pathname: "/thread",
-      params: { botId: "", name: "", messageId: "m-2" },
-    });
   });
 });

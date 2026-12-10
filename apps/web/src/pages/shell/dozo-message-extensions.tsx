@@ -5,7 +5,7 @@ import { DozoLazyList, dozoLazyEntries } from "../../lib/dozo-lazy-list";
 export type DozoMessageMenuItemProps = { message: ThreadMessage; menuOpen: boolean };
 
 /**
- * A message's More menu items after Pin, each a `DropdownMenuItem`. A feature adds one line:
+ * The fork's items in a message's More menu, each a `DropdownMenuItem`. A feature adds one line:
  * `() => import("./x").then((module) => module.X)`.
  */
 const MESSAGE_MENU_ITEMS: DozoLazyLoader<DozoMessageMenuItemProps>[] = [

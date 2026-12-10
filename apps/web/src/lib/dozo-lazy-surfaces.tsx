@@ -10,10 +10,7 @@ import type { DozoBotBackups as LoadedDozoBotBackups } from "../pages/shell/dozo
 import { DozoBotSettingsRows } from "../pages/shell/dozo-bot-extensions";
 import type { DozoBotNotifyRow as LoadedDozoBotNotifyRow } from "../pages/shell/dozo-bot-notify-row";
 import type { DozoBotSkillsSection as LoadedDozoBotSkillsSection } from "../pages/shell/dozo-bot-skills-section";
-import type {
-  DozoPinMenuItem as LoadedDozoPinMenuItem,
-  DozoPinnedMessages as LoadedDozoPinnedMessages,
-} from "../pages/shell/dozo-message-pins";
+import type { DozoMessageMenuItems as LoadedDozoMessageMenuItems } from "../pages/shell/dozo-message-extensions";
 import type { OwnComputerRow as LoadedOwnComputerRow } from "../pages/shell/dozo-own-computer-row";
 import type { SiteSessionsControl as LoadedSiteSessionsControl } from "../pages/shell/dozo-site-sessions";
 import {
@@ -30,8 +27,6 @@ import {
   LazyMessageMenuItems,
   LazyOrganizationLibrarySwitch,
   LazyOwnComputerRow,
-  LazyPinMenuItem,
-  LazyPinnedMessages,
   LazySiteSessionsControl,
   LazySkillDraftCard,
   LazyTeachCaptureOverlay,
@@ -189,28 +184,11 @@ export function DozoAnnouncementLines() {
   );
 }
 
-/**
- * Pin or Unpin in a message's More menu, then the fork's other message items
- * (dozo-message-extensions.tsx); each joins the menu once its code is there.
- */
-export function DozoPinMenuItem(props: ComponentProps<typeof LoadedDozoPinMenuItem>) {
-  return (
-    <>
-      <Held failed={null}>
-        <LazyPinMenuItem {...props} />
-      </Held>
-      <Held failed={null}>
-        <LazyMessageMenuItems {...props} />
-      </Held>
-    </>
-  );
-}
-
-/** The chat header's pin, drawn only while the chat has pinned messages. */
-export function DozoPinnedMessages(props: ComponentProps<typeof LoadedDozoPinnedMessages>) {
+/** The fork's items in a message's More menu (dozo-message-extensions.tsx), once their code is there. */
+export function DozoMessageMenuItems(props: ComponentProps<typeof LoadedDozoMessageMenuItems>) {
   return (
     <Held failed={null}>
-      <LazyPinnedMessages {...props} />
+      <LazyMessageMenuItems {...props} />
     </Held>
   );
 }

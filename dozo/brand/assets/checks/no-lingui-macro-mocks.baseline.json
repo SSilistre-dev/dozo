@@ -106,7 +106,6 @@
   "apps/web/src/pages/shell/dozo-computer-allowance-actions.test.tsx": 1,
   "apps/web/src/pages/shell/dozo-computer-sleep.test.tsx": 1,
   "apps/web/src/pages/shell/dozo-handoff-marker.test.tsx": 1,
-  "apps/web/src/pages/shell/dozo-message-pins.test.tsx": 1,
   "apps/web/src/pages/shell/dozo-message-revision.test.tsx": 1,
   "apps/web/src/pages/shell/dozo-night-notes-row.test.tsx": 1,
   "apps/web/src/pages/shell/dozo-own-computer-panel.test.tsx": 1,

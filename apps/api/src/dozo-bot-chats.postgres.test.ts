@@ -200,18 +200,13 @@ describePostgres("a bot's extra chats (PostgreSQL)", () => {
     expect(await call(me, "threads/get", { botId })).toEqual(getBefore);
   });
 
-  it("lets the routes that take a chat id reach an extra chat for its Space only", async () => {
+  it("lets a route that takes a chat id reach an extra chat for its Space only", async () => {
     const me = await person();
     const stranger = await person();
     const { botId } = await bot(me);
-    const extra = (await create(me, botId)).chat;
-    for (const [path, input] of [
-      ["dozoMessages/pins", { threadId: extra.id }],
-      ["dozoMessages/revisable", { threadId: extra.id }],
-    ] as const) {
-      expect((await call(me, path, input)).status, path).toBe(200);
-      expect((await call(stranger, path, input)).status, path).toBe(404);
-    }
+    const input = { threadId: (await create(me, botId)).chat.id };
+    expect((await call(me, "dozoMessages/revisable", input)).status).toBe(200);
+    expect((await call(stranger, "dozoMessages/revisable", input)).status).toBe(404);
   });
 
   it("keeps chats to the bot's Space", async () => {

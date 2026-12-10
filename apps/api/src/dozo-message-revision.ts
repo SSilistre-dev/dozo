@@ -9,7 +9,6 @@ import {
 } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import { assertTeachingSendAllowed } from "./bots/taught-skills.js";
-import { dozoMessagePinRoutes } from "./dozo-message-pins.js";
 import { loadRevisionHistory } from "./dozo-message-revision-history.js";
 import type { Revision } from "./dozo-message-revision-plan.js";
 import { planRevision, revisableOf, withBackupReplies } from "./dozo-message-revision-plan.js";
@@ -90,15 +89,15 @@ export function dozoMessagesRoutes(ctx: RouterContext) {
     );
     // Committed: a missed signal must not report the change as failed or leave the run asleep.
     await wakeRun(deps.jobs, committed.runId);
-    if (committed.pinnedBy.length > 0)
-      await bestEffort(
-        "message revision pins signal",
-        deps.events.publishRosterChange?.({ userIds: committed.pinnedBy }),
-      );
     await bestEffort("message revision signal", deps.events.notify(threadId, committed.seq));
     await bestEffort(
       "message revision runs signal",
       deps.events.publishSpaceChange?.(actor.spaceId, "runs"),
+    );
+    // An edit changes a pinned message's text, and a rewind may take pinned messages with it.
+    await bestEffort(
+      "message revision pins signal",
+      deps.events.publishSpaceChange?.(actor.spaceId, "messagePins"),
     );
     return { runId: committed.runId };
   }
@@ -108,7 +107,7 @@ export function dozoMessagesRoutes(ctx: RouterContext) {
       revisable: authed.dozoMessages.revisable.handler(async ({ context, input }) => {
         const thread = await directThread(context.actor, input.threadId);
         const { userId, spaceId } = context.actor;
-        const caller = { userId, learnsTurns: await learnsTurns(spaceId) };
+        const caller = { learnsTurns: await learnsTurns(spaceId) };
         const history = await deps.prisma.$transaction((tx) =>
           loadRevisionHistory(tx, thread, caller),
         );
@@ -135,7 +134,6 @@ export function dozoMessagesRoutes(ctx: RouterContext) {
           input.confirmed,
         ),
       ),
-      ...dozoMessagePinRoutes(ctx),
     },
   };
 }

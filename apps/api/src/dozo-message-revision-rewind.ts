@@ -1,12 +1,7 @@
 import type { Actor, DozoRevisionConfirmed, MessageBlock } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import type { Prisma } from "@rakazo/db";
-import {
-  appendEventInTransaction,
-  loadMessageAuthor,
-  runAsSystemInTransaction,
-  spaceTakesWork,
-} from "@rakazo/db";
+import { appendEventInTransaction, loadMessageAuthor, spaceTakesWork } from "@rakazo/db";
 import { buildSendPrompt } from "./content/artifacts.js";
 import { loadRevisionHistory } from "./dozo-message-revision-history.js";
 import type { Revision } from "./dozo-message-revision-plan.js";
@@ -43,7 +38,7 @@ export async function reviseInTransaction(
     confirmed: Confirmed;
     learnsTurns: boolean;
   },
-): Promise<{ runId: string; seq: number; pinnedBy: string[] }> {
+): Promise<{ runId: string; seq: number }> {
   const { actor, threadId, botId, revision } = input;
   if (!(await spaceTakesWork(tx, actor.spaceId))) throw new MessageNotRevisableError();
   const thread = await tx.thread.update({
@@ -56,8 +51,7 @@ export async function reviseInTransaction(
       historyCompactionRetryAfterSeq: true,
     },
   });
-  const caller = { userId: actor.userId, learnsTurns: input.learnsTurns };
-  const history = await loadRevisionHistory(tx, thread, caller);
+  const history = await loadRevisionHistory(tx, thread, { learnsTurns: input.learnsTurns });
   const target = planRevision(history, actor.userId).find(
     (each) => each.kind === revision.kind && each.messageId === input.messageId,
   );
@@ -77,19 +71,6 @@ export async function reviseInTransaction(
       confirmed.lastMessageId === (removed.at(-1)?.id ?? null)
     : !target.earlier;
   if (!ok) throw new MessageNotRevisableError();
-  if (removedIds.length > 0) {
-    // Hold what goes, so no pin can land on it before the delete, then read every member's pins
-    // on it again: another member's pin added since the plan stops the change.
-    await tx.$queryRaw`SELECT "id" FROM messages WHERE "id" = ANY(${removedIds}) FOR UPDATE`;
-    const pins = await runAsSystemInTransaction(
-      tx,
-      "pins on what a rewind removes",
-      () =>
-        tx.$queryRaw<Array<{ userId: string }>>`
-        SELECT "userId" FROM dozo_message_pins WHERE "messageId" = ANY(${removedIds})`,
-    );
-    if (pins.some((pin) => pin.userId !== actor.userId)) throw new MessageNotRevisableError();
-  }
   // What was removed is the thread's tail, so the next message takes the first freed seq: the
   // history stays gapless (compaction and paging stop at a gap) and the new reply reads as unread
   // again. Compaction has not reached it (planRevision refuses a message in its summary), and the
@@ -110,8 +91,6 @@ export async function reviseInTransaction(
     where: { threadId, lastReadSeq: { gt: message.seq } },
     data: { lastReadSeq: message.seq },
   });
-  // Only the caller's own pins can be on what goes: they read their pins again.
-  const pinnedBy = removed.some((each) => each.pinnedByCaller) ? [actor.userId] : [];
   const revisedIds = revision.kind === "edit" ? [message.id, ...removedIds] : removedIds;
   await tx.message.deleteMany({ where: { id: { in: removedIds } } });
   await tx.event.deleteMany({
@@ -173,5 +152,5 @@ export async function reviseInTransaction(
     where: { id: message.id, runId: target.run.id },
     data: { runId: run.id },
   });
-  return { runId: run.id, seq, pinnedBy };
+  return { runId: run.id, seq };
 }

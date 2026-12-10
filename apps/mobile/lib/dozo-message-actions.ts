@@ -8,7 +8,6 @@ import type { MobileMessage } from "./api/mobile-types";
 import { errorText } from "./api/user-error";
 import { blockPerson } from "./dozo-blocked-people";
 import type { DozoMessageAction } from "./dozo-message-actions-menu";
-import { pinsRead } from "./dozo-message-actions-pins";
 import {
   confirmedFor,
   earlierRemoves,
@@ -19,11 +18,10 @@ import { queryClient, rpcQuery, useSave } from "./query/query";
 
 export type { DozoMessageAction } from "./dozo-message-actions-menu";
 export { dozoMenuEntries, dozoSheetGroups } from "./dozo-message-actions-menu";
-export { pinLabel, useDozoChatPins, useDozoPins } from "./dozo-message-actions-pins";
 export { revisableRead } from "./dozo-message-actions-revision";
 
 /**
- * Edit, Regenerate, Pin, Share replay, Report and Block in a message's menu. The server names the
+ * Edit, Regenerate, Share replay, Report and Block in a message's menu. The server names the
  * messages Edit and Regenerate apply to; the iOS menu is built before it opens, so the chat keeps
  * that answer current (`useDozoThreadMenus`) and each message only reads it. An earlier message
  * removes every later one, so it is confirmed first.
@@ -120,7 +118,7 @@ function messageText(message: MobileMessage): string {
 }
 
 /**
- * What this message's menu adds: Edit, Regenerate, then Pin or Unpin, as the server allows, and
+ * What this message's menu adds: Edit and Regenerate as the server allows, then
  * Report on a message someone else wrote (a bot's reply, another member's message) while the
  * server takes feedback, and Block on another member's message.
  */
@@ -144,8 +142,6 @@ export function useDozoMessageActions(
     },
     queryClient,
   ).data;
-  const pins = useQuery({ ...pinsRead(threadId), enabled: sent, staleTime: Infinity }, queryClient)
-    .data?.pins;
   const feedback = useQuery(
     { ...rpcQuery("dozoFeedback/status"), enabled: sent && reportable, staleTime: Infinity },
     queryClient,
@@ -162,18 +158,11 @@ export function useDozoMessageActions(
         if (!asked) failed(error);
       }),
   });
-  const pin = useSave({
-    save: (pinned: boolean, send) => send("dozoMessages/pin", { threadId, messageId, pinned }),
-    stale: [pinsRead(threadId).queryKey],
-    onFailed: failed,
-  });
   const editRemoves = sent ? earlierRemoves(revisable, "edit", messageId) : null;
   const regenerateRemoves = sent ? earlierRemoves(revisable, "regenerate", messageId) : null;
   const canEdit = editRemoves !== null || (sent && revisable?.editMessageId === messageId);
   const canRegenerate =
     regenerateRemoves !== null || (sent && revisable?.regenerateMessageId === messageId);
-  const pinned = pins?.some((entry) => entry.messageId === messageId) ?? false;
-  const showPin = sent && pins !== undefined;
   const showReport = sent && reportable && Boolean(feedback?.mode);
   // A bot's reply that took steps, in a chat with that bot; the server decides whose it is.
   const showReplay =
@@ -184,8 +173,8 @@ export function useDozoMessageActions(
     Boolean(message.runId) &&
     message.blocks.some((block) => block.kind === "steps");
   // The menu keeps its entries while only a save's state changes; a press runs the latest save.
-  const saves = useRef({ regenerate, pin });
-  saves.current = { regenerate, pin };
+  const saves = useRef({ regenerate });
+  saves.current = { regenerate };
   const text = canEdit ? messageText(message) : "";
   const confirmed = confirmedFor(revisable, messageId);
   // A reply a backup wrote names it, quietly, first in the message's menu.
@@ -223,14 +212,6 @@ export function useDozoMessageActions(
           if (regenerateRemoves === null) run();
           else confirmRemoval(t, regenerateRemoves, run);
         },
-      });
-    if (showPin)
-      actions.push({
-        name: "dozoPin",
-        text: pinned ? t`Unpin` : t`Pin`,
-        symbol: pinned ? "pin.slash" : "pin",
-        icon: pinned ? "pin" : "pin-outline",
-        onPress: () => saves.current.pin.run(!pinned),
       });
     if (showReplay)
       actions.push({
@@ -277,8 +258,6 @@ export function useDozoMessageActions(
     editRemoves,
     regenerateRemoves,
     confirmed,
-    showPin,
-    pinned,
     showReplay,
     showReport,
     otherAuthor,

@@ -275,23 +275,10 @@ describePostgres("using a bot's extra chat (PostgreSQL)", () => {
     expect(hits).toContainEqual(expect.objectContaining({ kind: "message", botId, chatId }));
   });
 
-  it("pins, offers revision and exports in the extra chat; clearing it is refused", async () => {
+  it("offers revision and exports in the extra chat; clearing it is refused", async () => {
     const { actor, botId, mainId, chatId } = await setup();
     await botSays(chatId, botId, actor.spaceId, "Water at dawn.");
     await botSays(mainId, botId, actor.spaceId, "Main chat words.");
-    const message = await system.message.findFirstOrThrow({ where: { threadId: chatId } });
-    expect(
-      (
-        await call(actor, "dozoMessages/pin", {
-          threadId: chatId,
-          messageId: message.id,
-          pinned: true,
-        })
-      ).status,
-    ).toBe(200);
-    expect((await call(actor, "dozoMessages/pins", { threadId: chatId })).json.pins).toHaveLength(
-      1,
-    );
     expect((await call(actor, "dozoMessages/revisable", { threadId: chatId })).status).toBe(200);
     const exported = await call(actor, "dozoChatExport/markdown", { chatBotId: botId, chatId });
     expect(exported.json.markdown).toContain("Water at dawn.");
