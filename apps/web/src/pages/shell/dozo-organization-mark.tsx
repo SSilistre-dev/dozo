@@ -5,7 +5,7 @@ import { desktopBridge, windowChromeKind } from "../../lib/platform/desktop";
 import { queryClient, useSpaceQueries } from "../../lib/query/query";
 
 /** The logo of the organization the open Space belongs to; read again on the roster signal. */
-export function useDozoOrganizationMark() {
+function useDozoOrganizationMark() {
   const queries = useSpaceQueries();
   return useQuery(queries.dozoOrganizationLogo.mark.queryOptions()).data;
 }

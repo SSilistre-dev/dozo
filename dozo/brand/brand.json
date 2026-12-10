@@ -16840,8 +16840,8 @@
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
       "find": "account-import.ts\": 1,\n  \"apps/api/src/threads/thread-target.ts\": 1,",
-      "replace": "account-import.ts\": 1,\n  \"apps/api/src/app.ts\": 1,\n  \"apps/api/src/threads/thread-target.ts\": 1,",
-      "reason": "repository checks on the branded tree: upstream's app.ts is 996 lines, and the anchored rules on it (wiring of the fork's routes and jobs) take it past the 1000-line limit; it held this baseline entry before upstream's own trim, and the rules are unchanged"
+      "replace": "account-import.ts\": 1,\n  \"apps/api/src/app.ts\": 1,\n  \"apps/api/src/billing/billing.ts\": 1,\n  \"apps/api/src/content/artifacts.ts\": 1,\n  \"apps/api/src/threads/thread-target.ts\": 1,",
+      "reason": "repository checks on the branded tree: upstream's app.ts (996 lines), billing.ts (993) and content/artifacts.ts (999) take the anchored rules on them (wiring of the fork's routes and jobs, plan billing, the bot-chat artifact checks) past the 1000-line limit; app.ts held this baseline entry before upstream's own trim, upstream 025aac590 grew the other two to where the unchanged rules no longer fit"
     },
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
@@ -16858,14 +16858,8 @@
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
       "find": "threads/thread-target.ts\": 1,\n  \"apps/mobile/modules",
-      "replace": "threads/thread-target.ts\": 1,\n  \"apps/mobile/app/index.tsx\": 1,\n  \"apps/mobile/components/thread/message-bubble.tsx\": 1,\n  \"apps/mobile/modules",
-      "reason": "repository checks on the branded tree: upstream's mobile index.tsx and message-bubble.tsx is 980 and 990 lines, and the anchored rules on it (the fork's home header, announcement lines and message bubble wiring) take it a few lines past the 1000-line limit; upstream's own growth closed the gap the rules used to fit in, and the rules are unchanged"
-    },
-    {
-      "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
-      "find": "providers/computer/wuying/wuying-sandbox.ts\": 1,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts",
-      "replace": "providers/computer/wuying/wuying-sandbox.ts\": 1,\n  \"packages/adapters/src/runs/tools/run-tool-request.ts\": 1,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts",
-      "reason": "repository checks on the branded tree: upstream's run-tool-request.ts is exactly 1000 lines, and the anchored rules on it (the phone refusal for helpers) take it past the 1000-line limit"
+      "replace": "threads/thread-target.ts\": 1,\n  \"apps/mobile/components/thread/message-bubble.tsx\": 1,\n  \"apps/mobile/modules",
+      "reason": "repository checks on the branded tree: upstream's mobile message-bubble.tsx is 990 lines, and the anchored rules on it (the fork's announcement lines and message bubble wiring) take it a few lines past the 1000-line limit; upstream's own growth closed the gap the rules used to fit in, and the rules are unchanged"
     },
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
@@ -21182,14 +21176,14 @@
     },
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
-      "find": "wuying-sandbox.ts\": 1,\n  \"packages/adapters/src/runs/tools/run-tool-request.ts\"",
-      "replace": "wuying-sandbox.ts\": 1,\n  \"packages/adapters/src/runs/assembly/run-assembly-capabilities.ts\": 1,\n  \"packages/adapters/src/runs/tools/run-tool-request.ts\"",
-      "reason": "repository checks on the branded tree: upstream f4c1ec9e0 grew run-assembly-capabilities.ts to 961 lines, and the anchored rules on it (computer, phone, token gate and owner-run checks) take it three lines past the 1000-line limit; the rules are unchanged"
+      "find": "wuying-sandbox.ts\": 1,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts\"",
+      "replace": "wuying-sandbox.ts\": 1,\n  \"packages/adapters/src/runs/assembly/run-assembly-capabilities.ts\": 1,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts\"",
+      "reason": "repository checks on the branded tree: upstream f4c1ec9e0 grew run-assembly-capabilities.ts to 961 lines, and the anchored rules on it (computer, phone, token gate and owner-run checks) take it three lines past the 1000-line limit; the rules are unchanged; anchored on the entry after it since run-tool-request.ts, trimmed upstream, fits under the limit again"
     },
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
-      "find": "run-assembly-capabilities.ts\": 1,\n  \"packages/adapters/src/runs/tools/run-tool-request.ts\"",
-      "replace": "run-assembly-capabilities.ts\": 1,\n  \"packages/adapters/src/runs/tools/run-tool-gate.ts\": 1,\n  \"packages/adapters/src/runs/tools/run-tool-request.ts\"",
+      "find": "run-assembly-capabilities.ts\": 1,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts\"",
+      "replace": "run-assembly-capabilities.ts\": 1,\n  \"packages/adapters/src/runs/tools/run-tool-gate.ts\": 1,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts\"",
       "reason": "repository checks on the branded tree: upstream dc1346140 grew run-tool-gate.ts to 971 lines, and the anchored rules on it (the fork's approval gates: command rules, token gate, lasting writes, daily sends, screen input, whole approval, bot trust) take it two lines past the 1000-line limit; the rules are unchanged"
     },
     {
