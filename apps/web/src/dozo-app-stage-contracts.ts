@@ -16,7 +16,7 @@ export {
   PageVersionNumber,
   ROUTINE_MENTION_BATCH_MAX,
   ROUTINE_WATCH_KINDS,
-  SpaceBotSchema,
+  SpaceSchema,
   TEAM_CHAT_RULES_MAX_LENGTH,
   TOOL_QUESTION_MESSAGE_MAX,
 } from "@rakazo/contracts";

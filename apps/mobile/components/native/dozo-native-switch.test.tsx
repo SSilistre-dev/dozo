@@ -1,5 +1,3 @@
-// @vitest-environment jsdom
-
 import { lightTokens } from "@rakazo/ui-tokens";
 import type { ReactNode } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
