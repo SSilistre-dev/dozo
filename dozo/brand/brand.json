@@ -637,7 +637,7 @@
         "reason": "local image tag of the smoke run, built and run on the same machine; never shown"
       },
       {
-        "file": "packages/core/src/integrations/integration-catalog.ts",
+        "file": "packages/core/src/integrations/mcp-source-presets.ts",
         "text": "\"https://app.rakazo.com\"",
         "reason": "the origin the Postiz service accepts sign-in from; Dozo's own origin is not accepted there, so the preset stays hidden on a Dozo deployment (signInOrigins), as intended"
       },
@@ -1769,8 +1769,8 @@
     },
     {
       "file": "apps/mobile/app/sign-in.tsx",
-      "find": "import { initialAuthMode } from \"../lib/auth/auth-routing\";\nimport { passkeysAvailable, signInWithPasskey } from \"../lib/auth/passkey\";",
-      "replace": "import { initialAuthMode } from \"../lib/auth/auth-routing\";\nimport { authModeFor, signupsAreClosed, titleWhenKnown } from \"../lib/dozo-signups\";\nimport { passkeysAvailable, signInWithPasskey } from \"../lib/auth/passkey\";",
+      "find": "import { initialAuthMode } from \"../lib/auth/auth-routing\";\nimport { passkeySignInAvailable, signInWithPasskey } from \"../lib/auth/passkey\";",
+      "replace": "import { initialAuthMode } from \"../lib/auth/auth-routing\";\nimport { authModeFor, signupsAreClosed, titleWhenKnown } from \"../lib/dozo-signups\";\nimport { passkeySignInAvailable, signInWithPasskey } from \"../lib/auth/passkey\";",
       "requires": [
         "apps/mobile/lib/dozo-signups.ts"
       ],
@@ -2161,8 +2161,8 @@
     },
     {
       "file": "apps/api/src/auth/auth-capabilities.ts",
-      "find": "import { publicSignInProviders } from \"@rakazo/auth\";",
-      "replace": "import { hostedLoginCapabilities, publicSignInProviders } from \"@rakazo/auth\";",
+      "find": "import { MOBILE_PASSKEY_SIGN_IN_PATH, publicSignInProviders } from \"@rakazo/auth\";",
+      "replace": "import {\n  hostedLoginCapabilities,\n  MOBILE_PASSKEY_SIGN_IN_PATH,\n  publicSignInProviders,\n} from \"@rakazo/auth\";",
       "requires": [
         "packages/auth/src/dozo-hosted-login.ts"
       ],
@@ -2596,8 +2596,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/use-browser-notifications.ts",
-      "find": "import { followStream } from \"../../lib/query/follow-stream\";\nimport type { RpcClient }",
-      "replace": "import { followStream } from \"../../lib/query/follow-stream\";\nimport { dozoModelPoolChanged, dozoPinsChanged, dozoSiteChanged } from \"../../lib/dozo-stream-changed\";\nimport { dozoCliAccountsChanged } from \"../model-settings/dozo-cli-providers\";\nimport type { RpcClient }",
+      "find": "import { notificationIcon, prepareNotificationIcons } from \"../../lib/platform/notification-icon\";\nimport type { RpcClient }",
+      "replace": "import { notificationIcon, prepareNotificationIcons } from \"../../lib/platform/notification-icon\";\nimport { dozoModelPoolChanged, dozoPinsChanged, dozoSiteChanged } from \"../../lib/dozo-stream-changed\";\nimport { dozoCliAccountsChanged } from \"../model-settings/dozo-cli-providers\";\nimport type { RpcClient }",
       "requires": [
         "apps/web/src/lib/dozo-stream-changed.ts",
         "apps/web/src/pages/model-settings/dozo-cli-accounts.tsx",
@@ -2607,8 +2607,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/use-browser-notifications.ts",
-      "find": "      (frame) => {\n        if (frame.type === \"roster\") {\n          rosterRef.current?.changed();\n          void organizationUnreadMayHaveChanged();",
-      "replace": "      (frame) => {\n        if (frame.type === \"site\") dozoSiteChanged();\n        else if (frame.type === \"roster\") {\n          rosterRef.current?.changed();\n          void organizationUnreadMayHaveChanged();\n          void dozoPinsChanged();\n          void dozoModelPoolChanged();\n          void dozoCliAccountsChanged();",
+      "find": "      (frame) => {\n        if (frame.type === \"roster\") {\n          rosterRef.current?.changed();\n          void spaceChanged(\"browserRouting\");\n          void organizationUnreadMayHaveChanged();",
+      "replace": "      (frame) => {\n        if (frame.type === \"site\") dozoSiteChanged();\n        else if (frame.type === \"roster\") {\n          rosterRef.current?.changed();\n          void spaceChanged(\"browserRouting\");\n          void organizationUnreadMayHaveChanged();\n          void dozoPinsChanged();\n          void dozoModelPoolChanged();\n          void dozoCliAccountsChanged();",
       "requires": [
         "apps/web/src/lib/dozo-stream-changed.ts",
         "apps/web/src/pages/model-settings/dozo-cli-accounts.tsx"
@@ -3228,8 +3228,8 @@
     },
     {
       "file": "apps/api/src/app.ts",
-      "find": "import { mountSharedPages } from \"./content/shared-pages.js\";\nimport { apiEmail,",
-      "replace": "import { mountSharedPages } from \"./content/shared-pages.js\";\nimport { dozoAdminWiring } from \"./dozo-admin.js\";\nimport { dozoTeachWiring } from \"./dozo-teach.js\";\nimport { dozoTeachSweep } from \"./dozo-teach-sweep.js\";\nimport { apiEmail,",
+      "find": "import { mountSharedPages } from \"./content/shared-pages.js\";\nimport { appUserDevices }",
+      "replace": "import { mountSharedPages } from \"./content/shared-pages.js\";\nimport { dozoAdminWiring } from \"./dozo-admin.js\";\nimport { dozoTeachWiring } from \"./dozo-teach.js\";\nimport { dozoTeachSweep } from \"./dozo-teach-sweep.js\";\nimport { appUserDevices }",
       "requires": [
         "apps/api/src/dozo-admin.ts",
         "apps/api/src/dozo-teach.ts",
@@ -4373,8 +4373,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/sidebar/sidebar-footer.tsx",
-      "find": "import { ANDROID_APP_STORE_URL, CHANGELOG_URL, IOS_APP_STORE_URL } from \"@rakazo/contracts\";\nimport {\n",
-      "replace": "import { CHANGELOG_URL, IOS_APP_STORE_URL } from \"@rakazo/contracts\";\nimport {\n",
+      "find": "import { ANDROID_APP_STORE_URL, CHANGELOG_URL, IOS_APP_STORE_URL } from \"@rakazo/contracts\";\n",
+      "replace": "import { CHANGELOG_URL, IOS_APP_STORE_URL } from \"@rakazo/contracts\";\n",
       "reason": "the account menu's mobile app link opens the App Store only (below): Dozo has no Play listing"
     },
     {
@@ -7097,8 +7097,8 @@
     },
     {
       "file": "apps/mobile/components/thread/thread-screen.tsx",
-      "find": "            }\n          >\n            <ThreadComposer\n              key={shownThreadId ? `${threadKey}:${shownThreadId}` : threadKey}\n",
-      "replace": "            }\n          >\n            <DozoQueued\n              botId={inGroup || chatId ? undefined : botId}\n              running={isRunWorking(currentBotStatus)}\n              composerRef={composer.composerRef}\n            >\n            <ThreadComposer\n              key={shownThreadId ? `${threadKey}:${shownThreadId}` : threadKey}\n",
+      "find": "          }\n        >\n          <ThreadComposer\n            key={shownThreadId ? `${threadKey}:${shownThreadId}` : threadKey}\n",
+      "replace": "          }\n        >\n          <DozoQueued\n            botId={inGroup || chatId ? undefined : botId}\n            running={isRunWorking(currentBotStatus)}\n            composerRef={composer.composerRef}\n          >\n          <ThreadComposer\n            key={shownThreadId ? `${threadKey}:${shownThreadId}` : threadKey}\n",
       "requires": [
         "apps/mobile/components/thread/dozo-queued.tsx",
         "apps/mobile/lib/dozo-chat-target.ts"
@@ -7107,8 +7107,8 @@
     },
     {
       "file": "apps/mobile/components/thread/thread-screen.tsx",
-      "find": "              model={composerModel}\n            />\n          </ThreadComposerDock>",
-      "replace": "              model={composerModel}\n            />\n            </DozoQueued>\n          </ThreadComposerDock>",
+      "find": "            model={composerModel}\n          />\n        </ThreadComposerDock>",
+      "replace": "            model={composerModel}\n          />\n          </DozoQueued>\n        </ThreadComposerDock>",
       "requires": [
         "apps/mobile/components/thread/dozo-queued.tsx"
       ],
@@ -7134,8 +7134,8 @@
     },
     {
       "file": "packages/i18n/locales/tr/messages.po",
-      "find": "msgid \"Queued\"\nmsgstr \"Sırada\"\n\n#: apps/mobile/components/thread/message-row.tsx",
-      "replace": "msgid \"Queued\"\nmsgstr \"Sırada\"\n\n#: apps/mobile/components/thread/dozo-queue-actions.ts\n#: apps/web/src/pages/shell/composer/dozo-queue-send.tsx\nmsgid \"Queue\"\nmsgstr \"Sıraya al\"\n\n#: apps/mobile/components/thread/dozo-queue-actions.ts\n#: apps/mobile/components/thread/dozo-queued.tsx\n#: apps/web/src/pages/shell/composer/dozo-queued-list.tsx\nmsgid \"Send now\"\nmsgstr \"Şimdi gönder\"\n\n#: apps/mobile/components/thread/message-row.tsx",
+      "find": "msgid \"Queued\"\nmsgstr \"Sırada\"\n\n#: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx",
+      "replace": "msgid \"Queued\"\nmsgstr \"Sırada\"\n\n#: apps/mobile/components/thread/dozo-queue-actions.ts\n#: apps/web/src/pages/shell/composer/dozo-queue-send.tsx\nmsgid \"Queue\"\nmsgstr \"Sıraya al\"\n\n#: apps/mobile/components/thread/dozo-queue-actions.ts\n#: apps/mobile/components/thread/dozo-queued.tsx\n#: apps/web/src/pages/shell/composer/dozo-queued-list.tsx\nmsgid \"Send now\"\nmsgstr \"Şimdi gönder\"\n\n#: apps/web/src/pages/shell/sidebar/sidebar-footer.tsx",
       "requires": [
         "apps/mobile/components/thread/dozo-queue-actions.ts"
       ],
@@ -7188,12 +7188,12 @@
     },
     {
       "file": "apps/mobile/app/group-settings.tsx",
-      "find": "          onPress={save}\n          style={{ marginTop: 24 }}\n        />\n        {groupId ? (",
-      "replace": "          onPress={save}\n          style={{ marginTop: 24 }}\n        />\n        {group ? (\n          <DozoGroupLeaderRow groupId={group.id} members={group.members} target={target} />\n        ) : null}\n        {groupId ? (",
+      "find": "          </Text>\n        ) : null}\n        {groupId ? (",
+      "replace": "          </Text>\n        ) : null}\n        {group ? (\n          <DozoGroupLeaderRow groupId={group.id} members={group.members} target={target} />\n        ) : null}\n        {groupId ? (",
       "requires": [
         "apps/mobile/components/dozo-group-leader-row.tsx"
       ],
-      "reason": "group chat leader on mobile: under Save, the member a message naming nobody goes to, saved on pick apart from Save"
+      "reason": "group chat leader on mobile: where Save was before upstream moved it to the header (after the form, above Pages), the member a message naming nobody goes to, saved on pick apart from Save"
     },
     {
       "file": "apps/mobile/lib/bots/group-settings.test.tsx",
@@ -7206,8 +7206,8 @@
     },
     {
       "file": "apps/mobile/lib/bots/bot-member-picker.test.tsx",
-      "find": "vi.mock(\"../search/search-inbox\", () => ({ removeFromSearchInbox: vi.fn() }));\nvi.mock(\"expo-router\"",
-      "replace": "vi.mock(\"../search/search-inbox\", () => ({ removeFromSearchInbox: vi.fn() }));\nvi.mock(\"../../components/dozo-group-leader-row\", () => ({ DozoGroupLeaderRow: () => null }));\nvi.mock(\"expo-router\"",
+      "find": "vi.mock(\"../search/search-inbox\", () => ({ removeFromSearchInbox: vi.fn() }));\nvi.mock(\"../navigation/screen-header\"",
+      "replace": "vi.mock(\"../search/search-inbox\", () => ({ removeFromSearchInbox: vi.fn() }));\nvi.mock(\"../../components/dozo-group-leader-row\", () => ({ DozoGroupLeaderRow: () => null }));\nvi.mock(\"../navigation/screen-header\"",
       "requires": [
         "apps/mobile/components/dozo-group-leader-row.tsx"
       ],
@@ -7626,8 +7626,8 @@
     },
     {
       "file": "packages/adapters/src/computers/host/host-computer-protocol.ts",
-      "find": "  z.object({ ...base, method: z.literal(\"screenAct\"), ...hostScreenMethods.screenAct }),\n]);\n",
-      "replace": "  z.object({ ...base, method: z.literal(\"screenAct\"), ...hostScreenMethods.screenAct }),\n  pageBrowserRequest,\n  pageBrowserSignInRequest,\n  pageBrowserClearedRequest,\n  phoneCalendarReadRequest,\n  phoneContactsSearchRequest,\n  phoneLocationRequest,\n  phoneRemindersReadRequest,\n  phoneCalendarCreateRequest,\n  phoneReminderCreateRequest,\n  agentTurnRequest,\n  agentToolResultRequest,\n  agentStopRequest,\n  agentAnswerRequest,\n]);\n",
+      "find": "    consent: BrowserEgressConsentProof,\n  }),\n]);\n",
+      "replace": "    consent: BrowserEgressConsentProof,\n  }),\n  pageBrowserRequest,\n  pageBrowserSignInRequest,\n  pageBrowserClearedRequest,\n  phoneCalendarReadRequest,\n  phoneContactsSearchRequest,\n  phoneLocationRequest,\n  phoneRemindersReadRequest,\n  phoneCalendarCreateRequest,\n  phoneReminderCreateRequest,\n  agentTurnRequest,\n  agentToolResultRequest,\n  agentStopRequest,\n  agentAnswerRequest,\n]);\n",
       "requires": [
         "packages/adapters/src/dozo-agent-device-protocol.ts",
         "packages/adapters/src/dozo-page-browser-protocol.ts",
@@ -7754,8 +7754,8 @@
     },
     {
       "file": "apps/api/src/auth/user-devices.ts",
-      "find": "  pairingSecret: string;\n  session:",
-      "replace": "  pairingSecret: string;\n  /** The vault's secret store, for the routes of logins linked to a computer (dozo-device-logins.ts). */\n  secrets?: SecretStore;\n  session:",
+      "find": "  pairingSecret: string;\n  browserEgressEnabled?: boolean;",
+      "replace": "  pairingSecret: string;\n  /** The vault's secret store, for the routes of logins linked to a computer (dozo-device-logins.ts). */\n  secrets?: SecretStore;\n  browserEgressEnabled?: boolean;",
       "requires": [
         "apps/api/src/dozo-device-logins.ts"
       ],
@@ -8210,7 +8210,7 @@
     {
       "file": "packages/adapters/src/runs/assembly/run-assembly-capabilities.ts",
       "find": "  const started = await startRunModel(\n    deps,\n    run,\n    {\n      provider: selectedProvider,\n      id: selectedModelId,\n      credential: selected.credential,\n",
-      "replace": "  const pool = pinnedComputerModels ? undefined : await loadRunModelPool(deps, run, selected);\n  const started = await startRunModel(\n    deps,\n    run,\n    {\n      provider: selectedProvider,\n      id: selectedModelId,\n      credential: pool?.credential ?? selected.credential,\n",
+      "replace": "  const pool = pinnedTurnModels ? undefined : await loadRunModelPool(deps, run, selected);\n  const started = await startRunModel(\n    deps,\n    run,\n    {\n      provider: selectedProvider,\n      id: selectedModelId,\n      credential: pool?.credential ?? selected.credential,\n",
       "requires": [
         "packages/adapters/src/dozo-model-pool.ts"
       ],
@@ -8252,25 +8252,34 @@
     {
       "file": "packages/adapters/src/runtime/pi/pi-runtime-fallback.ts",
       "find": "import { ContextBudgetError } from \"../context/context-selection.js\";\nimport { reportedContextWindow }",
-      "replace": "import { ContextBudgetError } from \"../context/context-selection.js\";\nimport { skipsPoolMember, switchAfterFailure } from \"../../dozo-model-pool.js\";\nimport { reportedContextWindow }",
+      "replace": "import { ContextBudgetError } from \"../context/context-selection.js\";\nimport { switchAfterFailure } from \"../../dozo-model-pool.js\";\nimport { reportedContextWindow }",
       "requires": [
         "packages/adapters/src/dozo-model-pool.ts"
       ],
-      "reason": "model pool: the import of the two rules below"
+      "reason": "model pool: the import of the rule below"
+    },
+    {
+      "file": "packages/adapters/src/runtime/pi/pi-runtime-backups.ts",
+      "find": "import { ContextBudgetError } from \"../context/context-selection.js\";\nimport { OPENAI_COMPATIBLE_PROVIDER_ID }",
+      "replace": "import { ContextBudgetError } from \"../context/context-selection.js\";\nimport { skipsPoolMember } from \"../../dozo-model-pool.js\";\nimport { OPENAI_COMPATIBLE_PROVIDER_ID }",
+      "reason": "model pool: the import of the pass-over rule in the backup chain",
+      "requires": [
+        "packages/adapters/src/dozo-model-pool.ts"
+      ]
     },
     {
       "file": "packages/adapters/src/runtime/pi/pi-runtime-fallback.ts",
-      "find": "terminalEvent.error.errorMessage ?? \"Model request failed.\",\n              );\n              const switched = await switchToNext(target);\n",
-      "replace": "terminalEvent.error.errorMessage ?? \"Model request failed.\",\n              );\n              const switched = await switchAfterFailure(state, target.config, event.error, () =>\n                switchToNext(target),\n              );\n",
+      "find": "(target.config.provider, reason);\n              const switched = await switchToNext(target);\n",
+      "replace": "(target.config.provider, reason);\n              const switched = await switchAfterFailure(state, target.config, event.error, () =>\n                switchToNext(target),\n              );\n",
       "requires": [
         "packages/adapters/src/dozo-model-pool.ts"
       ],
       "reason": "model pool: a connection whose quota or credit ran out, or whose key was refused, rests before the call moves on, and only then may the pool's other connections take it"
     },
     {
-      "file": "packages/adapters/src/runtime/pi/pi-runtime-fallback.ts",
-      "find": "      if (state.attempted.has(key)) continue;\n      state.attempted.add(key);\n",
-      "replace": "      if (state.attempted.has(key)) continue;\n      if (skipsPoolMember(state, choice)) continue;\n      state.attempted.add(key);\n",
+      "file": "packages/adapters/src/runtime/pi/pi-runtime-backups.ts",
+      "find": "      if (state.attempted.has(key) || contextSkips.has(key) || deferred.has(key)) continue;\n      if (sameModelTarget(",
+      "replace": "      if (state.attempted.has(key) || contextSkips.has(key) || deferred.has(key)) continue;\n      if (skipsPoolMember(state, choice)) continue;\n      if (sameModelTarget(",
       "requires": [
         "packages/adapters/src/dozo-model-pool.ts"
       ],
@@ -9093,8 +9102,8 @@
     },
     {
       "file": "apps/mobile/lib/cards/ask-action-label.ts",
-      "find": "import { alwaysAllowActionLabel } from \"@rakazo/i18n/approval-action\";\n\n",
-      "replace": "import { alwaysAllowActionLabel } from \"@rakazo/i18n/approval-action\";\nimport { dozoAlwaysAllowLabel } from \"../dozo-ask-label\";\n\n",
+      "find": "import { allowEverySiteLabel, alwaysAllowActionLabel } from \"@rakazo/i18n/approval-action\";\n\n",
+      "replace": "import { allowEverySiteLabel, alwaysAllowActionLabel } from \"@rakazo/i18n/approval-action\";\nimport { dozoAlwaysAllowLabel } from \"../dozo-ask-label\";\n\n",
       "requires": [
         "apps/mobile/lib/dozo-ask-label.ts"
       ],
@@ -11582,8 +11591,8 @@
     },
     {
       "file": "apps/mobile/app/(settings)/account.tsx",
-      "find": "import { useApprovalSettings } from \"../../lib/settings/approval-settings\";\nimport { openFromSettings,",
-      "replace": "import { useApprovalSettings } from \"../../lib/settings/approval-settings\";\nimport { storeBuild } from \"../../lib/dozo-store-build\";\nimport { openFromSettings,",
+      "find": "import { useApprovalSettings } from \"../../lib/settings/approval-settings\";\nimport {\n  isSettingsReturnPath,",
+      "replace": "import { useApprovalSettings } from \"../../lib/settings/approval-settings\";\nimport { storeBuild } from \"../../lib/dozo-store-build\";\nimport {\n  isSettingsReturnPath,",
       "requires": [
         "apps/mobile/lib/dozo-store-build.ts"
       ],
@@ -11645,8 +11654,8 @@
     },
     {
       "file": "apps/mobile/app/paywall.tsx",
-      "find": "export default function Paywall() {\n  const { t } = useLingui();",
-      "replace": "export default function Paywall() {\n  return (\n    <DozoStoreGate>\n      <UpstreamPaywall />\n    </DozoStoreGate>\n  );\n}\n\nfunction UpstreamPaywall() {\n  const { t } = useLingui();",
+      "find": "export default function Paywall() {\n  const sideInsets = useSideInsets();",
+      "replace": "export default function Paywall() {\n  return (\n    <DozoStoreGate>\n      <UpstreamPaywall />\n    </DozoStoreGate>\n  );\n}\n\nfunction UpstreamPaywall() {\n  const sideInsets = useSideInsets();",
       "requires": [
         "apps/mobile/components/dozo-store-gate.tsx"
       ],
@@ -13223,8 +13232,8 @@
     },
     {
       "file": "apps/mobile/components/thread/thread-screen.tsx",
-      "find": "              botId={botId}\n              onCall={onCall}",
-      "replace": "              botId={chatId ? undefined : botId}\n              onCall={onCall}",
+      "find": "            botId={botId}\n            onCall={onCall}",
+      "replace": "            botId={chatId ? undefined : botId}\n            onCall={onCall}",
       "requires": [
         "apps/mobile/lib/dozo-chat-target.ts"
       ],
@@ -13232,8 +13241,8 @@
     },
     {
       "file": "apps/mobile/components/thread/thread-screen.tsx",
-      "find": "              attachActions={attachments.attachActions}",
-      "replace": "              attachActions={chatId ? [] : attachments.attachActions}",
+      "find": "            attachActions={attachments.attachActions}",
+      "replace": "            attachActions={chatId ? [] : attachments.attachActions}",
       "requires": [
         "apps/mobile/lib/dozo-chat-target.ts"
       ],
@@ -13359,8 +13368,8 @@
     },
     {
       "file": "apps/mobile/app/page.tsx",
-      "find": "import { currentApiBase } from \"../lib/api/api\";\nimport { useMobileTokens, useResolvedAppearance } from \"../lib/native/native\";",
-      "replace": "import { currentApiBase } from \"../lib/api/api\";\nimport { dozoPageReplyKey } from \"../lib/dozo-chat-target\";\nimport { useMobileTokens, useResolvedAppearance } from \"../lib/native/native\";",
+      "find": "import { currentApiBase } from \"../lib/api/api\";\nimport { useSideInsets } from \"../lib/layout/side-insets\";",
+      "replace": "import { currentApiBase } from \"../lib/api/api\";\nimport { dozoPageReplyKey } from \"../lib/dozo-chat-target\";\nimport { useSideInsets } from \"../lib/layout/side-insets\";",
       "requires": [
         "apps/mobile/lib/dozo-chat-target.ts"
       ],
@@ -13944,8 +13953,8 @@
     },
     {
       "file": "apps/mobile/components/cards/OutgoingDraftCard.tsx",
-      "find": "label={t`Send`}\n              busy=",
-      "replace": "label={t`Send`}\n              fill={false}\n              busy=",
+      "find": "label={isPost ? t`Post` : t`Send`}\n              busy=",
+      "replace": "label={isPost ? t`Post` : t`Send`}\n              fill={false}\n              busy=",
       "reason": "the Send button keeps its own width like the other approval cards; a stretched primary button overflowed the right-aligned footer on iOS"
     },
     {
@@ -14801,8 +14810,8 @@
     },
     {
       "file": "apps/web/src/pages/space/KnowledgeSection.tsx",
-      "find": "import { useSave, useSpaceQueries } from \"../../lib/query/query\";\nimport { SpaceRpcProvider, useSpaceRpc } from \"../../lib/query/space-rpc\";",
-      "replace": "import { useSave, useSpaceQueries } from \"../../lib/query/query\";\nimport {\n  DozoHiddenLibrarySkills,\n  DozoLibraryBadge,\n  DozoOrganizationLibrarySwitch,\n} from \"../../lib/dozo-lazy-surfaces\";\nimport { SpaceRpcProvider, useSpaceRpc } from \"../../lib/query/space-rpc\";",
+      "find": "import { useSpaceQueries } from \"../../lib/query/query\";\nimport { useSpaceRpc } from \"../../lib/query/space-rpc\";",
+      "replace": "import { useSpaceQueries } from \"../../lib/query/query\";\nimport {\n  DozoHiddenLibrarySkills,\n  DozoLibraryBadge,\n  DozoOrganizationLibrarySwitch,\n} from \"../../lib/dozo-lazy-surfaces\";\nimport { useSpaceRpc } from \"../../lib/query/space-rpc\";",
       "requires": [
         "apps/web/src/lib/dozo-lazy-surfaces.tsx"
       ],
@@ -15203,8 +15212,8 @@
     },
     {
       "file": "apps/web/src/pages/space/KnowledgeSection.tsx",
-      "find": "} from \"../../components/integrations/space-availability\";\nimport { downloadArtifactBytes } from \"../../lib/pages/artifact-open\";",
-      "replace": "} from \"../../components/integrations/space-availability\";\nimport { DozoLearningSection } from \"../dozo-learning-section\";\nimport { downloadArtifactBytes } from \"../../lib/pages/artifact-open\";",
+      "find": "} from \"../../components/integrations/space-availability\";\nimport { useSpaceQueries }",
+      "replace": "} from \"../../components/integrations/space-availability\";\nimport { DozoLearningSection } from \"../dozo-learning-section\";\nimport { useSpaceQueries }",
       "requires": [
         "apps/web/src/pages/dozo-learning-section.tsx"
       ],
@@ -16579,8 +16588,8 @@
     },
     {
       "file": "packages/db/src/threads/thread-ask.ts",
-      "find": "        return null;\n    }\n    if (input.answer === \"always\") {",
-      "replace": "        return null;\n    }\n    // Allow for this run (dozo-screen-run.ts) is the run's member's alone, like Always allow.\n    if (input.answer === \"allow_run\" && run.userId !== input.answeredByUserId) return null;\n    if (input.answer === \"always\") {",
+      "find": "        return null;\n    }\n    if (input.answer === \"always\" || input.answer === ALLOW_ANY_SITE_ANSWER) {",
+      "replace": "        return null;\n    }\n    // Allow for this run (dozo-screen-run.ts) is the run's member's alone, like Always allow.\n    if (input.answer === \"allow_run\" && run.userId !== input.answeredByUserId) return null;\n    if (input.answer === \"always\" || input.answer === ALLOW_ANY_SITE_ANSWER) {",
       "reason": "screen input for this run: only the run's own member can allow screen input for the rest of their run; anyone else's answer is refused, as Always allow is"
     },
     {
@@ -16732,8 +16741,8 @@
     },
     {
       "file": "apps/mobile/components/thread/message-bubble.tsx",
-      "find": "import { allowsSpace } from \"../../lib/cards/ask-action-label\";\nimport { plainAskTitle }",
-      "replace": "import { allowsSpace } from \"../../lib/cards/ask-action-label\";\nimport { dozoRunAllowLabel } from \"../../lib/dozo-ask-label\";\nimport { plainAskTitle }",
+      "find": "import { allowsSpace } from \"../../lib/cards/ask-action-label\";\nimport { attachmentGroups }",
+      "replace": "import { allowsSpace } from \"../../lib/cards/ask-action-label\";\nimport { dozoRunAllowLabel } from \"../../lib/dozo-ask-label\";\nimport { attachmentGroups }",
       "requires": [
         "apps/mobile/lib/dozo-ask-label.ts"
       ],
@@ -16750,8 +16759,8 @@
     },
     {
       "file": "packages/i18n/locales/tr/messages.po",
-      "find": "msgstr \"{site} için her zaman izin ver\"\n\n#: packages/i18n/src/routine-approval.ts\nmsgid \"Always allow routine updates\"\nmsgstr \"Rutin güncellemelerine her zaman izin ver\"",
-      "replace": "msgstr \"{site} için her zaman izin ver\"\n\n#: apps/web/src/components/dozo-ask-label.ts\n#: apps/mobile/lib/dozo-ask-label.ts\nmsgid \"Allow for this run\"\nmsgstr \"Bu çalışma boyunca izin ver\"\n\n#: packages/i18n/src/routine-approval.ts\nmsgid \"Always allow routine updates\"\nmsgstr \"Rutin güncellemelerine her zaman izin ver\"",
+      "find": "msgstr \"Tüm sitelere izin ver\"\n\n#: apps/mobile/lib/cards/ask-action-label.ts",
+      "replace": "msgstr \"Tüm sitelere izin ver\"\n\n#: apps/web/src/components/dozo-ask-label.ts\n#: apps/mobile/lib/dozo-ask-label.ts\nmsgid \"Allow for this run\"\nmsgstr \"Bu çalışma boyunca izin ver\"\n\n#: apps/mobile/lib/cards/ask-action-label.ts",
       "reason": "screen input for this run: the Turkish label of the new card button"
     },
     {
@@ -17921,8 +17930,8 @@
     },
     {
       "file": "packages/core/src/index.ts",
-      "find": "export * from \"./integrations/mcp-server-update.js\";\nexport * from \"./integrations/plugin-catalog.js\";",
-      "replace": "export * from \"./integrations/plugin-catalog.js\";\nexport * from \"./integrations/mcp-server-update.js\";\nexport * from \"./integrations/dozo-plugin-sections.js\";",
+      "find": "export * from \"./integrations/plugin-catalog.js\";\nexport * from \"./integrations/vault.js\";",
+      "replace": "export * from \"./integrations/plugin-catalog.js\";\nexport * from \"./integrations/dozo-plugin-sections.js\";\nexport * from \"./integrations/vault.js\";",
       "requires": [
         "packages/core/src/integrations/dozo-plugin-sections.ts"
       ],
@@ -17930,8 +17939,8 @@
     },
     {
       "file": "apps/web/src/pages/plugins/plugin-browse.tsx",
-      "find": "  OTHER_PLUGINS,\n  publicMcpCatalogQuery,\n} from \"@rakazo/core\";",
-      "replace": "  OTHER_PLUGINS,\n  pluginsNotListedAbove,\n  publicMcpCatalogQuery,\n} from \"@rakazo/core\";",
+      "find": "  OTHER_PLUGINS,\n  presetsOutsideCatalog,\n",
+      "replace": "  OTHER_PLUGINS,\n  pluginsNotListedAbove,\n  presetsOutsideCatalog,\n",
       "requires": [
         "packages/core/src/integrations/dozo-plugin-sections.ts"
       ],
@@ -19449,8 +19458,8 @@
     },
     {
       "file": "packages/adapters/src/runtime/pi/pi-runtime-fallback.ts",
-      "find": "import { skipsPoolMember, switchAfterFailure } from \"../../dozo-model-pool.js\";\nimport { reportedContextWindow }",
-      "replace": "import { notingCallEnds, skipsPoolMember, switchAfterFailure } from \"../../dozo-model-pool.js\";\nimport { reportedContextWindow }",
+      "find": "import { switchAfterFailure } from \"../../dozo-model-pool.js\";\nimport { reportedContextWindow }",
+      "replace": "import { notingCallEnds, switchAfterFailure } from \"../../dozo-model-pool.js\";\nimport { reportedContextWindow }",
       "requires": [
         "packages/adapters/src/dozo-model-pool.ts"
       ],
@@ -20817,8 +20826,8 @@
     },
     {
       "file": "packages/db/src/threads/thread-ask.ts",
-      "find": "    if (input.answer === \"always\") {\n      if (run.userId !== input.answeredByUserId) return null;\n",
-      "replace": "    // Allow in this chat (dozo-chat-allow.ts) is the run's member's alone, like Always allow, and\n    // never on a command, whose Always allow saves a command rule instead.\n    if (input.answer === \"allow_chat\" && dozoCommandComputer(approvalEffect.kind)) return null;\n    if (input.answer === \"always\" || input.answer === \"allow_chat\") {\n      if (run.userId !== input.answeredByUserId) return null;\n",
+      "find": "    if (input.answer === \"always\" || input.answer === ALLOW_ANY_SITE_ANSWER) {\n      if (run.userId !== input.answeredByUserId) return null;\n",
+      "replace": "    // Allow in this chat (dozo-chat-allow.ts) is the run's member's alone, like Always allow, and\n    // never on a command, whose Always allow saves a command rule instead.\n    if (input.answer === \"allow_chat\" && dozoCommandComputer(approvalEffect.kind)) return null;\n    if (\n      input.answer === \"always\" ||\n      input.answer === ALLOW_ANY_SITE_ANSWER ||\n      input.answer === \"allow_chat\"\n    ) {\n      if (run.userId !== input.answeredByUserId) return null;\n",
       "reason": "Allow in this chat: only the run's own member may give it (anyone else's answer is refused, as Always allow is), never on a command card, and it works out the same tool, site or connection tools Always allow would save"
     },
     {
@@ -20829,8 +20838,8 @@
     },
     {
       "file": "packages/db/src/threads/thread-ask.ts",
-      "find": "        await saveApprovalRule(\n          tx,\n          { userId: input.answeredByUserId, spaceId: input.spaceId },\n          { effect: \"always_allow\", ...target },\n        );\n",
-      "replace": "        if (input.answer === \"allow_chat\")\n          await saveDozoChatAllow(tx, { threadId: input.threadId, userId: input.answeredByUserId, spaceId: input.spaceId }, target);\n        else\n          await saveApprovalRule(\n            tx,\n            { userId: input.answeredByUserId, spaceId: input.spaceId },\n            { effect: \"always_allow\", ...target },\n          );\n",
+      "find": "        await saveStandingApproval(\n          tx,\n          { userId: input.answeredByUserId, spaceId: input.spaceId },\n          target,\n        );\n",
+      "replace": "        if (input.answer === \"allow_chat\")\n          await saveDozoChatAllow(tx, { threadId: input.threadId, userId: input.answeredByUserId, spaceId: input.spaceId }, target);\n        else\n          await saveStandingApproval(\n            tx,\n            { userId: input.answeredByUserId, spaceId: input.spaceId },\n            target,\n          );\n",
       "requires": [
         "packages/db/src/dozo-chat-allows.ts"
       ],
@@ -20880,8 +20889,8 @@
     },
     {
       "file": "packages/i18n/locales/tr/messages.po",
-      "find": "msgstr \"Bu çalışma boyunca izin ver\"\n\n#: packages/i18n/src/routine-approval.ts",
-      "replace": "msgstr \"Bu çalışma boyunca izin ver\"\n\n#: apps/web/src/components/dozo-ask-label.ts\n#: apps/mobile/lib/dozo-ask-label.ts\nmsgid \"Allow in this chat\"\nmsgstr \"Bu sohbette izin ver\"\n\n#: packages/i18n/src/routine-approval.ts",
+      "find": "msgstr \"Bu çalışma boyunca izin ver\"\n\n#: apps/mobile/lib/cards/ask-action-label.ts",
+      "replace": "msgstr \"Bu çalışma boyunca izin ver\"\n\n#: apps/web/src/components/dozo-ask-label.ts\n#: apps/mobile/lib/dozo-ask-label.ts\nmsgid \"Allow in this chat\"\nmsgstr \"Bu sohbette izin ver\"\n\n#: apps/mobile/lib/cards/ask-action-label.ts",
       "reason": "Allow in this chat: the Turkish label of the new card button"
     },
     {
@@ -21154,14 +21163,20 @@
     {
       "file": "packages/i18n/locales/tr/messages.po",
       "find": "#: apps/web/src/components/teach/dozo-skill-draft-card.tsx\nmsgid \"Test\"\nmsgstr \"Dene\"\n\n#: apps/web/src/components/teach/dozo-skill-draft-card.tsx\nmsgid \"What to return\"\nmsgstr \"Ne döndürülecek\"",
-      "replace": "#: apps/web/src/components/teach/dozo-skill-draft-card.tsx\nmsgid \"Test\"\nmsgstr \"Dene\"\n\n#. placeholder {0}: step.rewardCents\n#: apps/web/src/components/account/OnboardingChecklist.tsx\nmsgid \"+{0} credits\"\nmsgstr \"+{0} kredi\"\n\n#: apps/web/src/components/account/OnboardingChecklist.tsx\nmsgid \"All set\"\nmsgstr \"Her şey hazır\"\n\n#: apps/mobile/app/sign-in.tsx\n#: apps/web/src/pages/auth/PasswordResetUnavailable.tsx\nmsgid \"Ask your server administrator for help, or configure an email provider on the server to enable password resets.\"\nmsgstr \"Yardım için sunucu yöneticinize başvurun ya da parola sıfırlamayı açmak için sunucuda bir e-posta sağlayıcısı yapılandırın.\"\n\n#: apps/web/src/components/account/OnboardingChecklist.tsx\nmsgid \"Connect an app\"\nmsgstr \"Bir uygulama bağlayın\"\n\n#: apps/mobile/app/(settings)/skills.tsx\n#: apps/web/src/components/integrations/skills-dialog.tsx\nmsgid \"Could not search skills.sh.\"\nmsgstr \"skills.sh üzerinde arama yapılamadı.\"\n\n#: apps/web/src/components/account/OnboardingChecklist.tsx\nmsgid \"Create a routine\"\nmsgstr \"Bir rutin oluşturun\"\n\n#: apps/web/src/components/account/OnboardingChecklist.tsx\nmsgid \"Create a second bot\"\nmsgstr \"İkinci bir bot oluşturun\"\n\n#: apps/web/src/pages/auth/PasswordResetUnavailable.tsx\nmsgid \"Email setup guide\"\nmsgstr \"E-posta kurulum rehberi\"\n\n#: apps/web/src/components/account/OnboardingChecklist.tsx\nmsgid \"Get started\"\nmsgstr \"Başlarken\"\n\n#: apps/web/src/pages/shell/shell-overlays.tsx\nmsgid \"Help me create a new skill for \"\nmsgstr \"Şunun için yeni bir beceri oluşturmama yardım et: \"\n\n#: apps/mobile/app/(settings)/skills.tsx\n#: apps/web/src/components/integrations/skills-dialog.tsx\nmsgid \"Not reviewed by Dozo. Review the source before adding.\"\nmsgstr \"Dozo tarafından incelenmedi. Eklemeden önce kaynağı inceleyin.\"\n\n#: apps/mobile/app/sign-in.tsx\n#: apps/web/src/pages/auth/PasswordResetUnavailable.tsx\nmsgid \"Password reset emails aren’t enabled on this server because outgoing email isn’t configured.\"\nmsgstr \"Giden e-posta yapılandırılmadığı için bu sunucuda parola sıfırlama e-postaları açık değil.\"\n\n#. placeholder {0}: directorySearch.term\n#: apps/web/src/components/integrations/skills-dialog.tsx\nmsgid \"Search skills.sh for “{0}”\"\nmsgstr \"skills.sh üzerinde “{0}” arayın\"\n\n#: apps/mobile/app/(settings)/skills.tsx\nmsgid \"Search skills.sh for “{query}”\"\nmsgstr \"skills.sh üzerinde “{query}” arayın\"\n\n#: apps/mobile/components/cards/AskActions.tsx\n#: apps/web/src/components/messages/AskCard.tsx\nmsgid \"Something else\"\nmsgstr \"Başka bir şey\"\n\n#: apps/web/src/components/account/OnboardingChecklist.tsx\nmsgid \"Write a message\"\nmsgstr \"Bir mesaj yazın\"\n\n#: apps/web/src/components/teach/dozo-skill-draft-card.tsx\nmsgid \"What to return\"\nmsgstr \"Ne döndürülecek\"",
-      "reason": "catalog: upstream f4c1ec9e0 added the getting-started checklist, the password-reset-unavailable notice, the skills.sh search, the chat-first skill prompt and the inline custom answer strings without extracting them, so the checks step's lingui compile --strict fails with 16 missing translations in every language; they are added to the Turkish catalog with their translations (a model translation, like the fork's other translations), and catalog-fill gives the other catalogs their English source"
+      "replace": "#: apps/web/src/components/teach/dozo-skill-draft-card.tsx\nmsgid \"Test\"\nmsgstr \"Dene\"\n\n#: apps/mobile/app/sign-in.tsx\n#: apps/web/src/pages/auth/PasswordResetUnavailable.tsx\nmsgid \"Ask your server administrator for help, or configure an email provider on the server to enable password resets.\"\nmsgstr \"Yardım için sunucu yöneticinize başvurun ya da parola sıfırlamayı açmak için sunucuda bir e-posta sağlayıcısı yapılandırın.\"\n\n#: apps/web/src/components/account/OnboardingChecklist.tsx\nmsgid \"Connect an app\"\nmsgstr \"Bir uygulama bağlayın\"\n\n#: apps/web/src/components/account/OnboardingChecklist.tsx\nmsgid \"Create a routine\"\nmsgstr \"Bir rutin oluşturun\"\n\n#: apps/web/src/components/account/OnboardingChecklist.tsx\nmsgid \"Create a second bot\"\nmsgstr \"İkinci bir bot oluşturun\"\n\n#: apps/mobile/app/(settings)/skills.tsx\n#: apps/web/src/components/integrations/skills-dialog.tsx\nmsgid \"Not reviewed by Dozo. Review the source before adding.\"\nmsgstr \"Dozo tarafından incelenmedi. Eklemeden önce kaynağı inceleyin.\"\n\n#. placeholder {0}: directorySearch.term\n#: apps/web/src/components/integrations/skills-dialog.tsx\nmsgid \"Search skills.sh for “{0}”\"\nmsgstr \"skills.sh üzerinde “{0}” arayın\"\n\n#: apps/mobile/app/(settings)/skills.tsx\nmsgid \"Search skills.sh for “{query}”\"\nmsgstr \"skills.sh üzerinde “{query}” arayın\"\n\n#: apps/web/src/components/account/OnboardingChecklist.tsx\nmsgid \"Write a message\"\nmsgstr \"Bir mesaj yazın\"\n\n#: apps/web/src/components/teach/dozo-skill-draft-card.tsx\nmsgid \"What to return\"\nmsgstr \"Ne döndürülecek\"",
+      "reason": "catalog: upstream strings said again in the formal 'siz' address (the getting-started checklist, the password-reset-unavailable notice, the skills.sh search); upstream's catalog now carries them in the informal address, and these entries, later in the file, win"
     },
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
       "find": "wuying-sandbox.ts\": 1,\n  \"packages/adapters/src/runs/tools/run-tool-request.ts\"",
       "replace": "wuying-sandbox.ts\": 1,\n  \"packages/adapters/src/runs/assembly/run-assembly-capabilities.ts\": 1,\n  \"packages/adapters/src/runs/tools/run-tool-request.ts\"",
       "reason": "repository checks on the branded tree: upstream f4c1ec9e0 grew run-assembly-capabilities.ts to 961 lines, and the anchored rules on it (computer, phone, token gate and owner-run checks) take it three lines past the 1000-line limit; the rules are unchanged"
+    },
+    {
+      "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
+      "find": "run-assembly-capabilities.ts\": 1,\n  \"packages/adapters/src/runs/tools/run-tool-request.ts\"",
+      "replace": "run-assembly-capabilities.ts\": 1,\n  \"packages/adapters/src/runs/tools/run-tool-gate.ts\": 1,\n  \"packages/adapters/src/runs/tools/run-tool-request.ts\"",
+      "reason": "repository checks on the branded tree: upstream dc1346140 grew run-tool-gate.ts to 971 lines, and the anchored rules on it (the fork's approval gates: command rules, token gate, lasting writes, daily sends, screen input, whole approval, bot trust) take it two lines past the 1000-line limit; the rules are unchanged"
     },
     {
       "file": "packages/adapters/src/providers/computer/local-vm/apple-container-sandbox.test.ts",
