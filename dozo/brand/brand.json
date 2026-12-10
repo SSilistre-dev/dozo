@@ -4437,7 +4437,7 @@
     {
       "file": "apps/api/src/integrations/plugin-submissions.ts",
       "find": "return c.redirect(`${integrationPageUrl(row.claim)}claim/?confirmed`, 303);",
-      "replace": "return c.redirect(new URL(integrationPageUrl(row.claim), deps.webOrigin).href, 303);",
+      "replace": "return c.redirect(new URL(integrationPageUrl(row.claim), deps.env.webOrigin).href, 303);",
       "reason": "a confirmed claim opens the app's integrations view; Dozo has no public claim page"
     },
     {
@@ -4559,8 +4559,8 @@
     },
     {
       "file": "apps/web/src/pages/auth/AdminAccessPage.tsx",
-      "find": "import { errorText } from \"../../lib/query/user-error\";",
-      "replace": "import { errorText, toastError } from \"../../lib/dozo-error-text\";",
+      "find": "import { errorDetails, errorText } from \"../../lib/query/user-error\";",
+      "replace": "import { errorDetails, errorText, toastError } from \"../../lib/dozo-error-text\";",
       "requires": [
         "apps/web/src/lib/dozo-error-text.ts"
       ],
@@ -10909,8 +10909,8 @@
     },
     {
       "file": "packages/adapters/src/messaging/bot-messages.ts",
-      "find": "import { wakeRun } from \"../runs/wakeups/wake-run.js\";\n\n/**",
-      "replace": "import { wakeRun } from \"../runs/wakeups/wake-run.js\";\nimport { dozoMarkReached } from \"../dozo-token-marks.js\";\n\n/**",
+      "find": "import { findOpenRequestTo, requestBehindInitialFyi } from \"./peer-request-history.js\";\n\n/**",
+      "replace": "import { findOpenRequestTo, requestBehindInitialFyi } from \"./peer-request-history.js\";\nimport { dozoMarkReached } from \"../dozo-token-marks.js\";\n\n/**",
       "requires": [
         "packages/adapters/src/dozo-token-marks.ts"
       ],
@@ -16836,6 +16836,12 @@
     },
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
+      "find": "content/artifacts.ts\": 1,\n  \"apps/api/src/threads/thread-target.ts\": 1,",
+      "replace": "content/artifacts.ts\": 1,\n  \"apps/api/src/routes/account.ts\": 1,\n  \"apps/api/src/threads/thread-target.ts\": 1,",
+      "reason": "repository checks on the branded tree: upstream 75fdbfc92 grew routes/account.ts to 992 lines (credit code links on the admin access page), and the anchored rules on it (the site settings signal, the live stream membership checks, rule cards) take it seven lines past the 1000-line limit; the rules are unchanged"
+    },
+    {
+      "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
       "find": "NotificationService.kt\": 1,\n  \"apps/web/src/pages/space/",
       "replace": "NotificationService.kt\": 1,\n  \"apps/web/src/pages/Shell.tsx\": 1,\n  \"apps/web/src/pages/space/",
       "reason": "repository checks on the branded tree: upstream's Shell.tsx is exactly 1000 lines, and any line the anchored rules on it add takes it past the limit; it held this baseline entry before upstream's own trim, and the rules are unchanged"
@@ -19750,8 +19756,8 @@
     },
     {
       "file": "apps/api/src/integrations/plugin-submissions.ts",
-      "find": "  const integrationUrl =\n    claim?.status === \"approved\" && claim.claim\n      ? integrationPageUrl(claim.claim)\n      : INTEGRATIONS_DIRECTORY_URL;",
-      "replace": "  const integrationUrl = new URL(\n    claim?.status === \"approved\" && claim.claim\n      ? integrationPageUrl(claim.claim)\n      : INTEGRATIONS_DIRECTORY_URL,\n    deps.env.webOrigin,\n  ).href;",
+      "find": "      integrationUrl:\n        claim?.status === \"approved\" && claim.claim\n          ? integrationPageUrl(claim.claim)\n          : INTEGRATIONS_DIRECTORY_URL,",
+      "replace": "      integrationUrl: new URL(\n        claim?.status === \"approved\" && claim.claim\n          ? integrationPageUrl(claim.claim)\n          : INTEGRATIONS_DIRECTORY_URL,\n        deps.env.webOrigin,\n      ).href,",
       "reason": "the review email's link is a full address: Dozo's integration links are paths of the app (rules in contracts' plugins.ts), which an email cannot follow"
     },
     {
@@ -21341,6 +21347,12 @@
       "find": "msgstr \"Ses sağlayıcınız anahtarı reddetti.\"\n\n#: apps/mobile/app/(settings)/model-connection.tsx\n#: apps/web/src/pages/model-settings/connection-controls.tsx\nmsgid \"Zero data retention\"",
       "replace": "msgstr \"Ses sağlayıcınız anahtarı reddetti.\"\n\nmsgid \"{0} extra usage left\"\nmsgstr \"{0} ek kullanım kaldı\"\n\nmsgid \"{0}% used\"\nmsgstr \"%{0} kullanıldı\"\n\nmsgid \"{count, plural, one {# skill} other {# skills}}\"\nmsgstr \"{count, plural, one {# beceri} other {# beceri}}\"\n\nmsgid \"{percent}%\"\nmsgstr \"%{percent}\"\n\nmsgid \"{percent}% used\"\nmsgstr \"%{percent} kullanıldı\"\n\nmsgid \"{price} / month, {usage}\"\nmsgstr \"{price} / ay, {usage}\"\n\nmsgid \"{price}, {usage}\"\nmsgstr \"{price}, {usage}\"\n\nmsgid \"{used}% of this month's usage used\"\nmsgstr \"Bu ayki kullanımın %{used} kadarı kullanıldı\"\n\nmsgid \"A product restock\"\nmsgstr \"Bir ürünün yeniden stoğa girmesi\"\n\nmsgid \"Add extra usage\"\nmsgstr \"Ek kullanım ekle\"\n\nmsgid \"AI included\"\nmsgstr \"Yapay zekâ dahil\"\n\nmsgid \"AI included with Dozo\"\nmsgstr \"Yapay zekâ Dozo ile dahil\"\n\nmsgid \"AI usage\"\nmsgstr \"Yapay zekâ kullanımı\"\n\nmsgid \"AI usage this month\"\nmsgstr \"Bu ayki yapay zekâ kullanımı\"\n\nmsgid \"Box\"\nmsgstr \"Kutu\"\n\nmsgid \"Browse\"\nmsgstr \"Göz at\"\n\nmsgid \"Copy text\"\nmsgstr \"Metni kopyala\"\n\nmsgid \"Create in chat\"\nmsgstr \"Sohbette oluştur\"\n\nmsgid \"Draw\"\nmsgstr \"Çiz\"\n\nmsgid \"Ends {date}\"\nmsgstr \"{date} tarihinde biter\"\n\nmsgid \"Ends in {reset}\"\nmsgstr \"{reset} içinde biter\"\n\nmsgid \"Extra usage left\"\nmsgstr \"Kalan ek kullanım\"\n\nmsgid \"In stock\"\nmsgstr \"Stokta var\"\n\nmsgid \"Last check {checkedAt}: {stock}\"\nmsgstr \"Son kontrol {checkedAt}: {stock}\"\n\nmsgid \"Last check {checkedAt}: {stock}, {0}\"\nmsgstr \"Son kontrol {checkedAt}: {stock}, {0}\"\n\nmsgid \"Mark\"\nmsgstr \"İşaretle\"\n\nmsgid \"Mark a spot\"\nmsgstr \"Bir yeri işaretle\"\n\nmsgid \"Mark up\"\nmsgstr \"Üzerine işaretle\"\n\nmsgid \"Monthly plan\"\nmsgstr \"Aylık plan\"\n\nmsgid \"No API key needed. AI usage included.\"\nmsgstr \"API anahtarı gerekmez. Yapay zekâ kullanımı dahil.\"\n\nmsgid \"Note {0}\"\nmsgstr \"Not {0}\"\n\nmsgid \"Notify me\"\nmsgstr \"Bana haber ver\"\n\nmsgid \"Notify me when \\\"{title}\\\" ({variant}) is back in stock: {url}\"\nmsgstr \"\\\"{title}\\\" ({variant}) yeniden stoğa girince bana haber ver: {url}\"\n\nmsgid \"Notify me when \\\"{title}\\\" is back in stock: {url}\"\nmsgstr \"\\\"{title}\\\" yeniden stoğa girince bana haber ver: {url}\"\n\nmsgid \"One-time purchase. Used after your monthly usage and does not expire.\"\nmsgstr \"Tek seferlik satın alma. Aylık kullanımınızdan sonra kullanılır ve süresi dolmaz.\"\n\nmsgid \"Out of stock\"\nmsgstr \"Stokta yok\"\n\nmsgid \"Resets {date}\"\nmsgstr \"{date} tarihinde sıfırlanır\"\n\nmsgid \"Stock unknown\"\nmsgstr \"Stok bilinmiyor\"\n\nmsgid \"Subscribe to AI included\"\nmsgstr \"Yapay zekâ dahil plana abone ol\"\n\nmsgid \"Used this month\"\nmsgstr \"Bu ay kullanılan\"\n\nmsgid \"View post\"\nmsgstr \"Gönderiyi gör\"\n\nmsgid \"Variant (optional)\"\nmsgstr \"Varyant (isteğe bağlı)\"\n\nmsgid \"Variant must be at most {RESTOCK_VARIANT_MAX} characters\"\nmsgstr \"Varyant en fazla {RESTOCK_VARIANT_MAX} karakter olabilir\"\n\nmsgid \"What should change?\"\nmsgstr \"Ne değişmeli?\"\n\nmsgid \"Write manually\"\nmsgstr \"Elle yaz\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}× kullanım\"\n\n#: apps/mobile/app/(settings)/model-connection.tsx\n#: apps/web/src/pages/model-settings/connection-controls.tsx\nmsgid \"Zero data retention\"",
       "reason": "catalog: upstream 025aac590 and 96c9d4585 added the plan usage meter, restock watches, picture markup, skills and draft card strings without extracting them, so the checks step's lingui compile --strict fails with 46 missing translations in every language; they are added to the Turkish catalog with their translations (a model translation, like the fork's other translations), and catalog-fill gives the other catalogs their English source"
+    },
+    {
+      "file": "packages/i18n/locales/tr/messages.po",
+      "find": "msgid \"B9XMpo\"\nmsgstr \"{multiple}× kullanım\"\n\n#: apps/mobile/app/(settings)/model-connection.tsx",
+      "replace": "msgid \"B9XMpo\"\nmsgstr \"{multiple}× kullanım\"\n\nmsgid \"{0, plural, one {# claimed} other {# claimed}}\"\nmsgstr \"{0, plural, one {# kez alındı} other {# kez alındı}}\"\n\nmsgid \"{0, plural, one {# day} other {# days}}\"\nmsgstr \"{0, plural, one {# gün} other {# gün}}\"\n\nmsgid \"{0, plural, one {# hour} other {# hours}}\"\nmsgstr \"{0, plural, one {# saat} other {# saat}}\"\n\nmsgid \"{0, plural, one {# minute} other {# minutes}}\"\nmsgstr \"{0, plural, one {# dakika} other {# dakika}}\"\n\nmsgid \"{0} / {1} claimed\"\nmsgstr \"{0} / {1} alındı\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/meeting.ts\nmsgid \"{names} and {last}\"\nmsgstr \"{names} ve {last}\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/meeting.ts\nmsgid \"Attended by {names}\"\nmsgstr \"Katılanlar: {names}\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/meeting.ts\nmsgid \"Attended by {names} and possibly others\"\nmsgstr \"Katılanlar: {names} ve muhtemelen başkaları\"\n\nmsgid \"Copy credit link\"\nmsgstr \"Kredi bağlantısını kopyala\"\n\nmsgid \"Couldn't load credit links\"\nmsgstr \"Kredi bağlantıları yüklenemedi\"\n\nmsgid \"Credit links\"\nmsgstr \"Kredi bağlantıları\"\n\n#: apps/mobile/app/(settings)/model-connection.tsx",
+      "reason": "catalog: upstream 96c9d4585..b6b68c2da added the credit links on the admin access page, the reset wait units and the meeting attendee lines without extracting them, so the checks step's lingui compile --strict fails with 11 missing translations in every language; they are added to the Turkish catalog with their translations (a model translation, like the fork's other translations), and catalog-fill gives the other catalogs their English source (the three explicit meeting ids are their own English text)"
     },
     {
       "file": "packages/i18n/locales/en/messages.po",

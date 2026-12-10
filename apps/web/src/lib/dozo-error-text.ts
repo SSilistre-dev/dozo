@@ -1,4 +1,5 @@
 import { t } from "@lingui/core/macro";
+import { errorHelpUrl } from "@rakazo/core";
 import { errorText as upstreamErrorText } from "@rakazo/i18n/user-error";
 import { toast } from "@rakazo/ui-web";
 
@@ -12,6 +13,11 @@ export function errorText(error: unknown, fallback = t`Something went wrong. Try
   if (!answeredByServer(error) || text !== error.message.trim()) return text;
   console.warn("Server error shown as generic copy:", error.message);
   return fallback;
+}
+
+/** Upstream's `errorDetails` (copy and help link for an error notice) with the copy above. */
+export function errorDetails(error: unknown, fallback?: string) {
+  return { message: errorText(error, fallback), helpUrl: errorHelpUrl(error) };
 }
 
 /**
