@@ -64,6 +64,7 @@ vi.mock("@rakazo/db", async (original) => ({
   organizationForMember: async () => ({ organizationId: "org-1", isOwner: true }),
   creditAccount: async () => store.credits,
   unexpiredCreditAccount: async () => store.credits,
+  monthlyCreditUsage: async () => null,
   billingAccountForOrganization: async () => store.account,
   createBillingAccount: async (_prisma: unknown, input: Pick<Account, "customerId">) => {
     store.account ??= { organizationId: "org-1", status: null, subscribedAt: null, ...input };

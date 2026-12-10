@@ -172,7 +172,7 @@ it("keeps the plan and the model credits in separate cards, the plan first", asy
 it("shows no credits that this server cannot sell, and no switch that is always off", async () => {
   await render({ ...free, hasCustomer: true });
   expect(heading("Available credits")).toBeUndefined();
-  expect(heading("Monthly credits")).toBeUndefined();
+  expect(heading("AI included")).toBeUndefined();
   expect(button(/^Add credits$/)).toBeUndefined();
   expect(button(/^Subscribe$/)).toBeUndefined();
   expect(button(/^Subscribe for /)).toBeDefined();
@@ -181,7 +181,7 @@ it("shows no credits that this server cannot sell, and no switch that is always 
 
 it("keeps the credit controls where credits are sold", async () => {
   await render({ ...free, creditPurchasesEnabled: true });
-  expect(heading("Monthly credits")).toBeDefined();
+  expect(heading("AI included")).toBeDefined();
   expect(button(/^Subscribe$/)).toBeDefined();
   expect(button(/^Add credits$/)).toBeDefined();
 });
