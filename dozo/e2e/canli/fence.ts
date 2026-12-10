@@ -24,8 +24,10 @@ export const READS = new Set([
   "dozoSiteSettings/get",
   "dozoSiteSettings/announcement",
   "accessGrants/list",
+  "accessGrants/codes",
   "marketplace/catalog",
   "marketplace/submissions",
+  "marketplace/submissionCounts",
   "marketplace/skillDirectorySearch",
 ]);
 
