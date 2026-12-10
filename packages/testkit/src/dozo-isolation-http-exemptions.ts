@@ -422,6 +422,18 @@ export const ROUTE_DATA: readonly RouteData[] = [
     kind: "not-served",
     reason: "the desktop app's local settings; the server answers 403 to everyone",
   },
+  {
+    route: "GET /api/v1/plugin-submissions/:id/share",
+    kind: "not-served",
+    reason:
+      "an approved plugin's public share page, a server-wide record owned by no Space: 404 to everyone without share cards configured, and the world approves no plugin",
+  },
+  {
+    route: "GET /api/v1/plugin-submissions/:id/share.jpg",
+    kind: "not-served",
+    reason:
+      "an approved plugin's public share card image, a server-wide record owned by no Space: 404 to everyone without share cards configured, and the world approves no plugin",
+  },
 ];
 
 /** The auth endpoints of AUTH_ENDPOINTS, classified the same way. */
