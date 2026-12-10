@@ -158,6 +158,8 @@ const PATH_FIELD_KEYS: Record<string, Record<string, PoolKey>> = {
   "organizations/vault/remove": { loginId: "organizationLoginId" },
   // A picture the owner sent in the bot's main chat, and its message.
   "threads/skipImage": { messageId: "imageMessageId", artifactId: "imageArtifactId" },
+  // Only a picture is marked up: the world's other artifacts are text, which the owner is refused.
+  "artifacts/markUp": { artifactId: "imageArtifactId" },
   // A phone call the bot placed for the owner: a row of its own, not a call card in the chat.
   "phoneCalls/transcript": { callId: "phoneCallId" },
   "phoneCalls/say": { callId: "phoneCallId" },

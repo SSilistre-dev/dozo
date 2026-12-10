@@ -1960,9 +1960,9 @@
     },
     {
       "file": "apps/mobile/app.json",
-      "find": "\"version\": \"1.0.25\",",
-      "replace": "\"version\": \"1.0.26\",",
-      "reason": "the iOS app ships as 1.0.26, ahead of upstream's 1.0.25. When upstream bumps its version the anchor stops matching and the gate fails naming this rule: drop it if upstream's version is higher, else bump both numbers"
+      "find": "\"version\": \"1.0.26\",",
+      "replace": "\"version\": \"1.0.27\",",
+      "reason": "the iOS app ships as 1.0.27, ahead of upstream's 1.0.26. When upstream bumps its version the anchor stops matching and the gate fails naming this rule: drop it if upstream's version is higher, else bump both numbers"
     },
     {
       "file": "apps/mobile/app.json",
@@ -3455,8 +3455,8 @@
     },
     {
       "file": "packages/adapters/src/runs/assembly/run-assembly.ts",
-      "find": "            hold.deps.prisma,\n            services.mediaGeneration,",
-      "replace": "            hold.deps.prisma,\n            (await planRunServices(services, hold)).mediaGeneration,",
+      "find": "      ? hostedMediaWithinAllowance(hold.deps.prisma, services.mediaGeneration).then(\n",
+      "replace": "      ? planRunServices(services, hold).then((plan) => hostedMediaWithinAllowance(hold.deps.prisma, plan.mediaGeneration)).then(\n",
       "requires": [
         "packages/adapters/src/dozo-plans.ts"
       ],
@@ -3871,8 +3871,8 @@
     },
     {
       "file": "apps/web/src/components/billing/ModelCredits.tsx",
-      "find": "            <Trans>Monthly credits expire at renewal. Top-ups do not expire.</Trans>\n          )}\n        </p>\n        {status.canManage ? (\n          <div className=\"mt-5 flex flex-wrap items-center gap-3\">\n",
-      "replace": "            <Trans>Monthly credits expire at renewal. Top-ups do not expire.</Trans>\n          )}\n        </p>\n        <DozoSharedSpace status={status} />\n        {status.canManage ? (\n          <div className=\"mt-5 flex flex-wrap items-center gap-3\">\n",
+      "find": "              <Trans>Monthly credits expire at renewal. Top-ups do not expire.</Trans>\n            )}\n          </p>\n        )}\n        {status.canManage ? (\n          <div className=\"mt-5 flex flex-wrap items-center gap-3\">\n",
+      "replace": "              <Trans>Monthly credits expire at renewal. Top-ups do not expire.</Trans>\n            )}\n          </p>\n        )}\n        <DozoSharedSpace status={status} />\n        {status.canManage ? (\n          <div className=\"mt-5 flex flex-wrap items-center gap-3\">\n",
       "requires": [
         "apps/web/src/components/dozo-shared-space.tsx"
       ],
@@ -4281,7 +4281,7 @@
     },
     {
       "file": "apps/web/src/App.tsx",
-      "find": "import { IntegrationCallbackPage } from \"./pages/integrations/IntegrationCallback\";\nimport { IntegrationSetupPage } from \"./pages/integrations/IntegrationSetup\";\nimport { McpOAuthCallbackPage } from \"./pages/integrations/McpOAuthCallback\";\nimport { SlackInstallCallbackPage } from \"./pages/integrations/SlackInstallCallback\";\nimport { SharedPagePage } from \"./pages/SharedPage\";\nimport { ShellPage } from \"./pages/Shell\";\nimport { ComputerSignInCallbackPage } from \"./pages/settings/ComputerSignInCallback\";\nimport { AppRailLayout } from \"./pages/shell/app-rail\";\n",
+      "find": "import { IntegrationCallbackPage } from \"./pages/integrations/IntegrationCallback\";\nimport { ShellPage } from \"./pages/Shell\";\nimport { AppRailLayout } from \"./pages/shell/app-rail\";\n\nconst IntegrationSetupPage = lazyComponent(() =>\n  import(\"./pages/integrations/IntegrationSetup\").then((module) => module.IntegrationSetupPage),\n);\nconst McpOAuthCallbackPage = lazyComponent(() =>\n  import(\"./pages/integrations/McpOAuthCallback\").then((module) => module.McpOAuthCallbackPage),\n);\nconst SlackInstallCallbackPage = lazyComponent(() =>\n  import(\"./pages/integrations/SlackInstallCallback\").then(\n    (module) => module.SlackInstallCallbackPage,\n  ),\n);\nconst SharedPagePage = lazyComponent(() =>\n  import(\"./pages/SharedPage\").then((module) => module.SharedPagePage),\n);\nconst ComputerSignInCallbackPage = lazyComponent(() =>\n  import(\"./pages/settings/ComputerSignInCallback\").then(\n    (module) => module.ComputerSignInCallbackPage,\n  ),\n);\n",
       "replace": "import {\n  AppRailLayout,\n  CallLayout,\n  ComputerSignInCallbackPage,\n  IntegrationSetupPage,\n  McpOAuthCallbackPage,\n  NavigateKeepingPlan,\n  SharedPagePage,\n  ShellPage,\n  SlackInstallCallbackPage,\n  SubscriptionGate,\n} from \"./pages/dozo-shell-lazy\";\nimport { IntegrationCallbackPage } from \"./pages/integrations/IntegrationCallback\";\n",
       "requires": [
         "apps/web/src/pages/dozo-shell-lazy.tsx",
@@ -4709,12 +4709,21 @@
     },
     {
       "file": "apps/web/src/pages/shell/composer/composer-error.tsx",
-      "find": "          <details key={runError} className=\"mt-1\">\n            <summary className=\"w-fit cursor-pointer\">{t`Details`}</summary>\n            <pre className=\"mt-2 whitespace-pre-wrap break-words text-label\">\n              {normalizedRunError?.details}\n            </pre>\n          </details>",
+      "find": "          <Disclosure key={runError} className=\"mt-1\" summary={t`Details`}>\n            <pre className=\"mt-2 whitespace-pre-wrap break-words text-label\">\n              {normalizedRunError?.details}\n            </pre>\n          </Disclosure>",
       "replace": "          <DozoRunErrorDetails key={runError} details={normalizedRunError?.details} />",
       "requires": [
         "apps/web/src/pages/shell/dozo-run-error-details.tsx"
       ],
       "reason": "error copy: a run error's raw text (a provider's or server's own words) is shown to the deployment's admins only; everyone else has the summary, which says what to do"
+    },
+    {
+      "file": "apps/web/src/pages/shell/composer/composer-error.tsx",
+      "find": "import { Button, Disclosure } from \"@rakazo/ui-web\";",
+      "replace": "import { Button } from \"@rakazo/ui-web\";",
+      "reason": "error copy: upstream's Disclosure held the details the rule above moves into the fork's admin-only component, so its import goes too",
+      "requires": [
+        "apps/web/src/pages/shell/dozo-run-error-details.tsx"
+      ]
     },
     {
       "file": "apps/web/src/App.tsx",
@@ -4819,8 +4828,8 @@
     },
     {
       "file": "apps/mobile/app/(settings)/general.tsx",
-      "find": "{ value: \"organic\", label: t`Original` },\n                { value: \"rakazo\", label: t`Rakazo` },",
-      "replace": "{ value: \"organic\", label: botAvatarSetName(\"organic\") },\n                { value: \"rakazo\", label: botAvatarSetName(\"rakazo\") },",
+      "find": "{ value: \"organic\", label: t`Original` },\n              { value: \"rakazo\", label: t`Rakazo` },",
+      "replace": "{ value: \"organic\", label: botAvatarSetName(\"organic\") },\n              { value: \"rakazo\", label: botAvatarSetName(\"rakazo\") },",
       "requires": [
         "packages/i18n/src/dozo-avatar-set-names.ts"
       ],
@@ -4974,8 +4983,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/composer/composer-error.tsx",
-      "find": "            className=\"text-left underline underline-offset-2 hover:text-foreground\"\n          >\n            {sendError}\n",
-      "replace": "            className=\"text-left underline underline-offset-2 hover:text-foreground\"\n          >\n            {knownServerText(sendError) ?? sendError}\n",
+      "find": "            data-testid=\"composer-error-open-models\"\n            onClick={onOpenConnections}\n            className=\"h-auto whitespace-normal p-0 text-left font-normal text-inherit underline underline-offset-2 hover:text-foreground\"\n          >\n            {sendError}\n",
+      "replace": "            data-testid=\"composer-error-open-models\"\n            onClick={onOpenConnections}\n            className=\"h-auto whitespace-normal p-0 text-left font-normal text-inherit underline underline-offset-2 hover:text-foreground\"\n          >\n            {knownServerText(sendError) ?? sendError}\n",
       "requires": [
         "packages/i18n/src/dozo-server-text.ts"
       ],
@@ -5275,14 +5284,14 @@
     },
     {
       "file": "apps/web/src/components/billing/ModelCredits.tsx",
-      "find": "      <SettingsCard>\n        <div className=\"flex items-center justify-between\">\n          <SectionHeading variant=\"label\">\n            <Trans>Available credits</Trans>\n          </SectionHeading>\n          <Button\n            size=\"icon\"\n            variant=\"ghost\"\n            aria-label={t`Refresh credits`}\n            disabled={pending}\n            onClick={() => action(refresh)}\n          >\n            <RefreshCw />\n          </Button>\n        </div>\n        <p className=\"mt-2 text-display font-medium tabular-nums\">{balance}</p>\n        <p className=\"mt-2 text-body text-muted-foreground\">\n          {status.funding === \"byok\" && freeEnds ? (\n            <Trans>Using your API key. Free plan ends {freeUntil}.</Trans>\n          ) : status.funding === \"byok\" ? (\n            <Trans>Using your API key</Trans>\n          ) : (\n            <Trans>Monthly credits expire at renewal. Top-ups do not expire.</Trans>\n          )}\n        </p>\n        <DozoSharedSpace status={status} />\n        <DozoPlanEnd status={status} />\n        {status.canManage ? (\n          <div className=\"mt-5 flex flex-wrap items-center gap-3\">\n            {freeUntil && tiers.length > 1 ? (\n              <ByokTierSelect\n                tiers={tiers}\n                interval={interval}\n                value={checkoutTier}\n                disabled={pending}\n                onChange={(offer) => setCheckoutTier(offer.tier)}\n              />\n            ) : null}\n            {freeUntil && checkoutMonthlyCents && checkoutAnnualCents ? (\n              <ByokIntervalToggle\n                monthlyCents={checkoutMonthlyCents}\n                annualCents={checkoutAnnualCents}\n                value={interval}\n                onChange={setByokInterval}\n              />\n            ) : null}\n            {freeUntil && checkoutPrice ? (\n              <Button\n                disabled={pending}\n                onClick={() =>\n                  action(async (client) => {\n                    const { url } = await client.billing.checkout({\n                      interval: checkoutAnnualPrice ? interval : \"month\",\n                      ...(checkoutOffer ? { tier: checkoutTier } : {}),\n                    });\n                    window.location.assign(url);\n                  })\n                }\n              >\n                <SubscribeLabel\n                  price={checkoutPrice}\n                  annualPrice={interval === \"year\" ? checkoutAnnualPrice : null}\n                />\n              </Button>\n            ) : null}\n            <Button\n              variant={freeUntil ? \"secondary\" : \"default\"}\n              disabled={!status.creditPurchasesEnabled}\n              onClick={() => setPurchaseOpen(true)}\n            >\n              <Trans>Add credits</Trans>\n            </Button>\n          </div>\n        ) : null}\n      </SettingsCard>\n",
-      "replace": "      {status.sharedSpace || status.planEnd || (status.canManage && freeUntil && checkoutPrice) ? (\n        <SettingsCard data-testid=\"plan-card\">\n          <SectionHeading variant=\"label\">\n            <Trans>Plan</Trans>\n          </SectionHeading>\n          <DozoSharedSpace status={status} />\n          <DozoPlanEnd status={status} />\n          {status.canManage && freeUntil && checkoutPrice && checkoutOffer?.comingSoon ? (\n            <div className=\"mt-5 flex flex-wrap items-center gap-3\">\n              <DozoPlanComingSoon plan={checkoutOffer.name} monthlyCents={checkoutOffer.monthlyPriceCents} />\n            </div>\n          ) : status.canManage && freeUntil && checkoutPrice ? (\n            <div className=\"mt-5 flex flex-wrap items-center gap-3\">\n              {freeUntil && tiers.length > 1 ? (\n                <ByokTierSelect\n                  tiers={tiers}\n                  interval={interval}\n                  value={checkoutTier}\n                  disabled={pending}\n                  onChange={(offer) => setCheckoutTier(offer.tier)}\n                />\n              ) : null}\n              {freeUntil && checkoutMonthlyCents && checkoutAnnualCents ? (\n                <ByokIntervalToggle\n                  monthlyCents={checkoutMonthlyCents}\n                  annualCents={checkoutAnnualCents}\n                  value={interval}\n                  onChange={setByokInterval}\n                />\n              ) : null}\n              {freeUntil && checkoutPrice ? (\n                <Button\n                  disabled={pending}\n                  onClick={() =>\n                    action(async (client) => {\n                      const { url } = await client.billing.checkout({\n                        interval: checkoutAnnualPrice ? interval : \"month\",\n                        ...(checkoutOffer ? { tier: checkoutTier } : {}),\n                      });\n                      window.location.assign(url);\n                    })\n                  }\n                >\n                  <SubscribeLabel\n                    price={checkoutPrice}\n                    annualPrice={interval === \"year\" ? checkoutAnnualPrice : null}\n                  />\n                </Button>\n              ) : null}\n            </div>\n          ) : null}\n        </SettingsCard>\n      ) : null}\n      {status.creditPurchasesEnabled === false && !status.balanceUsd && !freeEnds ? null : (\n        <SettingsCard>\n          <div className=\"flex items-center justify-between\">\n            <SectionHeading variant=\"label\">\n              <Trans>Available credits</Trans>\n            </SectionHeading>\n            <Button\n              size=\"icon\"\n              variant=\"ghost\"\n              aria-label={t`Refresh credits`}\n              disabled={pending}\n              onClick={() => action(refresh)}\n            >\n              <RefreshCw />\n            </Button>\n          </div>\n          <p className=\"mt-2 text-display font-medium tabular-nums\">{balance}</p>\n          <p className=\"mt-2 text-body text-muted-foreground\">\n            {status.funding === \"byok\" && freeEnds ? (\n              <Trans>Using your API key. Free plan ends {freeUntil}.</Trans>\n            ) : status.funding === \"byok\" ? (\n              <Trans>Using your API key</Trans>\n            ) : (\n              <Trans>Monthly credits expire at renewal. Top-ups do not expire.</Trans>\n            )}\n          </p>\n          {status.canManage && status.creditPurchasesEnabled !== false ? (\n            <div className=\"mt-5 flex flex-wrap items-center gap-3\">\n              <Button\n                variant={freeUntil ? \"secondary\" : \"default\"}\n                disabled={!status.creditPurchasesEnabled}\n                onClick={() => setPurchaseOpen(true)}\n              >\n                <Trans>Add credits</Trans>\n              </Button>\n            </div>\n          ) : null}\n        </SettingsCard>\n      )}\n",
+      "find": "      <SettingsCard>\n        <div className=\"flex items-center justify-between\">\n          <SectionHeading variant=\"label\">\n            {status.planUsage ? <Trans>AI usage</Trans> : <Trans>Available credits</Trans>}\n          </SectionHeading>\n          <Button\n            size=\"icon\"\n            variant=\"ghost\"\n            aria-label={t`Refresh credits`}\n            disabled={pending}\n            onClick={() => action(refresh)}\n          >\n            <RefreshCw />\n          </Button>\n        </div>\n        {status.planUsage ? (\n          <div className=\"mt-3\">\n            <IncludedUsageMeter usage={status.planUsage} ending={status.cancelAtPeriodEnd} />\n          </div>\n        ) : (\n          <p className=\"mt-2 text-display font-medium tabular-nums\">{balance}</p>\n        )}\n        {status.planUsage ? null : (\n          <p className=\"mt-2 text-body text-muted-foreground\">\n            {status.funding === \"byok\" && freeEnds ? (\n              <Trans>Using your API key. Free plan ends {freeUntil}.</Trans>\n            ) : status.funding === \"byok\" ? (\n              <Trans>Using your API key</Trans>\n            ) : (\n              <Trans>Monthly credits expire at renewal. Top-ups do not expire.</Trans>\n            )}\n          </p>\n        )}\n        <DozoSharedSpace status={status} />\n        <DozoPlanEnd status={status} />\n        {status.canManage ? (\n          <div className=\"mt-5 flex flex-wrap items-center gap-3\">\n            {freeUntil && tiers.length > 1 ? (\n              <ByokTierSelect\n                tiers={tiers}\n                interval={interval}\n                value={checkoutTier}\n                disabled={pending}\n                onChange={(offer) => setCheckoutTier(offer.tier)}\n              />\n            ) : null}\n            {freeUntil && checkoutMonthlyCents && checkoutAnnualCents ? (\n              <ByokIntervalToggle\n                monthlyCents={checkoutMonthlyCents}\n                annualCents={checkoutAnnualCents}\n                value={interval}\n                onChange={setByokInterval}\n              />\n            ) : null}\n            {freeUntil && checkoutPrice ? (\n              <Button\n                disabled={pending}\n                onClick={() =>\n                  action(async (client) => {\n                    const { url } = await client.billing.checkout({\n                      interval: checkoutAnnualPrice ? interval : \"month\",\n                      ...(checkoutOffer ? { tier: checkoutTier } : {}),\n                    });\n                    window.location.assign(url);\n                  })\n                }\n              >\n                <SubscribeLabel\n                  price={checkoutPrice}\n                  annualPrice={interval === \"year\" ? checkoutAnnualPrice : null}\n                />\n              </Button>\n            ) : null}\n            <Button\n              variant={freeUntil ? \"secondary\" : \"default\"}\n              disabled={!status.creditPurchasesEnabled}\n              onClick={() => setPurchaseOpen(true)}\n            >\n              {status.planUsage ? <Trans>Add extra usage</Trans> : <Trans>Add credits</Trans>}\n            </Button>\n          </div>\n        ) : null}\n      </SettingsCard>\n",
+      "replace": "      {status.sharedSpace || status.planEnd || (status.canManage && freeUntil && checkoutPrice) ? (\n        <SettingsCard data-testid=\"plan-card\">\n          <SectionHeading variant=\"label\">\n            <Trans>Plan</Trans>\n          </SectionHeading>\n          <DozoSharedSpace status={status} />\n          <DozoPlanEnd status={status} />\n          {status.canManage && freeUntil && checkoutPrice && checkoutOffer?.comingSoon ? (\n            <div className=\"mt-5 flex flex-wrap items-center gap-3\">\n              <DozoPlanComingSoon plan={checkoutOffer.name} monthlyCents={checkoutOffer.monthlyPriceCents} />\n            </div>\n          ) : status.canManage && freeUntil && checkoutPrice ? (\n            <div className=\"mt-5 flex flex-wrap items-center gap-3\">\n              {freeUntil && tiers.length > 1 ? (\n                <ByokTierSelect\n                  tiers={tiers}\n                  interval={interval}\n                  value={checkoutTier}\n                  disabled={pending}\n                  onChange={(offer) => setCheckoutTier(offer.tier)}\n                />\n              ) : null}\n              {freeUntil && checkoutMonthlyCents && checkoutAnnualCents ? (\n                <ByokIntervalToggle\n                  monthlyCents={checkoutMonthlyCents}\n                  annualCents={checkoutAnnualCents}\n                  value={interval}\n                  onChange={setByokInterval}\n                />\n              ) : null}\n              {freeUntil && checkoutPrice ? (\n                <Button\n                  disabled={pending}\n                  onClick={() =>\n                    action(async (client) => {\n                      const { url } = await client.billing.checkout({\n                        interval: checkoutAnnualPrice ? interval : \"month\",\n                        ...(checkoutOffer ? { tier: checkoutTier } : {}),\n                      });\n                      window.location.assign(url);\n                    })\n                  }\n                >\n                  <SubscribeLabel\n                    price={checkoutPrice}\n                    annualPrice={interval === \"year\" ? checkoutAnnualPrice : null}\n                  />\n                </Button>\n              ) : null}\n            </div>\n          ) : null}\n        </SettingsCard>\n      ) : null}\n      {status.creditPurchasesEnabled === false && !status.balanceUsd && !freeEnds ? null : (\n        <SettingsCard>\n          <div className=\"flex items-center justify-between\">\n            <SectionHeading variant=\"label\">\n              {status.planUsage ? <Trans>AI usage</Trans> : <Trans>Available credits</Trans>}\n            </SectionHeading>\n            <Button\n              size=\"icon\"\n              variant=\"ghost\"\n              aria-label={t`Refresh credits`}\n              disabled={pending}\n              onClick={() => action(refresh)}\n            >\n              <RefreshCw />\n            </Button>\n          </div>\n          {status.planUsage ? (\n            <div className=\"mt-3\">\n              <IncludedUsageMeter usage={status.planUsage} ending={status.cancelAtPeriodEnd} />\n            </div>\n          ) : (\n            <p className=\"mt-2 text-display font-medium tabular-nums\">{balance}</p>\n          )}\n          {status.planUsage ? null : (\n            <p className=\"mt-2 text-body text-muted-foreground\">\n              {status.funding === \"byok\" && freeEnds ? (\n                <Trans>Using your API key. Free plan ends {freeUntil}.</Trans>\n              ) : status.funding === \"byok\" ? (\n                <Trans>Using your API key</Trans>\n              ) : (\n                <Trans>Monthly credits expire at renewal. Top-ups do not expire.</Trans>\n              )}\n            </p>\n          )}\n          {status.canManage && status.creditPurchasesEnabled !== false ? (\n            <div className=\"mt-5 flex flex-wrap items-center gap-3\">\n              <Button\n                variant={freeUntil ? \"secondary\" : \"default\"}\n                disabled={!status.creditPurchasesEnabled}\n                onClick={() => setPurchaseOpen(true)}\n              >\n                {status.planUsage ? <Trans>Add extra usage</Trans> : <Trans>Add credits</Trans>}\n              </Button>\n            </div>\n          ) : null}\n        </SettingsCard>\n      )}\n",
       "reason": "billing: the plan (name, shared space, end, subscribe, or a disabled line for a plan that is coming soon) is its own card ahead of the model credits; credits that this server cannot sell (no managed models) show neither a dead Add credits button nor an empty balance"
     },
     {
       "file": "apps/web/src/components/billing/ModelCredits.tsx",
-      "find": "          <SectionHeading variant=\"label\">\n            <Trans>Monthly credits</Trans>\n          </SectionHeading>\n          <div className=\"mt-4 flex flex-wrap items-center gap-3\">\n            <CreditAmountSelect\n              monthly\n              compact\n              value={amount}\n              onChange={(next) =>\n                setChosenAmount(ModelCreditAmountSchema.safeParse(next).data ?? null)\n              }\n            />\n            <Button\n              variant=\"secondary\"\n              disabled={\n                pending ||\n                !status.creditPurchasesEnabled ||\n                Boolean(recurring && amount === status.monthlyAmountCents)\n              }\n              onClick={() =>\n                action(async (client) => {\n                  if (recurring) {\n                    await client.billing.setMonthlyCredits({\n                      amountCents: ModelCreditAmountSchema.parse(amount),\n                    });\n                    await refresh();\n                  } else {\n                    const { url } = await client.billing.purchaseCredits({\n                      amountCents: ModelCreditAmountSchema.parse(amount),\n                      monthly: true,\n                    });\n                    window.location.assign(url);\n                  }\n                })\n              }\n            >\n              {recurring ? (\n                amount > (status.monthlyAmountCents ?? 0) ? (\n                  <Trans>Upgrade now</Trans>\n                ) : amount < (status.monthlyAmountCents ?? 0) ? (\n                  <Trans>Downgrade at renewal</Trans>\n                ) : (\n                  <Trans>Update</Trans>\n                )\n              ) : (\n                <Trans>Subscribe</Trans>\n              )}\n            </Button>\n          </div>\n",
-      "replace": "          {status.creditPurchasesEnabled === false ? null : (\n            <>\n              <SectionHeading variant=\"label\">\n                <Trans>Monthly credits</Trans>\n              </SectionHeading>\n              <div className=\"mt-4 flex flex-wrap items-center gap-3\">\n                <CreditAmountSelect\n                  monthly\n                  compact\n                  value={amount}\n                  onChange={(next) =>\n                    setChosenAmount(ModelCreditAmountSchema.safeParse(next).data ?? null)\n                  }\n                />\n                <Button\n                  variant=\"secondary\"\n                  disabled={\n                    pending ||\n                    !status.creditPurchasesEnabled ||\n                    Boolean(recurring && amount === status.monthlyAmountCents)\n                  }\n                  onClick={() =>\n                    action(async (client) => {\n                      if (recurring) {\n                        await client.billing.setMonthlyCredits({\n                          amountCents: ModelCreditAmountSchema.parse(amount),\n                        });\n                        await refresh();\n                      } else {\n                        const { url } = await client.billing.purchaseCredits({\n                          amountCents: ModelCreditAmountSchema.parse(amount),\n                          monthly: true,\n                        });\n                        window.location.assign(url);\n                      }\n                    })\n                  }\n                >\n                  {recurring ? (\n                    amount > (status.monthlyAmountCents ?? 0) ? (\n                      <Trans>Upgrade now</Trans>\n                    ) : amount < (status.monthlyAmountCents ?? 0) ? (\n                      <Trans>Downgrade at renewal</Trans>\n                    ) : (\n                      <Trans>Update</Trans>\n                    )\n                  ) : (\n                    <Trans>Subscribe</Trans>\n                  )}\n                </Button>\n              </div>\n            </>\n          )}\n",
+      "find": "          <SectionHeading variant=\"label\">\n            <Trans>AI included</Trans>\n          </SectionHeading>\n          <div className=\"mt-4 flex flex-wrap items-center gap-3\">\n            <CreditAmountSelect\n              monthly\n              compact\n              value={amount}\n              held={\n                recurring\n                  ? HeldCreditAmountSchema.safeParse(status.monthlyAmountCents).data\n                  : undefined\n              }\n              onChange={(next) =>\n                setChosenAmount(ModelCreditAmountSchema.safeParse(next).data ?? null)\n              }\n            />\n            <Button\n              variant=\"secondary\"\n              disabled={\n                pending ||\n                !status.creditPurchasesEnabled ||\n                Boolean(recurring && amount === status.monthlyAmountCents)\n              }\n              onClick={() =>\n                action(async (client) => {\n                  if (recurring) {\n                    await client.billing.setMonthlyCredits({\n                      amountCents: ModelCreditAmountSchema.parse(amount),\n                    });\n                    await refresh();\n                  } else {\n                    const { url } = await client.billing.purchaseCredits({\n                      amountCents: ModelCreditAmountSchema.parse(amount),\n                      monthly: true,\n                    });\n                    window.location.assign(url);\n                  }\n                })\n              }\n            >\n              {recurring ? (\n                amount > (status.monthlyAmountCents ?? 0) ? (\n                  <Trans>Upgrade now</Trans>\n                ) : amount < (status.monthlyAmountCents ?? 0) ? (\n                  <Trans>Downgrade at renewal</Trans>\n                ) : (\n                  <Trans>Update</Trans>\n                )\n              ) : (\n                <Trans>Subscribe</Trans>\n              )}\n            </Button>\n          </div>\n",
+      "replace": "          {status.creditPurchasesEnabled === false ? null : (\n            <>\n              <SectionHeading variant=\"label\">\n                <Trans>AI included</Trans>\n              </SectionHeading>\n              <div className=\"mt-4 flex flex-wrap items-center gap-3\">\n                <CreditAmountSelect\n                  monthly\n                  compact\n                  value={amount}\n                  held={\n                    recurring\n                      ? HeldCreditAmountSchema.safeParse(status.monthlyAmountCents).data\n                      : undefined\n                  }\n                  onChange={(next) =>\n                    setChosenAmount(ModelCreditAmountSchema.safeParse(next).data ?? null)\n                  }\n                />\n                <Button\n                  variant=\"secondary\"\n                  disabled={\n                    pending ||\n                    !status.creditPurchasesEnabled ||\n                    Boolean(recurring && amount === status.monthlyAmountCents)\n                  }\n                  onClick={() =>\n                    action(async (client) => {\n                      if (recurring) {\n                        await client.billing.setMonthlyCredits({\n                          amountCents: ModelCreditAmountSchema.parse(amount),\n                        });\n                        await refresh();\n                      } else {\n                        const { url } = await client.billing.purchaseCredits({\n                          amountCents: ModelCreditAmountSchema.parse(amount),\n                          monthly: true,\n                        });\n                        window.location.assign(url);\n                      }\n                    })\n                  }\n                >\n                  {recurring ? (\n                    amount > (status.monthlyAmountCents ?? 0) ? (\n                      <Trans>Upgrade now</Trans>\n                    ) : amount < (status.monthlyAmountCents ?? 0) ? (\n                      <Trans>Downgrade at renewal</Trans>\n                    ) : (\n                      <Trans>Update</Trans>\n                    )\n                  ) : (\n                    <Trans>Subscribe</Trans>\n                  )}\n                </Button>\n              </div>\n            </>\n          )}\n",
       "reason": "billing: a server with no managed models cannot sell monthly credits, so the card keeps only Manage billing instead of a Subscribe button that is always off"
     },
     {
@@ -6296,6 +6305,12 @@
       "reason": "plans: the deployment hands out no promotion codes, so the plan checkout shows no code field"
     },
     {
+      "file": "packages/adapters/src/providers/billing/stripe/stripe-billing.ts",
+      "find": "\nconst STRIPE_API_VERSION = \"",
+      "replace": "\nexport const STRIPE_API_VERSION = \"",
+      "reason": "Stripe ledger: the fork's ledger reads (dozo-stripe-ledger.ts) send the same pinned Stripe API version as upstream's calls; upstream 96c9d4585 stopped exporting it, so the export comes back here instead of a second copy of the version"
+    },
+    {
       "file": "apps/api/src/app.ts",
       "find": "import {\n  isPublicPluginSubmissionPath,\n  pluginSubmissionRoutes,\n  withListedServers,\n} from \"./integrations/plugin-submissions.js\";",
       "replace": "import {\n  isPublicPluginSubmissionPath,\n  withListedServers,\n} from \"./integrations/plugin-submissions.js\";\nimport { pluginSubmissionRoutes } from \"./dozo-plugin-submissions.js\";",
@@ -6422,8 +6437,8 @@
     },
     {
       "file": "apps/mobile/app/(settings)/general.tsx",
-      "find": "        ) : null}\n\n        <SettingsGroup>\n          <SettingsSwitch\n            label={t`Stream replies`}",
-      "replace": "        ) : null}\n\n        <DozoGeneralRows />\n        <SettingsGroup>\n          <SettingsSwitch\n            label={t`Stream replies`}",
+      "find": "      ) : null}\n\n      <SettingsGroup>\n        <SettingsSwitch\n          label={t`Stream replies`}",
+      "replace": "      ) : null}\n\n      <DozoGeneralRows />\n      <SettingsGroup>\n        <SettingsSwitch\n          label={t`Stream replies`}",
       "requires": [
         "apps/mobile/components/dozo-general-rows.tsx",
         "apps/mobile/app/(settings)/dozo-activity.tsx"
@@ -8431,8 +8446,8 @@
     },
     {
       "file": "apps/web/src/pages/routines/RoutineEditor.tsx",
-      "find": "            rows={4}\n            className=\"mt-2\"\n          />\n        </label>\n\n        <div className=\"mt-5 text-body text-muted-foreground\">",
-      "replace": "            rows={4}\n            className=\"mt-2\"\n          />\n        </label>\n\n        {editing ? (\n          <DozoRoutineChat bot={bot} routineId={editing.id} fieldId={fieldId} />\n        ) : null}\n\n        <div className=\"mt-5 text-body text-muted-foreground\">",
+      "find": "            rows={4}\n          />\n        </Field>\n\n        <div className=\"mt-5 text-body text-muted-foreground\">\n",
+      "replace": "            rows={4}\n          />\n        </Field>\n\n        {editing ? (\n          <DozoRoutineChat bot={bot} routineId={editing.id} fieldId={fieldId} />\n        ) : null}\n\n        <div className=\"mt-5 text-body text-muted-foreground\">\n",
       "requires": [
         "apps/web/src/pages/routines/routine-editor/dozo-routine-chat.tsx"
       ],
@@ -8739,8 +8754,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/chat/message-hover-actions.tsx",
-      "find": "              : null}\n            <DropdownMenuItem onClick={copyMessage}>\n",
-      "replace": "              : null}\n            {dozoRevision.items}\n            <DozoMessageMenuItems message={message} menuOpen={moreOpen} />\n            <DropdownMenuItem onClick={copyMessage}>\n",
+      "find": "                  : null}\n                <DropdownMenuItem onClick={copyMessage}>\n",
+      "replace": "                  : null}\n                {dozoRevision.items}\n                <DozoMessageMenuItems message={message} menuOpen={moreOpen} />\n                <DropdownMenuItem onClick={copyMessage}>\n",
       "requires": [
         "apps/web/src/pages/shell/dozo-message-revision.tsx",
         "apps/web/src/pages/shell/dozo-message-extensions.tsx"
@@ -8918,8 +8933,8 @@
     },
     {
       "file": "packages/adapters/src/runs/tools/run-tool-gate.ts",
-      "find": "    : planActionGate({\n        resolved: approvalResolved,\n        mode,\n        mandatory: mandatoryInAnyRun,\n        steerable:\n          mode === \"never\" &&\n          (outsideScreenshot ||\n            ((name === \"respond_agent_connection\" || name === \"place_call\") &&\n              (!ctx.source.ownerStartedRun || (await isRunTainted(ctx))))),\n        consequential: requiresApprovalByDefault,\n        reviewOnly,\n        checkerConfigured,\n        newDestination: siteGate === \"new\",\n        purchase: paying,\n      });",
-      "replace": "    : await dozoSendLimitGate(ctx, { name, args, viaConnector, connectorChanges: !viaConnector || catalogControlRead ? 0 : Number(unidentifiedAction) + approvalToolNames.filter((toolName) => connectorToolRequiresApproval(toolName, declaredReadOnlyFor(toolName))).length, approved: nextApprovedTool === name || Boolean(approvedEffectKey) },\n        planActionGate({\n          resolved: approvalResolved,\n          mode,\n          mandatory: mandatoryInAnyRun,\n          steerable:\n            mode === \"never\" &&\n            (outsideScreenshot ||\n              ((name === \"respond_agent_connection\" || name === \"place_call\") &&\n                (!ctx.source.ownerStartedRun || (await isRunTainted(ctx))))),\n          consequential: requiresApprovalByDefault,\n          reviewOnly,\n          checkerConfigured,\n          newDestination: siteGate === \"new\",\n          purchase: paying,\n        }),\n      );",
+      "find": "    : planActionGate({\n        resolved: approvalResolved,\n        // A suggested rule changes what the owner approves, so it waits for them even in Never ask.\n        mode: name === SUGGEST_APPROVAL_RULE && mode === \"never\" ? \"ask\" : mode,\n        mandatory: mandatoryInAnyRun,\n        steerable:\n          mode === \"never\" &&\n          (outsideScreenshot ||\n            ((name === \"respond_agent_connection\" || name === \"place_call\") &&\n              (!ctx.source.ownerStartedRun || (await isRunTainted(ctx))))),\n        consequential: requiresApprovalByDefault,\n        reviewOnly,\n        checkerConfigured,\n        newDestination: siteGate === \"new\",\n        purchase: paying,\n      });",
+      "replace": "    : await dozoSendLimitGate(ctx, { name, args, viaConnector, connectorChanges: !viaConnector || catalogControlRead ? 0 : Number(unidentifiedAction) + approvalToolNames.filter((toolName) => connectorToolRequiresApproval(toolName, declaredReadOnlyFor(toolName))).length, approved: nextApprovedTool === name || Boolean(approvedEffectKey) },\n        planActionGate({\n          resolved: approvalResolved,\n          // A suggested rule changes what the owner approves, so it waits for them even in Never ask.\n          mode: name === SUGGEST_APPROVAL_RULE && mode === \"never\" ? \"ask\" : mode,\n          mandatory: mandatoryInAnyRun,\n          steerable:\n            mode === \"never\" &&\n            (outsideScreenshot ||\n              ((name === \"respond_agent_connection\" || name === \"place_call\") &&\n                (!ctx.source.ownerStartedRun || (await isRunTainted(ctx))))),\n          consequential: requiresApprovalByDefault,\n          reviewOnly,\n          checkerConfigured,\n          newDestination: siteGate === \"new\",\n          purchase: paying,\n        }),\n      );",
       "requires": [
         "packages/adapters/src/dozo-send-limit.ts"
       ],
@@ -11638,8 +11653,8 @@
     },
     {
       "file": "apps/mobile/app/paywall.tsx",
-      "find": "import { useAccountDeletion } from \"../components/settings/account-deletion\";\nimport { errorText }",
-      "replace": "import { useAccountDeletion } from \"../components/settings/account-deletion\";\nimport { DozoStoreGate } from \"../components/dozo-store-gate\";\nimport { errorText }",
+      "find": "import { useAccountDeletion } from \"../components/settings/account-deletion\";\nimport { LoadFailure }",
+      "replace": "import { useAccountDeletion } from \"../components/settings/account-deletion\";\nimport { DozoStoreGate } from \"../components/dozo-store-gate\";\nimport { LoadFailure }",
       "requires": [
         "apps/mobile/components/dozo-store-gate.tsx"
       ],
@@ -12347,8 +12362,8 @@
     },
     {
       "file": "packages/db/src/bots/bot-repository.ts",
-      "find": "              threadId: { in: threadIds },\n              createdAt: {",
-      "replace": "              // Dozo: a bot's call rings only the person whose chat it is, not every member.\n              threadId: {\n                in: bots.flatMap((bot) =>\n                  bot.thread?.userId === actor.userId ? [bot.thread.id] : [],\n                ),\n              },\n              createdAt: {",
+      "find": "                threadId: { in: threadIds },\n                createdAt: {",
+      "replace": "                // Dozo: a bot's call rings only the person whose chat it is, not every member.\n                threadId: {\n                  in: rows.flatMap((bot) =>\n                    bot.thread?.userId === actor.userId ? [bot.thread.id] : [],\n                  ),\n                },\n                createdAt: {",
       "reason": "call recipient: a bot's call rings only the person whose chat it is, so the bot list shows it ringing to that person only; other members of a shared Space saw the ring and an Answer that cannot work"
     },
     {
@@ -12904,6 +12919,12 @@
         "apps/api/src/dozo-chat-target.ts"
       ],
       "reason": "bot chats: reading an attachment names its bot or group; a bot's extra chat named here is refused"
+    },
+    {
+      "file": "apps/api/src/routes/content.ts",
+      "find": "      markUp: authed.artifacts.markUp.handler(async ({ context, input }) => {\n        const target = input.botId\n",
+      "replace": "      markUp: authed.artifacts.markUp.handler(async ({ context, input }) => {\n        dozoBotOrGroupOnly(input);\n        const target = input.botId\n",
+      "reason": "bot chats: marking up a picture names its bot or group; a bot's extra chat named here is refused, instead of an unset bot and group picking the Space's first group"
     },
     {
       "file": "apps/api/src/routes/bots.ts",
@@ -13955,8 +13976,8 @@
     },
     {
       "file": "apps/mobile/components/cards/OutgoingDraftCard.tsx",
-      "find": "label={isPost ? t`Post` : t`Send`}\n              busy=",
-      "replace": "label={isPost ? t`Post` : t`Send`}\n              fill={false}\n              busy=",
+      "find": "            label={isPost ? t`Post` : t`Send`}\n            busy=",
+      "replace": "            label={isPost ? t`Post` : t`Send`}\n            fill={false}\n            busy=",
       "reason": "the Send button keeps its own width like the other approval cards; a stretched primary button overflowed the right-aligned footer on iOS"
     },
     {
@@ -14297,8 +14318,8 @@
     },
     {
       "file": "apps/web/src/pages/settings/OrganizationSettingsPanel.tsx",
-      "find": "        />\n        <button\n          type=\"button\"\n          className={settingsLinkClassName}",
-      "replace": "        />\n        <DozoOrganizationLogoRow organizationId={organization.id} />\n        <button\n          type=\"button\"\n          className={settingsLinkClassName}",
+      "find": "        />\n        <SettingsListRow\n          label={<Trans>Members</Trans>}\n",
+      "replace": "        />\n        <DozoOrganizationLogoRow organizationId={organization.id} />\n        <SettingsListRow\n          label={<Trans>Members</Trans>}\n",
       "requires": [
         "apps/web/src/pages/dozo-organization-logo-row.tsx"
       ],
@@ -14323,31 +14344,22 @@
       "reason": "organization logo: a logo change comes on the roster signal of every Space of the organization, so open apps read the logo again with it"
     },
     {
-      "file": "apps/mobile/app/index.tsx",
-      "find": "import { OrganizationTitleMenu } from \"../components/inbox/organization-menu\";\nimport { PickChatPane }",
-      "replace": "import { OrganizationTitleMenu } from \"../components/inbox/organization-menu\";\nimport { dozoHomeTitle, useDozoOrganizationMark } from \"../lib/dozo-organization-mark\";\nimport { PickChatPane }",
+      "file": "apps/mobile/app/(settings)/account.tsx",
+      "find": "import { OrganizationRowMenu } from \"../../components/inbox/organization-menu\";\nimport { ServerRowMenu }",
+      "replace": "import { OrganizationRowMenu } from \"../../components/inbox/organization-menu\";\nimport { DozoOrganizationLogo } from \"../../lib/dozo-organization-mark\";\nimport { ServerRowMenu }",
+      "reason": "organization logo: the import of the rule below",
       "requires": [
         "apps/mobile/lib/dozo-organization-mark.tsx"
-      ],
-      "reason": "organization logo: the import of the rule below"
+      ]
     },
     {
-      "file": "apps/mobile/app/index.tsx",
-      "find": "  const headerTitle = useMemo(() => {\n    if (hasServerMenu) {\n",
-      "replace": "  const dozoMark = useDozoOrganizationMark(hasSession && !onShareSelect);\n  const upstreamHeaderTitle = useMemo(() => {\n    if (hasServerMenu) {\n",
+      "file": "apps/mobile/app/(settings)/account.tsx",
+      "find": "                leading={icon({ ios: \"building.2\", android: \"business-outline\" })}\n",
+      "replace": "                leading={\n                  <DozoOrganizationLogo\n                    fallback={icon({ ios: \"building.2\", android: \"business-outline\" })}\n                  />\n                }\n",
+      "reason": "organization logo: Account's Organization row, where upstream moved organization switching from the home header, shows the selected Space's organization logo in place of its symbol; mobile only shows it, the web and desktop apps upload it",
       "requires": [
         "apps/mobile/lib/dozo-organization-mark.tsx"
-      ],
-      "reason": "organization logo: the home header shows the selected Space's organization logo before the organization menu; mobile only shows it, the web and desktop apps upload it"
-    },
-    {
-      "file": "apps/mobile/app/index.tsx",
-      "find": "hasOrganizationMenu, organizations]);\n\n  const workspaceApps",
-      "replace": "hasOrganizationMenu, organizations]);\n  const headerTitle = useMemo(\n    () => dozoHomeTitle(dozoMark, upstreamHeaderTitle),\n    [dozoMark, upstreamHeaderTitle],\n  );\n\n  const workspaceApps",
-      "requires": [
-        "apps/mobile/lib/dozo-organization-mark.tsx"
-      ],
-      "reason": "organization logo: the header title upstream built, with the logo before it"
+      ]
     },
     {
       "file": "apps/mobile/app/index.tsx",
@@ -14767,8 +14779,8 @@
     },
     {
       "file": "packages/adapters/src/tools/skill-tools.ts",
-      "find": "  const rows = await prisma.agentSkill.findMany({\n    ...(await visibleSkillListQuery(prisma, owner)),\n    // Reference files",
-      "replace": "  const rows = await prisma.agentSkill.findMany({\n    ...(await visibleSkillListQuery(prisma, owner)),\n    where: await skillsReadableInSpace(prisma, owner),\n    // Reference files",
+      "find": "    prisma.agentSkill.findMany({\n      ...(await visibleSkillListQuery(prisma, owner)),\n      // Reference files",
+      "replace": "    prisma.agentSkill.findMany({\n      ...(await visibleSkillListQuery(prisma, owner)),\n      where: await skillsReadableInSpace(prisma, owner),\n      // Reference files",
       "requires": [
         "packages/db/src/dozo-organization-skills.ts"
       ],
@@ -14776,8 +14788,8 @@
     },
     {
       "file": "packages/adapters/src/tools/skill-tools.ts",
-      "find": "  return mergeBuiltinSkills(builtinAgentSkillRecords(), rows.map(toRecord));",
-      "replace": "  const builtins = builtinAgentSkillRecords();\n  const names = builtins.map((skill) => skill.name);\n  return mergeBuiltinSkills(\n    builtins,\n    preferOwnSkills(rows, owner.userId, names).map((row) => ({\n      ...toRecord(row),\n      // Someone else's library skill is read only for this person's bots.\n      readOnly: isSkillReadOnly(asSource(row.source)) || row.userId !== owner.userId,\n    })),\n  );",
+      "find": "  return mergeBuiltinSkills(builtinAgentSkillRecords(hidden), rows.map(toRecord));",
+      "replace": "  // Every built-in name, a hidden one too: someone else's skill never stands in for a built-in.\n  const names = BUILTIN_AGENT_SKILLS.map((skill) => skill.name);\n  return mergeBuiltinSkills(\n    builtinAgentSkillRecords(hidden),\n    preferOwnSkills(rows, owner.userId, names).map((row) => ({\n      ...toRecord(row),\n      // Someone else's library skill is read only for this person's bots.\n      readOnly: isSkillReadOnly(asSource(row.source)) || row.userId !== owner.userId,\n    })),\n  );",
       "requires": [
         "packages/db/src/dozo-organization-skills.ts"
       ],
@@ -14794,8 +14806,8 @@
     },
     {
       "file": "packages/adapters/src/tools/skill-tools.ts",
-      "find": "  const keys = await prisma.agentSkill.findMany({\n    ...(await visibleSkillListQuery(prisma, owner)),\n    select: { id: true, name: true },",
-      "replace": "  const keys = await prisma.agentSkill.findMany({\n    ...(await visibleSkillListQuery(prisma, owner)),\n    where: await skillsReadableInSpace(prisma, owner),\n    select: { id: true, name: true, userId: true },",
+      "find": "    prisma.agentSkill.findMany({\n      ...(await visibleSkillListQuery(prisma, owner)),\n      select: { id: true, name: true },",
+      "replace": "    prisma.agentSkill.findMany({\n      ...(await visibleSkillListQuery(prisma, owner)),\n      where: await skillsReadableInSpace(prisma, owner),\n      select: { id: true, name: true, userId: true },",
       "requires": [
         "packages/db/src/dozo-organization-skills.ts"
       ],
@@ -14803,8 +14815,8 @@
     },
     {
       "file": "packages/adapters/src/tools/skill-tools.ts",
-      "find": "    builtinAgentSkillRecords(),\n    keys,\n  );",
-      "replace": "    builtinAgentSkillRecords(),\n    // A name resolves to the skill the lists show; an id reads any skill the person can read.\n    input.skillId\n      ? keys\n      : preferOwnSkills(\n          keys,\n          owner.userId,\n          BUILTIN_AGENT_SKILLS.map((skill) => skill.name),\n        ),\n  );",
+      "find": "    builtinAgentSkillRecords(hidden),\n    keys,\n  );",
+      "replace": "    builtinAgentSkillRecords(hidden),\n    // A name resolves to the skill the lists show; an id reads any skill the person can read.\n    input.skillId\n      ? keys\n      : preferOwnSkills(\n          keys,\n          owner.userId,\n          BUILTIN_AGENT_SKILLS.map((skill) => skill.name),\n        ),\n  );",
       "requires": [
         "packages/db/src/dozo-organization-skills.ts"
       ],
@@ -14956,8 +14968,8 @@
     },
     {
       "file": "apps/api/src/bots/agent-skills.test.ts",
-      "find": "  const prisma = { agentSkill, space, $transaction } as unknown as PrismaClient;",
-      "replace": "  // The fork's organization library read finds no library here.\n  const prisma = {\n    agentSkill,\n    space,\n    $transaction,\n    $queryRaw: tx.$queryRaw,\n  } as unknown as PrismaClient;",
+      "find": "  const prisma = { agentSkill, space, user, $transaction } as unknown as PrismaClient;",
+      "replace": "  // The fork's organization library read finds no library here.\n  const prisma = {\n    agentSkill,\n    space,\n    user,\n    $transaction,\n    $queryRaw: tx.$queryRaw,\n  } as unknown as PrismaClient;",
       "requires": [
         "packages/db/src/dozo-organization-skills.ts"
       ],
@@ -15010,8 +15022,8 @@
     },
     {
       "file": "apps/mobile/app/(settings)/skills.tsx",
-      "find": "                ) : null}\n              </View>\n              <Chevron />\n            </Pressable>\n          ))}",
-      "replace": "                ) : null}\n              </View>\n              {skill.readOnly && skill.source === \"user\" ? (\n                <Text style={styles.secondary}>{t`Organization`}</Text>\n              ) : null}\n              <Chevron />\n            </Pressable>\n          ))}",
+      "find": "              ) : null}\n            </View>\n            <Chevron />\n          </Pressable>\n        ))}",
+      "replace": "              ) : null}\n            </View>\n            {skill.readOnly && skill.source === \"user\" ? (\n              <Text style={styles.secondary}>{t`Organization`}</Text>\n            ) : null}\n            <Chevron />\n          </Pressable>\n        ))}",
       "requires": [
         "packages/db/src/dozo-organization-skills.ts"
       ],
@@ -16324,8 +16336,8 @@
     },
     {
       "file": "apps/mobile/app/(settings)/general.tsx",
-      "find": "        <View accessibilityLabel={t`Appearance`} style={styles.section}>\n          <SettingsLabel>{t`Appearance`}</SettingsLabel>\n          <NativeSegmentedControl\n            accessibilityLabel={t`Appearance`}\n            onChange={(value) => void setAppearancePreference(value)}\n            options={[\n              { value: \"system\", label: t`System` },\n              { value: \"light\", label: t`Light` },\n              { value: \"dark\", label: t`Dark` },\n            ]}\n            value={appearance}\n          />\n        </View>\n",
-      "replace": "        <DozoAppearanceSetting />\n",
+      "find": "      <View accessibilityLabel={t`Appearance`} style={styles.section}>\n        <SettingsLabel>{t`Appearance`}</SettingsLabel>\n        <NativeSegmentedControl\n          accessibilityLabel={t`Appearance`}\n          onChange={(value) => void setAppearancePreference(value)}\n          options={[\n            { value: \"system\", label: t`System` },\n            { value: \"light\", label: t`Light` },\n            { value: \"dark\", label: t`Dark` },\n          ]}\n          value={appearance}\n        />\n      </View>\n",
+      "replace": "      <DozoAppearanceSetting />\n",
       "requires": [
         "apps/mobile/components/dozo-appearance-setting.tsx",
         "apps/mobile/lib/dozo-theme.ts"
@@ -16659,8 +16671,8 @@
     },
     {
       "file": "apps/web/src/components/messages/AskCard.tsx",
-      "find": "import { ArrowUp, Check, MoreHorizontal } from \"lucide-react\";",
-      "replace": "import { ArrowUp, MoreHorizontal } from \"lucide-react\";\nimport { DozoAnsweredMark } from \"../dozo-answered-mark\";",
+      "find": "import { ArrowUp, MoreHorizontal } from \"lucide-react\";\nimport { useState } from \"react\";",
+      "replace": "import { ArrowUp, MoreHorizontal } from \"lucide-react\";\nimport { DozoAnsweredMark } from \"../dozo-answered-mark\";\nimport { useState } from \"react\";",
       "requires": [
         "apps/web/src/components/dozo-answered-mark.tsx"
       ],
@@ -16668,8 +16680,8 @@
     },
     {
       "file": "apps/web/src/components/messages/AskCard.tsx",
-      "find": "            <Check aria-hidden className=\"size-4\" />",
-      "replace": "            <DozoAnsweredMark block={block} answer={displayedAnswer} fresh={acceptedAnswer !== undefined} />",
+      "find": "        <ChatCardStatus\n          checked={\n            displayedAnswer !== \"deny\" &&\n            approvalActions?.find((action) => action.id === displayedAnswer)?.outcome !==\n              \"cancelled\"\n          }\n        >\n",
+      "replace": "        <ChatCardStatus>\n          {displayedAnswer !== \"deny\" &&\n          approvalActions?.find((action) => action.id === displayedAnswer)?.outcome !==\n            \"cancelled\" ? (\n            <DozoAnsweredMark block={block} answer={displayedAnswer} fresh={acceptedAnswer !== undefined} />\n          ) : null}\n",
       "requires": [
         "apps/web/src/components/dozo-answered-mark.tsx",
         "apps/web/src/components/dozo-approval-seal.tsx"
@@ -16819,8 +16831,8 @@
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
       "find": "account-import.ts\": 1,\n  \"apps/api/src/threads/thread-target.ts\": 1,",
-      "replace": "account-import.ts\": 1,\n  \"apps/api/src/app.ts\": 1,\n  \"apps/api/src/threads/thread-target.ts\": 1,",
-      "reason": "repository checks on the branded tree: upstream's app.ts is 996 lines, and the anchored rules on it (wiring of the fork's routes and jobs) take it past the 1000-line limit; it held this baseline entry before upstream's own trim, and the rules are unchanged"
+      "replace": "account-import.ts\": 1,\n  \"apps/api/src/app.ts\": 1,\n  \"apps/api/src/billing/billing.ts\": 1,\n  \"apps/api/src/content/artifacts.ts\": 1,\n  \"apps/api/src/threads/thread-target.ts\": 1,",
+      "reason": "repository checks on the branded tree: upstream's app.ts (996 lines), billing.ts (993) and content/artifacts.ts (999) take the anchored rules on them (wiring of the fork's routes and jobs, plan billing, the bot-chat artifact checks) past the 1000-line limit; app.ts held this baseline entry before upstream's own trim, upstream 025aac590 grew the other two to where the unchanged rules no longer fit"
     },
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
@@ -16837,14 +16849,8 @@
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
       "find": "threads/thread-target.ts\": 1,\n  \"apps/mobile/modules",
-      "replace": "threads/thread-target.ts\": 1,\n  \"apps/mobile/app/index.tsx\": 1,\n  \"apps/mobile/components/thread/message-bubble.tsx\": 1,\n  \"apps/mobile/modules",
-      "reason": "repository checks on the branded tree: upstream's mobile index.tsx and message-bubble.tsx is 980 and 990 lines, and the anchored rules on it (the fork's home header, announcement lines and message bubble wiring) take it a few lines past the 1000-line limit; upstream's own growth closed the gap the rules used to fit in, and the rules are unchanged"
-    },
-    {
-      "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
-      "find": "providers/computer/wuying/wuying-sandbox.ts\": 1,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts",
-      "replace": "providers/computer/wuying/wuying-sandbox.ts\": 1,\n  \"packages/adapters/src/runs/tools/run-tool-request.ts\": 1,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts",
-      "reason": "repository checks on the branded tree: upstream's run-tool-request.ts is exactly 1000 lines, and the anchored rules on it (the phone refusal for helpers) take it past the 1000-line limit"
+      "replace": "threads/thread-target.ts\": 1,\n  \"apps/mobile/components/thread/message-bubble.tsx\": 1,\n  \"apps/mobile/modules",
+      "reason": "repository checks on the branded tree: upstream's mobile message-bubble.tsx is 990 lines, and the anchored rules on it (the fork's announcement lines and message bubble wiring) take it a few lines past the 1000-line limit; upstream's own growth closed the gap the rules used to fit in, and the rules are unchanged"
     },
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
@@ -16896,8 +16902,8 @@
     },
     {
       "file": "scripts/checks/ratchets/ui/no-hand-styled-headings.baseline.json",
-      "find": "chat-context.tsx\": 1,\n  \"apps/web/src/pages/space/Artifacts",
-      "replace": "chat-context.tsx\": 1,\n  \"apps/web/src/pages/shell/computers/dozo-computer-wall.tsx\": 1,\n  \"apps/web/src/pages/space/Artifacts",
+      "find": "AdminPluginsPage.tsx\": 1,\n  \"apps/web/src/pages/space/Artifacts",
+      "replace": "AdminPluginsPage.tsx\": 1,\n  \"apps/web/src/pages/shell/computers/dozo-computer-wall.tsx\": 1,\n  \"apps/web/src/pages/space/Artifacts",
       "reason": "repository checks on the branded tree: upstream's new no-hand-styled-headings ratchet froze upstream's own files in this baseline; the fork's computer wall predates it and gets the same treatment, frozen at its exact current count until it moves to the shared primitives (SectionHeading, SettingsGroup title or DialogTitle); one more hit in it still fails"
     },
     {
@@ -17304,6 +17310,24 @@
       "reason": "a command on the bot's computer that does more than read, in a run an outside message reached while it ran, asks a person in Ask (dozo-command-gate.ts dozoHostedCommandHold and dozoRunStartedFromOutside, rules on run-tool-gate.ts) where upstream runs it unasked, so the test asserts the card in Ask and keeps Never ask running it unasked"
     },
     {
+      "file": "packages/adapters/src/runs/executor/executor-readonly-approval.test.ts",
+      "find": "      invocationCallOrder[calls.findIndex((call) => JSON.stringify(call).includes(text))]!;",
+      "replace": "      invocationCallOrder[\n        calls.findIndex(\n          (call) =>\n            JSON.stringify(call).includes(text) &&\n            // Dozo: the run's skill catalog reads the organization library, joined on space_members.\n            !JSON.stringify(call).includes(\"dozo_organization_skills\"),\n        )\n      ]!;",
+      "requires": [
+        "packages/db/src/dozo-organization-skills.ts"
+      ],
+      "reason": "upstream test fixture: every run's skill catalog reads the organization library (dozo-organization-skills.ts, rule on skill-tools.ts), a raw read that joins space_members, so it is the first raw call naming space_members; the lock-order tests look for the settings lock by that name, so they skip the library read and find the lock the rule write takes, as upstream's tree does (the rule's own lock check)"
+    },
+    {
+      "file": "packages/adapters/src/runs/executor/executor-readonly-approval.test.ts",
+      "find": "      calls.findIndex((call) => JSON.stringify(call[0]).includes(text));",
+      "replace": "      calls.findIndex(\n        (call) =>\n          JSON.stringify(call[0]).includes(text) &&\n          // Dozo: the run's skill catalog reads the organization library, joined on space_members.\n          !JSON.stringify(call[0]).includes(\"dozo_organization_skills\"),\n      );",
+      "requires": [
+        "packages/db/src/dozo-organization-skills.ts"
+      ],
+      "reason": "upstream test fixture: every run's skill catalog reads the organization library (dozo-organization-skills.ts, rule on skill-tools.ts), a raw read that joins space_members, so it is the first raw call naming space_members; the lock-order tests look for the settings lock by that name, so they skip the library read and find the lock the rule write takes, as upstream's tree does (the account lock before the mode read)"
+    },
+    {
       "file": "packages/adapters/src/approvals/approval-ask.ts",
       "find": "  return value.length > maxLength ? `${sliceWellFormed(value, maxLength)}…` : value;",
       "replace": "  return dozoTruncate(value, maxLength, sliceWellFormed);",
@@ -17332,8 +17356,8 @@
     },
     {
       "file": "packages/adapters/src/runs/tools/run-tool-gate.ts",
-      "find": "./run-tool-selection.js\";\nimport { callMediaTool }",
-      "replace": "./run-tool-selection.js\";\nimport { wholeApprovalRefusal } from \"../../dozo-whole-approval.js\";\nimport { callMediaTool }",
+      "find": "./run-tool-selection.js\";\nimport { SUGGEST_APPROVAL_RULE }",
+      "replace": "./run-tool-selection.js\";\nimport { wholeApprovalRefusal } from \"../../dozo-whole-approval.js\";\nimport { SUGGEST_APPROVAL_RULE }",
       "requires": [
         "packages/adapters/src/dozo-whole-approval.ts"
       ],
@@ -17458,17 +17482,17 @@
     },
     {
       "file": "apps/mobile/lib/inbox/use-inbox-header.ts",
-      "find": "      headerTitle,\n      unstable_headerRightItems:",
-      "replace": "      headerTitle,\n      unstable_headerLeftItems: dozoWordmarkItems,\n      unstable_headerRightItems:",
+      "find": "      title: \"\",\n      unstable_headerRightItems:",
+      "replace": "      title: \"\",\n      unstable_headerLeftItems: dozoWordmarkItems,\n      unstable_headerRightItems:",
       "requires": [
         "apps/mobile/components/dozo-inbox-seigaiha.tsx"
       ],
-      "reason": "seigaiha on mobile: the wordmark at the leading side of the Liquid Glass header, beside the organization menu when there is one"
+      "reason": "seigaiha on mobile: the wordmark at the leading side of the Liquid Glass header"
     },
     {
       "file": "apps/mobile/components/inbox/native-inbox-list.ios.tsx",
-      "find": "    listRowBackground(native.page),\n    ...visibility(key),",
-      "replace": "    listRowBackground(\"transparent\"),\n    ...visibility(key),",
+      "find": "    () => [rowInsets, listRowSeparator(\"hidden\"), listRowBackground(native.page)],\n",
+      "replace": "    () => [rowInsets, listRowSeparator(\"hidden\"), listRowBackground(\"transparent\")],\n",
       "requires": [
         "apps/mobile/components/dozo-inbox-seigaiha.tsx"
       ],
@@ -17854,21 +17878,12 @@
     },
     {
       "file": "apps/mobile/components/cards/ChoiceCard.tsx",
-      "find": "              accessibilityLabel={option.label}\n",
-      "replace": "              accessibilityLabel={dozoFocusOptionLabel(block.question, option.id, option.label)}\n",
+      "find": "              label={option.label}\n",
+      "replace": "              label={dozoFocusOptionLabel(block.question, option.id, option.label)}\n",
       "requires": [
         "apps/mobile/lib/dozo-focus-choice-copy.ts"
       ],
-      "reason": "first-run focus card on the phone: the option's accessible name"
-    },
-    {
-      "file": "apps/mobile/components/cards/ChoiceCard.tsx",
-      "find": "                {option.label}\n",
-      "replace": "                {dozoFocusOptionLabel(block.question, option.id, option.label)}\n",
-      "requires": [
-        "apps/mobile/lib/dozo-focus-choice-copy.ts"
-      ],
-      "reason": "first-run focus card on the phone: the option's text in the app language"
+      "reason": "first-run focus card on the phone: the option's text, and with it its accessible name, in the app language"
     },
     {
       "file": "packages/i18n/locales/tr/messages.po",
@@ -17878,8 +17893,8 @@
     },
     {
       "file": "apps/web/src/pages/routines/routine-editor/model-settings.tsx",
-      "find": "className=\"w-96 max-w-[calc(100vw-2rem)] p-4\"",
-      "replace": "className=\"w-72 max-w-[calc(100vw-2rem)] p-4\"",
+      "find": "className=\"w-96 max-w-[calc(100vw-2rem)] space-y-5 p-4\"",
+      "replace": "className=\"w-72 max-w-[calc(100vw-2rem)] space-y-5 p-4\"",
       "reason": "routine advanced popover: 384px wide it overran the 300px side panel's left edge into the chat; 288px stays inside it"
     },
     {
@@ -17914,8 +17929,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/side-panel.tsx",
-      "find": "pages={<PagesList groupId={activeGroup.id} />}\n              onSave={async (input) => {",
-      "replace": "pages={<PagesList groupId={activeGroup.id} />}\n              dozoLeader={<DozoGroupLeaderRow group={activeGroup} />}\n              onSave={async (input) => {",
+      "find": "pages={<PagesList groupId={activeGroup.id} />}\n                  onSave={async (input) => {",
+      "replace": "pages={<PagesList groupId={activeGroup.id} />}\n                  dozoLeader={<DozoGroupLeaderRow group={activeGroup} />}\n                  onSave={async (input) => {",
       "requires": [
         "apps/web/src/pages/shell/dozo-group-leader-row.tsx"
       ],
@@ -17923,8 +17938,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/side-panel.tsx",
-      "find": "import { BotSettings } from \"./bots/bot-panel\";\nimport { PanelHeader } from \"./panel-header\";",
-      "replace": "import { BotSettings } from \"./bots/bot-panel\";\nimport { DozoGroupLeaderRow } from \"./dozo-group-leader-row\";\nimport { PanelHeader } from \"./panel-header\";",
+      "find": "import type { RoutineList } from \"../routines/RoutineList\";\nimport { PanelHeader } from \"./panel-header\";",
+      "replace": "import type { RoutineList } from \"../routines/RoutineList\";\nimport { DozoGroupLeaderRow } from \"./dozo-group-leader-row\";\nimport { PanelHeader } from \"./panel-header\";",
       "requires": [
         "apps/web/src/pages/shell/dozo-group-leader-row.tsx"
       ],
@@ -19704,6 +19719,15 @@
       "reason": "attachments at once: a JSON request goes to the network as a Blob, so the page's main thread no longer copies its text when it is sent, which held the page for a few hundred milliseconds per large attachment"
     },
     {
+      "file": "apps/web/src/pages/shell/chat/image-markup.test.tsx",
+      "find": "import { ImageMarkup } from \"./image-markup\";\n\n// What the server answers",
+      "replace": "import { ImageMarkup } from \"./image-markup\";\n\n// The fork sends a JSON request as a Blob (dozo-rpc-body.ts), and reading a Blob body back settles\n// a task later than act waits for, so here the page sends the request as it is.\nvi.mock(\"../../../lib/query/dozo-rpc-body\", () => ({\n  withBlobBody: async (request: Request) => request,\n}));\n\n// What the server answers",
+      "requires": [
+        "apps/web/src/lib/query/dozo-rpc-body.ts"
+      ],
+      "reason": "upstream test fixture: the fork sends a JSON request as a Blob (attachments at once, rule on rpc.ts); the test's fetch reads the body back, which for a Blob settles a task after act returns, so each send reached the next test's mocks; the test sends the request as upstream's tree does"
+    },
+    {
       "file": "apps/api/src/bots/bot-export.ts",
       "find": "filename=\"rakazo-bots-${",
       "replace": "filename=\"dozo-bots-${",
@@ -20738,8 +20762,8 @@
     },
     {
       "file": "apps/mobile/app/(settings)/approvals.tsx",
-      "find": "import { SettingsGroup, SettingsRow } from \"../../components/settings/settings-group\";\nimport { LoadFailure }",
-      "replace": "import { SettingsGroup, SettingsRow } from \"../../components/settings/settings-group\";\nimport { DozoBulkApprovalRules } from \"../../components/dozo-bulk-rules\";\nimport { LoadFailure }",
+      "find": "import { SettingsScreen } from \"../../components/settings/settings-screen\";\nimport { LoadFailure }",
+      "replace": "import { SettingsScreen } from \"../../components/settings/settings-screen\";\nimport { DozoBulkApprovalRules } from \"../../components/dozo-bulk-rules\";\nimport { LoadFailure }",
       "requires": [
         "apps/mobile/components/dozo-bulk-rules.tsx"
       ],
@@ -20747,8 +20771,8 @@
     },
     {
       "file": "apps/mobile/app/(settings)/approvals.tsx",
-      "find": "        ))}\n      </ScrollView>",
-      "replace": "        ))}\n        <DozoBulkApprovalRules target={target} rules={rules} queryKey={rulesRead.queryKey} />\n      </ScrollView>",
+      "find": "      ))}\n    </SettingsScreen>",
+      "replace": "      ))}\n      <DozoBulkApprovalRules target={target} rules={rules} queryKey={rulesRead.queryKey} />\n    </SettingsScreen>",
       "requires": [
         "apps/mobile/components/dozo-bulk-rules.tsx"
       ],
@@ -21170,15 +21194,93 @@
     },
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
-      "find": "wuying-sandbox.ts\": 1,\n  \"packages/adapters/src/runs/tools/run-tool-request.ts\"",
-      "replace": "wuying-sandbox.ts\": 1,\n  \"packages/adapters/src/runs/assembly/run-assembly-capabilities.ts\": 1,\n  \"packages/adapters/src/runs/tools/run-tool-request.ts\"",
-      "reason": "repository checks on the branded tree: upstream f4c1ec9e0 grew run-assembly-capabilities.ts to 961 lines, and the anchored rules on it (computer, phone, token gate and owner-run checks) take it three lines past the 1000-line limit; the rules are unchanged"
+      "find": "wuying-sandbox.ts\": 1,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts\"",
+      "replace": "wuying-sandbox.ts\": 1,\n  \"packages/adapters/src/runs/assembly/run-assembly-capabilities.ts\": 1,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts\"",
+      "reason": "repository checks on the branded tree: upstream f4c1ec9e0 grew run-assembly-capabilities.ts to 961 lines, and the anchored rules on it (computer, phone, token gate and owner-run checks) take it three lines past the 1000-line limit; the rules are unchanged; anchored on the entry after it since run-tool-request.ts, trimmed upstream, fits under the limit again"
     },
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
-      "find": "run-assembly-capabilities.ts\": 1,\n  \"packages/adapters/src/runs/tools/run-tool-request.ts\"",
-      "replace": "run-assembly-capabilities.ts\": 1,\n  \"packages/adapters/src/runs/tools/run-tool-gate.ts\": 1,\n  \"packages/adapters/src/runs/tools/run-tool-request.ts\"",
+      "find": "run-assembly-capabilities.ts\": 1,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts\"",
+      "replace": "run-assembly-capabilities.ts\": 1,\n  \"packages/adapters/src/runs/tools/run-tool-gate.ts\": 1,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts\"",
       "reason": "repository checks on the branded tree: upstream dc1346140 grew run-tool-gate.ts to 971 lines, and the anchored rules on it (the fork's approval gates: command rules, token gate, lasting writes, daily sends, screen input, whole approval, bot trust) take it two lines past the 1000-line limit; the rules are unchanged"
+    },
+    {
+      "file": "scripts/checks/ratchets/tests/no-constant-mirror-assertions.baseline.json",
+      "find": "{\n  \"packages/adapters/src/runs/executor/executor-approval-replay.test.ts\": 1,",
+      "replace": "{\n  \"apps/api/src/dozo-call-preflight.test.ts\": 1,\n  \"apps/api/src/dozo-plans.test.ts\": 2,\n  \"apps/mobile/lib/dozo-relay-fetch.test.ts\": 1,\n  \"apps/web/src/components/dozo-desktop-app.test.tsx\": 1,\n  \"apps/web/src/lib/dozo-avatar-set-names.test.tsx\": 1,\n  \"apps/web/src/lib/dozo-call-start.test.ts\": 1,\n  \"apps/web/src/lib/dozo-local-model-fit.test.ts\": 1,\n  \"packages/adapters/src/cli-models/dozo-device-agent.test.ts\": 2,\n  \"packages/adapters/src/dozo-call-preflight.test.ts\": 1,\n  \"packages/adapters/src/dozo-computer-budget.test.ts\": 2,\n  \"packages/adapters/src/dozo-device-login.test.ts\": 1,\n  \"packages/adapters/src/dozo-learning-store.test.ts\": 2,\n  \"packages/adapters/src/dozo-phone-write.test.ts\": 1,\n  \"packages/adapters/src/dozo-phone.test.ts\": 1,\n  \"packages/adapters/src/runs/executor/executor-approval-replay.test.ts\": 1,",
+      "reason": "repository checks on the branded tree: upstream's new no-constant-mirror-assertions ratchet froze upstream's own files in this baseline; the fork's 19 test files (dozo-*.test.ts and .tsx) predate it and get the same treatment, each frozen at its exact current count until each assertion is replaced by one on behaviour that uses the constant; a new fork file, or one more hit in a listed one, still fails"
+    },
+    {
+      "file": "scripts/checks/ratchets/tests/no-constant-mirror-assertions.baseline.json",
+      "find": "  \"packages/core/src/computers/artifact-sandbox.test.ts\": 1,\n  \"packages/core/src/runs/run-state.test.ts\": 1",
+      "replace": "  \"packages/core/src/computers/artifact-sandbox.test.ts\": 1,\n  \"packages/core/src/dozo-lasting-write-approval.test.ts\": 1,\n  \"packages/core/src/dozo-quiet-days.test.ts\": 1,\n  \"packages/core/src/dozo-self-update.test.ts\": 1,\n  \"packages/core/src/dozo-token-source.test.ts\": 1,\n  \"packages/core/src/runs/run-state.test.ts\": 1",
+      "reason": "repository checks on the branded tree: upstream's new no-constant-mirror-assertions ratchet froze upstream's own files in this baseline; the fork's 19 test files (dozo-*.test.ts and .tsx) predate it and get the same treatment, each frozen at its exact current count until each assertion is replaced by one on behaviour that uses the constant; a new fork file, or one more hit in a listed one, still fails"
+    },
+    {
+      "file": "scripts/checks/ratchets/tests/no-constant-mirror-assertions.baseline.json",
+      "find": "  \"packages/core/src/runs/run-state.test.ts\": 1\n}",
+      "replace": "  \"packages/core/src/runs/run-state.test.ts\": 1,\n  \"packages/db/src/dozo-step-frames.postgres.test.ts\": 1\n}",
+      "reason": "repository checks on the branded tree: upstream's new no-constant-mirror-assertions ratchet froze upstream's own files in this baseline; the fork's 19 test files (dozo-*.test.ts and .tsx) predate it and get the same treatment, each frozen at its exact current count until each assertion is replaced by one on behaviour that uses the constant; a new fork file, or one more hit in a listed one, still fails"
+    },
+    {
+      "file": "scripts/checks/ratchets/tests/no-css-class-assertions-in-web-tests.baseline.json",
+      "find": "  \"apps/web/src/components/InfoTooltip.test.tsx\": 2,\n  \"apps/web/src/components/pages/PageView.test.tsx\": 4,",
+      "replace": "  \"apps/web/src/components/InfoTooltip.test.tsx\": 2,\n  \"apps/web/src/components/dozo-announcement.test.tsx\": 1,\n  \"apps/web/src/components/dozo-plan-end.test.tsx\": 5,\n  \"apps/web/src/components/pages/PageView.test.tsx\": 4,",
+      "reason": "repository checks on the branded tree: upstream's new no-css-class-assertions-in-web-tests ratchet froze upstream's own files in this baseline; the fork's 13 web and ui-web test files (dozo-*.test.tsx) predate it and get the same treatment, each frozen at its exact current count until each assertion moves to roles, labels, text or a screenshot; a new fork file, or one more hit in a listed one, still fails"
+    },
+    {
+      "file": "scripts/checks/ratchets/tests/no-css-class-assertions-in-web-tests.baseline.json",
+      "find": "  \"apps/web/src/components/pages/PageView.test.tsx\": 4,\n  \"apps/web/src/pages/shell/composer/composer.test.tsx\": 3",
+      "replace": "  \"apps/web/src/components/pages/PageView.test.tsx\": 4,\n  \"apps/web/src/components/teach/dozo-skill-draft-card.test.tsx\": 1,\n  \"apps/web/src/pages/dozo-admin-rows.test.tsx\": 1,\n  \"apps/web/src/pages/dozo-auth-dragon.test.tsx\": 1,\n  \"apps/web/src/pages/dozo-auth-fields.test.tsx\": 1,\n  \"apps/web/src/pages/dozo-learning-section.test.tsx\": 1,\n  \"apps/web/src/pages/dozo-not-found.test.tsx\": 4,\n  \"apps/web/src/pages/shell/composer/composer.test.tsx\": 3",
+      "reason": "repository checks on the branded tree: upstream's new no-css-class-assertions-in-web-tests ratchet froze upstream's own files in this baseline; the fork's 13 web and ui-web test files (dozo-*.test.tsx) predate it and get the same treatment, each frozen at its exact current count until each assertion moves to roles, labels, text or a screenshot; a new fork file, or one more hit in a listed one, still fails"
+    },
+    {
+      "file": "scripts/checks/ratchets/tests/no-css-class-assertions-in-web-tests.baseline.json",
+      "find": "  \"apps/web/src/pages/shell/composer/composer.test.tsx\": 3\n}",
+      "replace": "  \"apps/web/src/pages/shell/composer/composer.test.tsx\": 3,\n  \"apps/web/src/pages/shell/computers/dozo-computer-wall.test.tsx\": 1,\n  \"apps/web/src/pages/shell/dozo-bot-stats.test.tsx\": 2,\n  \"apps/web/src/pages/shell/dozo-computer-allowance-actions.test.tsx\": 1,\n  \"packages/ui-web/src/dozo-avatar.test.tsx\": 10,\n  \"packages/ui-web/src/dozo-bot-avatar.test.tsx\": 4\n}",
+      "reason": "repository checks on the branded tree: upstream's new no-css-class-assertions-in-web-tests ratchet froze upstream's own files in this baseline; the fork's 13 web and ui-web test files (dozo-*.test.tsx) predate it and get the same treatment, each frozen at its exact current count until each assertion moves to roles, labels, text or a screenshot; a new fork file, or one more hit in a listed one, still fails"
+    },
+    {
+      "file": "scripts/checks/ratchets/tests/no-module-mocks-in-server-tests.baseline.json",
+      "find": "  \"apps/api/src/computers/computer-stop.test.ts\": 1,\n  \"apps/api/src/http/script-assets.test.ts\": 1,",
+      "replace": "  \"apps/api/src/computers/computer-stop.test.ts\": 1,\n  \"apps/api/src/dozo-access-tokens.test.ts\": 6,\n  \"apps/api/src/dozo-admin-accounts.test.ts\": 3,\n  \"apps/api/src/dozo-admin-grants.test.ts\": 3,\n  \"apps/api/src/dozo-admin-settings.test.ts\": 1,\n  \"apps/api/src/dozo-avatar-generate.test.ts\": 1,\n  \"apps/api/src/dozo-bot-api.test.ts\": 2,\n  \"apps/api/src/dozo-bot-chats.test.ts\": 2,\n  \"apps/api/src/dozo-bot-model-backups.test.ts\": 1,\n  \"apps/api/src/dozo-bot-shares.test.ts\": 2,\n  \"apps/api/src/dozo-call-preflight.test.ts\": 2,\n  \"apps/api/src/dozo-call-recipient.test.ts\": 1,\n  \"apps/api/src/dozo-chat-context.test.ts\": 1,\n  \"apps/api/src/dozo-chat-export.test.ts\": 2,\n  \"apps/api/src/dozo-cli-accounts.test.ts\": 2,\n  \"apps/api/src/dozo-command-rules.test.ts\": 1,\n  \"apps/api/src/dozo-connection-logos.test.ts\": 1,\n  \"apps/api/src/dozo-daily-digest.test.ts\": 1,\n  \"apps/api/src/dozo-device-logins.test.ts\": 1,\n  \"apps/api/src/dozo-feedback.test.ts\": 1,\n  \"apps/api/src/dozo-focus-model.test.ts\": 2,\n  \"apps/api/src/dozo-learning.test.ts\": 1,\n  \"apps/api/src/dozo-mcp.test.ts\": 3,\n  \"apps/api/src/dozo-message-revision.test.ts\": 6,\n  \"apps/api/src/dozo-model-picked.test.ts\": 2,\n  \"apps/api/src/dozo-model-pool.test.ts\": 2,\n  \"apps/api/src/dozo-organization-library.test.ts\": 1,\n  \"apps/api/src/dozo-organization-logo.test.ts\": 2,\n  \"apps/api/src/dozo-plans.test.ts\": 4,\n  \"apps/api/src/dozo-plugin-catalog.test.ts\": 1,\n  \"apps/api/src/dozo-port-preview.test.ts\": 1,\n  \"apps/api/src/dozo-quiet-hours.test.ts\": 1,\n  \"apps/api/src/dozo-relay-session.test.ts\": 1,\n  \"apps/api/src/dozo-replays.test.ts\": 1,\n  \"apps/api/src/dozo-send-limit.test.ts\": 1,\n  \"apps/api/src/dozo-site-sessions.test.ts\": 3,\n  \"apps/api/src/dozo-spoken-briefings.test.ts\": 1,\n  \"apps/api/src/dozo-taught-skills.test.ts\": 3,\n  \"apps/api/src/dozo-teach-labels.test.ts\": 1,\n  \"apps/api/src/dozo-teach-suggest.test.ts\": 1,\n  \"apps/api/src/dozo-teach-sweep.test.ts\": 3,\n  \"apps/api/src/dozo-waiting-work.test.ts\": 1,\n  \"apps/api/src/http/script-assets.test.ts\": 1,",
+      "reason": "repository checks on the branded tree: upstream's new no-module-mocks-in-server-tests ratchet froze upstream's own files in this baseline; the fork's 48 API and database unit test files (dozo-*.test.ts) predate it and get the same treatment, each frozen at its exact current count until they move to dependencies passed in or to a .postgres.test.ts suite; a new fork file, or one more hit in a listed one, still fails"
+    },
+    {
+      "file": "scripts/checks/ratchets/tests/no-module-mocks-in-server-tests.baseline.json",
+      "find": "  \"apps/api/src/routes/account-preferences-signals.test.ts\": 1,\n  \"apps/api/src/routes/threads-react.test.ts\": 3,",
+      "replace": "  \"apps/api/src/routes/account-preferences-signals.test.ts\": 1,\n  \"apps/api/src/routes/dozo-bot-edit.test.ts\": 1,\n  \"apps/api/src/routes/dozo-computer-switch.test.ts\": 3,\n  \"apps/api/src/routes/dozo-queue.test.ts\": 4,\n  \"apps/api/src/routes/dozo-queued-messages.test.ts\": 5,\n  \"apps/api/src/routes/threads-react.test.ts\": 3,",
+      "reason": "repository checks on the branded tree: upstream's new no-module-mocks-in-server-tests ratchet froze upstream's own files in this baseline; the fork's 48 API and database unit test files (dozo-*.test.ts) predate it and get the same treatment, each frozen at its exact current count until they move to dependencies passed in or to a .postgres.test.ts suite; a new fork file, or one more hit in a listed one, still fails"
+    },
+    {
+      "file": "scripts/checks/ratchets/tests/no-module-mocks-in-server-tests.baseline.json",
+      "find": "  \"packages/db/src/database/deferred-migrations.test.ts\": 2\n}",
+      "replace": "  \"packages/db/src/database/deferred-migrations.test.ts\": 2,\n  \"packages/db/src/dozo-queued-messages.test.ts\": 2,\n  \"packages/db/src/dozo-teaching-recordings.test.ts\": 1\n}",
+      "reason": "repository checks on the branded tree: upstream's new no-module-mocks-in-server-tests ratchet froze upstream's own files in this baseline; the fork's 48 API and database unit test files (dozo-*.test.ts) predate it and get the same treatment, each frozen at its exact current count until they move to dependencies passed in or to a .postgres.test.ts suite; a new fork file, or one more hit in a listed one, still fails"
+    },
+    {
+      "file": "scripts/checks/ratchets/ui/no-raw-form-label-in-web.baseline.json",
+      "find": "  \"apps/web/src/components/computers/ComputerHomeVersions.tsx\": 1,\n  \"apps/web/src/components/pages/SharePopover.tsx\": 2,",
+      "replace": "  \"apps/web/src/components/computers/ComputerHomeVersions.tsx\": 1,\n  \"apps/web/src/components/dozo-feedback-dialog.tsx\": 1,\n  \"apps/web/src/components/pages/SharePopover.tsx\": 2,",
+      "reason": "repository checks on the branded tree: upstream's new no-raw-form-label-in-web ratchet froze upstream's own files in this baseline; the fork's 8 web component files (dozo-*.tsx) predate it and get the same treatment, each frozen at its exact current count until each label moves to Field and FieldLabel; a new fork file, or one more hit in a listed one, still fails"
+    },
+    {
+      "file": "scripts/checks/ratchets/ui/no-raw-form-label-in-web.baseline.json",
+      "find": "  \"apps/web/src/components/pages/SharePopover.tsx\": 2,\n  \"apps/web/src/pages/onboarding/model-step.tsx\": 4,",
+      "replace": "  \"apps/web/src/components/pages/SharePopover.tsx\": 2,\n  \"apps/web/src/pages/dozo-learning-section.tsx\": 1,\n  \"apps/web/src/pages/onboarding/model-step.tsx\": 4,",
+      "reason": "repository checks on the branded tree: upstream's new no-raw-form-label-in-web ratchet froze upstream's own files in this baseline; the fork's 8 web component files (dozo-*.tsx) predate it and get the same treatment, each frozen at its exact current count until each label moves to Field and FieldLabel; a new fork file, or one more hit in a listed one, still fails"
+    },
+    {
+      "file": "scripts/checks/ratchets/ui/no-raw-form-label-in-web.baseline.json",
+      "find": "  \"apps/web/src/pages/onboarding/model-step.tsx\": 4,\n  \"apps/web/src/pages/shell/bots/agent-import-plan.tsx\": 1,",
+      "replace": "  \"apps/web/src/pages/onboarding/model-step.tsx\": 4,\n  \"apps/web/src/pages/routines/routine-editor/dozo-routine-briefing.tsx\": 1,\n  \"apps/web/src/pages/routines/routine-editor/dozo-routine-chat.tsx\": 1,\n  \"apps/web/src/pages/shell/bots/agent-import-plan.tsx\": 1,",
+      "reason": "repository checks on the branded tree: upstream's new no-raw-form-label-in-web ratchet froze upstream's own files in this baseline; the fork's 8 web component files (dozo-*.tsx) predate it and get the same treatment, each frozen at its exact current count until each label moves to Field and FieldLabel; a new fork file, or one more hit in a listed one, still fails"
+    },
+    {
+      "file": "scripts/checks/ratchets/ui/no-raw-form-label-in-web.baseline.json",
+      "find": "  \"apps/web/src/pages/shell/bots/instruction-settings.tsx\": 1,\n  \"apps/web/src/pages/shell/meetings/meetings-dialog.tsx\": 1,",
+      "replace": "  \"apps/web/src/pages/shell/bots/instruction-settings.tsx\": 1,\n  \"apps/web/src/pages/shell/dozo-bot-trust-row.tsx\": 1,\n  \"apps/web/src/pages/shell/dozo-group-leader-row.tsx\": 1,\n  \"apps/web/src/pages/shell/dozo-rename-chat-dialog.tsx\": 1,\n  \"apps/web/src/pages/shell/dozo-replay-surface.tsx\": 2,\n  \"apps/web/src/pages/shell/meetings/meetings-dialog.tsx\": 1,",
+      "reason": "repository checks on the branded tree: upstream's new no-raw-form-label-in-web ratchet froze upstream's own files in this baseline; the fork's 8 web component files (dozo-*.tsx) predate it and get the same treatment, each frozen at its exact current count until each label moves to Field and FieldLabel; a new fork file, or one more hit in a listed one, still fails"
     },
     {
       "file": "packages/adapters/src/providers/computer/local-vm/apple-container-sandbox.test.ts",
@@ -21233,6 +21335,132 @@
       "find": "      <Pressable\n        accessibilityRole=\"link\"\n        hitSlop={8}\n        onPress={() => void openExternalUrl(MCP_OAUTH_CLIENT_GUIDE_URL)}\n        style={styles.helpLink}\n      >\n        <Text style={styles.linkText}>{t`Setup guide`}</Text>\n        <NativeSymbol\n          android=\"open-outline\"\n          color={mobileTokens().link}\n          ios=\"arrow.up.right\"\n          size={12}\n        />\n      </Pressable>\n\n      <TextInput",
       "replace": "      <TextInput",
       "reason": "Dozo has no docs site: the OAuth client setup shows no Setup guide link (upstream's guide lives on its own site)"
+    },
+    {
+      "file": "packages/i18n/locales/tr/messages.po",
+      "find": "msgstr \"Ses sağlayıcınız anahtarı reddetti.\"\n\n#: apps/mobile/app/(settings)/model-connection.tsx\n#: apps/web/src/pages/model-settings/connection-controls.tsx\nmsgid \"Zero data retention\"",
+      "replace": "msgstr \"Ses sağlayıcınız anahtarı reddetti.\"\n\nmsgid \"{0} extra usage left\"\nmsgstr \"{0} ek kullanım kaldı\"\n\nmsgid \"{0}% used\"\nmsgstr \"%{0} kullanıldı\"\n\nmsgid \"{count, plural, one {# skill} other {# skills}}\"\nmsgstr \"{count, plural, one {# beceri} other {# beceri}}\"\n\nmsgid \"{percent}%\"\nmsgstr \"%{percent}\"\n\nmsgid \"{percent}% used\"\nmsgstr \"%{percent} kullanıldı\"\n\nmsgid \"{price} / month, {usage}\"\nmsgstr \"{price} / ay, {usage}\"\n\nmsgid \"{price}, {usage}\"\nmsgstr \"{price}, {usage}\"\n\nmsgid \"{used}% of this month's usage used\"\nmsgstr \"Bu ayki kullanımın %{used} kadarı kullanıldı\"\n\nmsgid \"A product restock\"\nmsgstr \"Bir ürünün yeniden stoğa girmesi\"\n\nmsgid \"Add extra usage\"\nmsgstr \"Ek kullanım ekle\"\n\nmsgid \"AI included\"\nmsgstr \"Yapay zekâ dahil\"\n\nmsgid \"AI included with Dozo\"\nmsgstr \"Yapay zekâ Dozo ile dahil\"\n\nmsgid \"AI usage\"\nmsgstr \"Yapay zekâ kullanımı\"\n\nmsgid \"AI usage this month\"\nmsgstr \"Bu ayki yapay zekâ kullanımı\"\n\nmsgid \"Box\"\nmsgstr \"Kutu\"\n\nmsgid \"Browse\"\nmsgstr \"Göz at\"\n\nmsgid \"Copy text\"\nmsgstr \"Metni kopyala\"\n\nmsgid \"Create in chat\"\nmsgstr \"Sohbette oluştur\"\n\nmsgid \"Draw\"\nmsgstr \"Çiz\"\n\nmsgid \"Ends {date}\"\nmsgstr \"{date} tarihinde biter\"\n\nmsgid \"Ends in {reset}\"\nmsgstr \"{reset} içinde biter\"\n\nmsgid \"Extra usage left\"\nmsgstr \"Kalan ek kullanım\"\n\nmsgid \"In stock\"\nmsgstr \"Stokta var\"\n\nmsgid \"Last check {checkedAt}: {stock}\"\nmsgstr \"Son kontrol {checkedAt}: {stock}\"\n\nmsgid \"Last check {checkedAt}: {stock}, {0}\"\nmsgstr \"Son kontrol {checkedAt}: {stock}, {0}\"\n\nmsgid \"Mark\"\nmsgstr \"İşaretle\"\n\nmsgid \"Mark a spot\"\nmsgstr \"Bir yeri işaretle\"\n\nmsgid \"Mark up\"\nmsgstr \"Üzerine işaretle\"\n\nmsgid \"Monthly plan\"\nmsgstr \"Aylık plan\"\n\nmsgid \"No API key needed. AI usage included.\"\nmsgstr \"API anahtarı gerekmez. Yapay zekâ kullanımı dahil.\"\n\nmsgid \"Note {0}\"\nmsgstr \"Not {0}\"\n\nmsgid \"Notify me\"\nmsgstr \"Bana haber ver\"\n\nmsgid \"Notify me when \\\"{title}\\\" ({variant}) is back in stock: {url}\"\nmsgstr \"\\\"{title}\\\" ({variant}) yeniden stoğa girince bana haber ver: {url}\"\n\nmsgid \"Notify me when \\\"{title}\\\" is back in stock: {url}\"\nmsgstr \"\\\"{title}\\\" yeniden stoğa girince bana haber ver: {url}\"\n\nmsgid \"One-time purchase. Used after your monthly usage and does not expire.\"\nmsgstr \"Tek seferlik satın alma. Aylık kullanımınızdan sonra kullanılır ve süresi dolmaz.\"\n\nmsgid \"Out of stock\"\nmsgstr \"Stokta yok\"\n\nmsgid \"Resets {date}\"\nmsgstr \"{date} tarihinde sıfırlanır\"\n\nmsgid \"Stock unknown\"\nmsgstr \"Stok bilinmiyor\"\n\nmsgid \"Subscribe to AI included\"\nmsgstr \"Yapay zekâ dahil plana abone ol\"\n\nmsgid \"Used this month\"\nmsgstr \"Bu ay kullanılan\"\n\nmsgid \"View post\"\nmsgstr \"Gönderiyi gör\"\n\nmsgid \"Variant (optional)\"\nmsgstr \"Varyant (isteğe bağlı)\"\n\nmsgid \"Variant must be at most {RESTOCK_VARIANT_MAX} characters\"\nmsgstr \"Varyant en fazla {RESTOCK_VARIANT_MAX} karakter olabilir\"\n\nmsgid \"What should change?\"\nmsgstr \"Ne değişmeli?\"\n\nmsgid \"Write manually\"\nmsgstr \"Elle yaz\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}× kullanım\"\n\n#: apps/mobile/app/(settings)/model-connection.tsx\n#: apps/web/src/pages/model-settings/connection-controls.tsx\nmsgid \"Zero data retention\"",
+      "reason": "catalog: upstream 025aac590 and 96c9d4585 added the plan usage meter, restock watches, picture markup, skills and draft card strings without extracting them, so the checks step's lingui compile --strict fails with 46 missing translations in every language; they are added to the Turkish catalog with their translations (a model translation, like the fork's other translations), and catalog-fill gives the other catalogs their English source"
+    },
+    {
+      "file": "packages/i18n/locales/en/messages.po",
+      "find": "msgstr \"Zero data retention\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "replace": "msgstr \"Zero data retention\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}× usage\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "reason": "catalog: upstream's plan usage multiple (\"{multiple}× usage\") has an explicit id that upstream 025aac590 did not extract; catalog-fill would give this catalog the id itself as text, and the production web build strips the message, so the entry is added with its translation (a model translation)"
+    },
+    {
+      "file": "packages/i18n/locales/de/messages.po",
+      "find": "msgstr \"Keine Datenspeicherung\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "replace": "msgstr \"Keine Datenspeicherung\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}× Nutzung\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "reason": "catalog: upstream's plan usage multiple (\"{multiple}× usage\") has an explicit id that upstream 025aac590 did not extract; catalog-fill would give this catalog the id itself as text, and the production web build strips the message, so the entry is added with its translation (a model translation)"
+    },
+    {
+      "file": "packages/i18n/locales/ko/messages.po",
+      "find": "msgstr \"데이터 보존 안 함\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "replace": "msgstr \"데이터 보존 안 함\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}배 사용량\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "reason": "catalog: upstream's plan usage multiple (\"{multiple}× usage\") has an explicit id that upstream 025aac590 did not extract; catalog-fill would give this catalog the id itself as text, and the production web build strips the message, so the entry is added with its translation (a model translation)"
+    },
+    {
+      "file": "packages/i18n/locales/hi/messages.po",
+      "find": "msgstr \"ज़ीरो डेटा रिटेंशन\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "replace": "msgstr \"ज़ीरो डेटा रिटेंशन\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}× उपयोग\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "reason": "catalog: upstream's plan usage multiple (\"{multiple}× usage\") has an explicit id that upstream 025aac590 did not extract; catalog-fill would give this catalog the id itself as text, and the production web build strips the message, so the entry is added with its translation (a model translation)"
+    },
+    {
+      "file": "packages/i18n/locales/pt-BR/messages.po",
+      "find": "msgstr \"Retenção zero de dados\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "replace": "msgstr \"Retenção zero de dados\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}× uso\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "reason": "catalog: upstream's plan usage multiple (\"{multiple}× usage\") has an explicit id that upstream 025aac590 did not extract; catalog-fill would give this catalog the id itself as text, and the production web build strips the message, so the entry is added with its translation (a model translation)"
+    },
+    {
+      "file": "packages/i18n/locales/zh-CN/messages.po",
+      "find": "msgstr \"零数据保留\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "replace": "msgstr \"零数据保留\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}× 用量\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "reason": "catalog: upstream's plan usage multiple (\"{multiple}× usage\") has an explicit id that upstream 025aac590 did not extract; catalog-fill would give this catalog the id itself as text, and the production web build strips the message, so the entry is added with its translation (a model translation)"
+    },
+    {
+      "file": "packages/i18n/locales/zh-TW/messages.po",
+      "find": "msgstr \"零資料保留\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "replace": "msgstr \"零資料保留\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}× 用量\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "reason": "catalog: upstream's plan usage multiple (\"{multiple}× usage\") has an explicit id that upstream 025aac590 did not extract; catalog-fill would give this catalog the id itself as text, and the production web build strips the message, so the entry is added with its translation (a model translation)"
+    },
+    {
+      "file": "packages/i18n/locales/es/messages.po",
+      "find": "msgstr \"Sin retención de datos\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "replace": "msgstr \"Sin retención de datos\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}× uso\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "reason": "catalog: upstream's plan usage multiple (\"{multiple}× usage\") has an explicit id that upstream 025aac590 did not extract; catalog-fill would give this catalog the id itself as text, and the production web build strips the message, so the entry is added with its translation (a model translation)"
+    },
+    {
+      "file": "packages/i18n/locales/ru/messages.po",
+      "find": "msgstr \"Без хранения данных\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "replace": "msgstr \"Без хранения данных\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}× использования\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "reason": "catalog: upstream's plan usage multiple (\"{multiple}× usage\") has an explicit id that upstream 025aac590 did not extract; catalog-fill would give this catalog the id itself as text, and the production web build strips the message, so the entry is added with its translation (a model translation)"
+    },
+    {
+      "file": "packages/i18n/locales/fr/messages.po",
+      "find": "msgstr \"Aucune conservation des données\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "replace": "msgstr \"Aucune conservation des données\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}× utilisation\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "reason": "catalog: upstream's plan usage multiple (\"{multiple}× usage\") has an explicit id that upstream 025aac590 did not extract; catalog-fill would give this catalog the id itself as text, and the production web build strips the message, so the entry is added with its translation (a model translation)"
+    },
+    {
+      "file": "packages/i18n/locales/ar/messages.po",
+      "find": "msgstr \"عدم الاحتفاظ بالبيانات\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "replace": "msgstr \"عدم الاحتفاظ بالبيانات\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}× استخدام\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "reason": "catalog: upstream's plan usage multiple (\"{multiple}× usage\") has an explicit id that upstream 025aac590 did not extract; catalog-fill would give this catalog the id itself as text, and the production web build strips the message, so the entry is added with its translation (a model translation)"
+    },
+    {
+      "file": "packages/i18n/locales/he/messages.po",
+      "find": "msgstr \"ללא שמירת נתונים\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "replace": "msgstr \"ללא שמירת נתונים\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}× שימוש\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "reason": "catalog: upstream's plan usage multiple (\"{multiple}× usage\") has an explicit id that upstream 025aac590 did not extract; catalog-fill would give this catalog the id itself as text, and the production web build strips the message, so the entry is added with its translation (a model translation)"
+    },
+    {
+      "file": "packages/i18n/locales/id/messages.po",
+      "find": "msgstr \"Tanpa retensi data\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "replace": "msgstr \"Tanpa retensi data\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}× penggunaan\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "reason": "catalog: upstream's plan usage multiple (\"{multiple}× usage\") has an explicit id that upstream 025aac590 did not extract; catalog-fill would give this catalog the id itself as text, and the production web build strips the message, so the entry is added with its translation (a model translation)"
+    },
+    {
+      "file": "packages/i18n/locales/it/messages.po",
+      "find": "msgstr \"Nessuna conservazione dei dati\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "replace": "msgstr \"Nessuna conservazione dei dati\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}× utilizzo\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "reason": "catalog: upstream's plan usage multiple (\"{multiple}× usage\") has an explicit id that upstream 025aac590 did not extract; catalog-fill would give this catalog the id itself as text, and the production web build strips the message, so the entry is added with its translation (a model translation)"
+    },
+    {
+      "file": "packages/i18n/locales/nl/messages.po",
+      "find": "msgstr \"Geen gegevensbewaring\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "replace": "msgstr \"Geen gegevensbewaring\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}× gebruik\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "reason": "catalog: upstream's plan usage multiple (\"{multiple}× usage\") has an explicit id that upstream 025aac590 did not extract; catalog-fill would give this catalog the id itself as text, and the production web build strips the message, so the entry is added with its translation (a model translation)"
+    },
+    {
+      "file": "packages/i18n/locales/ja/messages.po",
+      "find": "msgstr \"データ保持なし\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "replace": "msgstr \"データ保持なし\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}倍の使用量\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "reason": "catalog: upstream's plan usage multiple (\"{multiple}× usage\") has an explicit id that upstream 025aac590 did not extract; catalog-fill would give this catalog the id itself as text, and the production web build strips the message, so the entry is added with its translation (a model translation)"
+    },
+    {
+      "file": "packages/i18n/locales/pl/messages.po",
+      "find": "msgstr \"Bez przechowywania danych\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "replace": "msgstr \"Bez przechowywania danych\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}× użycia\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "reason": "catalog: upstream's plan usage multiple (\"{multiple}× usage\") has an explicit id that upstream 025aac590 did not extract; catalog-fill would give this catalog the id itself as text, and the production web build strips the message, so the entry is added with its translation (a model translation)"
+    },
+    {
+      "file": "packages/i18n/locales/uk/messages.po",
+      "find": "msgstr \"Без збереження даних\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "replace": "msgstr \"Без збереження даних\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}× використання\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "reason": "catalog: upstream's plan usage multiple (\"{multiple}× usage\") has an explicit id that upstream 025aac590 did not extract; catalog-fill would give this catalog the id itself as text, and the production web build strips the message, so the entry is added with its translation (a model translation)"
+    },
+    {
+      "file": "packages/i18n/locales/th/messages.po",
+      "find": "msgstr \"ไม่เก็บข้อมูล\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "replace": "msgstr \"ไม่เก็บข้อมูล\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"ใช้งาน {multiple}×\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "reason": "catalog: upstream's plan usage multiple (\"{multiple}× usage\") has an explicit id that upstream 025aac590 did not extract; catalog-fill would give this catalog the id itself as text, and the production web build strips the message, so the entry is added with its translation (a model translation)"
+    },
+    {
+      "file": "packages/i18n/locales/vi/messages.po",
+      "find": "msgstr \"Không lưu giữ dữ liệu\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "replace": "msgstr \"Không lưu giữ dữ liệu\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}× mức dùng\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
+      "reason": "catalog: upstream's plan usage multiple (\"{multiple}× usage\") has an explicit id that upstream 025aac590 did not extract; catalog-fill would give this catalog the id itself as text, and the production web build strips the message, so the entry is added with its translation (a model translation)"
     }
   ],
   "assets": {

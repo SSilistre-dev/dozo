@@ -130,10 +130,14 @@ describe("the comparison", () => {
 
 describe("the command line", () => {
   const listed = line("a.test.ts", "listed", "b", reason);
+  const branded = vitest({ "a.test.ts": { listed: "failed" }, "c.test.ts": { new: "failed" } });
+  branded.testResults[1].assertionResults[0].failureMessages = [
+    "\u001b[31mTypeError: object.stream is not a function\u001b[39m\n    at extractBody",
+  ];
   const at = files({
     "known.tsv": listed,
     "bad.tsv": "a.test.ts\tx",
-    "branded.json": vitest({ "a.test.ts": { listed: "failed" }, "c.test.ts": { new: "failed" } }),
+    "branded.json": branded,
     "clean.json": vitest({ "a.test.ts": { listed: "failed" } }),
     "pristine.json": vitest({}),
     "recheck.json": vitest({ "c.test.ts": { new: "passed" } }),
@@ -168,6 +172,7 @@ describe("the command line", () => {
     ]);
     assert.equal(failed.code, 2);
     assert.match(failed.lines[0], /new red .*c\.test\.ts\tnew/);
+    assert.equal(failed.lines[1], "[upstream]   TypeError: object.stream is not a function");
     assert.match(
       failed.lines.at(-1),
       /^UPSTREAM: FAIL \(1 new red, 0 listed now green; 1 listed, 2 red/,

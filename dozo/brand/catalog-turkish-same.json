@@ -60,6 +60,7 @@
   "{memoryGb} GB",
   "{name} {part}",
   "{n} {unit}",
+  "{price}, {usage}",
   "{size} B",
   "{text}; {part}",
   "{title}, {label}",

@@ -1,4 +1,3 @@
-// @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { addFeedbackImages, feedbackImageBytes } from "./dozo-feedback-images";
 
@@ -49,20 +48,11 @@ describe("addFeedbackImages", () => {
   });
 
   it("leaves out a file that cannot be read", async () => {
+    // A file removed after it was chosen fails its read.
     const broken = file("image/png");
     broken.arrayBuffer = () => Promise.reject(new Error("gone"));
-    const original = FileReader.prototype.readAsDataURL;
-    FileReader.prototype.readAsDataURL = function () {
-      // The reader's own failure path, as a file removed after it was chosen would take.
-      Object.defineProperty(this, "error", { value: new Error("gone") });
-      queueMicrotask(() => this.onerror?.(new ProgressEvent("error") as never));
-    };
-    try {
-      const { images, refused } = await addFeedbackImages([], [broken]);
-      expect([images.length, refused]).toEqual([0, true]);
-    } finally {
-      FileReader.prototype.readAsDataURL = original;
-    }
+    const { images, refused } = await addFeedbackImages([], [broken]);
+    expect([images.length, refused]).toEqual([0, true]);
   });
 });
 

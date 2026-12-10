@@ -73,6 +73,8 @@ const MAIN_ONLY: Record<string, string> = {
   "lib/personal-calendar/use-device-calendar.ts":
     "the device calendar is the bot's own, asked by bot and device; no chat is involved",
   "app/(settings)/archived-bots.tsx": "opens an archived bot's main chat to restore it",
+  "components/media/image-markup.tsx":
+    "a markup replies in the bot's or group's main chat; the server refuses one from an extra chat, whose thread is not the target's",
 };
 
 /**
