@@ -144,9 +144,9 @@ branch, re-run `make olc` and the gate, then merge.
 **Threads owner guard** (`make olc` fails at `threads owner guard`). An extra chat of a bot is a
 thread with no owner column set: the fork relaxed upstream's `threads_owner_chk` to "at most one
 owner" and checks the rest with the `dozo_threads_owner`, `dozo_threads_chat_keeps_no_owner` and
-`dozo_bot_chats_consistent` triggers (`20270113120000_dozo_bot_chats`). Upstream's migrations carry
-earlier dates than the fork's, so a new one always runs first, and the Postgres tests only see the
-final state: they do not catch this. `dozo/db/threads-owner-guard.mjs` therefore fails on every
+`dozo_bot_chats_consistent` triggers (`20270113120000_dozo_bot_chats`). Upstream's migrations
+interleave with the fork's by date, and on a live server a new one runs after the fork's already
+applied, and the Postgres tests only see the final state: they do not catch this. `dozo/db/threads-owner-guard.mjs` therefore fails on every
 upstream migration that names `threads_owner_chk` or adds, drops or renames a column of `threads`
 and is not in `dozo/db/threads-owner-reviewed.txt`. Read each one:
 - it restores "exactly one owner" or validates the check: live extra chats make it fail on deploy.
