@@ -17325,6 +17325,24 @@
       "reason": "a command on the bot's computer that does more than read, in a run an outside message reached while it ran, asks a person in Ask (dozo-command-gate.ts dozoHostedCommandHold and dozoRunStartedFromOutside, rules on run-tool-gate.ts) where upstream runs it unasked, so the test asserts the card in Ask and keeps Never ask running it unasked"
     },
     {
+      "file": "packages/adapters/src/runs/executor/executor-readonly-approval.test.ts",
+      "find": "      invocationCallOrder[calls.findIndex((call) => JSON.stringify(call).includes(text))]!;",
+      "replace": "      invocationCallOrder[\n        calls.findIndex(\n          (call) =>\n            JSON.stringify(call).includes(text) &&\n            // Dozo: the run's skill catalog reads the organization library, joined on space_members.\n            !JSON.stringify(call).includes(\"dozo_organization_skills\"),\n        )\n      ]!;",
+      "requires": [
+        "packages/db/src/dozo-organization-skills.ts"
+      ],
+      "reason": "upstream test fixture: every run's skill catalog reads the organization library (dozo-organization-skills.ts, rule on skill-tools.ts), a raw read that joins space_members, so it is the first raw call naming space_members; the lock-order tests look for the settings lock by that name, so they skip the library read and find the lock the rule write takes, as upstream's tree does (the rule's own lock check)"
+    },
+    {
+      "file": "packages/adapters/src/runs/executor/executor-readonly-approval.test.ts",
+      "find": "      calls.findIndex((call) => JSON.stringify(call[0]).includes(text));",
+      "replace": "      calls.findIndex(\n        (call) =>\n          JSON.stringify(call[0]).includes(text) &&\n          // Dozo: the run's skill catalog reads the organization library, joined on space_members.\n          !JSON.stringify(call[0]).includes(\"dozo_organization_skills\"),\n      );",
+      "requires": [
+        "packages/db/src/dozo-organization-skills.ts"
+      ],
+      "reason": "upstream test fixture: every run's skill catalog reads the organization library (dozo-organization-skills.ts, rule on skill-tools.ts), a raw read that joins space_members, so it is the first raw call naming space_members; the lock-order tests look for the settings lock by that name, so they skip the library read and find the lock the rule write takes, as upstream's tree does (the account lock before the mode read)"
+    },
+    {
       "file": "packages/adapters/src/approvals/approval-ask.ts",
       "find": "  return value.length > maxLength ? `${sliceWellFormed(value, maxLength)}…` : value;",
       "replace": "  return dozoTruncate(value, maxLength, sliceWellFormed);",
@@ -19714,6 +19732,18 @@
       "find": "      response = await fetch(request, {\n        headers,",
       "replace": "      response = await fetch(await withBlobBody(request, options.context.keepalive), {\n        headers,",
       "reason": "attachments at once: a JSON request goes to the network as a Blob, so the page's main thread no longer copies its text when it is sent, which held the page for a few hundred milliseconds per large attachment"
+    },
+    {
+      "file": "apps/web/src/pages/shell/chat/image-markup.test.tsx",
+      "find": "// @vitest-environment jsdom\nimport { deferred } from \"@rakazo/core/test-async\";",
+      "replace": "// @vitest-environment jsdom\nimport { Blob as NodeBlob } from \"node:buffer\";\nimport { deferred } from \"@rakazo/core/test-async\";",
+      "reason": "upstream test fixture: the import of the Blob the rule below gives the page"
+    },
+    {
+      "file": "apps/web/src/pages/shell/chat/image-markup.test.tsx",
+      "find": "  vi.stubGlobal(\"fetch\", server);\n  container = document.createElement(\"div\");",
+      "replace": "  vi.stubGlobal(\"fetch\", server);\n  // The app sends a JSON request as a Blob (dozo-rpc-body.ts); jsdom's Blob cannot stream, the page's can.\n  vi.stubGlobal(\"Blob\", NodeBlob);\n  container = document.createElement(\"div\");",
+      "reason": "upstream test fixture: the fork sends a JSON request as a Blob (attachments at once, rpc.ts), which fetch cannot read from jsdom's Blob, so the test gives the page Node's Blob as a browser's would be"
     },
     {
       "file": "apps/api/src/bots/bot-export.ts",
