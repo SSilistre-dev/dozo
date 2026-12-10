@@ -113,6 +113,24 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
       "Refused by design before any lookup (400 dozo_extra_chat_not_a_target): an extra chat is not a target here.",
   },
   {
+    path: "artifacts/markUp",
+    kind: "unreached",
+    variant: "groupId",
+    verifiedByCode:
+      'apps/api/src/content/artifact-markup.ts:88 "const original = await findClientArtifact(deps.prisma, actor, {" \u2014 the picture is looked up in the caller\'s Space and, named with a group, in that group\'s chat',
+    reason:
+      "P's picture belongs to the bot's own chat, so named through the group it is not found for its owner either (404); the botId input reaches it.",
+  },
+  {
+    path: "artifacts/markUp",
+    kind: "unreached",
+    variant: "chatBotId+chatId",
+    verifiedByCode:
+      'apps/api/src/routes/content.ts:114 "markUp: authed.artifacts.markUp.handler(async ({ context, input }) => { dozoBotOrGroupOnly(input);" \u2014 an extra chat is refused before any lookup',
+    reason:
+      "Refused by design before any lookup (400 dozo_extra_chat_not_a_target): an extra chat is not a target here.",
+  },
+  {
     path: "artifacts/create",
     kind: "unreached",
     variant: "chatBotId+chatId",
