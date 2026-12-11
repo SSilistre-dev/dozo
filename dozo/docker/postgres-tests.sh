@@ -28,8 +28,8 @@ NODE="dozo-$RUN_ID-node"
 die() { echo "[postgres] $1" >&2; echo "POSTGRES: FAIL ($1)"; exit 2; }
 cleanup() {
   local rc=$?
-  # Only what this run started, by name.
-  docker rm -f "$NODE" "$DB" >/dev/null 2>&1 || true
+  # Only what this run started, by name; -v takes the database's anonymous data volume with it.
+  docker rm -fv "$NODE" "$DB" >/dev/null 2>&1 || true
   docker network rm "$NET" >/dev/null 2>&1 || true
   [ $rc -eq 0 ] || [ $rc -eq 64 ] || rc=2
   exit $rc
