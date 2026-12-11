@@ -314,6 +314,7 @@ it("shows the status line, the running computers and the accounts", async () => 
     "/admin",
     "/admin/access",
     "/admin/plugins",
+    "/admin/templates",
     "/admin/settings",
     "/admin/plans",
     "/admin/billing",
@@ -525,6 +526,7 @@ it("lists the sections that have a page, the open one marked, and opens each", a
     ["Members", "/admin"],
     ["Free access", "/admin/access"],
     ["Plugins", "/admin/plugins"],
+    ["Shared bots", "/admin/templates"],
     ["Site settings", "/admin/settings"],
     ["Plans", "/admin/plans"],
     ["Billing", "/admin/billing"],
@@ -532,7 +534,7 @@ it("lists the sections that have a page, the open one marked, and opens each", a
     ["Extra", "/admin/extra"],
   ]);
   expect(links[0]?.getAttribute("aria-current")).toBe("page");
-  await click(links[7] as HTMLElement);
+  await click(links[8] as HTMLElement);
   await vi.waitFor(() => expect(shown("extra-page")).toBeTruthy());
   expect(shown("admin-users")).toBeNull();
 });

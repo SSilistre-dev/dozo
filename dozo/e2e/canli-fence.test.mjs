@@ -98,6 +98,8 @@ test("the reads the admin pages make pass; writes and unknown procedures are ref
     "dozoAdmin/setPlan",
     "dozoAdmin/plans/setQuota",
     "billing/portal",
+    "updater/apply",
+    "bots/reviewTemplateShare",
   ])
     assert.equal(fenceVerdict(`/rpc/${write}`).pass, false, write);
   const unknown = fenceVerdict("/rpc/dozoAdmin/somethingNew");

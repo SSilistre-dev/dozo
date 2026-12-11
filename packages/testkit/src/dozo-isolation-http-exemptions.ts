@@ -405,6 +405,12 @@ export const ROUTE_DATA: readonly RouteData[] = [
     reason: "approved claims for the marketing site",
   },
   {
+    route: "GET /api/v1/plugin-submissions/approved",
+    kind: "public",
+    reason:
+      "approved plugins for the marketing site: server-wide records owned by no Space, no submitter named",
+  },
+  {
     route: "GET /api/dozo/catalog-images/:file",
     kind: "public",
     reason: "the plugin catalog's own pictures",

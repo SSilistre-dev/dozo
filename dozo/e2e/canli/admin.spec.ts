@@ -16,6 +16,7 @@ const SECTIONS: [path: string, label: string][] = [
   ["/admin", "Üyeler"],
   ["/admin/access", "Ücretsiz erişim"],
   ["/admin/plugins", "Eklentiler"],
+  ["/admin/templates", "Paylaşılan botlar"],
   ["/admin/settings", "Site ayarları"],
   ["/admin/plans", "Planlar"],
   ["/admin/billing", "Faturalandırma"],

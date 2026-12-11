@@ -3295,12 +3295,12 @@
     },
     {
       "file": "apps/web/src/App.tsx",
-      "find": "const AdminPluginsPage = lazyComponent(() =>\n  import(\"./pages/plugins/AdminPluginsPage\").then((module) => module.AdminPluginsPage),\n);\nconst AdminAccessPage = lazyComponent(() =>\n  import(\"./pages/auth/AdminAccessPage\").then((module) => module.AdminAccessPage),\n);\n",
+      "find": "const AdminPluginsPage = lazyComponent(() =>\n  import(\"./pages/plugins/AdminPluginsPage\").then((module) => module.AdminPluginsPage),\n);\nconst AdminBotTemplatesPage = lazyComponent(() =>\n  import(\"./pages/bot-templates/AdminBotTemplatesPage\").then(\n    (module) => module.AdminBotTemplatesPage,\n  ),\n);\nconst AdminAccessPage = lazyComponent(() =>\n  import(\"./pages/auth/AdminAccessPage\").then((module) => module.AdminAccessPage),\n);\n",
       "replace": "const DozoAdminPage = lazyComponent(() =>\n  import(\"./pages/dozo-admin\").then((module) => module.DozoAdminPage),\n);\n",
       "requires": [
         "apps/web/src/pages/dozo-admin.tsx"
       ],
-      "reason": "hosted admin page: loaded on demand, outside the startup bundle. Upstream's free access and plugin pages open inside it as sections (dozo-admin-nav.ts), so their own pages are not loaded"
+      "reason": "hosted admin page: loaded on demand, outside the startup bundle. Upstream's free access, plugin and shared bot pages open inside it as sections (dozo-admin-nav.ts), so their own pages are not loaded"
     },
     {
       "file": "apps/web/src/App.tsx",
@@ -3319,6 +3319,15 @@
         "apps/web/src/pages/dozo-admin-nav.ts"
       ],
       "reason": "plugin submissions open inside the admin page as a section (dozo-admin-nav.ts), its navigation kept; signed out the address still sends to sign-in"
+    },
+    {
+      "file": "apps/web/src/App.tsx",
+      "find": "              <Route\n                path=\"/admin/templates\"\n                element={\n                  user ? (\n                    <AdminBotTemplatesPage />\n                  ) : (\n                    <Navigate to=\"/sign-in?next=/admin/templates\" replace />\n                  )\n                }\n              />\n",
+      "replace": "              {user ? null : (\n                <Route\n                  path=\"/admin/templates\"\n                  element={<Navigate to=\"/sign-in?next=/admin/templates\" replace />}\n                />\n              )}\n",
+      "requires": [
+        "apps/web/src/pages/dozo-admin-nav.ts"
+      ],
+      "reason": "shared bot review opens inside the admin page as a section (dozo-admin-nav.ts), its navigation kept; signed out the address still sends to sign-in"
     },
     {
       "file": "apps/web/src/App.tsx",
@@ -3645,8 +3654,8 @@
     },
     {
       "file": "packages/db/prisma/schema.prisma",
-      "find": "model User {\n  oauthClients OauthClient[]",
-      "replace": "model User {\n  dozoPlanGrants DozoPlanGrant[]\n  oauthClients OauthClient[]",
+      "find": "model User {\n  botTemplateShares BotTemplateShare[]",
+      "replace": "model User {\n  dozoPlanGrants DozoPlanGrant[]\n  botTemplateShares BotTemplateShare[]",
       "requires": [
         "packages/db/src/dozo-plan-grant.ts"
       ],
@@ -6491,7 +6500,7 @@
     {
       "file": "apps/api/src/routes/bots.ts",
       "find": "import type { RouterContext } from \"./context.js\";\nimport { computerContext",
-      "replace": "import type { RouterContext } from \"./context.js\"; import { botModelPicked, dozoAvatarForSave, dozoBotOrGroupOnly, requireBotRunEditor, requireGroupRemover, switchBotComputerWithFiles } from \"./dozo-bot-routes.js\";\nimport { computerContext",
+      "replace": "import type { RouterContext } from \"./context.js\"; import { botModelPicked, dozoAvatarForSave, requireBotRunEditor, requireGroupRemover, switchBotComputerWithFiles } from \"./dozo-bot-routes.js\";\nimport { computerContext",
       "requires": [
         "apps/api/src/routes/dozo-bot-routes.ts"
       ],
@@ -6583,12 +6592,6 @@
       "find": "  computerMode: ComputerModeSchema,\n  updatedAt: z.string(),\n  createdAt: z.string(),\n  voiceId",
       "replace": "  computerMode: ComputerModeSchema,\n  /** Who made the bot: with the Space's owner, the one who may switch its computer. */\n  userId: Id.optional(),\n  updatedAt: z.string(),\n  createdAt: z.string(),\n  voiceId",
       "reason": "own computer: the apps show the switch read-only to a member who may not move the bot's files"
-    },
-    {
-      "file": "packages/db/src/bots/bot-repository.ts",
-      "find": "function mapBot(\n  bot: {\n    id: string;\n    spaceId: string;\n    name: string;\n",
-      "replace": "function mapBot(\n  bot: {\n    id: string;\n    spaceId: string;\n    userId?: string;\n    name: string;\n",
-      "reason": "own computer: the bot's maker, for the switch's permission in the apps"
     },
     {
       "file": "packages/db/src/bots/bot-repository.ts",
@@ -11626,12 +11629,12 @@
     },
     {
       "file": "apps/mobile/lib/inbox/use-inbox.ts",
-      "find": "      if (!nextMe.billingEnabled) forgetReferrals();",
-      "replace": "      if (!nextMe.billingEnabled || storeBuild) forgetReferrals();",
+      "find": "      if (!nextMe.billingEnabled) {",
+      "replace": "      if (!nextMe.billingEnabled || storeBuild) {",
       "requires": [
         "apps/mobile/lib/dozo-store-build.ts"
       ],
-      "reason": "store build: reads no billing status, so it never opens the paywall and shows no invite gift (a free month on a paid plan)"
+      "reason": "store build: reads no billing status, so it never opens the paywall and shows no invite gift (a free month on a paid plan); the inbox prompts still come, as on a server without billing"
     },
     {
       "file": "apps/mobile/app/(settings)/billing.tsx",
@@ -11686,6 +11689,24 @@
         "apps/mobile/lib/dozo-store-build.ts"
       ],
       "reason": "store build: a third-party sign-in shows only beside Sign in with Apple (App Review 4.8); organization sign-in stays"
+    },
+    {
+      "file": "apps/mobile/app/(settings)/signup-survey.tsx",
+      "find": "import { closeSettingsSheet } from \"../../lib/settings/settings-sheet\";\n\ntype Use",
+      "replace": "import { closeSettingsSheet } from \"../../lib/settings/settings-sheet\";\nimport { storeBuild } from \"../../lib/dozo-store-build\";\n\ntype Use",
+      "requires": [
+        "apps/mobile/lib/dozo-store-build.ts"
+      ],
+      "reason": "store build: the import of the rule below"
+    },
+    {
+      "file": "apps/mobile/app/(settings)/signup-survey.tsx",
+      "find": "              subtitle={t`Use your ChatGPT or Claude subscription, add an API key, or buy AI credits.`}",
+      "replace": "              subtitle={\n                storeBuild\n                  ? t`Use your ChatGPT or Claude subscription, or add an API key.`\n                  : t`Use your ChatGPT or Claude subscription, add an API key, or buy AI credits.`\n              }",
+      "requires": [
+        "apps/mobile/lib/dozo-store-build.ts"
+      ],
+      "reason": "store build: the first-run walkthrough names the ways to bring a model without pointing at buying credits (App Review 3.1.1)"
     },
     {
       "file": "apps/mobile/app.json",
@@ -12925,15 +12946,6 @@
       "find": "      markUp: authed.artifacts.markUp.handler(async ({ context, input }) => {\n        const target = input.botId\n",
       "replace": "      markUp: authed.artifacts.markUp.handler(async ({ context, input }) => {\n        dozoBotOrGroupOnly(input);\n        const target = input.botId\n",
       "reason": "bot chats: marking up a picture names its bot or group; a bot's extra chat named here is refused, instead of an unset bot and group picking the Space's first group"
-    },
-    {
-      "file": "apps/api/src/routes/bots.ts",
-      "find": "      create: authed.botSections.create.handler(async ({ context, input }) =>\n        repos.createBotSection(context.actor, input),\n      ),\n",
-      "replace": "      create: authed.botSections.create.handler(async ({ context, input }) =>\n        repos.createBotSection(context.actor, dozoBotOrGroupOnly(input)),\n      ),\n",
-      "requires": [
-        "apps/api/src/dozo-chat-target.ts"
-      ],
-      "reason": "bot chats: a section is made from a bot or a group; a bot's extra chat named here is refused, instead of an unset bot and group picking the Space's first one"
     },
     {
       "file": "apps/api/src/routes/threads.ts",
@@ -16150,8 +16162,8 @@
     },
     {
       "file": "apps/web/src/pages/onboarding/model-step.tsx",
-      "find": "} from \"@rakazo/ui-web\";\nimport { FoundModelPicker }",
-      "replace": "} from \"@rakazo/ui-web\";\nimport { DozoOAuthConnecting } from \"../../components/dozo-oauth-connecting\";\nimport { FoundModelPicker }",
+      "find": "import { useState } from \"react\";\nimport { FoundModelPicker }",
+      "replace": "import { useState } from \"react\";\nimport { DozoOAuthConnecting } from \"../../components/dozo-oauth-connecting\";\nimport { FoundModelPicker }",
       "requires": [
         "apps/web/src/components/dozo-oauth-connecting.tsx"
       ],
@@ -16833,12 +16845,6 @@
       "find": "account-import.ts\": 1,\n  \"apps/api/src/threads/thread-target.ts\": 1,",
       "replace": "account-import.ts\": 1,\n  \"apps/api/src/app.ts\": 1,\n  \"apps/api/src/billing/billing.ts\": 1,\n  \"apps/api/src/content/artifacts.ts\": 1,\n  \"apps/api/src/threads/thread-target.ts\": 1,",
       "reason": "repository checks on the branded tree: upstream's app.ts (996 lines), billing.ts (993) and content/artifacts.ts (999) take the anchored rules on them (wiring of the fork's routes and jobs, plan billing, the bot-chat artifact checks) past the 1000-line limit; app.ts held this baseline entry before upstream's own trim, upstream 025aac590 grew the other two to where the unchanged rules no longer fit"
-    },
-    {
-      "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
-      "find": "content/artifacts.ts\": 1,\n  \"apps/api/src/threads/thread-target.ts\": 1,",
-      "replace": "content/artifacts.ts\": 1,\n  \"apps/api/src/routes/account.ts\": 1,\n  \"apps/api/src/threads/thread-target.ts\": 1,",
-      "reason": "repository checks on the branded tree: upstream 75fdbfc92 grew routes/account.ts to 992 lines (credit code links on the admin access page), and the anchored rules on it (the site settings signal, the live stream membership checks, rule cards) take it seven lines past the 1000-line limit; the rules are unchanged"
     },
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
@@ -17622,19 +17628,19 @@
       "reason": "routines: the schedule's clock follows the phone's date locale"
     },
     {
-      "file": "apps/mobile/app/(settings)/bot-template.tsx",
+      "file": "apps/mobile/components/bots/bot-template-adds.tsx",
       "find": "import { useUiLocale } from \"../../lib/i18n/i18n\";",
       "replace": "import { dateLocaleForUi, useUiLocale } from \"../../lib/i18n/i18n\";",
       "reason": "routines: the schedule's clock follows the phone's date locale"
     },
     {
-      "file": "apps/mobile/app/(settings)/bot-template.tsx",
+      "file": "apps/mobile/components/bots/bot-template-adds.tsx",
       "find": "const labels = cronLabels(locale);",
       "replace": "const labels = () => cronLabels(locale, dateLocaleForUi(locale));",
       "reason": "routines: the schedule's clock follows the phone's date locale"
     },
     {
-      "file": "apps/mobile/app/(settings)/bot-template.tsx",
+      "file": "apps/mobile/components/bots/bot-template-adds.tsx",
       "find": "formatCron(cron, labels)",
       "replace": "formatCron(cron, labels())",
       "reason": "routines: the schedule's clock follows the phone's date locale"
@@ -17749,8 +17755,8 @@
     },
     {
       "file": "apps/mobile/components/thread/failed-send-bubble.tsx",
-      "find": "          gap: 8,\n          opacity: 0.8,\n",
-      "replace": "          gap: 8,\n",
+      "find": "            gap: 8,\n            opacity: 0.8,\n",
+      "replace": "            gap: 8,\n",
       "reason": "contrast: a message that was not sent keeps the bubble's own text colour at full strength; the dimmed bubble put its text under the contrast the colours were chosen for, and the caption below already says it was not sent"
     },
     {
@@ -21355,6 +21361,12 @@
       "reason": "catalog: upstream 96c9d4585..b6b68c2da added the credit links on the admin access page, the reset wait units and the meeting attendee lines without extracting them, so the checks step's lingui compile --strict fails with 11 missing translations in every language; they are added to the Turkish catalog with their translations (a model translation, like the fork's other translations), and catalog-fill gives the other catalogs their English source (the three explicit meeting ids are their own English text)"
     },
     {
+      "file": "packages/i18n/locales/tr/messages.po",
+      "find": "msgid \"Credit links\"\nmsgstr \"Kredi bağlantıları\"\n\n#: apps/mobile/app/(settings)/model-connection.tsx",
+      "replace": "msgid \"Credit links\"\nmsgstr \"Kredi bağlantıları\"\n\nmsgid \"Share as template\"\nmsgstr \"Şablon olarak paylaş\"\n\nmsgid \"Shared on this server\"\nmsgstr \"Bu sunucuda paylaşıldı\"\n\nmsgid \"Could not load this bot\"\nmsgstr \"Bu bot yüklenemedi\"\n\nmsgid \"Shares its name, description, instructions, routines and skills. Chats, memory, files and connections stay private. An admin reviews it first.\"\nmsgstr \"Adını, açıklamasını, talimatlarını, rutinlerini ve becerilerini paylaşır. Sohbetler, hafıza, dosyalar ve bağlantılar gizli kalır. Önce bir yönetici inceler.\"\n\nmsgid \"Waiting for an admin to review it.\"\nmsgstr \"Bir yöneticinin incelemesi bekleniyor.\"\n\nmsgid \"Not approved: {reason}\"\nmsgstr \"Onaylanmadı: {reason}\"\n\nmsgid \"Not approved: {0}\"\nmsgstr \"Onaylanmadı: {0}\"\n\nmsgid \"Listed in Bot templates.\"\nmsgstr \"Bot şablonlarında listeleniyor.\"\n\nmsgid \"Summary\"\nmsgstr \"Özet\"\n\nmsgid \"What this bot does\"\nmsgstr \"Bu bot ne yapar\"\n\nmsgid \"Could not share this bot\"\nmsgstr \"Bu bot paylaşılamadı\"\n\nmsgid \"Send for review\"\nmsgstr \"İncelemeye gönder\"\n\nmsgid \"More providers\"\nmsgstr \"Diğer sağlayıcılar\"\n\nmsgid \"Meet your AI team\"\nmsgstr \"Yapay zekâ ekibinle tanış\"\n\nmsgid \"Bots that work in their own computer while you're away.\"\nmsgstr \"Sen yokken kendi bilgisayarlarında çalışan botlar.\"\n\nmsgid \"Set routines, stay in flow\"\nmsgstr \"Rutinleri kur, akışta kal\"\n\nmsgid \"Schedule daily briefs, inbox triage, and recurring tasks.\"\nmsgstr \"Günlük özetleri, gelen kutusu ayıklamayı ve tekrarlayan görevleri planla.\"\n\nmsgid \"Use your own AI or ours\"\nmsgstr \"Kendi yapay zekânı ya da bizimkini kullan\"\n\nmsgid \"Use your ChatGPT or Claude subscription, add an API key, or buy AI credits.\"\nmsgstr \"ChatGPT ya da Claude aboneliğini kullan, bir API anahtarı ekle ya da yapay zekâ kredisi satın al.\"\n\nmsgid \"Use your ChatGPT or Claude subscription, or add an API key.\"\nmsgstr \"ChatGPT ya da Claude aboneliğini kullan veya bir API anahtarı ekle.\"\n\nmsgid \"Friend, X, search…\"\nmsgstr \"Arkadaş, X, arama…\"\n\nmsgid \"Shared bots\"\nmsgstr \"Paylaşılan botlar\"\n\nmsgid \"Could not start the server update\"\nmsgstr \"Sunucu güncellemesi başlatılamadı\"\n\nmsgid \"Could not check for updates\"\nmsgstr \"Güncellemeler kontrol edilemedi\"\n\nmsgid \"Server update failed\"\nmsgstr \"Sunucu güncellemesi başarısız oldu\"\n\nmsgid \"Server update\"\nmsgstr \"Sunucu güncellemesi\"\n\nmsgid \"Updating server…\"\nmsgstr \"Sunucu güncelleniyor…\"\n\nmsgid \"Update available\"\nmsgstr \"Güncelleme var\"\n\nmsgid \"Updating…\"\nmsgstr \"Güncelleniyor…\"\n\nmsgid \"Update server\"\nmsgstr \"Sunucuyu güncelle\"\n\nmsgid \"Server updated. Reload to use the new version.\"\nmsgstr \"Sunucu güncellendi. Yeni sürümü kullanmak için yeniden yükle.\"\n\nmsgid \"Could not reject this bot\"\nmsgstr \"Bu bot reddedilemedi\"\n\nmsgid \"Could not approve this bot\"\nmsgstr \"Bu bot onaylanamadı\"\n\nmsgid \"Couldn't load shared bots\"\nmsgstr \"Paylaşılan botlar yüklenemedi\"\n\nmsgid \"No shared bots\"\nmsgstr \"Paylaşılan bot yok\"\n\nmsgid \"What it adds\"\nmsgstr \"Ekledikleri\"\n\n#: apps/mobile/app/(settings)/model-connection.tsx",
+      "reason": "catalog: upstream b6b68c2da..bf9e90ffa added the shared bot templates, the server update, the onboarding walkthrough and the model picker's More providers without extracting them, so the checks step's lingui compile --strict fails with 35 missing translations in every language; they are added to the Turkish catalog with their translations (a model translation, like the fork's other translations), with the store build's walkthrough line, and catalog-fill gives the other catalogs their English source"
+    },
+    {
       "file": "apps/web/src/pages/shell/app-rail.test.tsx",
       "find": "vi.mock(\"../../lib/query/query\", () => ({ useQueryUserId: () => \"user-1\" }));\n\nlet host: HTMLDivElement;",
       "replace": "vi.mock(\"../../lib/query/query\", () => ({ useQueryUserId: () => \"user-1\" }));\n// The fork's sidebar start reads the organization logo with a query (dozo-organization-mark.tsx),\n// and this test renders no query client; the collapsed header shows no logo, only the controls.\nvi.mock(\"./dozo-organization-mark\", () => ({\n  DozoSidebarStart: ({ chrome }: { chrome: unknown }) => chrome,\n}));\n\nlet host: HTMLDivElement;",
@@ -21362,6 +21374,15 @@
         "apps/web/src/pages/shell/dozo-organization-mark.tsx"
       ],
       "reason": "upstream test fixture: the collapsed sidebar header test renders SidebarHeader, whose fork start (rule on sidebar-header.tsx) reads the organization logo with a query; the test mocks the query module without it and has no query client, so the start passes the window controls through as it does with no logo"
+    },
+    {
+      "file": "apps/web/src/pages/onboarding/Onboarding.test.tsx",
+      "find": "  await act(async () =>\n    [...document.querySelectorAll(\"button\")]\n      .find((button) => button.textContent === \"More providers\")!\n      .click(),\n  );\n  await act(async () => document.querySelector<HTMLElement>('[aria-label=\"Provider\"]')!.click());\n  await act(async () =>\n    [...document.querySelectorAll<HTMLElement>('[role=\"option\"]')]\n      .find((option) => option.textContent === \"OpenAI-compatible\")!\n      .click(),\n  );\n",
+      "replace": "  // Dozo: OpenAI-compatible is a featured provider, so it is on the short list and already picked\n  // (dozo-model-step.tsx); with no other provider there is no \"More providers\" list to open.\n",
+      "requires": [
+        "apps/web/src/pages/onboarding/dozo-model-step.tsx"
+      ],
+      "reason": "upstream test fixture: the test's catalog has only OpenAI-compatible, which the fork features and preselects on the model step, so its form is already open and upstream's \"More providers\" list is not there to open"
     },
     {
       "file": "packages/i18n/locales/en/messages.po",
@@ -21567,6 +21588,16 @@
     "apps/mobile/assets/app-icons/tie.png": "app-icons/mobile.png",
     "apps/desktop/assets/app-icons/tie.png": "app-icons/desktop.png",
     "apps/desktop/assets/app-icons/tie-macos.png": "app-icons/desktop-macos.png",
+    "apps/web/public/onboarding/account-manager.webp": "app-icons/web.webp",
+    "apps/web/public/onboarding/chief-of-staff.webp": "app-icons/web.webp",
+    "apps/web/public/onboarding/coding-agent.webp": "app-icons/web.webp",
+    "apps/web/public/onboarding/inbox-manager.webp": "app-icons/web.webp",
+    "apps/web/public/onboarding/sales-outbound.webp": "app-icons/web.webp",
+    "apps/mobile/assets/onboarding/account-manager.png": "app-icons/mobile.png",
+    "apps/mobile/assets/onboarding/chief-of-staff.png": "app-icons/mobile.png",
+    "apps/mobile/assets/onboarding/coding-agent.png": "app-icons/mobile.png",
+    "apps/mobile/assets/onboarding/inbox-manager.png": "app-icons/mobile.png",
+    "apps/mobile/assets/onboarding/sales-outbound.png": "app-icons/mobile.png",
     "apps/web/public/og-image.png": "og-image.png",
     "packages/ui-tokens/assets/Rakazo.icon/Assets/orange-bot.png": "shared/icon-layer.png",
     "infra/sandboxes/computer/dozo-desktop-background": "computer/dozo-desktop-background",

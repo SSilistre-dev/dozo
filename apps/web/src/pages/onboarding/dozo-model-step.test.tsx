@@ -144,8 +144,8 @@ describe("dozoCreditsOnSale", () => {
 });
 
 describe("dozoProviderChoices", () => {
-  it("lists the featured ways in catalog order, then More, with the rest folded", () => {
-    const choices = dozoProviderChoices(upstreamOptions(false), false, "More");
+  it("lists the featured ways in catalog order and leaves the rest for upstream to fold", () => {
+    const choices = dozoProviderChoices(upstreamOptions(false));
     expect(values(choices.main)).toEqual([
       "openai-codex",
       "anthropic:sign-in",
@@ -154,41 +154,26 @@ describe("dozoProviderChoices", () => {
       "openrouter",
       "google",
       "openai-compatible",
-      "__dozo_more__",
     ]);
-    expect(choices.main.at(-1)?.label).toBe("More");
-    expect(choices.rest).toEqual([]);
+    expect(values(choices.rest)).toEqual(["amazon-bedrock", "groq", "zai"]);
     expect(choices.first?.value).toBe("openai-codex");
   });
 
   it("keeps credits first when they are offered", () => {
-    const choices = dozoProviderChoices(upstreamOptions(true), false, "More");
+    const choices = dozoProviderChoices(upstreamOptions(true));
     expect(values(choices.main).slice(0, 2)).toEqual(["__credits__", "openai-codex"]);
     expect(choices.first?.value).toBe("openai-codex");
   });
 
   it("shows no credits when upstream offers none", () => {
-    const choices = dozoProviderChoices(upstreamOptions(false), true, "More");
+    const choices = dozoProviderChoices(upstreamOptions(false));
     expect(values([...choices.main, ...choices.rest])).not.toContain("__credits__");
   });
 
-  it("unfolds the rest in upstream's order, without More", () => {
-    const choices = dozoProviderChoices(upstreamOptions(false), true, "More");
-    expect(values(choices.main)).not.toContain("__dozo_more__");
-    expect(values(choices.rest)).toEqual(["amazon-bedrock", "groq", "zai"]);
-  });
-
-  it("offers no More when nothing is left over, and no preselection without featured ways", () => {
-    const choices = dozoProviderChoices(
-      { main: [option("openai")], rest: [option("groq")] },
-      false,
-      "More",
-    );
-    expect(values(choices.main)).toEqual(["openai", "__dozo_more__"]);
-    const onlyOthers = dozoProviderChoices({ main: [], rest: [option("groq")] }, false, "More");
+  it("preselects nothing without featured ways", () => {
+    const onlyOthers = dozoProviderChoices({ main: [], rest: [option("groq")] });
     expect(onlyOthers.first).toBeUndefined();
-    const onlyFeatured = dozoProviderChoices({ main: [option("google")], rest: [] }, false, "More");
-    expect(values(onlyFeatured.main)).toEqual(["google"]);
+    expect(values(onlyOthers.rest)).toEqual(["groq"]);
   });
 });
 
@@ -197,8 +182,8 @@ describe("ModelStep", () => {
     render({ model: fakeModel(), fieldId: "f" });
 
     const model = lastModel();
-    expect(values(model.providerOptions.main)).toContain("__dozo_more__");
-    expect(model.providerOptions.rest).toEqual([]);
+    expect(values(model.providerOptions.main)).toContain("openai-compatible");
+    expect(values(model.providerOptions.rest)).toEqual(["amazon-bedrock", "groq", "zai"]);
     expect(values(model.providerItems)).toContain("zai");
     const children = [...container.children].map((node) => node.getAttribute("data-testid"));
     expect(children).toEqual(["upstream", null]);
@@ -230,18 +215,6 @@ describe("ModelStep", () => {
 
     rerender({ model: fakeModel({ chooseProvider }), fieldId: "f" });
     expect(chooseProvider).toHaveBeenCalledExactlyOnceWith("openai-codex");
-  });
-
-  it("unfolds every provider on More, and passes any other choice on", () => {
-    const chooseProvider = vi.fn();
-    render({ model: fakeModel({ chooseProvider, providerValue: "openai" }), fieldId: "f" });
-
-    act(() => lastModel().chooseProvider("__dozo_more__"));
-    expect(chooseProvider).not.toHaveBeenCalled();
-    expect(values(lastModel().providerOptions.rest)).toEqual(["amazon-bedrock", "groq", "zai"]);
-
-    act(() => lastModel().chooseProvider("groq"));
-    expect(chooseProvider).toHaveBeenCalledExactlyOnceWith("groq");
   });
 
   it("says plainly that the provider refused the key, and puts the cursor back in the field", () => {
@@ -323,7 +296,6 @@ it("reuses messages the Turkish catalog already translates", () => {
     "utf8",
   );
   for (const message of [
-    "More",
     "Later",
     "{provider} rejected the API key. Check your connection settings.",
   ]) {

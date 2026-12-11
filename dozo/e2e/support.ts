@@ -179,6 +179,7 @@ function modelUrl() {
 export async function connectModelThroughOnboarding(page: Page) {
   await page.goto("/onboarding/model");
   await expect(page.getByRole("heading", { name: "Connect a model" })).toBeVisible();
+  await page.getByRole("button", { name: "More providers", exact: true }).click();
   await page.getByRole("combobox", { name: "Provider" }).click();
   await page.getByRole("option", { name: "OpenAI-compatible", exact: true }).click();
   await page.getByLabel("OpenAI-compatible server URL").fill(modelUrl());

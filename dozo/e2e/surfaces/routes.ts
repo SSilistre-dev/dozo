@@ -106,16 +106,19 @@ export const routes: Surface[] = [
   {
     name: "admin pages (admin flag faked in the browser)",
     group: "routes",
-    covers: ["route:/admin/plugins", "route:/admin/access"],
+    covers: ["route:/admin/plugins", "route:/admin/templates", "route:/admin/access"],
     expect5xx: [],
     async reach({ page, goto, scan, note }) {
       await asAdmin(page, true);
-      // Both are sections of the admin page: its navigation stays, the open one marked.
+      // All are sections of the admin page: its navigation stays, the open one marked.
       const section = (name: string) =>
         page.getByRole("navigation", { name: "Admin" }).getByRole("link", { name, exact: true });
       await goto("/admin/plugins");
       await expect(section("Plugins")).toHaveAttribute("aria-current", "page");
       await scan("plugin submissions");
+      await goto("/admin/templates");
+      await expect(section("Shared bots")).toHaveAttribute("aria-current", "page");
+      await scan("shared bots");
       await goto("/admin/access");
       await expect(section("Free access")).toHaveAttribute("aria-current", "page");
       note(

@@ -1,17 +1,14 @@
-import { Trans, useLingui } from "@lingui/react/macro";
+import { Trans } from "@lingui/react/macro";
 import { MODEL_KEY_REJECTED_ERROR } from "@rakazo/contracts";
 import { DOZO_FEATURED_MODEL_OPTIONS } from "@rakazo/core";
 import { translateRunError } from "@rakazo/i18n/run-error";
 import { Button } from "@rakazo/ui-web";
 import type { ComponentProps } from "react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { rpc } from "../../lib/query/rpc";
 import { DozoLocalModels } from "../dozo-local-models";
 import { ModelStep as UpstreamModelStep } from "./model-step";
 import type { OnboardingModel } from "./use-onboarding-model";
-
-/** The last choice in the short list; picking it shows every other provider. */
-const MORE_OPTION = "__dozo_more__";
 
 type Option = OnboardingModel["providerOptions"]["main"][number];
 
@@ -33,13 +30,13 @@ export async function dozoCreditsOnSale(
 
 /**
  * The featured ways to connect first (credits ahead of them when offered, as upstream places
- * them), then "More" while the rest are folded. The order comes from the featured list.
+ * them); upstream folds the rest under "More providers". The order comes from the featured list.
  */
-export function dozoProviderChoices(
-  options: OnboardingModel["providerOptions"],
-  expanded: boolean,
-  moreLabel: string,
-): { main: Option[]; rest: Option[]; first: Option | undefined } {
+export function dozoProviderChoices(options: OnboardingModel["providerOptions"]): {
+  main: Option[];
+  rest: Option[];
+  first: Option | undefined;
+} {
   const all = [...options.main, ...options.rest];
   const featured = DOZO_FEATURED_MODEL_OPTIONS.flatMap((value) =>
     all.filter((option) => option.value === value),
@@ -49,11 +46,9 @@ export function dozoProviderChoices(
     (option, index) => index === 0 && !DOZO_FEATURED_MODEL_OPTIONS.includes(option.value),
   );
   const shown = new Set([...featured, ...leading].map((option) => option.value));
-  const rest = all.filter((option) => !shown.has(option.value));
-  const more = !expanded && rest.length ? [{ value: MORE_OPTION, label: moreLabel }] : [];
   return {
-    main: [...leading, ...featured, ...more],
-    rest: expanded ? rest : [],
+    main: [...leading, ...featured],
+    rest: all.filter((option) => !shown.has(option.value)),
     first: featured[0],
   };
 }
@@ -72,12 +67,8 @@ export function ModelStep({
   fieldId,
   onLater,
 }: ComponentProps<typeof UpstreamModelStep> & { onLater?: () => void }) {
-  const { t } = useLingui();
-  const [expanded, setExpanded] = useState(false);
-  const choices = useMemo(
-    () => dozoProviderChoices(model.providerOptions, expanded, t`More`),
-    [model.providerOptions, expanded, t],
-  );
+  const options = model.providerOptions;
+  const choices = useMemo(() => dozoProviderChoices(options), [options]);
 
   const preselected = useRef(false);
   const { chooseProvider, credits, providerValue } = model;
@@ -100,12 +91,6 @@ export function ModelStep({
   const shown: OnboardingModel = {
     ...model,
     providerOptions: { main: choices.main, rest: choices.rest },
-    // Labels resolve from every option, folded or not.
-    providerItems: [...model.providerItems, ...choices.main],
-    chooseProvider: (value: string) => {
-      if (value === MORE_OPTION) setExpanded(true);
-      else chooseProvider(value);
-    },
     // The shared message for a rejected key, already translated.
     error: rejected
       ? translateRunError("{provider} rejected the API key. Check your connection settings.", {
