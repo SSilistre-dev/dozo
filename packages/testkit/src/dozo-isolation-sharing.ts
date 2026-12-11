@@ -274,6 +274,13 @@ export const DESIGNED_SHARING_SOMETIMES: Readonly<Record<string, readonly Someti
       hiddenWhen:
         "The read comes before the routine run has replied or after a newer visible message (another run's reply, a send of the sweep): which of the two a read meets depends on how fast the runs of the file's earlier tests finish, so a slower machine can miss it in every read of the sweep.",
     },
+    {
+      kinds: ["queued"],
+      shownWhen:
+        "The same roster row's `preview` is the bot's reply to the seed's queued routine run, whose task prompt is the canary (the same reply `threads/messages` shows members).",
+      hiddenWhen:
+        "That run has not run yet, or a newer reply (to a routine run of C's or D's, to a send of the sweep) is the preview. Routine runs wait for their chat to be free (`claimWaitsForChat`, packages/adapters/src/runs/lifecycle/chat-wait.ts): behind the runs queued before them in the bot's chat, such as the seed's queued routine run, and behind a person's turns, which since upstream's change go first (#7687). When one runs depends on how the sweep's sends land, so a read can come before or after it.",
+    },
   ],
   "bots/list": [
     {
@@ -283,6 +290,13 @@ export const DESIGNED_SHARING_SOMETIMES: Readonly<Record<string, readonly Someti
       hiddenWhen:
         "The read comes before the routine run has replied or after a newer visible message (another run's reply, a send of the sweep): which of the two a read meets depends on how fast the runs of the file's earlier tests finish, so a slower machine can miss it in every read of the sweep.",
     },
+    {
+      kinds: ["queued"],
+      shownWhen:
+        "The same roster row's `preview` is the bot's reply to the seed's queued routine run, whose task prompt is the canary (the same reply `threads/messages` shows members).",
+      hiddenWhen:
+        "That run has not run yet, or a newer reply (to a routine run of C's or D's, to a send of the sweep) is the preview. Routine runs wait for their chat to be free (`claimWaitsForChat`, packages/adapters/src/runs/lifecycle/chat-wait.ts): behind the runs queued before them in the bot's chat, such as the seed's queued routine run, and behind a person's turns, which since upstream's change go first (#7687). When one runs depends on how the sweep's sends land, so a read can come before or after it.",
+    },
   ],
   "bots/update": [
     {
@@ -291,6 +305,13 @@ export const DESIGNED_SHARING_SOMETIMES: Readonly<Record<string, readonly Someti
         "The answer is the bot's roster row, whose `preview` is the newest visible text message of the bot's chat (`botThreadPreviews`, packages/db/src/bots/bot-previews.ts, read by `repos.listBots` in the `bots.update` handler, apps/api/src/routes/bots.ts). It carries the routine's prompt when that message is the bot's reply to a routine run, which the scripted runtime writes as `on it ... i handled: <prompt>` (`inferScript`, packages/adapters/src/runtime/scripted-runtime.ts): early in the sweep, while a routine run started before this call (the world is shared with the file's earlier tests) is replying.",
       hiddenWhen:
         "A newer visible message is the chat's preview: the reply to another run (the draft skill's test run, `skills/testRun`) or a message a send of the sweep wrote, or no routine run has replied yet.",
+    },
+    {
+      kinds: ["queued"],
+      shownWhen:
+        "The same roster row's `preview` is the bot's reply to the seed's queued routine run, whose task prompt is the canary (the same reply `threads/messages` shows members).",
+      hiddenWhen:
+        "That run has not run yet, or a newer reply (to a routine run of C's or D's, to a send of the sweep) is the preview. Routine runs wait for their chat to be free (`claimWaitsForChat`, packages/adapters/src/runs/lifecycle/chat-wait.ts): behind the runs queued before them in the bot's chat, such as the seed's queued routine run, and behind a person's turns, which since upstream's change go first (#7687). When one runs depends on how the sweep's sends land, so a read can come before or after it.",
     },
   ],
   "computer/boot": [

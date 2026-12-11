@@ -26,11 +26,12 @@ export const ENDS_WITHIN_MS = 3_000;
 
 /**
  * A step that has to fit inside a window the server works to (the session re-check, how soon an
- * ended stream stops): fails when `windowMs` has passed since `since`. A named check, not a clock
- * read inside `expect`, because a real server and a real database cannot run on fake timers.
+ * ended stream stops): fails when `windowMs` has passed from `since` to `at` (now by default).
+ * A named check, not a clock read inside `expect`, because a real server and a real database
+ * cannot run on fake timers.
  */
-export function assertStillWithin(since: number, windowMs: number) {
-  const elapsed = Date.now() - since;
+export function assertStillWithin(since: number, windowMs: number, at = Date.now()) {
+  const elapsed = at - since;
   if (elapsed >= windowMs) {
     throw new Error(`${elapsed} ms since the start, past the ${windowMs} ms window`);
   }
@@ -40,6 +41,8 @@ export function assertStillWithin(since: number, windowMs: number) {
 export type Stream = {
   text: string;
   ended: boolean;
+  /** When the stream ended, so a window is judged at that moment, not when the test looks. */
+  endedAt?: number;
   unauthorized: boolean;
   /** The app's: the session it was opened with. */
   sessionId?: string;
@@ -277,6 +280,7 @@ export function streamWorld() {
         }
       } finally {
         stream.unauthorized = /event: error[\s\S]*UNAUTHORIZED/.test(stream.text);
+        stream.endedAt = Date.now();
         stream.ended = true;
       }
     })();
@@ -325,6 +329,7 @@ export function streamWorld() {
       } catch (error) {
         stream.unauthorized = error instanceof ORPCError && error.code === "UNAUTHORIZED";
       } finally {
+        stream.endedAt = Date.now();
         stream.ended = true;
       }
     })();
