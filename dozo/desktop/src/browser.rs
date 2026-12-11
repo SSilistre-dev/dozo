@@ -646,6 +646,27 @@ impl Running {
                 if others.is_empty() {
                     return Ok(());
                 }
+                // A page another page navigates while it closes can stay open (Chrome on macOS
+                // keeps it until its own unload timeout), so first no page runs a script or a
+                // load any more. One that does not answer at once is closed as it is.
+                for page in &others {
+                    let quiet = async {
+                        let attach = json!({ "targetId": page, "flatten": true });
+                        let attached = self
+                            .pipe
+                            .call("Target.attachToTarget", attach, None)
+                            .await?;
+                        let session = attached["sessionId"].as_str().ok_or(CLOSED)?;
+                        let off = json!({ "value": true });
+                        self.pipe
+                            .call("Emulation.setScriptExecutionDisabled", off, Some(session))
+                            .await?;
+                        self.pipe
+                            .call("Page.stopLoading", json!({}), Some(session))
+                            .await
+                    };
+                    let _ = tokio::time::timeout(Duration::from_secs(1), quiet).await;
+                }
                 for page in &others {
                     let close = json!({ "targetId": page });
                     let _ = self.pipe.call("Target.closeTarget", close, None).await;
