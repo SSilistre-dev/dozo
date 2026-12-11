@@ -725,14 +725,18 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
         knowsOwner: true,
       };
       // The owner's computer starts and stops in the background: a call to it waits until it is
-      // not halfway, so whether it gets through does not depend on timing.
-      const computerState = async () =>
-        (
+      // not halfway, so whether it gets through does not depend on timing. A repair (the sweep's
+      // own computer/recover and computer/update) also runs in the background and refuses Take
+      // control until it ends, even while the computer reads "running".
+      const computerState = async () => {
+        const computer = (
           await world.db.bot.findUnique({
             where: { id: P.ids.botId! },
-            select: { computer: { select: { state: true } } },
+            select: { computer: { select: { state: true, maintenanceId: true } } },
           })
-        )?.computer?.state ?? "";
+        )?.computer;
+        return computer?.maintenanceId ? "maintenance" : (computer?.state ?? "");
+      };
       // Typing, uploading and a terminal need the person to hold the computer, as in the app.
       const needsControl = [
         "computer/input",
@@ -744,7 +748,8 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
         if (!call.path.startsWith("computer/") && !needsControl.includes(call.path)) return;
         const steady = async () => {
           const state = await computerState();
-          if (["booting", "suspending"].includes(state)) throw new Error(`computer ${state}`);
+          if (["booting", "suspending", "maintenance"].includes(state))
+            throw new Error(`computer ${state}`);
           return state;
         };
         const state = await vi.waitFor(steady, { timeout: 15_000, interval: 50 });
