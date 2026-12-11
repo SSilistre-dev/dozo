@@ -23,7 +23,11 @@ function routes(closed?: boolean) {
     pluginSubmission: { create, findFirst: vi.fn(), findMany: vi.fn(async () => []) },
   } as unknown as PrismaClient;
   const app = pluginSubmissionRoutes(
-    { prisma, adminEmails: [], webOrigin: "https://app.example.test", clientIp: () => "192.0.2.1" },
+    {
+      prisma,
+      env: { adminEmails: [], webOrigin: "https://app.example.test" },
+      clientIp: () => "192.0.2.1",
+    },
     closed,
   );
   return { app, create };

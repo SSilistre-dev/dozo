@@ -4,7 +4,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 const toast = vi.hoisted(() => ({ error: vi.fn() }));
 vi.mock("@rakazo/ui-web", () => ({ toast }));
 
-import { errorText, toastError } from "./dozo-error-text";
+import { errorDetails, errorText, toastError } from "./dozo-error-text";
 
 const answered = (message: string, status = 400) => Object.assign(new Error(message), { status });
 
@@ -47,5 +47,12 @@ it("is the one way an error becomes a toast", () => {
   toastError("Could not play that clip.", undefined, { id: "read-aloud-error" });
   expect(toast.error).toHaveBeenLastCalledWith("Could not play that clip.", {
     id: "read-aloud-error",
+  });
+});
+
+it("gives an error notice the same copy, with upstream's help link", () => {
+  expect(errorDetails(answered("Code 7 is gone", 404), "Couldn't load credit links")).toEqual({
+    message: "Couldn't load credit links",
+    helpUrl: undefined,
   });
 });

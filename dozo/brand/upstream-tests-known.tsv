@@ -109,6 +109,7 @@ apps/web/src/pages/auth/AdminAccessPage.test.tsx	grants once, holds every contro
 apps/web/src/pages/auth/AdminAccessPage.test.tsx	revokes a grant and reads the list again	b	the fork's grant actions put Revoke in a menu beside Edit and Delete
 apps/web/src/pages/auth/AdminAccessPage.test.tsx	says why a grant failed, keeps what was typed and offers the controls again	b	the fork's grant actions put Revoke in a menu beside Edit and Delete
 apps/web/src/pages/auth/AdminAccessPage.test.tsx	says why a revoke failed	b	the fork's grant actions put Revoke in a menu beside Edit and Delete
+apps/web/src/pages/auth/AdminAccessPage.test.tsx	lists configured credit links and copies the redeem URL	c	the fork's grant actions (DozoGrantActions) render menu components the test's ui-web stand-in does not provide, so the first grant row fails the page before the credit links show
 apps/web/src/pages/auth/Invite.test.tsx	says why the server refuses a link that still exists	a	the invalid-link button names Dozo (Open Dozo)
 apps/web/src/pages/integrations/McpServersOverlay.test.tsx	links callback mismatches in MCP settings to the shared recovery guide	b	Dozo has no docs site: no troubleshooting link
 apps/web/src/pages/model-settings/ModelRoleSettings.test.tsx	reads and saves a Space's own list without mixing it with the account's	b	models: each role list is filtered from the one catalog read the screen makes, not read per role
