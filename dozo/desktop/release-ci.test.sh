@@ -144,7 +144,7 @@ g update-ref refs/remotes/origin/upstream-main "$U2"
 g tag -d "desktop-v$NEXT3" >/dev/null
 g update-ref refs/remotes/origin/main "$C4"
 plan_is "a commit that is not on main" "$C5" "DESKTOP-AUTO: FAIL ($C5, the last deployed commit, is not on main)"
-grep -q 'runs?branch=main&status=success' "$WORK/calls" || bad "plan: it does not ask for the last successful dozo-deploy run on main"
+grep 'runs?branch=main&' "$WORK/calls" | grep -q 'select(.conclusion == "success")' || bad "plan: it does not ask for the last successful dozo-deploy run on main"
 
 # --- run ---
 SHA=$C5

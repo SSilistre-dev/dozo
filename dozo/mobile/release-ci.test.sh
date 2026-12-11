@@ -101,7 +101,7 @@ echo 0 >"$WORK/jobs.30"; echo 1 >"$WORK/jobs.20"; echo 1 >"$WORK/jobs.10"
 out=$(ci commit); rc=$?
 [ "$rc" = 0 ] && [ "$(last "$out")" = "IOS-RELEASE: PASS (the commit to release is ${LIVE:0:12}, the one production runs)" ] || bad "commit: rc=$rc, $out"
 grep -qx "sha=$LIVE" "$WORK/output" && grep -qx 'release=true' "$WORK/output" || bad "commit: outputs are $(tr '\n' ' ' <"$WORK/output")"
-grep -q 'workflows/dozo-deploy.yml/runs?branch=main&status=success' "$WORK/gh.calls" || bad "commit: it did not ask for successful runs on main"
+grep 'workflows/dozo-deploy.yml/runs?branch=main&' "$WORK/gh.calls" | grep -q 'select(.conclusion == "success")' || bad "commit: it did not ask for successful runs on main"
 # A jobs call that failed is not a run that deployed nothing: the run stops, and no older commit
 # (one production no longer runs) is taken in its place.
 rm "$WORK/jobs.30"

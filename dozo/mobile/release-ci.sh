@@ -61,8 +61,9 @@ verdict() {
 commit() {
   local slug=${GITHUB_REPOSITORY:-} runs id candidate deployed sha="" tag upstream
   [ -n "$slug" ] || die "GITHUB_REPOSITORY is not set"
-  runs=$(gh api "repos/$slug/actions/workflows/dozo-deploy.yml/runs?branch=main&status=success&per_page=20" \
-    --jq '.workflow_runs[] | "\(.id) \(.head_sha)"') || die "the dozo-deploy runs could not be listed"
+  # Filtered here, not with the API's status=, which can leave a finished run out for hours.
+  runs=$(gh api "repos/$slug/actions/workflows/dozo-deploy.yml/runs?branch=main&per_page=30" \
+    --jq '.workflow_runs[] | select(.conclusion == "success") | "\(.id) \(.head_sha)"') || die "the dozo-deploy runs could not be listed"
   # Newest first. A run counts only when its deploy job itself succeeded: a run whose jobs were
   # all skipped (DOZO_AUTO_DEPLOY off) deployed nothing.
   while read -r id candidate; do
