@@ -76,6 +76,8 @@ export type PersistentPluginMarketplaceOptions = {
    * made. Defaults to the shared favicon resolver.
    */
   siteIcon?: (origin: string) => Promise<string | null>;
+  /** The server's stop: no refresh starts after it, and a running one ends at once. */
+  signal?: AbortSignal;
   now?: () => number;
 };
 
@@ -105,9 +107,9 @@ async function publicImage(url: string, signal: AbortSignal): Promise<Uint8Array
 }
 
 /** A refresh lease long enough for one cold registry read; it is renewed while the work runs. */
-function postgresExclusive(prisma: PrismaClient) {
+function postgresExclusive(prisma: PrismaClient, signal: AbortSignal) {
   return <T>(work: (lease: RefreshLease) => Promise<T>) =>
-    withLease(prisma, LEASE_KEY, { ttlMs: 60_000 }, work);
+    withLease(prisma, LEASE_KEY, { ttlMs: 60_000, signal }, work);
 }
 
 function defaultSiteIcon() {
@@ -123,7 +125,8 @@ export function createPersistentPluginMarketplace(options: PersistentPluginMarke
   const { prisma, imageUrl } = options;
   const now = options.now ?? Date.now;
   const read = options.read ?? publicRead;
-  const exclusive = options.exclusive ?? postgresExclusive(prisma as PrismaClient);
+  const stopping = options.signal ?? new AbortController().signal;
+  const exclusive = options.exclusive ?? postgresExclusive(prisma as PrismaClient, stopping);
   const fetchImage = options.fetchImage ?? publicImage;
   const siteIcon = options.siteIcon ?? defaultSiteIcon();
   let snapshot: Snapshot | null = null;
@@ -188,7 +191,7 @@ export function createPersistentPluginMarketplace(options: PersistentPluginMarke
   /** Starts a background refresh unless one runs here or one is not due yet. */
   function refreshSoon(): Promise<void> {
     if (refreshing) return refreshing;
-    if (now() < nextAttemptAt) return Promise.resolve();
+    if (stopping.aborted || now() < nextAttemptAt) return Promise.resolve();
     nextAttemptAt = now() + CATALOG_RETRY_MS;
     refreshing = bestEffort("refresh the plugin catalog", refresh()).then(() => {
       refreshing = null;
@@ -201,26 +204,30 @@ export function createPersistentPluginMarketplace(options: PersistentPluginMarke
     await load();
     if (!due()) return;
     try {
-      await exclusive(async (lease) => {
+      await exclusive(async (held) => {
+        // A stop ends the refresh as a lost lease does, so no registry read holds the process.
+        const lease = { ...held, signal: AbortSignal.any([held.signal, stopping]) };
         await load();
         if (!due()) return;
         await fetchCatalog(lease);
         await storeImages(lease);
       });
     } catch (error) {
-      if (!(error instanceof LeaseHeldError)) throw error;
+      if (!(error instanceof LeaseHeldError) && !stopping.aborted) throw error;
     }
   }
 
   async function fetchCatalog(lease: RefreshLease): Promise<void> {
     const failures: string[] = [];
-    const logged: PluginTextReader = (url, maxBytes, signal) =>
-      read(url, maxBytes, signal).catch((error: unknown) => {
+    const logged: PluginTextReader = (url, maxBytes, signal) => {
+      const live = signal ? AbortSignal.any([signal, lease.signal]) : lease.signal;
+      return read(url, maxBytes, live).catch((error: unknown) => {
         const message = error instanceof Error ? error.message : String(error);
         // A file a plugin does not have is an answer, not a failure.
         if (message !== "Request failed: HTTP 404") failures.push(message);
         throw error;
       });
+    };
     const fresh = await createPluginMarketplace(logged).catalog("");
     lease.signal.throwIfAborted();
     const previous = snapshot?.catalog.entries ?? [];
@@ -305,6 +312,7 @@ export function createPersistentPluginMarketplace(options: PersistentPluginMarke
           try {
             body = await sourceImage(source, lease.signal);
           } catch (error) {
+            lease.signal.throwIfAborted();
             // Not an answer: the stored row, a good image included, stays as it is and the
             // source is tried again with the next refresh.
             getLogger().warn("plugin catalog: image fetch failed", { source, error });

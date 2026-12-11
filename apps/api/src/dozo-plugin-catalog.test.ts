@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { describe, expect, it, vi } from "vitest";
 import {
   CATALOG_IMAGE_PATH,
+  dozoPluginCatalogWiring,
   dozoPluginMarketplace,
   mountDozoCatalogImages,
 } from "./dozo-plugin-catalog.js";
@@ -47,14 +48,17 @@ describe("stored plugin catalog wiring", () => {
   it("links images absolutely on the app's own origin and reads with the configured reader", () => {
     const read = vi.fn();
     const prisma = {};
+    const stopping = new AbortController().signal;
     dozoPluginMarketplace({
       prisma: prisma as never,
       pluginMarketplaceRead: read,
       env: { webOrigin: "https://app.example.test/" } as never,
+      ...dozoPluginCatalogWiring(stopping),
     });
     const options = vi.mocked(createPersistentPluginMarketplace).mock.calls[0]![0];
     expect(options.prisma).toBe(prisma);
     expect(options.read).toBe(read);
+    expect(options.signal).toBe(stopping);
     expect(options.imageUrl(`${hash}.webp`)).toBe(
       `https://app.example.test/api/dozo/catalog-images/${hash}.webp`,
     );

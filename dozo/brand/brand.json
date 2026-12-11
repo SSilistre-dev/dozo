@@ -19869,6 +19869,33 @@
       "reason": "chat compaction: a member's request starts in this process with the summary job's own handler; the queued job is its backup"
     },
     {
+      "file": "apps/api/src/app.ts",
+      "find": "import { dozoChatContextWiring } from \"./dozo-chat-context.js\";\nimport { dozoTeachSweep }",
+      "replace": "import { dozoChatContextWiring } from \"./dozo-chat-context.js\";\nimport { dozoPluginCatalogWiring } from \"./dozo-plugin-catalog.js\";\nimport { dozoTeachSweep }",
+      "requires": [
+        "apps/api/src/dozo-plugin-catalog.ts"
+      ],
+      "reason": "plugin catalog: the import of the rule below"
+    },
+    {
+      "file": "apps/api/src/app.ts",
+      "find": "    ...dozoChatContextWiring(jobHandlers),\n    cloudAgent,\n",
+      "replace": "    ...dozoChatContextWiring(jobHandlers),\n    ...dozoPluginCatalogWiring(shutdown.signal),\n    cloudAgent,\n",
+      "requires": [
+        "apps/api/src/dozo-plugin-catalog.ts"
+      ],
+      "reason": "plugin catalog: the server's stop ends a running refresh, so its registry reads do not keep a stopped API alive past the stop's grace"
+    },
+    {
+      "file": "apps/api/src/app.ts",
+      "find": "    warmPluginMarketplace: () => pluginMarketplace.warm(),\n",
+      "replace": "    // Browse reads the stored catalog (dozo-plugin-catalog.ts), which refreshes itself at startup.\n    warmPluginMarketplace: async () => undefined,\n",
+      "requires": [
+        "apps/api/src/dozo-plugin-catalog.ts"
+      ],
+      "reason": "plugin catalog: nothing reads upstream's in-memory copy here, so warming it only doubled the registry reads at startup, and those reads, which no stop ends, could keep a stopped API alive"
+    },
+    {
       "file": "packages/adapters/src/index.ts",
       "find": "export * from \"./dozo-port-preview.js\";\nexport * from \"./dozo-no-computer.prompt.js\";",
       "replace": "export * from \"./dozo-port-preview.js\";\nexport { compactionRequestJob } from \"./dozo-compaction-model.js\";\nexport * from \"./dozo-no-computer.prompt.js\";",
