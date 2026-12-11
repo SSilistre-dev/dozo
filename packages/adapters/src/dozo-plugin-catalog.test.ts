@@ -485,6 +485,25 @@ describe("stored plugin catalog", () => {
     expect(fetchImage).not.toHaveBeenCalled();
   });
 
+  it("ends a running refresh when the server stops, so no registry read outlives the stop", async () => {
+    const store = fakeStore();
+    const stop = new AbortController();
+    const read = vi.fn(
+      (_url: string, _maxBytes?: number, signal?: AbortSignal) =>
+        new Promise<string>((_resolve, reject) =>
+          signal?.addEventListener("abort", () => reject(signal.reason), { once: true }),
+        ),
+    );
+    const fetchImage = vi.fn(async () => png());
+    const { marketplace } = setup(store, { read, fetchImage, signal: stop.signal });
+    await vi.waitFor(() => expect(read).toHaveBeenCalled());
+    stop.abort();
+    await marketplace.settled();
+    expect(store.snapshots.size).toBe(0);
+    expect(fetchImage).not.toHaveBeenCalled();
+    expect(sink.events.filter((event) => event.level === "warn")).toEqual([]);
+  });
+
   it("does not write a snapshot when the lease is gone by the time it commits", async () => {
     const store = fakeStore();
     const lost = new AbortController();
