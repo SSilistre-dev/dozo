@@ -71,6 +71,11 @@ const ALLOWED: Entry[] = [
     why: "a model provider's own subscription sign-in",
   },
   { file: "lib/bots/bot-template-copy.ts", why: "sample text a template bot writes about" },
+  {
+    file: "app/(settings)/signup-survey.tsx",
+    why: "the walkthrough's model slide: a provider's own subscription, and AI credits only outside the store build",
+    guard: { file: "app/(settings)/signup-survey.tsx", token: "storeBuild" },
+  },
 ];
 
 const root = new URL("..", import.meta.url).pathname;

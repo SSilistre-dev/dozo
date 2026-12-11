@@ -16,10 +16,13 @@ export { botProfileMenuOptions } from "./bots/bot-profile-menu";
  * the bot's extra chats, Export is about that chat, and upstream's Clear conversation, which clears
  * the bot's main chat only, is left out.
  */
-export function useBotProfileActions(botId: string, name: string): BotProfileAction[] {
+export function useBotProfileActions(
+  ...args: Parameters<typeof useUpstreamBotProfileActions>
+): BotProfileAction[] {
+  const [botId, name] = args;
   const { t } = useLingui();
   const chatId = useDozoChatId();
-  const actions = useUpstreamBotProfileActions(botId, name);
+  const actions = useUpstreamBotProfileActions(...args);
   const exportChat = useChatExport();
   const trust = useDozoTrustActions(botId);
   const newChat = useDozoNewChat(botId, name);

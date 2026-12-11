@@ -29,6 +29,7 @@ function row(page: Page, email: string) {
 const SECTIONS: [path: string, label: string][] = [
   ["/admin", "Members"],
   ["/admin/plugins", "Plugins"],
+  ["/admin/templates", "Shared bots"],
   ["/admin/settings", "Site settings"],
   ["/admin/plans", "Plans"],
   ["/admin/billing", "Billing"],

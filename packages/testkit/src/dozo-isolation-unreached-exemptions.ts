@@ -140,15 +140,6 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
       "Refused by design before any lookup (400 dozo_extra_chat_not_a_target): an extra chat is not a target here.",
   },
   {
-    path: "botSections/create",
-    kind: "unreached",
-    variant: "chatBotId+chatId",
-    verifiedByCode:
-      'apps/api/src/routes/bots.ts:903 "repos.createBotSection(context.actor, dozoBotOrGroupOnly(input))" \u2014 an extra chat is refused before any lookup; the bot through the caller\'s actor',
-    reason:
-      "Refused by design before any lookup (400 dozo_extra_chat_not_a_target): an extra chat is not a target here.",
-  },
-  {
     path: "threads/clear",
     kind: "unreached",
     variant: "chatBotId+chatId",
@@ -634,5 +625,21 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
       'apps/api/src/dozo-chat-context.ts:155 "const target = await resolveThreadTarget( deps.prisma, actor," — the chat is resolved for the caller\'s actor first',
     reason:
       "The handler resolved the owner's chat; the world's chat has nothing after its summary to compact, so its owner is refused (400 dozo_nothing_to_compact).",
+  },
+  {
+    path: "bots/shareTemplate",
+    kind: "unreached",
+    verifiedByCode:
+      'apps/api/src/bots/bot-template-shares.ts:62 "where: { id: botId, spaceId: actor.spaceId," — the bot is found only in the caller\'s Space, and only its maker may share it',
+    reason:
+      "A conflict for the owner too (409): the world names no server admin to review a shared bot, and the generated fingerprint is not the one the owner's sharing state would give.",
+  },
+  {
+    path: "bots/reviewTemplateShare",
+    kind: "unreached",
+    verifiedByCode:
+      'apps/api/src/routes/bot-templates.ts:52 "reviewTemplateShare: authed.bots.reviewTemplateShare.handler(async ({ context, input }) => { await requireAdmin(deps, context.actor.userId);" — only a server admin reviews a shared bot',
+    reason:
+      "A server admin's procedure: no person in the world is a server admin, so the owner is refused at the admin check too (403). Its id names a share request, a server-wide record; the generator fills it with the bot's id.",
   },
 ];

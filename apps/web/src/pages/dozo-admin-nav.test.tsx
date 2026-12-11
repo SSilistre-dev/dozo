@@ -9,6 +9,9 @@ vi.mock("./auth/AdminAccessPage", () => ({
 vi.mock("./plugins/PluginSubmissionsPanel", () => ({
   PluginSubmissionsPanel: () => <div data-testid="plugins-panel" />,
 }));
+vi.mock("./bot-templates/SharedBotsPanel", () => ({
+  SharedBotsPanel: () => <div data-testid="shared-bots-panel" />,
+}));
 
 import { DOZO_ADMIN_NAV } from "./dozo-admin-nav";
 
@@ -31,6 +34,7 @@ afterEach(async () => {
 it.each([
   ["access", "grants-panel"],
   ["plugins", "plugins-panel"],
+  ["templates", "shared-bots-panel"],
 ])(
   "opens upstream's %s panel as a section of the admin page, without its own page",
   async (path, testId) => {

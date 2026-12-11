@@ -18,6 +18,7 @@ test("the local-model panel looks on this computer, upstream form still works", 
   test.skip(theme !== "light", "the panel does not depend on the theme");
   await page.goto("/onboarding/model", { waitUntil: "domcontentloaded" });
   await expect(page.getByRole("heading", { name: "Connect a model" })).toBeVisible();
+  await page.getByRole("button", { name: "More providers", exact: true }).click();
   await page.getByRole("combobox", { name: "Provider" }).click();
   await expect(page.getByRole("option").first(), "provider list shows options").toBeVisible();
   await page.keyboard.press("Escape");

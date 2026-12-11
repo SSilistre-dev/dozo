@@ -1,4 +1,7 @@
 import { installRelayFetch } from "./dozo-relay-fetch";
+// Activates the default language before the root layout's I18nProvider renders: with Metro's
+// inline requires, nothing else loads the i18n module on a signed-out first launch.
+import "./i18n/i18n";
 
 installRelayFetch(globalThis);
 

@@ -3,7 +3,7 @@
  *
  * The ways to connect a model offered first, in order; the first one present is preselected. Each is
  * an onboarding option value: a provider id, followed by `:sign-in` or `:key` when its catalog entry
- * offers both. Every other provider stays one step away, under "More".
+ * offers both. Every other provider stays one step away, under "More providers".
  */
 export const DOZO_FEATURED_MODEL_OPTIONS: readonly string[] = [
   "openai-codex",

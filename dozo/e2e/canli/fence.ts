@@ -50,8 +50,8 @@ export const WRITES = new Set([
   "marketplace/review",
 ]);
 
-/** Outside the fenced namespaces, these change billing and are refused too. */
-const OTHER_WRITES = new Set(["billing/portal"]);
+/** Outside the fenced namespaces, these change billing or what everyone on the server gets. */
+const OTHER_WRITES = new Set(["billing/portal", "updater/apply", "bots/reviewTemplateShare"]);
 
 export type FenceVerdict = { pass: boolean; reason: string };
 
@@ -59,7 +59,7 @@ export type FenceVerdict = { pass: boolean; reason: string };
 export function fenceVerdict(pathname: string): FenceVerdict {
   if (!pathname.startsWith("/rpc/")) return { pass: true, reason: "not an RPC" };
   const procedure = pathname.slice("/rpc/".length).replace(/\/+$/, "");
-  if (OTHER_WRITES.has(procedure)) return { pass: false, reason: `${procedure} changes billing` };
+  if (OTHER_WRITES.has(procedure)) return { pass: false, reason: `${procedure} changes something` };
   const namespace = procedure.split("/")[0] ?? "";
   if (!FENCED_NAMESPACES.includes(namespace)) return { pass: true, reason: "outside the fence" };
   if (READS.has(procedure)) return { pass: true, reason: "a read" };

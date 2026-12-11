@@ -9,7 +9,7 @@ export type DozoAdminSection = {
   label: MessageDescriptor;
   /**
    * The section's page, loaded when it opens, at `/admin/<path>`. Only the members list has none:
-   * it is the admin page's own. Upstream's free access and plugin pages are their panels here,
+   * it is the admin page's own. Upstream's free access, plugin and shared bot pages are their panels here,
    * without their own header, so the navigation stays.
    */
   page?: LazyExoticComponent<ComponentType>;
@@ -36,6 +36,13 @@ export const DOZO_ADMIN_NAV: readonly DozoAdminSection[] = [
     label: msg`Plugins`,
     page: lazyComponent(() =>
       import("./plugins/PluginSubmissionsPanel").then((module) => module.PluginSubmissionsPanel),
+    ),
+  },
+  {
+    path: "templates",
+    label: msg`Shared bots`,
+    page: lazyComponent(() =>
+      import("./bot-templates/SharedBotsPanel").then((module) => module.SharedBotsPanel),
     ),
   },
   {

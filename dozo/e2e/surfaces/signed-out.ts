@@ -186,6 +186,7 @@ export const signedOut: Surface[] = [
         "/admin/access",
         "/admin/plugins",
         "/admin/defaults",
+        "/admin/templates",
         "/integrations/setup",
         "/mcp/oauth/callback",
         "/messaging/slack/callback",

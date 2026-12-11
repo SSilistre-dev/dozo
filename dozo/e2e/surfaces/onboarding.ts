@@ -21,6 +21,8 @@ export const onboarding: Surface[] = [
       await goto("/onboarding/model");
       const heading = page.getByRole("heading", { name: "Connect a model" });
       await expect(heading).toBeVisible();
+      // Upstream lists the featured providers as buttons and every provider under "More providers".
+      await page.getByRole("button", { name: "More providers", exact: true }).click();
       const provider = page.getByRole("combobox", { name: "Provider" });
       await provider.click();
       await expect(page.getByRole("option").first()).toBeVisible();
