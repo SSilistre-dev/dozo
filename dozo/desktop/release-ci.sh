@@ -100,8 +100,9 @@ plan() {
   local sha tags base server_tag latest floor desktop server server_new=no revision upstream
   [ -n "$R" ] || verdict DESKTOP-AUTO FAIL "GITHUB_REPOSITORY is not set"
   # The commit production runs, which passed the full gate (make qa) there: never main's own tip.
-  sha=$(gh api "repos/$R/actions/workflows/dozo-deploy.yml/runs?branch=main&status=success&per_page=1" \
-    --jq '.workflow_runs[0].head_sha // empty') || verdict DESKTOP-AUTO FAIL "the dozo-deploy runs could not be read"
+  # Filtered here, not with the API's status=, which can leave a finished run out for hours.
+  sha=$(gh api "repos/$R/actions/workflows/dozo-deploy.yml/runs?branch=main&per_page=30" \
+    --jq '[.workflow_runs[] | select(.conclusion == "success")][0].head_sha // empty') || verdict DESKTOP-AUTO FAIL "the dozo-deploy runs could not be read"
   [ -n "$sha" ] || verdict DESKTOP-AUTO FAIL "no successful dozo-deploy run on main: there is no gated commit to release"
   git -C "$repo" merge-base --is-ancestor "$sha" origin/main 2>/dev/null ||
     verdict DESKTOP-AUTO FAIL "$sha, the last deployed commit, is not on main"
