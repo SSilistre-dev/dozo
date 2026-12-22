@@ -213,3 +213,17 @@ export async function choose(page: Page, trigger: Locator, option: string | RegE
   await trigger.click();
   await page.getByRole("option", { name: option, exact: typeof option === "string" }).click();
 }
+
+/**
+ * The bot's screen in the open computer window is connected and drawn: watched, or with this
+ * person's control. Its canvas is there before the connection is, and leaving the screen while it
+ * still connects makes the viewer log an error.
+ */
+export async function expectBotScreen(page: Page, mode: "view" | "control") {
+  await expect(
+    page
+      .frameLocator(`iframe[title="Bot screen"][src*="/session/${mode}/"]`)
+      .locator(":root.noVNC_connected canvas")
+      .first(),
+  ).toBeVisible({ timeout: 90_000 });
+}

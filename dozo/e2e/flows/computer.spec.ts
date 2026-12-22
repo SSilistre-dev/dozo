@@ -1,5 +1,5 @@
 import { readWorld } from "../fixtures";
-import { openBot, openBotPanel } from "../ui";
+import { expectBotScreen, openBot, openBotPanel } from "../ui";
 import { adminBrowser } from "./accounts";
 import { expect, test } from "./flow";
 
@@ -22,6 +22,7 @@ test("computer: start from the bot panel, stop from the admin list", async ({
   await expect(page.getByRole("button", { name: "Take control" })).toBeVisible({
     timeout: 180_000,
   });
+  await expectBotScreen(page, "view");
   await page.keyboard.press("Escape");
   const admin = (await adminBrowser(browser)).page;
   guard.follow(admin);
@@ -30,9 +31,11 @@ test("computer: start from the bot panel, stop from the admin list", async ({
   const mine = computers.getByRole("listitem").filter({ hasText: world.user.email });
   await expect(mine).toBeVisible();
   await mine.getByRole("button", { name: "Stop" }).click();
-  // The admin confirms the stop.
+  // The admin confirms the stop. Reloading before the server has answered would drop the request.
+  const stopped = admin.waitForResponse(/\/rpc\/dozoAdmin\/stopComputer$/, { timeout: 120_000 });
   await admin.getByRole("alertdialog").getByRole("button", { name: "Stop" }).click();
-  // Stopping takes the provider a while; the list is read again until the row is gone.
+  expect((await stopped).ok()).toBe(true);
+  // The list is read again until the row is gone.
   await expect(async () => {
     await admin.reload();
     await expect(admin.getByTestId("admin-status")).toBeVisible();

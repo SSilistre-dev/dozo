@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { readWorld } from "../fixtures";
 import { outDir } from "../scan";
-import { openBot, openBotPanel } from "../ui";
+import { expectBotScreen, openBot, openBotPanel } from "../ui";
 import { expect, test } from "./flow";
 
 // Nothing answers there: the scenario needs no network. Cookies, sign-out and the domain edges
@@ -32,6 +32,7 @@ test("site sessions: sign in from the computer's header with control", async ({ 
   await expect(page.getByRole("button", { name: "Take control" })).toBeVisible({
     timeout: 180_000,
   });
+  await expectBotScreen(page, "view");
   const sites = page.getByTestId("computer-site-sessions");
   await expect(sites).toBeVisible();
   // The header as it was before: the same screen without the one new button.
@@ -62,12 +63,8 @@ test("site sessions: sign in from the computer's header with control", async ({ 
     });
   }).toPass({ timeout: 90_000 });
   await expect(dialog).toBeHidden();
-  // The bot's screen has drawn: its viewer page holds a canvas once it is up.
-  await expect(
-    page.frameLocator('iframe[title="Bot screen"]').locator("canvas").first(),
-  ).toBeVisible({
-    timeout: 90_000,
-  });
+  // Until the screen with control has loaded, the window keeps the one without it.
+  await expectBotScreen(page, "control");
   await shot(page, "4-in-control");
   await page.getByRole("button", { name: "Hand back control" }).click();
   await expect(page.getByRole("button", { name: "Take control" })).toBeVisible({
