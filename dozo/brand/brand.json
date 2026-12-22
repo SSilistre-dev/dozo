@@ -15414,24 +15414,6 @@
       "reason": "organization skill library: a library change comes on the roster signal of every Space of the organization, so open apps read their skills again"
     },
     {
-      "file": "packages/adapters/src/runs/executor/executor-shared-space-authors.test.ts",
-      "find": "import { personalOrManagedOrganizationItemIn } from \"@rakazo/db\";",
-      "replace": "import { personalOrOrganizationItemIn } from \"@rakazo/db\";",
-      "requires": [
-        "packages/db/src/dozo-organization-skills.ts"
-      ],
-      "reason": "organization skill library: the import of the rule below, whose assertion is the only use of upstream's import (upstream now lists skills by the organization's id; the fork's readable condition still names the organization by its Space and member)"
-    },
-    {
-      "file": "packages/adapters/src/runs/executor/executor-shared-space-authors.test.ts",
-      "find": "    expect(agentSkillQuery).toHaveBeenCalledWith(\n      expect.objectContaining({\n        where: personalOrManagedOrganizationItemIn(\n          { userId: \"user-b\", spaceId: \"space-1\" },\n          \"org-1\",\n        ),\n      }),\n    );",
-      "replace": "    expect(agentSkillQuery).toHaveBeenCalledWith(\n      expect.objectContaining({\n        where: {\n          OR: [\n            ...personalOrOrganizationItemIn({ userId: \"user-b\", spaceId: \"space-1\" }).OR,\n            { source: \"user\", id: { in: [] } },\n          ],\n        },\n      }),\n    );",
-      "requires": [
-        "packages/db/src/dozo-organization-skills.ts"
-      ],
-      "reason": "organization skill library: the same assertion for a run in a shared Space: the run's own person's and organization's scope, and beside it only the library skills one read returns"
-    },
-    {
       "file": "packages/adapters/src/tools/skill-tools.test.ts",
       "find": "  NOT?: { id: string };\n  OR?: Scope[];\n};",
       "replace": "  NOT?: { id: string };\n  source?: string;\n  id?: { in: string[] };\n  OR?: Scope[];\n};",
