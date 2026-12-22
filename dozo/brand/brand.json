@@ -17302,8 +17302,8 @@
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
       "find": "{\n  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 111,",
-      "replace": "{\n  \"apps/api/src/account/account-import.ts\": 28,\n  \"apps/api/src/app.ts\": 75,\n  \"apps/api/src/integrations/plugin-submissions.ts\": 2,\n  \"apps/api/src/routes/bots.ts\": 8,\n  \"apps/api/src/routes/threads.ts\": 27,\n  \"apps/api/src/threads/thread-dispatch.ts\": 20,\n  \"apps/mobile/app/(settings)/model-connection.tsx\": 2,\n  \"apps/mobile/app/bot-settings.tsx\": 24,\n  \"apps/mobile/app/index.tsx\": 21,\n  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 111,",
-      "reason": "repository checks on the branded tree: an entry is the exact number of lines past the 1000-line limit, and the anchored rules change it for account-import.ts (upstream 997 lines, branded 1028), app.ts (upstream 990 lines, branded 1075), plugin-submissions.ts (upstream 1000 lines, branded 1002), bots.ts (upstream 997 lines, branded 1008), threads.ts (upstream 971 lines, branded 1027), thread-dispatch.ts (upstream 999 lines, branded 1020), model-connection.tsx (upstream 999 lines, branded 1002), bot-settings.tsx (upstream 993 lines, branded 1024), index.tsx (upstream 998 lines, branded 1021)"
+      "replace": "{\n  \"apps/api/src/account/account-import.ts\": 28,\n  \"apps/api/src/app.ts\": 78,\n  \"apps/api/src/integrations/plugin-submissions.ts\": 2,\n  \"apps/api/src/routes/bots.ts\": 8,\n  \"apps/api/src/routes/threads.ts\": 27,\n  \"apps/api/src/threads/thread-dispatch.ts\": 20,\n  \"apps/mobile/app/(settings)/model-connection.tsx\": 2,\n  \"apps/mobile/app/bot-settings.tsx\": 24,\n  \"apps/mobile/app/index.tsx\": 21,\n  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 111,",
+      "reason": "repository checks on the branded tree: an entry is the exact number of lines past the 1000-line limit, and the anchored rules change it for account-import.ts (upstream 997 lines, branded 1028), app.ts (upstream 990 lines, branded 1078), plugin-submissions.ts (upstream 1000 lines, branded 1002), bots.ts (upstream 997 lines, branded 1008), threads.ts (upstream 971 lines, branded 1027), thread-dispatch.ts (upstream 999 lines, branded 1020), model-connection.tsx (upstream 999 lines, branded 1002), bot-settings.tsx (upstream 993 lines, branded 1024), index.tsx (upstream 998 lines, branded 1021)"
     },
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
@@ -22418,6 +22418,30 @@
       "find": "#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"Đến\"\n",
       "replace": "msgid \"To\"\nmsgstr \"Đến\"\n\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgctxt \"recipient\"\nmsgid \"To\"\nmsgstr \"Đến\"\n",
       "reason": "The mail viewer's To is a recipient, not the end of a date range: its own message, with the word this language already had."
+    },
+    {
+      "file": "apps/mobile/components/thread/header/group-seats.tsx",
+      "find": "type SeatMember = { botId?: string; name?: string; color: string };",
+      "replace": "type SeatMember = { botId?: string; name?: string; color: string; avatarSet?: string | null };",
+      "reason": "Dozo avatars on mobile: a group header's seat draws a bot in the birds pack as its bird, as its avatar does."
+    },
+    {
+      "file": "apps/mobile/components/thread/header/group-seats.tsx",
+      "find": "  return dozoSeatArt(member.botId ?? member.name, member.color, page.foreground);",
+      "replace": "  return dozoSeatArt(member.botId ?? member.name, member.color, page.foreground, member.avatarSet);",
+      "reason": "Dozo avatars on mobile: a group header's seat draws a bot in the birds pack as its bird, as its avatar does."
+    },
+    {
+      "file": "packages/i18n/src/import-need.ts",
+      "find": "{ id: \"90AAFu\", message: \"Not used by Rakazo\" }",
+      "replace": "{ id: \"tCtuGe\", message: \"Not used by Rakazo\" }",
+      "reason": "import screen: the message id is Lingui's hash of the text, and the name in the text changes, so the id must follow it or the screen shows the raw id"
+    },
+    {
+      "file": "packages/i18n/src/import-need.ts",
+      "find": "{ id: \"kR-emp\", message: \"Not supported in Rakazo\" }",
+      "replace": "{ id: \"2VXfuU\", message: \"Not supported in Rakazo\" }",
+      "reason": "import screen: the message id is Lingui's hash of the text, and the name in the text changes, so the id must follow it or the screen shows the raw id"
     },
     {
       "file": "apps/mobile/app/(settings)/account.tsx",

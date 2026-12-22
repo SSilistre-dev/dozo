@@ -22,7 +22,11 @@ import {
   waitUntilBotIdle,
 } from "./dozo-isolation.test-support.js";
 import { seedAppItems } from "./dozo-isolation-seed-apps.test-support.js";
-import { seedImageMessage, seedPhoneCall } from "./dozo-isolation-seed-calls.test-support.js";
+import {
+  seedImageMessage,
+  seedPhoneCall,
+  seedSideChat,
+} from "./dozo-isolation-seed-calls.test-support.js";
 import { asSystem } from "./system-db.js";
 
 const pageSource = (heading: string) =>
@@ -124,6 +128,7 @@ export async function seedTarget(
       notes.push(`${name}: could not be seeded (${String(error).slice(0, 200)})`);
     }
   };
+  await sendStep("side chat", () => seedSideChat(world, owner, spaceId, ids, mark));
   // A file in the bot's home, written by the bot's own tool, and an attachment sent the way the
   // composer sends one: uploaded first, then named by the message.
   await sendStep("computer file", async () => {

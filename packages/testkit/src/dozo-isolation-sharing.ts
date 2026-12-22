@@ -12,6 +12,7 @@ export const NEVER_SHARED_KINDS: readonly string[] = [
   "audit",
   "usage",
   "messagingaddress",
+  "sidemessage",
 ];
 
 /**

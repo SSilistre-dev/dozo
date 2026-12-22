@@ -70,6 +70,7 @@ jobs:
         run: dozo/docker/build.sh stage
 
       - name: Apply brand and run leak gate
+        id: brand
         run: dozo/docker/build.sh brand
 
       # Upstream's `pnpm checks` on the branded tree, in a throwaway git repository inside the
@@ -116,7 +117,9 @@ jobs:
       # Every route, settings section and overlay of the branded web app is crawled or skipped with a
       # reason (dozo/e2e/surfaces.ts). It reads the staged tree only, no stack and no browser, so a
       # moved or renamed upstream file is caught here and not by the nightly e2e run.
+      # This step and the next two also run after a red check above, so one run shows every failure.
       - name: e2e inventory
+        if: ${{ !cancelled() && steps.brand.outcome == 'success' }}
         run: dozo/e2e/inventory.sh
 
       # The fork's own tests and the per-file coverage floor. A runner starts with no dependency
@@ -124,6 +127,7 @@ jobs:
       # the container only, nothing on the runner). Network and Docker are all it needs; the Node
       # image is already there from make olc.
       - name: Fork unit tests and coverage floor
+        if: ${{ !cancelled() && steps.brand.outcome == 'success' }}
         run: dozo/docker/gate.sh unit
 
       # The web startup budget (scripts/checks/bundle-size.mjs) on the branded web build: the
@@ -131,6 +135,7 @@ jobs:
       # without the runtime image or the other services), then the step `make qa` runs after build.
       # Red (exit 2) over the limit; the log always has the `web-startup:` line.
       - name: Branded web build and startup budget
+        if: ${{ !cancelled() && steps.brand.outcome == 'success' }}
         run: |
           docker build --target build -t dozo-budget-web -f infra/compose/Dockerfile dozo/.stage/src
           DOZO_BUDGET_IMAGE=dozo-budget-web dozo/docker/gate.sh budget

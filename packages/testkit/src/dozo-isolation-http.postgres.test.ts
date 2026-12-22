@@ -77,12 +77,14 @@ const FILE_ROUTE = /artifact|attachment|avatar|logo|upload|download|file|media|i
  * current version shows (the token is the bearer link; the image is looked up under that version),
  * an installed page app's pictures, which only its own token opens (the page is the token's, the
  * picture is looked up under it), a page's app icon, drawn from the page's own icon and colour
- * for its owner's session only, and a bot's photo, for a signed-in member of the bot's Space only
- * (the test below calls it as the owner, as B and anonymously).
+ * for its owner's session only, and a bot's photo, for a signed-in member of the bot's Space or,
+ * small, for an API key of such a member (the test below calls both as the owner, as B and
+ * anonymously).
  */
 const REVIEWED_FILE_ROUTES = [
   "GET /api/artifacts/:artifactId",
   "GET /api/dozo/catalog-images/:file",
+  "GET /api/v1/bot-avatars/:spaceId/:botId",
   "GET /api/v1/bot-avatars/:spaceId/:botId/:version",
   "GET /api/v1/page-app/images/:imageId",
   "GET /api/v1/pages/:pageId/app-icon/:file",
@@ -869,7 +871,10 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
         `[isolation-http] bots export: ${statuses.join(", ")}; B's own link ${first.status}, second use ${again.status}, with A's session ${asA.status} (a bearer link by design)`,
       );
       expect(first.status).toBe(200);
-      expect(findCanaries(first.text, Bown.canaries).length, "B's archive holds B's bot").toBeGreaterThan(0);
+      expect(
+        findCanaries(first.text, Bown.canaries).length,
+        "B's archive holds B's bot",
+      ).toBeGreaterThan(0);
       expect(again.status, "a used link").toBe(410);
       for (const [name, answer] of Object.entries({ first, again, asA }))
         expect(foreignLeaks(answer, scan, ids), `B's archive (${name})`).toEqual([]);
@@ -1369,6 +1374,50 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
       } finally {
         await system.bot.update({ where: { id: botId }, data: { color } });
       }
+      // The small photo an API key's person reads, by the bot's Space and id alone.
+      const small = `/api/v1/bot-avatars/${P.spaceId}/${botId}`;
+      const withKey = (key?: string) =>
+        send(world, small, { headers: key ? { authorization: `Bearer ${key}` } : {} });
+      const ownSmall = await withKey(apiKeys.a);
+      expect(ownSmall.status, "A's key reads A's bot photo").toBe(200);
+      expect(ownSmall.headers).toContain("content-type: image/");
+      for (const [name, key] of [
+        ["B's key", apiKeys.b],
+        ["anonymous", undefined],
+      ] as const) {
+        const answer = await withKey(key);
+        expect(answer.status, name).toBeGreaterThanOrEqual(400);
+        expect(answer.headers, name).not.toContain("content-type: image/");
+      }
+    });
+
+    it("gives a watch a call credential for the caller's own Space only", async () => {
+      const { A, B, P } = world;
+      const issue = async (cookie: string | undefined, spaceId: string) => {
+        const answer = await send(world, "/api/voice/live/watch", {
+          method: "POST",
+          headers: { ...(cookie ? { cookie } : {}), "x-rakazo-space-id": spaceId, origin: ORIGIN },
+        });
+        const { credential } = JSON.parse(answer.text) as { credential?: string };
+        // The ids it is good for, in the signed part before the dot, after the prefix.
+        const claims = credential?.split(".")[0]?.split("_").slice(2).join("_") ?? "";
+        return { answer, claims: Buffer.from(claims, "base64url").toString() };
+      };
+      const own = await issue(A.cookie, P.spaceId);
+      expect(own.answer.status, own.answer.text).toBe(200);
+      expect(own.claims).toContain(A.userId);
+      expect(own.claims).toContain(P.spaceId);
+      const other = await issue(B.cookie, B.spaceId);
+      expect(other.claims).toContain(B.userId);
+      expect(other.claims).not.toContain(P.spaceId);
+      for (const [name, cookie] of [
+        ["B with P's header", B.cookie],
+        ["anonymous", undefined],
+      ] as const) {
+        const { answer } = await issue(cookie, P.spaceId);
+        expect(answer.status, name).toBe(401);
+        expect(answer.text, name).not.toContain("credential");
+      }
     });
 
     it("does not switch a browser into an account it is not signed in to", async () => {
@@ -1470,10 +1519,10 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
       const authRoutes = [
         ...new Set(AUTH_ENDPOINTS.map((item) => `${item.method} ${item.path.split("?")[0]}`)),
       ];
-      expect(
-        routes.filter((route) => !exempt.has(route) && !classified.has(route)),
-        "raw routes with no entry in ROUTE_DATA",
-      ).toEqual([]);
+      const unlisted = routes.filter((route) => !exempt.has(route) && !classified.has(route));
+      expect(unlisted, `raw routes with no entry in ROUTE_DATA\n${unlisted.join("\n")}`).toEqual(
+        [],
+      );
       expect(
         [...classified.keys()].filter((route) => !routes.includes(route)),
         "ROUTE_DATA entries for routes the app no longer registers",

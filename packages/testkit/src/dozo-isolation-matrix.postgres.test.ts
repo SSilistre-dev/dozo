@@ -70,9 +70,14 @@ const OWNER_WRITES_FIRST = new Set(["bots/reorder", "skills/appendEvent"]);
 /**
  * Writes the owner's control makes after its other writes: an allowed domain limits who may join
  * the owner's organization, so the invitation to the owner's own address is accepted before it.
- * Its removal, a destructive call, lifts the limit again at the end.
+ * Its removal, a destructive call, lifts the limit again at the end. A policy and a member's budget
+ * limit the owner's later calls the same way.
  */
-const OWNER_WRITES_LAST = new Set(["organizations/members/addAllowedDomain"]);
+const OWNER_WRITES_LAST = new Set([
+  "organizations/members/addAllowedDomain",
+  "organizations/setPolicy",
+  "organizations/members/setBudget",
+]);
 
 /**
  * Removals the owner's control makes last, in this order: everything else hangs off what they
@@ -951,7 +956,9 @@ describeWithDatabase("the designed sharing table", () => {
     const unseen = Object.entries(DESIGNED_SHARING).flatMap(([path, kinds]) =>
       kinds.filter((kind) => !designedSeen.get(path)?.has(kind)).map((kind) => `${path}: ${kind}`),
     );
-    expect(unseen, "designed sharing pairs no call showed (stale entries)").toEqual([]);
+    expect(unseen, named("designed sharing pairs no call showed (stale entries)", unseen)).toEqual(
+      [],
+    );
   });
 
   it("says for every pair seen only some of the time when it is shown and when it is not", () => {
