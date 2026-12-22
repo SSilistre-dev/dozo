@@ -8,6 +8,10 @@ export function throwawayUser() {
   return { email: `e2e-${id}@example.test`, name: `E2E ${id}`, password: PASSWORD };
 }
 
+/** What a server without outgoing mail says instead of the reset form, in English and Turkish. */
+export const NO_RESET_MAIL =
+  /Password reset emails aren’t enabled on this server|bu sunucuda parola sıfırlama e-postaları etkin değil/;
+
 /** Opens the email form when the server offers a provider chooser first. */
 export async function openEmailForm(page: Page) {
   // Email-first sign-in shows the address alone with "Use a password instead"; a server without

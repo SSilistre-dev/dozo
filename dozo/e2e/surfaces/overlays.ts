@@ -20,7 +20,12 @@ export const overlays: Surface[] = [
         .click();
       await scan("a built-in skill");
       await gotoStable(page, `/app/${world.chiefId}?skills`);
-      await page.getByRole("button", { name: "New skill" }).click();
+      await page.getByTestId("skills-add-menu").click();
+      const write = page.getByRole("menuitem", { name: "Write manually" });
+      await expect(write).toBeVisible();
+      await scan("add menu");
+      await write.click();
+      await expect(page.getByRole("textbox", { name: "SKILL.md" })).toBeVisible();
       await scan("new skill editor");
     },
   },
@@ -30,7 +35,8 @@ export const overlays: Surface[] = [
     async reach({ page, world, scan }) {
       await openBot(page, world.chiefId, "Chief");
       await gotoStable(page, `/app/${world.chiefId}?skills`);
-      await page.getByRole("button", { name: "From GitHub" }).click();
+      await page.getByTestId("skills-add-menu").click();
+      await page.getByRole("menuitem", { name: "From GitHub" }).click();
       await expect(page.getByTestId("skills-git-import")).toBeVisible();
       await scan("git import");
     },

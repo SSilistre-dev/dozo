@@ -7,6 +7,12 @@ export const onboarding: Surface[] = [
     group: "onboarding",
     covers: ["onboarding:survey", "route:/onboarding/:step?"],
     async reach({ page, goto, scan }) {
+      // Only a billing server asks these questions; this one sends the account on to the app.
+      await page.route("**/rpc/me", async (route) => {
+        const response = await route.fetch();
+        const body = (await response.json()) as { json: Record<string, unknown> };
+        await route.fulfill({ response, json: { json: { ...body.json, needsSignupSurvey: true } } });
+      });
       await goto("/onboarding/survey");
       await expect(page.getByText("Welcome to Dozo")).toBeVisible();
       await scan("survey");
