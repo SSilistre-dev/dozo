@@ -108,6 +108,7 @@ describePostgres("command rules (PostgreSQL)", () => {
       cwd: "~/app",
       effect: "allow",
       computer: "hosted",
+      canAllow: true,
     });
   });
 

@@ -35,6 +35,7 @@ export {
   dozoChatRpc,
   dozoChatTarget,
   dozoIsOpenChat,
+  dozoMeetingDestination,
   useDozoChatRedirect,
   useDozoOpenChat,
   useListKey,

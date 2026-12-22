@@ -13,6 +13,7 @@ mobile-ios-simulator.yml
 model-catalog-bump.yml
 nightly-verification.yml
 playwright.yml
+pr-metadata-request.yml
 pr-metadata.yml
 pr-screenshots-manual.yml
 pr-screenshots.yml
@@ -29,9 +30,11 @@ release-desktop.yml
 release-exact.yml
 release-google-play.yml
 release-mobile.yml
+replay-ui.yml
 review-bot.yml
 security.yml
 test-suites.yml
 topology-verification.yml
 translation-catalogs.yml
 weekly-dependencies.yml
+weekly-disposable-domains.yml

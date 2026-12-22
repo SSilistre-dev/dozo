@@ -1,10 +1,11 @@
 import type { DozoWaitingWork } from "@rakazo/contracts";
 import { isApprovalAskBlock } from "@rakazo/core";
 import { GUEST_ROLE } from "./billing/billing.js";
+import { visibleBotSql } from "./bots/bot-access.js";
 import type { PrismaClient } from "./database/client.js";
 import { runAsSystem } from "./database/row-security.js";
 import { homeOrganizationId } from "./spaces/spaces.js";
-import { pendingAskIn } from "./threads/thread-ask.js";
+import { pendingAskIn } from "./threads/message-blocks.js";
 
 /** How many of the newest cards the list carries. */
 const DOZO_WAITING_APPROVALS_SHOWN = 20;
@@ -66,7 +67,9 @@ export function dozoWaitingApprovals(
         AND (dc."threadId" IS NULL OR dc."archivedAt" IS NULL)
         AND (t."groupId" IS NULL OR EXISTS (SELECT 1 FROM chat_groups g
           WHERE g.id = t."groupId" AND g."archivedAt" IS NULL))
-        AND (r."userId" = ${userId} OR b."userId" = ${userId}
+        -- Their own run's only while they still see its bot; the owners below always do.
+        AND ((r."userId" = ${userId} AND ${visibleBotSql(userId, false, "b")})
+          OR b."userId" = ${userId}
           OR 'owner' = ANY(string_to_array(replace(s.role, ' ', ''), ',')))
         AND EXISTS (SELECT 1 FROM external_effects e
           WHERE e."runId" = r.id AND e.status = 'intended')

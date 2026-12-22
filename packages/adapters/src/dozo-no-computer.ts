@@ -1,4 +1,5 @@
 import { bestEffort } from "@rakazo/logging";
+import { DEV_SANDBOX_TOOL } from "./computers/dev-sandboxes/dev-sandbox.tool-definition.js";
 import {
   sandboxAllowance,
   sandboxHourlyCostMicros,
@@ -32,6 +33,8 @@ export const CLOUD_COMPUTER_TOOL_NAMES: ReadonlySet<string> = new Set([
   "browser_snapshot",
   "browser_act",
   "request_takeover",
+  // A dev sandbox is started on the same hours.
+  DEV_SANDBOX_TOOL,
 ]);
 
 /**

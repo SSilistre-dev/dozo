@@ -11,7 +11,7 @@ dozo/e2e/hosted-login/run.sh                                   # the release in 
 DOZO_E2E_MANIFEST=<dist>/manifest.json dozo/e2e/hosted-login/run.sh   # a bundle built here
 ```
 
-A local build: `dozo/server-bundle/build.sh <out>`, then in `node:24.22-slim`
+A local build: `dozo/server-bundle/build.sh <out>`, then in `node:24.24-slim`
 `node dozo/server-bundle/runtimes.mjs <out>/dist linux-x64 && node dozo/server-bundle/manifest.mjs
 <out>/dist file:///dist` (as `smoke.sh` does). Last line `HOSTED LOGIN E2E: PASS|FAIL`; exit 0 or
 2. CI runs it after the server bundle's smoke test (`dozo-server-bundle`, job Smoke linux-x64).

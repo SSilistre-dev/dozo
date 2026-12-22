@@ -159,7 +159,9 @@ describe("listing accounts", () => {
 
 describe("suspending an account", () => {
   it("deactivates it and ends its sessions, and restores it", async () => {
-    const { as, prisma, sessions, users, removePush } = setup();
+    const { as, prisma, sessions, users, removePush, ctx } = setup();
+    const disconnectUser = vi.fn(async () => undefined);
+    Object.assign(ctx.deps, { meetingCalendar: { disconnectUser } });
     expect(await as("admin").setSuspended({ userId: "ada", suspended: true })).toEqual({
       suspended: true,
     });
@@ -168,6 +170,9 @@ describe("suspending an account", () => {
     expect(sessions().some((row) => row.userId === "ada")).toBe(false);
     expect(sessions().some((row) => row.userId === "admin")).toBe(true);
     expect(removePush).toHaveBeenCalledWith("ada");
+    expect(prisma.desktopPushDevice.deleteMany).toHaveBeenCalledWith({ where: { userId: "ada" } });
+    // Its bots join no more meetings from the calendar it connected.
+    expect(disconnectUser).toHaveBeenCalledExactlyOnceWith("ada");
     expect((await as("admin").users({ query: "ada" })).users[0]).toMatchObject({
       suspended: true,
       lastSeenAt: null,
@@ -808,8 +813,10 @@ describe("signing an account out everywhere", () => {
     expect(devices[0]?.revokedAt).toBeInstanceOf(Date);
     expect(disconnect).toHaveBeenCalledWith("device-ada", "session-ended");
     expect(removePush).toHaveBeenCalledWith("ada");
+    expect(prisma.desktopPushDevice.deleteMany).toHaveBeenCalledWith({ where: { userId: "ada" } });
     expect(prisma.callPushDevice.deleteMany).toHaveBeenCalledWith({ where: { userId: "ada" } });
     expect(prisma.messagingLinkCode.deleteMany).toHaveBeenCalledWith({ where: { userId: "ada" } });
+    expect(prisma.pageApp.deleteMany).toHaveBeenCalledWith({ where: { userId: "ada" } });
     // Links to its bots' screens stop working.
     expect(prisma.bot.updateMany).toHaveBeenCalledWith({
       where: { userId: "ada" },

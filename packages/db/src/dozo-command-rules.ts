@@ -1,8 +1,10 @@
 import type { DozoCommandComputer, DozoCommandRuleEffect, DozoCommandRuleView } from "@rakazo/core";
 import { commandRuleCwd, literalCommandWords } from "@rakazo/core";
 import { z } from "zod";
+import { OrganizationApprovalError } from "./bots/approval-settings.js";
 import type { Prisma, PrismaClient } from "./database/client.js";
 import { readJsonColumn } from "./database/json-column.js";
+import { organizationPolicyForSpace } from "./spaces/organization-policy.js";
 
 /**
  * The tools whose "Always allow this command" answer saves a command rule here instead of a rule
@@ -27,6 +29,7 @@ export type DozoCommandRuleRow = DozoCommandRuleView & {
   botId: string;
   botName: string;
   words: string[];
+  canAllow: boolean;
 };
 
 /** Every command rule the member keeps for this bot, on both computers, for the run's gate. */
@@ -37,6 +40,18 @@ export function readDozoCommandRules(
   return db.$queryRaw<DozoCommandRuleView[]>`
     SELECT words, cwd, effect, computer FROM dozo_command_policies
     WHERE "userId" = ${key.userId} AND "botId" = ${key.botId}`;
+}
+
+/**
+ * Refuses a lasting allow while the Space's organization has permanent approvals off, as
+ * saveApprovalRule refuses its own: kept, it would come back once the organization allows them again.
+ */
+export async function requirePermanentApprovals(
+  tx: Prisma.TransactionClient,
+  spaceId: string,
+): Promise<void> {
+  const { allowPermanentApprovals } = await organizationPolicyForSpace(tx, spaceId);
+  if (!allowPermanentApprovals) throw new OrganizationApprovalError("permanent approvals");
 }
 
 const ShellRequest = z.object({ command: z.string(), cwd: z.unknown().optional() });
@@ -61,6 +76,7 @@ export async function saveDozoCommandRule(
   );
   const words = request && literalCommandWords(request.command);
   if (!request || !words) return;
+  await requirePermanentApprovals(tx, owner.spaceId);
   await tx.$executeRaw`
     INSERT INTO dozo_command_policies ("userId", "spaceId", "botId", computer, words, cwd)
     VALUES (${owner.userId}, ${owner.spaceId}, ${owner.botId}, ${owner.computer},
@@ -70,13 +86,22 @@ export async function saveDozoCommandRule(
       WHERE dozo_command_policies.effect = 'allow_prefix'`;
 }
 
-/** The member's command rules in one Space, newest first, with the bot each is for. */
-export function listDozoCommandRules(db: Db, member: Member): Promise<DozoCommandRuleRow[]> {
-  return db.$queryRaw<DozoCommandRuleRow[]>`
+/**
+ * The member's command rules in one Space, newest first, with the bot each is for and whether the
+ * organization lets a rule be set to allow.
+ */
+export async function listDozoCommandRules(
+  db: Db & Pick<PrismaClient, "space">,
+  member: Member,
+): Promise<DozoCommandRuleRow[]> {
+  const rows = await db.$queryRaw<Omit<DozoCommandRuleRow, "canAllow">[]>`
     SELECT r.id, r."botId", b.name AS "botName", r.words, r.cwd, r.effect, r.computer
     FROM dozo_command_policies r JOIN bots b ON b.id = r."botId"
     WHERE r."userId" = ${member.userId} AND r."spaceId" = ${member.spaceId}
     ORDER BY r."createdAt" DESC, r.id DESC`;
+  if (!rows.length) return [];
+  const { allowPermanentApprovals } = await organizationPolicyForSpace(db, member.spaceId);
+  return rows.map((row) => ({ ...row, canAllow: allowPermanentApprovals }));
 }
 
 /** The words and folder of one of the member's rules in the Space; another member's id finds nothing. */
@@ -109,7 +134,8 @@ async function retirePreviousRule(db: Db, member: Member, id: string): Promise<v
 
 /**
  * Changes what one of the member's rules in the Space does, in one transaction with removing its
- * old copy; another member's id changes nothing.
+ * old copy; another member's id changes nothing. Only a block may be set while the organization has
+ * permanent approvals off.
  */
 export async function updateDozoCommandRule(
   tx: Prisma.TransactionClient,
@@ -117,6 +143,7 @@ export async function updateDozoCommandRule(
   id: string,
   effect: DozoCommandRuleEffect,
 ): Promise<void> {
+  if (effect !== "block") await requirePermanentApprovals(tx, member.spaceId);
   if (effect !== "allow") await retirePreviousRule(tx, member, id);
   await tx.$executeRaw`
     UPDATE dozo_command_policies SET effect = ${effect}, "updatedAt" = CURRENT_TIMESTAMP

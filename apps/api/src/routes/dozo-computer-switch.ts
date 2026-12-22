@@ -9,8 +9,12 @@ import {
   switchLeaseKey,
 } from "@rakazo/adapters";
 import type { Actor, Bot, ComputerMode } from "@rakazo/contracts";
+import { ClientError } from "@rakazo/core";
+import type { Prisma } from "@rakazo/db";
 import {
+  assertCanChangeLockedBot,
   assertLeaseHeld,
+  botAccessOf,
   ensureComputerRecord,
   LeaseHeldError,
   runAsSystem,
@@ -34,6 +38,21 @@ const COMPUTER_FIELDS = {
   providerRef: true,
   scope: true,
 } as const;
+
+/**
+ * What upstream's own switch checks under the bot's row lock (`setBotComputer`): the person may
+ * change the bot, and a bot shared with selected people stays off the Team Computer.
+ */
+async function assertMaySwitch(
+  tx: Prisma.TransactionClient,
+  actor: Actor,
+  botId: string,
+  mode: ComputerMode,
+) {
+  const bot = await assertCanChangeLockedBot(tx, actor, botId);
+  if (mode === "team" && botAccessOf(bot) === "selected")
+    throw new ClientError("CONFLICT", "Bots with restricted access cannot use the Team Computer.");
+}
 
 /**
  * Switch the bot's computer and move its files and browser sign-ins with it, holding the bot's
@@ -63,6 +82,7 @@ export async function switchBotComputerWithFiles(
       switchLeaseKey(bot.id),
       { ttlMs: SWITCH_LEASE_MS, signal: context.signal },
       async (lease) => {
+        await deps.prisma.$transaction((tx) => assertMaySwitch(tx, actor, bot.id, mode));
         const from = await deps.prisma.computer.findUniqueOrThrow({
           where: { id: input.fromComputerId },
           select: COMPUTER_FIELDS,
@@ -83,6 +103,7 @@ export async function switchBotComputerWithFiles(
             flip: () =>
               deps.prisma.$transaction(async (tx) => {
                 await assertLeaseHeld(tx, lease);
+                await assertMaySwitch(tx, actor, bot.id, mode);
                 // Again inside the transaction, so the per-person computer limit holds with the link.
                 await ensureComputerRecord(tx, record);
                 await tx.bot.update({ where: { id: bot.id }, data: { computerId: to.id } });

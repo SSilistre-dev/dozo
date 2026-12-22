@@ -39,6 +39,7 @@ const FIELD_KEYS: Record<string, PoolKey> = {
   expectedThreadId: "threadId",
   chatId: "chatId",
   groupId: "groupId",
+  sideThreadId: "sideThreadId",
   messageId: "messageId",
   replyToMessageId: "messageId",
   lastMessageId: "messageId",
@@ -140,11 +141,15 @@ const PATH_FIELD_KEYS: Record<string, Record<string, PoolKey>> = {
   "messaging/connections/revoke": { connectionId: "messagingConnectionId" },
   "messaging/installations/remove": { id: "messagingInstallationId" },
   "messaging/installations/setBot": { id: "messagingInstallationId" },
+  "messaging/personal/save": { id: "messagingInstallationId" },
+  "messaging/personal/remove": { id: "messagingInstallationId" },
   "computer/dismissUpdate": { id: "computerUpdateId" },
   "dozoAdmin/stopComputer": { computerId: "computerId" },
-  // A mention chip names a bot (the first kind of chip).
-  "threads/send": { id: "botId" },
-  "threads/sendWithRoutines": { id: "botId" },
+  // A mention chip names a bot; a picture picked on screen is an upload.
+  "threads/send": { id: "botId", imageArtifactId: "artifactId" },
+  "threads/sendWithRoutines": { id: "botId", imageArtifactId: "artifactId" },
+  // A finished answer of the bot's: only one becomes a page, and its words are no canary.
+  "threads/createReplyPage": { messageId: "plainReplyMessageId" },
   // The organization's own app connection, model connection and shared logins.
   "connections/reconnectOrganization": { connectionId: "organizationConnectionId" },
   "models/organizationConnections/select": {
@@ -174,9 +179,10 @@ const PATH_FIELD_KEYS: Record<string, Record<string, PoolKey>> = {
 };
 /** Values a procedure's own field needs, where the plain string of the generic ones is refused. */
 const PATH_FIELD_VALUES: Record<string, Record<string, string | boolean>> = {
-  // A quoted passage is checked against its message: the seed's first message ends in "hello".
-  "threads/send": { text: "hello" },
-  "threads/sendWithRoutines": { text: "hello" },
+  // A quoted passage is checked against its message: the seed's first message ends in "hello". The
+  // mention chip is a bot's: a person's chip with a bot's id refuses the whole group send.
+  "threads/send": { text: "hello", kind: "bot" },
+  "threads/sendWithRoutines": { text: "hello", kind: "bot" },
   // An agent a paired computer can run, so the owner's own call connects it.
   "dozoCliAccounts/connect": { provider: "codex-agent" },
   // A link's token in its own shape: no live link has it, so both are refused as not found.
@@ -512,8 +518,13 @@ class Generator {
           ? FIELD_VALUES[field]
           : false;
       }
-      case "literal":
-        return (def.values as unknown[])[0];
+      case "literal": {
+        const values = def.values as unknown[];
+        const pathValue =
+          field === undefined ? undefined : PATH_FIELD_VALUES[this.procedure]?.[field];
+        // A union then takes its option of that kind.
+        return pathValue === undefined || values.includes(pathValue) ? values[0] : FAIL;
+      }
       case "enum":
         return Object.values(def.entries as Record<string, unknown>)[0];
       case "array": {
@@ -569,8 +580,8 @@ class Generator {
   }
 }
 
-/** The fields of a top-level object input that are optional and name something. */
-function optionalIdFields(procedure: string, schema: ZodLike): string[] {
+/** The fields of a top-level object input, by name. */
+function topFields(schema: ZodLike): [string, ZodLike][] {
   let def = schema._zod.def;
   while (["optional", "pipe", "default"].includes(def.type)) {
     def = ((def.innerType ?? def.in) as ZodLike)._zod.def;
@@ -579,19 +590,22 @@ function optionalIdFields(procedure: string, schema: ZodLike): string[] {
     def.type === "intersection"
       ? [(def.left as ZodLike)._zod.def, (def.right as ZodLike)._zod.def]
       : [def];
-  const fields: string[] = [];
-  for (const object of objects) {
-    if (object.type !== "object") continue;
-    for (const [key, child] of Object.entries(object.shape as Record<string, ZodLike>)) {
-      if (
+  return objects.flatMap((object) =>
+    object.type === "object" ? Object.entries(object.shape as Record<string, ZodLike>) : [],
+  );
+}
+
+/** The fields of a top-level object input that are optional and name something. */
+function optionalIdFields(procedure: string, schema: ZodLike): string[] {
+  return topFields(schema)
+    .filter(
+      ([key, child]) =>
         ["optional", "default"].includes(child._zod.def.type) &&
         poolKeyFor(procedure, key) &&
-        key !== SHOWN_CHAT
-      )
-        fields.push(key);
-    }
-  }
-  return fields;
+        key !== SHOWN_CHAT &&
+        key !== SIDE_CHAT,
+    )
+    .map(([key]) => key);
 }
 
 /** `filled`: the id fields that got one of the target's things. */
@@ -606,7 +620,83 @@ export function generateInputs(procedure: Procedure, resolve: Resolve): Variant[
   const schema = procedure.input;
   if (!schema) return [{ label: "no input", input: undefined, keys: new Set() }];
   if (procedure.path === SHARE_CREATE) return shareLinkInputs(procedure, resolve);
-  return inputsAs(procedure, procedure.path, resolve);
+  const variants = inputsAs(procedure, procedure.path, resolve);
+  return variants && [...variants, ...apartInputs(procedure, resolve)];
+}
+
+/** The side chat a call may name beside its bot, and what was picked on screen for a send. */
+const SIDE_CHAT = "sideThreadId";
+const POINT_SOURCES = "pointSources";
+
+/** `input` without the top-level `fields`. */
+function dropFields(input: Filled, fields: string[]): Filled {
+  if (!input || typeof input !== "object" || Array.isArray(input)) return input;
+  return Object.fromEntries(Object.entries(input).filter(([key]) => !fields.includes(key)));
+}
+
+/**
+ * The inputs with a side chat or with something picked on screen, left out of every other one: the
+ * first goes to another chat, where a message named is that chat's own, and the second is refused
+ * outside a person's own chat. They come on top of `MAX_VARIANTS`, so they push out no other input.
+ */
+function apartInputs({ path, input: schema }: Procedure, resolve: Resolve): Variant[] {
+  if (!schema) return [];
+  const names = topFields(schema).map(([key]) => key);
+  const optional = optionalIdFields(path, schema);
+  const only = (generator: Generator, keep: string[], field: string) =>
+    dropFields(
+      generator.fill(schema),
+      [...optional, SIDE_CHAT, POINT_SOURCES].filter((key) => key !== field && !keep.includes(key)),
+    );
+  const variants: (Variant | undefined)[] = [];
+  if (names.includes(SIDE_CHAT)) {
+    const swap = new Map<string, string>();
+    for (const [main, side] of [
+      ["threadId", "sideThreadId"],
+      ["messageId", "sideMessageId"],
+    ] as const) {
+      const from = resolve(main);
+      const to = resolve(side);
+      if (from && to) swap.set(from, to);
+    }
+    variants.push(
+      variantOf(schema, path, resolve, `botId+${SIDE_CHAT}`, (generator) => {
+        generator.used.add("sideMessageId");
+        return swapStrings(only(generator, ["botId"], SIDE_CHAT), swap);
+      }),
+    );
+  }
+  if (names.includes(POINT_SOURCES))
+    variants.push(
+      variantOf(schema, path, resolve, POINT_SOURCES, (generator) => {
+        const value = only(generator, ["botId", "artifactIds"], POINT_SOURCES);
+        // Under a nonce sent before, the saved message would be answered and nothing checked.
+        return value && typeof value === "object" && "clientNonce" in value
+          ? { ...value, clientNonce: "iso-picked" }
+          : value;
+      }),
+    );
+  return variants.filter((variant) => variant !== undefined);
+}
+
+/** What `make` fills as one valid input of `schema`; undefined when it is not valid. */
+function variantOf(
+  schema: ZodLike,
+  as: string,
+  resolve: Resolve,
+  label: string,
+  make: (generator: Generator) => Filled,
+  fillAll = false,
+): Variant | undefined {
+  const generator = new Generator(as, resolve, fillAll);
+  const input = inChat(shownChatWithBotOnly(make(generator)), generator, resolve);
+  if (input === FAIL || input === OMIT || !schema.safeParse(input).success) return undefined;
+  // Only what the input still names: a choice of one optional id drops the others.
+  const seen = JSON.stringify(input);
+  const keys = new Set(
+    [...generator.used].filter((key) => seen.includes(JSON.stringify(resolve(key)))),
+  );
+  return { label, input, keys, filled: generator.filled };
 }
 
 /** One case per registered share-link kind, each naming the target's thing that kind points at. */
@@ -625,16 +715,13 @@ function inputsAs(procedure: Procedure, as: string, resolve: Resolve): Variant[]
   const variants: Variant[] = [];
   const add = (label: string, make: (generator: Generator) => Filled, fillAll = false) => {
     if (variants.length >= MAX_VARIANTS) return;
-    const generator = new Generator(as, resolve, fillAll);
-    const input = inChat(shownChatWithBotOnly(make(generator)), generator, resolve);
-    if (input === FAIL || input === OMIT || !schema.safeParse(input).success) return;
-    const seen = JSON.stringify(input);
-    if (variants.some((variant) => JSON.stringify(variant.input) === seen)) return;
-    // Only what the input still names: a choice of one optional id drops the others.
-    const keys = new Set(
-      [...generator.used].filter((key) => seen.includes(JSON.stringify(resolve(key)))),
-    );
-    variants.push({ label, input, keys, filled: generator.filled });
+    const common = (generator: Generator) =>
+      dropFields(make(generator), [SIDE_CHAT, POINT_SOURCES]);
+    const variant = variantOf(schema, as, resolve, label, common, fillAll);
+    if (!variant) return;
+    const seen = JSON.stringify(variant.input);
+    if (variants.some((other) => JSON.stringify(other.input) === seen)) return;
+    variants.push(variant);
   };
 
   let top = schema._zod.def;
@@ -708,6 +795,11 @@ export function withOwn(input: unknown, target: Target, own: Target, kinds: Set<
     const mine = own.ids[kind];
     if (theirs && mine) swap.set(theirs, mine);
   }
+  return swapStrings(input, swap);
+}
+
+/** `input` with every string that is a key of `swap` replaced, at any depth. */
+function swapStrings(input: unknown, swap: ReadonlyMap<string, string>): unknown {
   const walk = (value: unknown): unknown => {
     if (typeof value === "string") return swap.get(value) ?? value;
     if (Array.isArray(value)) return value.map(walk);

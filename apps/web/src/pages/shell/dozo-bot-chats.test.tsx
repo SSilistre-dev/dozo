@@ -133,6 +133,7 @@ vi.mock("@rakazo/ui-web", () => {
   };
 });
 
+import { setDozoOpenChat } from "../../lib/dozo-open-chat";
 import type * as Query from "../../lib/query/query";
 import {
   DozoBotChatRows,
@@ -147,6 +148,7 @@ import {
   dozoChatTarget,
   dozoExtraChatOpen,
   dozoIsOpenChat,
+  dozoMeetingDestination,
   useDozoChatRedirect,
   useDozoOpenChat,
 } from "./dozo-bot-chats";
@@ -271,6 +273,9 @@ describe("the open chat", () => {
       chatId: "other",
     });
     expect(scoped.threads.send({ groupId: "g" } as never)).toEqual({ groupId: "g" });
+    // A side chat is named by its bot and its own id, whichever chat it was opened in.
+    const side = { botId: "bot-1", sideThreadId: "side-1" };
+    expect(scoped.threads.send(side as never)).toEqual(side);
     expect(scoped.threads.send(undefined as never)).toBeUndefined();
     // A roster read or Mark as Unread is about the row it was asked from.
     expect(scoped.threads.markUnread({ botId: "bot-1" } as never)).toEqual({ botId: "bot-1" });
@@ -282,6 +287,24 @@ describe("the open chat", () => {
     const plain = { threads: { send } };
     expect(dozoChatRpc(plain)).toBe(plain);
   });
+});
+
+it("sends a meeting recorded in an extra chat there, and says every member sees it", () => {
+  const bot = {
+    id: "bot-1",
+    spaceId: "space-1",
+    name: "Chef",
+    threadId: "main",
+    conversationMode: "private" as const,
+  };
+  expect(dozoMeetingDestination(bot, "main")).toEqual(bot);
+  setDozoOpenChat({ botId: "bot-1", chatId: "chat-1" });
+  // Also while the extra chat loads and the shell still shows the bot's own thread.
+  expect(dozoMeetingDestination(bot, "main")).toMatchObject({
+    threadId: "chat-1",
+    conversationMode: "shared",
+  });
+  setDozoOpenChat(null);
 });
 
 describe("the chat lists", () => {
@@ -390,6 +413,15 @@ describe("the roster's extra chat rows", () => {
     );
     // The open chat archived: back to the bot's main chat.
     await vi.waitFor(() => expect(location()).toBe("/app/bot-1"));
+  });
+
+  it("leaves out rename and archive where the server refuses them", async () => {
+    api.list.mockResolvedValue({ chats: [chat({ canChange: false })] });
+    await render(<DozoBotChatRows botId="bot-1" compact={false} mini={false} open={vi.fn()} />);
+    await vi.waitFor(() => expect(item("Mark as Unread")).toBeDefined());
+    expect(item("Rename")).toBeUndefined();
+    expect(item("Archive")).toBeUndefined();
+    expect(items().at(-1)).toBe("Export");
   });
 
   it("marks a read chat unread, and says so when a change fails", async () => {

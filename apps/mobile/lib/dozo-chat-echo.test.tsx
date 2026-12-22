@@ -25,7 +25,8 @@ vi.mock("expo-secure-store", () => ({}));
 vi.mock("./api/api-server", () => ({}));
 vi.mock("./auth/api-auth", () => ({}));
 vi.mock("./api/api-live", () => ({}));
-vi.mock("./api/api", () => ({ rpc: vi.fn() }));
+vi.mock("./api/api", () => ({ rpc: vi.fn(), selectedSpaceId: () => "space-a" }));
+vi.mock("./api/session", () => ({ currentSessionGeneration: () => 1 }));
 vi.mock("./notifications/live-notifications", () => ({
   resumeLiveNotifications: vi.fn(),
   dismissThreadNotifications: vi.fn(async () => {}),

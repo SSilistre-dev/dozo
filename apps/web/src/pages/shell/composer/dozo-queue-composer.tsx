@@ -8,11 +8,14 @@ import { Composer as UpstreamComposer } from "./composer";
 import { DozoQueueSend } from "./dozo-queue-send";
 import { DozoQueuedList } from "./dozo-queued-list";
 
-type Props = ComponentProps<typeof UpstreamComposer>;
+type Props = ComponentProps<typeof UpstreamComposer> & {
+  /** A side chat's composer: its key names the bot too, but the queue is the main chat's. */
+  dozoSideChat?: boolean;
+};
 
 /**
- * The bot a composer key names when it is the bot's main chat (`bot:<id>:<thread>`, or `bot:<id>`
- * while no thread is known); otherwise null. An extra chat's key goes on with `:chat:<id>`.
+ * The bot a composer key names when it is the bot's main chat (`bot:<id>`, with its thread after it
+ * once known: `bot:<id>:<threadId>`); otherwise null. An extra chat's key is `bot:<id>:chat:...`.
  */
 export function queueBotId(draftKey: string): string | null {
   return /^bot:([^:]+)(?::[^:]+)?$/.exec(draftKey)?.[1] ?? null;
@@ -23,8 +26,8 @@ export function queueBotId(draftKey: string): string | null {
  * and while a turn runs a draft of plain text can be queued (`DozoQueueSend`): the composer's own
  * send then hands the draft to the queue, so it clears, or comes back on a failure, as a send does.
  */
-export function Composer(props: Props) {
-  const botId = queueBotId(props.draftKey);
+export function Composer({ dozoSideChat = false, ...props }: Props) {
+  const botId = dozoSideChat ? null : queueBotId(props.draftKey);
   const rpc = useSpaceRpc();
   const queryClient = useQueryClient();
   const queued = useSpaceQueries().dozoQueue.queued;

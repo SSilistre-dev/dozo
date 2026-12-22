@@ -71,6 +71,12 @@ describe("a Vitest report", () => {
     );
   });
 
+  it("writes a line break in a test's name as \\n, so the list can hold it on one line", () => {
+    const red = redTests(vitest({ "a.test.ts": { "refuses 2\n1": "failed" } }));
+    assert.deepEqual([...red], [line("a.test.ts", "refuses 2\\n1")]);
+    assert.ok(parseKnown(line("a.test.ts", "refuses 2\\n1", "a", reason)).has([...red][0]));
+  });
+
   it("refuses something else", () => {
     assert.throws(() => redTests({}), /not a Vitest JSON report/);
   });

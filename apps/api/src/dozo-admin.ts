@@ -161,9 +161,10 @@ export function dozoAdminRoutes(ctx: RouterContext) {
 
       /**
        * Signs the account out everywhere, as deactivating it does, but leaves it able to sign in
-       * again: its sessions, paired computers, notification sign-ups, pending chat-app link codes
-       * and links to its bots' screens end. Every step is tried even when one fails, the event is
-       * recorded either way, and the failures are reported together; running it again is safe.
+       * again: its sessions, paired computers, notification sign-ups, pending chat-app link codes,
+       * installed page apps and links to its bots' screens end. Every step is tried even when one
+       * fails, the event is recorded either way, and the failures are reported together; running it
+       * again is safe.
        * An admin may sign out of their own sessions, never another admin's.
        */
       endSessions: admin.dozoAdmin.endSessions.handler(async ({ context, input }) => {
@@ -176,8 +177,11 @@ export function dozoAdminRoutes(ctx: RouterContext) {
           () => prisma.session.deleteMany({ where: { userId } }),
           () => revokeUserDevices(devices, userId),
           () => deps.pushTokens.remove(userId),
+          () => prisma.desktopPushDevice.deleteMany({ where: { userId } }),
           () => prisma.callPushDevice.deleteMany({ where: { userId } }),
           () => prisma.messagingLinkCode.deleteMany({ where: { userId } }),
+          // Installed page apps hold their own tokens, which outlive a session.
+          () => prisma.pageApp.deleteMany({ where: { userId } }),
           () =>
             prisma.bot.updateMany({
               where: { userId },

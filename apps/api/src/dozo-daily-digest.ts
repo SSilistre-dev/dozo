@@ -1,5 +1,5 @@
 import { readDozoDailyDigest, saveDozoDailyDigest } from "@rakazo/adapters";
-import { IsolationError } from "@rakazo/db";
+import { assertEditableBotInSpace, IsolationError } from "@rakazo/db";
 import type { RouterContext } from "./routes/context.js";
 
 /** The signed-in account's daily digest (dozo-daily-digest.ts in adapters). */
@@ -32,6 +32,13 @@ export function dozoDailyDigestRoutes(ctx: RouterContext) {
           if (!bot.thread) throw new IsolationError();
           spaceId = bot.spaceId;
         }
+        // The digest is a routine of the bot, so it takes the right to edit it, as routines.create.
+        await assertEditableBotInSpace(
+          deps.prisma,
+          { userId: actor.userId, spaceId },
+          input.digest.botId,
+          { ignorePrivateMode: true },
+        );
         await saveDozoDailyDigest(deps, actor.userId, { ...input.digest, spaceId });
         return { digest: await readDozoDailyDigest(deps.prisma, actor.userId) };
       }),

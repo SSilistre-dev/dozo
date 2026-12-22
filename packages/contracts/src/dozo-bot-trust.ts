@@ -13,10 +13,15 @@ export type DozoBotTrustLevel = (typeof DOZO_BOT_TRUST_LEVELS)[number];
 
 /**
  * `level` is what applies to the caller's own runs of the bot, so another member sees `default`
- * where the owner trusts it. `canChange` is true for the bot's owner only.
+ * where the owner trusts it. `canChange` is true for the bot's owner only. `canTrust` is false while
+ * the organization has Never ask off, and missing from an older server.
  */
 const DozoBotTrustSchema = /* @__PURE__ */ (() =>
-  z.object({ level: z.enum(DOZO_BOT_TRUST_LEVELS), canChange: z.boolean() }))();
+  z.object({
+    level: z.enum(DOZO_BOT_TRUST_LEVELS),
+    canChange: z.boolean(),
+    canTrust: z.boolean().optional(),
+  }))();
 
 export const dozoBotTrustContract = /* @__PURE__ */ (() => ({
   get: oc.input(z.object({ botId: Id })).output(DozoBotTrustSchema),

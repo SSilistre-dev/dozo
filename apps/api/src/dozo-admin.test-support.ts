@@ -319,6 +319,7 @@ function world(users: User[]) {
         ),
       ),
     },
+    desktopPushDevice: { deleteMany: vi.fn(async () => ({ count: 0 })) },
     callPushDevice: { deleteMany: vi.fn(async () => ({ count: 0 })) },
     messagingLinkCode: { deleteMany: vi.fn(async () => ({ count: 0 })) },
     pageApp: { deleteMany: vi.fn(async () => ({ count: 0 })) },

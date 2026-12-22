@@ -83,7 +83,13 @@ export class DozoExpoPushProvider extends ExpoPushProvider {
     if (!this.heldJobs || quiet?.mode !== "wait")
       return super.deliver(await this.withApprovals(message, context), context);
     if (!(await this.hasPushRecipient(context.userId))) return "undeliverable";
-    const { badge: _badge, ...held } = message;
+    // A job is JSON: the desktop broadcast's promise and the already-read check cannot wait in one.
+    const {
+      badge: _badge,
+      alertPublishedAt: _alertPublishedAt,
+      skipPhonePush: _skipPhonePush,
+      ...held
+    } = message;
     await this.heldJobs.enqueue(
       dozoHeldPushJob(
         { userId: context.userId, spaceId: context.spaceId, message: held },

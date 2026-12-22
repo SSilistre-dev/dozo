@@ -18,7 +18,11 @@ const state = vi.hoisted(() => ({
 vi.mock("expo-router", () => ({ useFocusEffect: () => undefined }));
 vi.mock("./api/api-server", () => ({}));
 vi.mock("./auth/api-auth", () => ({}));
-vi.mock("./api/api", () => ({ rpc: state.rpc, selectedSpaceId: () => "space-1" }));
+vi.mock("./api/api", () => ({
+  captureApiRequestContext: async (spaceId: string) => ({ spaceId }),
+  rpc: state.rpc,
+  selectedSpaceId: () => "space-1",
+}));
 vi.mock("./api/api-live", () => ({ subscribeThread: state.subscribe }));
 vi.mock("./thread/conversation-cleared", () => ({ onConversationCleared: () => () => undefined }));
 vi.mock("./integrations-cache", () => ({ isIntegrationsScopeCurrent: () => true }));
@@ -31,7 +35,12 @@ vi.mock("./preferences/response-streaming", () => ({
   getCachedResponseStreamingEnabled: () => false,
   subscribeResponseStreaming: () => () => {},
 }));
-const scope = { sessionGeneration: 1, selectionId: "space-1", namespace: "ns" };
+const scope = {
+  spaceId: "space-1",
+  sessionGeneration: 1,
+  selectionId: "space-1",
+  namespace: "ns",
+};
 vi.mock("./inbox/saved-chats", () => ({
   currentSavedChatsScope: () => null,
   liveSavedChatsScope: async () => scope,

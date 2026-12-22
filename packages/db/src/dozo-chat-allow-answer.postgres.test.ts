@@ -135,7 +135,9 @@ describePostgres("Allow in this chat (PostgreSQL)", () => {
       (await system.externalEffect.findUniqueOrThrow({ where: { id: effect.id } })).status;
     const rules = async () =>
       (await system.actionApprovalRule.count({ where: { spaceId } })) +
-      (await system.userActionApprovalRule.count({ where: { userId: { in: [ownerId, memberId] } } }));
+      (await system.userActionApprovalRule.count({
+        where: { userId: { in: [ownerId, memberId] } },
+      }));
     const allows = (userId: string, threadId = thread.id) =>
       runAsTenant({ userId, spaceId }, () => listDozoChatAllows(prisma, { threadId, userId }));
     return { ownerId, memberId, spaceId, threadId: thread.id, answer, effectStatus, rules, allows };
@@ -189,6 +191,29 @@ describePostgres("Allow in this chat (PostgreSQL)", () => {
     const chat = await card("shell", { command: "npm install" });
     expect(await chat.answer(chat.memberId)).toBeFalsy();
     expect(await chat.effectStatus()).toBe("intended");
+  });
+
+  it("refuses a lasting answer while the organization has permanent approvals off", async () => {
+    const setAllowed = (id: string, allowPermanentApprovals: boolean) =>
+      system.organization.update({ where: { id }, data: { allowPermanentApprovals } });
+    const chat = await card();
+    const command = await card("shell", { command: "npm install" });
+    await setAllowed(chat.ownerId, false);
+    await setAllowed(command.ownerId, false);
+    await expect(chat.answer(chat.memberId)).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(command.answer(command.memberId, "always")).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    expect(await chat.effectStatus()).toBe("intended");
+    expect(await command.effectStatus()).toBe("intended");
+    // Turning it back on revives nothing, and the card still takes a one-time answer.
+    await setAllowed(chat.ownerId, true);
+    expect(await chat.allows(chat.memberId)).toEqual([]);
+    expect(await chat.answer(chat.memberId, "allow")).toBe(true);
+    const [saved] = await system.$queryRaw<{ count: number }[]>`
+      SELECT count(*)::int AS count FROM dozo_command_policies
+      WHERE "spaceId" = ${command.spaceId}`;
+    expect(saved?.count).toBe(0);
   });
 
   it("ends with the chat: archiving clears it, deleting the chat takes it", async () => {

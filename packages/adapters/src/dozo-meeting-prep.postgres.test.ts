@@ -190,7 +190,7 @@ describePostgres("meeting prep with a fake calendar (PostgreSQL)", () => {
     ]);
     const review = prep.find((routine) => routine.name.endsWith("evt-review"))!;
     expect(review).toMatchObject({ active: true, oneShot: true });
-    expect(review.nextRunAt).toBe(new Date(at(2).getTime() - 15 * MINUTE).toISOString());
+    expect(Date.parse(review.nextRunAt!)).toBe(at(2).getTime() - 15 * MINUTE);
     // The reminders carry the event id and time, never the title or description.
     for (const routine of prep) {
       expect(routine.prompt).not.toContain(INJECTION);

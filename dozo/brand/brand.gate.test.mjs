@@ -605,8 +605,22 @@ const SHAPE_CASES = {
       // biome-ignore lint/suspicious/noTemplateCurlyInString: the sample is source text with a placeholder, not a template
       "`${root}/.rakazo/screens.json`",
       '".rakazo-kimi-code"',
+      '".rakazo-browser-sync-origins.json"',
+      'marker="$ACTUAL_PROFILE/.rakazo-return-profile"',
+      '".rakazo-skill"',
+      "prefix='.rakazo-restore-'",
+      "prefix='.rakazo-previous-'",
     ],
-    no: [".rakazo-notes", "x.rakazo-command-env", ".rakazo ", ".rakazo-kimi-notes"],
+    no: [
+      ".rakazo-notes",
+      "x.rakazo-command-env",
+      ".rakazo ",
+      ".rakazo-kimi-notes",
+      ".rakazo-return-profiles",
+      ".rakazo-skills",
+      ".rakazo-restore-guide",
+      ".rakazo-browser-sync",
+    ],
     left: [".rakazo-command-env"],
   },
   "fs-path": {

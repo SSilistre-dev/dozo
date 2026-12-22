@@ -59,6 +59,8 @@ export function dozoAdminScope(ctx: RouterContext) {
         pushTokens: deps.pushTokens,
         devices,
         events: deps.events,
+        // Else its bots would keep joining the meetings of a calendar it connected.
+        meetingCalendar: deps.meetingCalendar,
         afterDeparture: (actor, departure) => afterSpaceDeparture(deps, actor, departure),
       },
       userId,

@@ -275,13 +275,7 @@ export function dozoTeachRoutes(ctx: RouterContext) {
         taughtSkills.decideSavedValues(context.actor, input.skillId, input),
       ),
       keys: authed.dozoTeach.keys.handler(({ context, input }) =>
-        typeTeachKeys(
-          { deps, getBot: ctx.repos.getBot, taughtSkills },
-          context.actor,
-          input.botId,
-          input.keys,
-          input.order,
-        ),
+        typeTeachKeys({ deps, taughtSkills }, context.actor, input.botId, input.keys, input.order),
       ),
     },
   };

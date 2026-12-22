@@ -18,7 +18,7 @@ SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]
 ROOT="$(cd "$(dirname "$SELF")/../.." && pwd)"
 PWD0="$PWD"
 cd "$ROOT" || exit 2
-NODE_IMAGE="${DOZO_NODE_IMAGE:-node:24.22-slim}"
+NODE_IMAGE="${DOZO_NODE_IMAGE:-node:24.24-slim}"
 STAGE="${DOZO_STAGE_DIR:-$ROOT/dozo/.stage}"
 # Docker reads a relative -v source as a named volume: make it absolute once (against the caller's
 # directory) and pass it on to build.sh.
@@ -714,11 +714,14 @@ unit_tests() {
       # upstream'"'"'s own check runs on the unbranded tree only. It covers the apps and the
       # packages the fork changes; a type error there fails the step before the tests run. Each is
       # timed in the log.
+      bad=""
       for d in apps/api packages/adapters apps/web apps/mobile packages/core packages/contracts packages/db packages/chat-ui packages/ui-web; do
         t0=$(date +%s)
-        (cd "$d" && pnpm exec tsc --noEmit -p tsconfig.json) || { echo "[unit] type errors in $d"; exit 1; }
-        echo "[unit] types of $d ok ($(( $(date +%s) - t0 ))s)"
+        if (cd "$d" && pnpm exec tsc --noEmit -p tsconfig.json); then echo "[unit] types of $d ok ($(( $(date +%s) - t0 ))s)"
+        else echo "[unit] type errors in $d"; bad="$bad $d"; fi
       done
+      # Every directory is checked before the step fails, so one run shows all the type errors.
+      [ -z "$bad" ] || { echo "[unit] type errors in:$bad"; exit 1; }
       # Long-lived mutable state in the fork server code, the relay worker and what the brand rules
       # add to upstream files must be read for its key scope before it merges (one person data must
       # never reach another). It reads the unbranded working tree mounted at /guard: its reviewed

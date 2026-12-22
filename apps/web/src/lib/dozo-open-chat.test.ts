@@ -4,6 +4,7 @@ import {
   dozoChatOf,
   dozoExtraChatOpen,
   dozoOpenChat,
+  dozoTargetDraftKey,
   setDozoOpenChat,
   shownBotThreadId,
 } from "./dozo-open-chat";
@@ -36,5 +37,12 @@ describe("the open extra chat", () => {
     expect(shownBotThreadId("bot-2", null, "main-2")).toBe("main-2");
     expect(chatThreadKey("bot:bot-2", "main-2")).toBe("bot:bot-2:main-2");
     expect(chatThreadKey("group:group-1", undefined)).toBe("group:group-1");
+  });
+
+  it("gives a cart its chat's composer key, also when its target names an extra chat", () => {
+    expect(dozoTargetDraftKey({ botId: "bot-1" })).toBe("bot:bot-1");
+    setDozoOpenChat({ botId: "bot-1", chatId: "chat-1" });
+    const extra = { chatBotId: "bot-1", chatId: "chat-1" } as unknown as { botId: string };
+    expect(dozoTargetDraftKey(extra)).toBe("bot:bot-1:chat:chat-1");
   });
 });

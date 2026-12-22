@@ -34,15 +34,14 @@ describe("placing a call", () => {
 describe("checking before an incoming call is answered", () => {
   it("gives what the check says", async () => {
     const dozoCheckCall = vi.fn(async () => ({ refusal: "no", serverDictation: true }));
-    expect(await checkBeforeAnswer("bot-1", (async () => ({ dozoCheckCall })) as never)).toEqual({
-      refusal: "no",
-      serverDictation: true,
-    });
+    expect(
+      await checkBeforeAnswer("bot-1", "space-1", (async () => ({ dozoCheckCall })) as never),
+    ).toEqual({ refusal: "no", serverDictation: true });
     expect(dozoCheckCall).toHaveBeenCalledWith("bot-1", expect.anything());
   });
 
   it("refuses nothing when the check cannot be loaded, and reports it", async () => {
-    expect(await checkBeforeAnswer("bot-1", chunkGone as never)).toEqual({
+    expect(await checkBeforeAnswer("bot-1", "space-1", chunkGone as never)).toEqual({
       refusal: null,
       serverDictation: undefined,
     });
@@ -57,7 +56,7 @@ describe("what the gate hands the check", () => {
       wiring = given;
       return { refusal: null, serverDictation: undefined };
     });
-    await checkBeforeAnswer("bot-1", (async () => ({ dozoCheckCall })) as never);
+    await checkBeforeAnswer("bot-1", "space-1", (async () => ({ dozoCheckCall })) as never);
     return wiring!;
   }
 
@@ -69,7 +68,7 @@ describe("what the gate hands the check", () => {
     await wiring.check("bot-1", 3_000);
     expect(mocks.check).toHaveBeenCalledWith(
       { botId: "bot-1" },
-      { signal: expect.any(AbortSignal) },
+      { signal: expect.any(AbortSignal), context: { spaceId: "space-1" } },
     );
     const error = new Error("x");
     wiring.report(error);

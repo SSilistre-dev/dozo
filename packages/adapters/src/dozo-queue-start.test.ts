@@ -55,6 +55,11 @@ describe("starting a chat's queued messages", () => {
     expect(busy.deps.events.notify).not.toHaveBeenCalled();
     expect(busy.deps.jobs.enqueue).not.toHaveBeenCalled();
     expect(busy.deps.jobs.cancel).not.toHaveBeenCalled();
+
+    const idle = setup({ runId: null, seq: null, left: 0 });
+    await dozoStartQueued(idle.deps, chat, idle.startMessage);
+    expect(idle.deps.jobs.enqueue).not.toHaveBeenCalled();
+    expect(idle.deps.jobs.cancel).not.toHaveBeenCalled();
   });
 
   it("never fails the turn that ended", async () => {

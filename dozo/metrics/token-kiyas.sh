@@ -12,7 +12,7 @@
 # Exit 0 done, 2 failure.
 set -euo pipefail
 cd "$(dirname "$0")/../.."
-image=${DOZO_NODE_IMAGE:-node:24.22-slim}
+image=${DOZO_NODE_IMAGE:-node:24.24-slim}
 vol=${DOZO_TOKEN_DEPS_VOLUME:-dozo-qa-deps}
 # shellcheck source=SCRIPTDIR/../docker/unit-tree.sh
 . dozo/docker/unit-tree.sh

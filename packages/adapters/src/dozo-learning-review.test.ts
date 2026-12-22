@@ -1253,15 +1253,15 @@ describe("applyLearningOps", () => {
   });
 
   it("drops an add that would take the notes past the cap", () => {
-    const full = `${"o".repeat(4_090)}\n`;
+    const full = `${"o".repeat(15_990)}\n`;
     expect(applyLearningOps(full, [add("Call the owner Ada.")], own({})).applied).toEqual([]);
-    const mine = `${"o".repeat(4_000)}\nmine\n`;
+    const mine = `${"o".repeat(15_900)}\nmine\n`;
     const grow = { op: "update" as const, id: "n1", kind: "fact" as const, text: "x".repeat(200) };
     expect(applyLearningOps(mine, [grow], own({ n1: "mine" })).applied).toEqual([]);
   });
 
   it("lets its own remove in the same answer make room for the add", () => {
-    const notes = `${"o".repeat(4_000)}\nMine to drop ${"m".repeat(60)}\n`;
+    const notes = `${"o".repeat(15_900)}\nMine to drop ${"m".repeat(60)}\n`;
     const mine = `Mine to drop ${"m".repeat(60)}`;
     const edit = applyLearningOps(
       notes,
@@ -1270,7 +1270,7 @@ describe("applyLearningOps", () => {
     );
     expect(edit.applied.map((change) => change.kind)).toEqual(["remove", "add"]);
     expect(edit.content).toBe(
-      `${"o".repeat(4_000)}\nCall the owner Ada, never Adeline, in every reply.\n`,
+      `${"o".repeat(15_900)}\nCall the owner Ada, never Adeline, in every reply.\n`,
     );
   });
 });
@@ -1341,9 +1341,9 @@ describe("undo", () => {
     expect(updated.doc.content).toBe("Uses metric\nLikes tea\n");
 
     seed({ kind: "remove", before: "Short answers", after: null });
-    const removed = memory(`${"o".repeat(4_095)}\n`);
+    const removed = memory(`${"o".repeat(15_999)}\n`);
     await undoLearningChange(deps(removed), actor, "c1", check);
-    expect(removed.doc.content).toBe(`${"o".repeat(4_095)}\nShort answers\n`);
+    expect(removed.doc.content).toBe(`${"o".repeat(15_999)}\nShort answers\n`);
   });
 
   it("refuses when the owner changed the line since, and changes nothing twice", async () => {

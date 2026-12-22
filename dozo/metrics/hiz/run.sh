@@ -14,7 +14,7 @@ set -uo pipefail
 HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../../.." && pwd)"
 NAME="dozo-hiz-$$"
-NODE_IMAGE="${DOZO_NODE_IMAGE:-node:24.22-slim}"
+NODE_IMAGE="${DOZO_NODE_IMAGE:-node:24.24-slim}"
 
 say() { printf 'hiz: %s\n' "$*" >&2; }
 fail() { echo "HIZ: FAIL ($1)"; exit 2; }

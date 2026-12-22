@@ -1,6 +1,6 @@
 import type { Actor, DozoBotTrustLevel } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
-import { readDozoBotTrust, writeDozoBotTrust } from "@rakazo/db";
+import { organizationPolicyForSpace, readDozoBotTrust, writeDozoBotTrust } from "@rakazo/db";
 import type { RouterContext } from "./routes/context.js";
 
 /**
@@ -13,21 +13,22 @@ export function dozoBotTrustRoutes(ctx: RouterContext) {
 
   async function state(actor: Actor, botId: string) {
     const bot = await repos.getBot(actor, botId);
-    return { bot, canChange: bot.userId === actor.userId };
+    const { allowNeverAsk } = await organizationPolicyForSpace(deps.prisma, actor.spaceId);
+    return { bot, canChange: bot.userId === actor.userId, canTrust: allowNeverAsk };
   }
 
   return {
     dozoBotTrust: {
       get: authed.dozoBotTrust.get.handler(async ({ context, input }) => {
-        const { bot, canChange } = await state(context.actor, input.botId);
+        const { bot, canChange, canTrust } = await state(context.actor, input.botId);
         const level = await readDozoBotTrust(deps.prisma, {
           botId: bot.id,
           userId: context.actor.userId,
         });
-        return { level, canChange };
+        return { level, canChange, canTrust };
       }),
       set: authed.dozoBotTrust.set.handler(async ({ context, input }) => {
-        const { bot, canChange } = await state(context.actor, input.botId);
+        const { bot, canChange, canTrust } = await state(context.actor, input.botId);
         if (!canChange) throw new ClientError("FORBIDDEN", "Only the bot's owner can change this");
         const level: DozoBotTrustLevel = input.level;
         await writeDozoBotTrust(
@@ -36,7 +37,7 @@ export function dozoBotTrustRoutes(ctx: RouterContext) {
           level,
         );
         void deps.events?.publishRosterChange?.({ spaceIds: [context.actor.spaceId] });
-        return { level, canChange };
+        return { level, canChange, canTrust };
       }),
     },
   };

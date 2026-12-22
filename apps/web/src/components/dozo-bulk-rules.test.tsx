@@ -144,3 +144,13 @@ it("allows, blocks or removes several commands", async () => {
     expect(toast.error).toHaveBeenCalledWith("1 done, 1 could not be changed"),
   );
 });
+
+it("does not offer Allow on commands while permanent approvals are off", async () => {
+  await render(
+    <DozoBulkCommandRules rules={commands.map((rule) => ({ ...rule, canAllow: false }))} />,
+  );
+  await click("Select");
+  expect(button("Block")).toBeDefined();
+  expect(button("Remove")).toBeDefined();
+  expect(button("Allow")).toBeUndefined();
+});

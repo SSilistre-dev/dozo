@@ -1,12 +1,7 @@
 // What a review's answer may change in the bot's notes, as pure functions on the notes' lines.
 import type { DozoLearningChange } from "@rakazo/contracts";
-import {
-  DozoLearningNoteKind,
-  DozoLearningNoteText,
-  dozoLearningLine,
-} from "@rakazo/contracts";
-import { byteLength } from "@rakazo/core";
-import { botMemoryMaxBytes } from "@rakazo/core/node/bot-memory-limit";
+import { DozoLearningNoteKind, DozoLearningNoteText, dozoLearningLine } from "@rakazo/contracts";
+import { botMemoryBudget } from "@rakazo/core/node/bot-memory-limit";
 import * as z from "zod";
 import {
   LEARNING_MAX_CHANGES,
@@ -126,20 +121,21 @@ function joinLines(lines: string[]): string {
  * wrote it; an add is appended. A line the owner turned down (`rejected`) is never written again,
  * in any spacing or case (learningNoteKey).
  * Edits to own lines come first, so they can make room: a change that would grow the notes past
- * `maxBytes` is dropped. The owner's lines are never touched.
+ * the remember tool's limit (or `maxBytes`) is dropped. The owner's lines are never touched.
  */
 export function applyLearningOps(
   content: string,
   ops: LearningOp[],
   own: ReadonlyMap<string, string>,
   rejected: ReadonlySet<string> = new Set(),
-  maxBytes = botMemoryMaxBytes(),
+  maxBytes?: number,
 ): { content: string; applied: LearningChangeInput[] } {
   let lines = linesOf(content);
   const applied: LearningChangeInput[] = [];
+  const { limit, measure } = botMemoryBudget(maxBytes);
   const fits = (next: string[]) => {
-    const bytes = byteLength(joinLines(next));
-    return bytes <= maxBytes || bytes <= byteLength(joinLines(lines));
+    const size = measure(joinLines(next));
+    return size <= limit || size <= measure(joinLines(lines));
   };
   const present = (text: string) => lines.some((line) => line.trim() === text);
   const refused = new Set([...rejected].map(learningNoteKey));

@@ -8,11 +8,13 @@ import {
   dozoBotColor,
   dozoCharacterForSeed,
 } from "@rakazo/core";
+import { illustratedAvatar } from "@rakazo/core/illustrated-avatar";
 import type { ReactNode } from "react";
 import { act, createElement, useRef } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { GroupSeats } from "../thread/header/group-seats";
 import type { DozoBotArt as DozoBotArtType } from "./dozo-bot-art";
 import { DozoBotArt } from "./dozo-bot-art";
 import { dozoSeatArt } from "./dozo-bot-shapes";
@@ -42,6 +44,7 @@ vi.mock("react-native", () => ({
       { type: "button", onClick: onPress, "data-accessible": String(accessible) },
       children,
     ),
+  View: ({ children }: { children?: ReactNode }) => createElement("div", null, children),
 }));
 
 vi.mock("react-native-reanimated", () => ({
@@ -91,15 +94,24 @@ vi.mock("react-native-svg", () => {
       );
   return {
     default: element("svg"),
+    Circle: element("circle"),
+    ClipPath: element("clippath"),
+    Defs: element("defs"),
     Ellipse: element("ellipse"),
     G: element("g"),
+    Image: element("image"),
+    Mask: element("mask"),
     Path: element("path"),
     Rect: element("rect"),
+    Text: element("text"),
+    parse: (xml: string) => ({ children: [createElement("i", { key: 0, "data-xml": xml })] }),
   };
 });
 
 vi.mock("../../lib/native/native", () => ({
+  native: { systemTertiaryLabel: "tertiary", fill: "fill" },
   useMobileTokens: () => ({ foreground: INK }),
+  useResolvedAppearance: () => "light",
 }));
 
 describe("DozoBotArt", () => {
@@ -219,6 +231,24 @@ describe("DozoBotArt", () => {
       const { view, seat } = draw(art.face);
       expect(art.box).toEqual([0, 0, 64]);
       expect(drawn(view)).toEqual(drawn(picture));
+      act(() => seat.unmount());
+    });
+
+    it("draws a bot in the birds pack as its bird in a group's header, cut out as a round tile", () => {
+      const color = "#FF781C";
+      const { view, seat } = draw(
+        <GroupSeats
+          members={[
+            { botId: "bot-1", color, avatarSet: "organic" },
+            { botId: "bot-2", color, avatarSet: "birds" },
+          ]}
+        />,
+      );
+      const birds = Array.from(view.querySelectorAll<HTMLElement>("[data-xml]"));
+      expect(birds.map((bird) => bird.dataset.xml)).toEqual([
+        illustratedAvatar("birds", color, "bot-2"),
+      ]);
+      expect(view.querySelector('mask circle[data-r="100"]')).not.toBeNull();
       act(() => seat.unmount());
     });
 

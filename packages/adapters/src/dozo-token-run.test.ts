@@ -69,6 +69,8 @@ describe("dozoTokenRunPlan", () => {
       "browser_act",
       "spawn_bot",
       "list_secrets",
+      "read_mac_messages",
+      "get_current_location",
     ])
       expect(await dozoTokenRunPlan(context(true).ctx, call(name), "allow")).toBe("ask");
     const send = call("demo_send", { viaConnector: true, consequential: true });

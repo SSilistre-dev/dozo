@@ -2,17 +2,24 @@ import { createContext, useContext } from "react";
 
 /**
  * Which chat a screen is about: a bot's main chat (`botId`), a group's (`groupId`), or one of a
- * bot's extra chats (`botId` with `chatId`, which is that chat's thread).
+ * bot's extra chats (`botId` with `chatId`, which is that chat's thread). `sideThreadId` is
+ * upstream's side chat, which branches off a message of the bot's main chat.
  */
-export type DozoChatRef = { botId?: string; groupId?: string; chatId?: string };
+export type DozoChatRef = {
+  botId?: string;
+  groupId?: string;
+  chatId?: string;
+  sideThreadId?: string;
+};
 
 /**
  * What a chat request names, as the contract has it: exactly one chat. An extra chat travels as
  * `chatBotId` with `chatId` and never as `botId`: a server from before extra chats drops fields it
- * does not know, so it would act on the bot's main chat; this shape it refuses instead.
+ * does not know, so it would act on the bot's main chat; this shape it refuses instead. A side chat
+ * travels beside `botId`, as upstream has it.
  */
 export type DozoChatTarget =
-  | { botId: string }
+  | { botId: string; sideThreadId?: string }
   | { groupId: string }
   | { chatBotId: string; chatId: string };
 
@@ -20,9 +27,15 @@ export type DozoChatTarget =
  * The one place a chat on screen becomes the target of a request. A group has no extra chats, so
  * its id wins; without a bot or a group it is what the screens always sent (a bot with no id).
  */
-export function dozoChatTarget({ botId, groupId, chatId }: DozoChatRef): DozoChatTarget {
+export function dozoChatTarget({
+  botId,
+  groupId,
+  chatId,
+  sideThreadId,
+}: DozoChatRef): DozoChatTarget {
   if (groupId) return { groupId };
-  return botId && chatId ? { chatBotId: botId, chatId } : { botId: botId! };
+  if (botId && chatId) return { chatBotId: botId, chatId };
+  return sideThreadId ? { botId: botId!, sideThreadId } : { botId: botId! };
 }
 
 /**

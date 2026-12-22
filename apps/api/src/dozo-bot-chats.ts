@@ -1,3 +1,4 @@
+import { stopThreadRuns } from "@rakazo/adapters";
 import type {
   Actor,
   DozoBotChatArchiveInput,
@@ -8,8 +9,14 @@ import type {
   DozoRoutineChatSetInput,
 } from "@rakazo/contracts";
 import { DOZO_BOT_CHATS_MAX, DOZO_BOT_CHATS_TOTAL_MAX } from "@rakazo/contracts";
+import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
-import { dozoBotChatOf, IsolationError } from "@rakazo/db";
+import {
+  assertEditableBotInSpace,
+  dozoBotChatOf,
+  IsolationError,
+  routineActorVisibleWhere,
+} from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import {
   archiveChat,
@@ -21,7 +28,6 @@ import {
 } from "./dozo-bot-chats-store.js";
 import type { RouterDeps } from "./router.js";
 import type { RouterContext } from "./routes/context.js";
-import { stopThreadRuns } from "./threads/thread-stop.js";
 import { resolveThreadTarget } from "./threads/thread-target.js";
 
 export {
@@ -34,7 +40,8 @@ export {
 
 /**
  * A bot's extra chats, for anyone in the Space who can chat with the bot, under the same check
- * that opens its main chat. Changing one leaves an archived bot's chats as they are, as its main
+ * that opens its main chat. Everyone sees one, so only who made it or may edit the bot renames or
+ * archives it. Changing one leaves an archived bot's chats as they are, as its main
  * chat takes no new messages either. Inputs are the contract's, already checked. Reading and
  * writing an extra chat go through the chat routes, which take its id as `chatId`.
  */
@@ -45,9 +52,18 @@ export function dozoBotChats(deps: Pick<RouterDeps, "prisma" | "events" | "sandb
       "bot chats signal",
       deps.events?.publishRosterChange?.({ spaceIds: [actor.spaceId] }),
     );
-  const ofBot = async (actor: Actor, chatId: string) => {
+  /** The chat, for someone who may change it. */
+  const toChange = async (actor: Actor, chatId: string) => {
     const row = await chatRow(prisma, actor, chatId);
     await resolveThreadTarget(prisma, actor, { botId: row.botId });
+    if (!row.mine) await assertEditableBotInSpace(prisma, actor, row.botId);
+    return row;
+  };
+  /** As routines.update: a routine is changed by its owner, while they may edit its bot. */
+  const assertOwnRoutine = async (actor: Actor, routine: { userId: string; botId: string }) => {
+    if (routine.userId !== actor.userId)
+      throw new ClientError("FORBIDDEN", "Only the routine's owner can change it.");
+    await assertEditableBotInSpace(prisma, actor, routine.botId, { ignorePrivateMode: true });
   };
   /**
    * A routine of a bot the caller may chat with, as routines.update finds one (an archived bot's
@@ -55,8 +71,13 @@ export function dozoBotChats(deps: Pick<RouterDeps, "prisma" | "events" | "sandb
    */
   const routineOf = async (actor: Actor, routineId: string) => {
     const routine = await prisma.routine.findFirst({
-      where: { id: routineId, spaceId: actor.spaceId, bot: { archivedAt: null } },
-      select: { id: true, botId: true, threadId: true },
+      where: {
+        id: routineId,
+        spaceId: actor.spaceId,
+        bot: { archivedAt: null },
+        AND: [routineActorVisibleWhere(actor.userId)],
+      },
+      select: { id: true, userId: true, botId: true, threadId: true },
     });
     if (!routine) throw new IsolationError();
     const target = await resolveThreadTarget(prisma, actor, { botId: routine.botId });
@@ -86,18 +107,27 @@ export function dozoBotChats(deps: Pick<RouterDeps, "prisma" | "events" | "sandb
       return { chat };
     },
     async rename(actor: Actor, input: DozoBotChatRenameInput) {
-      await ofBot(actor, input.chatId);
+      await toChange(actor, input.chatId);
       const chat = await prisma.$transaction((tx) => renameChat(tx, actor, input));
       await changed(actor);
       return { chat };
     },
     async routineChat(actor: Actor, input: { routineId: string }) {
-      return (await routineOf(actor, input.routineId)).state;
+      const { routine, state } = await routineOf(actor, input.routineId);
+      if (!state.editable) return state;
+      try {
+        await assertOwnRoutine(actor, routine);
+        return state;
+      } catch (error) {
+        if (error instanceof ClientError) return { ...state, editable: false };
+        throw error;
+      }
     },
     async setRoutineChat(actor: Actor, input: DozoRoutineChatSetInput) {
       const { routine, state } = await routineOf(actor, input.routineId);
       // A group's routine is not moved into a bot's chat, nor taken out of its group.
       if (!state.editable) throw new IsolationError();
+      await assertOwnRoutine(actor, routine);
       if (input.chatId) {
         const chat = await dozoBotChatOf(prisma, {
           threadId: input.chatId,
@@ -118,8 +148,7 @@ export function dozoBotChats(deps: Pick<RouterDeps, "prisma" | "events" | "sandb
       return { chatId: input.chatId, editable: true };
     },
     async archive(actor: Actor, input: DozoBotChatArchiveInput) {
-      await ofBot(actor, input.chatId);
-      const row = await chatRow(prisma, actor, input.chatId);
+      const row = await toChange(actor, input.chatId);
       if (input.archived && !row.archivedAt) {
         // Nothing new is written to an archived chat, so a turn working in it stops first.
         const target = await resolveThreadTarget(prisma, actor, {

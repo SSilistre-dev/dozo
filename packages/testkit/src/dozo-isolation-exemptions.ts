@@ -177,7 +177,7 @@ export const ISOLATION_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "externalConversations/answer",
     kind: "reached-409",
     reason:
-      "The handler found the conversation's chat for the member who linked it (`ownThread`); no run of that chat waits for an answer, so the owner is told the prompt no longer awaits one (\"This prompt is no longer awaiting an answer\").",
+      'The handler found the conversation\'s chat for the member who linked it (`ownThread`); no run of that chat waits for an answer, so the owner is told the prompt no longer awaits one ("This prompt is no longer awaiting an answer").',
   },
   {
     path: "agentSkills/update",
@@ -279,16 +279,16 @@ export const ISOLATION_EXEMPTIONS: readonly IsolationExemption[] = [
   {
     path: "threads/nativeCalendarClaim",
     kind: "no-target",
-    fields: ["id"],
+    fields: ["id", "attemptId"],
     reason:
-      "A request for the calendar of the caller's own phone, bound to one native session of that phone and to a running chat of the caller's: the world signs in on the web, which has no native session, so no request can exist (apps/api/src/routes/threads.ts, calendarDevice).",
+      "`attemptId` is made up by the phone for one try; `id` is a request for the calendar of the caller's own phone, bound to one native session of that phone and to a running chat of the caller's: the world signs in on the web, which has no native session, so no request can exist (apps/api/src/routes/threads.ts, calendarDevice).",
   },
   {
     path: "threads/nativeCalendarResult",
     kind: "no-target",
-    fields: ["id"],
+    fields: ["id", "attemptId"],
     reason:
-      "A request for the calendar of the caller's own phone, bound to one native session of that phone and to a running chat of the caller's: the world signs in on the web, which has no native session, so no request can exist (apps/api/src/routes/threads.ts, calendarDevice).",
+      "`attemptId` is made up by the phone for one try; `id` is a request for the calendar of the caller's own phone, bound to one native session of that phone and to a running chat of the caller's: the world signs in on the web, which has no native session, so no request can exist (apps/api/src/routes/threads.ts, calendarDevice).",
   },
   {
     path: "devices/result",
@@ -547,8 +547,9 @@ export const ISOLATION_EXEMPTIONS: readonly IsolationExemption[] = [
   {
     path: "notifications/registerCallPush",
     kind: "no-target",
-    fields: ["deviceId"],
-    reason: "The caller's own phone's id, which the phone makes up and sends to register itself.",
+    fields: ["deviceId", "voipAppId"],
+    reason:
+      "The caller's own phone's id, which the phone makes up and sends to register itself, and the id of the app build it runs.",
   },
   {
     path: "aiConsent/allow",
@@ -580,5 +581,66 @@ export const ISOLATION_EXEMPTIONS: readonly IsolationExemption[] = [
     kind: "reached-409",
     reason:
       "The handler resolved the chat for the caller (resolveThreadTarget) and looked for the message's question in it; the world's message holds no open question (\"This question is no longer open\").",
+  },
+  {
+    path: "mcp/servers/createInSpaces",
+    kind: "no-target",
+    fields: ["clientId"],
+    reason:
+      "The OAuth client id the person types in for a tool server: an outside provider's value, not a stored record; `spaceIds` name the target's Space.",
+  },
+  {
+    path: "analytics/changelog",
+    kind: "no-target",
+    fields: ["entryId"],
+    reason: "An entry of the product's changelog, which ships in the code: no record of anyone's.",
+  },
+  {
+    path: "preferences/update",
+    kind: "no-target",
+    fields: ["dismissChangelogIds"],
+    reason:
+      "Entries of the product's changelog, which ships in the code: only its own ids are kept, on the caller's own preferences.",
+  },
+  {
+    path: "voice/lookupVoice",
+    kind: "no-target",
+    fields: ["voiceId"],
+    reason:
+      "A voice's id in the voice provider's own catalog, read with the caller's own voice connection: an outside value, not a stored record.",
+  },
+  {
+    path: "botAvatars/createDesigner",
+    kind: "no-target",
+    fields: ["requestId"],
+    reason:
+      "An id the client makes up so a repeat finds the bot its first request made; it is looked up together with the caller's own id (apps/api/src/routes/bot-avatars.ts), so another person's names nothing.",
+  },
+  {
+    path: "capabilities/deviceFlow/begin",
+    kind: "no-target",
+    fields: ["presetId"],
+    reason: "A sign-in preset of the product's own catalog, not a stored record of anyone's.",
+  },
+  {
+    path: "threads/answer",
+    kind: "no-target",
+    fields: ["approvalEffectId"],
+    reason:
+      "The approval the client saw, compared only with the card the message holds (packages/db/src/threads/thread-ask.ts); `messageId` and `runId` name the card, in the chat resolved for the caller.",
+  },
+  {
+    path: "externalConversations/answer",
+    kind: "no-target",
+    fields: ["approvalEffectId"],
+    reason:
+      "The approval the client saw, compared only with the card the message holds (packages/db/src/threads/thread-ask.ts); the card is found in the conversation of the member who linked it.",
+  },
+  {
+    path: "computer/restart",
+    kind: "reached-409",
+    stateDependent: true,
+    reason:
+      "The handler found the bot's computer in the caller's Space; it can still be busy with the owner's previous call (\"Computer is busy\").",
   },
 ];

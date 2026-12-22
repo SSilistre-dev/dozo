@@ -26,6 +26,8 @@ export const SKIPS: Record<string, string> = {
     "the consent page of the bot MCP endpoint: reached only from an MCP client's authorization request with its own signed parameters, which this stack has none of",
   "settings:updates":
     "desktop app only: the section needs the Electron update bridge (desktopBridge().update), which a browser never has",
+  "settings:live":
+    "desktop app only: the section needs upstream's Electron point-and-ask bridge (rakazoDesktop.pointAskSettings), which neither a browser nor the Dozo desktop app has",
 };
 
 /** Things a person could meet that this stack cannot show, and why. Printed in the coverage report. */

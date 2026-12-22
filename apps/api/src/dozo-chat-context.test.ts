@@ -35,14 +35,14 @@ describe("contextPercent", () => {
   });
 });
 
-const thread = {
+const thread: Parameters<typeof compactable>[0] & { id: string; spaceId: string } = {
   id: "thread-1",
   spaceId: "space-1",
   botId: "bot-1",
   memberBotId: null,
   nextMessageSeq: 10,
-  historyCompactedUpToSeq: null as number | null,
-  historyCompactionRetryAfterSeq: null as number | null,
+  historyCompactedUpToSeq: null,
+  historyCompactionRetryAfterSeq: null,
 };
 
 describe("compactable", () => {
@@ -70,7 +70,11 @@ const run = { id: "run-1", userId: "user-1", createdAt: new Date(0), sourceMessa
 
 function setup(
   row: Partial<typeof thread> = {},
-  options: { compactNow?: (payload: unknown) => Promise<void>; usage?: object | null } = {},
+  options: {
+    compactNow?: (payload: unknown) => Promise<void>;
+    usage?: object | null;
+    bot?: object;
+  } = {},
 ) {
   const state = {
     thread: { ...thread, ...row },
@@ -89,6 +93,7 @@ function setup(
   };
   const prisma = {
     space: { findUnique: async () => null },
+    bot: { findFirst: async () => ({ id: "bot-1", userId: "maker", ...options.bot }) },
     thread: { findUniqueOrThrow: async () => state.thread },
     run: { findMany: vi.fn(async () => state.runs) },
     usageRecord: { findFirst: vi.fn(async () => state.usage) },
@@ -155,6 +160,19 @@ describe("dozoChatContext.get", () => {
 });
 
 describe("dozoChatContext.compact", () => {
+  it("refuses someone who may chat with the bot but not edit it, except in their own private chat", async () => {
+    const bot = { spaceRole: "user" };
+    const { client, jobs } = setup({}, { bot });
+    await expect(client.get({ botId: "bot-1" })).resolves.toEqual({
+      percent: 50,
+      compactable: false,
+    });
+    await expect(client.compact({ botId: "bot-1" })).rejects.toMatchObject({ kind: "FORBIDDEN" });
+    expect(jobs.enqueue).not.toHaveBeenCalled();
+    const own = setup({ botId: null, memberBotId: "bot-1" }, { bot });
+    await expect(own.client.compact({ botId: "bot-1" })).resolves.toEqual({ ok: true });
+  });
+
   it("refuses a chat with nothing after its summary, recording nothing", async () => {
     const { client, jobs } = setup({ historyCompactedUpToSeq: 9 });
     await expect(client.compact({ botId: "bot-1" })).rejects.toMatchObject({

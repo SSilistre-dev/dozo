@@ -1,6 +1,6 @@
 import { findBotTemplate } from "@rakazo/core";
+import { botTemplateCopy } from "@rakazo/i18n/bot-template-copy";
 import { afterEach, expect, it } from "vitest";
-import { botTemplateCopy } from "./bots/bot-template-copy";
 import { resetI18nForTests } from "./i18n/i18n";
 
 // Runs on the branded tree: anchored rules add the template's copy and its Turkish catalog entries.

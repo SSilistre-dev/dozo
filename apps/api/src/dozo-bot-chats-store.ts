@@ -7,7 +7,13 @@ import {
 } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "@rakazo/db";
-import { clearDozoChatAllows, IsolationError } from "@rakazo/db";
+import {
+  canEditBotRecord,
+  clearDozoChatAllows,
+  IsolationError,
+  safeIsSpaceOwner,
+  visibleBotSql,
+} from "@rakazo/db";
 
 // A bot's extra chats in the database: read, create, rename and archive one, within the limits.
 
@@ -22,6 +28,16 @@ type ChatRow = {
   archivedAt: Date | null;
   unread: boolean | null;
   snoozedUntil: Date | null;
+  mine: boolean | null;
+};
+
+/** A listed chat with what decides whether the caller may edit its bot. */
+type ListedRow = ChatRow & {
+  botUserId: string;
+  conversationMode: string;
+  access: string;
+  spaceRole: string;
+  memberRole: string | null;
 };
 
 /** The bot holds the most open extra chats, or the most it can ever hold, archived ones included. */
@@ -37,7 +53,8 @@ export class DozoBotChatsLimitError extends ClientError {
   }
 }
 
-const toChat = (row: ChatRow): DozoBotChat => ({
+/** The caller made or changed the chat just now, unless `canChange` says otherwise. */
+const toChat = (row: ChatRow, canChange = true): DozoBotChat => ({
   id: row.threadId,
   botId: row.botId,
   name: row.name,
@@ -45,32 +62,52 @@ const toChat = (row: ChatRow): DozoBotChat => ({
   archivedAt: row.archivedAt?.toISOString() ?? null,
   unread: row.unread ?? false,
   snoozedUntil: row.snoozedUntil?.toISOString() ?? null,
+  canChange,
 });
 
 /**
  * Extra chats in the caller's Space, oldest first, each with the caller's own read state: one
- * bot's, or without one every chat of the Space's bots that are not archived.
+ * bot's, or without one every chat of the Space's bots that are not archived. A bot shared with
+ * selected people lists its chats to them only. `canChange` answers as rename and archive do.
  */
 export async function listChats(
-  db: Db,
+  db: Db & Partial<Pick<PrismaClient, "spaceMember">>,
   actor: Actor,
   botId: string | undefined,
   includeArchived: boolean,
 ): Promise<DozoBotChat[]> {
-  const rows = await db.$queryRaw<ChatRow[]>`
+  const spaceOwner = await safeIsSpaceOwner(db, actor);
+  const visible = visibleBotSql(actor.userId, spaceOwner);
+  const rows = await db.$queryRaw<ListedRow[]>`
     SELECT c."threadId", c."botId", c.name,
       c."createdAt" AT TIME ZONE 'UTC' AS "createdAt",
       c."archivedAt" AT TIME ZONE 'UTC' AS "archivedAt",
-      r.unread, r."snoozedUntil"
+      r.unread, r."snoozedUntil", t."userId" = ${actor.userId} AS mine,
+      b."userId" AS "botUserId", b."conversationMode", b.access, b."spaceRole",
+      m.role AS "memberRole"
     FROM dozo_bot_chats c
+    JOIN threads t ON t.id = c."threadId"
     JOIN bots b ON b.id = c."botId"
+    LEFT JOIN bot_members m ON m."botId" = c."botId" AND m."userId" = ${actor.userId}
     LEFT JOIN thread_reads r ON r."threadId" = c."threadId" AND r."userId" = ${actor.userId}
     WHERE c."spaceId" = ${actor.spaceId}
       AND (${botId ?? null}::text IS NULL OR c."botId" = ${botId ?? null})
       AND (${botId ?? null}::text IS NOT NULL OR b."archivedAt" IS NULL)
       AND (${includeArchived}::boolean OR c."archivedAt" IS NULL)
+      AND ${visible}
     ORDER BY c."createdAt", c."threadId"`;
-  return rows.map(toChat);
+  return rows.map((row) =>
+    toChat(
+      row,
+      Boolean(row.mine) ||
+        canEditBotRecord(
+          { ...row, userId: row.botUserId },
+          actor.userId,
+          spaceOwner,
+          row.memberRole,
+        ),
+    ),
+  );
 }
 
 export async function chatRow(db: Db, actor: Actor, chatId: string): Promise<ChatRow> {
@@ -78,8 +115,9 @@ export async function chatRow(db: Db, actor: Actor, chatId: string): Promise<Cha
     SELECT c."threadId", c."botId", c.name,
       c."createdAt" AT TIME ZONE 'UTC' AS "createdAt",
       c."archivedAt" AT TIME ZONE 'UTC' AS "archivedAt",
-      r.unread, r."snoozedUntil"
+      r.unread, r."snoozedUntil", t."userId" = ${actor.userId} AS mine
     FROM dozo_bot_chats c
+    JOIN threads t ON t.id = c."threadId"
     LEFT JOIN thread_reads r ON r."threadId" = c."threadId" AND r."userId" = ${actor.userId}
     WHERE c."threadId" = ${chatId} AND c."spaceId" = ${actor.spaceId}`;
   if (!row) throw new IsolationError();
@@ -120,7 +158,7 @@ export async function createChat(
   await tx.$executeRaw`
     INSERT INTO dozo_bot_chats ("threadId", "botId", "spaceId", name)
     VALUES (${thread.id}, ${input.botId}, ${actor.spaceId}, ${input.name})`;
-  return chatRow(tx, actor, thread.id).then(toChat);
+  return chatRow(tx, actor, thread.id).then((row) => toChat(row));
 }
 
 export async function renameChat(
@@ -131,7 +169,7 @@ export async function renameChat(
   await tx.$executeRaw`
     UPDATE dozo_bot_chats SET name = ${input.name}
     WHERE "threadId" = ${input.chatId} AND "spaceId" = ${actor.spaceId}`;
-  return chatRow(tx, actor, input.chatId).then(toChat);
+  return chatRow(tx, actor, input.chatId).then((row) => toChat(row));
 }
 
 export async function archiveChat(
@@ -148,5 +186,5 @@ export async function archiveChat(
     WHERE "threadId" = ${input.chatId} AND "spaceId" = ${actor.spaceId}`;
   // Allow in this chat ends with the chat: one taken out of the archive starts clean.
   if (input.archived) await clearDozoChatAllows(tx, input.chatId);
-  return chatRow(tx, actor, input.chatId).then(toChat);
+  return chatRow(tx, actor, input.chatId).then((row) => toChat(row));
 }

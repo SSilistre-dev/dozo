@@ -22,6 +22,8 @@ export const DozoCommandRuleSchema = /* @__PURE__ */ (() =>
     cwd: z.string(),
     effect: DozoCommandRuleEffectSchema,
     computer: z.enum(["user", "hosted"]),
+    /** False while the organization has permanent approvals off. Missing from an older server. */
+    canAllow: z.boolean().optional(),
   }))();
 export type DozoCommandRule = z.infer<typeof DozoCommandRuleSchema>;
 

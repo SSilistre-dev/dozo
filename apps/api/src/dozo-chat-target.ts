@@ -1,7 +1,7 @@
 import type { Actor } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
-import { IsolationError } from "@rakazo/db";
+import { dozoBotChatOf, IsolationError } from "@rakazo/db";
 
 /**
  * Which of a bot's chats a request names: its main chat (`botId`), or one of its extra chats
@@ -31,6 +31,67 @@ export async function dozoChatThreadId(
       AND (${options.includeArchived ?? false}::boolean OR "archivedAt" IS NULL)`;
   if (!row) throw new IsolationError();
   return row.threadId;
+}
+
+/**
+ * The chats of a bot a side chat's message may be in: its main chat and its extra chats, open ones
+ * unless archived ones are asked for. A side chat is named by its bot and its own id (never with
+ * `chatId`), so the chat its message is in is looked up, not asked of the caller.
+ */
+export async function dozoSideChatParents(
+  prisma: Pick<PrismaClient, "$queryRaw">,
+  spaceId: string,
+  botId: string,
+  mainThreadId: string,
+  options: { includeArchived?: boolean } = {},
+): Promise<string[]> {
+  const rows = await prisma.$queryRaw<{ threadId: string }[]>`
+    SELECT "threadId" FROM dozo_bot_chats
+    WHERE "botId" = ${botId} AND "spaceId" = ${spaceId}
+      AND (${options.includeArchived ?? false}::boolean OR "archivedAt" IS NULL)`;
+  return [mainThreadId, ...rows.map((row) => row.threadId)];
+}
+
+/** True when the thread is the caller's own side chat of a message in one of this bot's extra chats. */
+export async function dozoOwnSideChat(
+  db: Pick<PrismaClient, "$queryRaw">,
+  actor: Pick<Actor, "spaceId" | "userId">,
+  botId: string,
+  threadId: string,
+): Promise<boolean> {
+  const [row] = await db.$queryRaw<{ sideThreadId: string }[]>`
+    SELECT t.id AS "sideThreadId" FROM threads t
+    JOIN messages m ON m.id = t."sideChatOfMessageId"
+    JOIN dozo_bot_chats dc ON dc."threadId" = m."threadId"
+    WHERE t.id = ${threadId} AND t."spaceId" = ${actor.spaceId}
+      AND t."memberUserId" = ${actor.userId} AND dc."botId" = ${botId}`;
+  return Boolean(row?.sideThreadId);
+}
+
+/**
+ * Where a recorded meeting goes. Its transcript names the bot and the chat it was recorded in as
+ * the chat it expects (`expectedThreadId`), on every client; when that is one of this bot's open
+ * extra chats in the caller's Space, it goes there. Anything else keeps the main chat's target,
+ * whose check then refuses it as moved. `target` has already passed the bot's own access check. An
+ * API from before this refuses such a send the same way, so it never lands in the main chat.
+ */
+export async function dozoMeetingTarget<
+  Target extends { kind: "bot"; botId: string; threadId: string } | { kind: "group" },
+>(
+  prisma: Pick<PrismaClient, "$queryRaw">,
+  actor: Actor,
+  input: { meetingTranscript?: string; expectedThreadId?: string },
+  target: Target,
+): Promise<Target> {
+  const threadId = input.expectedThreadId;
+  if (!input.meetingTranscript || !threadId) return target;
+  if (target.kind !== "bot" || threadId === target.threadId) return target;
+  const chat = await dozoBotChatOf(prisma, {
+    threadId,
+    botId: target.botId,
+    spaceId: actor.spaceId,
+  });
+  return chat && !chat.archived ? { ...target, threadId } : target;
 }
 
 /** A group has one chat: naming an extra chat with it is not found. */

@@ -15,6 +15,8 @@ const state = vi.hoisted(() => ({
   rpc: vi.fn(),
   // The bot's main thread as the server names it (threads/head).
   head: vi.fn(),
+  // The caller's side chats with the bot (threads/sideChats).
+  sides: vi.fn(),
   scope: vi.fn(),
   report: vi.fn(),
   replace: vi.fn(),
@@ -53,6 +55,9 @@ vi.mock("./inbox/saved-chats", () => ({
 }));
 vi.mock("./platform/monitoring", () => ({ reportMobileError: state.report }));
 vi.mock("./spaces/organizations", () => ({ selectSpaceAcrossOrganizations: vi.fn() }));
+vi.mock("./inbox/publish-home-bots", () => ({ selectWidgetSpace: vi.fn() }));
+vi.mock("./api/verified-scope", () => ({ verifiedScope: vi.fn() }));
+vi.mock("./auth/auth-routing", () => ({ replaceWithSignIn: vi.fn() }));
 vi.mock("./integrations-cache", () => ({ integrationsCacheScope: () => null }));
 vi.mock("./native/native", () => ({ useMobileTokens: () => ({}) }));
 vi.mock("./api/session", () => ({
@@ -75,7 +80,10 @@ vi.mock("./query/query", async () => {
     queryClient: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
     rpcQuery: (proc: string, input: unknown) => ({
       queryKey: [proc, input],
-      queryFn: () => (proc === "threads/head" ? state.head(input) : state.rpc(proc, input)),
+      queryFn: () => {
+        if (proc === "threads/head") return state.head(input);
+        return proc === "threads/sideChats" ? state.sides(input) : state.rpc(proc, input);
+      },
     }),
   };
 });
@@ -119,6 +127,8 @@ beforeEach(() => {
   state.rpc.mockReset();
   state.head.mockReset();
   state.head.mockResolvedValue({ threadId: "thread-main", cursor: 0 });
+  state.sides.mockReset();
+  state.sides.mockResolvedValue([]);
   state.scope.mockReset();
   state.report.mockReset();
   state.scope.mockResolvedValue({ namespace: "ns" });
@@ -244,6 +254,35 @@ it("shows the profile, not the main chat, for a thread that is not the main one 
   await render();
   await vi.waitFor(() => expect(state.replace).toHaveBeenCalledExactlyOnceWith(profileOf("bot-1")));
   expect(container.textContent).not.toContain("thread:");
+});
+
+it.each([
+  ["known", () => (state.inboxThread = "thread-main")],
+  ["asked of the server", () => undefined],
+])(
+  "opens the side chat a notification names, not the profile (main thread %s)",
+  async (_known, know) => {
+    state.params = { botId: "bot-1", threadId: "side-1", name: "Ada" };
+    know();
+    state.sides.mockResolvedValue([{ id: "side-1", messageId: "message-1", question: "Why?" }]);
+    await render();
+    await vi.waitFor(() =>
+      expect(state.replace).toHaveBeenCalledExactlyOnceWith({
+        pathname: "/thread",
+        params: { botId: "bot-1", sideThreadId: "side-1", name: "Ada" },
+      }),
+    );
+    expect(state.sides).toHaveBeenCalledExactlyOnceWith({ botId: "bot-1" });
+    expect(container.textContent).not.toContain("thread:");
+  },
+);
+
+it("shows the profile when the side chats cannot be read", async () => {
+  state.params = { botId: "bot-1", threadId: "side-1" };
+  state.inboxThread = "thread-main";
+  state.sides.mockRejectedValue(new Error("offline"));
+  await render();
+  await vi.waitFor(() => expect(state.replace).toHaveBeenCalledExactlyOnceWith(profileOf("bot-1")));
 });
 
 it("shows the chat list's profile only for a notification, never for a chat the app named", async () => {

@@ -70,7 +70,10 @@ vi.mock("../lib/auth/auth", () => ({
     signUp: { email: mocks.signUp },
   },
 }));
-vi.mock("../lib/auth/sso-flow", () => ({ runSsoFlow: mocks.sso }));
+vi.mock("../lib/auth/browser-sign-in", () => ({
+  beforeEmailSignIn: async () => undefined,
+  runSsoFlow: mocks.sso,
+}));
 vi.mock("../lib/query/rpc", async (original) => {
   const rpc = await original<typeof import("../lib/query/rpc")>();
   mocks.realClear = rpc.clearSpaceSelection;

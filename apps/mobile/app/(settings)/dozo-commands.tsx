@@ -53,13 +53,17 @@ export default function DozoCommands() {
             const effect =
               update.pending && update.input?.id === rule.id ? update.input.effect : rule.effect;
             const allows = effect !== "block";
-            const effects: { id: Effect; title: string }[] = [
+            const every: { id: Effect; title: string }[] = [
               { id: "allow", title: t`Allow` },
               ...(prefixRuleAllowed(rule.words, rule.cwd) || effect === "allow_prefix"
                 ? [{ id: "allow_prefix" as const, title: t`Allow with arguments` }]
                 : []),
               { id: "block", title: t`Block` },
             ];
+            // The organization has permanent approvals off: only Block, beside what it does now.
+            const effects = every.filter(
+              ({ id }) => rule.canAllow !== false || id === "block" || id === effect,
+            );
             const choose = (id: string) => {
               if (id === "remove") return remove.run(rule.id);
               if (id !== effect) update.run({ id: rule.id, effect: id as Effect });

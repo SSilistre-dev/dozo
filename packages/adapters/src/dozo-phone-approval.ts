@@ -171,12 +171,14 @@ export function phoneCard(
 /**
  * Whether this run read the phone (or asked to): its turn is then not kept in conversation memory.
  * Known in this process once the run's gate saw a phone call; an earlier attempt's call is looked
- * up only for a run that could reach a phone at all, so no other run does any work for it.
+ * up only for a run that could reach a phone at all, so no other run does any work for it. A run
+ * told where the person's Mac is counts too: that tool leaves the run untainted, so nothing else
+ * keeps the place it names out of memory. Their Mac's other reads taint the run (dozo-read-outside.ts).
  */
 export async function runReadPhone(
-  ctx: Pick<RunContext, "deps" | "runId" | "source">,
+  ctx: Pick<RunContext, "deps" | "runId" | "source" | "state">,
 ): Promise<boolean> {
-  if (phoneRuns.has(ctx)) return true;
+  if (phoneRuns.has(ctx) || ctx.state.locationSecrets?.length) return true;
   if (!ctx.source.userComputerOwner || !phoneDevices(ctx.deps.userDevices)) return false;
   const effect = await ctx.deps.prisma.externalEffect.findFirst({
     where: { runId: ctx.runId, kind: { in: [...PHONE_TOOL_NAMES] } },

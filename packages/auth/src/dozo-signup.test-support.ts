@@ -1,6 +1,6 @@
 import { createHash, generateKeyPairSync, randomBytes, sign } from "node:crypto";
 import type { TransactionalEmail } from "@rakazo/adapter-kit";
-import { bootstrapUserSpace } from "@rakazo/db";
+import { bootstrapSessionSpace } from "@rakazo/db";
 import { expect, vi } from "vitest";
 import { createAuth } from "./index.js";
 
@@ -76,7 +76,9 @@ export function fixture({
   const devices = vi.fn(async () => ({ count: 0 }));
   const banned = new Set<string>();
   const mailCounts = new Map<string, number>();
-  vi.mocked(bootstrapUserSpace).mockImplementation(async () => ({ spaceId: "space-1" }) as never);
+  vi.mocked(bootstrapSessionSpace).mockImplementation(
+    async () => ({ spaceId: "space-1" }) as never,
+  );
   const authData = {
     user: [] as Record<string, unknown>[],
     account: [] as Record<string, unknown>[],

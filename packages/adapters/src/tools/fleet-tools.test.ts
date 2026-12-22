@@ -121,8 +121,8 @@ function fakeFleet(input: {
     bot: {
       findMany: vi.fn(async ({ where }: { where: Record<string, unknown> }) =>
         bots.filter((bot) =>
-          Object.entries(where).every(([key, condition]) =>
-            matches(bot[key as keyof typeof bot], condition),
+          Object.entries(where).every(
+            ([key, condition]) => key === "AND" || matches(bot[key as keyof typeof bot], condition),
           ),
         ),
       ),
@@ -1419,7 +1419,9 @@ describe("updateChildBot", () => {
       }),
     ).rejects.toThrow("write reached");
     expect(findFirst).toHaveBeenCalledWith(
-      expect.objectContaining({ where: { id: "img-1", spaceId: "space-1" } }),
+      expect.objectContaining({
+        where: expect.objectContaining({ id: "img-1", spaceId: "space-1" }),
+      }),
     );
     expect(update).toHaveBeenCalledWith(
       expect.objectContaining({
@@ -1847,6 +1849,7 @@ describe("createChildRoutine", () => {
           id: "routine-1",
           name: "Daily",
           crons: ["0 9 * * *"],
+          timezone: "America/New_York",
           nextRunAt: new Date("2026-10-18T09:00:00Z"),
         },
       ],
@@ -1857,7 +1860,7 @@ describe("createChildRoutine", () => {
       routineId: "routine-1",
       name: "Daily",
       cron: "0 9 * * *",
-      nextRunAt: "2026-10-18T09:00:00.000Z",
+      nextRunAt: "2026-10-18T05:00:00-04:00",
       oneShot: false,
       botId: "bot-writer",
       botName: "Writer",
@@ -2005,7 +2008,7 @@ describe("createChildRoutine", () => {
       routineId: "routine-1",
       name: "Daily",
       cron: "0 9 * * *",
-      nextRunAt: "2026-10-19T08:00:00.000Z",
+      nextRunAt: "2026-10-19T09:00:00+01:00",
       oneShot: false,
       botId: "bot-writer",
       botName: "Writer",

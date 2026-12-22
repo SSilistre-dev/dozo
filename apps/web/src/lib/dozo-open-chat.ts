@@ -1,6 +1,6 @@
 import {
-  chatThreadKey as upstreamThreadKey,
   shownBotThreadId as upstreamThreadId,
+  chatThreadKey as upstreamThreadKey,
 } from "@rakazo/core";
 
 /**
@@ -39,9 +39,22 @@ export const shownBotThreadId: typeof upstreamThreadId = (botId, snapshot, botTh
  * bot's key, so a draft or a send waiting to be retried never shows up, or goes out, in another.
  */
 export const chatThreadKey: typeof upstreamThreadKey = (chatKey, threadId) => {
-  const { chatId } = dozoChatOf(/^bot:(.+)$/.exec(chatKey)?.[1]);
-  return upstreamThreadKey(chatId ? `${chatKey}:chat:${chatId}` : chatKey, threadId);
+  const botId = /^bot:(.+)$/.exec(chatKey)?.[1];
+  return upstreamThreadKey(botId ? botChatKey(botId) : chatKey, threadId);
 };
+
+function botChatKey(botId: string): string {
+  const { chatId } = dozoChatOf(botId);
+  return chatId ? `bot:${botId}:chat:${chatId}` : `bot:${botId}`;
+}
+
+/**
+ * The composer key of the bot chat a request's target names, whether it names the main chat
+ * (`botId`) or the open extra chat (`chatBotId` with `chatId`), so a cart finds its own composer.
+ */
+export function dozoTargetDraftKey(target: { botId: string }): string {
+  return botChatKey((target as { chatBotId?: string }).chatBotId ?? target.botId);
+}
 
 /** The open extra chat, or null on a main chat or a group. */
 export function dozoOpenChat(): OpenChat | null {

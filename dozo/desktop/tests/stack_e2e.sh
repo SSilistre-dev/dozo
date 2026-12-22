@@ -36,7 +36,7 @@ trap 'exit 130' INT; trap 'exit 143' TERM
 # For the update step: the older bundle's manifest, and a newer version whose Node is broken (it
 # exits 1), so its migration fails.
 docker run --rm --name "$NAME-manifest" --cpus 3 --memory 6g --user "$(id -u):$(id -g)" \
-  -v "$HERE/../server-bundle:/bundle:ro" -v "$DIST:/dist" -v "$OLD:/dist-old" "${DOZO_NODE_IMAGE:-node:24.22-slim}" \
+  -v "$HERE/../server-bundle:/bundle:ro" -v "$DIST:/dist" -v "$OLD:/dist-old" "${DOZO_NODE_IMAGE:-node:24.24-slim}" \
   bash -c 'set -e
     # manifest.mjs wants the pinned runtimes beside the bundle under their own names.
     for d in /dist /dist-old; do for part in node:node-linux-x64.tar.xz postgres:postgres-linux-x64.tar.gz; do
@@ -87,7 +87,7 @@ for file in "$ROOT"/packages/{core,contracts,adapters}/src/dozo-relay*.ts; do
 done
 docker run -d --name "$NAME-phone" --cpus 1 --memory 1g -u "$(id -u):$(id -g)" -e HOME=/tmp \
   -e DOZO_WORKSPACE="$WS" -v dozo-qa-deps:/d:ro "${overlay[@]}" -v "$HERE/tests:/tests:ro" \
-  -v "$SHARED:/shared" "${DOZO_NODE_IMAGE:-node:24.22-slim}" \
+  -v "$SHARED:/shared" "${DOZO_NODE_IMAGE:-node:24.24-slim}" \
   sh -c 'node /tests/fake_issuer.mjs 8788 & exec "$DOZO_WORKSPACE"/node_modules/.bin/tsx /tests/relay_phone.mts /shared' \
   > /dev/null || verdict FAIL
 # The steps themselves are tests/stack_e2e_native.sh, as CI runs them without Docker.

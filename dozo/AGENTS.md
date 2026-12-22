@@ -117,7 +117,7 @@ Add a file and one line in a hub below; a new anchored rule needs a reason none 
   CocoaPods and every cache in `dozo/mobile/.toolchain/` and the build in `dozo/mobile/.build/`, and
   writes nothing to `~/.npm`, `~/.cache`, `~/.cocoapods`, Xcode's DerivedData, a shell profile or
   Homebrew. No Apple account, signing, device or cloud build: `dozo/mobile/README.md`.
-- Run tooling in Docker, for example `docker run --rm -v "$PWD":/repo -w /repo node:24.22-slim node ...`.
+- Run tooling in Docker, for example `docker run --rm -v "$PWD":/repo -w /repo node:24.24-slim node ...`.
 - Do not stop or remove containers, images or volumes you did not create.
 - Never read or print `.env` files or secrets.
 

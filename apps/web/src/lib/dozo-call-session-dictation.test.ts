@@ -1,7 +1,8 @@
 import { deferred } from "@rakazo/core/test-async";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { endCall, startCall } from "./calls/call-session";
-import { dictation } from "./calls/dictation.js";
+import { callDictation as dictation } from "./calls/dictation.js";
+import { startLiveVoiceSession } from "./calls/live-voice-client.js";
 import { speaker } from "./calls/tts.js";
 
 vi.mock("@lingui/core/macro", () => ({
@@ -13,9 +14,12 @@ vi.mock("@rakazo/core", async (importOriginal) => ({
 }));
 vi.mock("./calls/call-pickup.js", () => ({ pickUp: vi.fn(async () => undefined) }));
 vi.mock("./calls/dictation.js", () => ({
+  recognitionLanguage: () => "en-US",
   usesServerDictation: vi.fn(() => false),
-  dictation: {
+  dictation: { state: { status: "idle" }, stop: vi.fn() },
+  callDictation: {
     recording: false,
+    recordingOrStarting: false,
     listen: vi.fn(async () => undefined),
     stop: vi.fn(),
     subscribe: vi.fn(() => () => undefined),
@@ -24,23 +28,35 @@ vi.mock("./calls/dictation.js", () => ({
 vi.mock("./calls/tts.js", () => ({
   speaker: {
     speak: vi.fn(async () => undefined),
+    queue: vi.fn(async () => undefined),
+    relabel: vi.fn(),
     stop: vi.fn(),
     unlock: vi.fn(),
     isSpeaking: vi.fn(() => false),
     subscribe: vi.fn(() => () => undefined),
+    state: { status: "idle" },
   },
 }));
-vi.mock("./query/rpc.js", () => ({
-  recheckSessionOnUnauthorized: vi.fn(),
-  rpc: {
+vi.mock("./calls/live-voice-client.js", () => ({
+  startLiveVoiceSession: vi.fn(() => ({ setMuted: vi.fn(), close: vi.fn() })),
+}));
+vi.mock("@rakazo/ui-web", () => ({ toast: { error: vi.fn() } }));
+vi.mock("./query/rpc.js", () => {
+  const client = {
     threads: {
       endCall: vi.fn(async () => ({ ok: true })),
       get: vi.fn(async () => ({ threadId: "t", cursor: 0, messages: [] })),
       head: vi.fn(),
       subscribe: vi.fn(),
     },
-  },
-}));
+  };
+  return {
+    recheckSessionOnUnauthorized: vi.fn(),
+    rpc: client,
+    createSpaceRpc: () => client,
+    selectedSpaceId: () => null,
+  };
+});
 
 const listen = vi.mocked(dictation.listen);
 
@@ -115,6 +131,26 @@ describe("a call that is still being checked", () => {
     check.resolve({ serverDictation: true });
     await vi.waitFor(() => expect(listen).toHaveBeenCalledTimes(1));
     expect(listen).toHaveBeenCalledWith(expect.objectContaining({ serverDictation: true }));
+  });
+
+  it("waits for the check too when a live call goes on turn by turn", async () => {
+    const check = deferred<{ serverDictation?: boolean } | null>();
+    vi.stubGlobal("WebSocket", class {});
+    startCall({
+      botId: "bot-1",
+      botName: "Ada",
+      transcribe: true,
+      realtime: true,
+      check: check.promise,
+    });
+    await vi.waitFor(() => expect(startLiveVoiceSession).toHaveBeenCalled());
+    vi.mocked(startLiveVoiceSession).mock.calls[0]![0].onFallback("No access to this model.");
+    await Promise.resolve();
+    expect(listen).not.toHaveBeenCalled();
+    check.resolve({ serverDictation: true });
+    await vi.waitFor(() => expect(listen).toHaveBeenCalledTimes(1));
+    expect(listen).toHaveBeenCalledWith(expect.objectContaining({ serverDictation: true }));
+    vi.unstubAllGlobals();
   });
 
   it("listens as before when the check found nothing to say", async () => {

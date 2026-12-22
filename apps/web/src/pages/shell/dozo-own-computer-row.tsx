@@ -5,6 +5,7 @@ import { knownServerText, planLimitCopy } from "@rakazo/i18n/run-error";
 import { Button } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { useBilling } from "../../components/billing/SubscriptionGate";
 import { ConfirmDialog } from "../../components/ConfirmDialog";
 import { useSpaceQueries } from "../../lib/query/query";
@@ -33,6 +34,7 @@ export function OwnComputerRow({
   onChange: (mode: ComputerMode) => void;
 }) {
   const billing = useBilling();
+  const [, setSearchParams] = useSearchParams();
   const note = ownComputerNote(mode, billing.status, planLimitCopy());
   const queries = useSpaceQueries();
   const me = useQuery(queries.me.queryOptions()).data;
@@ -86,7 +88,18 @@ export function OwnComputerRow({
         <p className="flex items-center gap-2 pb-3 text-body-sm text-muted-foreground">
           {notice.text}
           {notice.action ? (
-            <Button variant="link" size="xs" className="h-auto p-0" onClick={billing.showPlans}>
+            <Button
+              variant="link"
+              size="xs"
+              className="h-auto p-0"
+              // SubscriptionGate opens the plan choice from this address.
+              onClick={() =>
+                setSearchParams((params) => {
+                  params.set("plans", "");
+                  return params;
+                })
+              }
+            >
               {notice.action.label}
             </Button>
           ) : null}

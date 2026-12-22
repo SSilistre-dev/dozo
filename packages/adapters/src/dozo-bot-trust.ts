@@ -1,6 +1,7 @@
 import type { DozoBotTrustLevel, MessageBlock } from "@rakazo/contracts";
 import type { ActionApprovalRule } from "@rakazo/core";
-import { readDozoBotTrust } from "@rakazo/db";
+import type { PrismaClient } from "@rakazo/db";
+import { organizationPolicyForSpace, readDozoBotTrust } from "@rakazo/db";
 import { CHAT_ALLOW } from "./dozo-chat-allow.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
 
@@ -17,17 +18,22 @@ const alwaysAsking = new WeakSet<Preference>();
 /**
  * The level for one member's runs of the bot, read once per run. Trusted counts only in a run of
  * the owner's own words (`ownerWords`): a webhook, a channel, another bot or a ticket keeps the
- * owner's own mode.
+ * owner's own mode. So does an organization that turned off Never ask, read each time, as it can
+ * change while the run works.
  */
 export function dozoBotTrustLoader(
-  db: Parameters<typeof readDozoBotTrust>[0],
-  key: { botId: string; userId: string; ownerWords: boolean },
+  db: Pick<PrismaClient, "$queryRaw" | "space">,
+  key: { botId: string; userId: string; spaceId: string; ownerWords: boolean },
 ): () => Promise<DozoBotTrustLevel> {
   let level: Promise<DozoBotTrustLevel> | undefined;
-  return () =>
-    (level ??= readDozoBotTrust(db, key).then((read) =>
-      read === "trusted" && !key.ownerWords ? "default" : read,
-    ));
+  return async () => {
+    level ??= readDozoBotTrust(db, key);
+    const read = await level;
+    if (read !== "trusted") return read;
+    return key.ownerWords && (await organizationPolicyForSpace(db, key.spaceId)).allowNeverAsk
+      ? read
+      : "default";
+  };
 }
 
 /**

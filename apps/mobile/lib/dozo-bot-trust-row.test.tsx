@@ -11,7 +11,7 @@ type Save = {
 };
 
 const api = vi.hoisted(() => ({
-  state: undefined as { level: string; canChange: boolean } | undefined,
+  state: undefined as { level: string; canChange: boolean; canTrust?: boolean } | undefined,
   send: vi.fn(),
   alert: vi.fn(),
   pending: undefined as string | undefined,
@@ -114,6 +114,22 @@ describe("DozoBotTrustRow", () => {
     expect(container.textContent).toBe(
       "Approvals | Trusted | Acts without asking. Block rules still apply.",
     );
+  });
+
+  it("offers Trusted only where the organization allows it, or to take it away", async () => {
+    api.state = { level: "default", canChange: true, canTrust: false };
+    await render();
+    expect(button("Trusted")).toBeUndefined();
+    api.state = { level: "trusted", canChange: true, canTrust: false };
+    await render();
+    expect(container.querySelector("p")?.textContent).toBe("Approvals | Trusted");
+    await act(async () => button("Trusted")?.click());
+    expect(api.send).not.toHaveBeenCalled();
+    await act(async () => button("Default")?.click());
+    expect(api.send).toHaveBeenCalledWith("dozoBotTrust/set", {
+      botId: "bot-1",
+      level: "default",
+    });
   });
 
   it("reads again on a roster signal and shows nothing before the first read", async () => {

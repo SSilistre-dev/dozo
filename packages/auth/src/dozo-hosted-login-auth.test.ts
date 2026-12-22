@@ -23,7 +23,7 @@ vi.mock("@rakazo/db", async (importOriginal) => {
     siteSignupPolicy: vi.fn(async (_db: unknown, env: Parameters<typeof signupPolicyFromEnv>[0]) =>
       signupPolicyFromEnv(env),
     ),
-    bootstrapUserSpace: vi.fn(async (prisma: Fake, user: { id: string }) => {
+    bootstrapSessionSpace: vi.fn(async (prisma: Fake, user: { id: string }) => {
       prisma.members.push(user.id);
       return { spaceId: `space-${user.id}` };
     }),

@@ -13,13 +13,16 @@ import {
   updateDozoCommandRule,
 } from "./dozo-command-rules.js";
 
-function fakeDb(rows: unknown[] = []) {
+function fakeDb(rows: unknown[] = [], allowPermanentApprovals = true) {
   const calls: { sql: string; values: unknown[] }[] = [];
   const record = (strings: TemplateStringsArray, ...values: unknown[]) => {
     calls.push({ sql: strings.join("?"), values });
     return Promise.resolve(rows);
   };
-  const db = { $queryRaw: vi.fn(record), $executeRaw: vi.fn(record) };
+  const space = {
+    findUniqueOrThrow: async () => ({ organization: { allowPermanentApprovals } }),
+  };
+  const db = { space, $queryRaw: vi.fn(record), $executeRaw: vi.fn(record) };
   return { db: db as unknown as Prisma.TransactionClient, calls };
 }
 
@@ -75,6 +78,14 @@ describe("saveDozoCommandRule", () => {
     await saveDozoCommandRule(db, { id: "e", request: null }, owner);
     expect(calls).toEqual([]);
   });
+
+  it("saves nothing while the organization has permanent approvals off", async () => {
+    const { db, calls } = fakeDb([], false);
+    await expect(
+      saveDozoCommandRule(db, { id: "e", request: { command: "npm test" } }, owner),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(calls).toEqual([]);
+  });
 });
 
 describe("readDozoCommandRules", () => {
@@ -90,7 +101,10 @@ describe("the member's rules in the Space", () => {
   it("lists, finds, changes and removes only the member's rules in the Space", async () => {
     const row = { id: "rule-1", botId: "bot-1", botName: "Chef", words: ["make"], cwd: "~/app" };
     const { db, calls } = fakeDb([row]);
-    expect(await listDozoCommandRules(db, member)).toEqual([row]);
+    expect(await listDozoCommandRules(db, member)).toEqual([{ ...row, canAllow: true }]);
+    expect(await listDozoCommandRules(fakeDb([row], false).db, member)).toEqual([
+      { ...row, canAllow: false },
+    ]);
     expect(await findDozoCommandRule(db, member, "rule-1")).toMatchObject({
       words: ["make"],
       cwd: "~/app",
@@ -126,6 +140,17 @@ describe("the member's rules in the Space", () => {
     const unknown = fakeDb([]);
     await updateDozoCommandRule(unknown.db, member, "rule-1", "allow_prefix");
     expect(unknown.calls).toHaveLength(2);
+  });
+
+  it("only blocks while the organization has permanent approvals off", async () => {
+    const { db, calls } = fakeDb([], false);
+    for (const effect of ["allow", "allow_prefix"] as const)
+      await expect(updateDozoCommandRule(db, member, "rule-1", effect)).rejects.toMatchObject({
+        code: "FORBIDDEN",
+      });
+    expect(calls).toEqual([]);
+    await updateDozoCommandRule(db, member, "rule-1", "block");
+    expect(calls.at(-1)!.values).toEqual(["block", "rule-1", "user-1", "space-1"]);
   });
 });
 

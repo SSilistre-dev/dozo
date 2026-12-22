@@ -70,7 +70,7 @@ import type * as Query from "../../../lib/query/query";
 import type { Composer as Upstream } from "./composer";
 import { Composer, queueBotId } from "./dozo-queue-composer";
 
-type ComposerProps = ComponentProps<typeof Upstream>;
+type ComposerProps = ComponentProps<typeof Upstream> & { dozoSideChat?: boolean };
 
 let container: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
@@ -116,6 +116,7 @@ afterEach(() => {
 it("names the bot of a main chat only", () => {
   expect(queueBotId("bot:bot-1")).toBe("bot-1");
   expect(queueBotId("bot:bot-1:thread-1")).toBe("bot-1");
+  expect(queueBotId("bot:bot-1:chat:chat-2")).toBeNull();
   expect(queueBotId("bot:bot-1:chat:chat-2:chat-2")).toBeNull();
   expect(queueBotId("group:group-1")).toBeNull();
 });
@@ -151,6 +152,7 @@ it.each([
   ["the draft replies to a message", { replyTarget: { id: "m-1" } }],
   ["a group", { draftKey: "group:group-1" }],
   ["an extra chat", { draftKey: "bot:bot-1:chat:chat-2:chat-2" }],
+  ["a side chat", { draftKey: "bot:bot-1:thread-2", dozoSideChat: true }],
 ] as const)("offers no queue when %s", async (_case, over) => {
   await render(over as Partial<ComposerProps>);
   expect(queueButton()).toBeNull();

@@ -57,7 +57,12 @@ function Composer({
   disabled?: boolean;
   transcribe?: boolean;
 }) {
-  useHoldToTalk({ transcribe, disabled, onText: (text) => said.push(`${name}: ${text}`) });
+  useHoldToTalk({
+    draftKey: name,
+    transcribe,
+    disabled,
+    onText: (text) => said.push(`${name}: ${text}`),
+  });
   return null;
 }
 

@@ -16,7 +16,7 @@ services:
       # In-app feedback goes to this inbox, so the e2e suite can read a report back with its pictures.
       DOZO_FEEDBACK_EMAIL: feedback@dozo-e2e.test
   api-relay:
-    image: ${DOZO_NODE_IMAGE:-node:24.22-slim}
+    image: ${DOZO_NODE_IMAGE:-node:24.24-slim}
     network_mode: "service:api"
     depends_on:
       api:

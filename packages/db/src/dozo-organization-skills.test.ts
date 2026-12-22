@@ -52,7 +52,13 @@ function fakeDb(
         options.skill === undefined ? { id: "skill-1", name: "Expenses" } : options.skill,
       ),
     },
-    space: { findMany: vi.fn(async () => [{ id: "space-1" }, { id: "space-2" }]) },
+    space: {
+      findMany: vi.fn(async () => [{ id: "space-1" }, { id: "space-2" }]),
+      findFirst: vi.fn(async () => ({
+        organizationId: "org-1",
+        organization: { allowPersonalPlugins: false, members: [{ id: "member-1" }] },
+      })),
+    },
   };
   const db = { ...tx, $transaction: vi.fn(async (work: (t: typeof tx) => unknown) => work(tx)) };
   return { db, tx, statements };
@@ -88,8 +94,15 @@ describe("the organization library read", () => {
     const readable = await skillsReadableInSpace(db as never, scope);
     expect(readable.OR).toHaveLength(3);
     expect(readable.OR[0]).toMatchObject({ userId: "user-1" });
-    expect(readable.OR[1]).toHaveProperty("organization");
+    expect(readable.OR[1]).toEqual({ organizationId: "org-1" });
     expect(readable.OR[2]).toEqual({ source: "user", id: { in: ["a", "b"] } });
+    // The organization's rule on personal plugins holds in the wider read too.
+    expect(readable.NOT).toEqual({ source: "plugin", organizationId: null });
+  });
+
+  it("leaves the read as it is while the library is empty", async () => {
+    const { db } = fakeDb({ library: [] });
+    expect((await skillsReadableInSpace(db as never, scope)).OR).toHaveLength(2);
   });
 
   it("lets a person's own skill and a built-in skill win over a library skill of the same name", () => {

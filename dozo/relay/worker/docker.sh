@@ -9,7 +9,7 @@
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 root=$(cd "$here/../../.." && pwd)
-image="${DOZO_NODE_IMAGE:-node:24.22-slim}"
+image="${DOZO_NODE_IMAGE:-node:24.24-slim}"
 certs=/etc/ssl/certs
 [ -d "$certs" ] || { echo "relay worker: $certs missing on the host" >&2; exit 2; }
 tty=(); [ -t 0 ] && [ -t 1 ] && tty=(-it)

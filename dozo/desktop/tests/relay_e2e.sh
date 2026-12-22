@@ -14,7 +14,7 @@ set -euo pipefail
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "$HERE/../../.." && pwd)"
 STAGE="${DOZO_STAGE_DIR:-$ROOT/dozo/.stage}"
-NODE_IMAGE="${DOZO_NODE_IMAGE:-node:24.22-slim}"
+NODE_IMAGE="${DOZO_NODE_IMAGE:-node:24.24-slim}"
 PG_IMAGE="${DOZO_POSTGRES_IMAGE:-postgres:18-alpine}"
 DESKTOP_IMAGE="${DOZO_RELAY_DESKTOP_IMAGE:-dozo-desktop-linux:22.04}"
 STORE=dozo-postgres-tests-store

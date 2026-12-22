@@ -371,6 +371,15 @@ describe("a chat's sheet", () => {
     ]);
   });
 
+  it("leaves out rename and archive where the server refuses them", async () => {
+    await open(chat({ canChange: false }));
+    expect(sheetActions().map((action) => action.text)).toEqual([
+      "Mark as Unread",
+      "Snooze",
+      "Export",
+    ]);
+  });
+
   it("marks a chat read or unread as that chat, never as the bot's main chat", async () => {
     await open(chat({ unread: true }));
     expect(sheetActions()[1]!.text).toBe("Mark as Read");

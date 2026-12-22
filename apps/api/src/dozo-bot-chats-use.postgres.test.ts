@@ -14,7 +14,7 @@ import {
 } from "@rakazo/adapters";
 import type { AccountExportRecord, Actor } from "@rakazo/contracts";
 import { DOZO_BOT_CHATS_LIMIT_CODE, DOZO_BOT_CHATS_MAX } from "@rakazo/contracts";
-import { BACKGROUND_HELPER_TRIGGER } from "@rakazo/core";
+import { BACKGROUND_HELPER_TRIGGER, dozoTokenNonce } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import {
   appendEventInTransaction,
@@ -23,13 +23,17 @@ import {
   createDb,
   createThreadEvents,
   createThreadMessageInTransaction,
+  dozoSideChatBotId,
   readAccountExport,
   runAsTenant,
   searchHistory,
 } from "@rakazo/db";
 import { MarkdownMemoryStore } from "@rakazo/memory";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { markAppConnected } from "./account/onboarding.js";
+import { createOwnedArtifact } from "./content/artifacts.js";
 import { dozoImportChat } from "./dozo-bot-chats.js";
+import { queueMcpConnectedRun } from "./integrations/mcp-approval.js";
 import type { RouterDeps } from "./router.js";
 import { createRouter } from "./router.js";
 import { handleRpcError } from "./rpc-errors.js";
@@ -187,6 +191,36 @@ describePostgres("using a bot's extra chat (PostgreSQL)", () => {
     const runs = await system.run.findMany({ where: { botId }, select: { threadId: true } });
     expect(runs).toEqual([{ threadId: chatId }]);
     expect((await call(actor, "threads/head", { chatBotId: botId, chatId })).status).toBe(200);
+  });
+
+  it("puts a meeting recorded in the extra chat there, under the bot's own access check", async () => {
+    const mine = await setup();
+    const theirs = await setup();
+    // What every client sends: the bot, and the chat the recording was started in.
+    const record = (actor: Actor, botId: string, expectedThreadId: string) =>
+      call(actor, "threads/send", {
+        botId,
+        expectedThreadId,
+        meetingTranscript: "Ship on Monday.",
+        clientNonce: randomUUID(),
+      });
+    expect((await record(mine.actor, mine.botId, mine.chatId)).status).toBe(200);
+    const extra = await snapshot(mine.actor, { chatBotId: mine.botId, chatId: mine.chatId });
+    expect(texts(extra)).toContain("Ship on Monday.");
+    expect(texts(await snapshot(mine.actor, { botId: mine.botId }))).not.toContain(
+      "Ship on Monday.",
+    );
+    const runs = await system.run.findMany({
+      where: { botId: mine.botId },
+      select: { threadId: true },
+    });
+    expect(runs).toEqual([{ threadId: mine.chatId }]);
+    // Someone else's bot, another bot's chat, and an archived chat all refuse it.
+    expect((await record(theirs.actor, mine.botId, mine.chatId)).status).not.toBe(200);
+    expect((await record(theirs.actor, theirs.botId, mine.chatId)).status).not.toBe(200);
+    await call(mine.actor, "dozoChats/archive", { chatId: mine.chatId, archived: true });
+    expect((await record(mine.actor, mine.botId, mine.chatId)).status).not.toBe(200);
+    expect(await system.message.count({ where: { threadId: mine.chatId, role: "user" } })).toBe(1);
   });
 
   it("keeps two chats of one bot working side by side", async () => {
@@ -582,6 +616,110 @@ describePostgres("using a bot's extra chat (PostgreSQL)", () => {
     expect(await system.artifact.count({ where: { spaceId: actor.spaceId } })).toBe(0);
   });
 
+  it("goes on in the extra chat once the app or the server its card asked for is connected", async () => {
+    const { actor, botId, mainId, chatId } = await setup();
+    await send(actor, { chatBotId: botId, chatId }, "What is on my calendar?");
+    const asked = await system.run.findFirstOrThrow({ where: { threadId: chatId } });
+    await system.run.update({ where: { id: asked.id }, data: { status: "completed" } });
+    const card = await system.$transaction((tx) =>
+      createThreadMessageInTransaction(tx, {
+        threadId: chatId,
+        role: "bot",
+        botId,
+        runId: asked.id,
+        blocks: [
+          {
+            kind: "app_connect",
+            connectorId: "fixture",
+            provider: "calendar",
+            name: "Calendar",
+            description: "",
+            logo: null,
+            status: "pending",
+          },
+        ],
+      }),
+    );
+    const catalog = async () => [
+      { connectorId: "fixture", slug: "calendar", name: "Calendar", connected: true },
+    ];
+    const connectApp = () =>
+      runAsTenant(actor, () =>
+        markAppConnected(
+          {
+            ...deps,
+            connectors: { defaultConnectorId: "fixture", managed: () => ({ catalog }) },
+          } as unknown as Parameters<typeof markAppConnected>[0],
+          actor,
+          botId,
+          "calendar",
+          "fixture",
+          chatId,
+          card.id,
+        ),
+      );
+    await connectApp();
+    const goesOn = await system.run.findFirstOrThrow({ where: { botId, trigger: "follow_up" } });
+    expect(goesOn).toMatchObject({ threadId: chatId, status: "queued", userId: actor.userId });
+    expect(texts(await snapshot(actor, { chatBotId: botId, chatId }))).toContain(
+      '"status":"connected"',
+    );
+
+    await system.run.update({ where: { id: goesOn.id }, data: { status: "completed" } });
+    const server = await system.mcpServer.create({
+      data: {
+        spaceId: actor.spaceId,
+        userId: actor.userId,
+        slug: "tracker",
+        name: "Tracker",
+        transport: "streamable_http",
+        endpoint: "https://mcp.tracker.example.test/mcp",
+      },
+    });
+    const connectServer = () =>
+      runAsTenant(actor, () =>
+        prisma.$transaction((tx) =>
+          queueMcpConnectedRun(tx, actor, { botId, serverId: server.id, threadId: chatId }),
+        ),
+      );
+    const runId = await connectServer();
+    expect(await system.run.findUniqueOrThrow({ where: { id: runId! } })).toMatchObject({
+      threadId: chatId,
+      status: "queued",
+    });
+    expect(await system.run.count({ where: { threadId: mainId } })).toBe(0);
+
+    // An archived chat takes no new turn.
+    await call(actor, "dozoChats/archive", { chatId, archived: true });
+    expect(await connectServer()).toBeNull();
+    await expect(connectApp()).rejects.toThrow();
+  });
+
+  it("says on the live event that a message came in with a token, in both of the bot's chats", async () => {
+    const { actor, botId, mainId, chatId } = await setup();
+    for (const [target, threadId] of [
+      [{ botId }, mainId],
+      [{ chatBotId: botId, chatId }, chatId],
+    ] as const) {
+      // The first starts a run; the second arrives while it is waiting to start.
+      for (const text of ["First", "Second"]) {
+        const clientNonce = dozoTokenNonce(randomUUID());
+        expect((await call(actor, "threads/send", { ...target, text, clientNonce })).status).toBe(
+          200,
+        );
+      }
+      await send(actor, target, "Typed in the app");
+      const events = await system.event.findMany({
+        where: { threadId, type: "thread.message.created" },
+        orderBy: { seq: "asc" },
+        select: { payload: true },
+      });
+      expect(
+        events.map(({ payload }) => (payload as { dozoViaToken?: true }).dozoViaToken),
+      ).toEqual([true, true, undefined]);
+    }
+  });
+
   it("stops a turn working in an extra chat when it is archived, and still lets it be stopped", async () => {
     const { actor, botId, chatId } = await setup();
     expect((await send(actor, { chatBotId: botId, chatId }, "Plan the beds")).status).toBe(200);
@@ -610,5 +748,87 @@ describePostgres("using a bot's extra chat (PostgreSQL)", () => {
     );
     expect(found).toContain("main chat");
     expect(found).not.toContain("by the door");
+  });
+
+  it("answers a side chat opened in the extra chat as the bot, for the person who opened it", async () => {
+    const { actor, botId, mainId, chatId } = await setup();
+    await botSays(chatId, botId, actor.spaceId, "Thyme likes a dry bed.");
+    const anchor = await system.message.findFirstOrThrow({ where: { threadId: chatId } });
+    const started = await call(actor, "threads/startSideChat", {
+      botId,
+      messageId: anchor.id,
+      clientNonce: randomUUID(),
+    });
+    expect(started.status).toBe(200);
+    const sideThreadId = started.json.id as string;
+    expect(await dozoSideChatBotId(system, sideThreadId)).toBe(botId);
+    expect(await dozoSideChatBotId(system, chatId)).toBeNull();
+
+    const side = { botId, sideThreadId };
+    expect((await send(actor, side, "How dry?")).status).toBe(200);
+    expect(
+      await system.run.findMany({ where: { botId }, select: { threadId: true, botId: true } }),
+    ).toEqual([{ threadId: sideThreadId, botId }]);
+    const shown = await snapshot(actor, side);
+    expect(shown.threadId).toBe(sideThreadId);
+    expect(texts(shown)).toContain("How dry?");
+    expect(texts(await snapshot(actor, { chatBotId: botId, chatId }))).not.toContain("How dry?");
+    expect(texts(await snapshot(actor, { botId }))).not.toContain("How dry?");
+    expect((await call(actor, "threads/sideChats", { botId })).json).toMatchObject([
+      { id: sideThreadId, messageId: anchor.id },
+    ]);
+    // A file sent there belongs to that person alone, as in a side chat of the main chat.
+    const upload = {
+      botId,
+      expectedThreadId: sideThreadId,
+      name: "bed.txt",
+      mimeType: "text/plain",
+      contentBase64: Buffer.from("bed").toString("base64"),
+    };
+    const file = await runAsTenant(actor, () =>
+      createOwnedArtifact(
+        { prisma, artifacts: { put: async () => ({ id: randomUUID() }) } as never },
+        actor,
+        upload,
+      ),
+    );
+    expect(await system.artifact.findUnique({ where: { id: file.id } })).toMatchObject({
+      memberUserId: actor.userId,
+    });
+
+    // Another bot of the Space, and another person, do not reach it.
+    const second = await system.bot.create({
+      data: { spaceId: actor.spaceId, userId: actor.userId, name: "Other", color: "test" },
+    });
+    await system.thread.create({
+      data: { spaceId: actor.spaceId, userId: actor.userId, botId: second.id },
+    });
+    const theirs = await setup();
+    expect((await call(actor, "threads/get", { botId: second.id, sideThreadId })).status).not.toBe(
+      200,
+    );
+    expect((await call(theirs.actor, "threads/get", side)).status).not.toBe(200);
+    expect(
+      (await call(theirs.actor, "threads/get", { botId: theirs.botId, sideThreadId })).status,
+    ).not.toBe(200);
+
+    // The database holds a side chat to its one owner, and keeps an extra chat an extra chat.
+    await expect(
+      system.thread.update({ where: { id: sideThreadId }, data: { helperBotId: botId } }),
+    ).rejects.toThrow(/threads_owner_chk/);
+    await botSays(mainId, botId, actor.spaceId, "In the main chat.");
+    const inMain = await system.message.findFirstOrThrow({ where: { threadId: mainId } });
+    await expect(
+      system.thread.update({
+        where: { id: chatId },
+        data: { memberUserId: actor.userId, sideChatOfMessageId: inMain.id },
+      }),
+    ).rejects.toThrow(/threads_owner_chk/);
+
+    // An archived chat takes nothing new, and deleting the chat deletes its side chats.
+    await call(actor, "dozoChats/archive", { chatId, archived: true });
+    expect((await send(actor, side, "Still there?")).status).not.toBe(200);
+    await system.thread.delete({ where: { id: chatId } });
+    expect(await system.thread.findUnique({ where: { id: sideThreadId } })).toBeNull();
   });
 });

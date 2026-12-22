@@ -14,7 +14,8 @@ type Effect = DozoCommandRule["effect"];
 /**
  * The member's command rules for each bot in this Space, under Approvals: what each one does
  * (allow these words, allow them with arguments, or block them), the bot, and, for a rule that
- * allows, the folder and whether it is for the bot's computer. Nothing shows until there is one.
+ * allows, the folder and whether it is for the bot's computer. Where the organization has permanent
+ * approvals off, a rule can only be blocked or removed. Nothing shows until there is one.
  */
 export function DozoCommandRules() {
   const { t } = useLingui();
@@ -71,12 +72,14 @@ export function DozoCommandRules() {
                   value={effect}
                   disabled={update.pending}
                   options={[
-                    { value: "allow", label: t`Allow` },
+                    { value: "allow" as const, label: t`Allow` },
                     ...(prefixRuleAllowed(rule.words, rule.cwd) || effect === "allow_prefix"
                       ? [{ value: "allow_prefix" as const, label: t`Allow with arguments` }]
                       : []),
-                    { value: "block", label: t`Block` },
-                  ]}
+                    { value: "block" as const, label: t`Block` },
+                  ].filter(
+                    ({ value }) => rule.canAllow !== false || value === "block" || value === effect,
+                  )}
                   onValueChange={(value) => update.run({ id: rule.id, effect: value })}
                   className="w-48"
                 />
