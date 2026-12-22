@@ -11133,11 +11133,12 @@
     {
       "file": "apps/web/src/pages/shell/composer/use-composer-actions.ts",
       "find": "  resolveComposerSendPlan,\n  shownBotThreadId,\n} from \"@rakazo/core\";",
-      "replace": "  resolveComposerSendPlan,\n  retryWhenUnreached,\n  shownBotThreadId,\n} from \"@rakazo/core\";",
+      "replace": "  resolveComposerSendPlan,\n  retryWhenUnreached,\n} from \"@rakazo/core\";\nimport { shownBotThreadId } from \"../../../lib/dozo-open-chat\";",
       "requires": [
-        "packages/core/src/dozo-unreached-retry.ts"
+        "packages/core/src/dozo-unreached-retry.ts",
+        "apps/web/src/lib/dozo-open-chat.ts"
       ],
-      "reason": "approval cards: the import of the rule below"
+      "reason": "approval cards: the import of the rule below; bot chats: an extra chat is its own thread from the first render; upstream's helper says the bot's main thread until the chat's first read arrives, and files picked or a message sent before that named the wrong thread"
     },
     {
       "file": "apps/web/src/pages/shell/composer/use-composer-actions.ts",
@@ -12824,21 +12825,39 @@
     },
     {
       "file": "apps/web/src/pages/shell/composer/chat-composer-area.tsx",
-      "find": "  const chatKey = inGroup ? `group:${groupId}` : `bot:${active?.id}`;",
-      "replace": "  const chatKey = inGroup\n    ? `group:${groupId}`\n    : dozoDraftKey(`bot:${active?.id}`, active?.id);",
+      "find": "import { chatThreadKey, messageAuthorName, shownBotThreadId } from \"@rakazo/core\";",
+      "replace": "import { messageAuthorName } from \"@rakazo/core\";",
       "requires": [
         "apps/web/src/lib/dozo-open-chat.ts"
       ],
-      "reason": "bot chats: each chat of a bot keeps its own draft and its own pending send, so text typed in one never shows up or goes out in another"
+      "reason": "bot chats: the two helpers that say where a chat's draft waits come from the fork (the rule below)"
     },
     {
       "file": "apps/web/src/pages/shell/composer/chat-composer-area.tsx",
       "find": "import { forwardComposerOffers } from \"../../../lib/composer/composer-draft\";\nimport type { ArtifactTarget } from \"../../../lib/pages/artifact-open\";",
-      "replace": "import { forwardComposerOffers } from \"../../../lib/composer/composer-draft\";\nimport { dozoDraftKey } from \"../../../lib/dozo-open-chat\";\nimport type { ArtifactTarget } from \"../../../lib/pages/artifact-open\";",
+      "replace": "import { forwardComposerOffers } from \"../../../lib/composer/composer-draft\";\nimport { chatThreadKey, shownBotThreadId } from \"../../../lib/dozo-open-chat\";\nimport type { ArtifactTarget } from \"../../../lib/pages/artifact-open\";",
       "requires": [
         "apps/web/src/lib/dozo-open-chat.ts"
       ],
-      "reason": "bot chats: the import of the rule above"
+      "reason": "bot chats: each chat of a bot keeps its own draft and its own pending send, so text typed in one never shows up or goes out in another; an extra chat's key is the same from the first render"
+    },
+    {
+      "file": "apps/web/src/pages/shell/shell-overlays.tsx",
+      "find": "import { chatThreadKey } from \"@rakazo/core\";",
+      "replace": "import { chatThreadKey } from \"../../lib/dozo-open-chat\";",
+      "requires": [
+        "apps/web/src/lib/dozo-open-chat.ts"
+      ],
+      "reason": "bot chats: Create in chat (Skills) writes into the extra chat on screen; upstream's key is one no composer of an extra chat reads"
+    },
+    {
+      "file": "apps/web/src/pages/Shell.tsx",
+      "find": "import { chatWoke, shownBotThreadId } from \"@rakazo/core\";",
+      "replace": "import { chatWoke } from \"@rakazo/core\";\nimport { shownBotThreadId } from \"../lib/dozo-open-chat\";",
+      "requires": [
+        "apps/web/src/lib/dozo-open-chat.ts"
+      ],
+      "reason": "bot chats: the overlays get the thread of the extra chat on screen, as its composer has it"
     },
     {
       "file": "apps/web/src/pages/shell/composer/chat-composer-area.tsx",
@@ -12895,24 +12914,6 @@
         "apps/api/src/dozo-focus-model.ts"
       ],
       "reason": "no model yet: a first bot made without a model (onboarding's model step skipped) gets no scripted focus card, whose answer posts app cards as if the bot could work, and a card posted earlier is refused as a send is; the route's three calls keep their names"
-    },
-    {
-      "file": "apps/web/src/lib/composer/composer-draft.ts",
-      "find": "export function forwardComposerOffers(chatKey: string, draftKey: string): () => void {\n  if (chatKey === draftKey) return () => {};\n  return subscribeComposerOffer(chatKey, (text) => offerComposerText(draftKey, text));\n}",
-      "replace": "export function forwardComposerOffers(chatKey: string, draftKey: string): () => void {\n  const botId = chatKey.startsWith(\"bot:\") ? chatKey.slice(\"bot:\".length).split(\":\")[0] : undefined;\n  const chat = dozoDraftKey(chatKey, botId);\n  const draft = dozoDraftKey(draftKey, botId);\n  if (chat === draft) return () => {};\n  return subscribeComposerOffer(chat, (text) => offerComposerText(draft, text));\n}",
-      "requires": [
-        "apps/web/src/lib/dozo-open-chat.ts"
-      ],
-      "reason": "bot chats: a card handing text to the composer hands it to the chat it is in"
-    },
-    {
-      "file": "apps/web/src/lib/composer/composer-draft.ts",
-      "find": "import {\n  createKeyedListeners,\n  legacyBotDraftKey,\n  validateComposerMentionBindings,\n} from \"@rakazo/core\";\n\nexport const COMPOSER_DRAFT_STORAGE_PREFIX = \"rakazo.composerDraft.\";",
-      "replace": "import {\n  createKeyedListeners,\n  legacyBotDraftKey,\n  validateComposerMentionBindings,\n} from \"@rakazo/core\";\nimport { dozoDraftKey } from \"../dozo-open-chat\";\n\nexport const COMPOSER_DRAFT_STORAGE_PREFIX = \"rakazo.composerDraft.\";",
-      "requires": [
-        "apps/web/src/lib/dozo-open-chat.ts"
-      ],
-      "reason": "bot chats: the import of the rule below"
     },
     {
       "file": "apps/api/src/routes/content.ts",
@@ -13147,6 +13148,15 @@
         "apps/mobile/lib/dozo-chat-target.ts"
       ],
       "reason": "bot chats on mobile: read state, the read visit and the read queue are the open chat's own"
+    },
+    {
+      "file": "apps/mobile/components/thread/thread-screen.tsx",
+      "find": "    : ((rosterSource === \"live\" ? currentBot?.threadId : undefined) ??",
+      "replace": "    : (chatId ??\n      (rosterSource === \"live\" ? currentBot?.threadId : undefined) ??",
+      "requires": [
+        "apps/mobile/lib/dozo-chat-target.ts"
+      ],
+      "reason": "bot chats on mobile: an extra chat is its own thread from the first render; upstream's value is the bot's main thread, which dropped the chat's saved copy and, once the chat's first read arrived, gave the composer another key and lost what was typed"
     },
     {
       "file": "apps/mobile/components/thread/thread-screen.tsx",
