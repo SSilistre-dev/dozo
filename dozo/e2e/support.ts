@@ -8,6 +8,10 @@ export function throwawayUser() {
   return { email: `e2e-${id}@example.test`, name: `E2E ${id}`, password: PASSWORD };
 }
 
+/** What a server without outgoing mail says instead of the reset form, in English and Turkish. */
+export const NO_RESET_MAIL =
+  /Password reset emails aren’t enabled on this server|bu sunucuda parola sıfırlama e-postaları etkin değil/;
+
 /** Opens the email form when the server offers a provider chooser first. */
 export async function openEmailForm(page: Page) {
   // Email-first sign-in shows the address alone with "Use a password instead"; a server without
@@ -183,8 +187,20 @@ export async function connectModelThroughOnboarding(page: Page) {
   await page.getByRole("combobox", { name: "Provider" }).click();
   await page.getByRole("option", { name: "OpenAI-compatible", exact: true }).click();
   await page.getByLabel("OpenAI-compatible server URL").fill(modelUrl());
-  // The form lists the server's models by itself once the address is in.
-  await expect(page.getByText("dozo-e2e-model", { exact: true })).toBeVisible();
+  // The form lists the server's models by itself once the address is in, and leaves the choice open.
+  await page.getByRole("button", { name: "Choose a model", exact: true }).click();
+  await page.getByRole("option", { name: "dozo-e2e-model", exact: true }).click();
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await page.waitForURL(/\/app\/[^/?]+/, { timeout: 60_000 });
+}
+
+/**
+ * Switches the integrations window to the first category it offers. Which categories there are
+ * depends on the public plugin registries: when GitHub limits the machine the stack runs on, one
+ * registry is missing, and so are the categories only it fills.
+ */
+export async function pickIntegrationCategory(page: Page) {
+  const chip = page.getByTestId("integration-categories").getByRole("button").nth(1);
+  await chip.click();
+  await expect(chip).toHaveAttribute("aria-pressed", "true");
 }

@@ -1,6 +1,7 @@
 import type { Page } from "@playwright/test";
 import { APPEARANCE_KEY } from "../fixtures";
 import { outDir } from "../scan";
+import { NO_RESET_MAIL } from "../support";
 import { expect, SIGNED_OUT, test } from "./flow";
 
 /**
@@ -67,8 +68,9 @@ for (const variant of VARIANTS) {
       await holdLayout(page, `${state} (${name})`);
       await page.screenshot({ path: `${outDir()}/shots/auth/${state}-${name}.png` });
     };
-    const mail = (await (await page.request.get("/api/auth/capabilities")).json())
-      .emailCode as boolean;
+    const { emailCode: mail, passwordReset } = await (
+      await page.request.get("/api/auth/capabilities")
+    ).json();
 
     await open(page, "/sign-in", variant.lang);
     await expect(page.getByRole("heading")).toBeVisible();
@@ -91,23 +93,18 @@ for (const variant of VARIANTS) {
     await open(page, "/forgot-password", variant.lang);
     await expect(page.getByRole("heading")).toBeVisible();
     await shoot("forgot-password");
-    await page.getByRole("textbox").first().fill("someone-e2e@example.test");
-    await page.locator('form button[type="submit"]').click();
-    // The server mailed the link and the answer replaced the form, or it has no mail and the form
-    // stays with the refusal (a stack without a mail provider).
-    const refusal = page.getByText(
-      variant.lang === "tr"
-        ? "Bu sunucu için parola kurtarma yapılandırılmamış"
-        : "Password recovery is not configured for this server",
-    );
-    await expect
-      .poll(
-        async () =>
-          (await page.locator('form button[type="submit"]').count()) === 0 ||
-          (await refusal.count()) > 0,
-      )
-      .toBe(true);
-    await shoot("forgot-password-answer");
+    const submit = page.locator('form button[type="submit"]');
+    if (passwordReset) {
+      await page.getByRole("textbox").first().fill("someone-e2e@example.test");
+      await submit.click();
+      // The server mailed the link and the answer replaced the form.
+      await expect(submit).toHaveCount(0);
+      await shoot("forgot-password-answer");
+    } else {
+      // Without a mail provider the page says so instead of showing a form.
+      await expect(page.getByText(NO_RESET_MAIL)).toBeVisible();
+      await expect(submit).toHaveCount(0);
+    }
 
     await open(page, "/reset-password?token=e2e-not-a-token", variant.lang);
     await expect(page.getByRole("heading")).toBeVisible();

@@ -1,4 +1,5 @@
 import { outDirFile, readWorld } from "../fixtures";
+import { pickIntegrationCategory } from "../support";
 import { openBot, openBotPanel, openUserSettings } from "../ui";
 import { newAccount, rpcAs } from "./accounts";
 import { expect, test } from "./flow";
@@ -143,6 +144,9 @@ test("scheduled task: create in the bot panel, then delete", async ({ page }) =>
   await page.getByTestId("routine-create-button").click();
   await page.getByPlaceholder("Name this routine").fill(title);
   await page.getByRole("button", { name: "Add trigger" }).click();
+  // Opening ends with the menu taking focus. One mouse move before that is lost with the highlight
+  // it made; a hand moves on, the test's pointer does not.
+  await expect(page.getByRole("menu", { name: "Add trigger" })).toBeFocused();
   await page.getByRole("menuitem", { name: "On a schedule" }).hover();
   await page.getByRole("menuitem", { name: "Every day", exact: true }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
@@ -175,7 +179,7 @@ test("Apps: the integrations window opens, switches category, every logo loads",
   await page.getByRole("button", { name: "Connect apps" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("button", { name: /^Add (?!custom)/ }).first()).toBeVisible();
-  await dialog.getByRole("button", { name: "Communication", exact: true }).click();
+  await pickIntegrationCategory(page);
   await expect(dialog.getByRole("button", { name: /^Add (?!custom)/ }).first()).toBeVisible();
   const logos = dialog.locator("img");
   await expect

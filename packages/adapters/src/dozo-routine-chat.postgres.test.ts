@@ -303,7 +303,9 @@ describePostgres("the chat a routine posts in (PostgreSQL)", () => {
   it("holds a routine through quiet hours and runs it in its chat when they end", async () => {
     const who = await owner();
     const { id, dueAt } = await routine(who, who.chatId);
-    const minute = new Date().getUTCHours() * 60 + new Date().getUTCMinutes();
+    // Read once: the test may cross into the next minute.
+    const now = new Date();
+    const minute = now.getUTCHours() * 60 + now.getUTCMinutes();
     const save = (ranges: Parameters<typeof saveDozoQuietHours>[2]) =>
       saveDozoQuietHours(deps as never, who.userId, ranges);
     await save([
@@ -316,7 +318,7 @@ describePostgres("the chat a routine posts in (PostgreSQL)", () => {
     await wake(id, dueAt);
     expect(await runsOf(id)).toEqual([]);
     expect((await system.routine.findUniqueOrThrow({ where: { id } })).nextRunAt!.getTime()).toBe(
-      Math.floor(Date.now() / MINUTE) * MINUTE + 60 * MINUTE,
+      Math.floor(now.getTime() / MINUTE) * MINUTE + 60 * MINUTE,
     );
     // Clearing the hours lets it go back to when it was due; that wake runs it in its chat.
     await save([]);

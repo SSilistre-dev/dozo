@@ -66,7 +66,7 @@ jobs:
         shell: bash
         env:
           DOZO_E2E_KEEP: "1"
-          DOZO_E2E_ARGS: "--project=flows --project=crawl-light --project=crawl-dark --grep=emailed.code|screenshot.goes|kayıt|parolalı|doğrulanmamış|kodla|numaralandırma"
+          DOZO_E2E_ARGS: "--project=flows --project=crawl-light --project=crawl-dark --grep=emailed.code|screenshot.goes|kayıt|parolalı|sıfırlama|forgot-password|auth.screens|doğrulanmamış|kodla|numaralandırma"
         run: |
           rc=0
           dozo/e2e/run.sh 2>&1 | tee -a "$RUNNER_TEMP/e2e.log" || rc=$?

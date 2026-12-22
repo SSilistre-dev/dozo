@@ -78,7 +78,7 @@ const ownSend = vi.fn();
 
 async function render(over: Partial<ComposerProps> = {}) {
   const props = {
-    draftKey: "bot:bot-1",
+    draftKey: "bot:bot-1:thread-1",
     running: true,
     pendingAttachments: [],
     replyTarget: null,
@@ -151,7 +151,7 @@ it.each([
   ["the draft carries files", { pendingAttachments: [{}] }],
   ["the draft replies to a message", { replyTarget: { id: "m-1" } }],
   ["a group", { draftKey: "group:group-1" }],
-  ["an extra chat", { draftKey: "bot:bot-1:chat:chat-2" }],
+  ["an extra chat", { draftKey: "bot:bot-1:chat:chat-2:chat-2" }],
   ["a side chat", { draftKey: "bot:bot-1:thread-2", dozoSideChat: true }],
 ] as const)("offers no queue when %s", async (_case, over) => {
   await render(over as Partial<ComposerProps>);

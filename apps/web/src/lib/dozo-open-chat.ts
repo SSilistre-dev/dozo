@@ -1,3 +1,8 @@
+import {
+  shownBotThreadId as upstreamThreadId,
+  chatThreadKey as upstreamThreadKey,
+} from "@rakazo/core";
+
 /**
  * The bot's extra chat the shell shows, if any: set while the shell's wrapper renders
  * (`useDozoOpenChat` in `pages/shell/dozo-bot-chats.tsx`), read by what keys or targets the chat
@@ -22,12 +27,25 @@ export function dozoExtraChatOpen(botId?: string): boolean {
 }
 
 /**
- * A bot chat's composer key (`bot:<id>`), with the open extra chat's id after it, so a draft or a
- * send waiting to be retried belongs to one chat and never shows up, or goes out, in another.
+ * Upstream's `shownBotThreadId` for a shell that may show an extra chat, which is its own thread.
+ * Upstream answers the bot's main thread until the chat's first read arrives; a key made of that
+ * changed under a composer already on screen, which came back empty.
  */
-export function dozoDraftKey(key: string, botId: string | undefined): string {
-  const chatId = dozoChatOf(botId).chatId;
-  return chatId ? `${key}:chat:${chatId}` : key;
+export const shownBotThreadId: typeof upstreamThreadId = (botId, snapshot, botThreadId) =>
+  dozoChatOf(botId).chatId ?? upstreamThreadId(botId, snapshot, botThreadId);
+
+/**
+ * Upstream's `chatThreadKey`, where a chat's unsent words wait, with the open extra chat's id in a
+ * bot's key, so a draft or a send waiting to be retried never shows up, or goes out, in another.
+ */
+export const chatThreadKey: typeof upstreamThreadKey = (chatKey, threadId) => {
+  const botId = /^bot:(.+)$/.exec(chatKey)?.[1];
+  return upstreamThreadKey(botId ? botChatKey(botId) : chatKey, threadId);
+};
+
+function botChatKey(botId: string): string {
+  const { chatId } = dozoChatOf(botId);
+  return chatId ? `bot:${botId}:chat:${chatId}` : `bot:${botId}`;
 }
 
 /**
@@ -35,8 +53,7 @@ export function dozoDraftKey(key: string, botId: string | undefined): string {
  * (`botId`) or the open extra chat (`chatBotId` with `chatId`), so a cart finds its own composer.
  */
 export function dozoTargetDraftKey(target: { botId: string }): string {
-  const botId = (target as { chatBotId?: string }).chatBotId ?? target.botId;
-  return dozoDraftKey(`bot:${botId}`, botId);
+  return botChatKey((target as { chatBotId?: string }).chatBotId ?? target.botId);
 }
 
 /** The open extra chat, or null on a main chat or a group. */

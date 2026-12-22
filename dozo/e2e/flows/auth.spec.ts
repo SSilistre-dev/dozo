@@ -1,4 +1,4 @@
-import { codeAfter, mailsTo, PASSWORD } from "../support";
+import { codeAfter, mailsTo, NO_RESET_MAIL, PASSWORD } from "../support";
 import { BASE, emailFormTr as emailForm, openPasswordFormTr, uniqueEmail } from "./accounts";
 import { expect, SIGNED_OUT, test } from "./flow";
 
@@ -106,16 +106,18 @@ test("var olan e-postayla kayıt: Türkçe hata (posta varsa aynı kod ekranı)"
 
 test("parola sıfırlama: bağlantı isteği ve geçersiz bağlantı", async ({ page }) => {
   await page.goto("/forgot-password?lang=tr");
-  await page.getByPlaceholder("E-posta adresiniz").fill(uniqueEmail("reset"));
-  await page.getByRole("button", { name: "Sıfırlama bağlantısı gönder" }).click();
-  // A stack that sends no mail says so instead of pretending a link went out; one with the email
-  // emulator (DOZO_EMAIL_EMULATOR=1) sends it.
+  // A stack that sends no mail says so instead of offering a form; one with the email emulator
+  // (DOZO_EMAIL_EMULATOR=1) sends the link.
   const capabilities = await (await page.request.get("/api/auth/capabilities")).json();
-  await expect(
-    capabilities.passwordReset
-      ? page.getByRole("heading", { name: "E-postanızı kontrol edin" })
-      : page.getByText("Bu sunucu için parola kurtarma yapılandırılmamış"),
-  ).toBeVisible();
+  const send = page.getByRole("button", { name: "Sıfırlama bağlantısı gönder" });
+  if (capabilities.passwordReset) {
+    await page.getByPlaceholder("E-posta adresiniz").fill(uniqueEmail("reset"));
+    await send.click();
+    await expect(page.getByRole("heading", { name: "E-postanızı kontrol edin" })).toBeVisible();
+  } else {
+    await expect(page.getByText(NO_RESET_MAIL)).toBeVisible();
+    await expect(send).toHaveCount(0);
+  }
   await page.goto("/reset-password?token=e2e-not-a-token&lang=tr");
   await expect(page.getByRole("button", { name: "Parolayı sıfırla" })).toBeVisible();
 });

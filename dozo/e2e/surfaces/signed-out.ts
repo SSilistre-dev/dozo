@@ -1,6 +1,6 @@
 import type { Surface } from "../fixtures";
 import { expect } from "../fixtures";
-import { openEmailForm, PASSWORD } from "../support";
+import { NO_RESET_MAIL, openEmailForm, PASSWORD } from "../support";
 
 export const signedOut: Surface[] = [
   {
@@ -74,14 +74,20 @@ export const signedOut: Surface[] = [
     covers: ["route:/forgot-password"],
     async reach({ page, goto, scan }) {
       await goto("/forgot-password");
-      await expect(page.getByRole("button", { name: "Send reset link" })).toBeVisible();
+      const send = page.getByRole("button", { name: "Send reset link" });
+      const capabilities = await (await page.request.get("/api/auth/capabilities")).json();
+      if (!capabilities.passwordReset) {
+        // A server that sends no mail says so and offers no form.
+        await expect(page.getByText(NO_RESET_MAIL)).toBeVisible();
+        await expect(page.getByRole("link", { name: "Back to sign in" })).toBeVisible();
+        await expect(send).toHaveCount(0);
+        return;
+      }
+      await expect(send).toBeVisible();
       await scan("form");
-      // This stack has no mail server, so the form answers at once and sends nothing.
       await page.getByLabel("Email", { exact: true }).fill("nobody-e2e@example.test");
-      await page.getByRole("button", { name: "Send reset link" }).click();
-      await expect(
-        page.getByText("Password recovery is not configured for this server"),
-      ).toBeVisible();
+      await send.click();
+      await expect(page.getByRole("heading", { name: "Check your email" })).toBeVisible();
     },
   },
   {

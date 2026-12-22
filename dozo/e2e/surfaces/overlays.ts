@@ -1,5 +1,6 @@
 import type { Surface } from "../fixtures";
 import { expect } from "../fixtures";
+import { pickIntegrationCategory } from "../support";
 import { dismiss, gotoStable, openAccountMenu, openBot } from "../ui";
 
 export const overlays: Surface[] = [
@@ -20,7 +21,12 @@ export const overlays: Surface[] = [
         .click();
       await scan("a built-in skill");
       await gotoStable(page, `/app/${world.chiefId}?skills`);
-      await page.getByRole("button", { name: "New skill" }).click();
+      await page.getByTestId("skills-add-menu").click();
+      const write = page.getByRole("menuitem", { name: "Write manually" });
+      await expect(write).toBeVisible();
+      await scan("add menu");
+      await write.click();
+      await expect(page.getByRole("textbox", { name: "SKILL.md" })).toBeVisible();
       await scan("new skill editor");
     },
   },
@@ -30,7 +36,8 @@ export const overlays: Surface[] = [
     async reach({ page, world, scan }) {
       await openBot(page, world.chiefId, "Chief");
       await gotoStable(page, `/app/${world.chiefId}?skills`);
-      await page.getByRole("button", { name: "From GitHub" }).click();
+      await page.getByTestId("skills-add-menu").click();
+      await page.getByRole("menuitem", { name: "From GitHub" }).click();
       await expect(page.getByTestId("skills-git-import")).toBeVisible();
       await scan("git import");
     },
@@ -44,7 +51,7 @@ export const overlays: Surface[] = [
       await page.getByRole("button", { name: "Connect apps" }).click();
       await expect(page.getByRole("button", { name: "Add custom", exact: true })).toBeVisible();
       await scan("catalog");
-      await page.getByRole("button", { name: "Communication", exact: true }).click();
+      await pickIntegrationCategory(page);
       await scan("category");
       const add = page.getByRole("button", { name: "Add custom", exact: true });
       await add.click();
