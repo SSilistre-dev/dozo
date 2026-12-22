@@ -20334,33 +20334,6 @@
       "reason": "chat compaction: a member's request starts in this process with the summary job's own handler; the queued job is its backup"
     },
     {
-      "file": "apps/api/src/app.ts",
-      "find": "import { dozoChatContextWiring } from \"./dozo-chat-context.js\";\nimport { dozoTeachSweep }",
-      "replace": "import { dozoChatContextWiring } from \"./dozo-chat-context.js\";\nimport { dozoPluginCatalogWiring } from \"./dozo-plugin-catalog.js\";\nimport { dozoTeachSweep }",
-      "requires": [
-        "apps/api/src/dozo-plugin-catalog.ts"
-      ],
-      "reason": "plugin catalog: the import of the rule below"
-    },
-    {
-      "file": "apps/api/src/app.ts",
-      "find": "    ...dozoChatContextWiring(jobHandlers),\n    cloudAgent,\n",
-      "replace": "    ...dozoChatContextWiring(jobHandlers),\n    ...dozoPluginCatalogWiring(shutdown.signal),\n    cloudAgent,\n",
-      "requires": [
-        "apps/api/src/dozo-plugin-catalog.ts"
-      ],
-      "reason": "plugin catalog: the server's stop ends a running refresh, so its registry reads do not keep a stopped API alive past the stop's grace"
-    },
-    {
-      "file": "apps/api/src/app.ts",
-      "find": "    warmPluginMarketplace: () => pluginMarketplace.warm(),\n",
-      "replace": "    // Browse reads the stored catalog (dozo-plugin-catalog.ts), which refreshes itself at startup.\n    warmPluginMarketplace: async () => undefined,\n",
-      "requires": [
-        "apps/api/src/dozo-plugin-catalog.ts"
-      ],
-      "reason": "plugin catalog: nothing reads upstream's in-memory copy here, so warming it only doubled the registry reads at startup, and those reads, which no stop ends, could keep a stopped API alive"
-    },
-    {
       "file": "packages/adapters/src/index.ts",
       "find": "export * from \"./dozo-port-preview.js\";\nexport * from \"./dozo-no-computer.prompt.js\";",
       "replace": "export * from \"./dozo-port-preview.js\";\nexport { compactionRequestJob } from \"./dozo-compaction-model.js\";\nexport * from \"./dozo-no-computer.prompt.js\";",
@@ -22439,6 +22412,33 @@
       "find": "  addListener(event: \"onClose\", listener: () => void): { remove(): void };\n};\n\n/** Opens the system mail composer for a fixed support address. Returns false if unavailable. */\nexport async function openMailto(address: string): Promise<boolean> {\n  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(address)) return false;\n  const opened = await bestEffort(\n    \"open mail composer\",\n    new Promise((resolve) => resolve(Linking.openURL(`mailto:${address}`))).then(() => true),\n  );\n  return opened === true;\n}\n",
       "replace": "  addListener(event: \"onClose\", listener: () => void): { remove(): void };\n};\n",
       "reason": "feedback: the mail composer has no caller once the feedback row opens the issue page"
+    },
+    {
+      "file": "apps/api/src/app.ts",
+      "find": "import { dozoChatContextWiring } from \"./dozo-chat-context.js\";\nimport { dozoTeachSweep }",
+      "replace": "import { dozoChatContextWiring } from \"./dozo-chat-context.js\";\nimport { dozoPluginCatalogWiring } from \"./dozo-plugin-catalog.js\";\nimport { dozoTeachSweep }",
+      "requires": [
+        "apps/api/src/dozo-plugin-catalog.ts"
+      ],
+      "reason": "plugin catalog: the import of the rule below"
+    },
+    {
+      "file": "apps/api/src/app.ts",
+      "find": "    ...dozoChatContextWiring(jobHandlers),\n    cloudAgent,\n",
+      "replace": "    ...dozoChatContextWiring(jobHandlers),\n    ...dozoPluginCatalogWiring(shutdown.signal),\n    cloudAgent,\n",
+      "requires": [
+        "apps/api/src/dozo-plugin-catalog.ts"
+      ],
+      "reason": "plugin catalog: the server's stop ends a running refresh, so its registry reads do not keep a stopped API alive past the stop's grace"
+    },
+    {
+      "file": "apps/api/src/app.ts",
+      "find": "    warmPluginMarketplace: () => pluginMarketplace.warm(),\n",
+      "replace": "    // Browse reads the stored catalog (dozo-plugin-catalog.ts), which refreshes itself at startup.\n    warmPluginMarketplace: async () => undefined,\n",
+      "requires": [
+        "apps/api/src/dozo-plugin-catalog.ts"
+      ],
+      "reason": "plugin catalog: nothing reads upstream's in-memory copy here, so warming it only doubled the registry reads at startup, and those reads, which no stop ends, could keep a stopped API alive"
     },
     {
       "file": "apps/mobile/app/bot-settings.tsx",
