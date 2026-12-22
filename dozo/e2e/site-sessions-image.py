@@ -6,7 +6,7 @@ lists (hosts, times, top-level visits, storage keys; never a value) and that sig
 exactly one site's cookies and storage, partitioned ones included, with the browser running and
 with it stopped.
 """
-import base64, json, os, re, sqlite3, subprocess, sys, time
+import base64, json, os, re, shutil, sqlite3, subprocess, sys, time
 
 sys.path.insert(0, "/usr/local/lib/rakazo")
 from page_secrets import CdpClient, discover_ws_url  # noqa: E402
@@ -15,6 +15,8 @@ HOME = os.environ["HOME"]
 SOURCE = open("/src/dozo-site-sessions.script.ts").read()
 SCRIPT = SOURCE[SOURCE.index("String.raw`") + 11:SOURCE.rindex("`;")].replace("/home/rakazo", HOME)
 PROFILE = f"{HOME}/.browser-profiles/chromium-bot-" + "e" * 32
+# The image holds one browser: Google Chrome on amd64, Chromium elsewhere.
+BROWSER = next(filter(None, map(shutil.which, ("chromium", "google-chrome", "brave-browser"))))
 SECRET = "VALUE-NEVER-LISTED"
 STORE = ("<script>localStorage.setItem('k', 'v'); indexedDB.open('d');"
          " caches.open('c').then(() => document.title = 'stored'); document.title = 'stored'</script>")
@@ -37,7 +39,7 @@ def run(request):
 
 def start_browser(port):
     process = subprocess.Popen(
-        ["chromium", "--headless=new", "--test-type", "--no-sandbox", "--disable-dev-shm-usage",
+        [BROWSER, "--headless=new", "--test-type", "--no-sandbox", "--disable-dev-shm-usage",
          "--disable-gpu", "--password-store=basic", "--remote-debugging-address=127.0.0.1",
          f"--remote-debugging-port={port}", f"--user-data-dir={PROFILE}", "about:blank"],
         stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
