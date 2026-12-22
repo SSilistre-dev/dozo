@@ -72,9 +72,10 @@ async function sh(script, args, env) {
     });
     return stdout;
   } catch (error) {
+    // stdout carries the script's own account, such as which process a stop had to kill.
     const what = error.killed
       ? `did not finish in ${COMMAND_MS / 1000} s`
-      : error.stderr || error.message;
+      : `${error.stdout ?? ""}${error.stderr || error.message}`;
     throw new Error(`${path.basename(script)} ${args.join(" ")}: ${what}`);
   }
 }

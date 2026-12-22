@@ -20,14 +20,24 @@ export const catalogImageUrl =
   (file: string): string =>
     `${deps.env.webOrigin.replace(/\/+$/, "")}${CATALOG_IMAGE_PATH}/${file}`;
 
+/**
+ * What the server hands the catalog beside the router's own dependencies: its stop, which ends a
+ * running refresh so its registry reads do not keep the stopped API alive.
+ */
+export const dozoPluginCatalogWiring = (stopping: AbortSignal) => ({
+  dozoPluginCatalogStopping: stopping,
+});
+
 /** The plugin catalog the Apps page browses, kept in Postgres and warmed when the API starts. */
 export function dozoPluginMarketplace(
-  deps: Pick<RouterDeps, "prisma" | "pluginMarketplaceRead" | "env">,
+  deps: Pick<RouterDeps, "prisma" | "pluginMarketplaceRead" | "env"> &
+    Partial<ReturnType<typeof dozoPluginCatalogWiring>>,
 ) {
   return createPersistentPluginMarketplace({
     prisma: deps.prisma,
     read: deps.pluginMarketplaceRead,
     imageUrl: catalogImageUrl(deps),
+    signal: deps.dozoPluginCatalogStopping,
   });
 }
 
