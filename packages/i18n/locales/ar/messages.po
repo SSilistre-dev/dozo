@@ -380,19 +380,19 @@ msgstr "تمت دعوة {agent} إلى مجموعة"
 msgid "{amount} / {period}"
 msgstr "{amount} / {period}"
 
-#: apps/mobile/lib/account/spending-limit.ts
+#: packages/i18n/src/billing.ts
 msgid "{amount} a day"
 msgstr "{amount} يوميًا"
 
-#: apps/mobile/lib/account/spending-limit.ts
+#: packages/i18n/src/billing.ts
 msgid "{amount} a month"
 msgstr "{amount} شهريًا"
 
-#: apps/mobile/lib/account/spending-limit.ts
+#: packages/i18n/src/billing.ts
 msgid "{amount} a week"
 msgstr "{amount} أسبوعيًا"
 
-#: apps/mobile/lib/account/spending-limit.ts
+#: packages/i18n/src/billing.ts
 msgid "{amount} in total"
 msgstr "{amount} إجمالًا"
 
@@ -400,19 +400,19 @@ msgstr "{amount} إجمالًا"
 msgid "{amount} left"
 msgstr "المتبقي {amount}"
 
-#: apps/mobile/lib/account/spending-limit.ts
+#: packages/i18n/src/billing.ts
 msgid "{amount} spent"
 msgstr "تم إنفاق {amount}"
 
-#: apps/mobile/lib/account/spending-limit.ts
+#: packages/i18n/src/billing.ts
 msgid "{amount} spent this month"
 msgstr "تم إنفاق {amount} هذا الشهر"
 
-#: apps/mobile/lib/account/spending-limit.ts
+#: packages/i18n/src/billing.ts
 msgid "{amount} spent this week"
 msgstr "تم إنفاق {amount} هذا الأسبوع"
 
-#: apps/mobile/lib/account/spending-limit.ts
+#: packages/i18n/src/billing.ts
 msgid "{amount} spent today"
 msgstr "تم إنفاق {amount} اليوم"
 
@@ -1007,38 +1007,6 @@ msgstr "ساعات التجميع لدى {sender}"
 msgid "{shared, plural, one {# shared connection} other {# shared connections}}"
 msgstr "{shared, plural, one {اتصال مشترك واحد} two {اتصالان مشتركان} few {# اتصالات مشتركة} many {# اتصالًا مشتركًا} other {# اتصال مشترك}}"
 
-#: apps/web/src/components/billing/SpendingLimitSettings.tsx
-msgid "{shown} a day"
-msgstr "{shown} يوميًا"
-
-#: apps/web/src/components/billing/SpendingLimitSettings.tsx
-msgid "{shown} a month"
-msgstr "{shown} شهريًا"
-
-#: apps/web/src/components/billing/SpendingLimitSettings.tsx
-msgid "{shown} a week"
-msgstr "{shown} أسبوعيًا"
-
-#: apps/web/src/components/billing/SpendingLimitSettings.tsx
-msgid "{shown} in total"
-msgstr "{shown} إجمالًا"
-
-#: apps/web/src/components/billing/SpendingLimitSettings.tsx
-msgid "{shown} spent"
-msgstr "تم إنفاق {shown}"
-
-#: apps/web/src/components/billing/SpendingLimitSettings.tsx
-msgid "{shown} spent this month"
-msgstr "تم إنفاق {shown} هذا الشهر"
-
-#: apps/web/src/components/billing/SpendingLimitSettings.tsx
-msgid "{shown} spent this week"
-msgstr "تم إنفاق {shown} هذا الأسبوع"
-
-#: apps/web/src/components/billing/SpendingLimitSettings.tsx
-msgid "{shown} spent today"
-msgstr "تم إنفاق {shown} اليوم"
-
 #: apps/web/src/components/messages/ArtifactFileCard.tsx
 msgid "{size} B"
 msgstr "{size} بايت"
@@ -1276,11 +1244,6 @@ msgstr "7 أيام"
 msgid "A bit of everything"
 msgstr "قليل من كل شيء"
 
-#: apps/mobile/app/(settings)/labs.tsx
-#: apps/web/src/pages/settings/LabsSettingsPanel.tsx
-msgid "A bot setting to reply in a few short messages, like texting, with its working kept out of the chat"
-msgstr "إعداد للبوت ليرد في بضع رسائل قصيرة، كما في الرسائل النصية، مع إبقاء خطوات عمله خارج المحادثة"
-
 #: apps/web/src/pages/routines/routine-editor/trigger-cards.tsx
 msgid "A command's output"
 msgstr "مخرجات أمر"
@@ -1310,13 +1273,11 @@ msgstr "يمكن للرد أن يقتبس حتى {MAX_REPLY_QUOTES} مقاطع."
 msgid "A sandbox limits access to your computer for added security. Using {hostLabel} lets bots work with your local files and tools."
 msgstr "يحدّ وضع الحماية (sandbox) من الوصول إلى حاسوبك لمزيد من الأمان. يتيح استخدام {hostLabel} للبوتات العمل مع ملفاتك وأدواتك المحلية."
 
-#: apps/mobile/lib/bots/grok-bot-import.ts
-#: apps/web/src/lib/bots/agent-import-errors.ts
+#: packages/i18n/src/bots/agent-import-errors.ts
 msgid "A selected workspace file cannot be imported. Untick it and try again."
 msgstr "يتعذّر استيراد أحد ملفات مساحة العمل المحددة. ألغِ تحديده وحاول مجددًا."
 
-#: apps/mobile/app/(settings)/labs.tsx
-#: apps/web/src/pages/settings/LabsSettingsPanel.tsx
+#: packages/i18n/src/workspace-apps.ts
 msgid "A shared task list and kanban board your bots can work on"
 msgstr "قائمة مهام مشتركة ولوحة كانبان يمكن لبوتاتك العمل عليها"
 
@@ -1324,8 +1285,7 @@ msgstr "قائمة مهام مشتركة ولوحة كانبان يمكن لبو
 msgid "A subscription is required to use Rakazo."
 msgstr "يلزم اشتراك لاستخدام Rakazo."
 
-#: apps/mobile/app/(settings)/labs.tsx
-#: apps/web/src/pages/settings/LabsSettingsPanel.tsx
+#: packages/i18n/src/workspace-apps.ts
 msgid "A unified calendar of dated records, routines, and meetings"
 msgstr "تقويم موحّد للسجلات المؤرخة والروتينات والاجتماعات"
 
@@ -1870,6 +1830,7 @@ msgstr "يضيف"
 #: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
 #: apps/web/src/pages/auth/AdminPage.tsx
+#: packages/i18n/src/account/member-usage.ts
 msgid "Admin"
 msgstr "المسؤول"
 
@@ -2013,20 +1974,20 @@ msgstr "كل المهام"
 msgid "All time"
 msgstr "كل الأوقات"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts
-msgid "Allow"
-msgstr "سماح"
-
 #: apps/mobile/app/(settings)/messaging.tsx
-#: apps/mobile/components/integrations/tool-permissions.tsx
 #: apps/mobile/lib/pages/page-widget.tsx
 #: apps/mobile/lib/personal-calendar/device-calendar.ts
 #: apps/mobile/lib/settings/ai-consent.ts
+#: apps/web/src/components/BotEmailAddressField.tsx
 #: apps/web/src/components/call/AiDataConsentDialog.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
-#: apps/web/src/pages/plugins/tool-permissions.tsx
 #: apps/web/src/pages/settings/MessagingSettingsPanel.tsx
+#: packages/i18n/src/approval-action.ts
+msgid "Allow"
+msgstr "سماح"
+
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts
 msgid "Allow"
 msgstr "سماح"
 
@@ -2133,6 +2094,15 @@ msgstr "اسمح لـ Rakazo بتحديد النصوص وعناصر التحكم
 msgid "Allow Rakazo to use Speech Recognition and the microphone in System Settings."
 msgstr "اسمح لـ Rakazo باستخدام التعرّف على الكلام والميكروفون من إعدادات النظام."
 
+#: apps/mobile/components/bots/bot-email.tsx
+msgid "Allow recipient"
+msgstr "السماح بمستلم"
+
+#: apps/mobile/components/cards/AskTitle.tsx
+#: packages/i18n/src/approval-action.ts
+msgid "Allow recipients for this bot"
+msgstr "السماح بمستلمين لهذا الروبوت"
+
 #: apps/mobile/lib/calls/call-session.ts
 #: apps/mobile/lib/composer/composer-dictation.ts
 #: apps/mobile/lib/thread/thread-voice.ts
@@ -2189,6 +2159,14 @@ msgstr "الأسواق المسموح بها"
 #: apps/web/src/components/messages/AskCard.tsx
 msgid "Allowed once"
 msgstr "مسموح مرة واحدة"
+
+#: apps/mobile/components/bots/bot-email.tsx
+msgid "Allowed recipient"
+msgstr "مستلم مسموح به"
+
+#: apps/web/src/components/BotEmailAddressField.tsx
+msgid "Allowed recipients"
+msgstr "المستلمون المسموح بهم"
 
 #: packages/i18n/src/import-need.ts
 msgid "Already connected"
@@ -2284,11 +2262,11 @@ msgstr "خدمة ذاكرة خارجية لحفظ السياق واسترجاع�
 msgid "An HTTPS endpoint"
 msgstr "نقطة نهاية HTTPS"
 
-#: apps/web/src/lib/bots/agent-import-errors.ts
+#: packages/i18n/src/bots/agent-import-errors.ts
 msgid "An imported API key could not be checked. Try again."
 msgstr "تعذّر التحقق من مفتاح API مستورد. حاول مرة أخرى."
 
-#: apps/web/src/lib/bots/agent-import-errors.ts
+#: packages/i18n/src/bots/agent-import-errors.ts
 msgid "An imported API key could not be used. Untick it and try again."
 msgstr "تعذّر استخدام مفتاح API مستورد. ألغِ تحديده وحاول مرة أخرى."
 
@@ -2612,10 +2590,9 @@ msgstr "المُخرَجات"
 msgid "Artist"
 msgstr "فنان"
 
-#: apps/mobile/components/integrations/tool-permissions.tsx
 #: apps/mobile/components/settings/approval-settings-rows.tsx
 #: apps/web/src/components/settings/ApprovalRulesSettings.tsx
-#: apps/web/src/pages/plugins/tool-permissions.tsx
+#: packages/i18n/src/approval-action.ts
 msgid "Ask"
 msgstr "اسأل"
 
@@ -3002,14 +2979,13 @@ msgstr "اربطه في سطح المكتب"
 msgid "Birds"
 msgstr "طيور"
 
-#. js-lingui-explicit-id
-#: packages/i18n/src/vault.ts
+#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
+#: packages/i18n/src/approval-action.ts
 msgid "Block"
 msgstr "حظر"
 
-#: apps/mobile/components/integrations/tool-permissions.tsx
-#: apps/web/src/components/settings/ApprovalRulesSettings.tsx
-#: apps/web/src/pages/plugins/tool-permissions.tsx
+#. js-lingui-explicit-id
+#: packages/i18n/src/vault.ts
 msgid "Block"
 msgstr "حظر"
 
@@ -3159,8 +3135,7 @@ msgstr "البوت المطلوب سؤاله"
 msgid "Bot's model"
 msgstr "نموذج البوت"
 
-#: apps/mobile/app/(settings)/signup-survey.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
+#: packages/i18n/src/account/signup-survey.ts
 msgid "Both"
 msgstr "كلاهما"
 
@@ -3313,9 +3288,7 @@ msgid "Calendar"
 msgstr "تقويم"
 
 #: apps/mobile/app/_layout.tsx
-#: apps/mobile/app/(settings)/labs.tsx
 #: apps/mobile/app/calendar/index.tsx
-#: apps/web/src/pages/settings/LabsSettingsPanel.tsx
 #: apps/web/src/pages/space/Calendar.tsx
 #: apps/web/src/pages/space/Collections.tsx
 #: packages/i18n/src/workspace-apps.ts
@@ -3487,6 +3460,7 @@ msgstr "لا يمكن قراءة الصور"
 #: apps/mobile/app/server.tsx
 #: apps/mobile/app/space-members.tsx
 #: apps/mobile/components/bots/ask-bot-button.tsx
+#: apps/mobile/components/bots/bot-email.tsx
 #: apps/mobile/components/bots/bot-sharing.tsx
 #: apps/mobile/components/bots/profile-edit-dialog.tsx
 #: apps/mobile/components/cards/AppConnectCard.tsx
@@ -3680,6 +3654,8 @@ msgstr "السلة ({count})"
 msgid "Category"
 msgstr "الفئة"
 
+#: apps/mobile/components/thread/message-bubble.tsx
+#: apps/web/src/components/messages/AskCard.tsx
 #: apps/web/src/pages/space/mail/MailViewers.tsx
 msgid "Cc"
 msgstr "نسخة"
@@ -4199,6 +4175,7 @@ msgstr "سر العميل (اختياري)"
 #: apps/mobile/components/integrations/mcp-oauth-client-setup.tsx
 #: apps/mobile/components/native/sheet-close-button.ios.tsx
 #: apps/mobile/components/native/sheet-close-button.tsx
+#: apps/mobile/lib/thread/send/thread-send.ts
 #: apps/web/src/components/ErrorBoundary.tsx
 #: apps/web/src/components/I18nBootstrap.tsx
 #: apps/web/src/components/integrations/McpOAuthClientSetup.tsx
@@ -4517,8 +4494,7 @@ msgstr "تمت إعادة تشغيل الحاسوب، لكن تعذّر تحدي
 msgid "Computer size"
 msgstr "حجم الحاسوب"
 
-#: apps/mobile/app/(settings)/models.tsx
-#: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
+#: packages/i18n/src/model-provider.ts
 msgid "Computer-use"
 msgstr "استخدام الحاسوب"
 
@@ -4718,8 +4694,7 @@ msgstr "ربط حسابي الخاص"
 msgid "Connect OAuth"
 msgstr "ربط OAuth"
 
-#: apps/mobile/lib/bots/grok-bot-import.ts
-#: apps/web/src/lib/bots/agent-import-errors.ts
+#: packages/i18n/src/bots/agent-import-errors.ts
 msgid "Connect this model's provider first."
 msgstr "اربط مزوّد هذا النموذج أولًا."
 
@@ -4953,6 +4928,7 @@ msgstr "تُرسَل المحادثات والأسماء والذكريات وع
 #: apps/mobile/components/integrations/mcp-oauth-client-group.tsx
 #: apps/mobile/components/integrations/mcp-oauth-client-setup.tsx
 #: apps/mobile/components/messages/code-copy-button.tsx
+#: apps/mobile/lib/thread/send/thread-send.ts
 #: apps/web/src/components/account/FeedbackDialog.tsx
 #: apps/web/src/components/BotEmailAddressField.tsx
 #: apps/web/src/components/computers/PhonePairingSettings.tsx
@@ -4974,6 +4950,7 @@ msgstr "تُرسَل المحادثات والأسماء والذكريات وع
 #: apps/web/src/pages/shell/bots/agent-import.tsx
 #: apps/web/src/pages/shell/chat/message-cards.tsx
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
+#: apps/web/src/pages/shell/composer/diagnose-reply.tsx
 #: apps/web/src/pages/space/Artifacts.tsx
 msgid "Copied"
 msgstr "تم النسخ"
@@ -5049,6 +5026,11 @@ msgstr "نسخ مصدر المخطط"
 msgid "Copy export prompt"
 msgstr "نسخ مطالبة التصدير"
 
+#: apps/mobile/lib/thread/send/thread-send.ts
+#: apps/web/src/pages/shell/composer/diagnose-reply.tsx
+msgid "Copy failed"
+msgstr "فشل النسخ"
+
 #: apps/mobile/components/thread/message-row.tsx
 #: apps/web/src/pages/shell/chat/message-hover-actions.tsx
 msgid "Copy id"
@@ -5086,6 +5068,11 @@ msgstr "نسخ التعليمة"
 #: apps/web/src/components/integrations/McpOAuthClientSetup.tsx
 msgid "Copy redirect URI"
 msgstr "نسخ عنوان URI لإعادة التوجيه"
+
+#: apps/mobile/lib/thread/send/thread-send.ts
+#: apps/web/src/pages/shell/composer/diagnose-reply.tsx
+msgid "Copy report"
+msgstr "نسخ التقرير"
 
 #: apps/mobile/app/page-share.tsx
 #: apps/web/src/components/pages/PagePeople.tsx
@@ -5781,6 +5768,11 @@ msgstr "تعذّر تحميل بيانات الاعتماد."
 #: apps/mobile/app/collections/index.tsx
 msgid "Could not load CRM."
 msgstr "تعذّر تحميل CRM."
+
+#: apps/mobile/lib/thread/send/thread-send.ts
+#: apps/web/src/pages/shell/composer/diagnose-reply.tsx
+msgid "Could not load diagnostics"
+msgstr "تعذّر تحميل التشخيصات"
 
 #: apps/mobile/lib/thread/thread-paging.ts
 msgid "Could not load earlier messages"
@@ -6745,6 +6737,11 @@ msgstr "تعذّر تحديث الحاسوب"
 msgid "Could not update conversation"
 msgstr "تعذّر تحديث المحادثة"
 
+#: apps/mobile/components/bots/bot-email.tsx
+#: apps/web/src/components/BotEmailAddressField.tsx
+msgid "Could not update email recipients"
+msgstr "تعذّر تحديث مستلمي البريد الإلكتروني"
+
 #: apps/web/src/pages/space/Calendar.tsx
 msgid "Could not update entry"
 msgstr "تعذّر تحديث الإدخال"
@@ -7252,9 +7249,7 @@ msgid "Credits: {spent}, held: {held}, budget: {limit}"
 msgstr "الرصيد: {spent}، المحجوز: {held}، الميزانية: {limit}"
 
 #: apps/mobile/app/_layout.tsx
-#: apps/mobile/app/(settings)/labs.tsx
 #: apps/mobile/app/collections/index.tsx
-#: apps/web/src/pages/settings/LabsSettingsPanel.tsx
 #: apps/web/src/pages/space/Collections.tsx
 #: packages/i18n/src/workspace-apps.ts
 msgid "CRM"
@@ -7344,8 +7339,7 @@ msgstr "تخصيص {setting}"
 msgid "Customize bot avatar"
 msgstr "تخصيص الصورة الرمزية للبوت"
 
-#: apps/mobile/app/(settings)/spending-limit.tsx
-#: apps/web/src/components/billing/SpendingLimitSettings.tsx
+#: packages/i18n/src/billing.ts
 msgid "Daily"
 msgstr "يوميًا"
 
@@ -7427,13 +7421,12 @@ msgstr "مرفوض"
 #: apps/mobile/app/(settings)/voice.tsx
 #: apps/mobile/app/bot-settings.tsx
 #: apps/mobile/components/bots/bot-look-picker.tsx
-#: apps/mobile/components/integrations/tool-permissions.tsx
 #: apps/web/src/components/computers/ComputerProviderSettings.tsx
 #: apps/web/src/pages/model-settings/deployment-model-settings.tsx
 #: apps/web/src/pages/model-settings/models-in-use.tsx
 #: apps/web/src/pages/model-settings/role-model-picker.tsx
-#: apps/web/src/pages/plugins/tool-permissions.tsx
 #: apps/web/src/pages/settings/VoiceSpeechModelRow.tsx
+#: packages/i18n/src/approval-action.ts
 #: packages/i18n/src/computer-usage.ts
 msgid "Default"
 msgstr "افتراضي"
@@ -7805,6 +7798,11 @@ msgstr "المطوّر"
 #: apps/mobile/app/bot-settings.tsx
 msgid "Device voice"
 msgstr "صوت الجهاز"
+
+#: apps/mobile/components/composer/thread-composer.tsx
+#: apps/web/src/pages/shell/composer/composer-mentions.tsx
+msgid "Diagnose reply"
+msgstr "تشخيص الرد"
 
 #: apps/mobile/components/messages/mermaid-diagram.tsx
 msgid "Diagram"
@@ -8621,8 +8619,7 @@ msgstr "كل المواقع"
 msgid "Every version of each file is deleted. This can't be undone."
 msgstr "سيتم حذف جميع إصدارات كل ملف. لا يمكن التراجع عن هذا الإجراء."
 
-#: apps/mobile/app/(settings)/organization/members.tsx
-#: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
+#: packages/i18n/src/account/member-usage.ts
 msgid "Everyone"
 msgstr "الجميع"
 
@@ -9182,8 +9179,7 @@ msgstr "ابدأ"
 msgid "Get the mobile app"
 msgstr "احصل على تطبيق الهاتف"
 
-#: apps/mobile/components/computers/computer-update-progress.tsx
-#: apps/web/src/components/computers/ComputerUpdateProgress.tsx
+#: packages/i18n/src/computer-usage.ts
 msgid "Getting ready"
 msgstr "جارٍ التجهيز"
 
@@ -9297,9 +9293,8 @@ msgid "Groups"
 msgstr "المجموعات"
 
 #: apps/mobile/app/(settings)/agent-import.tsx
-#: apps/mobile/lib/bots/grok-bot-import.ts
-#: apps/web/src/lib/bots/agent-import-errors.ts
 #: apps/web/src/pages/shell/bots/bot-export-picker.tsx
+#: packages/i18n/src/bots/agent-import-errors.ts
 msgid "Groups can have at most 10 bots."
 msgstr "يمكن أن تضم المجموعة 10 بوتات كحد أقصى."
 
@@ -9309,6 +9304,7 @@ msgstr "تُحذف أيضًا المجموعات التي يتبقى فيها أ
 
 #: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
+#: packages/i18n/src/account/member-usage.ts
 msgid "Guest"
 msgstr "ضيف"
 
@@ -9657,13 +9653,12 @@ msgstr "إذا سمعت ذلك، فالصوت جاهز."
 msgid "Ignore"
 msgstr "تجاهل"
 
-#: apps/mobile/app/(settings)/models.tsx
 #: apps/mobile/components/thread/failed-send-bubble.tsx
 #: apps/mobile/components/thread/message-bubble.tsx
 #: apps/mobile/components/thread/thread-composer-dock.tsx
 #: apps/mobile/components/thread/thread-pins.ts
-#: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
 #: apps/web/src/pages/shell/chat/message-pins.tsx
+#: packages/i18n/src/model-provider.ts
 msgid "Image"
 msgstr "صورة"
 
@@ -9903,9 +9898,8 @@ msgid "Instructions {position}"
 msgstr "التعليمات {position}"
 
 #: apps/mobile/app/(settings)/agent-import.tsx
-#: apps/mobile/lib/bots/grok-bot-import.ts
-#: apps/web/src/lib/bots/agent-import-errors.ts
 #: apps/web/src/pages/shell/bots/agent-import-plan.tsx
+#: packages/i18n/src/bots/agent-import-errors.ts
 msgid "Instructions are too long. Untick some files."
 msgstr "التعليمات طويلة جدًا. ألغِ تحديد بعض الملفات."
 
@@ -10003,6 +9997,7 @@ msgstr "دعوة أشخاص"
 
 #: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
+#: packages/i18n/src/account/member-usage.ts
 msgid "Invited"
 msgstr "تمت الدعوة"
 
@@ -10053,7 +10048,7 @@ msgstr "سيتم حذف محادثته وملفاته وروتيناته نها�
 msgid "Its conversation, files, and routines will be permanently deleted. What should happen to its memories?"
 msgstr "سيتم حذف محادثته وملفاته وروتيناته نهائيًا. ماذا تريد أن تفعل بذكرياته؟"
 
-#: apps/web/src/lib/bots/agent-import-errors.ts
+#: packages/i18n/src/bots/agent-import-errors.ts
 msgid "Its instructions are longer than a bot can have."
 msgstr "تعليماته أطول من الحد المسموح للبوت."
 
@@ -10635,6 +10630,7 @@ msgstr "جارٍ تحميل مزوّدي الصوت…"
 #: apps/web/src/pages/settings/PeerMessagesOverlay.tsx
 #: apps/web/src/pages/shell/bots/agent-import.tsx
 #: apps/web/src/pages/shell/chat/transcript.tsx
+#: apps/web/src/pages/shell/composer/diagnose-reply.tsx
 #: apps/web/src/pages/space/artifact-list.tsx
 #: apps/web/src/pages/space/Artifacts.tsx
 #: packages/i18n/src/computer-usage.ts
@@ -10719,9 +10715,7 @@ msgid "Magnifying glass"
 msgstr "عدسة مكبّرة"
 
 #: apps/mobile/app/_layout.tsx
-#: apps/mobile/app/(settings)/labs.tsx
 #: apps/mobile/app/mail/index.tsx
-#: apps/web/src/pages/settings/LabsSettingsPanel.tsx
 #: apps/web/src/pages/space/Mail.tsx
 #: packages/i18n/src/workspace-apps.ts
 msgid "Mail"
@@ -11005,8 +10999,7 @@ msgstr "تسجيلات الاجتماعات"
 msgid "Meetings"
 msgstr "الاجتماعات"
 
-#: apps/mobile/app/(settings)/organization/members.tsx
-#: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
+#: packages/i18n/src/account/member-usage.ts
 #: packages/i18n/src/identity-display.ts
 msgid "Member"
 msgstr "عضو"
@@ -11335,7 +11328,7 @@ msgstr "الشهر"
 #: apps/mobile/app/paywall.tsx
 #: apps/web/src/components/billing/PlanControls.tsx
 #: apps/web/src/components/billing/PlanUsage.tsx
-#: apps/web/src/components/billing/SpendingLimitSettings.tsx
+#: packages/i18n/src/billing.ts
 #: packages/i18n/src/cron.ts
 msgid "Monthly"
 msgstr "شهريًا"
@@ -11550,9 +11543,8 @@ msgid "Needs an OAuth client ID"
 msgstr "يلزم معرّف عميل OAuth"
 
 #: apps/mobile/app/(settings)/agent-import.tsx
-#: apps/mobile/lib/bots/grok-bot-import.ts
-#: apps/web/src/lib/bots/agent-import-errors.ts
 #: apps/web/src/pages/shell/bots/bot-export-picker.tsx
+#: packages/i18n/src/bots/agent-import-errors.ts
 msgid "Needs at least 2 imported bots."
 msgstr "يلزم استيراد بوتين على الأقل."
 
@@ -11609,7 +11601,9 @@ msgstr "عدم السؤال أبدًا"
 msgid "Never used"
 msgstr "لم يُستخدم قط"
 
+#: apps/mobile/components/thread/message-bubble.tsx
 #: apps/mobile/components/thread/unread-divider.tsx
+#: apps/web/src/components/messages/AskCard.tsx
 #: apps/web/src/components/vault/VaultSettings.tsx
 #: apps/web/src/pages/shell/chat/chat-context.tsx
 #: apps/web/src/pages/shell/keyboard-shortcuts-dialog.tsx
@@ -11634,6 +11628,10 @@ msgstr "رمز Bearer جديد"
 #: apps/web/src/pages/shell/use-palette-actions.ts
 msgid "New bot"
 msgstr "بوت جديد"
+
+#: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
+msgid "New bots reply in short texts. You can change this in each bot’s settings."
+msgstr "ترد البوتات الجديدة برسائل قصيرة. يمكنك تغيير ذلك من إعدادات كل بوت."
 
 #: apps/web/src/pages/space/Calendar.tsx
 msgid "New calendar entry"
@@ -12093,8 +12091,12 @@ msgstr "لم يُعثر على خوادم MCP بعيدة"
 msgid "No reply"
 msgstr "لا رد"
 
-#: apps/mobile/app/(settings)/spending-limit.tsx
-#: apps/web/src/components/billing/SpendingLimitSettings.tsx
+#: apps/mobile/lib/thread/send/thread-send.ts
+#: apps/web/src/pages/shell/composer/diagnose-reply.tsx
+msgid "No reply to diagnose"
+msgstr "لا يوجد رد لتشخيصه"
+
+#: packages/i18n/src/billing.ts
 msgid "No reset"
 msgstr "بلا إعادة تعيين"
 
@@ -12663,7 +12665,9 @@ msgid "Open {title}"
 msgstr "فتح {title}"
 
 #: apps/mobile/app/(settings)/account.tsx
+#: apps/mobile/lib/thread/send/thread-send.ts
 #: apps/web/src/components/account/FeedbackDialog.tsx
+#: apps/web/src/pages/shell/composer/diagnose-reply.tsx
 msgid "Open a GitHub issue"
 msgstr "فتح مشكلة على GitHub"
 
@@ -12954,8 +12958,7 @@ msgstr "OTA {id}، {date}"
 msgid "Other"
 msgstr "أخرى"
 
-#: apps/mobile/components/integrations/tool-permissions.tsx
-#: apps/web/src/pages/plugins/tool-permissions.tsx
+#: packages/i18n/src/approval-action.ts
 msgid "Other actions"
 msgstr "إجراءات أخرى"
 
@@ -13023,6 +13026,7 @@ msgstr "شكل خاص"
 #: apps/web/src/pages/shell/bots/bot-access-section.tsx
 #: apps/web/src/pages/space/board-views.tsx
 #: apps/web/src/pages/space/Board.tsx
+#: packages/i18n/src/account/member-usage.ts
 #: packages/i18n/src/identity-display.ts
 msgid "Owner"
 msgstr "المالك"
@@ -13323,9 +13327,8 @@ msgstr "شخص"
 msgid "Persona"
 msgstr "الشخصية"
 
-#: apps/mobile/app/(settings)/signup-survey.tsx
 #: apps/mobile/app/index.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
+#: packages/i18n/src/account/signup-survey.ts
 msgid "Personal"
 msgstr "شخصي"
 
@@ -13936,13 +13939,11 @@ msgstr "قراءة الردود بصوت عالٍ"
 msgid "Read-only files were kept."
 msgstr "تم الإبقاء على الملفات للقراءة فقط."
 
-#: apps/mobile/app/(settings)/labs.tsx
-#: apps/web/src/pages/settings/LabsSettingsPanel.tsx
+#: packages/i18n/src/workspace-apps.ts
 msgid "Read, reply to, and approve your bots' email conversations"
 msgstr "اقرأ محادثات البريد الإلكتروني لبوتاتك وردّ عليها ووافق عليها"
 
-#: apps/mobile/components/integrations/tool-permissions.tsx
-#: apps/web/src/pages/plugins/tool-permissions.tsx
+#: packages/i18n/src/approval-action.ts
 msgid "Reads"
 msgstr "القراءة"
 
@@ -14012,6 +14013,11 @@ msgstr "المدفوعات الأخيرة"
 msgid "Recent servers"
 msgstr "الخوادم الأخيرة"
 
+#: apps/mobile/components/bots/bot-email.tsx
+#: apps/web/src/components/BotEmailAddressField.tsx
+msgid "Recipient email"
+msgstr "البريد الإلكتروني للمستلم"
+
 #: apps/web/src/pages/plugins/plugin-browse.tsx
 msgid "Recommended"
 msgstr "موصى به"
@@ -14036,9 +14042,8 @@ msgstr "إعادة الاتصال"
 msgid "Reconnect OAuth"
 msgstr "إعادة اتصال OAuth"
 
-#: apps/mobile/components/computers/computer-update-progress.tsx
 #: apps/web/src/App.tsx
-#: apps/web/src/components/computers/ComputerUpdateProgress.tsx
+#: packages/i18n/src/computer-usage.ts
 msgid "Reconnecting"
 msgstr "جارٍ إعادة الاتصال"
 
@@ -14107,37 +14112,27 @@ msgstr "التسجيل: {0}"
 msgid "Recordings"
 msgstr "التسجيلات"
 
-#. placeholder {0}: update.name
-#: apps/web/src/components/computers/ComputerUpdateProgress.tsx
-msgid "Recovering {0}’s Computer"
-msgstr "جارٍ استرداد حاسوب {0}"
-
-#: apps/mobile/components/computers/computer-update-progress.tsx
+#: packages/i18n/src/computer-usage.ts
 msgid "Recovering {name}’s Computer"
 msgstr "جارٍ استرداد حاسوب {name}"
 
-#: apps/mobile/components/computers/computer-update-progress.tsx
-#: apps/web/src/components/computers/ComputerUpdateProgress.tsx
+#: packages/i18n/src/computer-usage.ts
 msgid "Recovering Team Computer"
 msgstr "جارٍ استرداد حاسوب الفريق"
 
-#: apps/mobile/components/computers/computer-update-progress.tsx
-#: apps/web/src/components/computers/ComputerUpdateProgress.tsx
+#: packages/i18n/src/computer-usage.ts
 msgid "Recovery failed"
 msgstr "فشل الاسترداد"
 
-#: apps/mobile/components/computers/computer-update-progress.tsx
-#: apps/web/src/components/computers/ComputerUpdateProgress.tsx
+#: packages/i18n/src/computer-usage.ts
 msgid "Recovery is unavailable until the previous operation has stopped."
 msgstr "الاسترداد غير متاح حتى تتوقف العملية السابقة."
 
-#: apps/mobile/components/computers/computer-update-progress.tsx
-#: apps/web/src/components/computers/ComputerUpdateProgress.tsx
+#: packages/i18n/src/computer-usage.ts
 msgid "Recovery restores the last saved workspace. Unsaved work may be lost."
 msgstr "يستعيد الاسترداد آخر مساحة عمل محفوظة. قد يضيع العمل غير المحفوظ."
 
-#: apps/mobile/components/computers/computer-update-progress.tsx
-#: apps/web/src/components/computers/ComputerUpdateProgress.tsx
+#: packages/i18n/src/computer-usage.ts
 msgid "Recreating the computer"
 msgstr "جارٍ إعادة إنشاء الحاسوب"
 
@@ -14267,6 +14262,7 @@ msgstr "خادم MCP بعيد"
 #: apps/mobile/app/routine.tsx
 #: apps/mobile/app/server.tsx
 #: apps/mobile/app/space-members.tsx
+#: apps/mobile/components/bots/bot-email.tsx
 #: apps/mobile/components/bots/bot-sharing.tsx
 #: apps/mobile/components/integrations/integration-detail.tsx
 #: apps/mobile/components/models/media-model-settings.tsx
@@ -14331,6 +14327,10 @@ msgstr "إزالة {0}، {status}"
 #: apps/mobile/app/(settings)/computers.tsx
 msgid "Remove {0}?"
 msgstr "إزالة {0}؟"
+
+#: apps/web/src/components/BotEmailAddressField.tsx
+msgid "Remove {address}"
+msgstr "إزالة {address}"
 
 #: apps/mobile/app/(settings)/organization/members.tsx
 #: apps/web/src/components/spaces/OrganizationMembersSettings.tsx
@@ -14466,6 +14466,10 @@ msgstr "إزالة الصورة"
 #: apps/web/src/pages/shell/composer/composer-quotes.tsx
 msgid "Remove quote: {excerpt}"
 msgstr "إزالة الاقتباس: {excerpt}"
+
+#: apps/mobile/components/bots/bot-email.tsx
+msgid "Remove recipient?"
+msgstr "إزالة المستلم؟"
 
 #: apps/mobile/components/routines/routine-schedule-editor.tsx
 #: apps/web/src/pages/routines/RoutineSchedule.tsx
@@ -14665,6 +14669,11 @@ msgstr "رد"
 #: apps/web/src/pages/shell/composer/composer.tsx
 msgid "Reply cancelled"
 msgstr "تم إلغاء الرد"
+
+#: apps/mobile/lib/thread/send/thread-send.ts
+#: apps/web/src/pages/shell/composer/diagnose-reply.tsx
+msgid "Reply diagnostics"
+msgstr "تشخيصات الرد"
 
 #: apps/mobile/app/bot-settings.tsx
 #: apps/web/src/pages/shell/bots/bot-panel.tsx
@@ -14870,8 +14879,7 @@ msgstr "استعادة المهمة"
 msgid "Restored"
 msgstr "تمت الاستعادة"
 
-#: apps/mobile/components/computers/computer-update-progress.tsx
-#: apps/web/src/components/computers/ComputerUpdateProgress.tsx
+#: packages/i18n/src/computer-usage.ts
 msgid "Restoring your workspace"
 msgstr "جارٍ استعادة مساحة العمل"
 
@@ -15398,8 +15406,7 @@ msgstr "تم الحفظ، لكن هذا الخادم يملأ بيانات تس�
 msgid "Saved."
 msgstr "تم الحفظ."
 
-#: apps/mobile/components/computers/computer-update-progress.tsx
-#: apps/web/src/components/computers/ComputerUpdateProgress.tsx
+#: packages/i18n/src/computer-usage.ts
 msgid "Saving your workspace"
 msgstr "جارٍ حفظ مساحة العمل"
 
@@ -15781,6 +15788,11 @@ msgstr "إرسال البيانات إلى {name}؟"
 #: apps/web/src/components/account/AccountAccess.tsx
 msgid "Send deletion code"
 msgstr "إرسال رمز الحذف"
+
+#: apps/mobile/components/cards/AskTitle.tsx
+#: apps/web/src/components/messages/AskCard.tsx
+msgid "Send email?"
+msgstr "إرسال الرسالة؟"
 
 #: apps/mobile/app/(settings)/_layout.tsx
 #: apps/mobile/app/(settings)/account.tsx
@@ -16195,8 +16207,13 @@ msgstr "مشترك مع الضيوف"
 msgid "Shares its name, description, instructions, routines and skills. Chats, memory, files and connections stay private. An admin reviews it first."
 msgstr "يشارك اسمه ووصفه وتعليماته وروتيناته ومهاراته. تبقى المحادثات والذاكرة والملفات والاتصالات خاصة. يراجعه مسؤول أولًا."
 
-#: apps/mobile/app/(settings)/labs.tsx
-#: apps/web/src/pages/settings/LabsSettingsPanel.tsx
+#: apps/mobile/app/(settings)/general.tsx
+#: apps/web/src/pages/settings/AccountSettingsOverlay.tsx
+#: apps/web/src/pages/settings/settings-search.ts
+msgid "Short replies in new chats"
+msgstr "ردود قصيرة في المحادثات الجديدة"
+
+#: apps/web/src/pages/settings/settings-search.ts
 msgid "Short texts"
 msgstr "رسائل قصيرة"
 
@@ -16266,6 +16283,11 @@ msgstr "إظهار المفتاح"
 msgid "Show keyboard"
 msgstr "إظهار لوحة المفاتيح"
 
+#: apps/mobile/components/thread/message-bubble.tsx
+#: apps/web/src/components/messages/AskCard.tsx
+msgid "Show less"
+msgstr "إظهار أقل"
+
 #: apps/web/src/pages/space/Artifacts.tsx
 msgid "Show list"
 msgstr "إظهار القائمة"
@@ -16276,6 +16298,8 @@ msgstr "إظهار القائمة"
 #: apps/mobile/components/bots/bot-context-cards.tsx
 #: apps/mobile/components/integrations/integration-plugins.tsx
 #: apps/mobile/components/models/model-picker-list.tsx
+#: apps/mobile/components/thread/message-bubble.tsx
+#: apps/web/src/components/messages/AskCard.tsx
 #: apps/web/src/components/pages/PageReviewHost.tsx
 #: apps/web/src/components/pages/PagesList.tsx
 #: apps/web/src/pages/plugins/plugin-browse.tsx
@@ -16690,13 +16714,11 @@ msgstr "حدث خطأ ما. حاول مرة أخرى."
 msgid "Something went wrong. Try again."
 msgstr "حدث خطأ ما. حاول مرة أخرى."
 
-#: apps/mobile/lib/bots/grok-bot-import.ts
-#: apps/web/src/lib/bots/agent-import-errors.ts
+#: packages/i18n/src/bots/agent-import-errors.ts
 msgid "Something with the same name was just added. Try again."
 msgstr "أُضيف للتو عنصر بالاسم نفسه. حاول مرة أخرى."
 
-#: apps/mobile/lib/bots/grok-bot-import.ts
-#: apps/web/src/lib/bots/agent-import-errors.ts
+#: packages/i18n/src/bots/agent-import-errors.ts
 msgid "Something you chose cannot work here. Untick it and try again."
 msgstr "لا يمكن لأحد اختياراتك أن يعمل هنا. ألغِ تحديده وحاول مرة أخرى."
 
@@ -17290,9 +17312,7 @@ msgid "Task actions"
 msgstr "إجراءات المهمة"
 
 #: apps/mobile/app/_layout.tsx
-#: apps/mobile/app/(settings)/labs.tsx
 #: apps/mobile/app/board.tsx
-#: apps/web/src/pages/settings/LabsSettingsPanel.tsx
 #: apps/web/src/pages/space/Board.tsx
 #: packages/i18n/src/workspace-apps.ts
 msgid "Tasks"
@@ -17366,7 +17386,7 @@ msgstr "لا يبدو هذا عنوان URL"
 msgid "That group is busy. Try again in a moment."
 msgstr "هذه المجموعة مشغولة. حاول مرة أخرى بعد قليل."
 
-#: apps/web/src/lib/bots/agent-import-errors.ts
+#: packages/i18n/src/bots/agent-import-errors.ts
 msgid "That isn't a bot export from Rakazo."
 msgstr "هذا ليس ملف تصدير بوت من Rakazo."
 
@@ -17374,7 +17394,7 @@ msgstr "هذا ليس ملف تصدير بوت من Rakazo."
 msgid "That isn't a Grok Bot export. Choose the .zip or paste the Bot's whole reply."
 msgstr "هذا الملف ليس تصديرًا من Grok Bot. اختر ملف .zip أو الصق رد البوت كاملًا."
 
-#: apps/web/src/lib/bots/agent-import-errors.ts
+#: packages/i18n/src/bots/agent-import-errors.ts
 msgid "That isn't a Grok Bot export. Paste the Bot's whole reply."
 msgstr "هذا ليس ملف تصدير Grok Bot. الصق رد البوت بالكامل."
 
@@ -17513,8 +17533,7 @@ msgstr "تلقى المزوّد طلبات كثيرة جدًا فلم يتمكن
 msgid "The provider refused the key this bot used for its reply."
 msgstr "رفض المزوّد المفتاح الذي استخدمه هذا البوت لرده."
 
-#: apps/mobile/lib/bots/grok-bot-import.ts
-#: apps/web/src/lib/bots/agent-import-errors.ts
+#: packages/i18n/src/bots/agent-import-errors.ts
 msgid "The reply looks cut off. Ask the Bot for the rest, then paste both."
 msgstr "يبدو أن الرد مقطوع. اطلب من البوت بقية الرد، ثم الصق الجزأين معًا."
 
@@ -17603,8 +17622,7 @@ msgstr "السمة"
 msgid "These files are too large to import."
 msgstr "هذه الملفات أكبر من أن تُستورد."
 
-#: apps/mobile/lib/bots/grok-bot-import.ts
-#: apps/web/src/lib/bots/agent-import-errors.ts
+#: packages/i18n/src/bots/agent-import-errors.ts
 msgid "These files or choices no longer match. Choose the files again."
 msgstr "لم تعد هذه الملفات أو الاختيارات متطابقة. اختر الملفات مرة أخرى."
 
@@ -17699,8 +17717,7 @@ msgstr "تعذّرت قراءة هذه النسخة الاحتياطية."
 msgid "This bot can't use this item. Change it in the Vault, or dismiss the request."
 msgstr "لا يمكن لهذا البوت استخدام هذا العنصر. غيّر ذلك في الخزنة، أو تجاهل الطلب."
 
-#: apps/mobile/lib/bots/grok-bot-import.ts
-#: apps/web/src/lib/bots/agent-import-errors.ts
+#: packages/i18n/src/bots/agent-import-errors.ts
 msgid "This bot has no name. Review it to give it one."
 msgstr "هذا البوت بلا اسم. راجعه لتمنحه اسمًا."
 
@@ -17813,13 +17830,11 @@ msgstr "ستضيع هذه المسودة إذا أعدت تشغيل التطبي
 msgid "This email already has an account. Sign in the way you did before, then link this sign-in method in settings."
 msgstr "هذا البريد الإلكتروني مرتبط بحساب بالفعل. سجّل الدخول بالطريقة التي استخدمتها سابقًا، ثم اربط طريقة تسجيل الدخول هذه من الإعدادات."
 
-#: apps/mobile/lib/bots/grok-bot-import.ts
-#: apps/web/src/lib/bots/agent-import-errors.ts
+#: packages/i18n/src/bots/agent-import-errors.ts
 msgid "This export is newer than Rakazo can read. Update Rakazo and try again."
 msgstr "ملف التصدير هذا أحدث مما يستطيع Rakazo قراءته. حدّث Rakazo وحاول مرة أخرى."
 
-#: apps/mobile/lib/bots/grok-bot-import.ts
-#: apps/web/src/lib/bots/agent-import-errors.ts
+#: packages/i18n/src/bots/agent-import-errors.ts
 msgid "This export is too large to import."
 msgstr "ملف التصدير هذا أكبر من أن يُستورد."
 
@@ -17841,8 +17856,7 @@ msgstr "هذا الملف أكبر من أن يُستورد."
 msgid "This file is too large to preview. Share it to open it in another app."
 msgstr "هذا الملف كبير جدًا بحيث لا يمكن معاينته. شاركه لفتحه في تطبيق آخر."
 
-#: apps/mobile/lib/bots/grok-bot-import.ts
-#: apps/web/src/lib/bots/agent-import-errors.ts
+#: packages/i18n/src/bots/agent-import-errors.ts
 msgid "This import was already used. Choose the files again."
 msgstr "استُخدم هذا الاستيراد بالفعل. اختر الملفات مرة أخرى."
 
@@ -18156,6 +18170,8 @@ msgid "Title"
 msgstr "العنوان"
 
 #: apps/mobile/components/cards/OutgoingDraftCard.tsx
+#: apps/mobile/components/thread/message-bubble.tsx
+#: apps/web/src/components/messages/AskCard.tsx
 #: apps/web/src/components/messages/OutgoingDraftCard.tsx
 #: apps/web/src/pages/space/ActivityList.tsx
 #: apps/web/src/pages/space/mail/MailViewers.tsx
@@ -18283,8 +18299,7 @@ msgstr "مراقبة موضوع"
 msgid "Total"
 msgstr "الإجمالي"
 
-#: apps/mobile/app/(settings)/labs.tsx
-#: apps/web/src/pages/settings/LabsSettingsPanel.tsx
+#: packages/i18n/src/workspace-apps.ts
 msgid "Track contacts, deals, projects, and custom lists your bots keep up to date"
 msgstr "تتبّع جهات الاتصال والصفقات والمشاريع والقوائم المخصصة التي تحدّثها بوتاتك باستمرار"
 
@@ -18697,8 +18712,7 @@ msgstr "تحديث"
 msgid "Update available"
 msgstr "يتوفر تحديث"
 
-#: apps/mobile/components/computers/computer-update-progress.tsx
-#: apps/web/src/components/computers/ComputerUpdateProgress.tsx
+#: packages/i18n/src/computer-usage.ts
 msgid "Update failed"
 msgstr "فشل التحديث"
 
@@ -18755,12 +18769,7 @@ msgstr "تم تحديث الروتين \"{name}\""
 msgid "Updates"
 msgstr "التحديثات"
 
-#. placeholder {0}: update.name
-#: apps/web/src/components/computers/ComputerUpdateProgress.tsx
-msgid "Updating {0}’s Computer"
-msgstr "جارٍ تحديث حاسوب {0}"
-
-#: apps/mobile/components/computers/computer-update-progress.tsx
+#: packages/i18n/src/computer-usage.ts
 msgid "Updating {name}’s Computer"
 msgstr "جارٍ تحديث حاسوب {name}"
 
@@ -18768,8 +18777,7 @@ msgstr "جارٍ تحديث حاسوب {name}"
 msgid "Updating server…"
 msgstr "جارٍ تحديث الخادم…"
 
-#: apps/mobile/components/computers/computer-update-progress.tsx
-#: apps/web/src/components/computers/ComputerUpdateProgress.tsx
+#: packages/i18n/src/computer-usage.ts
 msgid "Updating Team Computer"
 msgstr "جارٍ تحديث حاسوب الفريق"
 
@@ -19135,8 +19143,7 @@ msgstr "الإصدارات"
 msgid "Via {0}"
 msgstr "عبر {0}"
 
-#: apps/mobile/app/(settings)/models.tsx
-#: apps/web/src/pages/model-settings/ModelSettingsOverlay.tsx
+#: packages/i18n/src/model-provider.ts
 msgid "Video"
 msgstr "فيديو"
 
@@ -19353,9 +19360,8 @@ msgid "Weekends"
 msgstr "عطلات نهاية الأسبوع"
 
 #: apps/mobile/app/(settings)/account.tsx
-#: apps/mobile/app/(settings)/spending-limit.tsx
 #: apps/web/src/components/billing/PlanUsage.tsx
-#: apps/web/src/components/billing/SpendingLimitSettings.tsx
+#: packages/i18n/src/billing.ts
 msgid "Weekly"
 msgstr "أسبوعيًا"
 
@@ -19569,8 +19575,7 @@ msgstr "استيقظ"
 msgid "Won't do"
 msgstr "لن يُنفَّذ"
 
-#: apps/mobile/app/(settings)/signup-survey.tsx
-#: apps/web/src/components/account/SignupSurvey.tsx
+#: packages/i18n/src/account/signup-survey.ts
 msgid "Work"
 msgstr "العمل"
 
