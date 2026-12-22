@@ -19,7 +19,7 @@ vi.mock("@rakazo/chat-ui/web", () => ({
 }));
 vi.mock("../lib/query/rpc", () => ({ rpc: {} }));
 
-import { dozoSealsAnswer } from "./dozo-answered-mark";
+import { DozoAnsweredMark, dozoSealsAnswer } from "./dozo-answered-mark";
 import type { AskBlock } from "./messages/AskCard";
 import { AskCard } from "./messages/AskCard";
 
@@ -134,6 +134,14 @@ describe("the answered approval card", () => {
     await render(approval("deny"));
     expect(container.textContent).toContain("Denied");
     await act(async () => undefined);
+    expect(seal()).toBeNull();
+  });
+
+  it("an answer that allowed nothing keeps the tick", async () => {
+    await act(async () =>
+      root.render(<DozoAnsweredMark block={approval("deny")} answer="deny" fresh />),
+    );
+    expect(container.querySelector("svg.lucide-check")).not.toBeNull();
     expect(seal()).toBeNull();
   });
 
