@@ -60,13 +60,32 @@ function instance(
   botComputer: ReturnType<typeof computer> | null = computer(),
   openReply: unknown = { ok: true },
   hosts: { host: string; created: number | null; lastUsed: number | null }[] = HOSTS,
-  options: { visited?: string[]; waiting?: boolean; deleteReplies?: unknown[] } = {},
+  options: {
+    visited?: string[];
+    waiting?: boolean;
+    deleteReplies?: unknown[];
+    conversationMode?: string;
+  } = {},
 ) {
-  const bots = [{ id: "bot-1", name: "Scout", spaceId: "space-ada", computer: botComputer }];
+  const bots = [
+    {
+      id: "bot-1",
+      name: "Scout",
+      spaceId: "space-ada",
+      computer: botComputer,
+      conversationMode: options.conversationMode,
+    },
+  ];
   const scripts: { op: string; hosts?: string[]; url?: string; botId?: string }[] = [];
   const deleteReplies = [...(options.deleteReplies ?? [])];
   const prisma = {
     space: { findUnique: async () => null },
+    // On a private bot: the member's own chat, and no computer of their own yet.
+    thread: {
+      findMany: async () => [{ id: "thread-ada", memberBotId: "bot-1" }],
+      findUniqueOrThrow: async () => ({ id: "thread-ada" }),
+    },
+    computer: { findUnique: async () => null },
     run: {
       findFirst: vi.fn(async () => (options.waiting ? { id: "run-1", userId: "ada" } : null)),
     },
@@ -131,6 +150,17 @@ describe("who may see and end a bot's sessions", () => {
     expect(scripts).toEqual([]);
     expect(spies.take).not.toHaveBeenCalled();
     expect(spies.audit).not.toHaveBeenCalled();
+  });
+
+  it("keeps the shared computer's sessions from the people of a private bot", async () => {
+    const { as, scripts } = instance(computer(), undefined, HOSTS, { conversationMode: "private" });
+    expect(await as("ada").list({ botId: "bot-1" })).toEqual({ sites: [] });
+    await expect(as("ada").signOut({ botId: "bot-1" })).rejects.toMatchObject({ code: "CONFLICT" });
+    await expect(as("ada").signIn({ botId: "bot-1", url: "example.com" })).rejects.toMatchObject({
+      code: "CONFLICT",
+    });
+    expect(scripts).toEqual([]);
+    expect(spies.take).not.toHaveBeenCalled();
   });
 
   it("refuses to end sessions while another person controls the screen", async () => {

@@ -1,5 +1,6 @@
 # Upstream lines that read a chat's bot from its thread, each read against a bot's extra chats
 # (dozo/db/thread-bot-guard.mjs). Rewrite with --write only after reading every new line.
+apps/api/src/content/page-routine-action.ts	JOIN threads t ON t.id = ${threadId} AND t."spaceId" = p."spaceId" AND COALESCE(t."memberBotId", t."botId") = p."botId"
 apps/api/src/content/search.ts	target === "bot" ? Prisma.sql`COALESCE(t."botId", t."memberBotId")` : Prisma.sql`t."groupId"`;
 apps/api/src/content/search.ts	AND ((t."botId" IS NOT NULL AND b."conversationMode" = 'shared')
 apps/api/src/content/search.ts	INNER JOIN bots b ON b.id = COALESCE(t."botId", t."memberBotId") AND b."spaceId" = t."spaceId"
@@ -15,7 +16,7 @@ packages/adapters/src/runs/assembly/run-assembly-records.ts	(thread.botId ?? thr
 packages/adapters/src/runs/lifecycle/run-complete.ts	threadBotId: thread.botId,
 packages/adapters/src/runs/lifecycle/run-complete.ts	thread.botId === bot.id
 packages/adapters/src/runs/lifecycle/run-complete.ts	thread.botId !== bot.id ||
-packages/adapters/src/runtime/context/history-compaction.ts	const botId = thread.botId ?? thread.memberBotId;
+packages/adapters/src/runtime/context/history-compaction.ts	thread.botId ?? thread.memberBotId ?? anchor?.thread.botId ?? anchor?.thread.memberBotId;
 packages/adapters/src/threads/linked-chat-thread.ts	if (thread.botId === target.botId)
 packages/db/src/bots/member-threads.ts	AND EXISTS (SELECT 1 FROM threads t WHERE t.id = r."threadId" AND t."botId" = ${botId})))`;
 packages/db/src/history/content-export.ts	const foreign = Boolean(botId) && thread.botId !== botId;

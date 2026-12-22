@@ -2,7 +2,7 @@
 # Builds the linux-x64 server bundle on this machine, in Docker only (nothing on the host).
 # Usage: dozo/server-bundle/build.sh <out-dir>
 # Stages and brands the tree into <out-dir>/stage (dozo/docker/build.sh stage + brand, which never
-# touch the local stack), then runs build.mjs in node:24.22-slim with --cpus 3 --memory 6g. The
+# touch the local stack), then runs build.mjs in node:24.24-slim with --cpus 3 --memory 6g. The
 # pnpm store is the volume DOZO_PNPM_STORE_VOLUME (default dozo-server-bundle-store), kept so a
 # second build is faster; remove it with `docker volume rm` when done. Exit 0 ok, 2 failed, 64 usage.
 set -euo pipefail
@@ -11,7 +11,7 @@ ROOT="$(cd "$HERE/../.." && pwd)"
 [ $# -eq 1 ] || { echo "usage: $0 <out-dir>" >&2; exit 64; }
 mkdir -p "$1"
 OUT="$(cd "$1" && pwd)"
-IMAGE="${DOZO_NODE_IMAGE:-node:24.22-slim}"
+IMAGE="${DOZO_NODE_IMAGE:-node:24.24-slim}"
 STORE="${DOZO_PNPM_STORE_VOLUME:-dozo-server-bundle-store}"
 NAME="dozo-server-bundle-build-$$"
 trap 'docker rm -f "$NAME" >/dev/null 2>&1 || true' EXIT

@@ -4,6 +4,7 @@ import type { Actor, DozoAccessToken } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import type { DozoAccessTokenRow, PrismaClient } from "@rakazo/db";
 import {
+  assertEditableBotInSpace,
   createDozoAccessToken,
   DOZO_ACCESS_TOKEN_LIMIT,
   findDozoAccessToken,
@@ -15,6 +16,7 @@ import {
 } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import { requireIdentityConfirmation } from "./auth/identity-confirmation.js";
+import { dozoMayEditBot } from "./dozo-may-edit-bot.js";
 import { dozoTokenOwnBots, dozoTokenReachesBot } from "./dozo-token-bots.js";
 import type { RouterContext } from "./routes/context.js";
 import { resolveThreadTarget } from "./threads/thread-target.js";
@@ -95,20 +97,23 @@ export function dozoAccessTokensRoutes(ctx: RouterContext) {
           botId: input.botId,
         });
         if (target.kind !== "bot") return { marked: false };
-        return {
-          marked: await dozoBotTokenTainted(deps.prisma, {
+        // The apps read this only to offer trustBot, so it is no to who that would refuse.
+        const marked =
+          (await dozoBotTokenTainted(deps.prisma, {
             botId: target.botId,
             threadId: target.threadId,
-          }),
-        };
+          })) && (await dozoMayEditBot(deps.prisma, context.actor, target.botId));
+        return { marked };
       }),
       trustBot: authed.dozoAccessTokens.trustBot.handler(async ({ context, input }) => {
-        // Lifting the mark is the owner's own act, from a session that just confirmed it is them.
+        // Lifting the mark, which counts for everyone the bot answers, is an editor's own act, from
+        // a session that just confirmed it is them.
         await requireIdentityConfirmation(deps.auth, context);
         const target = await resolveThreadTarget(deps.prisma, context.actor, {
           botId: input.botId,
         });
         if (target.kind !== "bot") throw new ClientError("NOT_FOUND", "Bot not found");
+        await assertEditableBotInSpace(deps.prisma, context.actor, target.botId);
         await trustDozoBot(deps.prisma, {
           spaceId: context.actor.spaceId,
           botId: target.botId,

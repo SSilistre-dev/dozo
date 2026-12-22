@@ -100,15 +100,17 @@ function fakeModel(overrides: Partial<OnboardingModel> = {}): OnboardingModel {
   } as unknown as OnboardingModel;
 }
 
-function render(props: ComponentProps<typeof ModelStep>) {
+type Props = Omit<ComponentProps<typeof ModelStep>, "classic"> & { classic?: boolean };
+
+function render(props: Props) {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  act(() => root?.render(<ModelStep {...props} />));
+  act(() => root?.render(<ModelStep classic={false} {...props} />));
 }
 
-function rerender(props: ComponentProps<typeof ModelStep>) {
-  act(() => root?.render(<ModelStep {...props} />));
+function rerender(props: Props) {
+  act(() => root?.render(<ModelStep classic={false} {...props} />));
 }
 
 const lastModel = (): OnboardingModel => mocks.upstream.mock.lastCall?.[0].model;
@@ -187,6 +189,12 @@ describe("ModelStep", () => {
     expect(values(model.providerItems)).toContain("zai");
     const children = [...container.children].map((node) => node.getAttribute("data-testid"));
     expect(children).toEqual(["upstream", null]);
+  });
+
+  it("hands upstream its other props as they came", () => {
+    const onRetryCatalog = vi.fn();
+    render({ model: fakeModel(), fieldId: "f", classic: true, onRetryCatalog });
+    expect(mocks.upstream.mock.lastCall?.[0]).toMatchObject({ classic: true, onRetryCatalog });
   });
 
   it("preselects the first featured way once, and never over a choice already made", () => {

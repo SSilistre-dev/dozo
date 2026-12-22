@@ -115,25 +115,29 @@ export class UserDevices extends UpstreamUserDevices {
     this.prisma = deps.prisma;
   }
 
-  /** The newest connected computer, as upstream picks it among every device, phones left out. */
-  override async connected(userId: string): Promise<DeclaredUserDevice | null> {
+  /**
+   * The newest connected computer, phones left out; with an id that computer or none, never
+   * another one in its place.
+   */
+  override async connected(userId: string, deviceId?: string): Promise<DeclaredUserDevice | null> {
     const connection = await runAsSystem("find a user's connected computer", () =>
       this.prisma.userDeviceConnection.findFirst({
         where: {
           heartbeatAt: live(),
           device: { userId, revokedAt: null, platform: { notIn: phones } },
+          ...(deviceId !== undefined ? { deviceId } : {}),
         },
         orderBy: { connectedAt: "desc" },
         include: { device: { select: { name: true, platform: true } } },
       }),
     );
     if (!connection) return null;
-    const { deviceId, device } = connection;
+    const { device } = connection;
     return {
-      deviceId,
+      deviceId: connection.deviceId,
       name: device.name,
       platform: device.platform,
-      capabilities: await readDeviceCapabilities(this.prisma, deviceId, device.platform),
+      capabilities: await readDeviceCapabilities(this.prisma, connection.deviceId, device.platform),
     };
   }
 
@@ -161,11 +165,14 @@ export class UserDevices extends UpstreamUserDevices {
       }));
   }
 
-  /** When the oldest computer still paired was paired: a phone keeps no computer's approval. */
-  override async pairedSince(userId: string): Promise<Date | null> {
+  /**
+   * When the oldest computer still paired was paired, or the one with this id: a phone keeps no
+   * computer's approval, and one computer's pairing never vouches for another's.
+   */
+  override async pairedSince(userId: string, deviceId?: string): Promise<Date | null> {
     const devices = await runAsSystem("find a user's paired device", () =>
       this.prisma.userDevice.findMany({
-        where: { userId, revokedAt: null },
+        where: { userId, revokedAt: null, ...(deviceId !== undefined ? { id: deviceId } : {}) },
         orderBy: { createdAt: "asc" },
         select: { createdAt: true, platform: true },
       }),

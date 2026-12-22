@@ -137,10 +137,10 @@ describe("the answered approval card", () => {
     expect(seal()).toBeNull();
   });
 
-  it("an expired card keeps the tick", async () => {
+  it("an expired card keeps upstream's cross", async () => {
     await render(approval("allow", { expired: true }));
     expect(container.textContent).toContain("Expired");
-    expect(container.querySelector("svg.lucide-check")).not.toBeNull();
+    expect(container.querySelector("svg.lucide-x")).not.toBeNull();
     expect(seal()).toBeNull();
   });
 

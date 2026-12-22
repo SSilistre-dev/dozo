@@ -546,19 +546,34 @@ describe("the shipped config, in literal values", () => {
         "apps/mobile/modules/rakazo-app-usage",
         "apps/mobile/modules/rakazo-install-source",
         "packages/core/src/agent-import/rakazo-export.ts",
+        "apps/mobile/modules/rakazo-live-audio",
+        "apps/mobile/modules/rakazo-live-audio/ios/RakazoLiveAudio.podspec",
+        "apps/mobile/modules/rakazo-live-audio/ios/RakazoLiveAudioModule.swift",
+        "apps/mobile/modules/rakazo-notifications/ios/RakazoHomeBots.swift",
+        "apps/mobile/modules/rakazo-partial-tab",
+        "apps/mobile/ios-widgets/RakazoWidgets.entitlements",
+        "apps/mobile/ios-watch-complications/ComplicationAssets.xcassets/RakazoIcon.imageset",
+        "apps/mobile/ios-watch-complications/ComplicationAssets.xcassets/RakazoMark.imageset",
       ],
     );
     assert.deepEqual(
-      config.allow.binary,
-      [],
-      "every shipped image is mapped, none is only reviewed",
+      config.allow.binary.map((entry) => entry.glob),
+      [
+        "apps/web/public/avatar-custom/anime.webp",
+        "apps/web/public/avatar-custom/pixar.webp",
+        "apps/web/public/avatar-custom/pixel.webp",
+        "packages/chat-ui/src/product-art/arch.webp",
+        "packages/chat-ui/src/product-art/bags.webp",
+        "packages/chat-ui/src/product-art/balcony.webp",
+        "packages/chat-ui/src/product-art/dusk.webp",
+      ],
+      "every other shipped image is mapped: these carry no brand",
     );
     assert.deepEqual(
       config.allow.text
         .filter((entry) => entry.count !== undefined)
         .map((entry) => [entry.file, entry.text, entry.count]),
       [
-        ["packages/core/src/bots/bot-look.ts", 'avatarSet === "rakazo"', 2],
         [
           "packages/adapters/src/providers/computer/local-vm/apple-container-sandbox.ts",
           "table inet rakazo",
@@ -596,6 +611,12 @@ describe("the shipped config, in literal values", () => {
         ["packages/core/src/agent-import/index.ts", '} from "./rakazo-bot.js";', 3],
         ["packages/core/src/agent-import/rakazo-bot.ts", 'from "./rakazo-export.js";', 2],
         ["packages/core/package.json", '"./src/agent-import/rakazo-export.ts"', 3],
+        ["apps/mobile/lib/meetings/recording-device.ts", '"RakazoLiveAudio"', 2],
+        [
+          "apps/mobile/ios-watch-complications/RakazoComplications.swift",
+          '"RakazoMark"',
+          2,
+        ],
       ],
     );
     const { scanPath } = buildScanner(config);

@@ -47,7 +47,7 @@ Docker with the Compose v2 plugin, 2.24.4 or newer (`compose.ports.yml` uses `!o
 `gate.sh` needs `bash`, `git`, `docker`, and the usual `find`, `awk`, `sed`, `grep`, `cmp`, plus
 `pgrep` (qa uses it to stop a step's child processes; without it only the step itself is stopped).
 It uses GNU `timeout` or `gtimeout` when present and a built-in watchdog otherwise. Node tooling runs in the
-`node:24.22-slim` image (`DOZO_NODE_IMAGE`); there is no host node or pnpm. The one exception is
+`node:24.24-slim` image (`DOZO_NODE_IMAGE`); there is no host node or pnpm. The one exception is
 `dozo/brand/assets/build.sh` (see `dozo/AGENTS.md`).
 
 ## build.sh steps
@@ -77,7 +77,7 @@ with `down`.
    - Local versus CI: the Makefile turns the overlay on, so a local `make qa` tests uncommitted
      files and can pass where CI fails. CI stages HEAD only (it calls `build.sh stage` without the
      overlay). Commit before trusting a local pass.
-2. `brand`: in `node:24.22-slim`, as the invoking user, `apply.mjs --root /w --strict`, then the leak
+2. `brand`: in `node:24.24-slim`, as the invoking user, `apply.mjs --root /w --strict`, then the leak
    gate `check.mjs --root /w` (never `--launch`). Either failing exits 2. `--strict` makes a rule
    that already looks applied an error (upstream drift), so a second `brand` on the same stage
    fails: stage again first. Semantics: `dozo/brand/README.md`. A missing tool fails with "brand tool
@@ -200,13 +200,13 @@ a failure in any of them fails the gate:
 
 A step that cannot run fails: no `.mjs` files, no brand tests, no `apply.mjs`, no model-stub test, no mobile config test, no dependency step test, no
 merge base, a missing Node image (in CI, where `CI` is set, it pulls the image; locally the message
-is `docker pull node:24.22-slim`). Nothing is skipped silently.
+is `docker pull node:24.24-slim`). Nothing is skipped silently.
 
 ### unit
 
 Runs every `dozo-*.test.ts(x)` under `apps/`, `packages/` and `infra/` of the branded staged tree
 (`DOZO_UNIT_SRC` names another tree and skips the `stage.complete` check) with Vitest in
-`node:24.22-slim`. V8 coverage covers only the fork's own `dozo-*.ts(x)` files, tests and
+`node:24.24-slim`. V8 coverage covers only the fork's own `dozo-*.ts(x)` files, tests and
 `*.test-support.*` fixtures left out (a fixture only a Postgres test loads never runs here), with a per-file floor
 `DOZO_COVERAGE_MIN` (default 90 percent) for lines, branches and functions. Fewer
 test files than the committed tree has (counted with `git ls-tree` on `DOZO_STAGE_REF` or `HEAD`,
@@ -232,7 +232,7 @@ staged tree is still there), `dead` (it is gone) or `unknown` (no note, and not 
 repository's checkouts), and prints the command that removes each dead one. It mounts the volume
 read-only and deletes nothing; run the printed `docker run ... rm -rf /cache/trees/<key>
 /cache/trees/<key>.owner` yourself for a tree you know is dead, and
-`docker run --rm -v dozo-qa-deps:/cache node:24.22-slim rm -rf /cache/w` for the old directory.
+`docker run --rm -v dozo-qa-deps:/cache node:24.24-slim rm -rf /cache/w` for the old directory.
 
 The database client (`packages/db/src/generated`) is generated in the volume before every
 run, because api tests load `@rakazo/db`. Before the tests, `tsc --noEmit` checks `apps/api`, `apps/web`, `apps/mobile`, `packages/adapters`, `packages/core`, `packages/contracts`, `packages/db`, `packages/chat-ui` and `packages/ui-web` on the branded tree, one after the other (each timed in the log; the images are bundled, not type-checked, and upstream's own check runs on the unbranded tree only), so a type error there fails the step. Then the module state guard (`dozo/db/module-state-guard.mjs`) and its tests run on the unbranded working tree (mounted read-only), parsing with the TypeScript 6 the lockfile installs for `apps/www`: every long-lived mutable state in the fork's server code (`dozo-*` files), the relay worker (`dozo/relay/worker/src`) and what the anchored brand rules add to upstream files there (module-level `let`/`var`, containers, `new X()`, calls and mutated literals, class fields, factory state a closure reaches, `globalThis` writes) must be a row in `dozo/db/module-state-reviewed.tsv` with where it lives (`module`, `class X`, `fn make`) and its key scope. A new row, a hit that moved to another level, a stale row, or a missing guard, test, list or parser fails the step (exit 2); nothing is fetched. A failing run prints each file under the floor with its number.
@@ -340,7 +340,7 @@ and one JSON report per zone are in `<stage>/postgres-tests/`.
 | `DOZO_STAGE_REF` | `HEAD` | Ref `stage` exports; also the tree whose fork test files `unit` counts. Makes a verdict partial when set |
 | `DOZO_STAGE_WORKTREE` | `1` from make, off from the script | Overlay uncommitted and untracked files on the export |
 | `DOZO_SKIP_BRAND` | off | `1` skips `brand` and the title check; the build is unbranded and a `qa` verdict says partial |
-| `DOZO_NODE_IMAGE` | `node:24.22-slim` | Image for every Node step, including the e2e model stub |
+| `DOZO_NODE_IMAGE` | `node:24.24-slim` | Image for every Node step, including the e2e model stub |
 | `DOZO_WEB_PORT` | `5173` | First port tried when the env file has none. A seed only (see Generated files) |
 | `DOZO_UP_TIMEOUT` | `240` | Seconds `up` waits for the web app |
 | `DOZO_EMAIL_EMULATOR` | off | `1` on `up` starts the local stack with upstream's email emulator (`compose.email-emulator.yml`): mails are captured, not sent, and readable at `/api/dev/emails`, so sign-in by emailed code works end to end. The choice is written to the env file, so `down` matches; the next `up` without it turns it off. Local only |

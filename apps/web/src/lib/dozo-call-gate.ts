@@ -12,15 +12,21 @@ import { rpc } from "./query/rpc";
  */
 const loadCallStart = () => import("./dozo-call-start");
 
-/** The page's own request and error reporting, handed to the check when it is loaded. */
-const wiring = {
+/**
+ * The page's own request and error reporting, handed to the check when it is loaded. The bot is
+ * asked about in the call's own Space, which another tab's selection does not move.
+ */
+const wiring = (spaceId: string | null | undefined) => ({
   check: (botId: string, waitMs: number) => {
     const until = deadlineSignal(waitMs);
-    return withAbort(rpc.dozoCallPreflight.check({ botId }, { signal: until }), until);
+    return withAbort(
+      rpc.dozoCallPreflight.check({ botId }, { signal: until, context: { spaceId } }),
+      until,
+    );
   },
   report: (error: unknown) => reportClientError(error, "voice.turn"),
   refuse: (copy: string) => toastError(copy),
-};
+});
 
 /** Places a call through the check, or straight when the check cannot be loaded. */
 export async function placeCall(
@@ -36,16 +42,17 @@ export async function placeCall(
     calls.start(call);
     return;
   }
-  await module.dozoStartCall(call, { ...calls, ...wiring });
+  await module.dozoStartCall(call, { ...calls, ...wiring(call.spaceId) });
 }
 
 /** What the check says before an incoming call is answered; nothing refused when it cannot load. */
 export async function checkBeforeAnswer(
   botId: string,
+  spaceId?: string | null,
   load: typeof loadCallStart = loadCallStart,
 ): Promise<{ refusal: string | null; serverDictation: boolean | undefined }> {
   try {
-    return await (await load()).dozoCheckCall(botId, wiring);
+    return await (await load()).dozoCheckCall(botId, wiring(spaceId));
   } catch (error) {
     reportClientError(error, "voice.turn");
     return { refusal: null, serverDictation: undefined };

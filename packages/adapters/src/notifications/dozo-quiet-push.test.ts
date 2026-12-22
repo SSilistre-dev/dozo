@@ -82,7 +82,9 @@ describe("DozoExpoPushProvider", () => {
   it("holds a push until quiet hours end, without its badge, and sends nothing now", async () => {
     const sent = stubExpo();
     const { push, enqueued } = await provider(prismaWith(null));
-    await expect(push.deliver(question, context)).resolves.toBe("delivered");
+    // What only this process can answer stays out of the job.
+    const live = { alertPublishedAt: Promise.resolve(null), skipPhonePush: async () => false };
+    await expect(push.deliver({ ...question, ...live }, context)).resolves.toBe("delivered");
     expect(sent()).toEqual([]);
     const { badge: _badge, ...held } = question;
     expect(enqueued).toEqual([

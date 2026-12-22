@@ -83,6 +83,11 @@ function context(trigger: string) {
       runtime: {},
       secretStore: {},
       prisma: {
+        space: {
+          findUniqueOrThrow: async () => ({
+            organization: { allowPermanentApprovals: true, allowNeverAsk: true },
+          }),
+        },
         attempt: { count: async () => 1 },
         externalEffect: {
           findMany: async () => [],

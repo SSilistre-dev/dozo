@@ -19,7 +19,11 @@ import {
   namesTarget,
 } from "./dozo-isolation-inputs.test-support.js";
 import { releaseWaitingRun, seedWaitingRun } from "./dozo-isolation-seed.test-support.js";
-import { DESIGNED_SHARING, DESIGNED_SHARING_SOMETIMES } from "./dozo-isolation-sharing.js";
+import {
+  DESIGNED_SHARING,
+  DESIGNED_SHARING_SOMETIMES,
+  OPEN_TO_BOT_USERS,
+} from "./dozo-isolation-sharing.js";
 import { snapshot, snapshotDiff } from "./dozo-isolation-snapshot.test-support.js";
 import type { Call, Caller, Outcome } from "./dozo-isolation-sweep.test-support.js";
 import {
@@ -568,6 +572,52 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
         "jobs, notifications or mail naming P",
       ).toEqual([]);
     }, 900_000);
+
+    // Before the members' own sweep, which changes S: these calls are all refused, so they do not.
+    it("refuses who may only use S's bots every fork write not listed as theirs", async () => {
+      const { C, S } = world;
+      const caller: Caller = {
+        name: "C (may use, not edit) on S",
+        cookie: C.cookie,
+        spaceId: S.spaceId,
+        target: S,
+        expect: "shared",
+        knowsOwner: true,
+      };
+      const ofBot = (
+        ["botId", "secondBotId", "chatId", "routineId", "taughtSkillId", "draftSkillId"] as const
+      ).map((key) => (procedure: Procedure) => namesKey(procedure, S, key));
+      const writes = swept().filter(
+        (procedure) =>
+          procedure.path.startsWith("dozo") &&
+          !READ.test(procedure.path.split("/").pop() ?? "") &&
+          ofBot.some((names) => names(procedure)),
+      );
+      const paths = writes.map((procedure) => procedure.path);
+      expect(
+        Object.keys(OPEN_TO_BOT_USERS).filter((path) => !paths.includes(path)),
+        "procedures listed as open that name no bot now",
+      ).toEqual([]);
+      expect(paths).toEqual(
+        expect.arrayContaining(["dozoBotModelBackups/set", "dozoNotifyLevels/bot/set"]),
+      );
+      const bots = { where: { spaceId: S.spaceId } };
+      await world.db.bot.updateMany({ ...bots, data: { spaceRole: "user" } });
+      try {
+        const outcomes = await sweep(
+          world.app,
+          [caller],
+          writes.filter((procedure) => !(procedure.path in OPEN_TO_BOT_USERS)),
+        );
+        // A refusal for another reason (400, 409) would say nothing about who may do it.
+        const through = outcomes
+          .filter((outcome) => outcome.foreign && ![403, 404].includes(outcome.status))
+          .map(line);
+        expect(through, named("open to someone who may not edit the bot", through)).toEqual([]);
+      } finally {
+        await world.db.bot.updateMany({ ...bots, data: { spaceRole: "editor" } });
+      }
+    }, 300_000);
 
     it("shows S's member and guest only what S shares by design", async () => {
       const { A, C, D, S } = world;

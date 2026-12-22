@@ -248,6 +248,25 @@ export const DESIGNED_SHARING: Readonly<Record<string, readonly string[]>> = {
 };
 
 /**
+ * The fork's procedures, reads by their name left out, that name a bot, its chat, routine or skill
+ * and are open to someone who may use the bot but not edit it. The matrix calls every other one as
+ * such a person and wants it refused, so a new procedure is refused to them or explained here.
+ */
+export const OPEN_TO_BOT_USERS: Readonly<Record<string, string>> = {
+  "dozoCallPreflight/check": "A read of whether the caller's own call could start.",
+  "dozoChats/create": "Starting a chat of one's own with the bot, as with upstream's side chats.",
+  "dozoComputerWall/screen": "Answers no screen for a bot the caller did not make.",
+  "dozoGroupLeader/set": "A group is changed by any member of its Space, as upstream's groups are.",
+  "dozoPortPreview/open": "A look at what the bot serves, under the rule of watching its screen.",
+  "dozoQueue/enqueue": "A message to the bot, sent later.",
+  "dozoQueue/queued": "A read of the caller's own queued messages.",
+  "dozoSiteSessions/signIn": "Using the bot's screen, as upstream's Take control lets them.",
+  "dozoSiteSessions/signOut": "Using the bot's screen, as upstream's Take control lets them.",
+  "dozoTeach/labelTargets": "Answers nothing for a skill someone else taught.",
+  "dozoTeach/review": "Answers nothing for a skill someone else taught.",
+};
+
+/**
  * Why a pair is seen only some of the time: under which condition the member or guest is shown
  * the canary through the procedure, and under which not, each naming the code that makes it so.
  */

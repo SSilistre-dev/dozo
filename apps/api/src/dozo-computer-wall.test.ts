@@ -30,12 +30,25 @@ function fakePrisma(bots: Row[]) {
   return { prisma: { bot: { findMany } } as never, findMany };
 }
 
-it("reads only the caller's Space, and only bots that have a computer", async () => {
+it("reads only the caller's Space, and only bots they may see that have a computer", async () => {
   const { prisma, findMany } = fakePrisma([]);
   await listComputerTiles(prisma, actor);
   expect(findMany).toHaveBeenCalledWith(
     expect.objectContaining({
-      where: { spaceId: "space-1", archivedAt: null, computerId: { not: null } },
+      where: {
+        spaceId: "space-1",
+        archivedAt: null,
+        computerId: { not: null },
+        AND: [
+          {
+            OR: [
+              { access: "space" },
+              { userId: "user-1" },
+              { members: { some: { userId: "user-1" } } },
+            ],
+          },
+        ],
+      },
     }),
   );
 });

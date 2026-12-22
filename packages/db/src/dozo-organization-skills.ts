@@ -4,7 +4,7 @@ import type { PrismaClient } from "./database/client.js";
 import { Prisma } from "./database/client.js";
 import { IsolationError } from "./database/scope.js";
 import { availableInSpace } from "./spaces/availability.js";
-import { personalOrOrganizationItemIn } from "./spaces/organization-items.js";
+import { availableSkillsIn } from "./spaces/organization-items.js";
 
 type Scope = { spaceId: string; userId: string };
 type Raw = Pick<PrismaClient, "$queryRaw">;
@@ -64,20 +64,23 @@ export async function organizationLibrarySkillIds(db: Raw, scope: Scope): Promis
 }
 
 /**
- * The skills a person reads in a Space: their own and their organization's, as
- * `personalOrOrganizationItemIn` reads them, and the organization library's. For reading only:
- * changing a skill keeps the owner's lookup, so only the owner ever changes a library skill.
- * `own` is the same read of their own and their organization's in the shape a list uses
- * (`personalOrOrganizationItemListIn`), when the caller already has it.
+ * The skills a person reads in a Space: upstream's `availableSkillsIn` (their own and their
+ * organization's, under its rule on personal plugins), and the organization library's. For reading
+ * only: changing a skill keeps the owner's lookup, so only the owner ever changes a library skill.
+ * `own` is that same read, when the caller already has it; every condition it carries is kept.
  */
 export async function skillsReadableInSpace(
-  db: Raw,
+  db: Raw & Pick<PrismaClient, "space">,
   scope: Scope,
-  own: { OR: Prisma.AgentSkillWhereInput[] } = personalOrOrganizationItemIn(scope),
+  own?: Prisma.AgentSkillWhereInput & { OR: Prisma.AgentSkillWhereInput[] },
 ) {
-  const library = await organizationLibrarySkillIds(db, scope);
+  const [available, library] = await Promise.all([
+    own ?? availableSkillsIn(db, scope),
+    organizationLibrarySkillIds(db, scope),
+  ]);
   return {
-    OR: [...own.OR, { source: "user", id: { in: library } }],
+    ...available,
+    OR: [...available.OR, { source: "user", id: { in: library } }],
   } satisfies Prisma.AgentSkillWhereInput;
 }
 

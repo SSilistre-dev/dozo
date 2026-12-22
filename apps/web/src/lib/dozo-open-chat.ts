@@ -30,6 +30,15 @@ export function dozoDraftKey(key: string, botId: string | undefined): string {
   return chatId ? `${key}:chat:${chatId}` : key;
 }
 
+/**
+ * The composer key of the bot chat a request's target names, whether it names the main chat
+ * (`botId`) or the open extra chat (`chatBotId` with `chatId`), so a cart finds its own composer.
+ */
+export function dozoTargetDraftKey(target: { botId: string }): string {
+  const botId = (target as { chatBotId?: string }).chatBotId ?? target.botId;
+  return dozoDraftKey(`bot:${botId}`, botId);
+}
+
 /** The open extra chat, or null on a main chat or a group. */
 export function dozoOpenChat(): OpenChat | null {
   return openChat;

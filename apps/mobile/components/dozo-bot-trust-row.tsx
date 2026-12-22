@@ -28,6 +28,11 @@ export function DozoBotTrustRow({ botId }: { botId: string }) {
   });
   if (!current) return null;
   const level = save.pending && save.input ? save.input : current.level;
+  // Trusted is refused while the organization has Never ask off; one set before can be taken away.
+  const canTrust = current.canTrust !== false;
+  const levels = DOZO_BOT_TRUST_LEVELS.filter(
+    (value) => value !== "trusted" || canTrust || value === level,
+  );
   const labels: Record<DozoBotTrustLevel, string> = {
     default: t`Default`,
     always_ask: t`Always ask`,
@@ -39,7 +44,11 @@ export function DozoBotTrustRow({ botId }: { botId: string }) {
       accessibilityRole={current.canChange ? "button" : undefined}
       dimmed={save.pending}
       title={t`Approvals`}
-      detail={level === "trusted" ? t`Acts without asking. Block rules still apply.` : undefined}
+      detail={
+        level === "trusted" && canTrust
+          ? t`Acts without asking. Block rules still apply.`
+          : undefined
+      }
       value={labels[level]}
     />
   );
@@ -49,12 +58,14 @@ export function DozoBotTrustRow({ botId }: { botId: string }) {
         <MenuView
           title={t`Approvals`}
           colorScheme={colorScheme}
-          actions={DOZO_BOT_TRUST_LEVELS.map((id) => ({
+          actions={levels.map((id) => ({
             id,
             title: labels[id],
             state: id === level ? ("on" as const) : ("off" as const),
           }))}
-          onPressAction={({ nativeEvent }) => save.run(nativeEvent.event as DozoBotTrustLevel)}
+          onPressAction={({ nativeEvent }) => {
+            if (nativeEvent.event !== level) save.run(nativeEvent.event as DozoBotTrustLevel);
+          }}
         >
           {row}
         </MenuView>

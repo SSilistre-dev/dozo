@@ -4,13 +4,16 @@ import { clearDozoChatAllows, listDozoChatAllows, saveDozoChatAllow } from "./do
 
 // The SQL of Allow in this chat; dozo-chat-allow-answer.postgres.test.ts runs it against a database.
 
-function fakeDb(rows: unknown[] = []) {
+function fakeDb(rows: unknown[] = [], allowPermanentApprovals = true) {
   const calls: { sql: string; values: unknown[] }[] = [];
   const record = (strings: TemplateStringsArray, ...values: unknown[]) => {
     calls.push({ sql: strings.join("?").replace(/\s+/g, " ").trim(), values });
     return Promise.resolve(rows);
   };
-  const db = { $queryRaw: vi.fn(record), $executeRaw: vi.fn(record) };
+  const space = {
+    findUniqueOrThrow: async () => ({ organization: { allowPermanentApprovals } }),
+  };
+  const db = { space, $queryRaw: vi.fn(record), $executeRaw: vi.fn(record) };
   return { db: db as unknown as Prisma.TransactionClient, calls };
 }
 
@@ -24,6 +27,14 @@ describe("Allow in this chat, stored", () => {
     expect(calls[0]!.sql).toContain("INSERT INTO dozo_chat_allows");
     expect(calls[0]!.sql).toContain("ON CONFLICT DO NOTHING");
     expect(calls[0]!.values).toEqual(["thread-1", "user-1", "space-1", "site", "example.com"]);
+  });
+
+  it("saves nothing while the organization has permanent approvals off", async () => {
+    const { db, calls } = fakeDb([], false);
+    await expect(
+      saveDozoChatAllow(db, chat, { matchKind: "tool", matchValue: "send_email" }),
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
+    expect(calls).toEqual([]);
   });
 
   it("reads the member's targets in that chat only", async () => {

@@ -158,9 +158,9 @@ it("shows only its switch while off, named by its label", async () => {
   expect(container.querySelectorAll("select")).toHaveLength(0);
 });
 
-it("is not offered in a Space with no bot to write it", async () => {
+it("is not offered in a Space with no bot this person may have write it", async () => {
   api.get.mockResolvedValue({ digest: null });
-  api.bots.mockResolvedValue([]);
+  api.bots.mockResolvedValue([{ ...ADA, canEdit: false }]);
   await render();
   await vi.waitFor(() => expect(api.bots).toHaveBeenCalled());
   await vi.waitFor(() => expect(api.get).toHaveBeenCalled());

@@ -30,12 +30,15 @@ vi.mock("../../lib/calls/call-session", () => ({
   startCall: vi.fn(),
   useCallSession: () => null,
 }));
+vi.mock("../../lib/calls/call-activity", () => ({ beginCallAnswer: () => () => undefined }));
 vi.mock("../../lib/dozo-call-start", () => ({ dozoCheckCall: vi.fn() }));
 vi.mock("../../lib/query/rpc", () => ({
   rpc: {
     threads: { answerCall: vi.fn(), endCall: vi.fn() },
     notifications: { declineIncomingCall: vi.fn() },
   },
+  createSpaceRpc: () => ({}),
+  rpcForSpace: () => ({}),
   selectedSpaceId: () => "space-1",
 }));
 
@@ -54,7 +57,7 @@ const bot = {
 
 async function answer() {
   const onAnswered = vi.fn();
-  act(() => root.render(<IncomingCall bots={[bot]} onAnswered={onAnswered} />));
+  act(() => root.render(<IncomingCall ready bots={[bot]} onAnswered={onAnswered} />));
   await act(async () => {
     [...container.querySelectorAll("button")]
       .find((button) => button.textContent === "Answer")!
@@ -109,7 +112,7 @@ it("answers and starts the call, told the speech server hears the caller, once i
   expect(startCall).toHaveBeenCalledWith(
     expect.objectContaining({ botId: "bot-1", serverDictation: true }),
   );
-  expect(onAnswered).toHaveBeenCalledWith("bot-1");
+  expect(onAnswered).toHaveBeenCalledWith("bot-1", "space-1");
 });
 
 it("answers nothing when the page starts leaving its session while the call is checked", async () => {

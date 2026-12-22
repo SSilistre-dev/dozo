@@ -10,9 +10,10 @@ import {
 } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
-import { createRepos, recordAuditEvent } from "@rakazo/db";
+import { recordAuditEvent } from "@rakazo/db";
 import {
   assertNotAnotherPersonsControl,
+  getComputerBot,
   holdsComputerControl,
   releaseComputerControl,
   takeComputerControl,
@@ -24,15 +25,15 @@ import { computerContext } from "./routes/shared.js";
 /**
  * The sites a bot's browser holds cookies for: list them, end one or all, and open one to sign in
  * to with control. Sessions stay on the bot's computer; only site names and times come here.
- * Anyone in the Space may do this, as anyone in it may take the screen and use those sessions.
+ * Anyone who sees the bot may do this, as they may take the screen and use those sessions; on a
+ * private bot each person reaches only their own computer.
  */
 export function dozoSiteSessionsRoutes(ctx: RouterContext) {
   const { deps, authed } = ctx;
-  const repos = createRepos(deps.prisma);
 
-  /** The bot's running computer that can show its sessions, or nothing. */
+  /** The caller's running computer with the bot that can show its sessions, or nothing. */
   async function computerOf(actor: Actor, botId: string) {
-    const bot = await repos.getBot(actor, botId);
+    const bot = await getComputerBot(deps, actor, botId);
     const computer = bot.computer;
     if (!computer?.providerRef || computer.state !== "running" || !hasSiteSessions(computer.kind))
       return null;
@@ -148,7 +149,7 @@ export function dozoSiteSessionsRoutes(ctx: RouterContext) {
           } catch (error) {
             // Nothing opened: control this call took goes back; control held before stays.
             if (!heldBefore) {
-              const bot = await repos.getBot(context.actor, found.bot.id);
+              const bot = await getComputerBot(deps, context.actor, found.bot.id);
               if (bot.computer)
                 await releaseComputerControl(deps, context.actor, bot.computer, bot.id);
             }

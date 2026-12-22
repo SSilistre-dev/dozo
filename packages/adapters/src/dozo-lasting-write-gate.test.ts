@@ -138,6 +138,11 @@ async function gate(
   const ctx = {
     deps: {
       prisma: {
+        space: {
+          findUniqueOrThrow: async () => ({
+            organization: { allowPermanentApprovals: true, allowNeverAsk: true },
+          }),
+        },
         attempt: { count: async () => 1 },
         externalEffect: { findMany: async () => [], updateMany: async () => ({ count: 1 }) },
         $queryRaw: async (sql: TemplateStringsArray, ...values: unknown[]) => {
@@ -185,7 +190,13 @@ async function gate(
     trust: {
       loadApprovalRules: async () =>
         options.alwaysAllow || options.block
-          ? [{ effect: options.block ? "deny" : "always_allow", matchKind: "tool", matchValue: name }]
+          ? [
+              {
+                effect: options.block ? "deny" : "always_allow",
+                matchKind: "tool",
+                matchValue: name,
+              },
+            ]
           : [],
       loadAutoReviewPreference: async () => ({
         enabled: mode === "auto",
@@ -236,31 +247,38 @@ const LASTING_WRITES = [
 ];
 
 describe("gateToolCall: a lasting write in a tainted run", () => {
-  it.each(LASTING_WRITES)("%s asks a person, offering Always allow to the bot's owner", async (name) => {
-    await gate(name, { read: true });
-    expect(seen.plans).toEqual(["ask"]);
-    expect(actionIds()).toEqual(["allow", "always", "deny"]);
-  });
+  it.each(LASTING_WRITES)(
+    "%s asks a person, offering Always allow to the bot's owner",
+    async (name) => {
+      await gate(name, { read: true });
+      expect(seen.plans).toEqual(["ask"]);
+      expect(actionIds()).toEqual(["allow", "always", "deny"]);
+    },
+  );
 
   it.each(LASTING_WRITES)("%s asks in Auto, where no approval model passes it", async (name) => {
     await gate(name, { read: true, mode: "auto" });
     expect(seen.plans).toEqual(["ask"]);
   });
 
-  it.each(
-    LASTING_WRITES.flatMap((name) => MODES.map((mode): [string, Mode] => [name, mode])),
-  )("%s runs without a card over the owner's Always allow rule in %s", async (name, mode) => {
-    const outcome = await gate(name, { read: true, mode, alwaysAllow: true });
-    expect(seen.plans).toEqual(["allow"]);
-    expect(outcome).toEqual({ call: expect.objectContaining({ name }) });
-    expect(seen.blocks).toEqual([]);
-  });
+  it.each(LASTING_WRITES.flatMap((name) => MODES.map((mode): [string, Mode] => [name, mode])))(
+    "%s runs without a card over the owner's Always allow rule in %s",
+    async (name, mode) => {
+      const outcome = await gate(name, { read: true, mode, alwaysAllow: true });
+      expect(seen.plans).toEqual(["allow"]);
+      expect(outcome).toEqual({ call: expect.objectContaining({ name }) });
+      expect(seen.blocks).toEqual([]);
+    },
+  );
 
-  it.each(LASTING_WRITES)("%s asks the owner on a card in Never ask instead of refusing", async (name) => {
-    for (const trigger of ["user", "routine"]) {
-      await expectNeverAskCard(gate(name, { read: true, mode: "never", trigger }));
-    }
-  });
+  it.each(LASTING_WRITES)(
+    "%s asks the owner on a card in Never ask instead of refusing",
+    async (name) => {
+      for (const trigger of ["user", "routine"]) {
+        await expectNeverAskCard(gate(name, { read: true, mode: "never", trigger }));
+      }
+    },
+  );
 
   it("leaves reading a skill and listing or cancelling a routine as they were", async () => {
     await gate("skill_read", { read: true });
@@ -547,15 +565,18 @@ describe("gateToolCall: a lasting write from a routine's run, by who last wrote 
 });
 
 describe("gateToolCall: a lasting write once the run read its history", () => {
-  it.each(MODES)("asks a person in %s, and runs over the owner's Always allow rule", async (mode) => {
-    for (const name of ["skill_create", "skill_update", "schedule_create", "schedule_update"]) {
-      seen.plans.length = 0;
-      await gate(name, { history: true, mode });
-      expect(seen.plans).toEqual(["ask"]);
-      const allowed = await gate(name, { history: true, mode, alwaysAllow: true });
-      expect(allowed).toEqual({ call: expect.objectContaining({ name }) });
-    }
-  });
+  it.each(MODES)(
+    "asks a person in %s, and runs over the owner's Always allow rule",
+    async (mode) => {
+      for (const name of ["skill_create", "skill_update", "schedule_create", "schedule_update"]) {
+        seen.plans.length = 0;
+        await gate(name, { history: true, mode });
+        expect(seen.plans).toEqual(["ask"]);
+        const allowed = await gate(name, { history: true, mode, alwaysAllow: true });
+        expect(allowed).toEqual({ call: expect.objectContaining({ name }) });
+      }
+    },
+  );
 
   it("leaves remembering as it was: the memory rule does not count history", async () => {
     const outcome = await gate("remember", { history: true, args: { content: "Likes tea" } });

@@ -1,5 +1,7 @@
 import type { DozoBotTrustLevel } from "@rakazo/contracts";
+import { OrganizationApprovalError } from "./bots/approval-settings.js";
 import type { Prisma, PrismaClient } from "./database/client.js";
+import { organizationPolicyForSpace } from "./spaces/organization-policy.js";
 
 /**
  * A bot's trust level (`dozo_bot_trust`, DOZO_BOT_TRUST_LEVELS in contracts). No row is `default`.
@@ -25,9 +27,13 @@ export async function readDozoBotTrust(
   return row.setBy === row.ownerId && row.ownerId === key.userId ? "trusted" : "default";
 }
 
-/** Sets the level as the bot's owner; the caller checks ownership. */
+/**
+ * Sets the level as the bot's owner; the caller checks ownership. Trust is refused while the
+ * organization has Never ask off, as saveAutoReviewPreference refuses that mode: kept, it would come
+ * back once the organization allows it again.
+ */
 export async function writeDozoBotTrust(
-  db: Db,
+  db: Db & Pick<PrismaClient, "space">,
   key: { botId: string; spaceId: string; userId: string },
   level: DozoBotTrustLevel,
 ): Promise<void> {
@@ -35,6 +41,8 @@ export async function writeDozoBotTrust(
     await db.$executeRaw`DELETE FROM dozo_bot_trust WHERE "botId" = ${key.botId}`;
     return;
   }
+  if (level === "trusted" && !(await organizationPolicyForSpace(db, key.spaceId)).allowNeverAsk)
+    throw new OrganizationApprovalError("Never ask");
   await db.$executeRaw`
     INSERT INTO dozo_bot_trust ("botId", "spaceId", "userId", level)
     VALUES (${key.botId}, ${key.spaceId}, ${key.userId}, ${level})

@@ -24,10 +24,16 @@ const actor: Actor = {
 };
 const nova = { id: "bot-2", name: "Nova" };
 
-function fakes(routine: { id: string; bot: { id: string; voiceId: string | null } } | null) {
+function fakes(
+  routine: { id: string; bot: { id: string; voiceId: string | null } } | null,
+  spaceRole = "editor",
+) {
   const prisma = {
     routine: { findFirst: vi.fn(async () => routine) },
-    bot: { findMany: vi.fn(async () => [nova]) },
+    bot: {
+      findMany: vi.fn(async () => [nova]),
+      findFirst: vi.fn(async () => ({ id: "bot-1", userId: "maker", spaceRole })),
+    },
     $executeRaw: vi.fn(async () => 1),
   };
   const events = { publishSpaceChange: vi.fn(async () => undefined) };
@@ -76,6 +82,8 @@ describe("reading a routine's spoken briefing", () => {
     });
     const silent = { ...mine, bot: { id: "bot-1", voiceId: null } };
     expect((await readSpokenBriefing(fakes(silent).db, actor, "routine-1")).available).toBe(false);
+    const { db } = fakes(mine, "user");
+    expect((await readSpokenBriefing(db, actor, "routine-1")).available).toBe(false);
     voice.ready = false;
     expect((await readSpokenBriefing(fakes(mine).db, actor, "routine-1")).available).toBe(false);
   });
@@ -117,6 +125,18 @@ describe("setting a routine's co-host", () => {
         coHostBotId: "someone-elses-bot",
       }),
     ).rejects.toBeInstanceOf(IsolationError);
+    expect(prisma.$executeRaw).not.toHaveBeenCalled();
+  });
+
+  it("refuses the routine's owner once they may no longer edit its bot", async () => {
+    const { prisma, events, db } = fakes(mine, "user");
+    for (const coHostBotId of ["bot-2", null])
+      await expect(
+        setSpokenBriefing({ prisma: db, events } as never, actor, {
+          routineId: "routine-1",
+          coHostBotId,
+        }),
+      ).rejects.toMatchObject({ kind: "FORBIDDEN" });
     expect(prisma.$executeRaw).not.toHaveBeenCalled();
   });
 

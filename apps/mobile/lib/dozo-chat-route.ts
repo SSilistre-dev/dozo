@@ -6,8 +6,12 @@ import { reportMobileError } from "./platform/monitoring";
 import { queryClient, rpcQuery } from "./query/query";
 import { useInboxBot } from "./search/search-inbox";
 
-/** What the route shows: a chat (an extra chat's id, none for the main chat), or the bot's profile. */
+/**
+ * What the route shows: a chat (an extra chat's id, none for the main chat), or the bot's profile.
+ * With `sideThreadId` it goes on to that side chat's own route.
+ */
 export type DozoRouteChat =
+  | { chatId: undefined; pending: true; profile: false; sideThreadId: string }
   | { chatId: string | undefined; pending: false; profile: false }
   | { chatId: undefined; pending: true; profile: false }
   | { chatId: undefined; pending: false; profile: true };
@@ -42,7 +46,7 @@ function useSavedMainThread(botId: string | undefined, enabled: boolean) {
 /**
  * Which chat of a bot a `/thread` route shows. The app names an extra chat with `chatId`. A
  * notification names only its thread (`threadId`), which is the bot's main chat or one of its
- * extra chats.
+ * extra chats, or the caller's side chat of a message in one of them (its replies notify too).
  *
  * The main chat opens at once, with no request, when the phone knows its thread (the bot as the
  * inbox last loaded it, or its saved copy) and the notification is about that one: a bot with no
@@ -58,6 +62,9 @@ function useSavedMainThread(botId: string | undefined, enabled: boolean) {
  * before the route opened (the app may have waited in the background while a chat was made
  * elsewhere). When nothing says which thread is the main one, the server is asked for it: only
  * that thread opens the main chat, any other is the profile.
+ *
+ * Before the profile is shown for a thread that is neither, the caller's side chats with the bot are
+ * read, and one of them opens as such.
  */
 export function useDozoRouteChat(params: {
   botId?: string | string[];
@@ -92,6 +99,17 @@ export function useDozoRouteChat(params: {
     { ...rpcQuery("threads/head", { botId: botId ?? "" }), enabled: askMain },
     queryClient,
   );
+  const notMain = Boolean(
+    knownMain || head.isError || (head.data && head.data.threadId !== threadId),
+  );
+  const sides = useQuery(
+    {
+      ...rpcQuery("threads/sideChats", { botId: botId ?? "" }),
+      enabled: lookup && list.isSuccess && !found && notMain,
+      staleTime: 0,
+    },
+    queryClient,
+  );
   if (named) return { chatId: named, pending: false, profile: false };
   if (!notification) return { chatId: undefined, pending: false, profile: false };
   if (!savedRead) return { chatId: undefined, pending: true, profile: false };
@@ -101,9 +119,11 @@ export function useDozoRouteChat(params: {
     return { chatId: undefined, pending: true, profile: false };
   if (list.isError) return { chatId: undefined, pending: false, profile: true };
   if (found) return { chatId: found.id, pending: false, profile: false };
-  if (knownMain) return { chatId: undefined, pending: false, profile: true };
-  if (head.isPending) return { chatId: undefined, pending: true, profile: false };
-  if (head.isError || head.data.threadId !== threadId)
-    return { chatId: undefined, pending: false, profile: true };
-  return { chatId: undefined, pending: false, profile: false };
+  if (!knownMain && head.isPending) return { chatId: undefined, pending: true, profile: false };
+  if (!notMain) return { chatId: undefined, pending: false, profile: false };
+  if (sides.isPending || (sides.isFetching && sides.dataUpdatedAt < openedAt))
+    return { chatId: undefined, pending: true, profile: false };
+  const side = sides.isSuccess && sides.data.find((chat) => chat.id === threadId);
+  if (side) return { chatId: undefined, pending: true, profile: false, sideThreadId: side.id };
+  return { chatId: undefined, pending: false, profile: true };
 }

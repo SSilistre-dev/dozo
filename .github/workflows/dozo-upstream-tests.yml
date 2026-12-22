@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
 
       - name: Pull the Node image
-        run: docker pull node:24.22-slim
+        run: docker pull node:24.24-slim
 
       # Not DOZO_STAGE_WORKTREE: the PR checkout is committed content, stage exports HEAD.
       - name: Stage tree

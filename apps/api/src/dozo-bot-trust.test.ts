@@ -8,6 +8,7 @@ const OWNER = "ada";
 const publishRosterChange = vi.fn(async () => undefined);
 /** The bot's dozo_bot_trust row, as the table would hold it. */
 const stored = { row: null as { level: string; setBy: string } | null };
+const policy = { allowNeverAsk: true };
 const prisma = {
   $queryRaw: vi.fn(async () => (stored.row ? [{ ...stored.row, ownerId: OWNER }] : [])),
   $executeRaw: vi.fn(async (strings: TemplateStringsArray, ...values: unknown[]) => {
@@ -16,7 +17,10 @@ const prisma = {
       : null;
     return 1;
   }),
-  space: { findUnique: async () => null },
+  space: {
+    findUnique: async () => null,
+    findUniqueOrThrow: async () => ({ organization: policy }),
+  },
 };
 
 function client(userId: string) {
@@ -39,6 +43,7 @@ function client(userId: string) {
 describe("bot trust", () => {
   beforeEach(() => {
     stored.row = null;
+    policy.allowNeverAsk = true;
     publishRosterChange.mockClear();
   });
 
@@ -46,21 +51,37 @@ describe("bot trust", () => {
     expect(await client(OWNER).get({ botId: "bot-1" })).toEqual({
       level: "default",
       canChange: true,
+      canTrust: true,
     });
     expect(await client(OWNER).set({ botId: "bot-1", level: "trusted" })).toEqual({
       level: "trusted",
       canChange: true,
+      canTrust: true,
     });
     expect(await client(OWNER).get({ botId: "bot-1" })).toEqual({
       level: "trusted",
       canChange: true,
+      canTrust: true,
     });
     expect(await client("eve").get({ botId: "bot-1" })).toEqual({
       level: "default",
       canChange: false,
+      canTrust: true,
     });
     expect(publishRosterChange).toHaveBeenCalledWith({ spaceIds: ["space-1"] });
     await client(OWNER).set({ botId: "bot-1", level: "default" });
+    expect(stored.row).toBeNull();
+  });
+
+  it("refuses trust while the organization has Never ask off, and lets it be taken away", async () => {
+    await client(OWNER).set({ botId: "bot-1", level: "trusted" });
+    policy.allowNeverAsk = false;
+    expect(await client(OWNER).get({ botId: "bot-1" })).toMatchObject({ canTrust: false });
+    await client(OWNER).set({ botId: "bot-1", level: "default" });
+    expect(stored.row).toBeNull();
+    await expect(client(OWNER).set({ botId: "bot-1", level: "trusted" })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
     expect(stored.row).toBeNull();
   });
 
@@ -74,6 +95,7 @@ describe("bot trust", () => {
     expect(await client("eve").get({ botId: "bot-1" })).toEqual({
       level: "always_ask",
       canChange: false,
+      canTrust: true,
     });
     expect(publishRosterChange).not.toHaveBeenCalled();
   });

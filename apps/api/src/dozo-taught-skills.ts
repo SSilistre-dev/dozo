@@ -16,8 +16,15 @@ import {
   teachTypingForgotten,
   withClickTargets,
 } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
-import { IsolationError, takeTeachValues } from "@rakazo/db";
+import type { Prisma, PrismaClient } from "@rakazo/db";
+import {
+  assertEditableBotInSpace,
+  canViewBot,
+  IsolationError,
+  takeTeachValues,
+  taughtSkillChatId,
+  taughtSkillVisibleWhere,
+} from "@rakazo/db";
 import type { TaughtSkillsDeps } from "./bots/taught-skills.js";
 import { createTaughtSkillsService as createUpstreamTaughtSkillsService } from "./bots/taught-skills.js";
 import { rewriteCardEvents } from "./dozo-taught-skills-card.js";
@@ -41,6 +48,21 @@ export {
   teachRecordingOf,
   teachTargetId,
 } from "./dozo-taught-skills-recording.js";
+
+/**
+ * The skill, for someone who may change it by the rule upstream's own edit has: the saves here
+ * commit before upstream's service is called, so they check it themselves.
+ */
+async function skillToChange(tx: Prisma.TransactionClient, actor: Actor, skillId: string) {
+  const skill = await tx.taughtSkill.findFirst({
+    where: { id: skillId, spaceId: actor.spaceId, ...taughtSkillVisibleWhere(actor.userId) },
+  });
+  if (!skill) throw new IsolationError();
+  // A skill taught on a member's own computer is theirs to change while they see the bot.
+  if (skill.memberUserId !== actor.userId) await assertEditableBotInSpace(tx, actor, skill.botId);
+  else if (!(await canViewBot(tx, actor, skill.botId))) throw new IsolationError();
+  return skill;
+}
 
 /**
  * Upstream's taught-skills service under the same name, with three changes: reading skills first
@@ -99,10 +121,7 @@ export function createTaughtSkillsService(deps: TaughtSkillsDeps) {
         await tx.$executeRaw`
           SELECT id FROM taught_skills WHERE id = ${skillId} AND "spaceId" = ${actor.spaceId}
           FOR UPDATE`;
-        const skill = await tx.taughtSkill.findFirst({
-          where: { id: skillId, spaceId: actor.spaceId },
-        });
-        if (!skill) throw new IsolationError();
+        const skill = await skillToChange(tx, actor, skillId);
         if (skill.status !== "draft" && skill.status !== "saved") {
           throw new ClientError("BAD_REQUEST", "Finish recording before saving");
         }
@@ -154,15 +173,12 @@ export function createTaughtSkillsService(deps: TaughtSkillsDeps) {
         name: row.name,
         playbook: parsePlaybook(row.playbook),
       });
-      const bot = await deps.prisma.bot.findUnique({
-        where: { id: row.botId },
-        include: { thread: true },
-      });
-      if (bot?.thread) {
+      const threadId = await taughtSkillChatId(deps.prisma, row);
+      if (threadId) {
         await deps.events.append({
           spaceId: actor.spaceId,
-          threadId: bot.thread.id,
-          botId: bot.id,
+          threadId,
+          botId: row.botId,
           type: "skill.saved",
           payload: { skillId: row.id, name: row.name },
         });
@@ -203,11 +219,11 @@ export function createTaughtSkillsService(deps: TaughtSkillsDeps) {
     /**
      * Decides about the values a skill saved by an older release keeps verbatim in its steps,
      * as the teacher of a draft does: an input, a hidden input, text kept as typed, or removed.
-     * Whoever may edit the skill may (any member of the Space, who then owns it, as upstream's
-     * edit does); its steps are already shown to all of them. `steps` are those the person saw:
-     * a skill changed since is refused, so no decision lands on another value. One transaction
-     * writes the steps and forgets anything typed left in the recording; the draft card follows
-     * the commit with what was saved.
+     * Whoever may edit the skill may (and then owns it, as upstream's edit does); its steps are
+     * already shown to all of them. `steps` are those the person saw: a skill changed since is
+     * refused, so no decision lands on another value. One transaction writes the steps and
+     * forgets anything typed left in the recording; the draft card follows the commit with what
+     * was saved.
      */
     async decideSavedValues(
       actor: Actor,
@@ -218,10 +234,7 @@ export function createTaughtSkillsService(deps: TaughtSkillsDeps) {
         await tx.$executeRaw`
           SELECT id FROM taught_skills WHERE id = ${skillId} AND "spaceId" = ${actor.spaceId}
           FOR UPDATE`;
-        const skill = await tx.taughtSkill.findFirst({
-          where: { id: skillId, spaceId: actor.spaceId },
-        });
-        if (!skill) throw new IsolationError();
+        const skill = await skillToChange(tx, actor, skillId);
         if (skill.status !== "saved") {
           throw new ClientError("BAD_REQUEST", "Only a saved skill's steps are decided here");
         }

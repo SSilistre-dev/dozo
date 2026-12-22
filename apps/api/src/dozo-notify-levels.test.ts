@@ -58,6 +58,17 @@ describe("notify levels", () => {
     expect(publishRosterChange).toHaveBeenCalledWith({ spaceIds: ["space-1"] });
   });
 
+  it("refuses someone who may chat with the bot but not edit it, while its owner still sets it", async () => {
+    getBot.mockResolvedValue({ id: "bot-1", userId: "ada", spaceRole: "user" });
+    await expect(client("eve").bot.set({ botId: "bot-1", neededOnly: true })).rejects.toMatchObject(
+      { code: "FORBIDDEN" },
+    );
+    expect(stored.needed).toBe(false);
+    expect(publishRosterChange).not.toHaveBeenCalled();
+    await client("ada").bot.set({ botId: "bot-1", neededOnly: true });
+    expect(stored.needed).toBe(true);
+  });
+
   it("refuses a bot the caller cannot open, and changes nothing", async () => {
     getBot.mockRejectedValue(new ClientError("NOT_FOUND", "Bot not found"));
     await expect(client("eve").bot.set({ botId: "bot-1", neededOnly: true })).rejects.toThrow();

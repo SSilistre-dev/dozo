@@ -44,6 +44,8 @@ describe("the chat's bot", () => {
       { botId: null, groupId: "group-1" },
       { botId: null, externalConversationId: "x" },
       { botId: null, helperBotId: "bot-2" },
+      { botId: null, memberBotId: "bot-2" },
+      { botId: null, sideChatOfMessageId: "message-1" },
     ]) {
       const untouched = fakeDb([{ botId: "bot-1" }]);
       expect(await withDozoChatBot(untouched.db as never, "t", owned)).toBe(owned);

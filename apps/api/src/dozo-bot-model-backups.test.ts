@@ -94,6 +94,14 @@ describe("bot backup model routes", () => {
     expect(publishRosterChange).toHaveBeenCalledWith({ spaceIds: ["space-1"] });
   });
 
+  it("refuses someone who may chat with the bot but not edit it, and saves nothing", async () => {
+    getBot.mockResolvedValue({ id: "bot-1", userId: "maker", spaceRole: "user" });
+    await expect(client("ada").set({ botId: "bot-1", backups: BACKUPS })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    expect(fake.write).not.toHaveBeenCalled();
+  });
+
   it("refuses another member's connection, as a member's own backups do, and saves nothing", async () => {
     validateRoleChoices.mockRejectedValue(
       new ClientError("BAD_REQUEST", "Connect that model provider first"),

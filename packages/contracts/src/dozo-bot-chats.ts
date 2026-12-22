@@ -35,6 +35,8 @@ export const DozoBotChatSchema = /* @__PURE__ */ (() =>
     /** The caller's own state of the chat, as for the bot's main chat. */
     unread: z.boolean(),
     snoozedUntil: IsoDate.nullable(),
+    /** The caller may rename and archive it: they made it, or may edit its bot. */
+    canChange: z.boolean().optional(),
   }))();
 export type DozoBotChat = z.infer<typeof DozoBotChatSchema>;
 
@@ -106,7 +108,7 @@ export const DozoRoutineChatSchema = /* @__PURE__ */ (() =>
   z.object({
     /** The open extra chat its runs post in; null for the bot's main chat. */
     chatId: Id.nullable(),
-    /** False for a routine that posts in a group: a bot's chats are not where it posts. */
+    /** False for a routine that posts in a group, and for whoever may not change the routine. */
     editable: z.boolean(),
   }))();
 export type DozoRoutineChat = z.infer<typeof DozoRoutineChatSchema>;

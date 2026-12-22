@@ -2,10 +2,11 @@ import {
   dozoBotModelEndpoint,
   dozoUnansweredEndpoints,
   dozoVoiceServerEndpoints,
+  voiceCatalogEntry,
 } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import { deadlineSignal, withAbort } from "@rakazo/core";
-import { catalogEntry, loadDefaultVoiceCredential } from "./calls/voice.js";
+import { loadDefaultVoiceCredential } from "./calls/voice.js";
 import { mayUsePrivateEndpoint } from "./integrations/mcp-servers.js";
 import type { RouterContext } from "./routes/context.js";
 
@@ -44,7 +45,9 @@ export function dozoCallPreflightRoutes(ctx: RouterContext) {
         : unanswered.length > 0
           ? ("model" as const)
           : null,
-      serverDictation: Boolean(server && voice && catalogEntry(voice.cred.provider)?.transcribe),
+      serverDictation: Boolean(
+        server && voice && voiceCatalogEntry(voice.cred.provider)?.transcribe,
+      ),
     };
   }
 

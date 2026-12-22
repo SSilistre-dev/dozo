@@ -14,7 +14,7 @@ carries its own copy of them (Runtimes, below).
 | File                                 | What it is                                                                              |
 | ------------------------------------ | --------------------------------------------------------------------------------------- |
 | `build.mjs`                          | Builds the bundle for the machine it runs on from a branded staged tree                 |
-| `build.sh`                           | Local linux-x64 build in Docker: stage, brand, then `build.mjs` in `node:24.22-slim`    |
+| `build.sh`                           | Local linux-x64 build in Docker: stage, brand, then `build.mjs` in `node:24.24-slim`    |
 | `manifest.mjs`                       | Joins the built bundles with `runtimes.json` into `manifest.json`                       |
 | `runtimes.json`                      | Pinned Node and Postgres downloads                                                      |
 | `runtimes.mjs`                       | Downloads the pinned runtimes and checks size and sha256, for a release's own copy      |
@@ -52,7 +52,7 @@ makes the addresses in the manifest live.
   "platforms": {
     "linux-x64": {
       "server": { "url": "…/dozo-server-linux-x64.tar.xz", "sha256": "…", "size": 0 },
-      "node": { "version": "24.22.0", "url": "…", "sha256": "…", "size": 0, "source": "…" },
+      "node": { "version": "24.24.0", "url": "…", "sha256": "…", "size": 0, "source": "…" },
       "postgres": { "version": "16.16.0", "url": "…", "sha256": "…", "size": 0, "source": "…" }
     }
   }

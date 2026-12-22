@@ -4,12 +4,14 @@ import {
   writeBotNeededOnly,
   writeDeviceLevel,
 } from "@rakazo/adapters";
+import { assertCanChangeBot } from "@rakazo/db";
 import type { RouterContext } from "./routes/context.js";
 
 /**
- * How much a bot and the caller's phone notify. A bot's narrowing is read and set by anyone who
- * can open the bot, as its upstream switch is, and a change signals the bot's Space. A phone's
- * level belongs to the signed-in account, keyed by the token the phone sends.
+ * How much a bot and the caller's phone notify. A bot's narrowing is read by anyone who
+ * can open the bot and set by who may edit it, as its upstream switch is, and a change signals
+ * the bot's Space. A phone's level belongs to the signed-in account, keyed by the token the phone
+ * sends.
  */
 export function dozoNotifyLevelRoutes(ctx: RouterContext) {
   const { deps, authed, repos } = ctx;
@@ -22,6 +24,7 @@ export function dozoNotifyLevelRoutes(ctx: RouterContext) {
         }),
         set: authed.dozoNotifyLevels.bot.set.handler(async ({ context, input }) => {
           const bot = await repos.getBot(context.actor, input.botId);
+          await assertCanChangeBot(deps.prisma, context.actor, bot);
           await writeBotNeededOnly(deps.prisma, bot.id, input.neededOnly);
           void deps.events?.publishRosterChange?.({ spaceIds: [context.actor.spaceId] });
           return { neededOnly: input.neededOnly };

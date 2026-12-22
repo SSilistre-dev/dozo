@@ -23,7 +23,8 @@ const spies = vi.hoisted(() => ({
   exportChat: vi.fn(),
   botApiDeps: vi.fn(),
 }));
-vi.mock("@rakazo/adapters", () => ({
+vi.mock("@rakazo/adapters", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@rakazo/adapters")>()),
   handleDozoMcpRequest: spies.handle,
   DOZO_MCP_CHAT_MAX_CHARS: 64_000,
   DOZO_MCP_REPLY_MAX_CHARS: 12,

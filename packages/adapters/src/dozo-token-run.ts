@@ -6,6 +6,7 @@ import { dozoBotTokenTainted, dozoMarkBot } from "./dozo-token-marks.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
 import { READ_ONLY_AGENT_TOOLS } from "./runs/tools/run-tool-selection.js";
 import { SUGGEST_APPROVAL_RULE } from "./runs/tools/run-tools-approval-rules.js";
+import { macAppTools } from "./tools/builtin.tool-definition.js";
 
 export { dozoBotTokenTainted } from "./dozo-token-marks.js";
 
@@ -45,8 +46,11 @@ const MAKING_TOOLS = new Set([
   "create_child_routine",
 ]);
 
-/** Reads that still ask in a marked run: contact details are returned whole. */
-const ASKING_READS = new Set(["list_secrets"]);
+/**
+ * Reads that still ask in a marked run: contact details are returned whole, and the apps on the
+ * person's Mac (notes, texts, contacts, mail, location) are their own computer, which asks.
+ */
+const ASKING_READS = new Set(["list_secrets", ...macAppTools.map((tool) => tool.name)]);
 
 /** The card says why it asks, and for work that outlives the run, that the mark does too. */
 export const DOZO_TOKEN_CARD_REASON = "Asked by a message sent with an access token";

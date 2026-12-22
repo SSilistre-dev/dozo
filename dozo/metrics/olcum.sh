@@ -8,7 +8,7 @@ cd "$ROOT" || exit 2
 case "${1:-}" in "" | --gate) ;; *) echo "usage: $0 [--gate]" >&2; exit 64 ;; esac
 [ $# -le 1 ] || { echo "usage: $0 [--gate]" >&2; exit 64; }
 IMAGE=dozo-olcum:local
-NODE_IMAGE="${DOZO_NODE_IMAGE:-node:24.22-slim}"
+NODE_IMAGE="${DOZO_NODE_IMAGE:-node:24.24-slim}"
 # Its own stage area, so the default stage, its lock and a running `make qa` are left alone.
 STAGE="${DOZO_OLCUM_STAGE_DIR:-$ROOT/dozo/.stage/olcum}"
 NAME="dozo-olcum-$$"

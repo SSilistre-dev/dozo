@@ -58,7 +58,7 @@ export function dozoProviderChoices(options: OnboardingModel["providerOptions"])
  * rejected key, a way past the step, and the local-model panel under it.
  *
  * The local panel reloads: the page reads `me` once on mount with a direct `rpc.me` call, not a
- * query (Onboarding.tsx:41-51), so the reload re-derives the step from `needsModel`. "Later" is
+ * query, so the reload re-derives the step from `needsModel`. "Later" is
  * handed `goTo("bot")` by an anchored rule, so it creates the first bot exactly as a connection
  * does; the app without a model refuses a send with a link to connect one.
  */
@@ -66,6 +66,7 @@ export function ModelStep({
   model,
   fieldId,
   onLater,
+  ...rest
 }: ComponentProps<typeof UpstreamModelStep> & { onLater?: () => void }) {
   const options = model.providerOptions;
   const choices = useMemo(() => dozoProviderChoices(options), [options]);
@@ -101,7 +102,7 @@ export function ModelStep({
 
   return (
     <>
-      <UpstreamModelStep model={shown} fieldId={fieldId} />
+      <UpstreamModelStep {...rest} model={shown} fieldId={fieldId} />
       {onLater ? (
         <Button variant="ghost" className="mt-2 -ml-3 text-muted-foreground" onClick={onLater}>
           <Trans>Later</Trans>

@@ -26,7 +26,10 @@ const asking = Object.fromEntries(
     .filter(([, text]) => ASKS.test(text)),
 );
 
-/** Names the chat on screen through `dozoChatTarget` (or, for a helper's card, `dozoHelperTarget`). */
+/**
+ * Names the chat on screen through `dozoChatTarget` (or, for a helper's card, `dozoHelperTarget`; the
+ * cart takes the target the screen built).
+ */
 const MIGRATED: Record<string, string> = {
   "lib/thread/thread-read.ts": "dozoChatTarget(",
   "lib/thread/thread-live.ts": "dozoChatTarget(",
@@ -41,6 +44,7 @@ const MIGRATED: Record<string, string> = {
   "components/cards/ToolQuestionCard.tsx": "dozoChatTarget(",
   "components/thread/thread-run-error.ts": "dozoChatTarget(",
   "components/thread/thread-pins.ts": "dozoChatTarget(",
+  "components/thread/thread-cart.ts": "target: DozoChatTarget",
   "components/thread/special-message-card.tsx": "dozoHelperTarget(",
 };
 
@@ -73,13 +77,17 @@ const MAIN_ONLY: Record<string, string> = {
   "lib/personal-calendar/use-device-calendar.ts":
     "the device calendar is the bot's own, asked by bot and device; no chat is involved",
   "app/(settings)/archived-bots.tsx": "opens an archived bot's main chat to restore it",
+  "components/thread/side-chats.tsx":
+    "a side chat branches off a message of the bot's main chat; the screen offers none in an extra chat",
+  "components/meetings/in-person-meeting.tsx":
+    "a recorded meeting goes to the bot's main chat, from a screen of its own",
   "components/media/image-markup.tsx":
     "a markup replies in the bot's or group's main chat; the server refuses one from an extra chat, whose thread is not the target's",
 };
 
 /**
- * The screen asks once itself, to skip an image, and names the chat through the helper there. Its
- * other bot-or-group pairs are the pins hook's input and route params, not requests.
+ * The screen asks twice itself, to skip an image and to make a reply a page, and names the chat
+ * through the helper there. Its other bot-or-group pairs are the pins hook's input and route params, not requests.
  */
 const SCREEN = "components/thread/thread-screen.tsx";
 
@@ -89,10 +97,13 @@ it("counts every place the app asks about a chat, each migrated or main-chat-onl
   );
 });
 
-it("skips an image in the chat on screen, an extra chat's own", () => {
-  expect(asking[SCREEN]).toContain(
-    'send("threads/skipImage", { ...dozoChatTarget({ botId, groupId, chatId }), ...input })',
+it("skips an image, makes a page and fills the cart in the chat on screen, an extra chat's own", () => {
+  const target = String.raw`dozoChatTarget\(\{ botId, groupId, chatId, sideThreadId \}\)`;
+  expect(asking[SCREEN]).toMatch(new RegExp(String.raw`"threads/skipImage", \{\s*\.\.\.${target}`));
+  expect(asking[SCREEN]).toMatch(
+    new RegExp(String.raw`"threads/createReplyPage", \{\s*\.\.\.${target}`),
   );
+  expect(call("useThreadCart")).toMatch(new RegExp(`target: ${target}`));
 });
 
 it.each(Object.entries(MIGRATED))("names the chat through the helper in %s", (file, helper) => {
@@ -121,9 +132,10 @@ it("keeps an extra chat out of what is the main chat's: calls, files, the waitin
   expect(call("useThreadVoiceCall")).toContain("botId: chatId ? undefined : botId");
   expect(call("useThreadAttachments")).toContain("readOnly: readOnly || Boolean(chatId)");
   expect(call("useIncomingShareImport")).toContain("readOnly: readOnly || Boolean(chatId)");
-  expect(screen).toContain("botId={chatId ? undefined : botId}");
+  expect(screen).toContain("botId={sideThreadId || chatId ? undefined : botId}");
+  expect(screen).toContain("!inGroup && !sideThreadId && !chatId && !readOnly ? botId : undefined");
   expect(screen).toContain("attachActions={chatId ? [] : attachments.attachActions}");
-  expect(screen).toContain("target={chatId ? undefined :");
+  expect(screen).toMatch(/target=\{\s*chatId \|\| sideThreadId\s*\? undefined/);
   expect(screen).toContain("Boolean(botId) && !chatId && call?.botId === botId");
 });
 
@@ -144,10 +156,12 @@ it("keeps every key and announcement of the chat on screen to the chat's own", (
   expect(screen).not.toContain("(snap.groupId ?? snap.botId) === threadKey");
   expect(screen).toMatch(/: chatId\s*\? undefined\s*: titleBot\?\.threadStatus/);
   const sync = readFileSync(join(mobile, "lib/thread/thread-sync.ts"), "utf8");
-  expect(sync).toContain("onRefreshed(dozoChatKey({ botId: targetBotId");
-  expect(sync).not.toContain("onRefreshed(targetGroupId ?? targetBotId)");
+  expect(sync).toMatch(/onRefreshed\(\s*sideThreadId \?\? dozoChatKey\(\{ botId: targetBotId/);
+  expect(sync).not.toContain("sideThreadId ?? targetGroupId ?? targetBotId");
   const read = readFileSync(join(mobile, "lib/thread/thread-read.ts"), "utf8");
-  expect(read).toContain("[botId, groupId, chatId, navigation, readInOrder, readOnly]");
+  expect(read).toContain(
+    "[botId, sideThreadId, groupId, chatId, hasNewerMessages, navigation, readOnly]",
+  );
   const card = readFileSync(join(mobile, "components/thread/mcp-app-card.tsx"), "utf8");
   expect(card).toContain("dozoOfferKey(target, chatId)");
   const page = readFileSync(join(mobile, "app/page.tsx"), "utf8");

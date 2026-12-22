@@ -6,7 +6,7 @@
 // not in its image: a few lines of SVG drawn into the page over it (eyes()), so landing.js can move them; this script rewrites them in the home pages, vs/build.mjs in
 // the comparison pages. The output is committed; dozo/e2e/landing-dragon.test.mjs fails when it
 // differs from what this script writes.
-// Run: docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/r" -w /r node:24.22-slim node dozo/landing/dragon.mjs
+// Run: docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/r" -w /r node:24.24-slim node dozo/landing/dragon.mjs
 import { readFileSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 

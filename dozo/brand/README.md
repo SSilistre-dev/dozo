@@ -11,7 +11,7 @@ node dozo/brand/apply.mjs --root "$STAGE" --strict   # codemod, in place
 node dozo/brand/check.mjs --root "$STAGE"            # leak gate, must exit 0
 ```
 
-Dependency-free Node (built-ins only). Run it in Docker (`node:24.22-slim`), not on the host; that is what
+Dependency-free Node (built-ins only). Run it in Docker (`node:24.24-slim`), not on the host; that is what
 `build.sh brand` does.
 
 ## CLI
@@ -165,9 +165,9 @@ server; an upstream app on the same phone claims the same scheme). An anchored r
 the pairing screen); links the app makes keep using the first scheme. Also kept: the secure-store and defaults keys
 (`rakazo.session_token`), the names of the local native modules (`RakazoNotifications`,
 `modules/rakazo-notifications`), Swift type and file names, and the Xcode widget target `RakazoWidgets`.
-None is shown. The server side still names upstream's bundle id (`app-association.ts`,
-`apns-voip-config.ts`, reviewed in `allow.text`): push and passkeys for a Dozo app need those changed
-with the owner's ids (`dozo/LAUNCH-CHECKLIST.md`).
+None is shown. The server names Dozo's bundle id (`app-association.ts`, `apns-voip-config.ts`: the
+`com.rakazo.app` literal). It takes no push token from the desktop app (`desktopPushEnabled` in
+`apps/api/src/router.ts`), because `dozo/desktop` registers none.
 
 This is consistent for a fresh Dozo installation built entirely from the staged tree. It is not
 compatible with data or volumes created by an upstream Rakazo installation (home directories, memory

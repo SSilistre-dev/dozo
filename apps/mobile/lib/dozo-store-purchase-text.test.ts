@@ -56,7 +56,12 @@ const ALLOWED: Entry[] = [
   {
     file: "app/invite.tsx",
     why: "the invite gift, which the store build never remembers",
-    guard: { file: "lib/inbox/use-inbox.ts", token: "storeBuild" },
+    guard: { file: "lib/billing/access-gate.tsx", token: "!storeBuild" },
+  },
+  {
+    file: "lib/billing/access-gate.tsx",
+    why: "a failed billing read, which the store build never makes",
+    guard: { file: "lib/billing/access-gate.tsx", token: "!storeBuild" },
   },
   { file: "app/(settings)/account.tsx", why: "balances only: credits and media left, no purchase" },
   { file: "lib/account/spending-limit.ts", why: "the user's own spending cap, which buys nothing" },
@@ -70,7 +75,14 @@ const ALLOWED: Entry[] = [
     file: "lib/auth/use-subscription-sign-in.ts",
     why: "a model provider's own subscription sign-in",
   },
-  { file: "lib/bots/bot-template-copy.ts", why: "sample text a template bot writes about" },
+  { file: "app/(settings)/organization/members.tsx", why: "a member's spending cap, no purchase" },
+  { file: "components/inbox/onboarding-checklist.tsx", why: "credits a step gives, no purchase" },
+  {
+    file: "components/thread/products-block.tsx",
+    why: "a comment about a shop's item, no wording",
+  },
+  { file: "components/thread/thread-cart.ts", why: "a cart of shop items, no plan or credits" },
+  { file: "lib/api/api-live.ts", why: "a timeout of the live event stream" },
   {
     file: "app/(settings)/signup-survey.tsx",
     why: "the walkthrough's model slide: a provider's own subscription, and AI credits only outside the store build",

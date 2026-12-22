@@ -27,7 +27,7 @@ jobs:
           persist-credentials: false
 
       - name: Pull the Node and Postgres images
-        run: docker pull node:24.22-slim && docker pull postgres:18-alpine
+        run: docker pull node:24.24-slim && docker pull postgres:18-alpine
 
       # Not DOZO_STAGE_WORKTREE: the PR checkout is committed content, stage exports HEAD.
       - name: Stage tree

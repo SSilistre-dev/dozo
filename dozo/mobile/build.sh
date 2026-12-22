@@ -70,9 +70,9 @@ ROOT="$(cd "$HERE/../.." && pwd)"
 TC="$HERE/.toolchain"
 OUT="$HERE/.build"
 # The versions upstream builds with (apps/mobile/eas.json, the root packageManager field).
-NODE_VERSION=24.22.2
-NODE_SHA256_arm64=1f5ac075be50bed4780ea3be19a007fda95ea4d527d28d76d0b91de47d915115
-NODE_SHA256_x64=6965578fd823e72c1b5387f5ab84cb25368f886e02eb8779e6f0fce6b91c27b7
+NODE_VERSION=24.24.0
+NODE_SHA256_arm64=a729e07b7a04780eaf657544ab0a6d6c25a64a06f835cbc4caf50d9fe4126e14
+NODE_SHA256_x64=584e8ea7a28ae61bd74d550c23883026b6febf7c0def35588a0ff62128875272
 PNPM_VERSION=12.18.0
 COCOAPODS_VERSION=1.16.2
 API_URL="${DOZO_MOBILE_API_URL:-https://app.dozo.bot}"

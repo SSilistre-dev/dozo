@@ -109,7 +109,7 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          node-version: 24.22.0
+          node-version: 24.24.0
       # A release's revision is its tag's; any other run builds the one build.mjs has.
       - name: Build
         env:
@@ -187,7 +187,7 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          node-version: 24.22.0
+          node-version: 24.24.0
       - name: Unpack and install the tree
         working-directory: ${{ runner.temp }}
         run: |
@@ -260,7 +260,7 @@ jobs:
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          node-version: 24.22.0
+          node-version: 24.24.0
       # The branded tree's lockfile is upstream's plus the fork's listed packages (dozo/deps).
       - name: Package store
         id: store
@@ -346,7 +346,7 @@ jobs:
           path: dist
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
-          node-version: 24.22.0
+          node-version: 24.24.0
       - name: Node and Postgres
         run: node dozo/server-bundle/runtimes.mjs dist
       # The desktop app asks for the version its tag names: a release under another name is a mistake.

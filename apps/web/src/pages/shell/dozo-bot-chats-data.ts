@@ -2,6 +2,7 @@
 
 import { useLingui } from "@lingui/react/macro";
 import type { DozoBotChat } from "@rakazo/contracts";
+import { meetingDestination } from "@rakazo/core";
 import { useQuery } from "@tanstack/react-query";
 import { useNavigate, useParams, useSearchParams } from "react-router-dom";
 import { toastError } from "../../lib/dozo-error-text";
@@ -38,14 +39,31 @@ export function dozoChatInput<T extends object>(target: T): T {
 }
 
 /**
+ * Where a meeting recorded from the chat on screen goes. Every member sees a bot's extra chat, also
+ * a private bot's, so its recording is said to go to a shared chat; upstream knows the main chat
+ * only and offers no send from another. It names the extra chat before the chat itself has loaded.
+ */
+export function dozoMeetingDestination(
+  bot: Parameters<typeof meetingDestination>[0],
+  shownThreadId?: string,
+): ReturnType<typeof meetingDestination> {
+  const { chatId } = dozoChatOf(bot.id);
+  return chatId
+    ? { ...meetingDestination(bot, chatId), conversationMode: "shared" }
+    : meetingDestination(bot, shownThreadId);
+}
+
+/**
  * The chat requests that act on the chat on screen. A request naming the open chat's bot by
  * `botId` is about the open chat and goes as its `chatBotId` and `chatId`; one naming a chat or a
- * group is left as it is. Clear is not one of them: it is asked from the bot's row or panel, about
+ * group is left as it is, and so is one naming a side chat, which goes by its bot and its own id
+ * whichever chat it was opened in. Clear is not one of them: it is asked from the bot's row or panel, about
  * the bot's main chat (an extra chat is archived, not cleared). Reads and Mark as
  * Unread from the roster go elsewhere (`use-chat-read` rules, the roster's own client), so a menu
- * on the bot's row still acts on its main chat.
+ * on the bot's row still acts on its main chat. `dozo-chat-procedures.test.ts` says for every other
+ * chat request why it is not here.
  */
-const OPEN_CHAT_REQUESTS: ReadonlySet<string> = new Set([
+export const OPEN_CHAT_REQUESTS: ReadonlySet<string> = new Set([
   "head",
   "get",
   "messages",
@@ -55,8 +73,17 @@ const OPEN_CHAT_REQUESTS: ReadonlySet<string> = new Set([
   "react",
   "stop",
   "stopHelper",
+  "retry",
   "followUp",
   "answer",
+  "answerToolQuestion",
+  "skipImage",
+  "createReplyPage",
+  "pins",
+  "setPin",
+  "cart",
+  "addCartItem",
+  "clearCart",
 ]);
 
 export function dozoChatRpc<T extends object>(client: T): T {
@@ -69,8 +96,13 @@ export function dozoChatRpc<T extends object>(client: T): T {
       groupId?: string;
       chatBotId?: string;
       chatId?: string;
+      sideThreadId?: string;
     };
-    return botId === chat.botId && !rest.groupId && !rest.chatBotId && !rest.chatId
+    return botId === chat.botId &&
+      !rest.groupId &&
+      !rest.chatBotId &&
+      !rest.chatId &&
+      !rest.sideThreadId
       ? { ...rest, chatBotId: botId, chatId: chat.chatId }
       : input;
   };

@@ -4,7 +4,9 @@ import { compactionRequestJob, listPiCatalog } from "@rakazo/adapters";
 import type { Actor, DozoChatContext } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
+import { assertEditableBotInSpace } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
+import { dozoMayEditBot } from "./dozo-may-edit-bot.js";
 import type { RouterDeps } from "./router.js";
 import type { RouterContext } from "./routes/context.js";
 import { resolveThreadTarget } from "./threads/thread-target.js";
@@ -65,7 +67,11 @@ export function compactable(thread: Omit<ThreadRow, "id" | "spaceId">): boolean 
 /** Runs that finished without calling a model (a message folded into a running turn) are skipped. */
 const RECENT_RUNS = 5;
 
-async function readContext(prisma: PrismaClient, thread: ThreadRow): Promise<DozoChatContext> {
+async function readContext(
+  prisma: PrismaClient,
+  thread: ThreadRow,
+  mayCompact: boolean,
+): Promise<DozoChatContext> {
   const runs = await prisma.run.findMany({
     where: { threadId: thread.id, status: "completed" },
     orderBy: { createdAt: "desc" },
@@ -108,7 +114,7 @@ async function readContext(prisma: PrismaClient, thread: ThreadRow): Promise<Doz
     : undefined;
   return {
     percent: compactedSince ? null : contextPercent(usage, contextWindow),
-    compactable: compactable(thread),
+    compactable: mayCompact && compactable(thread),
   };
 }
 
@@ -150,7 +156,7 @@ export function dozoChatContextRoutes(ctx: RouterContext) {
   const { deps, authed } = ctx;
   const compactNow = (deps as RouterDeps & { dozoCompactNow?: CompactNow }).dozoCompactNow;
 
-  /** The chat as anyone who may clear it reaches it: the bot's main chat or one of its extra chats. */
+  /** The chat as anyone who may open it reaches it: the bot's main chat or one of its extra chats. */
   async function chatThread(actor: Actor, input: { botId: string; chatId?: string }) {
     const target = await resolveThreadTarget(
       deps.prisma,
@@ -173,12 +179,20 @@ export function dozoChatContextRoutes(ctx: RouterContext) {
 
   return {
     dozoChatContext: {
-      get: authed.dozoChatContext.get.handler(async ({ context, input }) =>
-        readContext(deps.prisma, await chatThread(context.actor, input)),
-      ),
+      get: authed.dozoChatContext.get.handler(async ({ context, input }) => {
+        const thread = await chatThread(context.actor, input);
+        const mayCompact =
+          Boolean(thread.memberBotId) ||
+          (await dozoMayEditBot(deps.prisma, context.actor, input.botId));
+        return readContext(deps.prisma, thread, mayCompact);
+      }),
       compact: authed.dozoChatContext.compact.handler(async ({ context, input }) => {
         const { userId } = context.actor;
         const thread = await chatThread(context.actor, input);
+        // As threads.clear: a chat the bot's people share is changed by its editors, a member's
+        // own private chat by that member.
+        if (!thread.memberBotId)
+          await assertEditableBotInSpace(deps.prisma, context.actor, input.botId);
         if (!compactable(thread)) throw new NothingToCompactError();
         const upToSeq = thread.nextMessageSeq - 1;
         await deps.jobs.enqueue(

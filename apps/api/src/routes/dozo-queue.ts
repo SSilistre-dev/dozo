@@ -1,4 +1,9 @@
-import { wakeRun } from "@rakazo/adapters";
+import {
+  finishThreadStop,
+  STOPPED_BY_MESSAGE_NOTE,
+  stoppedRoutineNote,
+  wakeRun,
+} from "@rakazo/adapters";
 import type { Actor, MessageBlock } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import type { Prisma } from "@rakazo/db";
@@ -10,11 +15,6 @@ import {
   THREAD_LOCK_TRANSACTION_OPTIONS,
   transientRunEventsWhere,
 } from "@rakazo/db";
-import {
-  finishThreadStop,
-  STOPPED_BY_MESSAGE_NOTE,
-  stoppedRoutineNote,
-} from "../threads/thread-stop.js";
 import { resolveThreadTarget } from "../threads/thread-target.js";
 import type { RouterContext } from "./context.js";
 import { loadDozoQueue } from "./dozo-queue-load.js";

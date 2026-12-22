@@ -10,7 +10,7 @@
 set -uo pipefail
 [ "${1:-list}" = list ] && [ "$#" -le 1 ] || { echo "usage: unit-trees.sh [list]" >&2; exit 64; }
 VOLUME="${DOZO_QA_DEPS_VOLUME:-dozo-qa-deps}"
-IMAGE="${DOZO_NODE_IMAGE:-node:24.22-slim}"
+IMAGE="${DOZO_NODE_IMAGE:-node:24.24-slim}"
 command -v docker >/dev/null 2>&1 || { echo "unit-trees: docker is not installed" >&2; exit 2; }
 out=$(docker run --rm -v "$VOLUME:/cache:ro" "$IMAGE" sh -c '
   cd /cache/trees 2>/dev/null || exit 0

@@ -11,6 +11,7 @@ import {
   DESIGNED_SHARING,
   DESIGNED_SHARING_SOMETIMES,
   NEVER_SHARED_KINDS,
+  OPEN_TO_BOT_USERS,
 } from "./dozo-isolation-sharing.js";
 import { UNREACHED_EXEMPTIONS } from "./dozo-isolation-unreached-exemptions.js";
 
@@ -62,6 +63,10 @@ describe("HTTP route ledgers", () => {
 });
 
 describe("designed sharing", () => {
+  it("says why each procedure is open to someone who may not edit the bot", () => {
+    expect(Object.entries(OPEN_TO_BOT_USERS).filter(([, reason]) => !reason.trim())).toEqual([]);
+  });
+
   it("never allows a kind that is never shared, and says when a sometimes-shown pair shows", () => {
     const never = new Set(NEVER_SHARED_KINDS);
     const allowed = [
