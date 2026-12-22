@@ -10,9 +10,12 @@ import { DozoQueuedList } from "./dozo-queued-list";
 
 type Props = ComponentProps<typeof UpstreamComposer>;
 
-/** The bot a composer key names when it is the bot's main chat (`bot:<id>`); otherwise null. */
+/**
+ * The bot a composer key names when it is the bot's main chat (`bot:<id>:<thread>`, or `bot:<id>`
+ * while no thread is known); otherwise null. An extra chat's key goes on with `:chat:<id>`.
+ */
 export function queueBotId(draftKey: string): string | null {
-  return /^bot:([^:]+)$/.exec(draftKey)?.[1] ?? null;
+  return /^bot:([^:]+)(?::[^:]+)?$/.exec(draftKey)?.[1] ?? null;
 }
 
 /**

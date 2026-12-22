@@ -78,7 +78,7 @@ const ownSend = vi.fn();
 
 async function render(over: Partial<ComposerProps> = {}) {
   const props = {
-    draftKey: "bot:bot-1",
+    draftKey: "bot:bot-1:thread-1",
     running: true,
     pendingAttachments: [],
     replyTarget: null,
@@ -115,7 +115,8 @@ afterEach(() => {
 
 it("names the bot of a main chat only", () => {
   expect(queueBotId("bot:bot-1")).toBe("bot-1");
-  expect(queueBotId("bot:bot-1:chat:chat-2")).toBeNull();
+  expect(queueBotId("bot:bot-1:thread-1")).toBe("bot-1");
+  expect(queueBotId("bot:bot-1:chat:chat-2:chat-2")).toBeNull();
   expect(queueBotId("group:group-1")).toBeNull();
 });
 
@@ -149,7 +150,7 @@ it.each([
   ["the draft carries files", { pendingAttachments: [{}] }],
   ["the draft replies to a message", { replyTarget: { id: "m-1" } }],
   ["a group", { draftKey: "group:group-1" }],
-  ["an extra chat", { draftKey: "bot:bot-1:chat:chat-2" }],
+  ["an extra chat", { draftKey: "bot:bot-1:chat:chat-2:chat-2" }],
 ] as const)("offers no queue when %s", async (_case, over) => {
   await render(over as Partial<ComposerProps>);
   expect(queueButton()).toBeNull();
