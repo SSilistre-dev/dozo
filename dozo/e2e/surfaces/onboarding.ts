@@ -11,7 +11,8 @@ export const onboarding: Surface[] = [
       await page.route("**/rpc/me", async (route) => {
         const response = await route.fetch();
         const body = (await response.json()) as { json: Record<string, unknown> };
-        await route.fulfill({ response, json: { json: { ...body.json, needsSignupSurvey: true } } });
+        const json = { ...body.json, needsSignupSurvey: true };
+        await route.fulfill({ response, json: { json } });
       });
       await goto("/onboarding/survey");
       await expect(page.getByText("Welcome to Dozo")).toBeVisible();
