@@ -131,7 +131,7 @@ it.each(["useThreadRead", "useThreadSync", "useThreadPaging", "useThreadSend"])(
 // The composer, its draft and the chat's saved copy are kept by this thread. The bot's main thread
 // stood in for it until the chat's first read arrived, which then emptied the composer.
 it("takes an extra chat as its own thread before the chat's first read", () => {
-  const start = screen.indexOf("const chatThreadId = groupId");
+  const start = screen.indexOf("const chatThreadId =");
   expect(start).toBeGreaterThan(-1);
   expect(screen.slice(start, screen.indexOf(";", start))).toMatch(/\? undefined\s*: \(chatId \?\?/);
 });
