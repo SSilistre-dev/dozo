@@ -9818,6 +9818,15 @@
       "reason": "upstream test fixture: the fork's auth reads its own tables (bans, site settings, the verification-mail limit) with raw SQL, which this fake database lacks; they are given empty here, and a rate-limit upsert answers its first count, as Postgres would"
     },
     {
+      "file": "packages/auth/src/oidc.test.ts",
+      "find": "(cookie) => /^(?:__Secure-)?better-auth\\.session_token=/.test(cookie)",
+      "replace": "(cookie) =>\n          /^(?:__Secure-|__Host-)?better-auth\\.session_token=/.test(cookie)",
+      "requires": [
+        "packages/auth/src/dozo-host-cookies.ts"
+      ],
+      "reason": "host cookies: upstream's test finds the session among the desktop sign-in's cookies by name, which is __Host- over https now"
+    },
+    {
       "file": "packages/auth/src/identity-trust.test.ts",
       "find": "    $executeRaw: vi.fn(async () => 0),\n    $transaction: vi.fn(\n",
       "replace": "    $executeRaw: vi.fn(async () => 0),\n    $queryRaw: vi.fn(async (sql: TemplateStringsArray) =>\n      sql.join(\"\").includes('\"rateLimit\"') ? [{ count: 1 }] : [],\n    ),\n    $transaction: vi.fn(\n",
@@ -11824,6 +11833,15 @@
       "reason": "command rules: a fixture for upstream's test, whose routine run runs commands the fork does not read as reads; with them allowed exactly it still tests what the output hides"
     },
     {
+      "file": "packages/adapters/src/runs/executor/executor-login-redaction.test.ts",
+      "find": "    space: { findUnique: vi.fn(async () => null), findFirst: vi.fn(async () => null) },\n    spaceMember: { findUnique: async () => ({ id: \"member-1\" }) },\n",
+      "replace": "    space: {\n      findUnique: vi.fn(async () => null),\n      findFirst: vi.fn(async () => null),\n      findUniqueOrThrow: async () => ({ organization: { allowPermanentApprovals: true } }),\n    },\n    spaceMember: { findUnique: async () => ({ id: \"member-1\" }) },\n",
+      "requires": [
+        "packages/adapters/src/dozo-command-gate.ts"
+      ],
+      "reason": "command rules: a fixture for upstream's test; before an allow rule lets a command run, the gate reads whether the organization permits permanent approvals, and this fake Space has no organization"
+    },
+    {
       "file": "packages/adapters/src/routines/routine-watch.ts",
       "find": "import { ComputerCapacityError } from \"../dozo-computer-budget.js\";\nimport { nativeShellCommandArgv }",
       "replace": "import { ComputerCapacityError } from \"../dozo-computer-budget.js\";\nimport { dozoWatchCommandRefusal } from \"../dozo-watch-command-rules.js\";\nimport { nativeShellCommandArgv }",
@@ -13126,11 +13144,11 @@
     {
       "file": "apps/web/src/pages/shell/chat/chat-header.test.tsx",
       "find": "const writeText = vi.hoisted(() => vi.fn(async () => undefined));\n\nvi.mock(\"@rakazo/ui-web\", async (importOriginal) => {",
-      "replace": "const writeText = vi.hoisted(() => vi.fn(async () => undefined));\n\nvi.mock(\"../dozo-bot-chats\", () => ({\n  DozoChatSwitcher: () => null,\n  dozoExtraChatOpen: () => false,\n}));\n\nvi.mock(\"@rakazo/ui-web\", async (importOriginal) => {",
+      "replace": "const writeText = vi.hoisted(() => vi.fn(async () => undefined));\n\nvi.mock(\"../dozo-bot-chats\", async () => ({\n  DozoChatSwitcher: () => null,\n  dozoExtraChatOpen: () => false,\n  dozoMeetingDestination: (await import(\"@rakazo/core\")).meetingDestination,\n}));\n\nvi.mock(\"@rakazo/ui-web\", async (importOriginal) => {",
       "requires": [
         "apps/web/src/pages/shell/dozo-bot-chats.tsx"
       ],
-      "reason": "upstream test fixture: the fork's chats menu in the header reads the server and the address, which this test does not provide, so it is left out as the test leaves out the other server-backed parts (dozo-bot-chats.test.tsx covers it)"
+      "reason": "upstream test fixture: the fork's chats menu in the header reads the server and the address, which this test does not provide, so it is left out as the test leaves out the other server-backed parts, and a meeting goes where upstream sends it, as no extra chat is open (dozo-bot-chats.test.tsx covers both)"
     },
     {
       "file": "apps/api/src/integrations/mcp-approval.test.ts",
@@ -21998,6 +22016,57 @@
       "reason": "upstream test fixture: the test's catalog has only OpenAI-compatible, which the fork features and preselects on the model step, so its form is already open and upstream's \"More providers\" list is not there to open"
     },
     {
+      "file": "apps/web/src/pages/onboarding/Onboarding.test.tsx",
+      "find": "  expect(button(\"Try with Rakazo credits\")).toBeUndefined();",
+      "replace": "  expect(button(\"Try with Dozo credits\")).toBeUndefined();",
+      "reason": "test files keep upstream's name; the credits choice on screen carries the product name"
+    },
+    {
+      "file": "apps/web/src/pages/onboarding/Onboarding.test.tsx",
+      "find": "  await act(async () => button(\"Try with Rakazo credits\").click());",
+      "replace": "  await act(async () => button(\"Try with Dozo credits\").click());",
+      "reason": "test files keep upstream's name; the credits choice on screen carries the product name"
+    },
+    {
+      "file": "apps/web/src/pages/onboarding/Onboarding.test.tsx",
+      "find": "option.textContent === \"Rakazo credits\")!",
+      "replace": "option.textContent === \"Dozo credits\")!",
+      "reason": "test files keep upstream's name; the credits choice on screen carries the product name"
+    },
+    {
+      "file": "apps/web/src/pages/onboarding/Onboarding.test.tsx",
+      "find": "[\"Rakazo credits\", \"Continue\"]",
+      "replace": "[\"Dozo credits\", \"Continue\"]",
+      "reason": "test files keep upstream's name; the credits choice on screen carries the product name"
+    },
+    {
+      "file": "apps/web/src/pages/onboarding/Onboarding.test.tsx",
+      "find": "button.textContent === \"Rakazo credits\")!",
+      "replace": "button.textContent === \"Dozo credits\")!",
+      "reason": "test files keep upstream's name; the credits choice on screen carries the product name"
+    },
+    {
+      "file": "apps/web/src/pages/model-settings/ModelSettingsOverlay.test.tsx",
+      "find": "\"Try with Rakazo credits\")).toHaveLength(1);",
+      "replace": "\"Try with Dozo credits\")).toHaveLength(1);",
+      "reason": "test files keep upstream's name; the credits choice on screen carries the product name"
+    },
+    {
+      "file": "apps/web/src/pages/model-settings/ModelSettingsOverlay.test.tsx",
+      "find": ".not.toContain(\"Try with Rakazo credits\");",
+      "replace": ".not.toContain(\"Try with Dozo credits\");",
+      "reason": "test files keep upstream's name; the credits choice on screen carries the product name"
+    },
+    {
+      "file": "apps/web/src/pages/integrations/McpOAuthCallback.test.tsx",
+      "find": "vi.mock(\"../../lib/integrations/mcp-connect\", () => ({ MCP_OAUTH_CHANNEL: \"mcp-oauth\" }));\nvi.mock(\"@rakazo/ui-web\", () => ({",
+      "replace": "vi.mock(\"../../lib/integrations/mcp-connect\", () => ({ MCP_OAUTH_CHANNEL: \"mcp-oauth\" }));\nvi.mock(\"../dozo-result-lazy\", () => ({\n  DozoMcpOAuthResult: ({ error }: { error: string | null }) => <p>{error}</p>,\n}));\nvi.mock(\"@rakazo/ui-web\", () => ({",
+      "requires": [
+        "apps/web/src/pages/dozo-result-lazy.tsx"
+      ],
+      "reason": "OAuth return: the page is the shared result page, loaded on demand; the cases keep their other claims (the Space that finishes the sign-in, the reason handed to the page) and dozo-result.test.tsx covers how the page shows a reason beside Connected"
+    },
+    {
       "file": "packages/i18n/locales/en/messages.po",
       "find": "msgstr \"Zero data retention\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
       "replace": "msgstr \"Zero data retention\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}× usage\"\n\n#: apps/mobile/components/vault/vault-item-editor.tsx\n#: apps/web/src/components/vault/VaultItemEditor.tsx\nmsgid \"ZIP or postal code\"",
@@ -22659,6 +22728,33 @@
       "find": "              // Group schemas already loaded by the shell so related definitions compress together.\n              {\n                name: \"chat-contracts\",\n                test: /[\\\\/]packages[\\\\/]contracts[\\\\/]src[\\\\/](?:threads[\\\\/](?:thread|thread-send|attachments|reactions)|bots[\\\\/]bot|routines[\\\\/]routine|bot-access[\\\\/]bot-access)\\.ts$/,\n              },\n",
       "replace": "              // No group for the chat schemas: it would take the schemas they share with the page's\n              // startup code into its chunk, and so load all of them before the sign-in page.\n",
       "reason": "web startup budget: upstream groups the chat schemas because its shell is startup code; here the shell is its own chunk, and a group also takes its modules' dependencies, so ids, runs and computer schemas the startup code uses would load the whole group first"
+    },
+    {
+      "file": "apps/web/src/pages/shell/chat/transcript-render.test.tsx",
+      "find": "const messageRenders = vi.hoisted(() => new Map<string, number>());\n\nvi.mock(\"./message-view\"",
+      "replace": "const messageRenders = vi.hoisted(() => new Map<string, number>());\n\nvi.mock(\"../dozo-waiting-glyph\", () => ({\n  DozoWaitingGlyph: ({ label }: { label: string }) => <div role=\"status\">{label}</div>,\n}));\n\nvi.mock(\"./message-view\"",
+      "requires": [
+        "apps/web/src/pages/shell/dozo-waiting-glyph.tsx"
+      ],
+      "reason": "upstream test fixture: the fork's working line reads what waits for the bot from the server, which this test does not provide, so it shows the plain working line, as in transcript.test.tsx (dozo-waiting-glyph.test.tsx covers it)"
+    },
+    {
+      "file": "packages/adapters/src/computers/computer-lifecycle.test.ts",
+      "find": "          billing: { creditAmountCents: 5000 },\n",
+      "replace": "          billing: { creditAmountCents: 5000, status: \"active\" },\n",
+      "reason": "upstream test fixture: a monthly credit plan opens computer hours only while its subscription is live (sandbox-allowance.ts rule), so the plan these cases spend is a live one"
+    },
+    {
+      "file": "packages/adapters/src/computers/dev-sandboxes/dev-sandbox.test.ts",
+      "find": "      findUnique: vi.fn(async () => null),\n    },\n    computerRun: {\n",
+      "replace": "      findUnique: vi.fn(async () => null),\n    },\n    deploymentSettings: { findUnique: vi.fn(async () => null) },\n    computerRun: {\n",
+      "reason": "upstream test fixture: the fork counts every computer that does not run on the user's own machine against the allowance, so a dev sandbox reads the deployment's settings; none stored means no plan billing and no limit"
+    },
+    {
+      "file": "packages/adapters/src/computers/dev-sandboxes/dev-sandbox.test.ts",
+      "find": "                    ? \"ultra\"\n                    : opts.maxPlanSize === \"large\"\n                      ? \"max\"\n",
+      "replace": "                    ? \"max\"\n                    : opts.maxPlanSize === \"large\"\n                      ? \"pro\"\n",
+      "reason": "plans: Dozo sells three tiers (standard, pro, max); upstream's Ultra is removed from the tier list (billing.ts rules), so the tier with the largest computer is Max and Large comes with Pro"
     }
   ],
   "assets": {

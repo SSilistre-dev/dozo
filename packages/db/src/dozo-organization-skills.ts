@@ -80,7 +80,7 @@ export async function skillsReadableInSpace(
   ]);
   return {
     ...available,
-    OR: [...available.OR, { source: "user", id: { in: library } }],
+    OR: library.length ? [...available.OR, { source: "user", id: { in: library } }] : available.OR,
   } satisfies Prisma.AgentSkillWhereInput;
 }
 

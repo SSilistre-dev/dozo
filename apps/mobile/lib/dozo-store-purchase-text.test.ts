@@ -69,7 +69,7 @@ const ALLOWED: Entry[] = [
   { file: "components/vault/vault-item-sheet.tsx", why: "the vault's billing address field" },
   {
     file: "app/(settings)/model-connection.tsx",
-    why: "a model provider's own subscription sign-in",
+    why: "a model provider's own subscription sign-in, and the free starter credits",
   },
   {
     file: "lib/auth/use-subscription-sign-in.ts",

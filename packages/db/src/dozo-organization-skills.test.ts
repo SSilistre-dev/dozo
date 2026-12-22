@@ -100,6 +100,11 @@ describe("the organization library read", () => {
     expect(readable.NOT).toEqual({ source: "plugin", organizationId: null });
   });
 
+  it("leaves the read as it is while the library is empty", async () => {
+    const { db } = fakeDb({ library: [] });
+    expect((await skillsReadableInSpace(db as never, scope)).OR).toHaveLength(2);
+  });
+
   it("lets a person's own skill and a built-in skill win over a library skill of the same name", () => {
     const rows = [
       { id: "a", userId: "owner", name: "Expenses" },

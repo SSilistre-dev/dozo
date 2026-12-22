@@ -43,3 +43,15 @@ it("asks again after the server could not say, and loses a failed report quietly
   sendEvent(flaky, event);
   await vi.waitFor(() => expect(flaky.dozoEvents.track).toHaveBeenCalledTimes(2));
 });
+
+it("never throws into the page that reports, and asks again after", async () => {
+  const broken = client(true);
+  broken.me.mockImplementationOnce(() => {
+    throw new Error("no client");
+  });
+  expect(() => sendEvent(broken, event)).not.toThrow();
+  await vi.waitFor(() => {
+    sendEvent(broken, event);
+    expect(broken.dozoEvents.track).toHaveBeenCalled();
+  });
+});

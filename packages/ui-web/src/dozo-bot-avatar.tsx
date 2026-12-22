@@ -29,7 +29,8 @@ function stateOf(activity: LogoAvatarActivity): DozoAvatarState {
  * other drawn avatar is a Dozo character whose accessory wears the colour picked for the bot.
  */
 export const BotAvatar = memo(function BotAvatar(props: BotAvatarProps) {
-  const { color, avatarSet, activity, size = 36, status, identity = "", className } = props;
+  // A bot without a colour gets one by its identity, as upstream's avatar has a default too.
+  const { color = "", avatarSet, activity, size = 36, status, identity = "", className } = props;
   const live = useBotAvatarActivity(identity, status);
   // A shape picked in the editor names a character, in the birds pack too.
   const bird = dozoAvatarPack(avatarSet) === "birds" && parseBotAvatarValue(color).kind === "color";

@@ -63,8 +63,10 @@ export async function dozoStartQueued(
 
 async function startAndRearm(deps: Deps, chat: Chat, startMessage: StartMessage) {
   const started = await start(deps, chat, startMessage);
+  // Nothing started: no job to change. A backup left behind finds nothing to start and ends.
+  if (started.seq === null) return;
   if (started.left === 0) await deps.jobs.cancel?.(queueStartJobKey(chat));
-  else if (started.seq !== null) await deps.jobs.enqueue(queueStartJob(chat));
+  else await deps.jobs.enqueue(queueStartJob(chat));
 }
 
 /** After a Stop's commit: each chat of the thread with messages queued starts its next one. */

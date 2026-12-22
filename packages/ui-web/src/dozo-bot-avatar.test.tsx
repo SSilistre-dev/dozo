@@ -124,6 +124,16 @@ describe("BotAvatar", () => {
     expect(avatarIn(container).dataset.state).toBe(state);
   });
 
+  it("draws a bot that comes without a colour like one whose colour is empty", () => {
+    const none = undefined as unknown as string;
+    for (const avatarSet of ["organic", "birds"] as const) {
+      const bare = mount(<BotAvatar color={none} identity="bot-1" avatarSet={avatarSet} />);
+      const empty = mount(<BotAvatar color="" identity="bot-1" avatarSet={avatarSet} />);
+      expect(bare.container.innerHTML).toBe(empty.container.innerHTML);
+      expect(avatarIn(bare.container)).toBeTruthy();
+    }
+  });
+
   it("lets an explicit activity win over the run status", () => {
     const of = (activity: "idle" | "writing" | "waiting" | "error") =>
       avatarIn(
