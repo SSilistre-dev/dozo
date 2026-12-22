@@ -154,7 +154,6 @@
   "apps/mobile/lib/platform/app-version.ts:AppUpdateIdentity",
   "apps/mobile/lib/platform/app-version.ts:AppVersionInfo",
   "apps/mobile/lib/platform/cache-folder.ts:CacheCount",
-  "apps/mobile/lib/platform/open-url.ts:openMailto",
   "apps/mobile/lib/platform/store-review.ts:ReviewState",
   "apps/mobile/lib/platform/store-review.ts:reviewDue",
   "apps/mobile/lib/preferences/response-streaming.ts:getCachedResponseStreamingPreference",

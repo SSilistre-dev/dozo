@@ -1,5 +1,6 @@
+import { parseBotAvatarValue } from "@rakazo/contracts";
 import type { LogoAvatarActivity } from "@rakazo/core";
-import { botLookWithShape, dozoBotColor, dozoCharacterForLook } from "@rakazo/core";
+import { botLookWithShape, dozoAvatarPack, dozoBotColor, dozoCharacterForLook } from "@rakazo/core";
 import type { ComponentProps } from "react";
 import { memo } from "react";
 import type { BotAvatarProps } from "./bot-avatar.js";
@@ -24,13 +25,15 @@ function stateOf(activity: LogoAvatarActivity): DozoAvatarState {
 }
 
 /**
- * A bot's avatar. A saved photo stays the photo; every drawn avatar is a Dozo character whose
- * accessory wears the colour picked for the bot.
+ * A bot's avatar. A saved photo stays the photo and a bot in the birds pack is its bird; every
+ * other drawn avatar is a Dozo character whose accessory wears the colour picked for the bot.
  */
 export const BotAvatar = memo(function BotAvatar(props: BotAvatarProps) {
-  const { color, activity, size = 36, status, identity = "", className } = props;
+  const { color, avatarSet, activity, size = 36, status, identity = "", className } = props;
   const live = useBotAvatarActivity(identity, status);
-  if (parseBotAvatar(color).isImage) return <UpstreamBotAvatar {...props} />;
+  // A shape picked in the editor names a character, in the birds pack too.
+  const bird = dozoAvatarPack(avatarSet) === "birds" && parseBotAvatarValue(color).kind === "color";
+  if (bird || parseBotAvatar(color).isImage) return <UpstreamBotAvatar {...props} />;
   const seed = identity || color || "bot";
   return (
     <DozoAvatar

@@ -351,7 +351,8 @@ describe("shipped brand.json", () => {
     const only = bare({ include: ["packages/**"], keep: shipped.keep, anchored: [rule] });
     assert.equal(apply(root, only).status, 0);
     const once = read(root, rule.file);
-    assert.match(once, /Dozo-owned[\s\S]*Rakazo-owned/);
+    // COMPACTED_LEAD (turn-cache.ts) is the new prefix: the blanket rename makes it Dozo-owned
+    assert.match(once, /Rakazo-owned[\s\S]*COMPACTED_LEAD/);
     assert.equal(apply(root, only).status, 0);
     assert.equal(read(root, rule.file), once);
   });

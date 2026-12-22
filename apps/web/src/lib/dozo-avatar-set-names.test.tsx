@@ -3,6 +3,7 @@ import { join } from "node:path";
 import type { Messages } from "@lingui/core";
 import { i18n } from "@lingui/core";
 import { DEFAULT_NEW_BOT_AVATAR_SET, resolveBotAvatarSet } from "@rakazo/contracts";
+import { notificationAvatarSource } from "@rakazo/core";
 import { avatarLabel, avatarPackOptions } from "@rakazo/i18n/avatar-label";
 import { messages as en } from "@rakazo/i18n/locales/en/messages.po";
 import { messages as tr } from "@rakazo/i18n/locales/tr/messages.po";
@@ -32,21 +33,41 @@ it("says the English where no language is active yet", async () => {
   ]);
 });
 
-it("offers both under those names in the picker every page shares, with the stored values kept", () => {
+it("offers only packs that draw the bot differently, in the picker every page shares", () => {
   const { choices, label } = avatarPackOptions("organic", () => undefined);
   expect(label).toBe("Character");
-  expect(choices).toEqual(
-    expect.arrayContaining([
-      { key: "organic", label: "Character" },
-      { key: "rakazo", label: "Simple" },
-    ]),
+  expect(choices).toEqual([
+    { key: "organic", label: "Character" },
+    { key: "birds", label: "Birds" },
+  ]);
+  const drawings = choices.map(({ key }) =>
+    notificationAvatarSource({ id: "bot-1", color: "#FF781C", avatarSet: key }),
   );
+  expect(new Set(drawings).size).toBe(choices.length);
   for (const file of [
     "apps/web/src/pages/shell/bots/avatar-pack-picker.tsx",
     "apps/mobile/components/bots/avatar-pack-picker.tsx",
   ]) {
     expect(repo(file), file).toContain("avatarPackOptions(");
   }
+  // The phone draws a bot with the same pack as the picker names; the web's test is in ui-web.
+  expect(repo("apps/mobile/components/bots/bot-avatar.tsx")).toContain(
+    "dozoAvatarPack(props.avatarSet)",
+  );
+});
+
+it("shows a stored set that is not offered as the character it is drawn as", () => {
+  const changed = vi.fn();
+  for (const set of ["rakazo", "graphic", "matte"] as const) {
+    const picker = avatarPackOptions(set, changed);
+    expect([picker.value, picker.label]).toEqual(["organic", "Character"]);
+    picker.select("organic");
+    expect(changed).not.toHaveBeenCalled();
+    picker.select("birds");
+    expect(changed).toHaveBeenCalledExactlyOnceWith("birds");
+    changed.mockClear();
+  }
+  expect(avatarPackOptions(undefined, changed).value).toBe("");
 });
 
 it("starts a new account and a new bot on Character, and an account with no saved choice too", () => {

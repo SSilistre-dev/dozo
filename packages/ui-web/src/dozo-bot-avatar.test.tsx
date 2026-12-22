@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { BOT_COLOR_LIST } from "@rakazo/contracts";
-import { DOZO_CHARACTERS } from "@rakazo/core";
+import { DOZO_AVATAR_PACKS, DOZO_CHARACTERS } from "@rakazo/core";
 import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -53,8 +53,8 @@ afterEach(() => {
 });
 
 describe("BotAvatar", () => {
-  it("draws a Dozo character and none of upstream's art, whichever avatar set the bot has", () => {
-    for (const avatarSet of [undefined, "organic", "rakazo"] as const) {
+  it("draws a Dozo character and none of upstream's art for every set but the birds", () => {
+    for (const avatarSet of [undefined, "organic", "rakazo", "graphic", "matte"] as const) {
       const { container } = mount(
         <BotAvatar color={hexOf("blue")} identity="bot-1" avatarSet={avatarSet} size={40} />,
       );
@@ -64,6 +64,26 @@ describe("BotAvatar", () => {
       expect(container.querySelectorAll("svg")).toHaveLength(1);
       expect(container.querySelector(UPSTREAM_ART)).toBeNull();
     }
+  });
+
+  it("draws every pack the picker offers differently: a bird in the birds pack", async () => {
+    const drawings = [];
+    for (const avatarSet of DOZO_AVATAR_PACKS) {
+      const { container } = mount(
+        <BotAvatar color={hexOf("blue")} identity="bot-1" avatarSet={avatarSet} size={24} />,
+      );
+      await vi.waitFor(() => expect(container.querySelector("svg, img")).not.toBeNull());
+      drawings.push(container.querySelector("svg, img")?.outerHTML);
+      expect(container.querySelector(".dozo-avatar") === null).toBe(avatarSet === "birds");
+    }
+    expect(new Set(drawings).size).toBe(DOZO_AVATAR_PACKS.length);
+  });
+
+  it("keeps a picked shape's character in the birds pack", () => {
+    const { container } = mount(
+      <BotAvatar color={`${hexOf("violet")}::shape_2`} identity="bot-1" avatarSet="birds" />,
+    );
+    expect(avatarIn(container).dataset.character).toBe("hana");
   });
 
   it("lets the colour and a picked shape choose the character", () => {

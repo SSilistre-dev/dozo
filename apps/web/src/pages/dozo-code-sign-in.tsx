@@ -9,8 +9,8 @@ import { Link, useLocation, useNavigate, useSearchParams } from "react-router-do
 import { usePasskeySignIn } from "../components/account/PasskeySignIn";
 import { SocialSignInButtons } from "../components/account/SocialSignInButtons";
 import { authClient } from "../lib/auth/auth";
+import { beforeEmailSignIn, runSsoFlow } from "../lib/auth/browser-sign-in";
 import { newAccountDestination, signInNext } from "../lib/auth/sign-in-next";
-import { runSsoFlow } from "../lib/auth/sso-flow";
 import { useSave } from "../lib/query/query";
 import { clearSpaceSelection } from "../lib/query/rpc";
 import { AuthFrame, submitClass } from "./auth/Auth";
@@ -134,14 +134,16 @@ export function DozoCodeSignIn({
   // A code is checked once: a second submit while the first is on its way would spend another of
   // the code's three attempts, and `run` ignores it.
   const checkCode = useSave<string>({
-    save: (otp) =>
-      answered(
+    save: async (otp) => {
+      await beforeEmailSignIn();
+      await answered(
         authClient.signIn.emailOtp({
           email: email.trim(),
           otp,
           ...(signingUp ? { name: name.trim() || email.trim().split("@")[0] || "User" } : {}),
         }),
-      ),
+      );
+    },
     onSaved: () => {
       clearSpaceSelection();
       // Forgetting the Space changes what `useSave` holds a save under, so it would let go of this
@@ -342,7 +344,7 @@ export function DozoCodeSignIn({
           <SocialSignInButtons
             providers={providers}
             disabled={pending || passkey.pending}
-            onPress={(providerId) => void signInWithProvider(providerId)}
+            onPress={signInWithProvider}
           />
         </div>
       ) : null}
