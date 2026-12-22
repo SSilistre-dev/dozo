@@ -151,15 +151,21 @@ export function useDozoChatMenu(botId: string) {
   return {
     dialog: rename.dialog,
     open(chat: DozoBotChat, snoozed: boolean) {
+      // Offered only where the server takes it: to who made the chat or may edit its bot.
+      const canChange = chat.canChange ?? true;
+      const renameRow = {
+        text: t`Rename`,
+        onPress: () =>
+          rename.ask(chat.name, (name) => {
+            if (name && name !== chat.name) change.run({ chat, change: { kind: "rename", name } });
+          }),
+      };
+      const archiveRow = {
+        text: t`Archive`,
+        onPress: () => change.run({ chat, change: { kind: "archive" } }),
+      };
       sheet(chat.name, [
-        {
-          text: t`Rename`,
-          onPress: () =>
-            rename.ask(chat.name, (name) => {
-              if (name && name !== chat.name)
-                change.run({ chat, change: { kind: "rename", name } });
-            }),
-        },
+        ...(canChange ? [renameRow] : []),
         {
           text: chat.unread ? t`Mark as Read` : t`Mark as Unread`,
           onPress: () => change.run({ chat, change: { kind: chat.unread ? "read" : "unread" } }),
@@ -174,7 +180,7 @@ export function useDozoChatMenu(botId: string) {
           text: t`Export`,
           onPress: () => exportChat({ chatBotId: chat.botId, chatId: chat.id }, chat.name),
         },
-        { text: t`Archive`, onPress: () => change.run({ chat, change: { kind: "archive" } }) },
+        ...(canChange ? [archiveRow] : []),
       ]);
     },
   };

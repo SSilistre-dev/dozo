@@ -1,8 +1,9 @@
 import { ownSpeechReady, spokenBriefingCoHost } from "@rakazo/adapters";
 import type { Actor, DozoSpokenBriefing } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
-import { IsolationError } from "@rakazo/db";
+import { assertEditableBotInSpace, IsolationError } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
+import { dozoMayEditBot } from "./dozo-may-edit-bot.js";
 import type { RouterDeps } from "./router.js";
 import type { RouterContext } from "./routes/context.js";
 
@@ -48,13 +49,14 @@ export async function readSpokenBriefing(
   routineId: string,
 ): Promise<DozoSpokenBriefing> {
   const routine = await ownRoutine(prisma, actor, routineId);
-  const [coHostBotId, choices, speaks] = await Promise.all([
+  const [coHostBotId, choices, speaks, mayChange] = await Promise.all([
     spokenBriefingCoHost(prisma, routine.id),
     coHosts(prisma, actor, routine.bot.id),
     ownSpeechReady(prisma, actor),
+    dozoMayEditBot(prisma, actor, routine.bot.id, { ignorePrivateMode: true }),
   ]);
   return {
-    available: speaks && Boolean(routine.bot.voiceId) && choices.length > 0,
+    available: speaks && mayChange && Boolean(routine.bot.voiceId) && choices.length > 0,
     coHostBotId,
     coHosts: choices,
   };
@@ -67,6 +69,8 @@ export async function setSpokenBriefing(
 ): Promise<DozoSpokenBriefing> {
   const { prisma } = deps;
   const routine = await ownRoutine(prisma, actor, input.routineId);
+  // As routines.update: its owner changes it only while they may edit the bot.
+  await assertEditableBotInSpace(prisma, actor, routine.bot.id, { ignorePrivateMode: true });
   if (input.coHostBotId === null) {
     await prisma.$executeRaw`
       DELETE FROM dozo_spoken_briefings WHERE "routineId" = ${routine.id}`;

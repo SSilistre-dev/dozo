@@ -5,6 +5,7 @@ import {
   DOZO_MCP_CHAT_MAX_CHARS,
   DOZO_MCP_REPLY_MAX_CHARS,
   handleDozoMcpRequest,
+  isStopMessage,
 } from "@rakazo/adapters";
 import type { Actor, ProductEvent } from "@rakazo/contracts";
 import { ClientError, deadlineSignal, dozoTokenNonce } from "@rakazo/core";
@@ -27,7 +28,6 @@ import { dozoTokenBotIds, dozoTokenReachesBot } from "./dozo-token-bots.js";
 import { requestBodyLimit } from "./http/request-body-limit.js";
 import { throttleKey, windowCounter } from "./http/window-counter.js";
 import type { createRouter } from "./router.js";
-import { isStopMessage } from "./threads/thread-stop.js";
 
 export const DOZO_MCP_PATH = "/api/v1/dozo/mcp";
 /** RFC 9728: the endpoint's path inserted after the well-known prefix. */
@@ -184,13 +184,15 @@ export function dozoMcpOperations(
         await countSend();
         // The token mark: the run this message starts or reaches asks before any outside effect,
         // and nothing it names is taken as the owner's own word (dozo-token-run.ts).
-        const sent = await client.threads.send(
+        const { runId, seq } = await client.threads.send(
           { ...target, text, clientNonce: dozoTokenNonce(randomUUID()) },
           { signal },
         );
-        const outcome = await runOutcome(client, target, sent, signal);
+        // Only a message to people alone starts no run, and a token always names a bot.
+        if (!runId) throw new Error("A message to a bot started no run");
+        const outcome = await runOutcome(client, target, { runId, seq }, signal);
         if (outcome !== "completed") return { status: outcome };
-        return reply(client, target, sent.runId);
+        return reply(client, target, runId);
       }),
     readChat: (botId, chatId) =>
       asOwner(async () => {

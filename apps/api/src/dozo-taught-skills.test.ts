@@ -44,10 +44,19 @@ const {
 
 const actor = { userId: "ada", spaceId: "space-1", email: "ada@example.test" } as never;
 
-function setup(computer: Record<string, unknown> | null, provisionKind?: () => Promise<string>) {
+function setup(
+  computer: Record<string, unknown> | null,
+  provisionKind?: () => Promise<string>,
+  bot: Record<string, unknown> = {},
+  own: Record<string, unknown> | null = null,
+) {
   const runs = { updateManyAndReturn: vi.fn() };
   const prisma = {
-    bot: { findFirst: vi.fn(async () => ({ id: "bot-1", computer })) },
+    bot: {
+      findUnique: vi.fn(async () => ({ id: "bot-1", spaceId: "space-1", computer, ...bot })),
+    },
+    thread: { findUnique: vi.fn(async () => null) },
+    computer: { findUnique: vi.fn(async () => own) },
     run: runs,
   };
   const service = createTaughtSkillsService({
@@ -101,6 +110,24 @@ describe("start", () => {
     expect(upstream.start).toHaveBeenCalledTimes(3);
     expect(allowance.usedUp).toHaveBeenCalledOnce();
   });
+
+  it("checks the person's own computer on a private bot, not the bot's", async () => {
+    allowance.usedUp.mockResolvedValue(true);
+    const running = { ...stopped, state: "running", providerRef: "ref" };
+    const privately = { conversationMode: "private" };
+    await expect(
+      setup(running, undefined, privately, stopped).service.start(actor, "bot-1", "Sign in"),
+    ).rejects.toBeInstanceOf(SandboxAllowanceUsedError);
+    await setup(stopped, undefined, privately, running).service.start(actor, "bot-1", "Sign in");
+    expect(upstream.start).toHaveBeenCalledOnce();
+  });
+
+  it("leaves a bot of another Space to upstream's own refusal", async () => {
+    allowance.usedUp.mockResolvedValue(true);
+    await setup(stopped, undefined, { spaceId: "space-2" }).service.start(actor, "bot-1", "x");
+    expect(allowance.usedUp).not.toHaveBeenCalled();
+    expect(upstream.start).toHaveBeenCalledOnce();
+  });
 });
 
 const at = "2026-01-01T00:00:00.000Z";
@@ -120,6 +147,7 @@ const member = { userId: "bob", spaceId: "space-1", email: "bob@example.test" } 
 function saving(
   options: {
     skill?: Record<string, unknown>;
+    bot?: Record<string, unknown>;
     stored?: Record<string, unknown> | null;
     cards?: Array<{ id: string; blocks: unknown[] }>;
     events?: Array<{ id: string; payload: unknown }>;
@@ -154,6 +182,12 @@ function saving(
           ...options.stored,
         };
   const steps: string[] = [];
+  // The bot's shared chat, and each member's own with it.
+  const thread = {
+    findUnique: vi.fn(async ({ where }: { where: Record<string, unknown> }) => ({
+      id: where.botId ? "thread-1" : "thread-own",
+    })),
+  };
   const update = vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
     steps.push("update");
     return { ...skill, ...data };
@@ -179,7 +213,10 @@ function saving(
       ),
       update,
     },
-    bot: { findUnique: vi.fn(async () => ({ id: "bot-1", thread: { id: "thread-1" } })) },
+    bot: {
+      findFirst: vi.fn(async () => ({ id: "bot-1", userId: "ada", ...options.bot })),
+    },
+    thread,
     message: { findMany: vi.fn(async () => options.cards ?? []) },
     event: {
       findMany: vi.fn(async () => options.events ?? []),
@@ -193,7 +230,7 @@ function saving(
       steps.push("commit");
       return result;
     }),
-    bot: { findUnique: vi.fn(async () => ({ id: "bot-1", thread: { id: "thread-1" } })) },
+    thread,
   };
   upstream.updateDraft.mockImplementation(async () => {
     steps.push("card");
@@ -290,6 +327,34 @@ describe("save", () => {
     expect(steps).toContain("forget values");
     expect(written()).toMatchObject({ userId: "bob", playbook });
     expect(written().recording).toEqual({ events: [], snapshots: [] });
+  });
+
+  it("tells only its teacher's own chat about a skill taught on their own computer", async () => {
+    const { service, append } = saving({
+      skill: { memberUserId: "ada" },
+      bot: { userId: "maker", conversationMode: "private" },
+    });
+    await service.save(actor, "skill-1");
+    expect(append).toHaveBeenCalledWith(expect.objectContaining({ threadId: "thread-own" }));
+  });
+
+  it("refuses someone who may not edit the bot, and writes nothing", async () => {
+    for (const [skill, bot, refusal] of [
+      [{}, { spaceRole: "user" }, { kind: "FORBIDDEN" }],
+      [{}, { conversationMode: "private" }, { kind: "FORBIDDEN" }],
+      [{}, { access: "selected" }, IsolationError],
+      [{ status: "saved" }, { spaceRole: "user" }, { kind: "FORBIDDEN" }],
+    ] as const) {
+      const { service, update, tx } = saving({ skill, bot });
+      const save =
+        "status" in skill
+          ? service.decideSavedValues(member, "skill-1", { steps: [], decisions: {} })
+          : service.save(member, "skill-1");
+      if (refusal === IsolationError) await expect(save).rejects.toBeInstanceOf(IsolationError);
+      else await expect(save).rejects.toMatchObject(refusal);
+      expect(update).not.toHaveBeenCalled();
+      expect(tx.$queryRaw).not.toHaveBeenCalled();
+    }
   });
 
   it("refuses decisions for a saved skill, and saves one without them", async () => {
@@ -687,7 +752,7 @@ describe("decideSavedValues", () => {
     await service.decideSavedValues(actor, "skill-1", { steps: old.steps, decisions });
     expect(tx.event.findMany).not.toHaveBeenCalled();
     const none = saving({ skill: { status: "saved", playbook: old } });
-    none.tx.bot.findUnique.mockResolvedValueOnce(null as never);
+    none.tx.thread.findUnique.mockResolvedValueOnce(null as never);
     await none.service.decideSavedValues(actor, "skill-1", { steps: old.steps, decisions });
     expect(none.tx.message.findMany).not.toHaveBeenCalled();
   });

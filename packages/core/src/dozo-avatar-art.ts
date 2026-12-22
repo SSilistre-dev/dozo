@@ -1,6 +1,8 @@
-import { BotAvatarValueSchema, parseBotAvatarValue } from "@rakazo/contracts";
+import type { BotAvatarSet } from "@rakazo/contracts";
+import { botAvatarPhoto, parseBotAvatarValue } from "@rakazo/contracts";
 import { darkTokens } from "@rakazo/ui-tokens";
 import { resolvePersonaColorDef } from "./avatars/bot-avatar-colors.js";
+import { illustratedAvatar } from "./avatars/illustrated-avatar.js";
 import type { DozoCharacter, DozoPaint } from "./dozo-avatar-art-drawings.js";
 import { DOZO_AVATAR_ART, DOZO_BOT_PALETTE, DOZO_CHARACTERS } from "./dozo-avatar-art-drawings.js";
 
@@ -8,6 +10,17 @@ export type { DozoCharacter, DozoPaint, DozoShape } from "./dozo-avatar-art-draw
 export { DOZO_AVATAR_ART, DOZO_BOT_PALETTE, DOZO_CHARACTERS } from "./dozo-avatar-art-drawings.js";
 export type { DozoAvatarGroup } from "./dozo-avatar-art-layout.js";
 export { dozoAvatarLayout } from "./dozo-avatar-art-layout.js";
+
+/**
+ * The avatar packs the picker offers: the Dozo characters, and upstream's birds. Upstream's other
+ * sets draw its own mascot, so they are not offered.
+ */
+export const DOZO_AVATAR_PACKS = ["organic", "birds"] as const satisfies readonly BotAvatarSet[];
+
+/** The pack a stored set is drawn as: a set that is not offered is drawn as the Dozo character. */
+export function dozoAvatarPack(set?: string | null): (typeof DOZO_AVATAR_PACKS)[number] {
+  return DOZO_AVATAR_PACKS.find((pack) => pack === set) ?? "organic";
+}
 
 export function dozoHashSeed(seed: string): number {
   "worklet";
@@ -104,17 +117,24 @@ export function dozoAvatarSvg(
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}" viewBox="0 0 64 64"><rect width="64" height="64" rx="18" fill="${darkTokens.background}"/><g transform="translate(32 33) scale(0.78) translate(-32 -32.5)">${shapes.join("")}</g></svg>`;
 }
 
-/** A static notification portrait: the bot's saved photo, or the character it is drawn as. */
-export function notificationAvatarSource(bot: { id: string; color: string }): string {
-  const parsed = BotAvatarValueSchema.safeParse(bot.color).success
-    ? parseBotAvatarValue(bot.color)
-    : undefined;
-  if (parsed?.kind === "image") return parsed.imageUrl;
-  const drawing = dozoAvatarSvg(
-    dozoCharacterForLook(bot.id, bot.color),
-    96,
-    dozoBotColor(bot.id, bot.color) ?? darkTokens.foreground,
-  );
+/**
+ * A static notification portrait: the bot's saved photo, its bird, or the character it is drawn
+ * as. Every drawing stands on its own tile, so the page behind it, which upstream's callers name,
+ * changes nothing.
+ */
+export function notificationAvatarSource(
+  bot: { id: string; color: string; avatarSet?: string | null },
+  _page?: "light" | "dark",
+): string {
+  const photo = botAvatarPhoto(bot.color);
+  if (photo) return photo;
+  const drawing =
+    illustratedAvatar(dozoAvatarPack(bot.avatarSet), bot.color, bot.id) ??
+    dozoAvatarSvg(
+      dozoCharacterForLook(bot.id, bot.color),
+      96,
+      dozoBotColor(bot.id, bot.color) ?? darkTokens.foreground,
+    );
   return `data:image/svg+xml,${encodeURIComponent(drawing)}`;
 }
 

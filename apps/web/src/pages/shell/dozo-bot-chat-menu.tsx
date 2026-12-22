@@ -59,12 +59,16 @@ export function DozoBotChatMenu({
     onFailed: (error) => toastError(t`Something went wrong. Try again.`, error),
   });
   const now = new Date();
+  // Offered only where the server takes it: to who made the chat or may edit its bot.
+  const canChange = chat.canChange ?? true;
   return (
     <ContextMenuContent aria-label={t`Actions for ${chat.name}`} className="w-[240px]">
-      <ContextMenuItem onClick={onRename}>
-        <Pencil />
-        {t`Rename`}
-      </ContextMenuItem>
+      {canChange ? (
+        <ContextMenuItem onClick={onRename}>
+          <Pencil />
+          {t`Rename`}
+        </ContextMenuItem>
+      ) : null}
       <ContextMenuItem onClick={() => change.run({ kind: chat.unread ? "read" : "unread" })}>
         {chat.unread ? <BellDot /> : <Bell />}
         {chat.unread ? t`Mark as Read` : t`Mark as Unread`}
@@ -97,11 +101,15 @@ export function DozoBotChatMenu({
         name={chat.name}
         onClose={() => {}}
       />
-      <ContextMenuSeparator />
-      <ContextMenuItem onClick={() => change.run({ kind: "archive" })}>
-        <Archive />
-        {t`Archive`}
-      </ContextMenuItem>
+      {canChange ? (
+        <>
+          <ContextMenuSeparator />
+          <ContextMenuItem onClick={() => change.run({ kind: "archive" })}>
+            <Archive />
+            {t`Archive`}
+          </ContextMenuItem>
+        </>
+      ) : null}
     </ContextMenuContent>
   );
 }

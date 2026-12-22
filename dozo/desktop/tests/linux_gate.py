@@ -96,6 +96,19 @@ def until(what, check, seconds=30):
     sys.exit(2)
 
 
+def the_window():
+    """Waits for the app's one window. The same search answers which: the window manager takes a
+    new window off screen for a moment as it frames it, so a second search can find none."""
+    found = []
+
+    def shown():
+        found[:] = windows()
+        return len(found) == 1
+
+    until("the window is on screen", shown)
+    return found[0]
+
+
 def stays(what, check, seconds=3):
     """True for the whole time: a process that is still there, a window that stays away."""
     end = time.time() + seconds
@@ -419,8 +432,7 @@ setInterval(() => fetch('/alive'), 300);
     try:
         time.sleep(1)
         app = subprocess.Popen([binary], env=env, stderr=(work / "app.log").open("w"))
-        until("the window is on screen", lambda: len(windows()) == 1)
-        window = windows()[0]
+        window = the_window()
         subprocess.run(["xdotool", "windowmove", "--sync", window, "0", "0"], check=True)
         until("the page has loaded", lambda: "/alive" in report)
         source = subprocess.Popen(

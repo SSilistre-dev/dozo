@@ -2,6 +2,7 @@ import type { AssistantMessage } from "@earendil-works/pi-ai";
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import { POOL_REFUSED_COOLDOWN_MS } from "@rakazo/core";
 import type * as Db from "@rakazo/db";
+import { personalModelIn } from "@rakazo/db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const db = vi.hoisted(() => ({
@@ -9,6 +10,8 @@ const db = vi.hoisted(() => ({
   rests: new Map<string, Date>(),
   /** Providers whose pool the person turned off. */
   off: new Set<string>(),
+  /** What the pool last asked the person's connections for. */
+  asked: undefined as unknown,
   readConnectionRests: vi.fn(),
   modelPoolsTurnedOff: vi.fn(),
   findModelCredentialById: vi.fn(),
@@ -74,12 +77,13 @@ function deps(more: Record<string, string> = {}) {
   return {
     prisma: {
       userModelCredential: {
-        findMany: vi.fn(async () =>
-          ["a", "b", "c", "d", "e", ...Object.keys(more)].map((id) => ({
+        findMany: vi.fn(async (query: { where: unknown }) => {
+          db.asked = query.where;
+          return ["a", "b", "c", "d", "e", ...Object.keys(more)].map((id) => ({
             id,
             secretId: `secret-${id}`,
-          })),
-        ),
+          }));
+        }),
       },
       secret: {
         findFirst: vi.fn(async ({ where }: { where: { id: string } }) =>
@@ -91,7 +95,7 @@ function deps(more: Record<string, string> = {}) {
   } as never;
 }
 
-const run = { userId: USER, modelPinned: false };
+const run = { userId: USER, spaceId: "space-1", modelPinned: false };
 const selected = (id = "a") => ({ provider: "provider-a", id: MODEL, credential: credential(id) });
 
 beforeEach(() => {
@@ -141,6 +145,15 @@ describe("loadRunModelPool", () => {
     // c signs in with a subscription and joins; d and e cannot be read.
     expect(pool).toMatchObject({ credential: { id: "a" }, members: ["b", "c"] });
     expect(pool?.opensAt).toBeUndefined();
+  });
+
+  it("reads only connections the organization of the run's own Space lets it use", async () => {
+    // The chosen one rests, so the run starts on another, read in the same Space.
+    db.rests.set("a", new Date(now + HOUR));
+    await loadRunModelPool(deps(), run, selected(), now);
+    expect(db.asked).toEqual(personalModelIn(run, "provider-a"));
+    expect(JSON.stringify(db.asked)).toContain("space-1");
+    expect(db.findModelCredentialById.mock.calls[0]?.[1]).toMatchObject({ spaceId: "space-1" });
   });
 
   it("counts one subscription account once, however many connections signed in to it", async () => {

@@ -37,7 +37,16 @@ describe("handoff_to_bot", () => {
       deps: {},
       run: { id: "run-a", spaceId: "space-1", threadId: "thread-a", botId: "bot-a" },
       thread: { id: "thread-a", groupId },
-      state: { handedOff: false },
+      state: {
+        handedOff: false,
+        // Nothing written before the handoff.
+        reply: {
+          messageSegments: [],
+          currentTextSegment: "",
+          narrationSoFar: "",
+          workingNotes: [],
+        },
+      },
       secrets: [],
     } as unknown as RunContext;
     const call = {

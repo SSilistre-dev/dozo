@@ -15,7 +15,7 @@ HERE="$(cd "$(dirname "$0")" && pwd)"
 REPO="$(cd "$HERE/../.." && pwd)"
 OUT="$REPO/dozo/.stage/canli"
 NAME="dozo-pw-canli-$$"
-NODE_IMAGE="${DOZO_NODE_IMAGE:-node:24.22-slim}"
+NODE_IMAGE="${DOZO_NODE_IMAGE:-node:24.24-slim}"
 
 say() { printf 'canli: %s\n' "$*" >&2; }
 verdict() { echo "CANLI: FAIL (0 senaryo)"; exit 2; }

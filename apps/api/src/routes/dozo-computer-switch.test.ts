@@ -8,6 +8,7 @@ const fake = vi.hoisted(() => ({
   recover: vi.fn(),
   ensure: vi.fn(),
   held: new Set<string>(),
+  access: "space",
   lost: false,
   logged: vi.fn(),
 }));
@@ -25,6 +26,8 @@ vi.mock("@rakazo/db", () => {
   class LeaseHeldError extends Error {}
   return {
     LeaseHeldError,
+    assertCanChangeLockedBot: async () => ({ access: fake.access }),
+    botAccessOf: (bot: { access: string }) => bot.access,
     assertLeaseHeld: async () => {
       if (fake.lost) throw new Error("Lost the lease");
     },
@@ -98,6 +101,7 @@ beforeEach(() => {
   fake.logged.mockReset();
   fake.held.clear();
   fake.lost = false;
+  fake.access = "space";
   lapsed = [];
   executed = [];
   flippedTo = undefined;
@@ -145,6 +149,21 @@ describe("switching a bot's computer", () => {
       prisma,
       expect.objectContaining({ userId: "space-owner" }),
     );
+  });
+
+  it("keeps a bot shared with selected people off the Team Computer", async () => {
+    fake.ensure.mockResolvedValue(team);
+    fake.access = "selected";
+    await expect(switchTo("team", "own")).rejects.toThrow("restricted access");
+    expect(fake.move).not.toHaveBeenCalled();
+    // Restricted after the first check: the switch itself refuses.
+    fake.access = "space";
+    fake.move.mockImplementation(async (_deps, input: { flip: () => Promise<void> }) => {
+      fake.access = "selected";
+      await input.flip();
+    });
+    await expect(switchTo("team", "own")).rejects.toThrow("restricted access");
+    expect(flippedTo).toBeUndefined();
   });
 
   it("never changes the bot's computer once its lease is lost", async () => {

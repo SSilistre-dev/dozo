@@ -19,7 +19,11 @@ import {
   namesTarget,
 } from "./dozo-isolation-inputs.test-support.js";
 import { releaseWaitingRun, seedWaitingRun } from "./dozo-isolation-seed.test-support.js";
-import { DESIGNED_SHARING, DESIGNED_SHARING_SOMETIMES } from "./dozo-isolation-sharing.js";
+import {
+  DESIGNED_SHARING,
+  DESIGNED_SHARING_SOMETIMES,
+  OPEN_TO_BOT_USERS,
+} from "./dozo-isolation-sharing.js";
 import { snapshot, snapshotDiff } from "./dozo-isolation-snapshot.test-support.js";
 import type { Call, Caller, Outcome } from "./dozo-isolation-sweep.test-support.js";
 import {
@@ -66,9 +70,14 @@ const OWNER_WRITES_FIRST = new Set(["bots/reorder", "skills/appendEvent"]);
 /**
  * Writes the owner's control makes after its other writes: an allowed domain limits who may join
  * the owner's organization, so the invitation to the owner's own address is accepted before it.
- * Its removal, a destructive call, lifts the limit again at the end.
+ * Its removal, a destructive call, lifts the limit again at the end. A policy and a member's budget
+ * limit the owner's later calls the same way.
  */
-const OWNER_WRITES_LAST = new Set(["organizations/members/addAllowedDomain"]);
+const OWNER_WRITES_LAST = new Set([
+  "organizations/members/addAllowedDomain",
+  "organizations/setPolicy",
+  "organizations/members/setBudget",
+]);
 
 /**
  * Removals the owner's control makes last, in this order: everything else hangs off what they
@@ -569,6 +578,52 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
       ).toEqual([]);
     }, 900_000);
 
+    // Before the members' own sweep, which changes S: these calls are all refused, so they do not.
+    it("refuses who may only use S's bots every fork write not listed as theirs", async () => {
+      const { C, S } = world;
+      const caller: Caller = {
+        name: "C (may use, not edit) on S",
+        cookie: C.cookie,
+        spaceId: S.spaceId,
+        target: S,
+        expect: "shared",
+        knowsOwner: true,
+      };
+      const ofBot = (
+        ["botId", "secondBotId", "chatId", "routineId", "taughtSkillId", "draftSkillId"] as const
+      ).map((key) => (procedure: Procedure) => namesKey(procedure, S, key));
+      const writes = swept().filter(
+        (procedure) =>
+          procedure.path.startsWith("dozo") &&
+          !READ.test(procedure.path.split("/").pop() ?? "") &&
+          ofBot.some((names) => names(procedure)),
+      );
+      const paths = writes.map((procedure) => procedure.path);
+      expect(
+        Object.keys(OPEN_TO_BOT_USERS).filter((path) => !paths.includes(path)),
+        "procedures listed as open that name no bot now",
+      ).toEqual([]);
+      expect(paths).toEqual(
+        expect.arrayContaining(["dozoBotModelBackups/set", "dozoNotifyLevels/bot/set"]),
+      );
+      const bots = { where: { spaceId: S.spaceId } };
+      await world.db.bot.updateMany({ ...bots, data: { spaceRole: "user" } });
+      try {
+        const outcomes = await sweep(
+          world.app,
+          [caller],
+          writes.filter((procedure) => !(procedure.path in OPEN_TO_BOT_USERS)),
+        );
+        // A refusal for another reason (400, 409) would say nothing about who may do it.
+        const through = outcomes
+          .filter((outcome) => outcome.foreign && ![403, 404].includes(outcome.status))
+          .map(line);
+        expect(through, named("open to someone who may not edit the bot", through)).toEqual([]);
+      } finally {
+        await world.db.bot.updateMany({ ...bots, data: { spaceRole: "editor" } });
+      }
+    }, 300_000);
+
     it("shows S's member and guest only what S shares by design", async () => {
       const { A, C, D, S } = world;
       const callers: Caller[] = [C, D].map((person) => ({
@@ -901,7 +956,9 @@ describeWithDatabase("the designed sharing table", () => {
     const unseen = Object.entries(DESIGNED_SHARING).flatMap(([path, kinds]) =>
       kinds.filter((kind) => !designedSeen.get(path)?.has(kind)).map((kind) => `${path}: ${kind}`),
     );
-    expect(unseen, "designed sharing pairs no call showed (stale entries)").toEqual([]);
+    expect(unseen, named("designed sharing pairs no call showed (stale entries)", unseen)).toEqual(
+      [],
+    );
   });
 
   it("says for every pair seen only some of the time when it is shown and when it is not", () => {

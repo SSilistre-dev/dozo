@@ -1,5 +1,6 @@
 import type { Prisma, PrismaClient } from "./database/client.js";
 import { storedText } from "./database/text-sanitization.js";
+import { requirePermanentApprovals } from "./dozo-command-rules.js";
 
 /**
  * "Allow in this chat" (`dozo_chat_allows`): what a member allowed on an approval card for their
@@ -17,12 +18,13 @@ type DozoChatAllowTarget = {
   matchValue: string;
 };
 
-/** Saves one target for the member in the chat, once. */
+/** Saves one target for the member in the chat, once; refused as a permanent approval would be. */
 export async function saveDozoChatAllow(
   tx: Prisma.TransactionClient,
   chat: { threadId: string; userId: string; spaceId: string },
   target: { matchKind: string; matchValue: string },
 ): Promise<void> {
+  await requirePermanentApprovals(tx, chat.spaceId);
   // Stored as the approval rule it stands for would be, so it matches the same calls.
   const value = storedText(target.matchValue, "matchValue");
   await tx.$executeRaw`
@@ -33,7 +35,7 @@ export async function saveDozoChatAllow(
 
 /** What the member allowed in this chat, for their run's gate there. */
 export function listDozoChatAllows(
-  db: Db,
+  db: Pick<PrismaClient, "$queryRaw">,
   key: { threadId: string; userId: string },
 ): Promise<DozoChatAllowTarget[]> {
   return db.$queryRaw<DozoChatAllowTarget[]>`

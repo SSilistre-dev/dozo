@@ -54,7 +54,11 @@ const actor: Actor = {
   email: "user@example.test",
   isDeploymentOwner: false,
 };
-const prisma = { space: { findUnique: async () => null } } as unknown as RouterDeps["prisma"];
+const bot = { id: "bot-1", userId: "maker", spaceRole: "editor" };
+const prisma = {
+  space: { findUnique: async () => null },
+  bot: { findFirst: async () => bot },
+} as unknown as RouterDeps["prisma"];
 
 function client(withEmail = true) {
   const email = withEmail ? { send: spies.send } : undefined;
@@ -244,6 +248,23 @@ describe("a bot marked by text sent with a token", () => {
     spies.confirm.mockRejectedValue(new Error("Confirm it's you"));
     await expect(client().dozoAccessTokens.trustBot({ botId: "bot-1" })).rejects.toThrow();
     expect(spies.trust).toHaveBeenCalledOnce();
+  });
+
+  it("is not trusted again by someone who may chat with it but not edit it", async () => {
+    spies.resolve.mockResolvedValue(chat);
+    bot.spaceRole = "user";
+    try {
+      await expect(client().dozoAccessTokens.trustBot({ botId: "bot-1" })).rejects.toMatchObject({
+        kind: "FORBIDDEN",
+      });
+      expect(spies.trust).not.toHaveBeenCalled();
+      spies.tainted.mockResolvedValue(true);
+      expect(await client().dozoAccessTokens.botMark({ botId: "bot-1" })).toEqual({
+        marked: false,
+      });
+    } finally {
+      bot.spaceRole = "editor";
+    }
   });
 
   it("refuses a chat that is not a bot's, and is in the activity log", async () => {

@@ -33,7 +33,7 @@ vi.mock("@rakazo/db", async () => {
     siteSignupPolicy: vi.fn(async (_db: unknown, env: Parameters<typeof signupPolicyFromEnv>[0]) =>
       signupPolicyFromEnv(env),
     ),
-    bootstrapUserSpace: vi.fn(async () => ({ spaceId: "space-1" })),
+    bootstrapSessionSpace: vi.fn(async () => ({ spaceId: "space-1" })),
     leaveInvitedSpaces: vi.fn(async () => ({ ownedOrganizationIds: [] })),
     personalOrganizationIds: vi.fn(async () => []),
     clearAccountIdentity: vi.fn(async () => undefined),

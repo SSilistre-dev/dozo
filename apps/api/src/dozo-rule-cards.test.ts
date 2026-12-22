@@ -1,5 +1,5 @@
-import type { ActionApprovalRule } from "@rakazo/core";
 import { connectionToolRuleValue } from "@rakazo/contracts";
+import type { ActionApprovalRule } from "@rakazo/core";
 import { describe, expect, it, vi } from "vitest";
 import {
   alwaysTargets,
@@ -43,7 +43,9 @@ describe("alwaysTargets", () => {
       await alwaysTargets(noServer, effect("schedule_create", { watch: { kind: "tool" } })),
     ).toEqual({ tools: ["schedule_create"] });
     expect(await alwaysTargets(noServer, effect("multi", {}, []))).toBeUndefined();
-    expect(await alwaysTargets(noServer, effect("multi", {}, ["a_send", "resume"]))).toBeUndefined();
+    expect(
+      await alwaysTargets(noServer, effect("multi", {}, ["a_send", "resume"])),
+    ).toBeUndefined();
     const scoped = { connectionId: "c-1", path: "send", connectionName: "Mail" };
     // The connection is gone since the card was shown.
     expect(await alwaysTargets(noServer, effect("multi", {}, [scoped]))).toBeUndefined();
@@ -52,8 +54,9 @@ describe("alwaysTargets", () => {
 
 describe("rulesPassCard", () => {
   it("passes a card every action of which an always-allow rule allows", () => {
-    expect(rulesPassCard([allow("tool", "gmail_send")], "gmail_send", { tools: ["gmail_send"] }))
-      .toBe(true);
+    expect(
+      rulesPassCard([allow("tool", "gmail_send")], "gmail_send", { tools: ["gmail_send"] }),
+    ).toBe(true);
     const batch = { tools: ["a_send", "b_send"], batch: true as const };
     expect(rulesPassCard([allow("tool", "a_send")], "multi", batch)).toBe(false);
     expect(rulesPassCard([allow("tool", "a_send"), allow("tool", "b_send")], "multi", batch)).toBe(
@@ -90,7 +93,12 @@ describe("rulesPassCard", () => {
   });
 
   it("passes an action on a connection only by a rule for that connection as it is now", () => {
-    const tool = { connectionId: "c-1", path: "send", connectionName: "Mail", connectionRevision: 2 };
+    const tool = {
+      connectionId: "c-1",
+      path: "send",
+      connectionName: "Mail",
+      connectionRevision: 2,
+    };
     const card = { tools: [tool], batch: true as const };
     expect(
       rulesPassCard([allow("connection_tool", connectionToolRuleValue(tool))], "multi", card),
@@ -109,6 +117,8 @@ describe("rulesPassCard", () => {
 /** The member's waiting runs, each with one card: `always` whether it offers Always allow. */
 function store(
   cards: Array<{ kind: string; always?: boolean; effect?: boolean; batch?: unknown }>,
+  /** Whether the organization lets its members keep always-allow rules. */
+  allowPermanentApprovals = true,
 ) {
   const ask = (index: number, always: boolean) => ({
     kind: "ask",
@@ -149,6 +159,9 @@ function store(
             };
       },
     },
+    space: {
+      findUniqueOrThrow: async () => ({ organization: { allowPermanentApprovals } }),
+    },
     spaceSettingOverride: { findUnique: async () => null },
     userActionApprovalRule: { findMany: async () => [allow("tool", "gmail_send")] },
     mcpServer: { findUnique: async () => null },
@@ -171,6 +184,13 @@ describe("findRuleCoveredCards", () => {
     expect(await findRuleCoveredCards(prisma, member)).toEqual([
       { runId: "run-0", threadId: "thread-1", messageId: "message-0" },
     ]);
+  });
+
+  it("finds none while the organization allows no permanent approvals", async () => {
+    const prisma = store([{ kind: "gmail_send" }], false) as unknown as Parameters<
+      typeof findRuleCoveredCards
+    >[0];
+    expect(await findRuleCoveredCards(prisma, member)).toEqual([]);
   });
 
   it("reads no rules when nothing of the member's waits", async () => {

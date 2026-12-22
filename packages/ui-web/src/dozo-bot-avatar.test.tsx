@@ -2,7 +2,7 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { BOT_COLOR_LIST } from "@rakazo/contracts";
-import { DOZO_CHARACTERS } from "@rakazo/core";
+import { DOZO_AVATAR_PACKS, DOZO_CHARACTERS } from "@rakazo/core";
 import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
@@ -53,8 +53,8 @@ afterEach(() => {
 });
 
 describe("BotAvatar", () => {
-  it("draws a Dozo character and none of upstream's art, whichever avatar set the bot has", () => {
-    for (const avatarSet of [undefined, "organic", "rakazo"] as const) {
+  it("draws a Dozo character and none of upstream's art for every set but the birds", () => {
+    for (const avatarSet of [undefined, "organic", "rakazo", "graphic", "matte"] as const) {
       const { container } = mount(
         <BotAvatar color={hexOf("blue")} identity="bot-1" avatarSet={avatarSet} size={40} />,
       );
@@ -64,6 +64,26 @@ describe("BotAvatar", () => {
       expect(container.querySelectorAll("svg")).toHaveLength(1);
       expect(container.querySelector(UPSTREAM_ART)).toBeNull();
     }
+  });
+
+  it("draws every pack the picker offers differently: a bird in the birds pack", async () => {
+    const drawings = [];
+    for (const avatarSet of DOZO_AVATAR_PACKS) {
+      const { container } = mount(
+        <BotAvatar color={hexOf("blue")} identity="bot-1" avatarSet={avatarSet} size={24} />,
+      );
+      await vi.waitFor(() => expect(container.querySelector("svg, img")).not.toBeNull());
+      drawings.push(container.querySelector("svg, img")?.outerHTML);
+      expect(container.querySelector(".dozo-avatar") === null).toBe(avatarSet === "birds");
+    }
+    expect(new Set(drawings).size).toBe(DOZO_AVATAR_PACKS.length);
+  });
+
+  it("keeps a picked shape's character in the birds pack", () => {
+    const { container } = mount(
+      <BotAvatar color={`${hexOf("violet")}::shape_2`} identity="bot-1" avatarSet="birds" />,
+    );
+    expect(avatarIn(container).dataset.character).toBe("hana");
   });
 
   it("lets the colour and a picked shape choose the character", () => {
@@ -102,6 +122,16 @@ describe("BotAvatar", () => {
   ])("shows a %s run as %s", (status, state) => {
     const { container } = mount(<BotAvatar color="" identity="bot-1" status={status} />);
     expect(avatarIn(container).dataset.state).toBe(state);
+  });
+
+  it("draws a bot that comes without a colour like one whose colour is empty", () => {
+    const none = undefined as unknown as string;
+    for (const avatarSet of ["organic", "birds"] as const) {
+      const bare = mount(<BotAvatar color={none} identity="bot-1" avatarSet={avatarSet} />);
+      const empty = mount(<BotAvatar color="" identity="bot-1" avatarSet={avatarSet} />);
+      expect(bare.container.innerHTML).toBe(empty.container.innerHTML);
+      expect(avatarIn(bare.container)).toBeTruthy();
+    }
   });
 
   it("lets an explicit activity win over the run status", () => {
@@ -230,9 +260,11 @@ describe("the wrapper in place of upstream's module", () => {
 
   it("is what the package exports", () => {
     expect(ui.BotAvatar).toBe(BotAvatar);
-    expect(ui.BotShapePreview).toBe(BotShapePreview);
     expect(ui.LogoAvatar).toBe(LogoAvatar);
     expect(ui.Wordmark).toBe(Wordmark);
+    // The avatar editor imports the shape preview by its own path.
+    const manifest = JSON.parse(readFileSync(join(import.meta.dirname, "../package.json"), "utf8"));
+    expect(manifest.exports["./components/ui/bot-shape-preview"]).toBe("./src/dozo-bot-avatar.tsx");
   });
 
   it("draws the members of a group avatar", () => {

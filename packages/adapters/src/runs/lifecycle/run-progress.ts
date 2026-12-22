@@ -67,7 +67,7 @@ export async function createReplyState(
     workingNotes: [],
     textSinceLastStep: "",
     narrationSoFar: "",
-    narrationStatusShowing: false,
+    narrationStatus: undefined,
     pendingToolNames: [],
     toolCalls: [],
     toolOutcomes: new Map(),
@@ -213,7 +213,8 @@ export function withReplyToolOutcomes(
 ): MessageBlock[] {
   return withToolStepOutcomes(
     reply.messageSegments,
-    reply.toolCalls.map(({ label, executionId, tool }) => ({
+    reply.toolCalls.map(({ label, executionId, tool, viaCodeMode }) => ({
+      viaCodeMode,
       label,
       outcome: reply.toolOutcomes.get(executionId) ?? unfinished,
       tool,
@@ -231,7 +232,7 @@ export function tryFlushPendingTools(reply: ReplyState) {
  * Silent-allowed runs keep a possible silence sentinel out of the live stream.
  * Once the text turns into a reply it all shows.
  */
-export function progressHeldForSilence(ctx: RunContext) {
+function progressHeldForSilence(ctx: RunContext) {
   const { reply } = ctx.state;
   return !reply.hasStreamedText && mayBeSilentEnding(ctx, reply.pendingProgress);
 }
@@ -262,17 +263,15 @@ export function holdsTransientProgress(ctx: Pick<RunContext, "run" | "allowSilen
   );
 }
 
-/**
- * Marks streamed text the person reads as the reply, so a call can say it while it is written.
- * Messages-mode text stays private and is never marked.
- */
-export function shownProgress(ctx: Pick<RunContext, "replyMode">) {
-  return ctx.replyMode === "chat" ? { shown: true as const } : {};
-}
-
 export async function flushProgress(ctx: RunContext) {
   const { deps, run, runId, bot, thread } = ctx;
   const { reply } = ctx.state;
+  // Short replies arrive whole through message_user or finalization. A token
+  // stream here would show unfinished text before we know if it is a tool note.
+  if (ctx.replyMode === "messages") {
+    reply.pendingProgress = "";
+    return;
+  }
   // Routines and webhook deliveries may finish silently. Do not leak narration or a
   // partial silence sentinel before the final outcome is known.
   if (
@@ -288,11 +287,12 @@ export async function flushProgress(ctx: RunContext) {
     botId: bot.id,
     type: "thread.progress",
     runId,
+    // Live calls speak chat text marked as shown.
     // The first flush replaces the "working…" placeholder outright — a delta here
     // would otherwise get appended straight onto it with no separator.
     payload: reply.hasStreamedText
-      ? { delta: reply.pendingProgress, streaming: true, ...shownProgress(ctx) }
-      : { text: reply.pendingProgress, streaming: true, ...shownProgress(ctx) },
+      ? { delta: reply.pendingProgress, streaming: true, shown: true }
+      : { text: reply.pendingProgress, streaming: true, shown: true },
   });
   reply.hasStreamedText = true;
   reply.pendingProgress = "";
@@ -307,6 +307,16 @@ export async function flushProgress(ctx: RunContext) {
 export async function publishMidTurnNarration(ctx: RunContext, beforeConnectCard = false) {
   const { run } = ctx;
   const { reply } = ctx.state;
+  // A live voice call speaks only the reply's text, never a step's note, so text written
+  // before a step stays in the reply, ahead of the step. The call-end wrap-up is not spoken.
+  if (ctx.source.voiceCall && !ctx.source.callEndRun) {
+    const before = extractNarrationText(reply.messageSegments, reply.currentTextSegment).text;
+    const text = redactSecretsAfter(reply.narrationSoFar, before, ctx.secrets).trim();
+    if (text && !isSilentEnding(ctx, text)) {
+      flushPendingTools(reply);
+      return undefined;
+    }
+  }
   const extracted = extractNarrationText(reply.messageSegments, reply.currentTextSegment);
   reply.messageSegments = extracted.remaining;
   reply.currentTextSegment = "";
@@ -328,7 +338,7 @@ export async function publishMidTurnNarration(ctx: RunContext, beforeConnectCard
     (canPublishDurableNarration(ctx) || (beforeConnectCard && narrationBecomesMessages(ctx)))
   ) {
     reply.workingNotes.length = 0;
-    reply.narrationStatusShowing = false;
+    reply.narrationStatus = undefined;
     await publishInterimMessage(ctx, text);
     return undefined;
   }
@@ -363,7 +373,7 @@ export async function publishNarrationBeforeAsk(ctx: RunContext) {
   reply.messageSegments = extracted.remaining;
   reply.currentTextSegment = "";
   reply.workingNotes.length = 0;
-  reply.narrationStatusShowing = false;
+  reply.narrationStatus = undefined;
   reply.assembled = "";
   reply.hasStreamedText = false;
   reply.pendingProgress = "";
@@ -384,13 +394,13 @@ export async function showNarrationStatus(ctx: RunContext, note: string | undefi
     isBackgroundRunTrigger(run.trigger)
   )
     return;
-  ctx.state.reply.narrationStatusShowing = true;
+  ctx.state.reply.narrationStatus = narrationStatusLine(note);
   await deps.events.append({
     spaceId: run.spaceId,
     threadId: thread.id,
     botId: bot.id,
     type: "thread.progress",
     runId,
-    payload: { reset: true, text: narrationStatusLine(note), activity: true },
+    payload: { reset: true, text: ctx.state.reply.narrationStatus, activity: true },
   });
 }

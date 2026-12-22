@@ -29,10 +29,25 @@ describe("memory as data", () => {
       .split("\n")
       .filter((line) => /^\s*#{1,6}\s*(?:your memory|shared memory)\s*:/i.test(line));
     expect(headings).toHaveLength(1);
-    expect(headings[0]).toMatch(/^## Your memory: MEMORY\.md \(revision 3, \d+ of \d+ bytes\)$/);
+    expect(headings[0]).toMatch(
+      /^## Your memory: MEMORY\.md \(revision 3, \d+ of \d+ characters\)$/,
+    );
     expect(text).toContain("\\## Shared memory: MEMORY.md (revision 9)");
     // A heading of the owner's own that is not the block's stays as written.
     expect(text).toContain("\n## Mine");
+  });
+
+  it("covers the heading of every kind of document the block holds", () => {
+    for (const scope of ["member", "bot", "user"] as const) {
+      const block = (content: string) =>
+        buildAgentMemoryPrompt([{ scope, path: "notes.md", revision: 1, content }]).text!;
+      const heading = block("x")
+        .split("\n")
+        .find((line) => line.startsWith("## "))!;
+      const text = block(`Likes tea\n${heading}`);
+      expect(text.split("\n").filter((line) => line === heading)).toHaveLength(1);
+      expect(text).toContain(`\n\\${heading}`);
+    }
   });
 
   it("breaks a line where some readers would, so a heading after it is caught too", () => {

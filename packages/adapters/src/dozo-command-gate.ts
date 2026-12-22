@@ -9,8 +9,14 @@ import {
   runStartedFromOutside,
   toolAllowsStandingApproval,
 } from "@rakazo/core";
-import { readDozoCommandRules, readDozoHostedAsks, readRoutineWriter } from "@rakazo/db";
+import {
+  organizationPolicyForSpace,
+  readDozoCommandRules,
+  readDozoHostedAsks,
+  readRoutineWriter,
+} from "@rakazo/db";
 import { reviewArgsTooLong } from "./approvals/auto-review.js";
+import { DEV_SANDBOX_TOOL } from "./computers/dev-sandboxes/dev-sandbox.tool-definition.js";
 import { dozoBotAlwaysAsks } from "./dozo-bot-trust.js";
 import { runCameByToken } from "./dozo-token-run.js";
 import { routineTaskInstructions } from "./routines/routine-watch.js";
@@ -21,6 +27,9 @@ import { commandWatchFromTool } from "./tools/schedule-tools.js";
 
 /** The tool that runs a command on the bot's own computer. */
 export const HOSTED_SHELL_TOOL = "shell";
+/** Whether a call runs a command on the bot's computer or in one of its dev sandboxes. */
+const runsHostedCommand = (name: string, args: Record<string, unknown>) =>
+  name === HOSTED_SHELL_TOOL || (name === DEV_SANDBOX_TOOL && args.action === "exec");
 /** The tool whose command watch runs a command on the bot's computer later, unattended. */
 const SCHEDULE_TOOL = "schedule_create";
 /** The tools that work the bot's own screen: computer_act's actions, and launch_app's program. */
@@ -55,7 +64,8 @@ export const commandAsked = (args: Record<string, unknown>) => commandAsks.has(a
  * What the rules of the run's member for this bot say about the call's command on this computer
  * (packages/core/src/dozo-command-rule-match.ts). In a group chat the rules are those of the member
  * whose run it is. A call a block rule refuses is remembered for its refusal. A bot that always
- * asks (dozo-bot-trust.ts) has no allow rule.
+ * asks (dozo-bot-trust.ts) has no allow rule, nor does an organization that turned off permanent
+ * approvals.
  */
 export async function commandRuleMatch(
   ctx: RunContext,
@@ -72,7 +82,12 @@ export async function commandRuleMatch(
     computer,
   });
   if (match === "block") commandBlocks.add(args);
-  else if (match && (await dozoBotAlwaysAsks(ctx))) return undefined;
+  else if (
+    match &&
+    ((await dozoBotAlwaysAsks(ctx)) ||
+      !(await organizationPolicyForSpace(ctx.deps.prisma, ctx.run.spaceId)).allowPermanentApprovals)
+  )
+    return undefined;
   return match;
 }
 
@@ -95,7 +110,7 @@ export async function dozoHostedCommandHold(
   args: Record<string, unknown>,
 ): Promise<"review" | "person" | undefined> {
   if (heldAsInput(name, args)) return runInputHold(ctx, args);
-  if (name !== HOSTED_SHELL_TOOL) return undefined;
+  if (!runsHostedCommand(name, args)) return undefined;
   if (readOnlyCwd(args.cwd) && readOnlyPipeline(String(args.command ?? ""))) return undefined;
   const match = await hostedMatch(ctx, args);
   if (match === "block" || match === "allow") return undefined;
@@ -191,7 +206,13 @@ export async function dozoHostedReviewFacts(
   ctx: RunContext,
   name: string,
 ): Promise<{ outsideContent?: true; taskFromOutside?: true }> {
-  if (name !== HOSTED_SHELL_TOOL && name !== FILE_WRITE_TOOL && !SCREEN_TOOLS.has(name)) return {};
+  if (
+    name !== HOSTED_SHELL_TOOL &&
+    name !== DEV_SANDBOX_TOOL &&
+    name !== FILE_WRITE_TOOL &&
+    !SCREEN_TOOLS.has(name)
+  )
+    return {};
   const { trigger } = ctx.run;
   const ownersTask = ctx.source.ownerStartedRun || trigger === "routine" || trigger === "messaging";
   return {
@@ -202,7 +223,8 @@ export async function dozoHostedReviewFacts(
 
 /**
  * Whether the card for a call needs to offer Always allow: never for one held like input
- * (heldAsInput). Such a rule passes the tool for good in every run, outside content or not, so one
+ * (heldAsInput) or a dev sandbox's command, whose card is the tool's, not the command's. Such a
+ * rule passes the tool for good in every run, outside content or not, so one
  * tap on a card must not set it; a tool rule set in Settings still applies.
  */
 export function dozoHeldInputOnceOnly(
@@ -210,7 +232,7 @@ export function dozoHeldInputOnceOnly(
   args: Record<string, unknown>,
   hold: string | undefined,
 ): boolean {
-  return hold !== undefined && heldAsInput(name, args);
+  return hold !== undefined && (name === DEV_SANDBOX_TOOL || heldAsInput(name, args));
 }
 
 /**
@@ -265,7 +287,7 @@ export async function dozoHostedCommandGate<Plan extends string>(
     commandBlocks.add(args);
     return "deny";
   }
-  if (name !== HOSTED_SHELL_TOOL) return plan;
+  if (!runsHostedCommand(name, args)) return plan;
   const match = await hostedMatch(ctx, args);
   if (match === "block") return "deny";
   if (plan === "allow") return plan;

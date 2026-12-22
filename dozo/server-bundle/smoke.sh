@@ -125,7 +125,7 @@ LIMITS=(--cpus 3 --memory 6g)
 # Node and Postgres beside the bundle and the manifest the container downloads from, made with the
 # same scripts a release uses.
 docker run --rm --name "$NAME-pre" "${LIMITS[@]}" --user "$(id -u):$(id -g)" -v "$HERE:/bundle:ro" -v "$DIST:/dist" \
-  "${DOZO_NODE_IMAGE:-node:24.22-slim}" sh -c 'node /bundle/runtimes.mjs /dist '"$PLATFORM"' && node /bundle/manifest.mjs /dist file:///dist' \
+  "${DOZO_NODE_IMAGE:-node:24.24-slim}" sh -c 'node /bundle/runtimes.mjs /dist '"$PLATFORM"' && node /bundle/manifest.mjs /dist file:///dist' \
   || verdict FAIL
 
 # Without libssl3 the start stops before touching anything, with a message that names it.

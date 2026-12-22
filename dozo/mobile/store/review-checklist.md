@@ -63,8 +63,8 @@ so the store app shows email only and 4.8 does not apply.
 
 OK. In `apps/mobile/app.json` through anchored rules, branded Dozo texts, held by
 `dozo/mobile/check-config.mjs`: camera and photo library (attach images), photo library add (the
-share sheet's Save Image), microphone (calls and dictation, the same text from all three plugins
-that write it), speech recognition (calls and dictation), local network (a server on the user's
+share sheet's Save Image), microphone (calls, dictation and meeting recording, the same text from all
+three plugins that write it), speech recognition (calls and dictation), local network (a server on the user's
 network), and for the phone tools in Settings > Phone: calendar (read and add events), reminders
 (read and add, iPhone only), contacts and location while in use, each asked only when its switch is turned on;
 no background location. Face ID (app lock in Settings > General, asked only once its switch is

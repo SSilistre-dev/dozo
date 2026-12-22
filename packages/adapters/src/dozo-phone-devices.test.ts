@@ -20,6 +20,7 @@ type Device = {
   revokedAt: Date | null;
 };
 type Where = {
+  id?: string;
   userId?: string;
   revokedAt?: null;
   platform?: { in?: string[]; notIn?: string[] };
@@ -33,12 +34,14 @@ function fakePrisma() {
   /** When each kind was last turned on, by device and kind. */
   const since = new Map<string, Date>();
   const matches = (device: Device, where: Where = {}) =>
+    (where.id === undefined || device.id === where.id) &&
     (where.userId === undefined || device.userId === where.userId) &&
     (where.revokedAt !== null || device.revokedAt === null) &&
     (!where.platform?.in || where.platform.in.includes(device.platform)) &&
     !where.platform?.notIn?.includes(device.platform);
-  const live = (where: { heartbeatAt: { gt: Date }; device: Where }) =>
+  const live = (where: { heartbeatAt: { gt: Date }; device: Where; deviceId?: string }) =>
     [...connections]
+      .filter(([id]) => where.deviceId === undefined || id === where.deviceId)
       .filter(([, row]) => row.heartbeatAt > where.heartbeatAt.gt)
       .map(([deviceId, row]) => ({
         deviceId,
@@ -120,6 +123,22 @@ describe("a phone among the user's devices", () => {
     expect(await gateway.pairedSince("user-1")).toBeNull();
     pair("mac", "darwin");
     expect(await gateway.pairedSince("user-1")).toEqual(devices[1]!.createdAt);
+  });
+
+  it("answers for the computer asked about, never for another one", async () => {
+    const { pair, connect, devices, gateway } = fakePrisma();
+    pair("mac", "darwin");
+    pair("pc", "win32");
+    pair("phone", "ios");
+    connect("mac", ["shell"]);
+    connect("phone", ["calendar"]);
+    expect(await gateway.connected("user-1", "mac")).toMatchObject({ deviceId: "mac" });
+    expect(await gateway.connected("user-1", "pc")).toBeNull();
+    expect(await gateway.connected("user-1", "phone")).toBeNull();
+    // An approval older than the chosen computer's own pairing does not count for it.
+    expect(await gateway.pairedSince("user-1", "pc")).toEqual(devices[1]!.createdAt);
+    expect(await gateway.pairedSince("user-1", "phone")).toBeNull();
+    expect(await gateway.pairedSince("user-2", "mac")).toBeNull();
   });
 
   it("is not listed among the computers", async () => {

@@ -71,16 +71,16 @@ afterEach(() => {
 });
 
 const option = (value: string, label = value) => ({ value, label });
-// Upstream's shape: its own short list (credits first when offered), then everyone else by name.
+// Upstream's shape: its own short list (credits last when offered), then everyone else by name.
 const upstreamOptions = (credits: boolean) => ({
   main: [
-    ...(credits ? [option("__credits__", "Credits")] : []),
     option("openai-codex"),
     option("anthropic:sign-in"),
     option("openai"),
     option("anthropic:key"),
     option("openrouter"),
     option("google"),
+    ...(credits ? [option("__credits__", "Credits")] : []),
   ],
   rest: [option("amazon-bedrock"), option("groq"), option("openai-compatible"), option("zai")],
 });
@@ -100,15 +100,17 @@ function fakeModel(overrides: Partial<OnboardingModel> = {}): OnboardingModel {
   } as unknown as OnboardingModel;
 }
 
-function render(props: ComponentProps<typeof ModelStep>) {
+type Props = Omit<ComponentProps<typeof ModelStep>, "classic"> & { classic?: boolean };
+
+function render(props: Props) {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  act(() => root?.render(<ModelStep {...props} />));
+  act(() => root?.render(<ModelStep classic={false} {...props} />));
 }
 
-function rerender(props: ComponentProps<typeof ModelStep>) {
-  act(() => root?.render(<ModelStep {...props} />));
+function rerender(props: Props) {
+  act(() => root?.render(<ModelStep classic={false} {...props} />));
 }
 
 const lastModel = (): OnboardingModel => mocks.upstream.mock.lastCall?.[0].model;
@@ -159,9 +161,10 @@ describe("dozoProviderChoices", () => {
     expect(choices.first?.value).toBe("openai-codex");
   });
 
-  it("keeps credits first when they are offered", () => {
+  it("keeps credits in the short list, last, when they are offered", () => {
     const choices = dozoProviderChoices(upstreamOptions(true));
-    expect(values(choices.main).slice(0, 2)).toEqual(["__credits__", "openai-codex"]);
+    expect(values(choices.main).slice(-2)).toEqual(["openai-compatible", "__credits__"]);
+    expect(values(choices.rest)).not.toContain("__credits__");
     expect(choices.first?.value).toBe("openai-codex");
   });
 
@@ -187,6 +190,12 @@ describe("ModelStep", () => {
     expect(values(model.providerItems)).toContain("zai");
     const children = [...container.children].map((node) => node.getAttribute("data-testid"));
     expect(children).toEqual(["upstream", null]);
+  });
+
+  it("hands upstream its other props as they came", () => {
+    const onRetryCatalog = vi.fn();
+    render({ model: fakeModel(), fieldId: "f", classic: true, onRetryCatalog });
+    expect(mocks.upstream.mock.lastCall?.[0]).toMatchObject({ classic: true, onRetryCatalog });
   });
 
   it("preselects the first featured way once, and never over a choice already made", () => {

@@ -59,15 +59,15 @@ export function ConnectionFailed({ settings }: { settings: string }) {
   );
 }
 
-/** The MCP OAuth page: its state as the heading, the provider's reason under it, one way on. */
+/** The MCP OAuth page: its state as the heading, what went wrong under it, one way on. */
 export function McpOAuthResult({ error, done }: { error: string | null; done: boolean }) {
   return (
     <ResultPage
       title={
-        error ? (
-          <Trans>OAuth connection failed</Trans>
-        ) : done ? (
+        done ? (
           <Trans>Connected</Trans>
+        ) : error ? (
+          <Trans>OAuth connection failed</Trans>
         ) : (
           <Trans>Finishing MCP connection…</Trans>
         )

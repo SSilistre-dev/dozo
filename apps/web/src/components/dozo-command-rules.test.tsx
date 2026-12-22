@@ -198,6 +198,18 @@ it("offers arguments only where a prefix rule is allowed, or already saved", asy
   expect(choices("sh -c")).toEqual(["allow", "allow_prefix", "block"]);
 });
 
+it("offers only Block beside what a rule does while permanent approvals are off", async () => {
+  api.list.mockResolvedValue([
+    { ...rules[0], canAllow: false },
+    { ...rules[1], effect: "block", canAllow: false },
+  ]);
+  await render();
+  await vi.waitFor(() => expect(effect("cat notes")).not.toBeNull());
+  expect(choices("cat notes")).toEqual(["allow", "block"]);
+  expect(choices("git commit -m wip")).toEqual(["block"]);
+  expect(remove("cat notes")).not.toBeNull();
+});
+
 it("changes what a rule does and reads the list again", async () => {
   api.list.mockResolvedValue(rules);
   api.update.mockImplementation(async ({ effect }) => {

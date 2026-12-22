@@ -142,7 +142,14 @@ describe("cropAroundClick", () => {
 });
 
 describe("observeTeachClick", () => {
-  const computer = { homeKey: "home-1", kind: "docker", providerRef: "ref-1" };
+  const computer = { id: "computer-1", homeKey: "home-1", kind: "docker", providerRef: "ref-1" };
+  const deps = (observe: (...args: never[]) => Promise<ComputerObservation>) =>
+    ({
+      sandbox: { observe },
+      prisma: {
+        computer: { findUnique: async () => ({ size: "standard", space: { organization: null } }) },
+      },
+    }) as never;
   const context = {
     operationId: "op",
     traceId: "op",
@@ -155,17 +162,22 @@ describe("observeTeachClick", () => {
   it("observes before a click or a press, with the time it may take", async () => {
     const seen = await observation(1000, 600);
     const observe = vi.fn(async () => seen);
-    expect(await observeTeachClick({ observe }, computer, click, context)).toEqual({
+    expect(await observeTeachClick(deps(observe), computer, click, context)).toEqual({
       x: 5,
       y: 6,
       observation: seen,
       budgetMs: expect.any(Number),
     });
     const down = { kind: "pointer", type: "down", x: 1, y: 2 } as never;
-    expect((await observeTeachClick({ observe }, computer, down, context))?.x).toBe(1);
+    expect((await observeTeachClick(deps(observe), computer, down, context))?.x).toBe(1);
     const given = (observe.mock.calls[0] as unknown as [unknown, { signal: AbortSignal }])[1]
       .signal;
     expect(given.aborted).toBe(false);
+    // Observing may wake a stopped computer, so it names the size to start at.
+    expect((observe.mock.calls[0] as unknown[])[0]).toMatchObject({
+      providerRef: "ref-1",
+      startSize: "standard",
+    });
     expect(CLICK_OBSERVE_TIMEOUT_MS).toBeLessThanOrEqual(1_500);
   });
 
@@ -179,7 +191,7 @@ describe("observeTeachClick", () => {
       { kind: "pointer", type: "click", x: 1, y: 1, sensitive: true },
     ]) {
       expect(
-        await observeTeachClick({ observe }, computer, mapped as never, context),
+        await observeTeachClick(deps(observe), computer, mapped as never, context),
       ).toBeUndefined();
     }
     expect(observe).not.toHaveBeenCalled();
@@ -189,25 +201,23 @@ describe("observeTeachClick", () => {
     const failing = vi.fn(async () => {
       throw new Error("no screen");
     });
-    expect(await observeTeachClick({ observe: failing }, computer, click, context)).toBeUndefined();
+    expect(await observeTeachClick(deps(failing), computer, click, context)).toBeUndefined();
     // Also a provider that throws before it returns a promise.
     const throwing = vi.fn(() => {
       throw new Error("no screen");
     });
-    expect(
-      await observeTeachClick({ observe: throwing }, computer, click, context),
-    ).toBeUndefined();
+    expect(await observeTeachClick(deps(throwing), computer, click, context)).toBeUndefined();
     const slow = vi.fn(() => new Promise<ComputerObservation>(() => undefined));
     // What a slow observation leaves for the picture: the rest of the capture's time.
     const now = vi.spyOn(performance, "now").mockReturnValueOnce(0).mockReturnValueOnce(1_200);
     const seenLate = await observation(1000, 600);
-    expect(
-      (await observeTeachClick({ observe: vi.fn(async () => seenLate) }, computer, click, context))
-        ?.budgetMs,
-    ).toBe(CLICK_OBSERVE_TIMEOUT_MS - 1_200);
+    const slowObserve = deps(async () => seenLate);
+    expect((await observeTeachClick(slowObserve, computer, click, context))?.budgetMs).toBe(
+      CLICK_OBSERVE_TIMEOUT_MS - 1_200,
+    );
     now.mockRestore();
     const late = { ...(context as object), signal: AbortSignal.abort() } as never;
-    expect(await observeTeachClick({ observe: slow }, computer, click, late)).toBeUndefined();
+    expect(await observeTeachClick(deps(slow), computer, click, late)).toBeUndefined();
   });
 });
 

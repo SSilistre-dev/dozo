@@ -41,13 +41,13 @@ const choiceOf = (option: {
  * them: one "Add fallback" line until there is one. They take over from the bot's model in their
  * order; with none, the bot's runs take the runner's own backups. Picked from the models of your
  * own connections. Nothing when the server has no such setting or it cannot be read. Read again
- * on the roster signal a change sends. The fork's other bot settings rows follow
- * (dozo-extensions.tsx).
+ * on the roster signal a change sends. Hidden from who may not edit the bot. The fork's other bot
+ * settings rows follow (dozo-extensions.tsx).
  */
-export function DozoBotBackups({ botId }: { botId: string }) {
+export function DozoBotBackups({ botId, canEdit }: { botId: string; canEdit: boolean }) {
   return (
     <>
-      <ModelBackups botId={botId} />
+      {canEdit ? <ModelBackups botId={botId} /> : null}
       <DozoBotSettingsRows botId={botId} />
     </>
   );

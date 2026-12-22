@@ -22,10 +22,19 @@ vi.mock("@rakazo/adapters", async (importOriginal) => ({
   },
 }));
 
-// Bots by id: their Space, and whether they have a chat.
-const BOTS: Record<string, { spaceId: string; thread: { id: string } | null }> = {
+// Bots by id: their Space, whether they have a chat, and what their Space's members may do.
+const BOTS: Record<
+  string,
+  { spaceId: string; thread: { id: string } | null; userId?: string; spaceRole?: string }
+> = {
   "bot-1": { spaceId: "space-ada", thread: { id: "thread-1" } },
   "bot-silent": { spaceId: "space-ada", thread: null },
+  "bot-shown": {
+    spaceId: "space-ada",
+    thread: { id: "thread-3" },
+    userId: "maker",
+    spaceRole: "user",
+  },
   "bot-other": { spaceId: "space-other", thread: { id: "thread-2" } },
 };
 
@@ -79,6 +88,20 @@ describe("daily digest routes", () => {
       client("ada").set({ digest: { botId: "bot-silent", minute: 480 } }),
     ).rejects.toBeInstanceOf(IsolationError);
     expect(stored.size).toBe(0);
+  });
+
+  it("refuse a bot the caller may chat with but not edit, whose maker still sets one", async () => {
+    const digest = { botId: "bot-shown", minute: 480 };
+    await expect(client("ada").set({ digest })).rejects.toMatchObject({ kind: "FORBIDDEN" });
+    expect(stored.size).toBe(0);
+    // A digest from when they could edit it: its time stays, and it can still be turned off.
+    stored.set("ada", { ...digest, spaceId: "space-ada" });
+    await expect(client("ada").set({ digest: { ...digest, minute: 600 } })).rejects.toMatchObject({
+      kind: "FORBIDDEN",
+    });
+    expect(await client("ada").set({ digest: null })).toEqual({ digest: null });
+    await client("maker", "space-ada").set({ digest });
+    expect(stored.get("maker")?.botId).toBe("bot-shown");
   });
 
   it("move the time of the bot it has from another Space", async () => {

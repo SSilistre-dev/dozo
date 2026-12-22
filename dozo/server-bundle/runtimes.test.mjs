@@ -110,7 +110,7 @@ describe("runtimes", () => {
     assert.equal(run.status, 2);
     assert.match(
       run.stderr,
-      /node-v24\.22\.0-linux-x64\.tar\.xz is not in .* run runtimes\.mjs first/,
+      /node-v24\.24\.0-linux-x64\.tar\.xz is not in .* run runtimes\.mjs first/,
     );
     assert.equal(fs.existsSync(path.join(dir, "manifest.json")), false);
     const usage = spawnSync(process.execPath, [path.join(import.meta.dirname, "runtimes.mjs")], {

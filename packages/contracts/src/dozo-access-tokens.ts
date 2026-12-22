@@ -43,11 +43,14 @@ export const dozoAccessTokensContract = /* @__PURE__ */ (() => ({
   revoke: oc.input(z.object({ id: Id })).output(z.object({ ok: z.literal(true) })),
   /** The bots a token can be made for: the ones the member made, the only ones a token reaches. */
   ownBots: oc.output(z.array(z.object({ id: Id, name: z.string() }))),
-  /** Whether a bot is marked by text sent with a token, so its runs ask before acting. */
+  /**
+   * Whether a bot is marked by text sent with a token, so its runs ask before acting, and the
+   * caller may lift the mark: who may not edit the bot is told no.
+   */
   botMark: oc.input(z.object({ botId: Id })).output(z.object({ marked: z.boolean() })),
   /**
-   * The owner trusts a marked bot again, after confirming it is them: earlier token messages and
-   * marks no longer make it ask. Never reachable with a token.
+   * Who may edit a marked bot trusts it again, after confirming it is them: earlier token messages
+   * and marks no longer make it ask. Never reachable with a token.
    */
   trustBot: oc.input(z.object({ botId: Id })).output(z.object({ ok: z.literal(true) })),
 }))();

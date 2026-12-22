@@ -70,6 +70,7 @@ vi.mock("react-native", () => {
     ScrollView: View,
     Alert: { alert: vi.fn() },
     Linking: { openURL: vi.fn() },
+    Platform: { OS: "ios" },
     Share: { share: vi.fn() },
     StyleSheet: { create: (styles: unknown) => styles },
   };

@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { isStopMessage } from "@rakazo/adapters";
 import type { ThreadMessage } from "@rakazo/contracts";
 import { IsoDate, THREAD_MESSAGE_TEXT_MAX_LENGTH } from "@rakazo/contracts";
 import { dozoTokenNonce } from "@rakazo/core";
@@ -11,7 +12,7 @@ import {
   EVENT_STREAM_HEADERS,
   IdParam,
 } from "./dozo-bot-api-request.js";
-import type { DozoBotApiClient, DozoBotApiDeps } from "./dozo-bot-api-setup.js";
+import type { DozoBotApiDeps } from "./dozo-bot-api-setup.js";
 import {
   DOZO_BOT_API_SENDS_PER_MINUTE,
   DOZO_BOT_API_TOKEN_SENDS_PER_MINUTE,
@@ -19,7 +20,6 @@ import {
 import { DOZO_SETTLED_RUN_STATUSES, sseFrame } from "./dozo-bot-api-stream.js";
 import { messageBody } from "./dozo-chat-markdown.js";
 import { readBoundedBody } from "./http/http-body.js";
-import { isStopMessage } from "./threads/thread-stop.js";
 
 export type { DozoBotApiClient, DozoBotApiContext, DozoBotApiDeps } from "./dozo-bot-api-setup.js";
 export {
@@ -126,26 +126,28 @@ export function mountDozoBotApi(app: Hono, deps: DozoBotApiDeps) {
       // The stream's place is taken before the send, so a refused stream never sent anything.
       const streaming = c.req.header("accept")?.includes("text/event-stream") === true;
       const release = streaming ? holdStream(found.tokenId) : undefined;
-      let sent: Awaited<ReturnType<DozoBotApiClient["threads"]["send"]>>;
+      let started: { runId: string; seq: number };
       try {
-        sent = await found.client.threads.send({
+        const { runId, seq } = await found.client.threads.send({
           ...target,
           text: body.data.text,
           // Always marked as sent with a token (the run gate reads it); a retried request with
           // the same key is the same message, not a second one.
           clientNonce: dozoTokenNonce(key || randomUUID()),
         });
+        // Only a message to people alone starts no run, and a token always names a bot.
+        if (!runId) throw new Error("A message to a bot started no run");
+        started = { runId, seq };
       } catch (error) {
         release?.();
         throw error;
       }
-      const started = { runId: sent.runId, seq: sent.seq };
       if (!release) return json(c, started, 202);
       return stream(c, found, {
         target,
-        runId: sent.runId,
-        cursor: sent.seq,
-        first: [{ id: sent.seq, event: "run", data: started }],
+        runId: started.runId,
+        cursor: started.seq,
+        first: [{ id: started.seq, event: "run", data: started }],
         release,
       });
     }),

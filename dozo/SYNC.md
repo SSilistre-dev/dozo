@@ -144,7 +144,8 @@ branch, re-run `make olc` and the gate, then merge.
 **Threads owner guard** (`make olc` fails at `threads owner guard`). An extra chat of a bot is a
 thread with no owner column set: the fork relaxed upstream's `threads_owner_chk` to "at most one
 owner" and checks the rest with the `dozo_threads_owner`, `dozo_threads_chat_keeps_no_owner` and
-`dozo_bot_chats_consistent` triggers (`20270113120000_dozo_bot_chats`). Upstream's migrations
+`dozo_bot_chats_consistent` triggers (`20270113120000_dozo_bot_chats`, last redefined in
+`20270226000001_dozo_bot_chats_side_chat_owner`). Upstream's migrations
 interleave with the fork's by date, and on a live server a new one runs after the fork's already
 applied, and the Postgres tests only see the final state: they do not catch this. `dozo/db/threads-owner-guard.mjs` therefore fails on every
 upstream migration that names `threads_owner_chk` or adds, drops or renames a column of `threads`
@@ -180,7 +181,7 @@ General) before the first push, disable the workflows below in Settings > Action
 files causes modify/delete conflicts on every sync. Disabled workflows keep merging cleanly. Keep
 `dozo-gate.yml` and `dozo-sync.yml` enabled.
 
-Upstream ships 33 workflows, listed in `dozo/upstream-workflows.txt`. A new upstream workflow
+Upstream ships 36 workflows, listed in `dozo/upstream-workflows.txt`. A new upstream workflow
 arrives enabled and would run on the first push, so `make olc` fails (exit 2) on any file under
 `.github/workflows` not named `dozo-*` and not in that list, naming it. Sort the new one into the
 groups below, disable it the same way before the sync branch is pushed, then add its name to the
@@ -191,7 +192,8 @@ Safe to leave on (no secrets, no publishing):
 - `protected-browser.yml`: path-filtered browser-image tests on a stock runner; builds images locally only, no secrets, publishes nothing.
 - `topology-verification.yml`: manual only, no secrets.
 - `test-suites.yml`: reusable only (`workflow_call`), no secrets; nothing starts it while `ci.yml` is off.
-- `pr-metadata.yml`: on every pull request a person opens, checks the title, the `## What`, `## Why`, `## Changes`, `## Tested` sections and the absence of local paths and email addresses (`scripts/checks/pr-metadata.mjs`). Read-only, no secrets. Not a required check.
+- `pr-metadata-request.yml`: on every pull request, one job with no permissions that echoes a line; its end starts `pr-metadata.yml`. No secrets. Keep both on or both off.
+- `pr-metadata.yml`: started by `pr-metadata-request.yml`; from the default branch's code it checks the title, the `## What`, `## Why`, `## Changes`, `## Tested` sections and the absence of local paths and email addresses (`scripts/checks/pr-metadata.mjs`), and writes the verdict as a commit status. No secrets, never runs the pull request's code. Not a required check.
 
 Must disable:
 - `ci.yml`: on main it publishes images to ghcr, can deploy over SSH (`PRODUCTION_DEPLOY_ENABLED`), pushes EAS updates.
@@ -203,6 +205,7 @@ Must disable:
 - `preview-deploy.yml`, `preview-cleanup.yml`: deploy and delete Fly.io preview apps with upstream's Fly token.
 - `translation-catalogs.yml`: pushes a branch and opens a PR with `GH_DEPENDENCY_UPDATES_PAT`.
 - `weekly-dependencies.yml`: pushes commits and PRs with that PAT and calls Codex.
+- `weekly-disposable-domains.yml`: every Monday and manual; pushes a branch and opens a PR with the refreshed disposable email domains, with that PAT.
 - `model-catalog-bump.yml`: pushes commits and PRs with that PAT.
 - `pr-screenshots-manual.yml`: manual only; calls `pr-screenshots.yml` with the same PAT, agent and S3 secrets.
 - `pr-screenshots.yml`: bot commits with the PAT, runs Codex or Claude, needs `CLAUDE_CODE_OAUTH_TOKEN` and S3 secrets.
@@ -216,6 +219,7 @@ Irrelevant (disable to save runner minutes and noise):
 - `mobile-ios-simulator.yml`: unsigned iOS Simulator build of upstream's unbranded app on pull requests that touch the mobile app or the lockfile. The Dozo build has its own, `dozo-mobile-ios-sim`, on the same hosted `xcode-27` image.
 - `dependency-security.yml`: `pnpm audit` on pull requests that touch the lockfile and nightly; the nightly half scans images published under this repository's name on ghcr, which do not exist. No secrets.
 - `security.yml`: dependency review and CodeQL on every pull request, on main and nightly. No secrets; it writes code-scanning results. Re-enable it if we want upstream's scanning on our pull requests.
+- `replay-ui.yml`: on pull requests that touch the chat's files, renders the same messages on both revisions of upstream's unbranded web app and keeps the pictures as an artifact for `pr-screenshots.yml`, which is off. No secrets.
 - `review-bot.yml`: hands off between Qodo/CodeRabbit/Greptile, which we do not use.
 
 If we later want upstream's tests back, re-enable `ci.yml` only after removing its publish/deploy

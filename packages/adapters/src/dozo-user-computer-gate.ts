@@ -93,7 +93,7 @@ export function buildApprovalAskBlock(
   const shown = block.detail === `${cwd ? `cd ${cwd}\n` : ""}${command}`;
   const actions = [
     { id: "allow", label: "Allow once" },
-    ...(shown && literalCommandWords(command)
+    ...(shown && !options?.onceOnly && literalCommandWords(command)
       ? [{ id: "always", label: "Always allow this command" }]
       : []),
     { id: "deny", label: "Deny" },

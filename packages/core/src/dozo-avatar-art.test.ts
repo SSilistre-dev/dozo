@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import {
   DOZO_AVATAR_ART,
   DOZO_AVATAR_MOTION,
+  DOZO_AVATAR_PACKS,
   DOZO_BOT_PALETTE,
   DOZO_CHARACTERS,
   dozoAvatarFrame,
@@ -190,6 +191,23 @@ describe("the notification portrait", () => {
     };
     expect(drawing(hexOf("magenta"))).toContain(`fill="${hexOf("magenta").toLowerCase()}"/>`);
     expect(drawing(hexOf("white"))).not.toMatch(/fill="#(?!FFFFFF|141414)/i);
+  });
+
+  it("draws every pack the picker offers differently, and a set it does not offer as the character", () => {
+    const color = hexOf("blue");
+    const of = (avatarSet?: string) => notificationAvatarSource({ id: "bot-1", color, avatarSet });
+    expect(new Set(DOZO_AVATAR_PACKS.map(of)).size).toBe(DOZO_AVATAR_PACKS.length);
+    for (const set of [undefined, "rakazo", "graphic", "matte"]) {
+      expect(of(set), set).toBe(of("organic"));
+    }
+  });
+
+  it("keeps a photo and a picked shape in the birds pack", () => {
+    const of = (color: string, avatarSet: string) =>
+      notificationAvatarSource({ id: "bot-1", color, avatarSet });
+    expect(of(PHOTO, "birds")).toBe(PHOTO);
+    const shape = `${hexOf("blue")}::shape_2`;
+    expect(of(shape, "birds")).toBe(of(shape, "organic"));
   });
 
   it("is the one the package exports, in place of upstream's drawing", () => {

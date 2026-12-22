@@ -13,7 +13,7 @@ const DozoChatContextSchema = /* @__PURE__ */ (() =>
      * whose window it does not know, or the chat compacted since.
      */
     percent: z.number().int().min(0).max(100).nullable(),
-    /** Whether the chat has messages its summary does not cover yet. */
+    /** Whether the caller may compact, and the chat has messages its summary does not cover yet. */
     compactable: z.boolean(),
   }))();
 export type DozoChatContext = z.infer<typeof DozoChatContextSchema>;

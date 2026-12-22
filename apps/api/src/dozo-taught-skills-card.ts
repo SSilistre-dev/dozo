@@ -1,7 +1,7 @@
 // A skill's draft card in the thread: its earlier updates are brought to the skill's new steps.
 import type { SkillPlaybook } from "@rakazo/contracts";
 import type { Prisma } from "@rakazo/db";
-import { readJsonColumn, storedMessageBlocks } from "@rakazo/db";
+import { readJsonColumn, storedMessageBlocks, taughtSkillChatId } from "@rakazo/db";
 import * as z from "zod";
 
 /** How many of a thread's latest bot messages are looked through for a skill's card. */
@@ -20,12 +20,11 @@ const CardEventPayload = z
  */
 export async function rewriteCardEvents(
   tx: Prisma.TransactionClient,
-  skill: { id: string; botId: string },
+  skill: { id: string; botId: string; memberUserId: string | null },
   playbook: SkillPlaybook,
 ) {
-  const bot = await tx.bot.findUnique({ where: { id: skill.botId }, include: { thread: true } });
-  if (!bot?.thread) return;
-  const threadId = bot.thread.id;
+  const threadId = await taughtSkillChatId(tx, skill);
+  if (!threadId) return;
   const messages = await tx.message.findMany({
     where: { threadId, role: "bot" },
     orderBy: { seq: "desc" },

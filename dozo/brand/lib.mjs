@@ -616,6 +616,13 @@ addStems(
     "openWorkFolded",
     // calls and voice notes: the playback speed a person picked
     "speech-rate",
+    // the mobile app: whether the onboarding checklist was dismissed
+    "onboarding-checklist",
+    // the watch: the keychain service of a call's credential and the calls not yet filed in a thread
+    "watch-call",
+    "watch_unfiled_calls",
+    // the web app: the channel that tells other tabs a chat was deleted
+    "deleted-chat",
   ],
   (alt) => String.raw`(?<![A-Za-z0-9])rakazo\.${alt}(?![A-Za-z0-9_])`,
   dottedInCode,
@@ -708,6 +715,9 @@ addStems(
     "voice-chat",
     "calendar",
     "app-usage",
+    "live-audio",
+    // the API's Postgres connection that listens for seat changes
+    "api-seat-listener",
   ],
   (alt) => String.raw`(?<![\w-])rakazo-${alt}(?![\w-])`,
   notProse,
@@ -746,6 +756,12 @@ addStems(
     "calendar-unavailable",
     // the space-transfer CLI: the bundle format id and the sealed key-check value, which the source and the destination server must agree on, and the name of its database connections
     "space-transfer",
+    // the worker's health file in the temp directory, which its health check reads
+    "worker-health",
+    // the web app: the audio worklet, the lock and the stored recording of a meeting
+    "meeting",
+    "meeting-audio",
+    "meeting-microphone",
   ],
   (alt) => String.raw`(?<![\w-])rakazo-${alt}(?![\w-])`,
   notProse,
@@ -771,6 +787,7 @@ addStems(
     "ab",
     "mcp",
     "voice",
+    "code",
   ],
   (alt) => String.raw`(?<![\w-])rakazo-${alt}-(?=["'\`$[{])`,
 );
@@ -810,7 +827,7 @@ addStems(
 );
 SHAPES.push({
   name: "hidden-name",
-  re: /(?<![\w-])\.rakazo(?:-command-env|-executables\.json|-kimi-code|(?=\/|["'`]))/g,
+  re: /(?<![\w-])\.rakazo(?:-command-env|-executables\.json|-kimi-code|-browser-sync-origins\.json|-return-profile(?![\w-])|-skill(?=["'`])|-(?:previous|restore)-(?=["'`])|(?=\/|["'`]))/g,
   reason: "hidden files and directories inside the computer workspace",
 });
 // A part of a path that is free text must not carry the name, in any capitalisation: the row would
@@ -828,9 +845,12 @@ addStems(
   [
     "-background-",
     "-browser",
+    "-browser-",
+    "-browser-sync-rev-",
     "-cache",
     "-chrome",
     "-chrome-XXXXXX",
+    "-chromium",
     "-command-",
     "-command-env",
     "-computer",
@@ -847,10 +867,10 @@ addStems(
     "-page-input-",
     "-prepare",
     "-proxy",
+    "-secrets",
     "-terminal",
     "-upload-",
     "-user-env",
-    "-worker-health",
     "-workspace-",
     "-workspace-archive-",
     "-workspace-export-",
@@ -867,7 +887,7 @@ SHAPES.push({
 addStems(
   "shell-path",
   "relative shell paths ($dir/rakazo-proxy.json, ./rakazo-browser), each tail from a closed list",
-  ["-browser", "-proxy", "-write"],
+  ["-browser", "-chromium", "-proxy", "-write"],
   (alt) => String.raw`(?:\$(?![\w]*${NAMED})\w+|~|\.{1,3})\/\.?rakazo${alt}(?![\w-])`,
 );
 SHAPES.push({

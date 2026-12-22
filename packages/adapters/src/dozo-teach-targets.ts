@@ -4,7 +4,7 @@ import { deadlineSignal, withAbort } from "@rakazo/core";
 import { storedTeachTargets, TEACH_TARGETS_KEY } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import type { TeachComputerInput } from "./bots/teaching-session.js";
-import { toComputerRef } from "./computers/screens/computer-support.js";
+import { wakeableComputerRef } from "./computers/computer-wake.js";
 
 /*
  * What a click hit while teaching. No computer provider can say which element is under a point,
@@ -95,11 +95,15 @@ export async function cropAroundClick(
 /**
  * Observes the screen before a recorded click lands, for at most CLICK_OBSERVE_TIMEOUT_MS. Only a
  * plain click or a press counts, and never protected input. A failed or slow observation gives
- * nothing: the click lands all the same.
+ * nothing: the click lands all the same. A stopped computer wakes at its planned size, as it
+ * would for the click itself.
  */
 export async function observeTeachClick(
-  sandbox: Pick<SandboxProvider, "observe">,
-  computer: { homeKey: string; kind: string; providerRef: string | null },
+  deps: {
+    sandbox: Pick<SandboxProvider, "observe">;
+    prisma: Parameters<typeof wakeableComputerRef>[0];
+  },
+  computer: Parameters<typeof wakeableComputerRef>[1],
   mapped: TeachComputerInput,
   context: AdapterContext,
 ): Promise<TeachClickObservation | undefined> {
@@ -111,7 +115,11 @@ export async function observeTeachClick(
     "teach click observe",
     // Async, so a provider that throws before returning a promise is a failure like any other.
     withAbort(
-      (async () => sandbox.observe(toComputerRef(computer), { ...context, signal }))(),
+      (async () =>
+        deps.sandbox.observe(await wakeableComputerRef(deps.prisma, computer), {
+          ...context,
+          signal,
+        }))(),
       signal,
     ),
   );

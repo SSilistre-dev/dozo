@@ -19,7 +19,7 @@ vi.mock("@rakazo/chat-ui/web", () => ({
 }));
 vi.mock("../lib/query/rpc", () => ({ rpc: {} }));
 
-import { dozoSealsAnswer } from "./dozo-answered-mark";
+import { DozoAnsweredMark, dozoSealsAnswer } from "./dozo-answered-mark";
 import type { AskBlock } from "./messages/AskCard";
 import { AskCard } from "./messages/AskCard";
 
@@ -137,10 +137,18 @@ describe("the answered approval card", () => {
     expect(seal()).toBeNull();
   });
 
-  it("an expired card keeps the tick", async () => {
+  it("an answer that allowed nothing keeps the tick", async () => {
+    await act(async () =>
+      root.render(<DozoAnsweredMark block={approval("deny")} answer="deny" fresh />),
+    );
+    expect(container.querySelector("svg.lucide-check")).not.toBeNull();
+    expect(seal()).toBeNull();
+  });
+
+  it("an expired card keeps upstream's cross", async () => {
     await render(approval("allow", { expired: true }));
     expect(container.textContent).toContain("Expired");
-    expect(container.querySelector("svg.lucide-check")).not.toBeNull();
+    expect(container.querySelector("svg.lucide-x")).not.toBeNull();
     expect(seal()).toBeNull();
   });
 

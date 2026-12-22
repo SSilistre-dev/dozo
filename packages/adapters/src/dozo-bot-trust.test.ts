@@ -40,17 +40,23 @@ describe("dozoBotTrustPreference", () => {
 describe("dozoBotTrustLoader", () => {
   it("trusts only a run of the owner's own words, and reads the level once", async () => {
     let reads = 0;
+    let allowNeverAsk = true;
     const db = {
+      space: { findUniqueOrThrow: async () => ({ organization: { allowNeverAsk } }) },
       $queryRaw: async () => {
         reads++;
         return [{ level: "trusted", setBy: "owner", ownerId: "owner" }];
       },
     } as unknown as Parameters<typeof dozoBotTrustLoader>[0];
-    const own = dozoBotTrustLoader(db, { botId: "bot", userId: "owner", ownerWords: true });
+    const key = { botId: "bot", userId: "owner", spaceId: "space" };
+    const own = dozoBotTrustLoader(db, { ...key, ownerWords: true });
     expect(await own()).toBe("trusted");
     expect(await own()).toBe("trusted");
     expect(reads).toBe(1);
-    const outside = dozoBotTrustLoader(db, { botId: "bot", userId: "owner", ownerWords: false });
+    // The organization turned off Never ask while the run works.
+    allowNeverAsk = false;
+    expect(await own()).toBe("default");
+    const outside = dozoBotTrustLoader(db, { ...key, ownerWords: false });
     expect(await outside()).toBe("default");
   });
 });

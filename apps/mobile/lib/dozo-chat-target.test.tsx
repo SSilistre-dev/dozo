@@ -30,6 +30,14 @@ it("names a bot's main chat, a group and an extra chat as the contract has them"
     chatBotId: "bot-1",
     chatId: "chat-1",
   });
+  // A side chat travels beside its bot; a group and an extra chat have none.
+  expect(dozoChatTarget({ botId: "bot-1", sideThreadId: "side-1" })).toEqual({
+    botId: "bot-1",
+    sideThreadId: "side-1",
+  });
+  expect(dozoChatTarget({ groupId: "group-1", sideThreadId: "side-1" })).toEqual({
+    groupId: "group-1",
+  });
   // The extra chat's request never carries botId.
   expect(dozoChatTarget({ botId: "bot-1", chatId: "chat-1" })).not.toHaveProperty("botId");
 });

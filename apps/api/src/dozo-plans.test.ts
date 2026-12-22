@@ -1,4 +1,8 @@
-import type { BillingSubscriptionSnapshot, SandboxProvider } from "@rakazo/adapter-kit";
+import type {
+  BillingSubscriptionSnapshot,
+  SandboxProvider,
+  StoreBillingProvider,
+} from "@rakazo/adapter-kit";
 import { BillingEmulator, sandboxAllowanceUsedUp } from "@rakazo/adapters";
 import type * as Contracts from "@rakazo/contracts";
 import type { Actor, ByokTier } from "@rakazo/contracts";
@@ -17,6 +21,7 @@ import type * as Db from "@rakazo/db";
 import type { PrismaClient } from "@rakazo/db";
 import {
   hasModelAccess,
+  mediaAllowancePlan,
   memberHasModelAccess,
   planComputerSize,
   speechAllowancePlan,
@@ -44,6 +49,7 @@ type Account = {
 
 const store = vi.hoisted(() => ({
   account: null as Account | null,
+  isOwner: true,
   credits: {
     organizationId: "org-1",
     mode: null as string | null,
@@ -61,7 +67,7 @@ const store = vi.hoisted(() => ({
 // The database helpers have upstream's own PostgreSQL tests; here one organization lives in memory.
 vi.mock("@rakazo/db", async (original) => ({
   ...(await original<typeof Db>()),
-  organizationForMember: async () => ({ organizationId: "org-1", isOwner: true }),
+  organizationForMember: async () => ({ organizationId: "org-1", isOwner: store.isOwner }),
   creditAccount: async () => store.credits,
   unexpiredCreditAccount: async () => store.credits,
   monthlyCreditUsage: async () => null,
@@ -78,7 +84,8 @@ vi.mock("@rakazo/db", async (original) => ({
     load: () => Promise<BillingSubscriptionSnapshot | null>,
   ) => {
     const snapshot = await load();
-    if (!store.account) return false;
+    if (!store.account) return null;
+    const previous = { ...store.account };
     Object.assign(store.account, {
       status: null,
       subscriptionId: null,
@@ -92,8 +99,9 @@ vi.mock("@rakazo/db", async (original) => ({
       ...snapshot,
     });
     if (snapshot) store.account.subscribedAt ??= new Date();
-    return true;
+    return { previous, snapshot, applied: true };
   },
+  publishOrganizationChange: async () => undefined,
   releaseByokTrialCheckouts: async () => undefined,
   reserveByokTrialCheckout: async () => {
     store.trialHolds += 1;
@@ -164,7 +172,12 @@ const prisma = {
       },
     }),
   },
-  billingAccount: { findUnique: async () => store.account },
+  billingAccount: {
+    findUnique: async () => store.account,
+    // Whether the organization ever paid for a plan, which decides the credit amounts it may buy.
+    findFirst: async () => (store.account?.paidAt ? store.account : null),
+  },
+  modelCreditEntry: { findFirst: async () => null },
   dozoPlanGrant: { findUnique: async () => store.grant },
   modelCreditAccount: {
     update: async ({ data }: { data: object }) => Object.assign(store.credits, data),
@@ -385,6 +398,7 @@ afterEach(() => vi.unstubAllEnvs());
 
 beforeEach(() => {
   store.account = null;
+  store.isOwner = true;
   store.credits = { organizationId: "org-1", mode: null, balanceMicros: 0n, byokFreeUntil: null };
   store.billingOn = true;
   store.trialHolds = 0;
@@ -742,6 +756,39 @@ describe("a plan an admin granted", () => {
   });
 });
 
+describe("speech and hosted media on a plan an admin granted", () => {
+  const share = (tier: ByokTier) =>
+    BigInt(BYOK_TIERS[tier].monthlyPriceCents ?? 0) * BigInt(SPEECH_ALLOWANCE_PERCENT) * 100n;
+
+  it("come with the grant until it ends", async () => {
+    store.grant = grant("pro", 30);
+    expect((await speechAllowancePlan(prisma, "org-1"))?.limitMicros).toBe(share("pro"));
+    expect((await mediaAllowancePlan(prisma, "org-1"))?.limitMicros).toBeGreaterThan(0);
+    store.grant = grant("pro", -1);
+    expect((await speechAllowancePlan(prisma, "org-1"))?.limitMicros).toBe(0n);
+    expect((await mediaAllowancePlan(prisma, "org-1"))?.limitMicros).toBe(0);
+  });
+
+  it("leave a higher subscription's speech alone", async () => {
+    await subscribedEarlier(setup(), "max");
+    store.grant = grant("pro", 30);
+    expect((await speechAllowancePlan(prisma, "org-1"))?.limitMicros).toBe(share("max"));
+  });
+
+  it("are not refused as a trial's", async () => {
+    await subscribedEarlier(setup(), "pro");
+    Object.assign(store.account ?? {}, { status: "trialing" });
+    expect(await mediaAllowancePlan(prisma, "org-1")).toMatchObject({
+      limitMicros: 0,
+      trial: true,
+    });
+    store.grant = grant("max", 30);
+    const plan = await mediaAllowancePlan(prisma, "org-1");
+    expect(plan?.trial).toBe(false);
+    expect(plan?.limitMicros).toBeGreaterThan(0);
+  });
+});
+
 describe("an admin's free access to a paid plan", () => {
   it("still gives speech from the plan's price, Premium Plus included, though neither is sold", async () => {
     for (const tier of ["pro", "max"] as const) {
@@ -754,6 +801,75 @@ describe("an admin's free access to a paid plan", () => {
       const plan = await speechAllowancePlan(prisma, "org-1");
       expect(plan?.limitMicros, tier).toBe(BigInt(price) * BigInt(SPEECH_ALLOWANCE_PERCENT) * 100n);
     }
+  });
+});
+
+describe("who the hosted server lets open their chats", () => {
+  /** An account whose trial and free days are over, with the subscription it was left with. */
+  function pastTrial(status: string | null) {
+    const over = new Date(Date.now() - DAY);
+    Object.assign(store.credits, { mode: "byok", byokFreeUntil: over });
+    store.account = {
+      organizationId: "org-1",
+      customerId: "customer-1",
+      status,
+      subscribedAt: over,
+      trialEndsAt: over,
+      creditAmountCents: null,
+      byokPriceCents: null,
+      byokInterval: null,
+      byokTier: null,
+      cancelAtPeriodEnd: false,
+      currentPeriodStartsAt: null,
+      currentPeriodEndsAt: null,
+    };
+  }
+
+  // Every client closes the chats on `access: false` alone.
+  it.each([null, "canceled", "past_due", "unpaid", "paused", "incomplete"])(
+    "someone whose trial ended, with the subscription %s",
+    async (status) => {
+      pastTrial(status);
+      const answer = await setup().billing.status(actor);
+      expect(answer.access).toBe(true);
+      expect(answer.freePeriodEnded).toBeUndefined();
+      await expect(memberHasModelAccess(prisma, actor)).resolves.toBe(true);
+    },
+  );
+
+  it("a member invited to someone else's organization, on Free or paid", async () => {
+    const context = setup();
+    store.isOwner = false;
+    await expect(context.billing.status(actor)).resolves.toMatchObject({
+      access: true,
+      canManage: false,
+      byokTier: "standard",
+    });
+    await subscribedEarlier(context, "pro");
+    await expect(context.billing.status(actor)).resolves.toMatchObject({
+      access: true,
+      canManage: false,
+      byokTier: "pro",
+    });
+  });
+});
+
+describe("a server set up for the phone's app store", () => {
+  it("offers and opens no purchase there: the store's product is the plan that is free", async () => {
+    const billing = createBillingService({
+      prisma,
+      provider: new BillingEmulator({ modelCredits: true }),
+      store: {
+        describe: () => ({ capabilities: { store: "google-play" } }),
+      } as unknown as StoreBillingProvider,
+      managedModelsAvailable: false,
+      webOrigin: "https://app.example.test",
+    });
+    const status = await billing.status(actor);
+    expect(status).toMatchObject({ access: true, canManage: true });
+    expect(status.storeBilling).toBeUndefined();
+    await expect(billing.startStorePurchase(actor)).rejects.toBeInstanceOf(PlanNotOfferedError);
+    expect(store.account).toBeNull();
   });
 });
 

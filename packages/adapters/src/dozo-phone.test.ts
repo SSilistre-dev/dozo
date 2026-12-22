@@ -538,4 +538,11 @@ describe("conversation memory", () => {
     expect(other.findFirst).not.toHaveBeenCalled();
     expect(asked.findFirst).not.toHaveBeenCalled();
   });
+
+  it("counts a run told where the person's Mac is, which has no phone", async () => {
+    const run = setup({ owner: undefined });
+    expect(await runReadPhone(run.ctx)).toBe(false);
+    run.ctx.state.locationSecrets = ["41.000", "29.000"];
+    expect(await runReadPhone(run.ctx)).toBe(true);
+  });
 });

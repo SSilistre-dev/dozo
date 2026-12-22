@@ -65,6 +65,11 @@ function gate(command: string) {
   const ctx = {
     deps: {
       prisma: {
+        space: {
+          findUniqueOrThrow: async () => ({
+            organization: { allowPermanentApprovals: true, allowNeverAsk: true },
+          }),
+        },
         attempt: { count: async () => 1 },
         $queryRaw: async () => [{ sourced: false }],
         externalEffect: {

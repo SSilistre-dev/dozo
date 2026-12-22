@@ -155,8 +155,8 @@ import { modelPickerRequest, selectPickerModel } from "./models/model-picker-sel
 let container: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
 
-async function render() {
-  await act(async () => root.render(<DozoBotBackups botId="bot-1" />));
+async function render(canEdit = true) {
+  await act(async () => root.render(<DozoBotBackups botId="bot-1" canEdit={canEdit} />));
 }
 const text = (label: string) =>
   [...container.querySelectorAll("button")].find((button) => button.textContent === label);
@@ -203,6 +203,12 @@ describe("DozoBotBackups", () => {
     expect(rows[0]).toContain("Alpha");
     expect(rows[1]).toContain("Three");
     expect(text("Add fallback")).toBeDefined();
+  });
+
+  it("shows nothing to someone who may not edit the bot", async () => {
+    await render(false);
+    expect(container.textContent).toBe("");
+    expect(api.reads).toEqual([]);
   });
 
   it("reads this bot's list, the models of the person's own connections, and again on the roster signal", async () => {

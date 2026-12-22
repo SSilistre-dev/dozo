@@ -1,6 +1,7 @@
 import type { MessageBlock } from "@rakazo/contracts";
 import type { ActionApprovalRule } from "@rakazo/core";
-import { listDozoChatAllows } from "@rakazo/db";
+import type { PrismaClient } from "@rakazo/db";
+import { listDozoChatAllows, organizationPolicyForSpace } from "@rakazo/db";
 
 /**
  * The answer on an approval card that allows what its Always allow would, for the rest of this
@@ -17,22 +18,30 @@ const chatRules = new WeakSet<ActionApprovalRule>();
  * the gate holds for an allow rule holds for them too: a block still refuses, an ask rule still asks,
  * and a call that ignores allow rules still asks. Only in a run of the member's own words in a chat;
  * a routine's run, another bot's or a webhook's, a helper's and any run outside a chat read the
- * saved rules alone.
+ * saved rules alone, and so does one of an organization that turned off permanent approvals.
  */
 export async function withDozoChatAllows(
-  db: Parameters<typeof listDozoChatAllows>[0],
-  input: { run: { userId: string; threadId?: string; trigger: string }; ownerStartedRun: boolean },
+  db: Pick<PrismaClient, "$queryRaw" | "space">,
+  input: {
+    run: { userId: string; spaceId: string; threadId?: string; trigger: string };
+    ownerStartedRun: boolean;
+  },
   rules: ActionApprovalRule[],
 ): Promise<ActionApprovalRule[]> {
   const { run } = input;
   if (!run.threadId || !input.ownerStartedRun || run.trigger === "routine") return rules;
   const allows = await listDozoChatAllows(db, { threadId: run.threadId, userId: run.userId });
+  if (
+    !allows.length ||
+    !(await organizationPolicyForSpace(db, run.spaceId)).allowPermanentApprovals
+  )
+    return rules;
   const added = allows.map(({ matchKind, matchValue }) => {
     const rule: ActionApprovalRule = { effect: "always_allow", matchKind, matchValue };
     chatRules.add(rule);
     return rule;
   });
-  return added.length ? [...rules, ...added] : rules;
+  return [...rules, ...added];
 }
 
 /**

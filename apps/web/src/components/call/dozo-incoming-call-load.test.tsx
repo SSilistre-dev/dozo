@@ -29,6 +29,7 @@ vi.mock("../../lib/calls/call-session", () => ({
   startCall: vi.fn(),
   useCallSession: () => null,
 }));
+vi.mock("../../lib/calls/call-activity", () => ({ beginCallAnswer: () => () => undefined }));
 // The check's file is gone from the server, as after a deploy under an open tab.
 vi.mock("../../lib/dozo-call-start", () => {
   throw new TypeError("Failed to fetch dynamically imported module");
@@ -39,6 +40,8 @@ vi.mock("../../lib/query/rpc", () => ({
     threads: { answerCall: vi.fn(), endCall: vi.fn() },
     notifications: { declineIncomingCall: vi.fn() },
   },
+  createSpaceRpc: () => ({}),
+  rpcForSpace: () => ({}),
   selectedSpaceId: () => "space-1",
 }));
 
@@ -77,7 +80,7 @@ afterEach(() => {
 it("answers the call when the check cannot be loaded", async () => {
   vi.mocked(rpc.threads.answerCall).mockResolvedValue({ opening: "Ready?", reason: "Review" });
   const onAnswered = vi.fn();
-  act(() => root.render(<IncomingCall bots={[bot]} onAnswered={onAnswered} />));
+  act(() => root.render(<IncomingCall ready bots={[bot]} onAnswered={onAnswered} />));
   await act(async () => {
     [...container.querySelectorAll("button")]
       .find((button) => button.textContent === "Answer")!
@@ -85,6 +88,6 @@ it("answers the call when the check cannot be loaded", async () => {
   });
   expect(rpc.threads.answerCall).toHaveBeenCalledOnce();
   expect(startCall).toHaveBeenCalledWith(expect.objectContaining({ botId: "bot-1" }));
-  expect(onAnswered).toHaveBeenCalledWith("bot-1");
+  expect(onAnswered).toHaveBeenCalledWith("bot-1", "space-1");
   expect(container.querySelector('[role="alert"]')).toBeNull();
 });

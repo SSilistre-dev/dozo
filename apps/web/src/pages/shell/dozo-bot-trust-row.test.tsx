@@ -92,6 +92,21 @@ describe("DozoBotTrustRow", () => {
     );
   });
 
+  it("offers Trusted only where the organization allows it, or to take it away", async () => {
+    api.get.mockResolvedValue({ level: "trusted", canChange: true, canTrust: false });
+    const select = await render();
+    const values = () => [...select.options].map((option) => option.value);
+    expect(values()).toEqual(["default", "always_ask", "trusted"]);
+    expect(container.textContent).not.toContain("Acts without asking");
+    api.get.mockResolvedValue({ level: "default", canChange: true, canTrust: false });
+    await act(async () => {
+      select.value = "default";
+      select.dispatchEvent(new Event("change", { bubbles: true }));
+    });
+    expect(api.set).toHaveBeenCalledWith({ botId: "bot-1", level: "default" });
+    await vi.waitFor(() => expect(values()).toEqual(["default", "always_ask"]));
+  });
+
   it("says so when the save fails", async () => {
     api.set.mockRejectedValue(new Error("no"));
     const select = await render();

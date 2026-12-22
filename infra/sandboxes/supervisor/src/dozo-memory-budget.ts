@@ -79,8 +79,8 @@ let tail: Promise<void> = Promise.resolve();
  * host, so one lock around "count, then start" is enough for two starts never to pass the budget
  * together: a computer still starting is not yet running for Docker, which is why the lock covers
  * the start itself and not only the count. With no budget there is no lock and no Docker call.
- * Take it last, after the bot, space and screen locks: a stuck screen command then never holds
- * the host's lock, and nothing is waited for while it is held but Docker and the start. A start
+ * Take it last, after the bot and space locks: nothing is waited for while it is held but Docker
+ * and the start. A start
  * that waits longer than COMPUTER_MEMORY_WAIT_MS leaves the queue and is refused like a full
  * budget, so one stuck start cannot hold every other behind it for ever.
  */

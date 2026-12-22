@@ -1,8 +1,9 @@
 import type { DozoShape } from "@rakazo/core";
-import { dozoAvatarLayout, dozoBotColor, dozoCharacterForLook } from "@rakazo/core";
+import { dozoAvatarLayout, dozoAvatarPack, dozoBotColor, dozoCharacterForLook } from "@rakazo/core";
+import { illustratedAvatar } from "@rakazo/core/illustrated-avatar";
 import type { ComponentType } from "react";
 import type { ColorValue } from "react-native";
-import { Ellipse, G, Path, Rect } from "react-native-svg";
+import { Circle, Ellipse, G, Path, parse, Rect } from "react-native-svg";
 
 type Shape = ComponentType<Record<string, string | number | ColorValue | undefined>>;
 type Part = ReturnType<typeof dozoAvatarLayout>[number];
@@ -14,6 +15,8 @@ const SHAPES: Record<DozoShape[1], Shape> = {
   ellipse: Ellipse as unknown as Shape,
   rect: Rect as unknown as Shape,
 };
+
+type SeatPaint = { fill: ColorValue; stroke?: string; strokeWidth?: number };
 
 export const LINE_WIDTH = 2.6;
 
@@ -40,10 +43,24 @@ export function drawPart({ shapes }: Part, paints: Paints) {
 /**
  * A character at rest for a group's row of faces, in a 64-unit box: the face as the bot's picture
  * draws it with nothing moving, and its silhouette, which the seat above it carves out. Kept apart
- * from the moving picture so a header that only draws seats loads no animation code.
+ * from the moving picture so a header that only draws seats loads no animation code. A bot in the
+ * birds pack is its bird, a round tile in a 200-unit box.
  */
-export function dozoSeatArt(identity: string | undefined, color: string, foreground: string) {
+export function dozoSeatArt(
+  identity: string | undefined,
+  color: string,
+  foreground: string,
+  avatarSet?: string | null,
+) {
   const seed = identity || color || "bot";
+  const bird = illustratedAvatar(dozoAvatarPack(avatarSet), color, seed);
+  if (bird) {
+    return {
+      box: [0, 0, 200] as [number, number, number],
+      outline: (paint: SeatPaint) => <Circle cx={100} cy={100} r={100} {...paint} />,
+      face: parse(bird)?.children,
+    };
+  }
   const character = dozoCharacterForLook(seed, color);
   const accent = dozoBotColor(seed, color) ?? foreground;
   const layout = dozoAvatarLayout(character);
@@ -51,7 +68,7 @@ export function dozoSeatArt(identity: string | undefined, color: string, foregro
     layout.map((part, index) => <G key={index}>{drawPart(part, paints)}</G>);
   return {
     box: [0, 0, 64] as [number, number, number],
-    outline: (paint: { fill: ColorValue; stroke?: string; strokeWidth?: number }) => {
+    outline: (paint: SeatPaint) => {
       const grown = paint.strokeWidth ?? 0;
       const cut = { fill: paint.fill, stroke: paint.stroke, strokeWidth: grown };
       return draw({

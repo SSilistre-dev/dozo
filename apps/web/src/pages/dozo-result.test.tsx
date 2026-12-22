@@ -72,6 +72,12 @@ it("the OAuth page names its other two states without a reason line", () => {
   expect(container.querySelector("h1")?.textContent).toBe("Finishing MCP connection…");
 });
 
+it("a connected server keeps its heading when only the chat card could not be answered", () => {
+  show(<McpOAuthResult error="The card is gone" done />);
+  expect(container.querySelector("h1")?.textContent).toBe("Connected");
+  expect(container.querySelector("p")?.textContent).toBe("The card is gone");
+});
+
 it("a failed connection returns to the settings it belongs to", () => {
   show(<ConnectionFailed settings="messaging" />);
   expect(container.querySelector("h1")?.textContent).toBe("Could not connect");

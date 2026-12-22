@@ -12,7 +12,8 @@ import { useMobileTokens } from "../lib/native/native";
  * routes of one bot stacked on each other each read their own. The screen under it starts over
  * when the route is pointed at another chat (a notification for another chat of the bot reuses
  * the route), so no state, draft or subscription of one chat is carried into the next. A
- * notification whose chat cannot be told shows the bot's profile instead, never the wrong chat.
+ * notification about a side chat goes on to that side chat, and one whose chat cannot be told shows
+ * the bot's profile instead, never the wrong chat.
  */
 export function DozoChatScope({ children }: { children: ReactNode }) {
   const tokens = useMobileTokens();
@@ -26,6 +27,14 @@ export function DozoChatScope({ children }: { children: ReactNode }) {
   const route = useDozoRouteChat({ botId, chatId, threadId });
   const profileBot = dozoChatParam(botId);
   const profileName = dozoChatParam(name);
+  const sideThreadId = "sideThreadId" in route ? route.sideThreadId : undefined;
+  useEffect(() => {
+    if (!sideThreadId || !profileBot) return;
+    router.replace({
+      pathname: "/thread",
+      params: { botId: profileBot, sideThreadId, ...(profileName ? { name: profileName } : {}) },
+    });
+  }, [sideThreadId, profileBot, profileName, router]);
   useEffect(() => {
     if (!route.profile || !profileBot) return;
     router.replace({

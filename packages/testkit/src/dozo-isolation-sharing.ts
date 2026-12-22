@@ -12,6 +12,7 @@ export const NEVER_SHARED_KINDS: readonly string[] = [
   "audit",
   "usage",
   "messagingaddress",
+  "sidemessage",
 ];
 
 /**
@@ -38,7 +39,6 @@ export const DESIGNED_SHARING: Readonly<Record<string, readonly string[]>> = {
     "draftskill",
     "file",
     "group",
-    "instructionsnext",
     "memory",
     "message",
     "page",
@@ -67,7 +67,7 @@ export const DESIGNED_SHARING: Readonly<Record<string, readonly string[]>> = {
   "collections/get": ["collection"],
   "collections/list": ["collection"],
   "collections/update": ["collection"],
-  "bots/list": ["waitbot", "queuebot", "bot", "botdescription", "instructionsnext", "secondbot"],
+  "bots/list": ["waitbot", "queuebot", "bot", "botdescription", "secondbot"],
   "bots/update": ["bot", "botdescription", "instructions", "instructionsnext"],
   "botSections/list": ["section"],
   "computer/downloadFile": ["file"],
@@ -151,7 +151,6 @@ export const DESIGNED_SHARING: Readonly<Record<string, readonly string[]>> = {
     "bot",
     "botdescription",
     "group",
-    "instructionsnext",
     "secondbot",
     "section",
   ],
@@ -245,6 +244,25 @@ export const DESIGNED_SHARING: Readonly<Record<string, readonly string[]>> = {
   // limiting an account vault item to some of them (`accountVaultSpaces`, read as a named system
   // read): what the roster (`bots/list`) already shows every member and guest of that Space.
   "vault/bots": ["waitbot", "queuebot", "bot", "secondbot"],
+};
+
+/**
+ * The fork's procedures, reads by their name left out, that name a bot, its chat, routine or skill
+ * and are open to someone who may use the bot but not edit it. The matrix calls every other one as
+ * such a person and wants it refused, so a new procedure is refused to them or explained here.
+ */
+export const OPEN_TO_BOT_USERS: Readonly<Record<string, string>> = {
+  "dozoCallPreflight/check": "A read of whether the caller's own call could start.",
+  "dozoChats/create": "Starting a chat of one's own with the bot, as with upstream's side chats.",
+  "dozoComputerWall/screen": "Answers no screen for a bot the caller did not make.",
+  "dozoGroupLeader/set": "A group is changed by any member of its Space, as upstream's groups are.",
+  "dozoPortPreview/open": "A look at what the bot serves, under the rule of watching its screen.",
+  "dozoQueue/enqueue": "A message to the bot, sent later.",
+  "dozoQueue/queued": "A read of the caller's own queued messages.",
+  "dozoSiteSessions/signIn": "Using the bot's screen, as upstream's Take control lets them.",
+  "dozoSiteSessions/signOut": "Using the bot's screen, as upstream's Take control lets them.",
+  "dozoTeach/labelTargets": "Answers nothing for a skill someone else taught.",
+  "dozoTeach/review": "Answers nothing for a skill someone else taught.",
 };
 
 /**

@@ -162,6 +162,18 @@ describePostgres("the approval cards waiting for a person (PostgreSQL)", () => {
     expect(await card.waitingFor(card.linus.id)).toEqual({ count: 0, items: [] });
   });
 
+  it("leaves a card out while its run's member no longer sees the bot", async () => {
+    const card = await approvalCard();
+    await system.bot.update({ where: { id: card.bot.id }, data: { access: "selected" } });
+    expect((await card.waitingFor(card.grace.id)).count).toBe(0);
+    expect((await card.waitingFor(card.ada.id)).count).toBe(1);
+    expect((await card.waitingFor(card.bob.id)).count).toBe(1);
+    await system.botMember.create({
+      data: { botId: card.bot.id, spaceId: card.spaceId, userId: card.grace.id, role: "user" },
+    });
+    expect((await card.waitingFor(card.grace.id)).count).toBe(1);
+  });
+
   it("drops a card once it is answered", async () => {
     const card = await approvalCard();
     expect(await card.answer()).toBe(true);

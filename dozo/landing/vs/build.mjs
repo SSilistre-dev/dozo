@@ -3,7 +3,7 @@
 // to the index, under the plans (each between its marker comments). The Dozo scene on each page is
 // read from the home page of the same language, so its markup has one copy. The output is committed;
 // dozo/e2e/landing-vs.test.mjs fails when it is stale.
-// Run: docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/r" -w /r node:24.22-slim node dozo/landing/vs/build.mjs
+// Run: docker run --rm --user "$(id -u):$(id -g)" -v "$PWD:/r" -w /r node:24.24-slim node dozo/landing/vs/build.mjs
 import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { eyes } from "../dragon.mjs";

@@ -21,7 +21,8 @@ vi.mock("react-native", () => ({
 vi.mock("./api/api-server", () => ({}));
 vi.mock("./auth/api-auth", () => ({}));
 vi.mock("./api/api-live", () => ({}));
-vi.mock("./api/api", () => ({ rpc: state.rpc }));
+vi.mock("./api/api", () => ({ rpc: state.rpc, selectedSpaceId: () => "space-1" }));
+vi.mock("./api/session", () => ({ currentSessionGeneration: () => 1 }));
 vi.mock("./notifications/live-notifications", () => ({
   dismissThreadNotifications: state.dismiss,
 }));
@@ -72,7 +73,7 @@ it("marks an extra chat unread from a message as that chat", async () => {
   render("chat", { botId: "bot-1", chatId: "chat-1" });
   act(() => reads.chat!.markUnreadFrom(message));
   await flush();
-  expect(state.rpc).toHaveBeenCalledExactlyOnceWith("threads/markUnread", {
+  expect(state.rpc).toHaveBeenLastCalledWith("threads/markUnread", {
     chatBotId: "bot-1",
     chatId: "chat-1",
     messageId: "message-1",
@@ -100,13 +101,20 @@ it("starts a new visit when the same bot's other chat is opened", async () => {
   await flush();
   render("one", { botId: "bot-1", chatId: "chat-1" });
   expect(reads.one!.readVisit.current.visit).toBe(visit + 1);
-  // What the main chat had read is not what this chat has.
-  expect(reads.one!.readVisibleTarget.current).toBeNull();
+  await flush();
+  // What the main chat had read is not what this chat has: opening it reads it as itself.
+  expect(reads.one!.readVisibleTarget.current).toBe("chat-1");
+  expect(state.rpc).toHaveBeenLastCalledWith("threads/markRead", {
+    chatBotId: "bot-1",
+    chatId: "chat-1",
+  });
 });
 
 // The read callback is the chat's own: one kept across a change of chat would mark the old one.
 it("marks the chat the hook is on now when the chat changes under it", async () => {
   render("swap", { botId: "bot-1" });
+  await flush();
+  state.rpc.mockClear();
   render("swap", { botId: "bot-1", chatId: "chat-1" });
   act(() => reads.swap!.markReadIfVisible());
   await flush();

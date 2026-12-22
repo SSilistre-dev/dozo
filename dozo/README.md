@@ -109,6 +109,11 @@ Free and Premium, and sells none yet:
   no yearly plan to switch to at all) or a renewed trial of a subscription, each with `plan_coming_soon` ("This plan isn't on sale yet.", in every
   language the app has). The billing status marks such an offer `comingSoon`. A subscription that already
   exists keeps its plan, price and terms through every sync.
+- Every plan opens its chats. The server's `access` is false only where a server sells seats without
+  model credits. The phone's gate (`apps/mobile/lib/billing/dozo-app-access.tsx`) closes the chats on
+  that answer alone, never while the account or billing read is pending, offline or failed; paid use
+  is refused by the server. The phone store's product is upstream's first tier, which is Free here,
+  so the server neither offers nor opens that purchase.
 
 Upstream counts computer hours only on a metered cloud provider. Here every computer the server
 hosts counts, the shipped Docker provider included, so the allowance holds on our own host.
@@ -436,7 +441,8 @@ screenshot can still show private data; the owner's review is the control.
 
 A bot can hold extra chats beside its main one (`apps/api/src/dozo-bot-chats.ts`, table
 `dozo_bot_chats`; web, desktop and mobile). They are the Space's, like the bot's main chat:
-every member who can open the bot sees and uses them. A bot holds at most 20 open extra chats and
+every member who can open the bot sees and uses them; who made one, or may edit the bot, renames
+and archives it (`canChange`, which the menus follow). A bot holds at most 20 open extra chats and
 100 in all; an archived one is read only (nothing new is sent to it) and leaves search, as an
 archived bot does. The bot's memory and computer are one across its chats. Chat apps use the main
 chat only. The phone's badge and the inbox rows count main chats only, as web's Dock badge and bot
@@ -1283,7 +1289,7 @@ tools) for the same member's later runs in that chat only.
 
 A group can have one leader, a member bot (`apps/api/src/dozo-group-leader.ts`, table
 `dozo_group_leaders`). A message that names nobody, replies to no member and answers no waiting
-question reaches the leader alone (an anchored rule in `apps/api/src/threads/thread-target.ts`); the
+question reaches the leader alone (an anchored rule in `apps/api/src/threads/thread-dispatch.ts`); the
 leader answers it or hands it to a better-suited member with `handoff_to_bot`, as its group context
 tells it (`packages/adapters/src/dozo-group-leader.ts`). A mention or a reply keeps its routing. A
 leader that leaves the group or is archived is ignored, and the group goes back to every member.

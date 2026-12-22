@@ -24,6 +24,16 @@ export async function dozoRunChatBotId(db: Db, runId: string): Promise<string | 
   return row?.botId ?? null;
 }
 
+/** The bot of the extra chat a side chat was opened in, or null for any other thread. */
+export async function dozoSideChatBotId(db: Db, threadId: string): Promise<string | null> {
+  const [row] = await db.$queryRaw<{ botId: string }[]>`
+    SELECT dc."botId" FROM threads t
+    JOIN messages m ON m.id = t."sideChatOfMessageId"
+    JOIN dozo_bot_chats dc ON dc."threadId" = m."threadId"
+    WHERE t.id = ${threadId}`;
+  return row?.botId ?? null;
+}
+
 /**
  * The thread as the runtime reads it, with an extra chat's bot in `botId`, so a turn, its memory
  * and its summary treat the chat as that bot's own, as they treat its main chat. Only for
@@ -53,7 +63,13 @@ export async function withDozoChatBot<T extends { botId: string | null }>(
 /** A thread whose read includes another owner column set: never an extra chat. */
 function ownedOtherwise(thread: object): boolean {
   const owners = thread as Record<string, unknown>;
-  return Boolean(owners.groupId || owners.externalConversationId || owners.helperBotId);
+  return Boolean(
+    owners.groupId ||
+      owners.externalConversationId ||
+      owners.helperBotId ||
+      owners.memberBotId ||
+      owners.sideChatOfMessageId,
+  );
 }
 
 /** A bot's extra chats in a Space, as `{ id, botId }` thread rows, archived ones included. */
@@ -80,12 +96,22 @@ export async function dozoChatNoticeBot(
   color: string;
   avatarSet: string;
   notifyOnFinish: boolean;
+  userId: string;
+  access: string;
 } | null> {
   const botId = await dozoChatBotId(db, threadId);
   if (!botId) return null;
   return db.bot.findUnique({
     where: { id: botId },
-    select: { id: true, name: true, color: true, avatarSet: true, notifyOnFinish: true },
+    select: {
+      id: true,
+      name: true,
+      color: true,
+      avatarSet: true,
+      notifyOnFinish: true,
+      userId: true,
+      access: true,
+    },
   });
 }
 

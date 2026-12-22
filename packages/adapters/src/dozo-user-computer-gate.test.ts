@@ -29,8 +29,14 @@ const rule = (
 
 function context(skipApprovals = false, enabled = false) {
   return {
-    deps: { prisma: {} },
-    run: { userId: "user-1" },
+    deps: {
+      prisma: {
+        space: {
+          findUniqueOrThrow: async () => ({ organization: { allowPermanentApprovals: true } }),
+        },
+      },
+    },
+    run: { userId: "user-1", spaceId: "space-1" },
     bot: { id: "bot-1" },
     trust: { loadAutoReviewPreference: async () => ({ enabled, skipApprovals }) },
   } as unknown as RunContext;
@@ -64,7 +70,7 @@ describe("userComputerGate", () => {
     expect(rules.read).not.toHaveBeenCalled();
     upstream.plan = "ask";
     expect((await gate("rm -rf build")).plan).toBe("ask");
-    expect(rules.read).toHaveBeenCalledWith({}, KEY);
+    expect(rules.read).toHaveBeenCalledWith(expect.anything(), KEY);
   });
 
   it("refuses a blocked command in every mode, also before the Space allows the computer", async () => {
@@ -91,7 +97,7 @@ describe("userComputerGate", () => {
   it("lets read-only commands joined by pipes go ahead, and asks about anything else", async () => {
     expect((await gate('ls /Applications | grep -iE "chrome|safari"')).plan).toBe("allow");
     expect((await gate("cat notes.txt | grep todo | wc -l")).plan).toBe("allow");
-    expect(rules.read).toHaveBeenCalledWith({}, KEY);
+    expect(rules.read).toHaveBeenCalledWith(expect.anything(), KEY);
     for (const command of [
       "ls | sh",
       "ls | tee f",
@@ -194,7 +200,7 @@ describe("userComputerGate", () => {
   it("lets a command the member always allows for this bot and folder go ahead", async () => {
     rules.read.mockResolvedValue([rule(["npm", "test"])]);
     expect((await gate("npm test", { cwd: " ~ " })).plan).toBe("allow");
-    expect(rules.read).toHaveBeenCalledWith({}, KEY);
+    expect(rules.read).toHaveBeenCalledWith(expect.anything(), KEY);
     expect((await gate("npm test", { cwd: "~/app" })).plan).toBe("ask");
     expect((await gate("npm test --watch")).plan).toBe("ask");
   });
@@ -255,6 +261,12 @@ describe("buildApprovalAskBlock", () => {
     expect(block.kind === "ask" && block.actions?.map((action) => action.label)).toEqual([
       "Allow once",
       "Always allow this command",
+      "Deny",
+    ]);
+    // An organization without permanent approvals, as the gate says it.
+    const once = buildApprovalAskBlock("effect-5", "shell", args, [], { onceOnly: true });
+    expect(once.kind === "ask" && once.actions?.map((action) => action.label)).toEqual([
+      "Allow once",
       "Deny",
     ]);
     const chained = buildApprovalAskBlock("effect-4", "shell", { command: "ls; rm x" }, []);

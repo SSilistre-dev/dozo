@@ -24,6 +24,11 @@ export function DozoBotTrustRow({ botId, spaceId }: { botId: string; spaceId: st
   });
   if (!read) return null;
   const level = save.pending && save.input ? save.input : read.level;
+  // Trusted is refused while the organization has Never ask off; one set before can be taken away.
+  const canTrust = read.canTrust !== false;
+  const levels = DOZO_BOT_TRUST_LEVELS.filter(
+    (value) => value !== "trusted" || canTrust || value === level,
+  );
   const labels: Record<DozoBotTrustLevel, string> = {
     default: t`Default`,
     always_ask: t`Always ask`,
@@ -43,10 +48,10 @@ export function DozoBotTrustRow({ botId, spaceId }: { botId: string; spaceId: st
           value={level}
           disabled={!read.canChange || save.pending}
           onValueChange={(next) => save.run(next as DozoBotTrustLevel)}
-          options={DOZO_BOT_TRUST_LEVELS.map((value) => ({ value, label: labels[value] }))}
+          options={levels.map((value) => ({ value, label: labels[value] }))}
         />
       </label>
-      {level === "trusted" ? (
+      {level === "trusted" && canTrust ? (
         <p className="pb-3 text-body-sm text-muted-foreground">
           <Trans>Acts without asking. Block rules still apply.</Trans>
         </p>

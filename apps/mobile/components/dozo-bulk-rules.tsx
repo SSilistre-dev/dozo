@@ -94,7 +94,10 @@ export function DozoBulkCommandRules({
         detail: rule.botName,
       }))}
       choices={[
-        { id: "allow", title: t`Allow`, offered: any },
+        // Refused while the organization has permanent approvals off.
+        ...(rules.some((rule) => rule.canAllow === false)
+          ? []
+          : [{ id: "allow", title: t`Allow`, offered: any }]),
         { id: "block", title: t`Block`, offered: any },
         { id: "remove", title: t`Remove`, offered: any, remove: true },
       ]}

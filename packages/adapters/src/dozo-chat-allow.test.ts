@@ -1,8 +1,8 @@
 import type * as Db from "@rakazo/db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { dozoChatAllowAsk, savedApprovalRules, withDozoChatAllows } from "./dozo-chat-allow.js";
-import { createRunTrustLoaders } from "./runs/assembly/run-trust.js";
 import { markReadOutsideContent } from "./runs/assembly/run-context.js";
+import { createRunTrustLoaders } from "./runs/assembly/run-trust.js";
 import { gateToolCall } from "./runs/tools/run-tool-gate.js";
 import type { ToolRequest } from "./runs/tools/run-tool-request.js";
 
@@ -19,6 +19,8 @@ const seen = vi.hoisted(() => ({
   saved: [] as Rule[],
   /** Rows of dozo_chat_allows. */
   rows: [] as Row[],
+  /** Whether the organization lets members save a standing approval. */
+  permanent: true,
   /** The keys the loader read the chat's allows with. */
   reads: [] as unknown[][],
 }));
@@ -32,7 +34,10 @@ vi.mock("@rakazo/db", async (importOriginal) => ({
 }));
 vi.mock("./runs/lifecycle/run-effects.js", async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  recordEffect: vi.fn(async () => ({ duplicate: false, effect: { id: "effect-1", status: "intended" } })),
+  recordEffect: vi.fn(async () => ({
+    duplicate: false,
+    effect: { id: "effect-1", status: "intended" },
+  })),
   claimEffect: vi.fn(async () => true),
 }));
 vi.mock("./runs/lifecycle/run-lifecycle.js", async (importOriginal) => ({
@@ -45,6 +50,11 @@ vi.mock("./runs/assembly/run-context.js", async (importOriginal) => ({
 }));
 
 const prisma = (token = false) => ({
+  space: {
+    findUniqueOrThrow: async () => ({
+      organization: { allowPermanentApprovals: seen.permanent, allowNeverAsk: true },
+    }),
+  },
   attempt: { count: async () => 1 },
   externalEffect: { findMany: async () => [], updateMany: async () => ({ count: 1 }) },
   message: { findMany: async () => [] },
@@ -172,7 +182,10 @@ async function outcome(name: string, args: Record<string, unknown>, options: Opt
 
 const DELETE = { name: "delete_email", args: { message_id: "m-1" } };
 const FETCH = { name: "web_fetch", args: { url: "https://example.com/prices" } };
-const CALL = { name: "place_call", args: { phone_number: "+15555550100", purpose: "Book a table" } };
+const CALL = {
+  name: "place_call",
+  args: { phone_number: "+15555550100", purpose: "Book a table" },
+};
 const allowedInChat = (row: Partial<Row> & Pick<Row, "matchValue">) =>
   seen.rows.push({ threadId: "thread-1", userId: "owner", matchKind: "tool", ...row });
 
@@ -183,6 +196,7 @@ beforeEach(() => {
   seen.saved = [];
   seen.rows.length = 0;
   seen.reads.length = 0;
+  seen.permanent = true;
 });
 
 describe("the card", () => {
@@ -196,16 +210,20 @@ describe("the card", () => {
 
   it("offers it nowhere Always allow is not offered", async () => {
     // A tool that needs a person every time: no Always allow, so no Allow in this chat either.
-    expect(await outcome(CALL.name, CALL.args)).toEqual({ result: "card", answers: ["allow", "deny"] });
+    expect(await outcome(CALL.name, CALL.args)).toEqual({
+      result: "card",
+      answers: ["allow", "deny"],
+    });
     // A token's run takes Always allow off the card, and this with it.
     expect(await outcome(DELETE.name, DELETE.args, { token: true })).toEqual({
       result: "card",
       answers: ["allow", "deny"],
     });
     // A command's card saves a rule for its words alone, as before.
-    expect(
-      await outcome("shell", { command: "npm install" }, { read: true }),
-    ).toMatchObject({ result: "card", answers: ["allow", "always", "deny"] });
+    expect(await outcome("shell", { command: "npm install" }, { read: true })).toMatchObject({
+      result: "card",
+      answers: ["allow", "always", "deny"],
+    });
   });
 
   it("is left off a lasting write held after outside content, which only a saved rule lifts", async () => {
@@ -230,6 +248,16 @@ describe("the card", () => {
 });
 
 describe("a call the member allowed in this chat", () => {
+  it("asks once the organization turned off permanent approvals, with no lasting answer", async () => {
+    allowedInChat({ matchValue: "delete_email" });
+    expect(await outcome(DELETE.name, DELETE.args)).toEqual({ result: "runs" });
+    seen.permanent = false;
+    expect(await outcome(DELETE.name, DELETE.args)).toEqual({
+      result: "card",
+      answers: ["allow", "deny"],
+    });
+  });
+
   it("runs without a card in their later runs in the same chat", async () => {
     allowedInChat({ matchValue: "delete_email" });
     expect(await outcome(DELETE.name, DELETE.args)).toEqual({ result: "runs" });
@@ -248,7 +276,9 @@ describe("a call the member allowed in this chat", () => {
 
   it("asks in anyone else's run in the same chat, the bot's owner included", async () => {
     allowedInChat({ matchValue: "delete_email", userId: "grace" });
-    expect(await outcome(DELETE.name, DELETE.args, { userId: "grace" })).toEqual({ result: "runs" });
+    expect(await outcome(DELETE.name, DELETE.args, { userId: "grace" })).toEqual({
+      result: "runs",
+    });
     expect(await outcome(DELETE.name, DELETE.args, { userId: "owner" })).toMatchObject({
       result: "card",
     });
@@ -310,7 +340,16 @@ describe("the run's rules", () => {
   it("are the saved ones alone when nothing was allowed in the chat", async () => {
     const rules: Rule[] = [];
     seen.saved = rules;
-    expect(await withDozoChatAllows(prisma() as never, { run: { userId: "owner", threadId: "thread-1", trigger: "user" }, ownerStartedRun: true }, rules as never)).toBe(rules);
+    expect(
+      await withDozoChatAllows(
+        prisma() as never,
+        {
+          run: { userId: "owner", spaceId: "space-1", threadId: "thread-1", trigger: "user" },
+          ownerStartedRun: true,
+        },
+        rules as never,
+      ),
+    ).toBe(rules);
   });
 
   it("leave a site allowed in this chat new to a routine, whose runs are outside the chat", async () => {

@@ -6,7 +6,7 @@ import {
   DOZO_BOT_CHATS_TOTAL_MAX,
   DozoBotChatName,
 } from "@rakazo/contracts";
-import { IsolationError } from "@rakazo/db";
+import { IsolationError, routineActorVisibleWhere } from "@rakazo/db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   archiveChat,
@@ -22,7 +22,10 @@ import type { RouterContext } from "./routes/context.js";
 
 const mocks = vi.hoisted(() => ({ resolveThreadTarget: vi.fn(), stopThreadRuns: vi.fn() }));
 vi.mock("./threads/thread-target.js", () => ({ resolveThreadTarget: mocks.resolveThreadTarget }));
-vi.mock("./threads/thread-stop.js", () => ({ stopThreadRuns: mocks.stopThreadRuns }));
+vi.mock("@rakazo/adapters", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@rakazo/adapters")>()),
+  stopThreadRuns: mocks.stopThreadRuns,
+}));
 
 const actor = { userId: "user-me", spaceId: "space-1", email: "me@example.test" } as Actor;
 const createdAt = new Date("2026-11-21T10:00:00.000Z");
@@ -36,6 +39,7 @@ type Row = {
   archivedAt: Date | null;
   unread?: boolean | null;
   snoozedUntil?: Date | null;
+  mine?: boolean;
 };
 
 /** Answers SQL as the table would for one chat, and counts open chats as `open`. */
@@ -100,7 +104,38 @@ describe("DozoBotChatName", () => {
   });
 });
 
+/** The filter that leaves out bots shared only with other people. */
+const VISIBLE = expect.objectContaining({
+  strings: expect.arrayContaining([expect.stringContaining("bot_members")]),
+});
+
 describe("listChats", () => {
+  it("lists every bot's chats to a Space owner", async () => {
+    const { db, statements } = fakeDb({ row: chat() });
+    const spaceMember = { findUnique: vi.fn(async () => ({ role: "owner" })) };
+    await listChats({ ...db, spaceMember } as never, actor, undefined, false);
+    expect(statements[0]?.values.at(-1)).toMatchObject({ strings: ["TRUE"] });
+  });
+
+  it("says who may rename and archive a chat: who made it, or may edit its bot", async () => {
+    const shared = { botUserId: "maker", access: "space", spaceRole: "user" };
+    const selected = { botUserId: "maker", access: "selected", spaceRole: "editor" };
+    const may = async (row: object, owner = false) => {
+      const { db } = fakeDb({ row: { ...chat(), ...row } });
+      const spaceMember = { findUnique: vi.fn(async () => ({ role: owner ? "owner" : "member" })) };
+      const [listed] = await listChats({ ...db, spaceMember } as never, actor, "bot-1", false);
+      return listed?.canChange;
+    };
+    expect(await may(shared)).toBe(false);
+    expect(await may({ ...shared, mine: true })).toBe(true);
+    expect(await may({ ...shared, botUserId: "user-me" })).toBe(true);
+    expect(await may(shared, true)).toBe(true);
+    expect(await may({ ...shared, spaceRole: "editor" })).toBe(true);
+    expect(await may({ ...selected, memberRole: "user" })).toBe(false);
+    expect(await may({ ...selected, memberRole: "editor" })).toBe(true);
+    expect(await may({ ...shared, spaceRole: "editor", conversationMode: "private" })).toBe(false);
+  });
+
   it("reads the bot's chats in the caller's Space only, open ones unless asked", async () => {
     const { db, statements } = fakeDb({ row: chat() });
     expect(await listChats(db as never, actor, "bot-1", false)).toEqual([
@@ -112,9 +147,20 @@ describe("listChats", () => {
         archivedAt: null,
         unread: false,
         snoozedUntil: null,
+        canChange: true,
       },
     ]);
-    expect(statements[0]?.values).toEqual(["user-me", "space-1", "bot-1", "bot-1", "bot-1", false]);
+    expect(statements[0]?.values).toEqual([
+      "user-me",
+      "user-me",
+      "user-me",
+      "space-1",
+      "bot-1",
+      "bot-1",
+      "bot-1",
+      false,
+      VISIBLE,
+    ]);
     expect(statements[0]?.text).toContain("AT TIME ZONE 'UTC'");
   });
 
@@ -123,7 +169,17 @@ describe("listChats", () => {
     const { db, statements } = fakeDb({ row: chat({ unread: true, snoozedUntil }) });
     const [listed] = await listChats(db as never, actor, undefined, true);
     expect(listed).toMatchObject({ unread: true, snoozedUntil: "2026-11-22T08:00:00.000Z" });
-    expect(statements[0]?.values).toEqual(["user-me", "space-1", null, null, null, true]);
+    expect(statements[0]?.values).toEqual([
+      "user-me",
+      "user-me",
+      "user-me",
+      "space-1",
+      null,
+      null,
+      null,
+      true,
+      VISIBLE,
+    ]);
   });
 });
 
@@ -229,10 +285,11 @@ describe("renameChat and archiveChat", () => {
 });
 
 describe("dozoBotChats", () => {
-  function service(db: ReturnType<typeof fakeDb>["db"]) {
+  function service(db: ReturnType<typeof fakeDb>["db"], spaceRole = "editor") {
     const publishRosterChange = vi.fn(async () => undefined);
     const prisma = {
       ...db,
+      bot: { findFirst: vi.fn(async () => ({ id: "bot-1", userId: "maker", spaceRole })) },
       $transaction: vi.fn(async (work: (tx: unknown) => unknown) => work(db)),
     };
     const chats = dozoBotChats({
@@ -274,6 +331,26 @@ describe("dozoBotChats", () => {
     expect(mocks.stopThreadRuns).toHaveBeenCalledTimes(1);
   });
 
+  it("lets someone who may not edit the bot rename and archive only a chat they made", async () => {
+    mocks.stopThreadRuns.mockReset().mockResolvedValue(undefined);
+    const theirs = fakeDb({ row: chat() }).db;
+    const { chats, publishRosterChange } = service(theirs, "user");
+    await expect(chats.rename(actor, { chatId: "thread-2", name: "Taxes" })).rejects.toMatchObject({
+      kind: "FORBIDDEN",
+    });
+    await expect(
+      chats.archive(actor, { chatId: "thread-2", archived: true }),
+    ).rejects.toMatchObject({ kind: "FORBIDDEN" });
+    expect(theirs.$executeRaw).not.toHaveBeenCalled();
+    expect(mocks.stopThreadRuns).not.toHaveBeenCalled();
+    expect(publishRosterChange).not.toHaveBeenCalled();
+    const own = service(fakeDb({ row: chat({ mine: true }) }).db, "user").chats;
+    expect(await own.rename(actor, { chatId: "thread-2", name: "Taxes" })).toMatchObject({
+      chat: { name: "Taxes", canChange: true },
+    });
+    await own.archive(actor, { chatId: "thread-2", archived: true });
+  });
+
   it("lists every chat of the Space without checking one bot", async () => {
     const { chats } = service(fakeDb({ row: chat() }).db);
     expect((await chats.list(actor, {})).chats).toHaveLength(1);
@@ -304,8 +381,14 @@ describe("dozoBotChatRoutes", () => {
     const prisma = {
       ...db,
       $transaction: vi.fn(async (work: (tx: unknown) => unknown) => work(db)),
+      bot: { findFirst: vi.fn(async () => ({ id: "bot-1", userId: "user-me" })) },
       routine: {
-        findFirst: vi.fn(async () => ({ id: "routine-1", botId: "bot-1", threadId: null })),
+        findFirst: vi.fn(async () => ({
+          id: "routine-1",
+          userId: "user-me",
+          botId: "bot-1",
+          threadId: null,
+        })),
         update: vi.fn(async () => ({})),
       },
     };
@@ -354,16 +437,23 @@ describe("dozoBotChatRoutes", () => {
 describe("where a routine posts", () => {
   type Chat = { botId: string; spaceId: string; name: string; archived: boolean };
   /** A routine of bot-1 posting in `threadId`, and the Space's extra chats by thread. */
-  function service(threadId: string | null, chats: Record<string, Chat> = {}, found = true) {
+  function service(
+    threadId: string | null,
+    chats: Record<string, Chat> = {},
+    found = true,
+    bot: Record<string, unknown> = {},
+    userId = "user-me",
+  ) {
     const update = vi.fn(async () => ({}));
     const publishSpaceChange = vi.fn(async () => undefined);
     const prisma = {
       routine: {
         findFirst: vi.fn(async () =>
-          found ? { id: "routine-1", botId: "bot-1", threadId } : null,
+          found ? { id: "routine-1", userId, botId: "bot-1", threadId } : null,
         ),
         update,
       },
+      bot: { findFirst: vi.fn(async () => ({ id: "bot-1", userId: "maker", ...bot })) },
       $queryRaw: vi.fn(async (_strings: TemplateStringsArray, ...values: unknown[]) => {
         const [thread, botId, spaceId] = values as [string, string, string];
         const chat = chats[thread];
@@ -383,15 +473,20 @@ describe("where a routine posts", () => {
   const trails: Chat = { ...garden, botId: "bot-2", name: "Trails" };
   const space = { garden, old, trails, elsewhere: { ...garden, spaceId: "space-2" } };
 
-  it("reads a routine of a bot the caller may chat with, in the caller's Space", async () => {
+  it("reads a routine the caller sees of a bot they may chat with, in their Space", async () => {
     const { chats, prisma } = service(null);
     expect(await chats.routineChat(actor, { routineId: "routine-1" })).toEqual({
       chatId: null,
       editable: true,
     });
     expect(prisma.routine.findFirst).toHaveBeenCalledWith({
-      where: { id: "routine-1", spaceId: "space-1", bot: { archivedAt: null } },
-      select: { id: true, botId: true, threadId: true },
+      where: {
+        id: "routine-1",
+        spaceId: "space-1",
+        bot: { archivedAt: null },
+        AND: [routineActorVisibleWhere("user-me")],
+      },
+      select: { id: true, userId: true, botId: true, threadId: true },
     });
     expect(mocks.resolveThreadTarget).toHaveBeenCalledWith(expect.anything(), actor, {
       botId: "bot-1",
@@ -429,6 +524,22 @@ describe("where a routine posts", () => {
       where: { id: "routine-1" },
       data: { threadId: null },
     });
+  });
+
+  it("refuses anyone but the routine's owner while they may edit the bot, and says so", async () => {
+    for (const { chats, update } of [
+      service(null, space, true, { spaceRole: "user" }),
+      service(null, space, true, {}, "maker"),
+    ]) {
+      expect(await chats.routineChat(actor, { routineId: "routine-1" })).toEqual({
+        chatId: null,
+        editable: false,
+      });
+      await expect(
+        chats.setRoutineChat(actor, { routineId: "routine-1", chatId: "garden" }),
+      ).rejects.toMatchObject({ kind: "FORBIDDEN" });
+      expect(update).not.toHaveBeenCalled();
+    }
   });
 
   it("refuses any chat that cannot take it as not found, changing nothing", async () => {

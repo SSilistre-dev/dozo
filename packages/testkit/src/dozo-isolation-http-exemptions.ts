@@ -196,6 +196,7 @@ export const ROUTE_DATA: readonly RouteData[] = [
   ...[
     ["GET /api/v1/page-app", "its page and what the owner approved it to do"],
     ["GET /api/v1/page-app/images/:imageId", "a picture of its page"],
+    ["GET /api/v1/page-app/widget", "what its page shows in a phone's widget"],
     ["PUT /api/v1/page-app/state", "the owner's saved values on its page"],
     ["PUT /api/v1/page-app/abilities", "what the owner approved it to do"],
     ["POST /api/v1/page-app/ask", "a question to its page's bot"],
@@ -239,6 +240,12 @@ export const ROUTE_DATA: readonly RouteData[] = [
     kind: "real-arguments",
     reason:
       "a bot's photo, for a signed-in member of the Space the path names (the bot is looked up in that Space under the caller's membership) and only under the photo's own hash, which a generated request cannot carry: the file route test reads it as the owner, as B and anonymously",
+  },
+  {
+    route: "GET /api/v1/bot-avatars/:spaceId/:botId",
+    kind: "real-arguments",
+    reason:
+      "a bot's small photo for an API key's person, of a bot that person sees in the Space the path names; the picture holds no text a scan could find: the file route test reads it with the owner's key, with B's and anonymously",
   },
   {
     route: "GET /api/v1/integration-claims/confirm",
@@ -354,6 +361,18 @@ export const ROUTE_DATA: readonly RouteData[] = [
     reason: "forwards an error report to the configured project",
   },
   {
+    route: "POST /api/monitoring/desktop-sso",
+    kind: "write",
+    reason:
+      "counts a step of the desktop app's sign-in under a random id, naming no person; answered with status only",
+  },
+  {
+    route: "POST /api/voice/live/watch",
+    kind: "real-arguments",
+    reason:
+      "a signed credential for calls from the caller's own watch, which holds the caller's ids where a scan cannot read them: the watch test reads it as the owner and as B",
+  },
+  {
     route: "POST /api/voice/speak",
     kind: "write",
     reason: "speaks the text the caller sends",
@@ -427,6 +446,12 @@ export const ROUTE_DATA: readonly RouteData[] = [
     route: "ALL /api/desktop-settings/rpc/*",
     kind: "not-served",
     reason: "the desktop app's local settings; the server answers 403 to everyone",
+  },
+  {
+    route: "ALL /api/browser-sync/*",
+    kind: "not-served",
+    reason:
+      "a browser extension's sync, off unless the server turns it on: 403 to everyone. When on, every route takes only the extension's own token, for its owner's Space",
   },
   {
     route: "GET /api/v1/plugin-submissions/:id/share",

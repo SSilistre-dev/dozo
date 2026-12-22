@@ -2,6 +2,7 @@ import { watchesScreenWithoutWake, watchScreen } from "@rakazo/adapters";
 import type { Actor, DozoComputerTile } from "@rakazo/contracts";
 import { addScreenProxyCapability } from "@rakazo/core/node/screen-capability";
 import type { PrismaClient } from "@rakazo/db";
+import { safeIsSpaceOwner, visibleBotWhere } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import { withViewOnly } from "./computers/computer-control.js";
 import { toComputerStatus } from "./computers/computer-status.js";
@@ -39,14 +40,20 @@ function streams(bot: { userId: string }, computer: WallComputer, actor: Actor):
 /**
  * The computer of every bot in the caller's Space, read from the database only: nothing here
  * reaches a provider, so a read never starts, wakes or keeps a computer awake. A bot without a
- * computer is left out.
+ * computer is left out, and so is one shared only with other people.
  */
 export async function listComputerTiles(
-  prisma: Pick<PrismaClient, "bot">,
+  prisma: Pick<PrismaClient, "bot"> & Partial<Pick<PrismaClient, "spaceMember">>,
   actor: Actor,
 ): Promise<DozoComputerTile[]> {
+  const spaceOwner = await safeIsSpaceOwner(prisma, actor);
   const bots = await prisma.bot.findMany({
-    where: { spaceId: actor.spaceId, archivedAt: null, computerId: { not: null } },
+    where: {
+      spaceId: actor.spaceId,
+      archivedAt: null,
+      computerId: { not: null },
+      AND: [visibleBotWhere(actor.userId, spaceOwner)],
+    },
     select: {
       id: true,
       userId: true,

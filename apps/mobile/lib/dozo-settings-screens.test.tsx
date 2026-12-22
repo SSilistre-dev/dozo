@@ -520,6 +520,21 @@ describe("commands on mobile", () => {
     expect(ui.a11y["bash -c"]!.names).toEqual(["allow:Allow", "block:Block", "remove:Remove"]);
   });
 
+  it("offers only Block and Remove beside what a rule does while permanent approvals are off", async () => {
+    answers["dozoCommandRules/list"] = [
+      { ...rules[0], canAllow: false },
+      { ...rules[1], effect: "block", canAllow: false },
+    ];
+    await render(<DozoCommands />);
+    await settle(() => expect(text()).toContain("cat notes"));
+    expect(menu("cat notes").actions.map((action) => action.id)).toEqual([
+      "allow",
+      "block",
+      "remove",
+    ]);
+    expect(menu("make").actions.map((action) => action.id)).toEqual(["block", "remove"]);
+  });
+
   it("changes what a rule does from its menu or its accessibility actions", async () => {
     answers["dozoCommandRules/list"] = rules;
     await render(<DozoCommands />);
@@ -806,7 +821,9 @@ describe("general settings on mobile", () => {
   it("turns the daily digest on at eight in the first bot's chat, then moves it", async () => {
     answers["dozoQuietHours/get"] = { hours: null, ranges: [] };
     answers["audit/events"] = new Error("Forbidden");
+    // A bot this person may only chat with cannot write it.
     answers["bots/list"] = [
+      { id: "bot-0", name: "Zed", canEdit: false },
       { id: "bot-1", name: "Ada" },
       { id: "bot-2", name: "Bob" },
     ];
@@ -1255,5 +1272,12 @@ describe("several at once on mobile", () => {
     await pick("Edit", "remove");
     await settle(() => expect(calls("dozoCommandRules/remove")).toHaveLength(2));
     expect(calls("dozoCommandRules/remove").at(-1)![1]).toEqual({ id: "c2" });
+
+    // Permanent approvals are off: only Block and Remove are left.
+    const blockable = commands.map((rule) => ({ ...(rule as object), canAllow: false })) as never[];
+    await render(<DozoBulkCommandRules rules={blockable} queryKey={["commands"]} />);
+    await press("Select");
+    const edit = ui.menus.filter((menu) => menu.title === "Edit").at(-1)!;
+    expect(edit.actions.map((action) => action.id)).toEqual(["block", "remove"]);
   });
 });

@@ -36,7 +36,11 @@ export function DozoDailyDigestRow() {
       ? { ...save.input, botName: saved?.botName ?? "" }
       : null
     : saved;
-  const firstBot = bots.data?.[0];
+  // Only a bot this person may give a routine, which the digest is one of.
+  const choices = (bots.data ?? []).filter(
+    (bot) => bot.canEdit !== false || bot.conversationMode === "private",
+  );
+  const firstBot = choices[0];
   if (!digest && !firstBot) return null;
   const time = new Intl.DateTimeFormat(i18n.locale, {
     hour: "numeric",
@@ -48,7 +52,7 @@ export function DozoDailyDigestRow() {
     digest?.minute == null || HOUR_MINUTES.includes(digest.minute)
       ? HOUR_MINUTES
       : [...HOUR_MINUTES, digest.minute].sort((a, b) => a - b);
-  const botOptions = (bots.data ?? []).map((bot) => ({ id: bot.id, name: bot.name }));
+  const botOptions = choices.map((bot) => ({ id: bot.id, name: bot.name }));
   if (digest && !botOptions.some((bot) => bot.id === digest.botId))
     botOptions.unshift({ id: digest.botId, name: digest.botName });
   return (
