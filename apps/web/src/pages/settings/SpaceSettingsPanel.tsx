@@ -10,6 +10,8 @@ import type { RpcClient } from "../../lib/query/rpc";
 import type { SettingsSpace } from "../shell/create-delete-dialogs";
 import { DeleteSpaceDialog } from "../shell/create-delete-dialogs";
 import { ExportBotsDialog } from "./ExportBotsDialog";
+import { SpaceBrowserSetting } from "./SpaceBrowserSetting";
+import { SpaceBrowserSyncSetting } from "./SpaceBrowserSyncSetting";
 import { SpacePolicySettings } from "./SpacePolicySettings";
 import { SpaceSettingOverrides } from "./SpaceSettingOverrides";
 
@@ -109,6 +111,8 @@ export function SpaceSettingsPanel({
         </SettingsGroup>
       ) : null}
       <SpaceMembersSettings space={space} onLeft={onLeft} />
+      {space.canRename ? <SpaceBrowserSetting /> : null}
+      {space.canRename ? <SpaceBrowserSyncSetting /> : null}
       <SpacePolicySettings spaceId={space.id} />
       <SpaceSettingOverrides
         hideUntilCustomized={lone}

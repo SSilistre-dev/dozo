@@ -1,0 +1,53 @@
+import type { CollectionField, CollectionRecord } from "@rakazo/contracts";
+import { parseLocalDate } from "../primitives/time.js";
+
+export function collectionRecordTitle(
+  fields: readonly CollectionField[],
+  record: Pick<CollectionRecord, "values">,
+  untitled: string,
+): string {
+  const primary = fields.find((f) => f.primary);
+  const candidates = [
+    primary ? record.values[primary.id] : undefined,
+    record.values.title,
+    record.values.name,
+    ...fields.filter((f) => f.type === "text").map((f) => record.values[f.id]),
+  ];
+  for (const candidate of candidates) {
+    if (typeof candidate === "string" && candidate.trim().length > 0) return candidate.trim();
+  }
+  return untitled;
+}
+
+function optionLabel(field: CollectionField, value: unknown): string {
+  const id = String(value);
+  return field.options?.find((opt) => opt.id === id)?.label ?? id;
+}
+
+/** Formats a record value for a one-line summary. */
+export function formatFieldValue(
+  field: CollectionField,
+  value: unknown,
+  yes: string,
+  no: string,
+): string {
+  if (value === undefined || value === null || value === "") return "";
+  if (field.type === "boolean") return value ? yes : no;
+  if (field.type === "select") return optionLabel(field, value);
+  if (field.type === "multi_select" && Array.isArray(value)) {
+    return value.map((item) => optionLabel(field, item)).join(", ");
+  }
+  if (field.type === "date" && typeof value === "string") {
+    const date = parseLocalDate(value);
+    if (date) {
+      return date.toLocaleDateString(undefined, {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      });
+    }
+  }
+  if (Array.isArray(value)) return value.map(String).join(", ");
+  if (typeof value === "object") return JSON.stringify(value);
+  return String(value);
+}
