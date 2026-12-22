@@ -66,7 +66,7 @@ describe("a side chat of a message in one of a bot's chats", () => {
     const found = db([{ threadId: "chat-1" }, { threadId: "chat-2" }]);
     const parents = (options?: { includeArchived?: boolean }) =>
       dozoSideChatParents(found as never, "space-1", "bot-1", "main", options);
-    expect(await parents()).toEqual(["main", "chat-1", "chat-2"]);
+    expect(await parents()).toEqual({ in: ["main", "chat-1", "chat-2"] });
     await parents({ includeArchived: true });
     expect(found.$queryRaw.mock.calls.map((call) => call.slice(1))).toEqual([
       ["bot-1", "space-1", false],

@@ -8,6 +8,7 @@ import {
   readDozoCommandRules,
   readDozoHostedAsks,
   removeDozoCommandRule,
+  saveDozoCommandAnswer,
   saveDozoCommandRule,
   saveDozoHostedAsks,
   updateDozoCommandRule,
@@ -85,6 +86,24 @@ describe("saveDozoCommandRule", () => {
       saveDozoCommandRule(db, { id: "e", request: { command: "npm test" } }, owner),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
     expect(calls).toEqual([]);
+  });
+});
+
+describe("saveDozoCommandAnswer", () => {
+  it("saves a rule only for Always allow on a command's card, and says whether it did", async () => {
+    const { db, calls } = fakeDb();
+    const answer = (value: string, kind: string) =>
+      saveDozoCommandAnswer(
+        db,
+        { answer: value, answeredByUserId: "user-1", spaceId: "space-1" },
+        "bot-1",
+        { id: "e", kind, request: { command: "make" } },
+      );
+    expect(await answer("allow", "shell")).toBe(false);
+    expect(await answer("always", "send_email")).toBe(false);
+    expect(calls).toEqual([]);
+    expect(await answer("always", "shell")).toBe(true);
+    expect(calls[0]!.values).toEqual(["user-1", "space-1", "bot-1", "hosted", ["make"], ""]);
   });
 });
 

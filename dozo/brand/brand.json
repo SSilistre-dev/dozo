@@ -7373,7 +7373,7 @@
     {
       "file": "apps/mobile/components/composer/thread-composer.tsx",
       "find": "\n  const sendButton = (\n    <Pressable\n      accessibilityRole=\"button\"",
-      "replace": "\n  const dozoQueuePress = useDozoQueuePress(\n    !sendBlocked &&\n      !recording &&\n      selectedSkills.length === 0 &&\n      !replyTargetId &&\n      replyQuotes.length + attachmentIds.length + mentionBindings.length === 0,\n    sendOrFinish,\n  );\n  const sendButton = (\n    <Pressable\n      {...dozoQueuePress}\n      accessibilityRole=\"button\"",
+      "replace": "\n  const dozoQueuePress = useDozoQueuePress(\n    !sendBlocked &&\n      !recording &&\n      !replyTargetId &&\n      replyQuotes.length + attachmentIds.length + mentionBindings.length + selectedSkills.length === 0,\n    sendOrFinish,\n  );\n  const sendButton = (\n    <Pressable\n      {...dozoQueuePress}\n      accessibilityRole=\"button\"",
       "requires": [
         "apps/mobile/components/thread/dozo-queue-actions.ts"
       ],
@@ -7556,13 +7556,15 @@
     {
       "file": "apps/web/src/pages/shell/bots/bot-panel.tsx",
       "find": "import { PagesList } from \"../../../components/pages/PagesList\";\nimport { botProfilePatch }",
-      "replace": "import { PagesList } from \"../../../components/pages/PagesList\";\nimport { DozoBotBackups, DozoBotSkillsSection } from \"../../../lib/dozo-lazy-surfaces\";\nimport { botProfilePatch }",
+      "replace": "import { PagesList } from \"../../../components/pages/PagesList\";\nimport { DozoBotBackups, DozoBotNotifyRow, DozoBotSkillsSection, OwnComputerRow } from \"../../../lib/dozo-lazy-surfaces\";\nimport { botProfilePatch }",
       "requires": [
         "apps/web/src/lib/dozo-lazy-surfaces.tsx",
         "apps/web/src/pages/shell/dozo-bot-skills-section.tsx",
-        "apps/web/src/pages/shell/dozo-bot-backups.tsx"
+        "apps/web/src/pages/shell/dozo-bot-backups.tsx",
+        "apps/web/src/pages/shell/dozo-own-computer-row.tsx",
+        "apps/web/src/pages/shell/dozo-bot-notify-row.tsx"
       ],
-      "reason": "teaching and bot backups: the imports of the rule below and of the bot's own backup models under its model"
+      "reason": "teaching, bot backups, own computer and notify levels: the import of the bot panel's rules below"
     },
     {
       "file": "apps/web/src/pages/shell/bots/bot-panel.tsx",
@@ -7632,16 +7634,6 @@
         "packages/adapters/src/dozo-teach-targets.ts"
       ],
       "reason": "teaching, what each click hit: a snapshot or appended event during a recording keeps the targets recorded so far"
-    },
-    {
-      "file": "apps/web/src/pages/shell/bots/bot-panel.tsx",
-      "find": "import { AvatarStudioPopover } from \"./avatar-studio-popover\";\nimport { BotAccessSection } from \"./bot-access-section\";",
-      "replace": "import { AvatarStudioPopover } from \"./avatar-studio-popover\";\nimport { OwnComputerRow } from \"../../../lib/dozo-lazy-surfaces\";\nimport { BotAccessSection } from \"./bot-access-section\";",
-      "requires": [
-        "apps/web/src/lib/dozo-lazy-surfaces.tsx",
-        "apps/web/src/pages/shell/dozo-own-computer-row.tsx"
-      ],
-      "reason": "own computer: the import of the rules below"
     },
     {
       "file": "apps/web/src/pages/shell/bots/bot-panel.tsx",
@@ -9140,7 +9132,7 @@
     {
       "file": "packages/db/src/threads/thread-ask.ts",
       "find": "import { THREAD_LOCK_TRANSACTION_OPTIONS } from \"../database/transaction-retry.js\";\nimport { contentEncryptionOf }",
-      "replace": "import { THREAD_LOCK_TRANSACTION_OPTIONS } from \"../database/transaction-retry.js\";\nimport { dozoCommandComputer, saveDozoCommandRule } from \"../dozo-command-rules.js\";\nimport { contentEncryptionOf }",
+      "replace": "import { THREAD_LOCK_TRANSACTION_OPTIONS } from \"../database/transaction-retry.js\";\nimport { dozoCommandComputer, saveDozoCommandAnswer } from \"../dozo-command-rules.js\";\nimport { contentEncryptionOf }",
       "requires": [
         "packages/db/src/dozo-command-rules.ts"
       ],
@@ -9149,7 +9141,7 @@
     {
       "file": "packages/db/src/threads/thread-ask.ts",
       "find": "    if (standingApproval) {\n      await saveStandingApprovals(",
-      "replace": "    const dozoComputer = dozoCommandComputer(approvalEffect!.kind);\n    if (input.answer === \"always\" && dozoComputer) {\n      await saveDozoCommandRule(tx, approvalEffect!, {\n        userId: input.answeredByUserId,\n        spaceId: input.spaceId,\n        botId: run.botId,\n        computer: dozoComputer,\n      });\n    } else if (standingApproval) {\n      await saveStandingApprovals(",
+      "replace": "    const commandSaved = await saveDozoCommandAnswer(tx, input, run.botId, approvalEffect!);\n    if (standingApproval && !commandSaved) {\n      await saveStandingApprovals(",
       "requires": [
         "packages/db/src/dozo-command-rules.ts"
       ],
@@ -9158,7 +9150,7 @@
     {
       "file": "packages/adapters/src/runs/tools/run-tool-gate.ts",
       "find": "  approvalActionName,\n  buildApprovalAskBlock,\n  MAX_FETCH_URL_LENGTH,\n} from \"../../approvals/approval-ask.js\";",
-      "replace": "  approvalActionName,\n  MAX_FETCH_URL_LENGTH,\n} from \"../../approvals/approval-ask.js\";\nimport {\n  buildApprovalAskBlock,\n  isPhoneTool,\n  routesToUserBrowser,\n  userComputerGate,\n} from \"../../dozo-user-computer-gate.js\";",
+      "replace": "  approvalActionName,\n  MAX_FETCH_URL_LENGTH,\n} from \"../../approvals/approval-ask.js\";\nimport { buildApprovalAskBlock, isPhoneTool, routesToUserBrowser, userComputerGate } from \"../../dozo-user-computer-gate.js\";",
       "requires": [
         "packages/adapters/src/dozo-user-computer-gate.ts"
       ],
@@ -9502,7 +9494,7 @@
     {
       "file": "apps/web/src/lib/calls/call-session.ts",
       "find": "} from \"./dictation.js\";\nimport type { LiveVoiceClient }",
-      "replace": "} from \"./dictation.js\";\nimport { serverHearsCaller } from \"../dozo-server-hears.js\";\nimport type { LiveVoiceClient }",
+      "replace": "} from \"./dictation.js\";\nimport { dozoPickedUp, serverHearsCaller } from \"../dozo-server-hears.js\";\nimport type { LiveVoiceClient }",
       "requires": [
         "apps/web/src/lib/dozo-server-hears.ts"
       ],
@@ -9550,7 +9542,7 @@
     {
       "file": "apps/web/src/lib/calls/call-session.ts",
       "find": "  void pickUp(ringing.signal, { ring: !call.answered }).then(() => {\n",
-      "replace": "  void (\n    call.check\n      ? Promise.all([pickUp(ringing.signal, { ring: !call.answered }), call.check]).then(\n          ([, checked]) => {\n            serverDictation = checked?.serverDictation ?? serverDictation;\n          },\n        )\n      : pickUp(ringing.signal, { ring: !call.answered })\n  ).then(() => {\n",
+      "replace": "  void dozoPickedUp(pickUp(ringing.signal, { ring: !call.answered }), call.check).then((checked) => {\n      serverDictation = checked?.serverDictation ?? serverDictation;\n",
       "reason": "call check: the call keeps ringing until the check is back, then listens by what it found (a call with no check picks up exactly as before)"
     },
     {
@@ -10886,18 +10878,18 @@
     {
       "file": "apps/mobile/components/thread/message-bubble.tsx",
       "find": "import { AppConnectCard } from \"../cards/AppConnectCard\";\nimport { AskActions }",
-      "replace": "import { AppConnectCard } from \"../cards/AppConnectCard\";\nimport { DozoTokenMark } from \"./dozo-token-mark\";\nimport { AskActions }",
+      "replace": "import { AppConnectCard } from \"../cards/AppConnectCard\";\nimport { dozoMessageCard, dozoSkillDraftCard, DozoTokenMark } from \"./dozo-message-cards\";\nimport { AskActions }",
       "requires": [
-        "apps/mobile/components/thread/dozo-token-mark.tsx"
+        "apps/mobile/components/thread/dozo-message-cards.tsx"
       ],
-      "reason": "token gate: the import of the rule below"
+      "reason": "the import of this file's rules for the token mark, skill drafts, handoffs and questions; one module, so the file stays under the 1000-line limit of scripts/checks"
     },
     {
       "file": "apps/mobile/components/thread/message-bubble.tsx",
       "find": "    <View style={{ gap: 8, width: \"100%\" }}>\n      {segments.map((segment, index) => (\n",
       "replace": "    <View style={{ gap: 8, width: \"100%\" }}>\n      {message.dozoViaToken ? <DozoTokenMark /> : null}\n      {segments.map((segment, index) => (\n",
       "requires": [
-        "apps/mobile/components/thread/dozo-token-mark.tsx"
+        "apps/mobile/components/thread/dozo-message-cards.tsx"
       ],
       "reason": "token gate: on the phone too, a message sent with an access token shows a small named key above it, no words"
     },
@@ -12829,7 +12821,7 @@
     {
       "file": "apps/api/src/threads/thread-send.ts",
       "find": "  const target = await resolveThreadTarget(deps.prisma, actor, input);\n  assertShownThread(target, input.expectedThreadId);",
-      "replace": "  const target = await resolveThreadTarget(deps.prisma, actor, input);\n  // Dozo: a call's nonce adds to that call's conversation, so only its person sends one.\n  await dozoAssertOwnCallNonce(deps.prisma, actor, target.threadId, input.clientNonce);\n  assertShownThread(target, input.expectedThreadId);",
+      "replace": "  const target = await resolveThreadTarget(deps.prisma, actor, input);\n  // Dozo: a call's nonce adds to that call's conversation, so only its person sends one.\n  await dozoAssertOwnCallNonce(deps, actor, target.threadId, input.clientNonce);\n  assertShownThread(target, input.expectedThreadId);",
       "requires": [
         "apps/api/src/dozo-call-recipient.ts"
       ],
@@ -12838,7 +12830,7 @@
     {
       "file": "apps/api/src/routes/threads.ts",
       "find": "      followUp: authed.threads.followUp.handler(async ({ context, input }) => {\n        const target = await resolveThreadTarget(deps.prisma, context.actor, input);\n        assertShownThread(target, input.expectedThreadId);\n        if (target.kind === \"bot\") {\n",
-      "replace": "      followUp: authed.threads.followUp.handler(async ({ context, input }) => {\n        const target = await resolveThreadTarget(deps.prisma, context.actor, input);\n        // Dozo: only the person on a call adds to its conversation.\n        await dozoAssertOwnCallNonce(\n          deps.prisma,\n          context.actor,\n          target.threadId,\n          input.clientNonce,\n        );\n        assertShownThread(target, input.expectedThreadId);\n        if (target.kind === \"bot\") {\n",
+      "replace": "      followUp: authed.threads.followUp.handler(async ({ context, input }) => {\n        const target = await resolveThreadTarget(deps.prisma, context.actor, input);\n        // Dozo: only the person on a call adds to its conversation.\n        await dozoAssertOwnCallNonce(deps, context.actor, target.threadId, input.clientNonce);\n        assertShownThread(target, input.expectedThreadId);\n        if (target.kind === \"bot\") {\n",
       "requires": [
         "apps/api/src/dozo-call-recipient.ts"
       ],
@@ -12847,7 +12839,7 @@
     {
       "file": "apps/api/src/routes/threads.ts",
       "find": "  const answerCard = async (actor: Actor, threadId: string, input: CardAnswer) => {\n    const firstBotIntroMethod = deps.analytics\n",
-      "replace": "  const answerCard = async (actor: Actor, threadId: string, input: CardAnswer) => {\n    // Dozo: only the person on a call adds to its conversation.\n    await dozoAssertOwnCallNonce(deps.prisma, actor, threadId, input.clientNonce);\n    const firstBotIntroMethod = deps.analytics\n",
+      "replace": "  const answerCard = async (actor: Actor, threadId: string, input: CardAnswer) => {\n    // Dozo: only the person on a call adds to its conversation.\n    await dozoAssertOwnCallNonce(deps, actor, threadId, input.clientNonce);\n    const firstBotIntroMethod = deps.analytics\n",
       "requires": [
         "apps/api/src/dozo-call-recipient.ts"
       ],
@@ -12883,7 +12875,7 @@
     {
       "file": "apps/api/src/routes/threads.ts",
       "find": "      react: authed.threads.react.handler(async ({ context, input }) => {\n        const target = await resolveThreadTarget(deps.prisma, context.actor, input);\n        // Without a model or while teaching, the reaction is still saved; it just starts no turn.\n",
-      "replace": "      react: authed.threads.react.handler(async ({ context, input }) => {\n        const target = await resolveThreadTarget(deps.prisma, context.actor, input);\n        // Dozo: only the person on a call adds to its conversation.\n        await dozoAssertOwnCallNonce(\n          deps.prisma,\n          context.actor,\n          target.threadId,\n          input.clientNonce,\n        );\n        // Without a model or while teaching, the reaction is still saved; it just starts no turn.\n",
+      "replace": "      react: authed.threads.react.handler(async ({ context, input }) => {\n        const target = await resolveThreadTarget(deps.prisma, context.actor, input);\n        // Dozo: only the person on a call adds to its conversation.\n        await dozoAssertOwnCallNonce(deps, context.actor, target.threadId, input.clientNonce);\n        // Without a model or while teaching, the reaction is still saved; it just starts no turn.\n",
       "requires": [
         "apps/api/src/dozo-call-recipient.ts"
       ],
@@ -15835,28 +15827,19 @@
     },
     {
       "file": "apps/mobile/components/thread/message-bubble.tsx",
-      "find": "import { McpAppCard } from \"./mcp-app-card\";\nimport type { MessageRowActions } from \"./message-row\";",
-      "replace": "import { McpAppCard } from \"./mcp-app-card\";\nimport { DozoSkillDraftCard } from \"./dozo-skill-draft-card\";\nimport type { MessageRowActions } from \"./message-row\";",
-      "requires": [
-        "apps/mobile/components/thread/dozo-skill-draft-card.tsx"
-      ],
-      "reason": "skill drafts on mobile: the import of the two rules below"
-    },
-    {
-      "file": "apps/mobile/components/thread/message-bubble.tsx",
       "find": "    block.kind === \"app\" ||\n    block.kind === \"feedback_receipt\" ||\n    block.kind === \"tool_question\"",
       "replace": "    block.kind === \"app\" ||\n    block.kind === \"feedback_receipt\" ||\n    block.kind === \"skill_draft\" ||\n    block.kind === \"tool_question\"",
       "requires": [
-        "apps/mobile/components/thread/dozo-skill-draft-card.tsx"
+        "apps/mobile/components/thread/dozo-message-cards.tsx"
       ],
       "reason": "skill drafts on mobile: a skill draft (taught, or a learning review's suggestion) is drawn as its own card, where upstream drew nothing"
     },
     {
       "file": "apps/mobile/components/thread/message-bubble.tsx",
       "find": "        />\n      );\n    if (first.kind === \"app\")",
-      "replace": "        />\n      );\n    if (first.kind === \"skill_draft\")\n      return <DozoSkillDraftCard key={`skill-${first.skillId}`} block={first} />;\n    if (first.kind === \"app\")",
+      "replace": "        />\n      );\n    if (first.kind === \"skill_draft\") return dozoSkillDraftCard(first);\n    if (first.kind === \"app\")",
       "requires": [
-        "apps/mobile/components/thread/dozo-skill-draft-card.tsx"
+        "apps/mobile/components/thread/dozo-message-cards.tsx"
       ],
       "reason": "skill drafts on mobile: the card with its steps, Save and Delete"
     },
@@ -17070,8 +17053,8 @@
     },
     {
       "file": "packages/core/src/runs/action-approval.ts",
-      "find": "  if (input.mode === \"never\")\n    return input.steerable || input.resolved.source === \"stale_connection\" ? \"deny\" : \"allow\";\n  if (input.purchase || input.mandatory) return \"ask\";",
-      "replace": "  // Dozo: a purchase and a saved card or login set to ask first ask a person in every mode,\n  // Never ask included, as before upstream let the mode alone decide.\n  if (input.purchase) return \"ask\";\n  // Dozo: what Never ask cannot run on its own asks a person instead of being refused.\n  if (input.mode === \"never\")\n    return input.steerable || input.resolved.source === \"stale_connection\" ? \"ask\" : \"allow\";\n  if (input.mandatory) return \"ask\";",
+      "find": "  if (input.everyMode) return \"ask\";\n  if (input.mode === \"never\")\n    return input.steerable || input.resolved.source === \"stale_connection\" ? \"deny\" : \"allow\";\n  if (input.purchase || input.mandatory) return \"ask\";",
+      "replace": "  // Dozo: Never ask still asks a person for a purchase, and for what it cannot run on its own.\n  if (input.everyMode || input.purchase) return \"ask\";\n  if (input.mode === \"never\")\n    return input.steerable || input.resolved.source === \"stale_connection\" ? \"ask\" : \"allow\";\n  if (input.mandatory) return \"ask\";",
       "reason": "approval: a purchase, a saved card and a saved login set to ask first ask a person in every mode, Never ask included (Dozo's default before upstream's 4fa14367b let the approval mode alone decide); the owner's explicit 'ask first' on a credential is never overridden by the mode; what Never ask cannot run on its own (a call someone else could have asked for, an MCP connection that changed) asks a person instead of being refused, so the owner can still approve it"
     },
     {
@@ -17390,38 +17373,38 @@
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
       "find": "{\n  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 111,",
-      "replace": "{\n  \"apps/api/src/account/account-import.ts\": 28,\n  \"apps/api/src/app.ts\": 78,\n  \"apps/api/src/integrations/plugin-submissions.ts\": 2,\n  \"apps/api/src/routes/bots.ts\": 8,\n  \"apps/api/src/routes/threads.ts\": 27,\n  \"apps/api/src/threads/thread-dispatch.ts\": 20,\n  \"apps/mobile/app/(settings)/model-connection.tsx\": 2,\n  \"apps/mobile/app/bot-settings.tsx\": 24,\n  \"apps/mobile/app/index.tsx\": 21,\n  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 111,",
-      "reason": "repository checks on the branded tree: an entry is the exact number of lines past the 1000-line limit, and the anchored rules change it for account-import.ts (upstream 997 lines, branded 1028), app.ts (upstream 990 lines, branded 1078), plugin-submissions.ts (upstream 1000 lines, branded 1002), bots.ts (upstream 997 lines, branded 1008), threads.ts (upstream 971 lines, branded 1027), thread-dispatch.ts (upstream 999 lines, branded 1020), model-connection.tsx (upstream 999 lines, branded 1002), bot-settings.tsx (upstream 993 lines, branded 1024), index.tsx (upstream 998 lines, branded 1021)"
+      "replace": "{\n  \"apps/api/src/account/account-import.ts\": 28,\n  \"apps/api/src/app.ts\": 78,\n  \"apps/api/src/integrations/plugin-submissions.ts\": 2,\n  \"apps/api/src/routes/threads.ts\": 27,\n  \"apps/api/src/threads/thread-dispatch.ts\": 20,\n  \"apps/mobile/app/bot-settings.tsx\": 19,\n  \"apps/mobile/app/index.tsx\": 21,\n  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 111,",
+      "reason": "repository checks on the branded tree: an entry is the exact number of lines past the 1000-line limit, and the anchored rules change it for account-import.ts, app.ts, plugin-submissions.ts, threads.ts, thread-dispatch.ts, bot-settings.tsx, index.tsx"
     },
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
       "find": "  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 111,\n  \"apps/www/src/components/ProductDemo.tsx\": 422,",
-      "replace": "  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 111,\n  \"apps/web/src/lib/calls/call-session.ts\": 21,\n  \"apps/web/src/pages/Shell.tsx\": 13,\n  \"apps/web/src/pages/auth/Auth.tsx\": 42,\n  \"apps/web/src/pages/shell/bots/bot-panel.tsx\": 14,\n  \"apps/web/src/pages/shell/composer/use-composer-actions.ts\": 4,\n  \"apps/www/src/components/ProductDemo.tsx\": 422,",
-      "reason": "repository checks on the branded tree: an entry is the exact number of lines past the 1000-line limit, and the anchored rules change it for call-session.ts (upstream 998 lines, branded 1021), Shell.tsx (upstream 1000 lines, branded 1013), Auth.tsx (upstream 997 lines, branded 1042), bot-panel.tsx (upstream 985 lines, branded 1014), use-composer-actions.ts (upstream 996 lines, branded 1004)"
+      "replace": "  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 111,\n  \"apps/web/src/lib/calls/call-session.ts\": 16,\n  \"apps/web/src/pages/Shell.tsx\": 12,\n  \"apps/web/src/pages/auth/Auth.tsx\": 42,\n  \"apps/web/src/pages/shell/bots/bot-panel.tsx\": 14,\n  \"apps/web/src/pages/shell/composer/use-composer-actions.ts\": 2,\n  \"apps/www/src/components/ProductDemo.tsx\": 422,",
+      "reason": "repository checks on the branded tree: an entry is the exact number of lines past the 1000-line limit, and the anchored rules change it for call-session.ts, Shell.tsx, Auth.tsx, bot-panel.tsx, use-composer-actions.ts"
     },
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
       "find": "  \"apps/www/src/styles/global.css\": 5047,\n  \"infra/sandboxes/supervisor/src/routes.ts\": 155,\n  \"packages/adapters/src/bots/child-bots.ts\": 56,",
       "replace": "  \"apps/www/src/styles/global.css\": 5047,\n  \"infra/sandboxes/supervisor/src/routes.ts\": 210,\n  \"packages/adapter-kit/src/background-jobs.ts\": 32,\n  \"packages/adapters/src/bots/child-bots.ts\": 56,",
-      "reason": "repository checks on the branded tree: an entry is the exact number of lines past the 1000-line limit, and the anchored rules change it for routes.ts (upstream 1155 lines, branded 1210), background-jobs.ts (upstream 986 lines, branded 1032)"
+      "reason": "repository checks on the branded tree: an entry is the exact number of lines past the 1000-line limit, and the anchored rules change it for routes.ts, background-jobs.ts"
     },
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
       "find": "  \"packages/adapters/src/computers/computer-idle.ts\": 7,\n  \"packages/adapters/src/integrations/installed-connectors.ts\": 220,",
       "replace": "  \"packages/adapters/src/computers/computer-idle.ts\": 7,\n  \"packages/adapters/src/computers/computer-lifecycle.ts\": 20,\n  \"packages/adapters/src/integrations/installed-connectors.ts\": 220,",
-      "reason": "repository checks on the branded tree: an entry is the exact number of lines past the 1000-line limit, and the anchored rules change it for computer-lifecycle.ts (upstream 996 lines, branded 1020)"
+      "reason": "repository checks on the branded tree: an entry is the exact number of lines past the 1000-line limit, and the anchored rules change it for computer-lifecycle.ts"
     },
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
       "find": "  \"packages/adapters/src/integrations/installed-connectors.ts\": 220,\n  \"packages/adapters/src/models/model-selection.ts\": 373,\n  \"packages/adapters/src/providers/billing/stripe/stripe-billing.ts\": 260,\n  \"packages/adapters/src/providers/computer/desktop/desktop-sandbox.ts\": 13,",
       "replace": "  \"packages/adapters/src/integrations/installed-connectors.ts\": 220,\n  \"packages/adapters/src/models/model-selection.ts\": 376,\n  \"packages/adapters/src/providers/billing/stripe/stripe-billing.ts\": 258,\n  \"packages/adapters/src/providers/computer/desktop/desktop-sandbox.ts\": 13,",
-      "reason": "repository checks on the branded tree: an entry is the exact number of lines past the 1000-line limit, and the anchored rules change it for model-selection.ts (upstream 1373 lines, branded 1376), stripe-billing.ts (upstream 1260 lines, branded 1258)"
+      "reason": "repository checks on the branded tree: an entry is the exact number of lines past the 1000-line limit, and the anchored rules change it for model-selection.ts, stripe-billing.ts"
     },
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
       "find": "  \"packages/adapters/src/providers/computer/wuying/wuying-sandbox.ts\": 294,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts\": 233,",
       "replace": "  \"packages/adapters/src/providers/computer/wuying/wuying-sandbox.ts\": 294,\n  \"packages/adapters/src/routines/routine-watch.ts\": 2,\n  \"packages/adapters/src/runs/assembly/run-assembly-capabilities.ts\": 42,\n  \"packages/adapters/src/runs/tools/run-tool-gate.ts\": 26,\n  \"packages/adapters/src/runs/tools/run-tool-request.ts\": 15,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts\": 233,",
-      "reason": "repository checks on the branded tree: an entry is the exact number of lines past the 1000-line limit, and the anchored rules change it for routine-watch.ts (upstream 998 lines, branded 1002), run-assembly-capabilities.ts (upstream 1000 lines, branded 1042), run-tool-gate.ts (upstream 995 lines, branded 1026), run-tool-request.ts (upstream 1000 lines, branded 1015)"
+      "reason": "repository checks on the branded tree: an entry is the exact number of lines past the 1000-line limit, and the anchored rules change it for routine-watch.ts, run-assembly-capabilities.ts, run-tool-gate.ts, run-tool-request.ts"
     },
     {
       "file": "scripts/checks/ratchets/ui/no-hand-error-text.baseline.json",
@@ -18908,15 +18891,6 @@
     },
     {
       "file": "apps/mobile/components/thread/message-bubble.tsx",
-      "find": "import { PeerReceiptLine } from \"./peer-receipt-line\";\nimport { ProductsBlockView }",
-      "replace": "import { PeerReceiptLine } from \"./peer-receipt-line\";\nimport { DozoHandoffMarker } from \"./dozo-handoff-marker\";\nimport { ProductsBlockView }",
-      "requires": [
-        "apps/mobile/components/thread/dozo-handoff-marker.tsx"
-      ],
-      "reason": "one-to-one handoff: the import of the rule below"
-    },
-    {
-      "file": "apps/mobile/components/thread/message-bubble.tsx",
       "find": "  onAnswer,\n  onOpenComputer,\n  onChoiceDismissed,\n",
       "replace": "  onAnswer,\n  onOpenBot,\n  onOpenComputer,\n  onChoiceDismissed,\n",
       "reason": "one-to-one handoff: the message reads the chat's own way to open a bot's chat, which its props already carry, for the rule below"
@@ -18924,11 +18898,11 @@
     {
       "file": "apps/mobile/components/thread/message-bubble.tsx",
       "find": "  const handoff = message.blocks.find((block) => block.kind === \"handoff\");\n  if (handoff) {",
-      "replace": "  const handoff = message.blocks.find((block) => block.kind === \"handoff\");\n  if (handoff && !groupId)\n    return <DozoHandoffMarker {...{ handoff, bots, onOpenBot, actionProps }} botId={message.botId} />;\n  if (handoff) {",
+      "replace": "  const handoff = message.blocks.find((block) => block.kind === \"handoff\");\n  const dozoCard = dozoMessageCard({ message, groupId, bots, canAnswer, onAnswer, onOpenBot, actionProps });\n  if (dozoCard) return dozoCard;\n  if (handoff) {",
       "requires": [
-        "apps/mobile/components/thread/dozo-handoff-marker.tsx"
+        "apps/mobile/components/thread/dozo-message-cards.tsx"
       ],
-      "reason": "one-to-one handoff: on the phone too, both chats show the other bot as a button to its chat, with the note; a group's handoff line is unchanged. Two lines, so the file stays under the 1000-line limit of scripts/checks"
+      "reason": "one-to-one handoff: on the phone too, both chats show the other bot as a button to its chat, with the note; a group's handoff line is unchanged. Ask several questions: a card with several questions, or one that takes several options, stacks them with one Send"
     },
     {
       "file": "packages/adapters/src/runs/assembly/run-assembly-history.ts",
@@ -20599,24 +20573,6 @@
       ]
     },
     {
-      "file": "apps/mobile/components/thread/message-bubble.tsx",
-      "find": "import { AskBlock } from \"./ask-block\";\nimport { McpAppCard } from \"./mcp-app-card\";",
-      "replace": "import { AskBlock } from \"./ask-block\";\nimport { DozoAskQuestions, dozoIsQuestionsCard } from \"./dozo-ask-questions\";\nimport { McpAppCard } from \"./mcp-app-card\";",
-      "reason": "ask several questions: the import of the rule below",
-      "requires": [
-        "apps/mobile/components/thread/dozo-ask-questions.tsx"
-      ]
-    },
-    {
-      "file": "apps/mobile/components/thread/message-bubble.tsx",
-      "find": "    (block) => block.kind === \"ask\" && Boolean(block.actions?.length),\n  );\n  if (askBlock?.kind === \"ask\" && askBlock.actions?.length) {",
-      "replace": "    (block) => block.kind === \"ask\" && Boolean(block.actions?.length),\n  );\n  if (askBlock?.kind === \"ask\" && dozoIsQuestionsCard(askBlock))\n    return (\n      <DozoAskQuestions\n        block={askBlock}\n        canAnswer={canAnswer}\n        onAnswer={(answer) => onAnswer(message, answer)}\n      />\n    );\n  if (askBlock?.kind === \"ask\" && askBlock.actions?.length) {",
-      "reason": "ask several questions: on the phone too, a card with several questions, or one that takes several options, stacks them with one Send",
-      "requires": [
-        "apps/mobile/components/thread/dozo-ask-questions.tsx"
-      ]
-    },
-    {
       "file": "packages/core/src/asks/answerable-ask.ts",
       "find": "  activeRuns?: readonly { id: string; status: string; userId?: string }[];\n};",
       "replace": "  activeRuns?: readonly { id: string; status: string; userId?: string }[];\n  /** The viewer owns the chat's Space or bot (dozo-thread-snapshot.ts). */\n  viewerAnswersApprovals?: boolean;\n};",
@@ -21114,15 +21070,6 @@
     },
     {
       "file": "apps/web/src/pages/shell/bots/bot-panel.tsx",
-      "find": "import { OwnComputerRow } from \"../../../lib/dozo-lazy-surfaces\";\n",
-      "replace": "import { DozoBotNotifyRow, OwnComputerRow } from \"../../../lib/dozo-lazy-surfaces\";\n",
-      "requires": [
-        "apps/web/src/pages/shell/dozo-bot-notify-row.tsx"
-      ],
-      "reason": "notify levels: the import of the rule below"
-    },
-    {
-      "file": "apps/web/src/pages/shell/bots/bot-panel.tsx",
       "find": "                  void enqueueSave({ notifyOnFinish: checked });\n                }}\n              />\n              <OwnComputerRow",
       "replace": "                  void enqueueSave({ notifyOnFinish: checked });\n                }}\n              />\n              {notifyOnFinish && canEdit ? (\n                <DozoBotNotifyRow botId={bot.id} spaceId={bot.spaceId} />\n              ) : null}\n              <OwnComputerRow",
       "requires": [
@@ -21508,7 +21455,7 @@
     {
       "file": "packages/db/src/threads/thread-ask.ts",
       "find": "from \"../dozo-command-rules.js\";\nimport { contentEncryptionOf }",
-      "replace": "from \"../dozo-command-rules.js\";\nimport { saveDozoChatAllow } from \"../dozo-chat-allows.js\";\nimport { contentEncryptionOf }",
+      "replace": "from \"../dozo-command-rules.js\";\nimport { dozoChatAllowSaver } from \"../dozo-chat-allows.js\";\nimport { contentEncryptionOf }",
       "requires": [
         "packages/db/src/dozo-chat-allows.ts"
       ],
@@ -21529,7 +21476,7 @@
     {
       "file": "packages/db/src/threads/thread-ask.ts",
       "find": "        standingApproval,\n      );\n",
-      "replace": "        standingApproval,\n        input.answer === \"allow_chat\"\n          ? (target) =>\n              saveDozoChatAllow(\n                tx,\n                { threadId: input.threadId, userId: run.userId, spaceId: input.spaceId },\n                target,\n              )\n          : undefined,\n      );\n",
+      "replace": "        standingApproval,\n        dozoChatAllowSaver(tx, input, run.userId),\n      );\n",
       "requires": [
         "packages/db/src/dozo-chat-allows.ts"
       ],
@@ -21881,13 +21828,13 @@
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
       "find": "  \"packages/adapters/src/runtime/scripted-runtime.ts\": 24,\n  \"packages/auth/src/index.ts\": 266,\n  \"packages/core/src/node/desktop-runtime.ts\": 192,",
       "replace": "  \"packages/adapters/src/runtime/scripted-runtime.ts\": 24,\n  \"packages/auth/src/index.ts\": 323,\n  \"packages/core/src/node/desktop-runtime.ts\": 192,",
-      "reason": "repository checks on the branded tree: an entry is the exact number of lines past the 1000-line limit, and the anchored rules change it for index.ts (upstream 1266 lines, branded 1323)"
+      "reason": "repository checks on the branded tree: an entry is the exact number of lines past the 1000-line limit, and the anchored rules change it for index.ts"
     },
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
       "find": "  \"packages/core/src/node/desktop-runtime.ts\": 192,\n  \"packages/db/src/threads/events.ts\": 81\n}",
-      "replace": "  \"packages/core/src/node/desktop-runtime.ts\": 192,\n  \"packages/core/src/runs/action-approval.ts\": 2,\n  \"packages/db/src/bots/bot-repository.ts\": 6,\n  \"packages/db/src/threads/events.ts\": 85,\n  \"packages/db/src/threads/thread-ask.ts\": 20,\n  \"packages/testkit/src/screenshots/ios-screenshot-seed.ts\": 7\n}",
-      "reason": "repository checks on the branded tree: an entry is the exact number of lines past the 1000-line limit, and the anchored rules change it for action-approval.ts (upstream 995 lines, branded 1002), bot-repository.ts (upstream 1000 lines, branded 1006), events.ts (upstream 1081 lines, branded 1085), thread-ask.ts (upstream 992 lines, branded 1020), ios-screenshot-seed.ts (upstream 997 lines, branded 1007)"
+      "replace": "  \"packages/core/src/node/desktop-runtime.ts\": 192,\n  \"packages/core/src/runs/action-approval.ts\": 2,\n  \"packages/db/src/bots/bot-repository.ts\": 6,\n  \"packages/db/src/threads/events.ts\": 85,\n  \"packages/db/src/threads/thread-ask.ts\": 17,\n  \"packages/testkit/src/screenshots/ios-screenshot-seed.ts\": 7\n}",
+      "reason": "repository checks on the branded tree: an entry is the exact number of lines past the 1000-line limit, and the anchored rules change it for action-approval.ts, bot-repository.ts, events.ts, thread-ask.ts, ios-screenshot-seed.ts"
     },
     {
       "file": "scripts/checks/ratchets/no-double-cast-in-prod.baseline.json",
@@ -22387,7 +22334,7 @@
     {
       "file": "apps/api/src/threads/thread-target.ts",
       "find": "          sideChatOfMessage: { threadId: bot.thread.id },\n",
-      "replace": "          sideChatOfMessage: {\n            threadId: {\n              in: await dozoSideChatParents(prisma, actor.spaceId, bot.id, bot.thread.id, options),\n            },\n          },\n",
+      "replace": "          sideChatOfMessage: {\n            threadId: await dozoSideChatParents(prisma, actor.spaceId, bot.id, bot.thread.id, options),\n          },\n",
       "requires": [
         "apps/api/src/dozo-chat-target.ts"
       ],
@@ -22405,7 +22352,7 @@
     {
       "file": "apps/api/src/routes/threads.ts",
       "find": "          where: { memberUserId: actor.userId, sideChatOfMessage: { threadId } },\n",
-      "replace": "          where: {\n            memberUserId: actor.userId,\n            sideChatOfMessage: {\n              threadId: {\n                in: await dozoSideChatParents(deps.prisma, actor.spaceId, input.botId, threadId, {\n                  includeArchived: true,\n                }),\n              },\n            },\n          },\n",
+      "replace": "          where: {\n            memberUserId: actor.userId,\n            sideChatOfMessage: {\n              threadId: await dozoSideChatParents(deps.prisma, actor.spaceId, input.botId, threadId, { includeArchived: true }),\n            },\n          },\n",
       "requires": [
         "apps/api/src/dozo-chat-target.ts"
       ],
@@ -22414,7 +22361,7 @@
     {
       "file": "apps/api/src/routes/threads.ts",
       "find": "          where: { id: input.messageId, threadId },\n          select: { id: true, blocks: true },\n        });\n        if (!anchor ",
-      "replace": "          where: {\n            id: input.messageId,\n            threadId: {\n              in: await dozoSideChatParents(deps.prisma, actor.spaceId, input.botId, threadId),\n            },\n          },\n          select: { id: true, blocks: true },\n        });\n        if (!anchor ",
+      "replace": "          where: {\n            id: input.messageId,\n            threadId: await dozoSideChatParents(deps.prisma, actor.spaceId, input.botId, threadId),\n          },\n          select: { id: true, blocks: true },\n        });\n        if (!anchor ",
       "requires": [
         "apps/api/src/dozo-chat-target.ts"
       ],
@@ -22777,7 +22724,7 @@
     {
       "file": "packages/chat-ui/src/hooks.ts",
       "find": "/**\n * Calls `callback` once, `ms` after mount. A new `ms` or `restartKey` starts the wait again and\n * `null` cancels it; the latest callback runs, and nothing runs after unmount.\n */\nexport function useTimeout(callback: () => void, ms: number | null, restartKey?: unknown): void {\n  const fire = useEffectEvent(callback);\n  useEffect(() => {\n    if (ms === null) return;\n    const timer = setTimeout(() => fire(), ms);\n    return () => clearTimeout(timer);\n  }, [ms, restartKey]);\n}\n\n",
-      "replace": "export { useTimeout } from \"./dozo-use-timeout.js\";\n\n",
+      "replace": "import { useTimeout } from \"./dozo-use-timeout.js\";\n\nexport { useTimeout };\n\n",
       "requires": [
         "packages/chat-ui/src/dozo-use-timeout.ts"
       ],

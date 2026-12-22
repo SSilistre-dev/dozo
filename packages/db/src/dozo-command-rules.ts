@@ -87,6 +87,23 @@ export async function saveDozoCommandRule(
 }
 
 /**
+ * What "Always allow" on a command's card saves, in place of an approval rule for the whole tool.
+ * False when the answer is another, or the card is not a command's.
+ */
+export async function saveDozoCommandAnswer(
+  tx: Prisma.TransactionClient,
+  input: { answer: string; answeredByUserId: string; spaceId: string },
+  botId: string,
+  effect: { id: string; kind: string; request: unknown },
+): Promise<boolean> {
+  const computer = input.answer === "always" ? dozoCommandComputer(effect.kind) : undefined;
+  if (!computer) return false;
+  const { answeredByUserId: userId, spaceId } = input;
+  await saveDozoCommandRule(tx, effect, { userId, spaceId, botId, computer });
+  return true;
+}
+
+/**
  * The member's command rules in one Space, newest first, with the bot each is for and whether the
  * organization lets a rule be set to allow.
  */
