@@ -35,14 +35,14 @@ describe("contextPercent", () => {
   });
 });
 
-const thread = {
+const thread: Parameters<typeof compactable>[0] & { id: string; spaceId: string } = {
   id: "thread-1",
   spaceId: "space-1",
   botId: "bot-1",
   memberBotId: null,
   nextMessageSeq: 10,
-  historyCompactedUpToSeq: null as number | null,
-  historyCompactionRetryAfterSeq: null as number | null,
+  historyCompactedUpToSeq: null,
+  historyCompactionRetryAfterSeq: null,
 };
 
 describe("compactable", () => {

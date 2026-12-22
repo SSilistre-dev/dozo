@@ -343,7 +343,10 @@ describe("the run's rules", () => {
     expect(
       await withDozoChatAllows(
         prisma() as never,
-        { run: { userId: "owner", threadId: "thread-1", trigger: "user" }, ownerStartedRun: true },
+        {
+          run: { userId: "owner", spaceId: "space-1", threadId: "thread-1", trigger: "user" },
+          ownerStartedRun: true,
+        },
         rules as never,
       ),
     ).toBe(rules);

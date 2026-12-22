@@ -92,6 +92,16 @@ export const overlays: Surface[] = [
     },
   },
   {
+    name: "provider link (the address that opens one provider's connection)",
+    group: "overlays",
+    covers: ["overlay:provider"],
+    async reach({ page, world, scan }) {
+      await gotoStable(page, `/app/${world.chiefId}?settings=models&provider=openai`);
+      await expect(page.getByTestId("model-connection")).toBeVisible();
+      await scan("provider connection");
+    },
+  },
+  {
     name: "import an agent dialog",
     group: "overlays",
     covers: ["overlay:import"],

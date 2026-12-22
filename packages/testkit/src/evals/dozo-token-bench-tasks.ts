@@ -290,7 +290,7 @@ export const TOKEN_BENCH_TASKS: readonly BenchTask[] = [
     turns: chatTurns(6),
   },
   {
-    id: "memory-in-system",
+    id: "memory-in-prompt",
     kind: "memory-recall",
     memoryContext: `<memory>\n${filler("memory", 30)}\n</memory>`,
     turns: recallTurns(3, false),

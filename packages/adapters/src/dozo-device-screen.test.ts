@@ -16,8 +16,6 @@ function instructions(userComputer?: "paired" | "unpaired") {
     botInstructions: "",
     groupContext: undefined,
     messagingContext: undefined,
-    redactedMemoryContext: undefined,
-    redactedScratchpadContext: undefined,
     hasHistoricalContext: false,
     computerInstruction: "",
     pageBrowserAllowed: false,

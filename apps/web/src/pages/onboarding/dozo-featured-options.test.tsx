@@ -52,6 +52,7 @@ function options(billingEnabled: boolean): OnboardingModel["providerOptions"] {
     seen = useOnboardingModel({
       catalog,
       billingEnabled,
+      starterCredits: false,
       onConnected: () => undefined,
     }).providerOptions;
     return null;

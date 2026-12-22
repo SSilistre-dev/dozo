@@ -6,8 +6,8 @@ import type { PoolCooldownReason } from "@rakazo/core";
 import { poolCooldownUntil, poolOrder } from "@rakazo/core";
 import {
   findModelCredentialById,
-  modelCredentialProviderFilter,
   modelPoolsTurnedOff,
+  personalModelIn,
   readConnectionRests,
   recordModelRest,
 } from "@rakazo/db";
@@ -44,7 +44,8 @@ export interface RunModelPool {
 }
 
 export type PoolDeps = Pick<ExecutorDeps, "prisma" | "secretStore">;
-type PoolRun = { userId: string; modelPinned: boolean };
+/** `spaceId` is the run's own: its organization decides whether personal connections may be used. */
+type PoolRun = { userId: string; spaceId: string; modelPinned: boolean };
 type SelectedModel = {
   provider?: string | null;
   id?: string | null;
@@ -83,7 +84,7 @@ async function readRunModelPool(
   if ((await modelPoolsTurnedOff(prisma, run.userId)).includes(canonicalPiProviderId(provider)))
     return undefined;
   const connections = await prisma.userModelCredential.findMany({
-    where: { userId: run.userId, provider: modelCredentialProviderFilter(provider) },
+    where: personalModelIn(run, provider),
     select: { id: true, secretId: true },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });

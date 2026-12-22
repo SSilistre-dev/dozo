@@ -12,6 +12,7 @@ apps/api/src/account/account-import.test.ts	account import archive rejects an ar
 apps/api/src/account/account-import.test.ts	account import archive rejects an entry whose bytes do not match its recorded checksum	a	export messages name Dozo
 apps/api/src/account/account-import.test.ts	account import archive rejects another format	a	export messages name Dozo
 apps/api/src/account/account-import.test.ts	account import archive rejects bytes that are not a zip, and a truncated zip	a	export messages name Dozo
+apps/api/src/billing/referrals.test.ts	createReferrals.settle catches free_period transaction failures so billing sync is never aborted	b	the referral program is off: its reward is a month of the cheapest plan, which is Free (the BYOK_TIERS rules; dozo/README.md, Hosted plans), so settle returns before the transaction this test makes fail
 apps/api/src/http/app-association.test.ts	native app association lists the configured apps for passkeys	b	the mobile app id family is the fork's (dev.ssilistre.dozo)
 apps/api/src/client-error-mapping.test.ts	domain refusals answered by the central mapping answers ComputerLimitError exactly as its routes did by hand	b	plan limits: Space and computer limit refusals carry a stable code
 apps/api/src/client-error-mapping.test.ts	domain refusals answered by the central mapping answers SpaceLimitError exactly as its routes did by hand	b	plan limits: Space and computer limit refusals carry a stable code

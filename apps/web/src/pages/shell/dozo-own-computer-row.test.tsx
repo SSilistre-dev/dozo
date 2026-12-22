@@ -5,6 +5,7 @@ import type { BillingStatus, ComputerMode } from "@rakazo/contracts";
 import { messages as tr } from "@rakazo/i18n/locales/tr/messages.po";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
+import { MemoryRouter, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 // Runs on the branded tree only: Free has no computer once the plans are laid over the tiers, and
@@ -12,7 +13,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const billing = vi.hoisted(() => ({
   status: null as Partial<BillingStatus> | null,
-  showPlans: vi.fn(),
   me: { userId: "maker" } as { userId: string } | undefined,
   members: undefined as { canManage: boolean } | undefined,
 }));
@@ -33,7 +33,7 @@ vi.mock("@lingui/react/macro", async () => {
   return { Trans: ({ children }: { children: string }) => t({ message: children }) };
 });
 vi.mock("../../components/billing/SubscriptionGate", () => ({
-  useBilling: () => ({ status: billing.status, showPlans: billing.showPlans }),
+  useBilling: () => ({ status: billing.status }),
 }));
 
 import { OwnComputerRow } from "./dozo-own-computer-row";
@@ -60,6 +60,12 @@ const premium: Partial<BillingStatus> = { ...free, byokTier: "pro", state: "acti
 let host: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
 const onChange = vi.fn();
+let search = "";
+
+function Address() {
+  search = useLocation().search;
+  return null;
+}
 
 function show(
   mode: ComputerMode,
@@ -70,14 +76,17 @@ function show(
   i18n.activate(locale);
   act(() =>
     root.render(
-      <OwnComputerRow
-        id="own"
-        mode={mode}
-        saving={false}
-        refusal={refusal}
-        onChange={onChange}
-        bot={bot}
-      />,
+      <MemoryRouter>
+        <OwnComputerRow
+          id="own"
+          mode={mode}
+          saving={false}
+          refusal={refusal}
+          onChange={onChange}
+          bot={bot}
+        />
+        <Address />
+      </MemoryRouter>,
     ),
   );
   const toggle = host.querySelector<HTMLElement>('[role="switch"]')!;
@@ -100,7 +109,7 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   i18n.load({ en: {}, tr: tr as Messages });
   billing.status = premium;
-  billing.showPlans.mockReset();
+  search = "";
   billing.me = { userId: "maker" };
   billing.members = undefined;
   onChange.mockReset();
@@ -163,7 +172,7 @@ describe("the Own computer switch", () => {
       "Free uses your own computer. Turn on Let Bots Use This Computer in the Dozo desktop app.",
     );
     act(() => (button as HTMLElement).click());
-    expect(billing.showPlans).toHaveBeenCalledOnce();
+    expect(new URLSearchParams(search).has("plans")).toBe(true);
     expect(onChange).not.toHaveBeenCalled();
   });
 

@@ -9,8 +9,10 @@ import { act } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { uploadArtifactFile } from "../../../lib/pages/artifact-open";
 import { createPageSession } from "../../../lib/pages/pages";
+import { spaceQueries } from "../../../lib/query/query";
 import { createQueryRoot } from "../../../lib/query/query-root.test-support";
 import type { createSpaceRpc } from "../../../lib/query/rpc";
+import { usePointAsk } from "../point-ask/use-point-ask";
 import { useComposerActions } from "./use-composer-actions";
 
 vi.mock("@lingui/react/macro", () => {
@@ -33,8 +35,10 @@ const ref = <T,>(current: T) => ({ current });
 const rpc = { threads: { send: vi.fn() } };
 let latest: ReturnType<typeof useComposerActions>;
 let root: ReturnType<typeof createQueryRoot>;
-const props = {
+const props: Omit<Parameters<typeof useComposerActions>[0], "pointAsk"> = {
   rpc: rpc as unknown as ReturnType<typeof createSpaceRpc>,
+  queries: spaceQueries(null, null),
+  spaceId: null,
   pageSession: createPageSession(),
   activeId: "bot-1",
   inGroup: false,
@@ -54,10 +58,16 @@ const props = {
   commitComputer: () => undefined,
   clearReadBoundary: () => undefined,
   flushPendingBrowserNotifications: () => undefined,
-} as Parameters<typeof useComposerActions>[0];
+};
 
 function Harness() {
-  latest = useComposerActions(props);
+  const pointAsk = usePointAsk({
+    bots: [],
+    activeBotId: "bot-1",
+    navigate: props.navigate,
+    me: null,
+  });
+  latest = useComposerActions({ ...props, pointAsk });
   return null;
 }
 

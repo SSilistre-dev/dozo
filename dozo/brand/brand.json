@@ -5053,7 +5053,7 @@
     {
       "file": "packages/adapters/src/index.ts",
       "find": "export * from \"./runtime/pi/pi-runtime.js\";\nexport { TOOL_RESULT_TEXT_LIMIT }",
-      "replace": "export * from \"./runtime/pi/pi-runtime.js\";\nexport { historyWithRecall } from \"./dozo-recalled-memory.js\";\nexport { formatRecalledMemory } from \"./runtime/context/history-compaction.prompt.js\";\nexport {\n  connectedPluginsInstruction,\n  runIdentityInstruction,\n  taughtSkillsInstruction,\n  userTurnInstructions,\n} from \"./runs/assembly/run-instructions.prompt.js\";\nexport { runReplyGuidance } from \"./runs/assembly/run-replies.prompt.js\";\nexport { TOOL_RESULT_TEXT_LIMIT }",
+      "replace": "export * from \"./runtime/pi/pi-runtime.js\";\nexport { historyWithRecall } from \"./dozo-recalled-memory.js\";\nexport { formatRecalledMemory } from \"./runtime/context/history-compaction.prompt.js\";\nexport {\n  connectedPluginsInstruction,\n  currentTurnDataPrompt,\n  runIdentityInstruction,\n  taughtSkillsInstruction,\n  userTurnInstructions,\n} from \"./runs/assembly/run-instructions.prompt.js\";\nexport { runReplyGuidance } from \"./runs/assembly/run-replies.prompt.js\";\nexport { TOOL_RESULT_TEXT_LIMIT }",
       "requires": [
         "packages/adapters/src/dozo-recalled-memory.ts"
       ],
@@ -5947,12 +5947,13 @@
     },
     {
       "file": "apps/web/src/lib/platform/preload-recovery.ts",
-      "find": "import { lazy, useLayoutEffect, useState } from \"react\";\n\nimport { composerHoldsUnsavedWork }",
-      "replace": "import { lazy, useLayoutEffect, useState } from \"react\";\nimport { bootChunk } from \"../dozo-boot-deadline\";\n\nimport { composerHoldsUnsavedWork }",
+      "find": "import { lazy, useLayoutEffect, useState } from \"react\";\n\nimport { composerHoldsUnsavedWork } from \"../composer/composer-draft\";",
+      "replace": "import { lazy, useLayoutEffect, useState } from \"react\";\nimport { composerHoldsUnsavedWork } from \"../composer/dozo-unsaved-work\";\nimport { bootChunk } from \"../dozo-boot-deadline\";",
       "requires": [
-        "apps/web/src/lib/dozo-boot-deadline.ts"
+        "apps/web/src/lib/dozo-boot-deadline.ts",
+        "apps/web/src/lib/composer/dozo-unsaved-work.ts"
       ],
-      "reason": "stalled start: the import of the chunk deadline below"
+      "reason": "stalled start: the import of the chunk deadline below; and the composer's unsaved work is asked through a small module, so the startup code does not load the composer's drafts, mentions and schedules"
     },
     {
       "file": "apps/web/src/lib/platform/preload-recovery.ts",
@@ -7372,7 +7373,7 @@
     {
       "file": "apps/mobile/components/composer/thread-composer.tsx",
       "find": "\n  const sendButton = (\n    <Pressable\n      accessibilityRole=\"button\"",
-      "replace": "\n  const dozoQueuePress = useDozoQueuePress(\n    !sendBlocked &&\n      !recording &&\n      !selectedSkill &&\n      !replyTargetId &&\n      replyQuotes.length + attachmentIds.length + mentionBindings.length === 0,\n    sendOrFinish,\n  );\n  const sendButton = (\n    <Pressable\n      {...dozoQueuePress}\n      accessibilityRole=\"button\"",
+      "replace": "\n  const dozoQueuePress = useDozoQueuePress(\n    !sendBlocked &&\n      !recording &&\n      selectedSkills.length === 0 &&\n      !replyTargetId &&\n      replyQuotes.length + attachmentIds.length + mentionBindings.length === 0,\n    sendOrFinish,\n  );\n  const sendButton = (\n    <Pressable\n      {...dozoQueuePress}\n      accessibilityRole=\"button\"",
       "requires": [
         "apps/mobile/components/thread/dozo-queue-actions.ts"
       ],
@@ -9949,6 +9950,12 @@
       "reason": "upstream test fixture: the fork's computer allowance reads the plan quotas an admin set (dozo_plan_quotas); this fake database has none, so each plan keeps its terms"
     },
     {
+      "file": "apps/api/src/computers/computer-restart.test.ts",
+      "find": "    computerAllowanceGrant: { aggregate: async () => ({ _sum: { amountCents: null } }) },\n    $queryRaw: async () => [{ kind: row.kind, hours: 100 }],\n",
+      "replace": "    computerAllowanceGrant: { aggregate: async () => ({ _sum: { amountCents: null } }) },\n    dozoPlanQuota: { findMany: async () => [] },\n    $queryRaw: async () => [{ kind: row.kind, hours: 100 }],\n",
+      "reason": "upstream test fixture: the fork's computer allowance reads the plan quotas an admin set (dozo_plan_quotas); this fake database has none, so each plan keeps its terms"
+    },
+    {
       "file": "packages/adapters/src/computers/computer-reuse.test.ts",
       "find": "    computer: { findUniqueOrThrow: vi.fn(async () => ({ ...row })), updateMany },\n    $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),\n",
       "replace": "    computer: { findUniqueOrThrow: vi.fn(async () => ({ ...row })), updateMany },\n    space: { findUnique: vi.fn(async () => null) },\n    $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),\n",
@@ -9964,6 +9971,12 @@
       "file": "apps/api/src/content/artifacts.test.ts",
       "find": "      name: \"voice.oga\",\n      description: null,\n      mimeType: \"audio/ogg\",\n      size: bytes.byteLength,\n      version: 1,\n      createdAt: new Date(0),\n    };\n    const tx = {\n      $queryRaw: vi.fn().mockResolvedValue([]),\n",
       "replace": "      name: \"voice.oga\",\n      description: null,\n      mimeType: \"audio/ogg\",\n      size: bytes.byteLength,\n      version: 1,\n      createdAt: new Date(0),\n    };\n    const tx = {\n      deploymentSettings: { findUnique: vi.fn(async () => null) },\n      $queryRaw: vi.fn().mockResolvedValue([]),\n",
+      "reason": "upstream test fixture: the fork holds new files to the organization's shared space when the server bills (deployment_settings.modelCreditsEnabled); this fake database has no settings row, which reads as a server that does not bill, so no limit applies"
+    },
+    {
+      "file": "apps/api/src/content/artifacts.test.ts",
+      "find": "    $queryRaw: async () => [],\n    artifact: { create: async () => ({ id: \"saved\" }) },",
+      "replace": "    $queryRaw: async () => [],\n    deploymentSettings: { findUnique: async () => null },\n    artifact: { create: async () => ({ id: \"saved\" }) },",
       "reason": "upstream test fixture: the fork holds new files to the organization's shared space when the server bills (deployment_settings.modelCreditsEnabled); this fake database has no settings row, which reads as a server that does not bill, so no limit applies"
     },
     {
@@ -12540,11 +12553,11 @@
     {
       "file": "apps/api/src/integrations/mcp-approval.ts",
       "find": "    select: { id: true, botId: true },\n    orderBy: { id: \"asc\" },\n  });\n}",
-      "replace": "    select: { id: true, botId: true },\n    orderBy: { id: \"asc\" },\n  });\n  return [...threads, ...(await dozoBotChatThreads(db, actor.spaceId, botId))].sort((a, b) =>\n    a.id < b.id ? -1 : 1,\n  );\n}",
+      "replace": "    select: { id: true, botId: true },\n    orderBy: { id: \"asc\" },\n  });\n  const dozoChats = await dozoBotChatThreads(db, actor.spaceId, botId);\n  if (dozoChats.length === 0) return threads;\n  return [...threads, ...dozoChats].sort((a, b) => (a.id < b.id ? -1 : 1));\n}",
       "requires": [
         "packages/db/src/dozo-bot-chats.ts"
       ],
-      "reason": "bot chats: the extra chats join the threads read above"
+      "reason": "bot chats: the extra chats join the threads read above; a bot without extra chats keeps the order the database gave"
     },
     {
       "file": "apps/api/src/integrations/mcp-approval.ts",
@@ -13123,6 +13136,15 @@
       "file": "apps/api/src/integrations/mcp-approval.test.ts",
       "find": "      mcpServer: { findFirst: vi.fn(async () => ({ id: \"srv-a\" })) },\n      $transaction: vi.fn(",
       "replace": "      mcpServer: { findFirst: vi.fn(async () => ({ id: \"srv-a\" })) },\n      $queryRaw: vi.fn(async () => []),\n      $transaction: vi.fn(",
+      "requires": [
+        "packages/db/src/dozo-bot-chats.ts"
+      ],
+      "reason": "upstream test fixture: connection cards now also look for the bot's extra chats with SQL, which this fake database answers with none, as the bots here have none (the lookup has its own test in packages/db/src/dozo-bot-chats.test.ts)"
+    },
+    {
+      "file": "apps/api/src/integrations/mcp-approval.test.ts",
+      "find": "    $queryRaw: vi.fn(),\n    $executeRaw: vi.fn(),\n    run: {",
+      "replace": "    $queryRaw: vi.fn(async () => []),\n    $executeRaw: vi.fn(),\n    run: {",
       "requires": [
         "packages/db/src/dozo-bot-chats.ts"
       ],
@@ -20157,6 +20179,24 @@
       "reason": "attachments at once: the pending message carries its files"
     },
     {
+      "file": "apps/web/src/pages/shell/composer/use-composer-actions.ts",
+      "find": "import type { SpaceQueries } from \"../../../lib/query/query\";\nimport { useSave } from \"../../../lib/query/query\";\nimport type { createSpaceRpc } from \"../../../lib/query/rpc\";",
+      "replace": "import type { DozoRpcClient } from \"../../../lib/query/dozo-rpc-client\";\nimport type { SpaceQueries } from \"../../../lib/query/query\";\nimport { useSave } from \"../../../lib/query/query\";",
+      "requires": [
+        "apps/web/src/lib/query/dozo-rpc-client.ts"
+      ],
+      "reason": "attachments at once: the import of the rule below"
+    },
+    {
+      "file": "apps/web/src/pages/shell/composer/use-composer-actions.ts",
+      "find": "  rpc: ReturnType<typeof createSpaceRpc>;",
+      "replace": "  rpc: DozoRpcClient;",
+      "requires": [
+        "apps/web/src/lib/query/dozo-rpc-client.ts"
+      ],
+      "reason": "attachments at once: with the pictures a send carries, the hook's inferred type is too long for the compiler to write out (TS7056), so its client goes by a named type"
+    },
+    {
       "file": "apps/web/src/lib/pages/use-artifact-image.ts",
       "find": "import { useEffect, useLayoutEffect, useState } from \"react\";\nimport type { ArtifactTarget }",
       "replace": "import { useEffect, useLayoutEffect, useState } from \"react\";\nimport { isPendingArtifactId, pendingArtifactSrc } from \"../composer/dozo-pending-send\";\nimport type { ArtifactTarget }",
@@ -20480,7 +20520,7 @@
         "apps/web/src/lib/dozo-open-chat.ts"
       ],
       "find": "    (target.groupId ? composerDraftKey(target) : chatThreadKey(composerDraftKey(target), threadId));\n",
-      "replace": "    (target.groupId\n      ? composerDraftKey(target)\n      : chatThreadKey(dozoTargetDraftKey(target), threadId));\n",
+      "replace": "    (target.groupId !== undefined\n      ? composerDraftKey(target)\n      : chatThreadKey(dozoTargetDraftKey(target), threadId));\n",
       "reason": "bot chats: a cart checked out in an extra chat hands its text to that chat's composer; the bot chat's key alone matched none, so checkout did nothing"
     },
     {
@@ -22568,6 +22608,57 @@
         "apps/mobile/components/dozo-bot-backups.tsx"
       ],
       "reason": "bot backups on mobile: only who may edit the bot sees its backup models, as on the web; the fork's rows after them stay"
+    },
+    {
+      "file": "apps/web/src/lib/composer/composer-draft.ts",
+      "find": "  validateComposerMentionBindings,\n} from \"@rakazo/core\";\n\nexport const COMPOSER_DRAFT",
+      "replace": "  validateComposerMentionBindings,\n} from \"@rakazo/core\";\nimport { reportComposerWork } from \"./dozo-unsaved-work\";\n\nexport const COMPOSER_DRAFT",
+      "requires": [
+        "apps/web/src/lib/composer/dozo-unsaved-work.ts"
+      ],
+      "reason": "web startup budget: the import of the rule below"
+    },
+    {
+      "file": "apps/web/src/lib/composer/composer-draft.ts",
+      "find": "  return composerBlocksRequiredReload() || attachmentWork;\n}\n\n/** Even a",
+      "replace": "  return composerBlocksRequiredReload() || attachmentWork;\n}\nreportComposerWork(composerHoldsUnsavedWork);\n\n/** Even a",
+      "requires": [
+        "apps/web/src/lib/composer/dozo-unsaved-work.ts"
+      ],
+      "reason": "web startup budget: the stale chunk reload asks the composer for unsaved work without importing its code"
+    },
+    {
+      "file": "packages/chat-ui/package.json",
+      "find": "    \"./hooks\": \"./src/hooks.ts\",\n    \"./image-markup\"",
+      "replace": "    \"./hooks\": \"./src/hooks.ts\",\n    \"./dozo-use-timeout\": \"./src/dozo-use-timeout.ts\",\n    \"./image-markup\"",
+      "requires": [
+        "packages/chat-ui/src/dozo-use-timeout.ts"
+      ],
+      "reason": "web startup budget: the timeout hook on its own path, as hooks.ts brings the call, approval and message code along"
+    },
+    {
+      "file": "apps/web/src/components/DesktopUpdates.tsx",
+      "find": "import { useTimeout } from \"@rakazo/chat-ui/hooks\";",
+      "replace": "import { useTimeout } from \"@rakazo/chat-ui/dozo-use-timeout\";",
+      "requires": [
+        "packages/chat-ui/src/dozo-use-timeout.ts"
+      ],
+      "reason": "web startup budget: the desktop update provider wraps the whole app and needs the timeout hook only"
+    },
+    {
+      "file": "packages/chat-ui/src/hooks.ts",
+      "find": "/**\n * Calls `callback` once, `ms` after mount. A new `ms` or `restartKey` starts the wait again and\n * `null` cancels it; the latest callback runs, and nothing runs after unmount.\n */\nexport function useTimeout(callback: () => void, ms: number | null, restartKey?: unknown): void {\n  const fire = useEffectEvent(callback);\n  useEffect(() => {\n    if (ms === null) return;\n    const timer = setTimeout(() => fire(), ms);\n    return () => clearTimeout(timer);\n  }, [ms, restartKey]);\n}\n\n",
+      "replace": "export { useTimeout } from \"./dozo-use-timeout.js\";\n\n",
+      "requires": [
+        "packages/chat-ui/src/dozo-use-timeout.ts"
+      ],
+      "reason": "web startup budget: one copy of the timeout hook, in the module the startup code imports"
+    },
+    {
+      "file": "apps/web/vite.config.ts",
+      "find": "              // Group schemas already loaded by the shell so related definitions compress together.\n              {\n                name: \"chat-contracts\",\n                test: /[\\\\/]packages[\\\\/]contracts[\\\\/]src[\\\\/](?:threads[\\\\/](?:thread|thread-send|attachments|reactions)|bots[\\\\/]bot|routines[\\\\/]routine|bot-access[\\\\/]bot-access)\\.ts$/,\n              },\n",
+      "replace": "              // No group for the chat schemas: it would take the schemas they share with the page's\n              // startup code into its chunk, and so load all of them before the sign-in page.\n",
+      "reason": "web startup budget: upstream groups the chat schemas because its shell is startup code; here the shell is its own chunk, and a group also takes its modules' dependencies, so ids, runs and computer schemas the startup code uses would load the whole group first"
     }
   ],
   "assets": {

@@ -13,7 +13,7 @@ type Db = Pick<PrismaClient, "$queryRaw" | "$executeRaw"> | Prisma.TransactionCl
 
 /** The level that applies to one member's runs of the bot. */
 export async function readDozoBotTrust(
-  db: Db,
+  db: Pick<PrismaClient, "$queryRaw">,
   key: { botId: string; userId: string },
 ): Promise<DozoBotTrustLevel> {
   const [row] = await db.$queryRaw<

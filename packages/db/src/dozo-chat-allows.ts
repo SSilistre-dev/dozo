@@ -35,7 +35,7 @@ export async function saveDozoChatAllow(
 
 /** What the member allowed in this chat, for their run's gate there. */
 export function listDozoChatAllows(
-  db: Db,
+  db: Pick<PrismaClient, "$queryRaw">,
   key: { threadId: string; userId: string },
 ): Promise<DozoChatAllowTarget[]> {
   return db.$queryRaw<DozoChatAllowTarget[]>`

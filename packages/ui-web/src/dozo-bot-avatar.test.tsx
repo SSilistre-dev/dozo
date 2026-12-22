@@ -250,9 +250,11 @@ describe("the wrapper in place of upstream's module", () => {
 
   it("is what the package exports", () => {
     expect(ui.BotAvatar).toBe(BotAvatar);
-    expect(ui.BotShapePreview).toBe(BotShapePreview);
     expect(ui.LogoAvatar).toBe(LogoAvatar);
     expect(ui.Wordmark).toBe(Wordmark);
+    // The avatar editor imports the shape preview by its own path.
+    const manifest = JSON.parse(readFileSync(join(import.meta.dirname, "../package.json"), "utf8"));
+    expect(manifest.exports["./components/ui/bot-shape-preview"]).toBe("./src/dozo-bot-avatar.tsx");
   });
 
   it("draws the members of a group avatar", () => {

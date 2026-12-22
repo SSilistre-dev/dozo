@@ -3,6 +3,7 @@ import {
   builtinAgentTools,
   CLOUD_COMPUTER_TOOL_NAMES,
   connectedPluginsInstruction,
+  currentTurnDataPrompt,
   diskNoteInstruction,
   formatRecalledMemory,
   historyWithRecall,
@@ -34,7 +35,7 @@ export {
  * endpoint is fake. The fake counts tokens from the request body it is sent and models a prefix
  * cache, so the numbers move when what Dozo sends changes, and never with the network.
  */
-const BENCH_VERSION = "dozo-token-bench-v8";
+const BENCH_VERSION = "dozo-token-bench-v9";
 
 type BenchTurn = {
   prompt: string;
@@ -55,7 +56,7 @@ export type BenchTask = {
   id: string;
   kind: "short-chat" | "long-tool-result" | "multi-page" | "long-history" | "memory-recall";
   history?: AgentRunRequest["history"];
-  /** Extra system prompt text the server adds for this bot, such as its memory file. */
+  /** The bot's memory file, which the server sends with each turn's prompt. */
   memoryContext?: string;
   /** Taught skills and connected plugins, which the server reads from the database every turn. */
   records?: BenchRecord[];
@@ -78,7 +79,6 @@ export function listedRecords(records: BenchRecord[], order?: number[]) {
 
 /** A typical system prompt: every built-in tool offered, rendered from fixed placeholders. */
 export function benchInstructions(
-  memoryContext?: string,
   records?: BenchRecord[],
   disk?: BenchTurn["disk"],
   /** Whether the history carries recalled memory (the bench has no compacted summaries). */
@@ -93,8 +93,7 @@ export function benchInstructions(
     ),
     groupContext: undefined,
     messagingContext: undefined,
-    redactedMemoryContext: memoryContext,
-    redactedScratchpadContext: undefined,
+    currentTurnDataInPrompt: true,
     hasHistoricalContext: historicalContext,
     historyRetrievalEnabled: true,
     computerInstruction: noComputer
@@ -159,20 +158,15 @@ export async function runBenchTask(task: BenchTask, pricing?: EvalPricing) {
         ]
       : [];
     const records = task.records && listedRecords(task.records, turn.recordOrder);
-    const instructions = benchInstructions(
-      task.memoryContext,
-      records,
-      turn.disk,
-      recalled.length > 0,
-      noComputer,
-    );
+    const memory = currentTurnDataPrompt(task.memoryContext);
+    const instructions = benchInstructions(records, turn.disk, recalled.length > 0, noComputer);
     let answer = "";
     for await (const event of runtime.run(
       {
         botId: "bench-bot",
         threadId: `bench-${task.id}`,
         runId: `bench-${task.id}-${index + 1}`,
-        prompt: turn.prompt,
+        prompt: memory ? `${turn.prompt}\n\n${memory}` : turn.prompt,
         instructions,
         history: historyWithRecall([], history, recalled),
         tools,

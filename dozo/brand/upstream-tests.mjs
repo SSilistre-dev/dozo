@@ -101,7 +101,7 @@ export function compare({ known, branded, pristine, recheck }) {
 function report({ added, gone, forkRed }, known, why = new Map()) {
   const lines = [];
   const show = (items, label) => {
-    for (const item of items.slice(0, 50)) {
+    for (const item of items.slice(0, 1000)) {
       lines.push(`[upstream] ${label}: ${item}`);
       if (why.get(item)) lines.push(`[upstream]   ${why.get(item)}`);
     }
