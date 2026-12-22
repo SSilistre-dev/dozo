@@ -50,16 +50,13 @@ export function DozoDragonAsleep() {
   useEventListener(window, "pointermove", touched, { passive: true });
   useEventListener(window, "pointerdown", touched, { passive: true });
   useEventListener(window, "keydown", touched);
-  useEventListener(
-    window,
-    "input",
-    (event) => {
-      const text = holdsText(event.target);
-      setTyping(text);
-      if (text) setRoaming(false);
-    },
-    true,
-  );
+  // Never in the capture phase: React would render this state before its own listener has seen the
+  // edit, and a composer rendered along with it writes its old, empty draft over the typed words.
+  useEventListener(window, "input", (event) => {
+    const text = holdsText(event.target);
+    setTyping(text);
+    if (text) setRoaming(false);
+  });
   useEventListener(document, "visibilitychange", () => {
     if (document.hidden) setRoaming(false);
   });

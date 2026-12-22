@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
-import { act } from "react";
+import { act, useState } from "react";
+import { flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -160,6 +161,51 @@ describe("the sleeper left alone", () => {
     expect(dragon(container)).not.toBeNull();
     composer.remove();
     editable.remove();
+  });
+
+  it("leaves the first words typed into a chat that is still loading in the composer", async () => {
+    preferReducedMotion(false);
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+    const { DozoDragonAsleep } = await import("./dozo-dragon-asleep");
+    let answerArrives = () => {};
+    function Chat() {
+      const [draft, setDraft] = useState("");
+      const [answers, setAnswers] = useState(0);
+      answerArrives = () => setAnswers(answers + 1);
+      return (
+        <>
+          <DozoDragonAsleep />
+          <textarea value={draft} onChange={(event) => setDraft(event.target.value)} />
+        </>
+      );
+    }
+    const chat = document.createElement("div");
+    document.body.append(chat);
+    const root = createRoot(chat);
+    act(() => root.render(<Chat />));
+    // Browsers run microtasks, where React renders what a listener set, between two listeners of
+    // one typed letter; jsdom does not, so this listener after the window's does it.
+    const microtasks = () => flushSync(() => {});
+    document.addEventListener("input", microtasks, true);
+    mounted.push(() => {
+      document.removeEventListener("input", microtasks, true);
+      act(() => root.unmount());
+      chat.remove();
+    });
+
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", false);
+    const composer = chat.querySelector("textarea")!;
+    answerArrives();
+    Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")!.set!.call(
+      composer,
+      "Plan the garden",
+    );
+    composer.dispatchEvent(new Event("input", { bubbles: true }));
+    flushSync(() => {});
+    vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+
+    expect(composer.value).toBe("Plan the garden");
+    expect(dragon(chat)).toBeNull();
   });
 
   it("stays asleep while the tab is hidden, and stops a round when it is hidden", async () => {
