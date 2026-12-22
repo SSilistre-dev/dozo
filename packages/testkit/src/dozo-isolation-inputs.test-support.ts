@@ -145,7 +145,7 @@ const PATH_FIELD_KEYS: Record<string, Record<string, PoolKey>> = {
   "messaging/personal/remove": { id: "messagingInstallationId" },
   "computer/dismissUpdate": { id: "computerUpdateId" },
   "dozoAdmin/stopComputer": { computerId: "computerId" },
-  // A mention chip names a bot (the first kind of chip); a picture picked on screen is an upload.
+  // A mention chip names a bot; a picture picked on screen is an upload.
   "threads/send": { id: "botId", imageArtifactId: "artifactId" },
   "threads/sendWithRoutines": { id: "botId", imageArtifactId: "artifactId" },
   // A finished answer of the bot's: only one becomes a page, and its words are no canary.
@@ -179,9 +179,10 @@ const PATH_FIELD_KEYS: Record<string, Record<string, PoolKey>> = {
 };
 /** Values a procedure's own field needs, where the plain string of the generic ones is refused. */
 const PATH_FIELD_VALUES: Record<string, Record<string, string | boolean>> = {
-  // A quoted passage is checked against its message: the seed's first message ends in "hello".
-  "threads/send": { text: "hello" },
-  "threads/sendWithRoutines": { text: "hello" },
+  // A quoted passage is checked against its message: the seed's first message ends in "hello". The
+  // mention chip is a bot's: a person's chip with a bot's id refuses the whole group send.
+  "threads/send": { text: "hello", kind: "bot" },
+  "threads/sendWithRoutines": { text: "hello", kind: "bot" },
   // An agent a paired computer can run, so the owner's own call connects it.
   "dozoCliAccounts/connect": { provider: "codex-agent" },
   // A link's token in its own shape: no live link has it, so both are refused as not found.
@@ -517,8 +518,13 @@ class Generator {
           ? FIELD_VALUES[field]
           : false;
       }
-      case "literal":
-        return (def.values as unknown[])[0];
+      case "literal": {
+        const values = def.values as unknown[];
+        const pathValue =
+          field === undefined ? undefined : PATH_FIELD_VALUES[this.procedure]?.[field];
+        // A union then takes its option of that kind.
+        return pathValue === undefined || values.includes(pathValue) ? values[0] : FAIL;
+      }
       case "enum":
         return Object.values(def.entries as Record<string, unknown>)[0];
       case "array": {

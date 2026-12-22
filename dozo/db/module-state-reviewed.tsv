@@ -25,7 +25,6 @@ apps/api/src/dozo-queue-plan.ts	fn planQueue	const line: Array<{ run: QueueRun; 
 apps/api/src/dozo-relay-session.ts	module	const LOOPBACK = new Set(["127.0.0.1", "::1", "::ffff:127.0.0.1"]);	global-safe	constant set of fixed words, never changed after load
 apps/api/src/dozo-replay-steps.ts	module	const BUILT_IN = new Set<string>([...BUILTIN_TOOL_NAMES, ...FLEET_TOOL_NAMES]);	global-safe	constant set of the built-in tool names, never changed after load
 apps/api/src/dozo-replay-steps.ts	module	const BUILT_IN_LABELS = new Map([...BUILT_IN].map((name) => [humanizeToolName(name), name]));	global-safe	constant map of the built-in tools' labels to their names, never changed after load
-apps/api/src/dozo-site-sessions.ts	fn dozoSiteSessionsRoutes	const repos = createRepos(deps.prisma);	global-safe	route wiring: repository handles over the pool, no data
 apps/api/src/dozo-stream-membership.ts	fn dozoWhileAllowed	let checked: T[] = [];	request	one open stream's frames that passed its last check, held by that stream's own iterator and dropped with it
 apps/api/src/dozo-stream-membership.ts	fn dozoWhileAllowed	let ended: IteratorResult<T> | undefined;	request	one open stream's end, held by that stream's own iterator and dropped with it
 apps/api/src/dozo-stream-membership.ts	fn dozoWhileAllowed	let waiting: Promise<IteratorResult<T>> | undefined;	request	one open stream's next read in flight, held by that stream's own iterator and dropped with it
@@ -153,7 +152,7 @@ packages/adapters/src/dozo-send-limit.ts	module	const limitAsks = new WeakMap<Re
 packages/adapters/src/dozo-spoken-briefing-make.ts	fn make	let seq: number | undefined;	local	per-call local: the event number of the one briefing message this call posts, read once after the post
 packages/adapters/src/dozo-token-run.ts	module	const tokenRuns = new WeakSet<object>();	run	marks run objects by identity; flag only
 packages/adapters/src/dozo-token-run.ts	module	const MAKING_TOOLS = new Set([	global-safe	constant set of fixed words, never changed after load
-packages/adapters/src/dozo-token-run.ts	module	const ASKING_READS = new Set(["list_secrets"]);	global-safe	constant set of fixed words, never changed after load
+packages/adapters/src/dozo-token-run.ts	module	const ASKING_READS = new Set(["list_secrets", ...macAppTools.map((tool) => tool.name)]);	global-safe	constant set of fixed words, never changed after load
 packages/adapters/src/dozo-token-run.ts	module	const LIST_ARGS = new Set(["bot_ids", "bot_names", "add_bot_ids", "remove_bot_ids"]);	global-safe	constant set of fixed words, never changed after load
 packages/adapters/src/dozo-user-browser-gate.ts	module	const asks = new WeakMap<Record<string, unknown>, UserBrowserAsk>();	request	ask keyed by a tool-call object's identity
 packages/adapters/src/dozo-user-browser.ts	module	const providers = new WeakMap<RunContext, DeviceBrowserProvider>();	run	browser provider keyed by the run's own context object
@@ -255,10 +254,12 @@ packages/adapters/src/computers/computer-lifecycle.ts	fn provisionComputerUnanno
 packages/adapters/src/computers/computer-lifecycle.ts	fn provisionComputerUnannounced	let provisioned: ComputerRef | undefined;	local	per-call local, dies with the call
 packages/adapters/src/computers/computer-lifecycle.ts	fn provisionComputerUnannounced	let incomplete = false;	local	per-call local, dies with the call
 packages/adapters/src/computers/computer-lifecycle.ts	fn provisionComputerUnannounced	let ref = await provision();	local	per-call local, dies with the call
-packages/adapters/src/computers/computer-lifecycle.ts	fn provisionComputerUnannounced	let providerReadyMs = 0;	local	per-call local, dies with the call
-packages/adapters/src/computers/computer-lifecycle.ts	fn provisionComputerUnannounced	let preparationMs = 0;	local	per-call local, dies with the call
+packages/adapters/src/computers/computer-lifecycle.ts	fn provisionComputerUnannounced	const timings = { providerReadyMs: 0, preparationMs: 0, restoreMs: 0 };	local	per-call local, dies with the call
+packages/adapters/src/computers/computer-lifecycle.ts	fn provisionComputerUnannounced	let pendingRevoke: string | undefined;	local	per-call local, dies with the call
+packages/adapters/src/computers/computer-lifecycle.ts	fn provisionComputerUnannounced	let bootClaim = {	local	per-call local, dies with the call
+packages/adapters/src/computers/computer-lifecycle.ts	fn provisionComputerUnannounced	let restoring = false;	local	per-call local, dies with the call
+packages/adapters/src/computers/computer-lifecycle.ts	fn provisionComputerUnannounced	let replacement: boolean;	local	per-call local, dies with the call
 packages/adapters/src/computers/computer-lifecycle.ts	fn provisionComputerUnannounced	const sizing =	local	per-call local, dies with the call
-packages/adapters/src/computers/computer-lifecycle.ts	fn provisionComputerUnannounced	let released = false;	local	per-call local, dies with the call
 packages/adapters/src/tools/builtin-skills.prompt.ts	module	const RAKAZO_DOCS: ReadonlyArray<readonly [topics: string, url: string]> = [];	global-safe	empty constant list, never filled
 packages/core/src/primitives/user-error.ts	module	const ERROR_GUIDES: Readonly<Record<string, string>> = {};	global-safe	empty constant map, never filled
 packages/adapters/src/dozo-page-submit.ts	module	const found = new WeakMap<object, number>();	request	count keyed by the identity of one tool call's action list; dies with the call
