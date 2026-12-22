@@ -144,6 +144,9 @@ test("scheduled task: create in the bot panel, then delete", async ({ page }) =>
   await page.getByTestId("routine-create-button").click();
   await page.getByPlaceholder("Name this routine").fill(title);
   await page.getByRole("button", { name: "Add trigger" }).click();
+  // Opening ends with the menu taking focus. One mouse move before that is lost with the highlight
+  // it made; a hand moves on, the test's pointer does not.
+  await expect(page.getByRole("menu", { name: "Add trigger" })).toBeFocused();
   await page.getByRole("menuitem", { name: "On a schedule" }).hover();
   await page.getByRole("menuitem", { name: "Every day", exact: true }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
