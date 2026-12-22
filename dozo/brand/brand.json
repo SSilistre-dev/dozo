@@ -3411,8 +3411,8 @@
     },
     {
       "file": "apps/mobile/app/new-bot.tsx",
-      "find": "  ORGANIC_PREVIEW_IDENTITIES,\n  reseedBotLook,\n",
-      "replace": "  reseedBotLook,\n",
+      "find": "  ORGANIC_PREVIEW_IDENTITIES,\n} from \"@rakazo/core\";",
+      "replace": "} from \"@rakazo/core\";",
       "reason": "Dozo avatars on mobile: the import of the rule above, which no longer needs it"
     },
     {
@@ -4479,8 +4479,8 @@
     },
     {
       "file": "packages/core/src/runs/run-error.ts",
-      "find": "  MODEL_CREDIT_CAP_REACHED_ERROR,\n  COMPUTER_RATE_LIMIT_ERROR,\n  COMPUTER_PROVIDER_UNAVAILABLE_ERROR,\n  COMPUTER_UNRESPONSIVE_ERROR,",
-      "replace": "  MODEL_CREDIT_CAP_REACHED_ERROR,\n  COMPUTER_RATE_LIMIT_ERROR,\n  COMPUTER_PROVIDER_UNAVAILABLE_ERROR,\n  // The text of ComputerCapacityError (adapters); core cannot import it. A test holds the line.\n  \"All computers are busy. Try again shortly.\",\n  COMPUTER_UNRESPONSIVE_ERROR,",
+      "find": "  COMPUTER_PROVIDER_UNAVAILABLE_ERROR,\n  COMPUTER_OWN_ACCOUNT_ERROR,\n  COMPUTER_UNRESPONSIVE_ERROR,",
+      "replace": "  COMPUTER_PROVIDER_UNAVAILABLE_ERROR,\n  COMPUTER_OWN_ACCOUNT_ERROR,\n  // The text of ComputerCapacityError (adapters); core cannot import it. A test holds the line.\n  \"All computers are busy. Try again shortly.\",\n  COMPUTER_UNRESPONSIVE_ERROR,",
       "reason": "memory budget: a refused computer start is app advice, so the chat shows its own sentence, not the model provider's generic summary"
     },
     {
@@ -6658,8 +6658,8 @@
     },
     {
       "file": "apps/mobile/app/(settings)/general.tsx",
-      "find": "      ) : null}\n      <SettingsGroup>\n        <SettingsSwitch\n          label={t`Stream replies`}",
-      "replace": "      ) : null}\n      <DozoGeneralRows />\n      <SettingsGroup>\n        <SettingsSwitch\n          label={t`Stream replies`}",
+      "find": "      ) : null}\n      <SettingsGroup>\n        {me?.chatPreferences?.shortReplies !== undefined ? (",
+      "replace": "      ) : null}\n      <DozoGeneralRows />\n      <SettingsGroup>\n        {me?.chatPreferences?.shortReplies !== undefined ? (",
       "requires": [
         "apps/mobile/components/dozo-general-rows.tsx",
         "apps/mobile/app/(settings)/dozo-activity.tsx"
@@ -9148,8 +9148,8 @@
     },
     {
       "file": "packages/db/src/threads/thread-ask.ts",
-      "find": "    if (standingApproval) {\n      const { site, tools } = standingApproval;\n",
-      "replace": "    const dozoComputer = dozoCommandComputer(approvalEffect!.kind);\n    if (input.answer === \"always\" && dozoComputer) {\n      await saveDozoCommandRule(tx, approvalEffect!, {\n        userId: input.answeredByUserId,\n        spaceId: input.spaceId,\n        botId: run.botId,\n        computer: dozoComputer,\n      });\n    } else if (standingApproval) {\n      const { site, tools } = standingApproval;\n",
+      "find": "    if (standingApproval) {\n      await saveStandingApprovals(",
+      "replace": "    const dozoComputer = dozoCommandComputer(approvalEffect!.kind);\n    if (input.answer === \"always\" && dozoComputer) {\n      await saveDozoCommandRule(tx, approvalEffect!, {\n        userId: input.answeredByUserId,\n        spaceId: input.spaceId,\n        botId: run.botId,\n        computer: dozoComputer,\n      });\n    } else if (standingApproval) {\n      await saveStandingApprovals(",
       "requires": [
         "packages/db/src/dozo-command-rules.ts"
       ],
@@ -10503,93 +10503,105 @@
       "reason": "e-mail draft card: the recipient label has its own catalog entry, because upstream's plain To is also the end of a date range and Turkish translates it Bitiş"
     },
     {
+      "file": "apps/mobile/components/thread/message-bubble.tsx",
+      "find": "{field === \"to\" ? t`To` : t`Cc`}",
+      "replace": "{field === \"to\" ? t({ message: \"To\", context: \"recipient\" }) : t`Cc`}",
+      "reason": "e-mail recipient card: its To is the recipient label's own catalog entry too, as on the draft card (upstream's plain To is also the end of a date range)"
+    },
+    {
+      "file": "apps/web/src/components/messages/AskCard.tsx",
+      "find": "{field === \"to\" ? t`To` : t`Cc`}",
+      "replace": "{field === \"to\" ? t({ message: \"To\", context: \"recipient\" }) : t`Cc`}",
+      "reason": "e-mail recipient card: its To is the recipient label's own catalog entry too, as on the draft card (upstream's plain To is also the end of a date range)"
+    },
+    {
       "file": "packages/i18n/locales/en/messages.po",
-      "find": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"To\"",
-      "replace": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\nmsgctxt \"recipient\"\nmsgid \"To\"\nmsgstr \"To\"\n\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"To\"",
+      "find": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/mobile/components/thread/message-bubble.tsx\n#: apps/web/src/components/messages/AskCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"To\"",
+      "replace": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/mobile/components/thread/message-bubble.tsx\n#: apps/web/src/components/messages/AskCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\nmsgctxt \"recipient\"\nmsgid \"To\"\nmsgstr \"To\"\n\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"To\"",
       "reason": "e-mail draft card: the source entry of the recipient label"
     },
     {
       "file": "packages/i18n/locales/de/messages.po",
-      "find": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"Bis\"",
-      "replace": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\nmsgctxt \"recipient\"\nmsgid \"To\"\nmsgstr \"To\"\n\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"Bis\"",
+      "find": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/mobile/components/thread/message-bubble.tsx\n#: apps/web/src/components/messages/AskCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"Bis\"",
+      "replace": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/mobile/components/thread/message-bubble.tsx\n#: apps/web/src/components/messages/AskCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\nmsgctxt \"recipient\"\nmsgid \"To\"\nmsgstr \"To\"\n\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"Bis\"",
       "reason": "e-mail draft card: the source entry of the recipient label. A catalog without it would show the message id on web, where the production build strips the message"
     },
     {
       "file": "packages/i18n/locales/ko/messages.po",
-      "find": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"종료\"",
-      "replace": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\nmsgctxt \"recipient\"\nmsgid \"To\"\nmsgstr \"To\"\n\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"종료\"",
+      "find": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/mobile/components/thread/message-bubble.tsx\n#: apps/web/src/components/messages/AskCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"종료\"",
+      "replace": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/mobile/components/thread/message-bubble.tsx\n#: apps/web/src/components/messages/AskCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\nmsgctxt \"recipient\"\nmsgid \"To\"\nmsgstr \"To\"\n\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"종료\"",
       "reason": "e-mail draft card: the source entry of the recipient label. A catalog without it would show the message id on web, where the production build strips the message"
     },
     {
       "file": "packages/i18n/locales/hi/messages.po",
-      "find": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"तक\"",
-      "replace": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\nmsgctxt \"recipient\"\nmsgid \"To\"\nmsgstr \"To\"\n\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"तक\"",
+      "find": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/mobile/components/thread/message-bubble.tsx\n#: apps/web/src/components/messages/AskCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"तक\"",
+      "replace": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/mobile/components/thread/message-bubble.tsx\n#: apps/web/src/components/messages/AskCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\nmsgctxt \"recipient\"\nmsgid \"To\"\nmsgstr \"To\"\n\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"तक\"",
       "reason": "e-mail draft card: the source entry of the recipient label. A catalog without it would show the message id on web, where the production build strips the message"
     },
     {
       "file": "packages/i18n/locales/pt-BR/messages.po",
-      "find": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"Até\"",
-      "replace": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\nmsgctxt \"recipient\"\nmsgid \"To\"\nmsgstr \"To\"\n\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"Até\"",
+      "find": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/mobile/components/thread/message-bubble.tsx\n#: apps/web/src/components/messages/AskCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"Até\"",
+      "replace": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/mobile/components/thread/message-bubble.tsx\n#: apps/web/src/components/messages/AskCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\nmsgctxt \"recipient\"\nmsgid \"To\"\nmsgstr \"To\"\n\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"Até\"",
       "reason": "e-mail draft card: the source entry of the recipient label. A catalog without it would show the message id on web, where the production build strips the message"
     },
     {
       "file": "packages/i18n/locales/zh-CN/messages.po",
-      "find": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"到\"",
-      "replace": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\nmsgctxt \"recipient\"\nmsgid \"To\"\nmsgstr \"To\"\n\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"到\"",
+      "find": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/mobile/components/thread/message-bubble.tsx\n#: apps/web/src/components/messages/AskCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"到\"",
+      "replace": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/mobile/components/thread/message-bubble.tsx\n#: apps/web/src/components/messages/AskCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\nmsgctxt \"recipient\"\nmsgid \"To\"\nmsgstr \"To\"\n\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"到\"",
       "reason": "e-mail draft card: the source entry of the recipient label. A catalog without it would show the message id on web, where the production build strips the message"
     },
     {
       "file": "packages/i18n/locales/zh-TW/messages.po",
-      "find": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"到\"",
-      "replace": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\nmsgctxt \"recipient\"\nmsgid \"To\"\nmsgstr \"To\"\n\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"到\"",
+      "find": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/mobile/components/thread/message-bubble.tsx\n#: apps/web/src/components/messages/AskCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"到\"",
+      "replace": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/mobile/components/thread/message-bubble.tsx\n#: apps/web/src/components/messages/AskCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\nmsgctxt \"recipient\"\nmsgid \"To\"\nmsgstr \"To\"\n\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"到\"",
       "reason": "e-mail draft card: the source entry of the recipient label. A catalog without it would show the message id on web, where the production build strips the message"
     },
     {
       "file": "packages/i18n/locales/es/messages.po",
-      "find": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"Hasta\"",
-      "replace": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\nmsgctxt \"recipient\"\nmsgid \"To\"\nmsgstr \"To\"\n\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"Hasta\"",
+      "find": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/mobile/components/thread/message-bubble.tsx\n#: apps/web/src/components/messages/AskCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"Hasta\"",
+      "replace": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/mobile/components/thread/message-bubble.tsx\n#: apps/web/src/components/messages/AskCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\nmsgctxt \"recipient\"\nmsgid \"To\"\nmsgstr \"To\"\n\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"Hasta\"",
       "reason": "e-mail draft card: the source entry of the recipient label. A catalog without it would show the message id on web, where the production build strips the message"
     },
     {
       "file": "packages/i18n/locales/ru/messages.po",
-      "find": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"По\"",
-      "replace": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\nmsgctxt \"recipient\"\nmsgid \"To\"\nmsgstr \"To\"\n\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"По\"",
+      "find": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/mobile/components/thread/message-bubble.tsx\n#: apps/web/src/components/messages/AskCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"По\"",
+      "replace": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/mobile/components/thread/message-bubble.tsx\n#: apps/web/src/components/messages/AskCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\nmsgctxt \"recipient\"\nmsgid \"To\"\nmsgstr \"To\"\n\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"По\"",
       "reason": "e-mail draft card: the source entry of the recipient label. A catalog without it would show the message id on web, where the production build strips the message"
     },
     {
       "file": "packages/i18n/locales/fr/messages.po",
-      "find": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"Au\"",
-      "replace": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\nmsgctxt \"recipient\"\nmsgid \"To\"\nmsgstr \"To\"\n\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"Au\"",
+      "find": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/mobile/components/thread/message-bubble.tsx\n#: apps/web/src/components/messages/AskCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"Au\"",
+      "replace": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/mobile/components/thread/message-bubble.tsx\n#: apps/web/src/components/messages/AskCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\nmsgctxt \"recipient\"\nmsgid \"To\"\nmsgstr \"To\"\n\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"Au\"",
       "reason": "e-mail draft card: the source entry of the recipient label. A catalog without it would show the message id on web, where the production build strips the message"
     },
     {
       "file": "packages/i18n/locales/he/messages.po",
-      "find": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"עד\"",
-      "replace": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\nmsgctxt \"recipient\"\nmsgid \"To\"\nmsgstr \"To\"\n\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"עד\"",
+      "find": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/mobile/components/thread/message-bubble.tsx\n#: apps/web/src/components/messages/AskCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"עד\"",
+      "replace": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/mobile/components/thread/message-bubble.tsx\n#: apps/web/src/components/messages/AskCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\nmsgctxt \"recipient\"\nmsgid \"To\"\nmsgstr \"To\"\n\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"עד\"",
       "reason": "e-mail draft card: the source entry of the recipient label. A catalog without it would show the message id on web, where the production build strips the message"
     },
     {
       "file": "packages/i18n/locales/nl/messages.po",
-      "find": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"Aan\"",
-      "replace": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\nmsgctxt \"recipient\"\nmsgid \"To\"\nmsgstr \"To\"\n\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"Aan\"",
+      "find": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/mobile/components/thread/message-bubble.tsx\n#: apps/web/src/components/messages/AskCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"Aan\"",
+      "replace": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/mobile/components/thread/message-bubble.tsx\n#: apps/web/src/components/messages/AskCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\nmsgctxt \"recipient\"\nmsgid \"To\"\nmsgstr \"To\"\n\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"Aan\"",
       "reason": "e-mail draft card: the source entry of the recipient label. A catalog without it would show the message id on web, where the production build strips the message"
     },
     {
       "file": "packages/i18n/locales/ja/messages.po",
-      "find": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"終了日\"",
-      "replace": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\nmsgctxt \"recipient\"\nmsgid \"To\"\nmsgstr \"To\"\n\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"終了日\"",
+      "find": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/mobile/components/thread/message-bubble.tsx\n#: apps/web/src/components/messages/AskCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"終了日\"",
+      "replace": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/mobile/components/thread/message-bubble.tsx\n#: apps/web/src/components/messages/AskCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\nmsgctxt \"recipient\"\nmsgid \"To\"\nmsgstr \"To\"\n\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"終了日\"",
       "reason": "e-mail draft card: the source entry of the recipient label. A catalog without it would show the message id on web, where the production build strips the message"
     },
     {
       "file": "packages/i18n/locales/pl/messages.po",
-      "find": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"Do\"",
-      "replace": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\nmsgctxt \"recipient\"\nmsgid \"To\"\nmsgstr \"To\"\n\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"Do\"",
+      "find": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/mobile/components/thread/message-bubble.tsx\n#: apps/web/src/components/messages/AskCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"Do\"",
+      "replace": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/mobile/components/thread/message-bubble.tsx\n#: apps/web/src/components/messages/AskCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\nmsgctxt \"recipient\"\nmsgid \"To\"\nmsgstr \"To\"\n\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"Do\"",
       "reason": "e-mail draft card: the source entry of the recipient label. A catalog without it would show the message id on web, where the production build strips the message"
     },
     {
       "file": "packages/i18n/locales/th/messages.po",
-      "find": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"ถึง\"",
-      "replace": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\nmsgctxt \"recipient\"\nmsgid \"To\"\nmsgstr \"To\"\n\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"ถึง\"",
+      "find": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/mobile/components/thread/message-bubble.tsx\n#: apps/web/src/components/messages/AskCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"ถึง\"",
+      "replace": "#: apps/mobile/components/cards/OutgoingDraftCard.tsx\n#: apps/mobile/components/thread/message-bubble.tsx\n#: apps/web/src/components/messages/AskCard.tsx\n#: apps/web/src/components/messages/OutgoingDraftCard.tsx\nmsgctxt \"recipient\"\nmsgid \"To\"\nmsgstr \"To\"\n\n#: apps/web/src/pages/space/ActivityList.tsx\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"ถึง\"",
       "reason": "e-mail draft card: the source entry of the recipient label. A catalog without it would show the message id on web, where the production build strips the message"
     },
     {
@@ -11488,8 +11500,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/composer/use-composer-actions.ts",
-      "find": "  resolveComposerSendPlan,\n  shownBotThreadId,\n} from \"@rakazo/core\";",
-      "replace": "  resolveComposerSendPlan,\n  retryWhenUnreached,\n  shownBotThreadId,\n} from \"@rakazo/core\";",
+      "find": "  resolveComposerSendPlan,\n  sendAfterSeq,",
+      "replace": "  resolveComposerSendPlan,\n  retryWhenUnreached,\n  sendAfterSeq,",
       "requires": [
         "packages/core/src/dozo-unreached-retry.ts"
       ],
@@ -13278,8 +13290,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/composer/chat-composer-area.tsx",
-      "find": "import { Composer } from \"./composer\";\nimport type { useComposerActions } from \"./use-composer-actions\";",
-      "replace": "import { Composer } from \"./composer\";\nimport { DozoModelNeeded } from \"./dozo-model-needed\";\nimport type { useComposerActions } from \"./use-composer-actions\";",
+      "find": "import { Composer } from \"./composer\";\nimport { DiagnoseReply } from \"./diagnose-reply\";",
+      "replace": "import { Composer } from \"./composer\";\nimport { DozoModelNeeded } from \"./dozo-model-needed\";\nimport { DiagnoseReply } from \"./diagnose-reply\";",
       "requires": [
         "apps/web/src/pages/shell/composer/dozo-model-needed.tsx"
       ],
@@ -13315,6 +13327,24 @@
         "apps/web/src/pages/shell/composer/dozo-queue-send.tsx"
       ],
       "reason": "message queue: the queue is the bot's main chat's, so a side chat's composer offers none"
+    },
+    {
+      "file": "apps/web/src/pages/shell/composer/diagnose-reply.tsx",
+      "find": "import { useSpaceQueries } from \"../../../lib/query/query\";\n\nexport function DiagnoseReply({",
+      "replace": "import { useSpaceQueries } from \"../../../lib/query/query\";\nimport { dozoChatInput } from \"../dozo-bot-chats-data\";\n\nexport function DiagnoseReply({",
+      "requires": [
+        "apps/web/src/pages/shell/dozo-bot-chats-data.ts"
+      ],
+      "reason": "bot chats: the import of the rule below"
+    },
+    {
+      "file": "apps/web/src/pages/shell/composer/diagnose-reply.tsx",
+      "find": "queries.threads.diagnose.queryOptions({ input: target })",
+      "replace": "queries.threads.diagnose.queryOptions({\n      input: target.sideThreadId ? target : dozoChatInput(target),\n    })",
+      "requires": [
+        "apps/web/src/pages/shell/dozo-bot-chats-data.ts"
+      ],
+      "reason": "bot chats: Diagnose reply asks about the chat on screen, a bot's extra chat included; a side chat goes by its bot and its own id"
     },
     {
       "file": "apps/web/src/pages/shell/composer/composer.tsx",
@@ -13514,7 +13544,7 @@
     {
       "file": "apps/mobile/components/thread/thread-screen.tsx",
       "find": "import {\n  ThreadDockHeightContext,\n  useContentBottomInset,\n} from \"../../lib/layout/content-bottom-inset\";\nimport { useSplitView } from \"../../lib/layout/split-view\";",
-      "replace": "import {\n  ThreadDockHeightContext,\n  useContentBottomInset,\n} from \"../../lib/layout/content-bottom-inset\";\nimport { dozoChatTarget, dozoEchoedSeqs, useDozoChatId } from \"../../lib/dozo-chat-target\";\nimport { useSplitView } from \"../../lib/layout/split-view\";",
+      "replace": "import {\n  ThreadDockHeightContext,\n  useContentBottomInset,\n} from \"../../lib/layout/content-bottom-inset\";\nimport { dozoChatTarget, dozoChatMessages, useDozoChatId } from \"../../lib/dozo-chat-target\";\nimport { useSplitView } from \"../../lib/layout/split-view\";",
       "requires": [
         "apps/mobile/lib/dozo-chat-target.ts"
       ],
@@ -13603,8 +13633,8 @@
     },
     {
       "file": "apps/mobile/components/thread/thread-screen.tsx",
-      "find": "      snap && (snap.groupId ?? snap.botId) === threadKey\n        ? new Set(\n            snap.messages.flatMap((message) =>\n              message.role === \"user\" && message.seq !== undefined ? [message.seq] : [],\n            ),\n          )\n        : undefined,\n    [snap, threadKey],",
-      "replace": "      snap ? dozoEchoedSeqs(snap, { botId, groupId, chatId }) : undefined,\n    [snap, botId, groupId, chatId],",
+      "find": "    snap && (snap.groupId ?? snap.botId) === threadKey ? snap.messages : undefined,",
+      "replace": "    snap ? dozoChatMessages(snap, { botId, groupId, chatId }) : undefined,",
       "requires": [
         "apps/mobile/lib/dozo-chat-target.ts"
       ],
@@ -14254,6 +14284,15 @@
       "reason": "bot chats on mobile: a reaction goes to the open chat"
     },
     {
+      "file": "apps/mobile/lib/thread/send/thread-send.ts",
+      "find": "        ...(groupId ? { groupId } : { botId, sideThreadId }),\n        expectedThreadId: sideThreadId ?? history.snapRef.current?.threadId,",
+      "replace": "        ...dozoChatTarget({ botId, groupId, chatId, sideThreadId }),\n        expectedThreadId: sideThreadId ?? history.snapRef.current?.threadId,",
+      "requires": [
+        "apps/mobile/lib/dozo-chat-target.ts"
+      ],
+      "reason": "bot chats on mobile: Diagnose reply asks about the open chat, not its bot's main chat"
+    },
+    {
       "file": "apps/mobile/lib/thread/send/thread-feedback.ts",
       "find": "import type { RpcOptions, rpc } from \"../../api/api\";\nimport type { PickedAttachment } from \"../../composer/pick-attachments\";",
       "replace": "import type { RpcOptions, rpc } from \"../../api/api\";\nimport { dozoChatTarget } from \"../../dozo-chat-target\";\nimport type { PickedAttachment } from \"../../composer/pick-attachments\";",
@@ -14498,8 +14537,8 @@
     },
     {
       "file": "apps/mobile/components/cards/ToolQuestionCard.tsx",
-      "find": "  const answer = useSave({\n    save: (input: { action: \"accept\" | \"decline\"; values?: ToolQuestionDraft }, send) =>\n      send(\"threads/answerToolQuestion\", {\n        ...target,",
-      "replace": "  const chatId = useDozoChatId();\n  const answer = useSave({\n    save: (input: { action: \"accept\" | \"decline\"; values?: ToolQuestionDraft }, send) =>\n      send(\"threads/answerToolQuestion\", {\n        ...dozoChatTarget({ ...target, chatId }),",
+      "find": "  const answer = useSave({\n    save: (input: ToolAnswer, send) =>\n      send(\"threads/answerToolQuestion\", { ...target, messageId, ...input }),",
+      "replace": "  const chatId = useDozoChatId();\n  const answer = useSave({\n    save: (input: ToolAnswer, send) =>\n      send(\"threads/answerToolQuestion\", { ...dozoChatTarget({ ...target, chatId }), messageId, ...input }),",
       "requires": [
         "apps/mobile/lib/dozo-chat-target.ts"
       ],
@@ -15898,8 +15937,8 @@
     },
     {
       "file": "packages/adapters/src/approvals/approval-ask.ts",
-      "find": "  instructionUpdateDiff,\n  messagingProviderName,",
-      "replace": "  instructionUpdateDiff,\n  lastingWriteShowsWholeText,\n  messagingProviderName,",
+      "find": "  instructionUpdateDiff,\n  markHiddenCharacters,",
+      "replace": "  instructionUpdateDiff,\n  lastingWriteShowsWholeText,\n  markHiddenCharacters,",
       "requires": [
         "packages/core/src/dozo-lasting-write-approval.ts"
       ],
@@ -16541,7 +16580,7 @@
     {
       "file": "apps/web/src/lib/models/use-model-oauth-signin.ts",
       "find": "} from \"../platform/desktop\";\nimport { useSpaceRpc }",
-      "replace": "} from \"../platform/desktop\";\nimport { CODE_EXCHANGE_POLL_MS, useOAuthPhase } from \"../dozo-oauth-phase\";\nimport { useSpaceRpc }",
+      "replace": "} from \"../platform/desktop\";\nimport { CODE_EXCHANGE_POLL_MS, useCodeExchange } from \"../dozo-oauth-phase\";\nimport { useSpaceRpc }",
       "requires": [
         "apps/web/src/lib/dozo-oauth-phase.ts"
       ],
@@ -16549,44 +16588,35 @@
     },
     {
       "file": "apps/web/src/lib/models/use-model-oauth-signin.ts",
-      "find": "  const [oauthPending, setOauthPending] = useState(false);\n",
-      "replace": "  const { oauthPending, oauthSubmitting, setOauthPending, setOauthSubmitting } = useOAuthPhase();\n",
+      "find": "  const rpc = useSpaceRpc();\n  const { start, isCurrent",
+      "replace": "  const rpc = useSpaceRpc();\n  const exchange = useCodeExchange();\n  const { start, isCurrent",
       "requires": [
         "apps/web/src/lib/dozo-oauth-phase.ts"
       ],
-      "reason": "sign-in code: pending and submitting are one phase, so a pasted code can show Connecting"
+      "reason": "sign-in code: which sign-in is exchanging a pasted code, so the screens can show Connecting"
     },
     {
       "file": "apps/web/src/lib/models/use-model-oauth-signin.ts",
-      "find": "    oauthCodeSubmittingRef.current = true;\n    setPasteCode(\"\");",
-      "replace": "    oauthCodeSubmittingRef.current = true;\n    setOauthSubmitting(true);\n    setPasteCode(\"\");",
+      "find": "    submit: (loginId, code, signal) => rpc.models.submitOAuthCode({ loginId, code }, { signal }),",
+      "replace": "    submit: (loginId, code, signal) =>\n      exchange.track(loginId, rpc.models.submitOAuthCode({ loginId, code }, { signal })),",
       "requires": [
         "apps/web/src/lib/dozo-oauth-phase.ts"
       ],
-      "reason": "sign-in code: the submit starts the Connecting state"
+      "reason": "sign-in code: the submit starts the Connecting state; a rejected one leaves it, and the code can be sent again"
     },
     {
       "file": "apps/web/src/lib/models/use-model-oauth-signin.ts",
-      "find": "      if (oauthAbortRef.current === controller) {\n        oauthCodeSubmittingRef.current = false;\n      }",
-      "replace": "      if (oauthAbortRef.current === controller) {\n        oauthCodeSubmittingRef.current = false;\n        setOauthSubmitting(false);\n      }",
+      "find": "      await waitForModelOAuth(login, signal, rpc);",
+      "replace": "      await waitForModelOAuth(\n        login,\n        signal,\n        rpc,\n        login.mode === \"auth-url\" ? CODE_EXCHANGE_POLL_MS : undefined,\n      );",
       "requires": [
         "apps/web/src/lib/dozo-oauth-phase.ts"
       ],
-      "reason": "sign-in code: a rejected submit leaves Connecting and the code can be sent again"
+      "reason": "sign-in code: a login with a code to paste is waited for only once the code is sent, and the exchange takes a second or two, so check every second, not every 5"
     },
     {
       "file": "apps/web/src/lib/models/use-model-oauth-signin.ts",
-      "find": "    await waitForModelOAuth(login, controller.signal, rpc);",
-      "replace": "    await waitForModelOAuth(\n      login,\n      controller.signal,\n      rpc,\n      oauthCodeSubmittingRef.current ? CODE_EXCHANGE_POLL_MS : undefined,\n    );",
-      "requires": [
-        "apps/web/src/lib/dozo-oauth-phase.ts"
-      ],
-      "reason": "sign-in code: after a code is pasted the exchange takes a second or two, so check every second, not every 5"
-    },
-    {
-      "file": "apps/web/src/lib/models/use-model-oauth-signin.ts",
-      "find": "    oauthPending,\n    cancelOAuthAttempt,",
-      "replace": "    oauthPending,\n    oauthSubmitting,\n    cancelOAuthAttempt,",
+      "find": "  return { ...signIn, startSubscriptionSignIn };",
+      "replace": "  const oauthSubmitting = signIn.oauth !== null && signIn.oauth.loginId === exchange.loginId;\n  return { ...signIn, oauthSubmitting, startSubscriptionSignIn };",
       "requires": [
         "apps/web/src/lib/dozo-oauth-phase.ts"
       ],
@@ -17121,8 +17151,8 @@
     },
     {
       "file": "packages/db/src/threads/thread-ask.ts",
-      "find": "        return null;\n    }\n    if (input.answer === \"always\" || input.answer === ALLOW_ANY_SITE_ANSWER) {",
-      "replace": "        return null;\n    }\n    // Allow for this run (dozo-screen-run.ts) is the run's member's alone, like Always allow.\n    if (input.answer === \"allow_run\" && run.userId !== input.answeredByUserId) return null;\n    if (input.answer === \"always\" || input.answer === ALLOW_ANY_SITE_ANSWER) {",
+      "find": "        return null;\n    }\n    if (pendingAsk.emailRecipients) {",
+      "replace": "        return null;\n    }\n    // Allow for this run (dozo-screen-run.ts) is the run's member's alone, like Always allow.\n    if (input.answer === \"allow_run\" && run.userId !== input.answeredByUserId) return null;\n    if (pendingAsk.emailRecipients) {",
       "reason": "screen input for this run: only the run's own member can allow screen input for the rest of their run; anyone else's answer is refused, as Always allow is"
     },
     {
@@ -17440,12 +17470,6 @@
       "find": "NotFound.tsx\": 1,\n  \"apps/web/src/pages/SharedPage.tsx\": 1,\n  \"apps/web/src/pages/auth/AdminAccessPage.tsx\": 1,",
       "replace": "NotFound.tsx\": 1,\n  \"apps/web/src/pages/auth/AdminAccessPage.tsx\": 1,",
       "reason": "repository checks on the branded tree: upstream froze SharedPage.tsx in this baseline with one hand-styled heading, and the anchored rule on it (the fork's page-unavailable frame) moves that heading to the shared primitive; the file now has none, so the entry is dropped"
-    },
-    {
-      "file": "scripts/checks/ratchets/ui/no-hand-rolled-save-state.baseline.json",
-      "find": "VaultSettings.tsx\": 1,\n  \"apps/web/src/lib/models/use-model-oauth-signin.ts\": 1,\n  \"apps/web/src/pages/auth/Auth.tsx\": 2,",
-      "replace": "VaultSettings.tsx\": 1,\n  \"apps/web/src/pages/auth/Auth.tsx\": 2,",
-      "reason": "repository checks on the branded tree: upstream froze use-model-oauth-signin.ts in this baseline with one hand-rolled save state, and the anchored rules on it (the fork's sign-in code phase) move that state to the shared useOAuthPhase hook; the file now has none, so the entry is dropped"
     },
     {
       "file": "scripts/checks/ratchets/async/no-hand-rolled-retry.baseline.json",
@@ -19659,8 +19683,8 @@
     },
     {
       "file": "packages/core/package.json",
-      "find": "      \"default\": \"./src/computers/screen-reconnect.ts\"\n    },\n    \"./test-async\": {",
-      "replace": "      \"default\": \"./src/computers/screen-reconnect.ts\"\n    },\n    \"./node/dozo-port-preview\": {\n      \"types\": \"./src/node/dozo-port-preview.ts\",\n      \"development\": \"./src/node/dozo-port-preview.ts\",\n      \"default\": \"./src/node/dozo-port-preview.ts\"\n    },\n    \"./node/dozo-port-preview-origin\": {\n      \"types\": \"./src/node/dozo-port-preview-origin.ts\",\n      \"development\": \"./src/node/dozo-port-preview-origin.ts\",\n      \"default\": \"./src/node/dozo-port-preview-origin.ts\"\n    },\n    \"./test-async\": {",
+      "find": "      \"default\": \"./src/computers/screen-reconnect.ts\"\n    },\n    \"./test-send\": {",
+      "replace": "      \"default\": \"./src/computers/screen-reconnect.ts\"\n    },\n    \"./node/dozo-port-preview\": {\n      \"types\": \"./src/node/dozo-port-preview.ts\",\n      \"development\": \"./src/node/dozo-port-preview.ts\",\n      \"default\": \"./src/node/dozo-port-preview.ts\"\n    },\n    \"./node/dozo-port-preview-origin\": {\n      \"types\": \"./src/node/dozo-port-preview-origin.ts\",\n      \"development\": \"./src/node/dozo-port-preview-origin.ts\",\n      \"default\": \"./src/node/dozo-port-preview-origin.ts\"\n    },\n    \"./test-send\": {",
       "requires": [
         "packages/core/src/node/dozo-port-preview.ts",
         "packages/core/src/node/dozo-port-preview-origin.ts"
@@ -20183,8 +20207,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/composer/use-composer-actions.ts",
-      "find": "import type { PendingSend } from \"../../../lib/composer/pending-send\";\nimport {\n  newestMessageSeq,\n  withoutDeliveredSends,\n  withPendingSends,\n} from \"../../../lib/composer/pending-send\";",
-      "replace": "import type { PendingSend } from \"../../../lib/composer/dozo-pending-send\";\nimport {\n  newestMessageSeq,\n  pendingSendAttachments,\n  usePendingSendPictures,\n  withoutDeliveredSends,\n  withoutSendingAttachments,\n  withPendingSends,\n} from \"../../../lib/composer/dozo-pending-send\";",
+      "find": "import type { PendingSend } from \"../../../lib/composer/pending-send\";\nimport {\n  sendBaseline,\n  withoutDeliveredSends,\n  withPendingSends,\n} from \"../../../lib/composer/pending-send\";",
+      "replace": "import type { PendingSend } from \"../../../lib/composer/dozo-pending-send\";\nimport {\n  pendingSendAttachments,\n  sendBaseline,\n  usePendingSendPictures,\n  withoutDeliveredSends,\n  withoutSendingAttachments,\n  withPendingSends,\n} from \"../../../lib/composer/dozo-pending-send\";",
       "requires": [
         "apps/web/src/lib/composer/dozo-pending-send.ts"
       ],
@@ -20210,8 +20234,14 @@
     },
     {
       "file": "apps/web/src/pages/shell/composer/use-composer-actions.ts",
-      "find": "          text: pendingText,\n          afterSeq: newestMessageSeq(activeSnapshot?.messages ?? []),",
-      "replace": "          text: pendingText,\n          ...(attachments.length ? { attachments: pendingSendAttachments(attachments) } : {}),\n          afterSeq: newestMessageSeq(activeSnapshot?.messages ?? []),",
+      "find": "activeSnapshot?.messages ?? []);\n        setPendingSends((current) => {\n",
+      "replace": "activeSnapshot?.messages ?? []);\n        const files = attachments.length ? { attachments: pendingSendAttachments(attachments) } : {};\n        setPendingSends((current) => {\n",
+      "reason": "attachments at once: the pending message carries its files; their pictures' addresses are made once, outside the state update"
+    },
+    {
+      "file": "apps/web/src/pages/shell/composer/use-composer-actions.ts",
+      "find": "            text: pendingText,\n            afterSeq: sendAfterSeq(",
+      "replace": "            text: pendingText,\n            ...files,\n            afterSeq: sendAfterSeq(",
       "reason": "attachments at once: the pending message carries its files"
     },
     {
@@ -21486,9 +21516,9 @@
     },
     {
       "file": "packages/db/src/threads/thread-ask.ts",
-      "find": "    if (input.answer === \"always\" || input.answer === ALLOW_ANY_SITE_ANSWER) {\n      if (run.userId !== input.answeredByUserId) return null;\n",
-      "replace": "    // Allow in this chat (dozo-chat-allow.ts) is the run's member's alone, like Always allow, and\n    // never on a command, whose Always allow saves a command rule instead.\n    if (input.answer === \"allow_chat\" && dozoCommandComputer(approvalEffect.kind)) return null;\n    if (\n      input.answer === \"always\" ||\n      input.answer === ALLOW_ANY_SITE_ANSWER ||\n      input.answer === \"allow_chat\"\n    ) {\n      if (run.userId !== input.answeredByUserId) return null;\n",
-      "reason": "Allow in this chat: only the run's own member may give it (anyone else's answer is refused, as Always allow is), never on a command card, and it works out the same tool, site or connection tools Always allow would save"
+      "find": "    if (pendingAsk.emailRecipients) {\n      if (approvalEffect.kind !== \"send_email\") return null;\n    } else if (input.answer === \"always\" || input.answer === ALLOW_ANY_SITE_ANSWER) {\n      if (run.userId !== input.answeredByUserId) return null;\n",
+      "replace": "    // Allow in this chat (dozo-chat-allow.ts) is the run's member's alone, like Always allow, and\n    // never on a command, whose Always allow saves a command rule instead.\n    if (input.answer === \"allow_chat\" && dozoCommandComputer(approvalEffect.kind)) return null;\n    if (pendingAsk.emailRecipients) {\n      if (approvalEffect.kind !== \"send_email\") return null;\n      // Allowing the recipients for the bot is lasting: the run's member's alone too.\n      if (input.answer === \"always\" && run.userId !== input.answeredByUserId) return null;\n    } else if (\n      input.answer === \"always\" ||\n      input.answer === ALLOW_ANY_SITE_ANSWER ||\n      input.answer === \"allow_chat\"\n    ) {\n      if (run.userId !== input.answeredByUserId) return null;\n",
+      "reason": "Allow in this chat: only the run's own member may give it (anyone else's answer is refused, as Always allow is), never on a command card, and it works out the same tool, site or connection tools Always allow would save; the same holds for allowing an email's recipients for the bot, which upstream leaves to its check that only the run's member answers, a check the Space owner answers relax"
     },
     {
       "file": "packages/db/src/threads/thread-ask.ts",
@@ -21498,12 +21528,24 @@
     },
     {
       "file": "packages/db/src/threads/thread-ask.ts",
-      "find": "        await saveStandingApproval(\n          tx,\n          { userId: input.answeredByUserId, spaceId: input.spaceId },\n          target,\n        );\n",
-      "replace": "        if (input.answer === \"allow_chat\")\n          await saveDozoChatAllow(tx, { threadId: input.threadId, userId: input.answeredByUserId, spaceId: input.spaceId }, target);\n        else\n          await saveStandingApproval(\n            tx,\n            { userId: input.answeredByUserId, spaceId: input.spaceId },\n            target,\n          );\n",
+      "find": "        standingApproval,\n      );\n",
+      "replace": "        standingApproval,\n        input.answer === \"allow_chat\"\n          ? (target) =>\n              saveDozoChatAllow(\n                tx,\n                { threadId: input.threadId, userId: run.userId, spaceId: input.spaceId },\n                target,\n              )\n          : undefined,\n      );\n",
       "requires": [
         "packages/db/src/dozo-chat-allows.ts"
       ],
       "reason": "Allow in this chat: what Always allow would save as an approval rule is saved for this chat and member only (dozo-chat-allows.ts), never as a rule Settings lists"
+    },
+    {
+      "file": "packages/db/src/bots/approval-settings.ts",
+      "find": "    tools: NonNullable<ReturnType<typeof storedBatchActions>>;\n  },\n) {",
+      "replace": "    tools: NonNullable<ReturnType<typeof storedBatchActions>>;\n  },\n  save: (target: { matchKind: string; matchValue: string }) => Promise<void> = (target) =>\n    saveStandingApproval(tx, scope, target),\n) {",
+      "reason": "Allow in this chat: each target Always allow would save can be saved another way (for the chat only, the rules on threads/thread-ask.ts)"
+    },
+    {
+      "file": "packages/db/src/bots/approval-settings.ts",
+      "find": "    await saveStandingApproval(tx, scope, target);\n  }",
+      "replace": "    await save(target);\n  }",
+      "reason": "Allow in this chat: each target Always allow would save can be saved another way (for the chat only, the rules on threads/thread-ask.ts)"
     },
     {
       "file": "packages/adapters/src/runs/assembly/run-trust.ts",

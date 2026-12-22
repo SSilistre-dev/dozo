@@ -114,9 +114,18 @@ describe("rulesPassCard", () => {
   });
 });
 
-/** The member's waiting runs, each with one card: `always` whether it offers Always allow. */
+/**
+ * The member's waiting runs, each with one card: `always` whether it offers Always allow,
+ * `recipients` whom an email's card asks about.
+ */
 function store(
-  cards: Array<{ kind: string; always?: boolean; effect?: boolean; batch?: unknown }>,
+  cards: Array<{
+    kind: string;
+    always?: boolean;
+    effect?: boolean;
+    batch?: unknown;
+    recipients?: string[];
+  }>,
   /** Whether the organization lets its members keep always-allow rules. */
   allowPermanentApprovals = true,
 ) {
@@ -130,6 +139,7 @@ function store(
       ...(always ? [{ id: "always", label: "Always allow this tool" }] : []),
       { id: "deny", label: "Deny" },
     ],
+    ...(cards[index]!.recipients ? { emailRecipients: cards[index]!.recipients } : {}),
   });
   return {
     run: { findMany: async () => cards.map((_, index) => ({ id: `run-${index}` })) },
@@ -180,6 +190,8 @@ describe("findRuleCoveredCards", () => {
       { kind: "gmail_send", effect: false },
       // A batch that cannot be read is left for its person.
       { kind: "multi", batch: "not a list" },
+      // Allowing the tool does not approve someone new to email.
+      { kind: "gmail_send", recipients: ["new@example.test"] },
     ]) as unknown as Parameters<typeof findRuleCoveredCards>[0];
     expect(await findRuleCoveredCards(prisma, member)).toEqual([
       { runId: "run-0", threadId: "thread-1", messageId: "message-0" },

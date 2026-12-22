@@ -19,6 +19,7 @@ type Block = {
   instructionUpdate?: unknown;
   settingsUpdate?: unknown;
   routineUpdate?: unknown;
+  emailRecipients?: unknown;
 };
 
 type Message = { id: string; runId?: string | null; blocks: readonly Block[] };
@@ -31,8 +32,8 @@ const SPACE_WIDE_ALLOW = ["Allow in this space", "Allow for this chat"];
 
 /**
  * The pending approval cards several of which can be answered at once, each with the answers it
- * offers this viewer. Only plain approvals: a draft, an instruction, settings or routine change is
- * read on its own card. A card offers only its own actions: on another member's card, once
+ * offers this viewer. Only plain approvals: a draft, an instruction, settings or routine change, or
+ * an email to someone new is read on its own card. A card offers only its own actions: on another member's card, once
  * `dozoOfferedAnswers` has filtered it, only the answers the server takes from this viewer.
  */
 export function dozoBulkApprovalCards<M extends Message>(
@@ -48,7 +49,8 @@ export function dozoBulkApprovalCards<M extends Message>(
         !candidate.outgoingDraft &&
         !candidate.instructionUpdate &&
         !candidate.settingsUpdate &&
-        !candidate.routineUpdate,
+        !candidate.routineUpdate &&
+        !candidate.emailRecipients,
     );
     if (!block) return [];
     // An approval card always offers allow and deny (isApprovalAskBlock).

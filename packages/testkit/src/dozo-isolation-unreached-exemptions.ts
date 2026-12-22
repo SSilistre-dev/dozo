@@ -210,7 +210,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "bots/claimEmailAddress",
     kind: "unreached",
     verifiedByCode:
-      'apps/api/src/routes/bots.ts:722 "claimEmailAddress: authed.bots.claimEmailAddress.handler(async ({ context, input }) => { const bot = await repos.getBot(context.actor, input.botId);" \u2014 the bot is looked up in the caller\'s Space',
+      'apps/api/src/email/bot-email-address.ts:110 "claimEmailAddress: authed.bots.claimEmailAddress.handler(async ({ context, input }) => { const bot = await repos.getBot(context.actor, input.botId);" \u2014 the bot is looked up in the caller\'s Space',
     reason:
       "The test server receives no email, so every caller is refused before the bot is looked up (400).",
   },

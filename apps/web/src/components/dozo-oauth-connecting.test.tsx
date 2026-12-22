@@ -1,9 +1,10 @@
 // @vitest-environment jsdom
+import { deferred } from "@rakazo/core/test-async";
 import type { ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
-import { useOAuthPhase } from "../lib/dozo-oauth-phase";
+import { useCodeExchange } from "../lib/dozo-oauth-phase";
 import { DozoOAuthConnecting } from "./dozo-oauth-connecting";
 
 vi.mock("@lingui/react/macro", () => ({
@@ -19,23 +20,28 @@ it("says it is connecting", async () => {
   act(() => root.unmount());
 });
 
-it("ending a submit only leaves connecting, never an attempt that is not connecting", async () => {
+it("ends the exchange of the sign-in whose submit was rejected, never a newer one's", async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  let phase!: ReturnType<typeof useOAuthPhase>;
+  let exchange!: ReturnType<typeof useCodeExchange>;
   function Harness() {
-    phase = useOAuthPhase();
+    exchange = useCodeExchange();
     return null;
   }
   const root = createRoot(document.createElement("div"));
   await act(async () => root.render(<Harness />));
-  act(() => phase.setOauthSubmitting(false));
-  expect([phase.oauthPending, phase.oauthSubmitting]).toEqual([false, false]);
-  act(() => phase.setOauthPending(true));
-  act(() => phase.setOauthSubmitting(false));
-  expect([phase.oauthPending, phase.oauthSubmitting]).toEqual([true, false]);
-  act(() => phase.setOauthSubmitting(true));
-  expect([phase.oauthPending, phase.oauthSubmitting]).toEqual([true, true]);
-  act(() => phase.setOauthSubmitting(false));
-  expect([phase.oauthPending, phase.oauthSubmitting]).toEqual([true, false]);
+  const first = deferred();
+  const second = deferred();
+  let settled!: Promise<unknown>;
+  await act(async () => {
+    settled = Promise.allSettled([
+      exchange.track("first", first.promise),
+      exchange.track("second", second.promise),
+    ]);
+  });
+  await act(async () => first.reject(new Error("bad code")));
+  expect(exchange.loginId).toBe("second");
+  await act(async () => second.reject(new Error("bad code")));
+  await settled;
+  expect(exchange.loginId).toBeNull();
   act(() => root.unmount());
 });

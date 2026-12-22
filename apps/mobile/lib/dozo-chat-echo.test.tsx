@@ -1,12 +1,12 @@
 // @vitest-environment jsdom
 
 import { resolveComposerSendPlan } from "@rakazo/core";
-import { act, createElement, useMemo } from "react";
+import { act, createElement } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { MobileSnapshot } from "./api/mobile-types";
-import { dozoEchoedSeqs } from "./dozo-chat-target";
+import { dozoChatMessages } from "./dozo-chat-target";
 import type { SendAttempt, SendPayload } from "./thread/send/thread-feedback";
 import {
   clearFailedSends,
@@ -55,11 +55,11 @@ const disk = {
 };
 let feedback: ReturnType<typeof useThreadFeedback>;
 
-/** What the chat screen does: its read hook's key, the echoes of its snapshot, its feedback. */
+/** What the chat screen does: its read hook's key, its snapshot's messages, its feedback. */
 function Screen({ chat, snap }: { chat: Chat; snap?: MobileSnapshot }) {
   const { threadKey } = useThreadRead({ ...chat, focused: true, readOnly: false });
-  const echoed = useMemo(() => (snap ? dozoEchoedSeqs(snap, chat) : undefined), [snap, chat]);
-  feedback = useThreadFeedback(threadKey, () => `nonce-${++nonces}`, echoed);
+  const messages = snap ? dozoChatMessages(snap, chat) : undefined;
+  feedback = useThreadFeedback(threadKey, () => `nonce-${++nonces}`, messages);
   unsent = feedback.unsentSends.length;
   return null;
 }
@@ -160,14 +160,14 @@ it("takes down a bot's main chat bubble and a group's as before", async () => {
   await render(main, snapshot({ threadId: "thread-main" }));
   expect(unsent).toBe(0);
   const group = { groupId: "group-1" };
-  expect(dozoEchoedSeqs(snapshot({ botId: undefined, groupId: "group-1" }), group)).toEqual(
-    new Set([42]),
-  );
-  expect(dozoEchoedSeqs(snapshot({ threadId: "thread-main" }), group)).toBeUndefined();
+  expect(dozoChatMessages(snapshot({ botId: undefined, groupId: "group-1" }), group)).toEqual([
+    expect.objectContaining({ seq: 42 }),
+  ]);
+  expect(dozoChatMessages(snapshot({ threadId: "thread-main" }), group)).toBeUndefined();
 });
 
 it("hears no echo from a snapshot of another bot", () => {
   expect(
-    dozoEchoedSeqs(snapshot({ botId: "bot-2", threadId: "thread-2" }), { botId: "bot-1" }),
+    dozoChatMessages(snapshot({ botId: "bot-2", threadId: "thread-2" }), { botId: "bot-1" }),
   ).toBe(undefined);
 });

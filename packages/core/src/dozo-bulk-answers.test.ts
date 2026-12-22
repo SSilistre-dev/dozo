@@ -39,12 +39,13 @@ describe("dozoBulkApprovalCards", () => {
       approval("m6", "r6"),
       approval("m9", "r9", ["allow", "deny"], { settingsUpdate: {} }),
       approval("m10", "r10", ["allow", "always", "deny"], { routineUpdate: {} }),
+      approval("m11", "r11", ["allow", "always", "deny"], { emailRecipients: ["a@example.test"] }),
       { id: "m7", runId: "r7", blocks: [{ kind: "ask", actions: actions("yes", "no") }] },
       { ...approval("m8", "r8"), runId: null },
     ];
     const cards = dozoBulkApprovalCards(
       messages,
-      new Set(["m1", "m2", "m3", "m4", "m5", "m7", "m8", "m9", "m10"]),
+      new Set(["m1", "m2", "m3", "m4", "m5", "m7", "m8", "m9", "m10", "m11"]),
     );
     expect(cards.map((card) => [card.id, card.answers])).toEqual([
       ["m1", ["allow", "always", "deny"]],

@@ -4,7 +4,7 @@ import { useEffect, useRef } from "react";
 import type { PendingSend as UpstreamPendingSend } from "./pending-send";
 import { withPendingSends as upstreamWithPendingSends } from "./pending-send";
 
-export { newestMessageSeq, withoutDeliveredSends } from "./pending-send";
+export { sendBaseline, withoutDeliveredSends } from "./pending-send";
 
 /** A file a pending send carries, shown in its message while it uploads. */
 export type PendingSendAttachment = {
