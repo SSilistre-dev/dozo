@@ -1,3 +1,4 @@
+import { flush } from "@rakazo/core/test-async";
 import { beforeEach, expect, it, vi } from "vitest";
 import { forgetEventServer, sendEvent } from "./dozo-event-sender";
 
@@ -34,7 +35,9 @@ it("asks again after the server could not say, and loses a failed report quietly
   const flaky = client(true);
   flaky.me.mockRejectedValueOnce(new Error("signed out"));
   sendEvent(flaky, event);
-  await vi.waitFor(() => expect(flaky.me).toHaveBeenCalledTimes(1));
+  expect(flaky.me).toHaveBeenCalledTimes(1);
+  // The failed ask is forgotten a few steps after it fails; an event before that shares its answer.
+  await flush();
   sendEvent(flaky, event);
   await vi.waitFor(() => expect(flaky.dozoEvents.track).toHaveBeenCalledTimes(1));
   expect(flaky.me).toHaveBeenCalledTimes(2);
