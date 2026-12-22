@@ -245,6 +245,21 @@ describe("the card", () => {
     const ask = { kind: "ask" as const, text: "Pick one", status: "pending" as const };
     expect(dozoChatAllowAsk(ask)).toBe(ask);
   });
+
+  it("is left off a card about an email's recipients, whose lasting answer is the bot's", () => {
+    const card = {
+      kind: "ask" as const,
+      text: "Send to someone new?",
+      status: "pending" as const,
+      emailRecipients: ["new@example.test"],
+      actions: [
+        { id: "allow", label: "Allow once" },
+        { id: "always", label: "Always allow" },
+        { id: "deny", label: "Deny" },
+      ],
+    };
+    expect(dozoChatAllowAsk(card)).toBe(card);
+  });
 });
 
 describe("a call the member allowed in this chat", () => {

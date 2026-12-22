@@ -117,8 +117,9 @@ export function rulesPassCard(rules: ActionApprovalRule[], kind: string, targets
  * names passes the call (dozoAlwaysCannotPass in packages/adapters/src/dozo-command-gate.ts), so a
  * purchase, a saved card or login, an action that asks each time, an unattended watch, a call that
  * ignores allow rules, a token's run or a once-only card is never found. Nor is a card of a bot
- * that now always asks (dozo-bot-trust.ts), posted before it did. A card that cannot be read is skipped:
- * it waits for its person.
+ * that now always asks (dozo-bot-trust.ts), posted before it did, nor one that asks about an email's
+ * recipients: a rule that allows the tool does not approve them. A card that cannot be read is
+ * skipped: it waits for its person.
  */
 export async function findRuleCoveredCards(prisma: PrismaClient, member: Member) {
   const runs = await prisma.run.findMany({
@@ -144,6 +145,7 @@ export async function findRuleCoveredCards(prisma: PrismaClient, member: Member)
       !message ||
       !ask?.approvalEffectId ||
       !isApprovalAskBlock(ask) ||
+      ask.emailRecipients ||
       !ask.actions?.some((action) => action.id === "always")
     )
       continue;

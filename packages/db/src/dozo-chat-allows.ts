@@ -33,6 +33,18 @@ export async function saveDozoChatAllow(
     ON CONFLICT DO NOTHING`;
 }
 
+/** How an "Allow in this chat" answer saves each target; any other answer saves as upstream does. */
+export function dozoChatAllowSaver(
+  tx: Prisma.TransactionClient,
+  input: { answer: string; threadId: string; spaceId: string },
+  userId: string,
+) {
+  if (input.answer !== "allow_chat") return undefined;
+  const { threadId, spaceId } = input;
+  return (target: { matchKind: string; matchValue: string }) =>
+    saveDozoChatAllow(tx, { threadId, userId, spaceId }, target);
+}
+
 /** What the member allowed in this chat, for their run's gate there. */
 export function listDozoChatAllows(
   db: Pick<PrismaClient, "$queryRaw">,

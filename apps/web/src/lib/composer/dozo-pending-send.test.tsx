@@ -28,6 +28,7 @@ afterEach(() => vi.restoreAllMocks());
 
 function send(overrides: Partial<PendingSend> = {}): PendingSend {
   return {
+    state: "pending",
     threadKey: "bot-1",
     clientNonce: "n1",
     text: "",
@@ -37,7 +38,7 @@ function send(overrides: Partial<PendingSend> = {}): PendingSend {
       { id: "a2", file: report },
     ]),
     ...overrides,
-  };
+  } as PendingSend;
 }
 
 it("shows a send's files in its message at once, a picture from the device", () => {
@@ -76,7 +77,7 @@ it("leaves a text send and a chat with nothing pending as upstream shows them", 
   expect(withPendingSends(messages, [], "bot-1", "t1", "me")).toBe(messages);
   const [message] = withPendingSends(
     [],
-    [{ threadKey: "bot-1", clientNonce: "n2", text: "hi", afterSeq: -1 }],
+    [{ state: "pending", threadKey: "bot-1", clientNonce: "n2", text: "hi", afterSeq: -1 }],
     "bot-1",
     "t1",
     "me",
@@ -87,7 +88,9 @@ it("leaves a text send and a chat with nothing pending as upstream shows them", 
 it("takes the files of a send in flight out of the composer and gives them back after it", () => {
   const files = [{ id: "a1" }, { id: "a2" }, { id: "a3" }];
   expect(withoutSendingAttachments(files, [send()])).toEqual([{ id: "a3" }]);
-  expect(withoutSendingAttachments(files, [send({ acceptedSeq: 4 })])).toBe(files);
+  expect(withoutSendingAttachments(files, [send({ state: "accepted", acceptedSeq: 4 })])).toBe(
+    files,
+  );
   expect(withoutSendingAttachments(files, [send({ attachments: undefined })])).toBe(files);
 });
 

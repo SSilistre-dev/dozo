@@ -16,8 +16,6 @@ import { plainAskTitle } from "../../lib/cards/ask-title";
 import { native } from "../../lib/native/native";
 import { NativeActionButton } from "../native/native-action-button";
 
-export { dozoIsQuestionsCard } from "@rakazo/core";
-
 const styles = StyleSheet.create({
   option: {
     alignItems: "center",

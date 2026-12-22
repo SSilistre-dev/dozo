@@ -123,7 +123,7 @@ describe("dozoAssertOwnCallNonce", () => {
   it("lets any nonce that names no call through without a lookup", async () => {
     const { prisma, findUnique } = fakePrisma({ thread: { userId: "user-other" } });
     for (const nonce of [undefined, "plain-nonce", "call:no-suffix"])
-      await expect(dozoAssertOwnCallNonce(prisma, actor, "thread-1", nonce)).resolves.toBe(
+      await expect(dozoAssertOwnCallNonce({ prisma }, actor, "thread-1", nonce)).resolves.toBe(
         undefined,
       );
     expect(findUnique).not.toHaveBeenCalled();
@@ -131,30 +131,30 @@ describe("dozoAssertOwnCallNonce", () => {
 
   it("lets the person on the call, or a new call, add to it", async () => {
     const own = fakePrisma({ thread: { userId: "user-me" } });
-    await expect(
-      dozoAssertOwnCallNonce(own.prisma, actor, "thread-1", "call:call-1:turn"),
-    ).resolves.toBe(undefined);
+    await expect(dozoAssertOwnCallNonce(own, actor, "thread-1", "call:call-1:turn")).resolves.toBe(
+      undefined,
+    );
     const fresh = fakePrisma(null);
     await expect(
-      dozoAssertOwnCallNonce(fresh.prisma, actor, "thread-1", "call:call-2:turn"),
+      dozoAssertOwnCallNonce(fresh, actor, "thread-1", "call:call-2:turn"),
     ).resolves.toBe(undefined);
   });
 
   it("refuses someone else's call as not found", async () => {
     const card = fakePrisma({ thread: { userId: "user-other" } });
     await expect(
-      dozoAssertOwnCallNonce(card.prisma, actor, "thread-1", "call:call-1:turn"),
+      dozoAssertOwnCallNonce(card, actor, "thread-1", "call:call-1:turn"),
     ).rejects.toBeInstanceOf(IsolationError);
     const started = fakePrisma(null, { authorUserId: "user-other" });
     await expect(
-      dozoAssertOwnCallNonce(started.prisma, actor, "thread-1", "call:call-1:turn"),
+      dozoAssertOwnCallNonce(started, actor, "thread-1", "call:call-1:turn"),
     ).rejects.toBeInstanceOf(IsolationError);
   });
 
   it("refuses a call id no client makes, without a lookup", async () => {
     const { prisma, findUnique } = fakePrisma(null);
     await expect(
-      dozoAssertOwnCallNonce(prisma, actor, "thread-1", "call:call-1:x:turn"),
+      dozoAssertOwnCallNonce({ prisma }, actor, "thread-1", "call:call-1:x:turn"),
     ).rejects.toBeInstanceOf(IsolationError);
     expect(findUnique).not.toHaveBeenCalled();
   });

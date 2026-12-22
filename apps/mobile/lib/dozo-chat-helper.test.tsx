@@ -164,6 +164,7 @@ vi.mock("./api/api", async (original) => ({
 vi.mock("./api/session", () => ({ currentSessionGeneration: () => 1 }));
 
 import { Alert } from "react-native";
+import { dozoMessageCard, dozoSkillDraftCard } from "../components/thread/dozo-message-cards";
 import { MessageBubble } from "../components/thread/message-bubble";
 import { rpc } from "./api/api";
 import { DozoChatContext } from "./dozo-chat-target";
@@ -314,4 +315,28 @@ it("shows what an answered card chose, and every option when the answer was type
   show(undefined, questionsCard({ status: "answered", answer: "Monday, everything" }));
   expect(option("Tue")).not.toBeNull();
   expect(send()).toBeUndefined();
+});
+
+// The handoff marker and the skill draft card have their own tests; this is which one is drawn.
+it("draws a handoff as Dozo's marker in a one-to-one chat only, and a skill draft as its card", () => {
+  const message = {
+    ...runningHelper,
+    blocks: [{ kind: "handoff", fromBotId: "bot-1", toBotId: "bot-2", text: "Book it" }],
+  } as MobileMessage;
+  const chat = {
+    bots: [],
+    canAnswer: true,
+    onAnswer: async () => undefined,
+    onOpenBot: () => undefined,
+    actionProps: {},
+  };
+  expect(dozoMessageCard({ ...chat, message })?.props).toMatchObject({
+    handoff: message.blocks[0],
+    botId: "bot-1",
+  });
+  expect(dozoMessageCard({ ...chat, message, groupId: "group-1" })).toBeUndefined();
+  const draft = { kind: "skill_draft", skillId: "skill-1" } as Parameters<
+    typeof dozoSkillDraftCard
+  >[0];
+  expect(dozoSkillDraftCard(draft).key).toBe("skill-skill-1");
 });

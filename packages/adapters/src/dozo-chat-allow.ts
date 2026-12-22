@@ -62,10 +62,12 @@ type DozoChatAllowCard = { dozoNoChatAllow?: boolean };
 
 /**
  * Allow in this chat, just before Always allow, on a card that offers Always allow; any other card
- * is as built. A command's card is built apart and never reaches here.
+ * is as built. A command's card is built apart and never reaches here. A card about an email's
+ * recipients is left too: its lasting answer allows them for the bot, not the tool, and the gate
+ * asks about an unapproved recipient whatever rule passes the tool.
  */
 export function dozoChatAllowAsk(block: MessageBlock, card?: object): MessageBlock {
-  if (block.kind !== "ask" || !block.actions) return block;
+  if (block.kind !== "ask" || !block.actions || block.emailRecipients) return block;
   if ((card as DozoChatAllowCard | undefined)?.dozoNoChatAllow) return block;
   const at = block.actions.findIndex((action) => action.id === "always");
   if (at < 0) return block;

@@ -11,7 +11,11 @@ export async function seedAppItems(
   db: PrismaClient,
   owner: Person,
   target: Target,
-  { mark, call, step }: {
+  {
+    mark,
+    call,
+    step,
+  }: {
     mark: (kind: string) => string;
     call: <T>(procedure: string, body: unknown) => Promise<T>;
     step: (name: string, work: () => Promise<void>) => Promise<void>;
@@ -136,8 +140,10 @@ export async function seedAppItems(
     ids.pinId = (await call<{ id: string }>("pins/pin", { collectionId: ids.collectionId })).id;
   });
   // The bot's mailbox: a label through the public API, and a received email, which only inbound
-  // mail writes: system insert.
+  // mail writes: system insert. So is its address, which the test server (it receives no email)
+  // lets nobody claim: with it the owner's change to its approved recipients gets through.
   await step("mail", async () => {
+    await system.botEmailAddress.create({ data: { name: `iso-${rand()}`, botId } });
     const label = await call<{ id: string }>("mail/labels/create", {
       mailboxId: botId,
       name: mark("maillabel"),

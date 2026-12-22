@@ -67,7 +67,7 @@ export async function dozoSettleOwnCall(
  * call may send one; a call id no client makes (one with ":") is refused the same way.
  */
 export async function dozoAssertOwnCallNonce(
-  prisma: PrismaClient,
+  { prisma }: { prisma: PrismaClient },
   actor: Actor,
   threadId: string,
   clientNonce: string | undefined,

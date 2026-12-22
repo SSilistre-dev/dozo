@@ -28,8 +28,11 @@ describePostgres("the Space owner's answer (PostgreSQL)", () => {
     return id;
   }
 
-  /** Grace's run of her bot, in Ada's Space, waiting on the approval card of an email. */
-  async function approvalCard() {
+  /**
+   * Grace's run of Bob's bot, in Ada's Space, waiting on the approval card of an email. With
+   * `recipients`, the run is Bob's own and the card asks about them, as the gate asks only then.
+   */
+  async function approvalCard(recipients?: string[]) {
     const userId = await user("Ada");
     const createdAt = new Date();
     await system.organization.create({
@@ -69,7 +72,13 @@ describePostgres("the Space owner's answer (PostgreSQL)", () => {
     const botOwnerId = await user("Bob");
     for (const member of [linusId, botOwnerId]) {
       await system.member.create({
-        data: { id: `m-${member}`, organizationId: userId, userId: member, role: "member", createdAt },
+        data: {
+          id: `m-${member}`,
+          organizationId: userId,
+          userId: member,
+          role: "member",
+          createdAt,
+        },
       });
       await system.spaceMember.create({
         data: {
@@ -84,10 +93,16 @@ describePostgres("the Space owner's answer (PostgreSQL)", () => {
     }
     // From here on the run and its chat are Grace's, on Bob's bot.
     const ownerId = userId;
-    const runUserId = otherId;
+    const runUserId = recipients ? botOwnerId : otherId;
+    if (recipients)
+      await system.user.update({
+        where: { id: botOwnerId },
+        data: { botEmailOwnerApprovals: true },
+      });
     const bot = await system.bot.create({
       data: { spaceId, userId: botOwnerId, name: "Chef", color: "slate" },
     });
+    await system.botEmailAddress.create({ data: { name: `chef-${bot.id}`, botId: bot.id } });
     const thread = await system.thread.create({
       data: { spaceId, userId: runUserId, botId: bot.id },
     });
@@ -134,6 +149,7 @@ describePostgres("the Space owner's answer (PostgreSQL)", () => {
           approvalEffectId: effect.id,
           text: "Review before send_email",
           status: "pending",
+          ...(recipients ? { emailRecipients: recipients } : {}),
           actions: [
             { id: "allow", label: "Allow once" },
             { id: "always", label: "Always allow this tool" },
@@ -160,7 +176,19 @@ describePostgres("the Space owner's answer (PostgreSQL)", () => {
       (await system.userActionApprovalRule.count({ where: { userId: runUserId } })) +
       (await system.userActionApprovalRule.count({ where: { userId: ownerId } })) +
       (await system.userActionApprovalRule.count({ where: { userId: botOwnerId } }));
-    return { ownerId, runUserId, linusId, botOwnerId, answer, effectStatus, rules };
+    const allowedRecipients = async () =>
+      (await system.botEmailAddress.findUniqueOrThrow({ where: { botId: bot.id } }))
+        .allowedRecipients;
+    return {
+      ownerId,
+      runUserId,
+      linusId,
+      botOwnerId,
+      answer,
+      effectStatus,
+      rules,
+      allowedRecipients,
+    };
   }
 
   beforeAll(() => {
@@ -196,6 +224,32 @@ describePostgres("the Space owner's answer (PostgreSQL)", () => {
     expect(await card.effectStatus()).toBe("intended");
     expect(await card.rules()).toBe(0);
     expect(await card.answer(card.runUserId)).toBe(true);
+  });
+
+  it("lets only the run's member approve an email's recipients for good", async () => {
+    const card = await approvalCard(["new@example.test"]);
+    expect(await card.answer(card.ownerId, "always")).toBeFalsy();
+    expect(await card.answer(card.linusId, "always")).toBeFalsy();
+    expect(await card.allowedRecipients()).toEqual([]);
+    expect(await card.effectStatus()).toBe("intended");
+    expect(await card.answer(card.runUserId, "always")).toBe(true);
+    expect(await card.allowedRecipients()).toEqual(["new@example.test"]);
+    // The tool itself is not allowed by it.
+    expect(await card.rules()).toBe(0);
+  });
+
+  it("approves no recipient for good while the organization allows no permanent approvals", async () => {
+    const card = await approvalCard(["new@example.test"]);
+    await system.organization.update({
+      where: { id: card.ownerId },
+      data: { allowPermanentApprovals: false },
+    });
+    await expect(card.answer(card.runUserId, "always")).rejects.toThrow();
+    expect(await card.allowedRecipients()).toEqual([]);
+    expect(await card.effectStatus()).toBe("intended");
+    // Allow once still sends this email, and saves nobody.
+    expect(await card.answer(card.runUserId)).toBe(true);
+    expect(await card.allowedRecipients()).toEqual([]);
   });
 
   it("takes the bot owner's Allow once, refuses their Always allow, and keeps only the first answer", async () => {
