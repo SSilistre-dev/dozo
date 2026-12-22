@@ -21,6 +21,7 @@ import type * as Db from "@rakazo/db";
 import type { PrismaClient } from "@rakazo/db";
 import {
   hasModelAccess,
+  mediaAllowancePlan,
   memberHasModelAccess,
   planComputerSize,
   speechAllowancePlan,
@@ -752,6 +753,39 @@ describe("a plan an admin granted", () => {
       byokTier: "max",
       byokPriceCents: BYOK_TIERS.max.monthlyPriceCents,
     });
+  });
+});
+
+describe("speech and hosted media on a plan an admin granted", () => {
+  const share = (tier: ByokTier) =>
+    BigInt(BYOK_TIERS[tier].monthlyPriceCents ?? 0) * BigInt(SPEECH_ALLOWANCE_PERCENT) * 100n;
+
+  it("come with the grant until it ends", async () => {
+    store.grant = grant("pro", 30);
+    expect((await speechAllowancePlan(prisma, "org-1"))?.limitMicros).toBe(share("pro"));
+    expect((await mediaAllowancePlan(prisma, "org-1"))?.limitMicros).toBeGreaterThan(0);
+    store.grant = grant("pro", -1);
+    expect((await speechAllowancePlan(prisma, "org-1"))?.limitMicros).toBe(0n);
+    expect((await mediaAllowancePlan(prisma, "org-1"))?.limitMicros).toBe(0);
+  });
+
+  it("leave a higher subscription's speech alone", async () => {
+    await subscribedEarlier(setup(), "max");
+    store.grant = grant("pro", 30);
+    expect((await speechAllowancePlan(prisma, "org-1"))?.limitMicros).toBe(share("max"));
+  });
+
+  it("are not refused as a trial's", async () => {
+    await subscribedEarlier(setup(), "pro");
+    Object.assign(store.account ?? {}, { status: "trialing" });
+    expect(await mediaAllowancePlan(prisma, "org-1")).toMatchObject({
+      limitMicros: 0,
+      trial: true,
+    });
+    store.grant = grant("max", 30);
+    const plan = await mediaAllowancePlan(prisma, "org-1");
+    expect(plan?.trial).toBe(false);
+    expect(plan?.limitMicros).toBeGreaterThan(0);
   });
 });
 

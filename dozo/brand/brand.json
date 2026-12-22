@@ -3924,7 +3924,7 @@
     {
       "file": "packages/db/src/billing/sandbox-allowance.ts",
       "find": "import { runAsSystem, runAsSystemInTransaction } from \"../database/row-security.js\";\nimport type { FreeByokTiers } from \"./billing.js\";\nimport { activeFreeByokTier, FREE_BYOK_ACCOUNT_SELECT, hasBillingAccess } from \"./billing.js\";",
-      "replace": "import { runAsSystem, runAsSystemInTransaction } from \"../database/row-security.js\";\nimport type { PlanGrant } from \"../dozo-plan-grant.js\";\nimport {\n  DOZO_PLAN_GRANT_SELECT,\n  grantedAllowanceCents as dozoGrantedAllowanceCents,\n  tierInForce,\n} from \"../dozo-plan-grant.js\";\nimport { readPlanLimits } from \"../dozo-plan-quotas.js\";\nimport type { FreeByokTiers } from \"./billing.js\";\nimport { activeFreeByokTier, FREE_BYOK_ACCOUNT_SELECT, hasBillingAccess } from \"./billing.js\";",
+      "replace": "import { runAsSystem, runAsSystemInTransaction } from \"../database/row-security.js\";\nimport type { PlanGrant } from \"../dozo-plan-grant.js\";\nimport {\n  DOZO_PLAN_GRANT_SELECT,\n  grantedAllowanceCents as dozoGrantedAllowanceCents,\n  grantInForce,\n  tierInForce,\n} from \"../dozo-plan-grant.js\";\nimport { readPlanLimits } from \"../dozo-plan-quotas.js\";\nimport type { FreeByokTiers } from \"./billing.js\";\nimport { activeFreeByokTier, FREE_BYOK_ACCOUNT_SELECT, hasBillingAccess } from \"./billing.js\";",
       "requires": [
         "packages/db/src/dozo-plan-grant.ts",
         "packages/db/src/dozo-plan-quotas.ts"
@@ -10158,6 +10158,42 @@
       "find": "        : creditShare(billing?.creditAmountCents ?? 0);",
       "replace": "        : // Free lets every organization run bots, so a monthly credit plan's share counts only\n          // while its subscription is live; upstream relied on runs being refused once it ended.\n          creditShare(live ? (billing?.creditAmountCents ?? 0) : 0);",
       "reason": "plans: an ended monthly credit plan opens no computer hours; its stored amount stays on the billing account after cancellation, and with Free's model access the organization would otherwise get the plan's computer share every month without paying"
+    },
+    {
+      "file": "packages/db/src/billing/sandbox-allowance.ts",
+      "find": "  const planCents = free\n    ? (BYOK_TIERS[free.tier].monthlyPriceCents ?? 0)\n",
+      "replace": "  const paidCents = free\n    ? (BYOK_TIERS[free.tier].monthlyPriceCents ?? 0)\n",
+      "requires": [
+        "packages/db/src/dozo-plan-grant.ts"
+      ],
+      "reason": "plans: a plan an admin grants by hand counts beside the subscription: the speech share of what the organization pays, before the grant below"
+    },
+    {
+      "file": "packages/db/src/billing/sandbox-allowance.ts",
+      "find": "          : (billing?.creditAmountCents ?? 0);\n  // One cent is 10,000 micros, so a percent of it is 100.\n",
+      "replace": "          : (billing?.creditAmountCents ?? 0);\n  const planGrant = grantInForce(plan.dozoPlanGrant, now);\n  const planCents = Math.max(\n    paidCents,\n    planGrant ? (BYOK_TIERS[planGrant.tier].monthlyPriceCents ?? 0) : 0,\n  );\n  // One cent is 10,000 micros, so a percent of it is 100.\n",
+      "requires": [
+        "packages/db/src/dozo-plan-grant.ts"
+      ],
+      "reason": "plans: a plan an admin grants by hand counts beside the subscription: speech is at least the unexpired grant's share"
+    },
+    {
+      "file": "packages/db/src/billing/sandbox-allowance.ts",
+      "find": "  const trial = billing?.status === \"trialing\";\n",
+      "replace": "  const planGrant = grantInForce(plan.dozoPlanGrant, now);\n  const trial = billing?.status === \"trialing\" && !planGrant;\n",
+      "requires": [
+        "packages/db/src/dozo-plan-grant.ts"
+      ],
+      "reason": "plans: a plan an admin grants by hand counts beside the subscription: a trial's media refusal does not hold for an organization with a grant"
+    },
+    {
+      "file": "packages/db/src/billing/sandbox-allowance.ts",
+      "find": "limitMicros: paid || free ? MEDIA_ALLOWANCE_CENTS",
+      "replace": "limitMicros: paid || free || planGrant ? MEDIA_ALLOWANCE_CENTS",
+      "requires": [
+        "packages/db/src/dozo-plan-grant.ts"
+      ],
+      "reason": "plans: a plan an admin grants by hand counts beside the subscription: hosted images and videos come with the grant as with a paid plan"
     },
     {
       "file": "packages/adapters/src/providers/computer/kubernetes/kubernetes-computer.ts",
