@@ -193,3 +193,14 @@ export async function connectModelThroughOnboarding(page: Page) {
   await page.getByRole("button", { name: "Continue", exact: true }).click();
   await page.waitForURL(/\/app\/[^/?]+/, { timeout: 60_000 });
 }
+
+/**
+ * Switches the integrations window to the first category it offers. Which categories there are
+ * depends on the public plugin registries: when GitHub limits the machine the stack runs on, one
+ * registry is missing, and so are the categories only it fills.
+ */
+export async function pickIntegrationCategory(page: Page) {
+  const chip = page.getByTestId("integration-categories").getByRole("button").nth(1);
+  await chip.click();
+  await expect(chip).toHaveAttribute("aria-pressed", "true");
+}

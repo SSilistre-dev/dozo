@@ -1,4 +1,5 @@
 import { outDirFile, readWorld } from "../fixtures";
+import { pickIntegrationCategory } from "../support";
 import { openBot, openBotPanel, openUserSettings } from "../ui";
 import { newAccount, rpcAs } from "./accounts";
 import { expect, test } from "./flow";
@@ -175,7 +176,7 @@ test("Apps: the integrations window opens, switches category, every logo loads",
   await page.getByRole("button", { name: "Connect apps" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("button", { name: /^Add (?!custom)/ }).first()).toBeVisible();
-  await dialog.getByRole("button", { name: "Communication", exact: true }).click();
+  await pickIntegrationCategory(page);
   await expect(dialog.getByRole("button", { name: /^Add (?!custom)/ }).first()).toBeVisible();
   const logos = dialog.locator("img");
   await expect

@@ -1,5 +1,6 @@
 import type { Surface } from "../fixtures";
 import { expect } from "../fixtures";
+import { pickIntegrationCategory } from "../support";
 import { dismiss, gotoStable, openAccountMenu, openBot } from "../ui";
 
 export const overlays: Surface[] = [
@@ -50,7 +51,7 @@ export const overlays: Surface[] = [
       await page.getByRole("button", { name: "Connect apps" }).click();
       await expect(page.getByRole("button", { name: "Add custom", exact: true })).toBeVisible();
       await scan("catalog");
-      await page.getByRole("button", { name: "Communication", exact: true }).click();
+      await pickIntegrationCategory(page);
       await scan("category");
       const add = page.getByRole("button", { name: "Add custom", exact: true });
       await add.click();
