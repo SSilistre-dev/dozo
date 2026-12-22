@@ -71,16 +71,16 @@ afterEach(() => {
 });
 
 const option = (value: string, label = value) => ({ value, label });
-// Upstream's shape: its own short list (credits first when offered), then everyone else by name.
+// Upstream's shape: its own short list (credits last when offered), then everyone else by name.
 const upstreamOptions = (credits: boolean) => ({
   main: [
-    ...(credits ? [option("__credits__", "Credits")] : []),
     option("openai-codex"),
     option("anthropic:sign-in"),
     option("openai"),
     option("anthropic:key"),
     option("openrouter"),
     option("google"),
+    ...(credits ? [option("__credits__", "Credits")] : []),
   ],
   rest: [option("amazon-bedrock"), option("groq"), option("openai-compatible"), option("zai")],
 });
@@ -161,9 +161,10 @@ describe("dozoProviderChoices", () => {
     expect(choices.first?.value).toBe("openai-codex");
   });
 
-  it("keeps credits first when they are offered", () => {
+  it("keeps credits in the short list, last, when they are offered", () => {
     const choices = dozoProviderChoices(upstreamOptions(true));
-    expect(values(choices.main).slice(0, 2)).toEqual(["__credits__", "openai-codex"]);
+    expect(values(choices.main).slice(-2)).toEqual(["openai-compatible", "__credits__"]);
+    expect(values(choices.rest)).not.toContain("__credits__");
     expect(choices.first?.value).toBe("openai-codex");
   });
 

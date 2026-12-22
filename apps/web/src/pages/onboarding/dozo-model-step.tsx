@@ -29,8 +29,8 @@ export async function dozoCreditsOnSale(
 }
 
 /**
- * The featured ways to connect first (credits ahead of them when offered, as upstream places
- * them); upstream folds the rest under "More providers". The order comes from the featured list.
+ * The featured ways to connect, then upstream's own choice that is no provider (credits, when
+ * offered); upstream folds the rest under "More providers". The order comes from the featured list.
  */
 export function dozoProviderChoices(options: OnboardingModel["providerOptions"]): {
   main: Option[];
@@ -41,13 +41,14 @@ export function dozoProviderChoices(options: OnboardingModel["providerOptions"])
   const featured = DOZO_FEATURED_MODEL_OPTIONS.flatMap((value) =>
     all.filter((option) => option.value === value),
   );
-  // Upstream's own extras (credits) stay where upstream put them: first.
-  const leading = options.main.filter(
-    (option, index) => index === 0 && !DOZO_FEATURED_MODEL_OPTIONS.includes(option.value),
+  // Credits stay in the short list, at its end as upstream has them.
+  const extras = options.main.filter(
+    (option) => !DOZO_FEATURED_MODEL_OPTIONS.includes(option.value),
   );
-  const shown = new Set([...featured, ...leading].map((option) => option.value));
+  const main = [...featured, ...extras];
+  const shown = new Set(main.map((option) => option.value));
   return {
-    main: [...leading, ...featured],
+    main,
     rest: all.filter((option) => !shown.has(option.value)),
     first: featured[0],
   };

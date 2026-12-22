@@ -44,10 +44,19 @@ const {
 
 const actor = { userId: "ada", spaceId: "space-1", email: "ada@example.test" } as never;
 
-function setup(computer: Record<string, unknown> | null, provisionKind?: () => Promise<string>) {
+function setup(
+  computer: Record<string, unknown> | null,
+  provisionKind?: () => Promise<string>,
+  bot: Record<string, unknown> = {},
+  own: Record<string, unknown> | null = null,
+) {
   const runs = { updateManyAndReturn: vi.fn() };
   const prisma = {
-    bot: { findFirst: vi.fn(async () => ({ id: "bot-1", computer })) },
+    bot: {
+      findUnique: vi.fn(async () => ({ id: "bot-1", spaceId: "space-1", computer, ...bot })),
+    },
+    thread: { findUnique: vi.fn(async () => null) },
+    computer: { findUnique: vi.fn(async () => own) },
     run: runs,
   };
   const service = createTaughtSkillsService({
@@ -100,6 +109,24 @@ describe("start", () => {
     await setup(null).service.start(actor, "bot-1", "Sign in");
     expect(upstream.start).toHaveBeenCalledTimes(3);
     expect(allowance.usedUp).toHaveBeenCalledOnce();
+  });
+
+  it("checks the person's own computer on a private bot, not the bot's", async () => {
+    allowance.usedUp.mockResolvedValue(true);
+    const running = { ...stopped, state: "running", providerRef: "ref" };
+    const privately = { conversationMode: "private" };
+    await expect(
+      setup(running, undefined, privately, stopped).service.start(actor, "bot-1", "Sign in"),
+    ).rejects.toBeInstanceOf(SandboxAllowanceUsedError);
+    await setup(stopped, undefined, privately, running).service.start(actor, "bot-1", "Sign in");
+    expect(upstream.start).toHaveBeenCalledOnce();
+  });
+
+  it("leaves a bot of another Space to upstream's own refusal", async () => {
+    allowance.usedUp.mockResolvedValue(true);
+    await setup(stopped, undefined, { spaceId: "space-2" }).service.start(actor, "bot-1", "x");
+    expect(allowance.usedUp).not.toHaveBeenCalled();
+    expect(upstream.start).toHaveBeenCalledOnce();
   });
 });
 

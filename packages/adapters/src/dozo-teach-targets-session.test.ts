@@ -48,7 +48,7 @@ function setup(observe: () => Promise<ComputerObservation>) {
   const tx = {
     $executeRaw: vi.fn(),
     taughtSkill: {
-      findUniqueOrThrow: vi.fn(async () => current),
+      findUnique: vi.fn(async () => current),
       update: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {
         current = { ...current, ...data };
       }),

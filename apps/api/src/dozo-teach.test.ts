@@ -652,7 +652,12 @@ describe("typeTeachKeys", () => {
     controlUserId: "ada",
   };
 
-  function typing(computer: Record<string, unknown> | null, outcome = "recorded") {
+  /** `own` is the person's computer on a private bot, whose shared one is `computer`. */
+  function typing(
+    computer: Record<string, unknown> | null,
+    outcome = "recorded",
+    own?: Record<string, unknown>,
+  ) {
     const act = vi.fn(async () => ({ completed: 3 }));
     const updateMany = vi.fn(async () => ({ count: 1 }));
     const enqueue = vi.fn(async () => undefined);
@@ -661,11 +666,25 @@ describe("typeTeachKeys", () => {
       typeTeachKeys(
         {
           deps: {
-            prisma: { computer: { updateMany } },
+            prisma: {
+              bot: {
+                findFirst: async () => ({
+                  id: "bot-1",
+                  spaceId: "space-1",
+                  userId: "ada",
+                  conversationMode: own ? "private" : "shared",
+                  computer,
+                }),
+              },
+              thread: {
+                findMany: async () => [{ id: "thread-1", memberBotId: "bot-1" }],
+                findUniqueOrThrow: async () => ({ id: "thread-1" }),
+              },
+              computer: { updateMany, findUnique: async () => own ?? null },
+            },
             sandbox: { act },
             jobs: { enqueue, cancel: vi.fn() },
           } as never,
-          getBot: vi.fn(async () => ({ id: "bot-1", computer })) as never,
           taughtSkills: { recordKeys },
         },
         actor,
@@ -704,6 +723,20 @@ describe("typeTeachKeys", () => {
     await stale.run();
     expect(stale.act).not.toHaveBeenCalled();
     expect(stale.updateMany).not.toHaveBeenCalled();
+  });
+
+  it("types on the person's own computer when the bot is private, never on the shared one", async () => {
+    const shared = { ...held, id: "computer-shared", controlHolder: "none", controlLeaseId: null };
+    const { run, recordKeys, updateMany } = typing(shared, "recorded", held);
+    expect(await run()).toEqual({ ok: true });
+    expect(recordKeys).toHaveBeenCalledOnce();
+    expect(updateMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: { id: "computer-1", state: "running" } }),
+    );
+    // Holding the shared computer gives nothing: it is not the one this person works on.
+    const other = typing(held, "recorded", shared);
+    await expect(other.run()).rejects.toMatchObject({ kind: "FORBIDDEN" });
+    expect(other.recordKeys).not.toHaveBeenCalled();
   });
 
   it("refuses anyone not holding the screen, and does nothing for a computer not running", async () => {

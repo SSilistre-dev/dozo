@@ -7609,7 +7609,7 @@
     {
       "file": "packages/adapters/src/bots/teaching-session.ts",
       "find": "    await applyTeachingDesktopInput(\n      deps,\n      prepared.computer,\n      mapped,\n      computerContext(actor, botId, \"input\"),\n    );\n  }\n  const recorded = await deps.prisma.$transaction(async (tx) => {",
-      "replace": "    dozoClick = await observeTeachClick(\n      deps.sandbox,\n      prepared.computer,\n      mapped,\n      computerContext(actor, botId, \"skills.click\"),\n    );\n    await applyTeachingDesktopInput(\n      deps,\n      prepared.computer,\n      mapped,\n      computerContext(actor, botId, \"input\"),\n    );\n  }\n  const dozoTarget = await teachClickTarget(dozoClick);\n  const recorded = await deps.prisma.$transaction(async (tx) => {",
+      "replace": "    dozoClick = await observeTeachClick(\n      deps,\n      prepared.computer,\n      mapped,\n      computerContext(actor, botId, \"skills.click\"),\n    );\n    await applyTeachingDesktopInput(\n      deps,\n      prepared.computer,\n      mapped,\n      computerContext(actor, botId, \"input\"),\n    );\n  }\n  const dozoTarget = await teachClickTarget(dozoClick);\n  const recorded = await deps.prisma.$transaction(async (tx) => {",
       "requires": [
         "packages/adapters/src/dozo-teach-targets.ts"
       ],

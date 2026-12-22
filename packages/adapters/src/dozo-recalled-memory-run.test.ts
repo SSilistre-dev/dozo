@@ -19,7 +19,10 @@ const prisma = new Proxy(
   },
 );
 
-async function turn(recalledMemories: Array<{ memory: string }>) {
+async function turn(
+  recalledMemories: Array<{ memory: string }>,
+  semanticMemoryEnabled = recalledMemories.length > 0,
+) {
   const hold = {
     deps: { prisma, now: () => new Date("2026-01-01T00:00:00Z") },
     run: { id: "r", userId: "u", spaceId: "s", botId: "b", trigger: "user", routineId: null },
@@ -45,7 +48,14 @@ async function turn(recalledMemories: Array<{ memory: string }>) {
     },
     connected: { connectedPlugins: [], context: {} },
     thread: { compactedHistory: { usedLocalSummary: false }, people: undefined },
-    turnContext: { history, historyMessages: [], recalledMemories, turnBlocks: [] },
+    turnContext: {
+      history,
+      historyMessages: [],
+      recalledMemories,
+      // As loadTurnContext sets it: only a run with semantic memory recalls anything.
+      semanticMemoryEnabled,
+      turnBlocks: [],
+    },
     model: { resolved: {} },
     computer: { modelSeesImages: false },
     capabilities: { disabledBuiltinTools: new Set() },
@@ -71,7 +81,13 @@ describe("recalled memory in a run without a compacted summary", () => {
     expect(system).toContain(UNTRUSTED_HISTORY);
   });
 
-  it("adds no such line when nothing was recalled", async () => {
+  it("keeps the line while memory can recall, so the first memory found does not change the system prompt", async () => {
+    const { built, system } = await turn([], true);
+    expect(built.runtimeHistory).toHaveLength(2);
+    expect(system).toContain(UNTRUSTED_HISTORY);
+  });
+
+  it("adds no such line in a run without semantic memory", async () => {
     const { built, system } = await turn([]);
     expect(built.runtimeHistory).toHaveLength(2);
     expect(system).not.toContain(UNTRUSTED_HISTORY);

@@ -17,10 +17,16 @@ const computer = {
 
 function setup(
   skill: Record<string, unknown> | null = {},
-  options: { computer?: Record<string, unknown> | null; endAfterSend?: string } = {},
+  options: {
+    computer?: Record<string, unknown> | null;
+    endAfterSend?: string;
+    /** A private bot, where this person has their own computer. */
+    ownComputer?: Record<string, unknown>;
+  } = {},
 ) {
   let current: Record<string, unknown> | null = skill && {
     id: "skill-1",
+    userId: "user-1",
     status: "recording",
     expiresAt: new Date(Date.now() + 60_000),
     recording: {
@@ -45,9 +51,13 @@ function setup(
     },
     bot: {
       findUnique: vi.fn(async () => ({
+        id: "bot-1",
+        conversationMode: options.ownComputer ? "private" : "shared",
         computer: options.computer === undefined ? computer : options.computer,
       })),
     },
+    thread: { findUnique: vi.fn(async () => null) },
+    computer: { findUnique: vi.fn(async () => options.ownComputer ?? null) },
   };
   const deps = {
     prisma: {
@@ -55,6 +65,10 @@ function setup(
       taughtSkill: {
         findFirst: vi.fn(async () => current),
         findUnique: vi.fn(async () => current),
+      },
+      // The size a stopped computer would start at.
+      computer: {
+        findUnique: vi.fn(async () => ({ size: "standard", space: { organization: null } })),
       },
     },
     sandbox: {
@@ -98,6 +112,16 @@ describe("recordTeachingKeys", () => {
     const { record, deps } = setup({}, { computer: null });
     expect(await record(["a"])).toBe("recorded");
     expect(deps.sandbox.act).not.toHaveBeenCalled();
+  });
+
+  it("types on the person's own computer when the bot is private", async () => {
+    const { record, deps } = setup({}, { ownComputer: { ...computer, providerRef: "ref-own" } });
+    expect(await record(["a"])).toBe("recorded");
+    expect(deps.sandbox.act).toHaveBeenCalledOnce();
+    expect(deps.sandbox.act.mock.calls[0]?.[0]).toMatchObject({
+      providerRef: "ref-own",
+      startSize: "standard",
+    });
   });
 
   it("splits many keys into calls the computer takes", async () => {

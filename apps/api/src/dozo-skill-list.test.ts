@@ -35,7 +35,11 @@ function serviceAs(role: string) {
     agentSkill: { findMany: vi.fn(async () => rows.map((row) => ({ ...row }))) },
     space: {
       findUnique: vi.fn(async () => ({ organizationId: "org-1" })),
-      findFirst: vi.fn(async () => ({ organizationId: "org-1" })),
+      // The organization whose skills the reader shares, as its member, and its plugin policy.
+      findFirst: vi.fn(async () => ({
+        organizationId: "org-1",
+        organization: { allowPersonalPlugins: true, members: [{ id: "member-1" }] },
+      })),
     },
     member: { findFirst: vi.fn(async () => ({ role })) },
     $queryRaw: vi.fn(async () => []),

@@ -5,8 +5,6 @@ import { SCREEN_RECONNECT_DELAY_MS } from "@rakazo/core";
 import { deferred } from "@rakazo/core/test-async";
 import type { ComponentProps, ReactNode } from "react";
 import { act } from "react";
-import type { Root } from "react-dom/client";
-import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -30,6 +28,7 @@ vi.mock("../../components/billing/SubscriptionGate", () => ({
   useBilling: () => ({ status: null, showPlans: () => undefined }),
 }));
 
+import { createQueryRoot } from "../../lib/query/query-root.test-support";
 import { reduceComputerStatus } from "../../lib/query/thread-events";
 import type { ComputerState } from "./computers/use-computer";
 import { useComputerControls, useComputerState } from "./computers/use-computer";
@@ -42,7 +41,7 @@ const bot = { id: "bot-1", name: "Fixture" } as never;
 const otherBot = { id: "bot-2", name: "Other" } as never;
 
 let container: HTMLDivElement;
-let root: Root;
+let root: ReturnType<typeof createQueryRoot>;
 let state: ComputerState;
 let controls: ReturnType<typeof useComputerControls>;
 let boot: ReturnType<typeof vi.fn>;
@@ -138,7 +137,7 @@ beforeEach(() => {
   Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
   container = document.createElement("div");
   document.body.append(container);
-  root = createRoot(container);
+  root = createQueryRoot(container);
 });
 
 afterEach(() => {
@@ -192,7 +191,7 @@ it("ends a screen read that never answers in the screen's error with Retry", asy
   await wake();
   expect(shown()).toBe("Booting live desktop…");
   await wait(SCREEN_WAIT_MS);
-  expect(shown()).toContain("Could not connect to the computer screen");
+  expect(shown()).toContain("Screen not connected");
   expect(retry()).toBeDefined();
   // Retry reads again and waits from the start.
   await act(async () => {
@@ -219,6 +218,21 @@ it("waits again from the start after Retry", async () => {
   expect(retry()).toBeDefined();
 });
 
+it("waits again from the start after a force restart", async () => {
+  screenUrl.mockImplementation(() => new Promise(() => undefined));
+  await render(computerIn("suspended"));
+  await wake();
+  await wait(SCREEN_WAIT_MS);
+  expect(retry()).toBeDefined();
+  await act(async () => {
+    void controls.screenProps.onComputerRestarted();
+    await settle();
+  });
+  expect(shown()).toBe("Booting live desktop…");
+  await wait(SCREEN_WAIT_MS);
+  expect(retry()).toBeDefined();
+});
+
 it("still shows a screen that answers after the wait ran out", async () => {
   const late = deferred<{ url: string }>();
   screenUrl.mockImplementationOnce(() => late.promise);
@@ -239,7 +253,7 @@ it("shows a failed screen read at once, with Retry", async () => {
   });
   await render(computerIn("suspended"));
   await wake();
-  expect(shown()).toContain("Could not connect to the computer screen");
+  expect(shown()).toContain("Screen not connected");
   expect(retry()).toBeDefined();
 });
 

@@ -2,12 +2,12 @@
 
 import { DOZO_FEATURED_MODEL_OPTIONS } from "@rakazo/core";
 import { act } from "react";
-import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { ModelCatalogEntry } from "../../lib/models/model-auth";
+import { createQueryRoot } from "../../lib/query/query-root.test-support";
 import type { OnboardingModel } from "./use-onboarding-model";
 
-vi.mock("../../lib/query/rpc", () => ({ rpc: {} }));
+vi.mock("../../lib/query/rpc", () => ({ rpc: {}, selectedSpaceId: () => null }));
 
 import { useOnboardingModel } from "./use-onboarding-model";
 
@@ -31,14 +31,14 @@ const catalog = [
   entry("groq"),
 ];
 
-let root: ReturnType<typeof createRoot> | undefined;
+let root: ReturnType<typeof createQueryRoot> | undefined;
 let container: HTMLDivElement;
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   container = document.createElement("div");
   document.body.append(container);
-  root = createRoot(container);
+  root = createQueryRoot(container);
 });
 afterEach(() => {
   act(() => root?.unmount());

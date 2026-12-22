@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 
+import { i18n } from "@lingui/core";
 import { deferred } from "@rakazo/core/test-async";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act } from "react";
@@ -41,6 +42,16 @@ let root: Root;
 let host: HTMLElement;
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  i18n.load("en", {});
+  i18n.activate("en");
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    },
+  );
   vi.stubGlobal(
     "fetch",
     vi.fn(async () => Response.json(null)),
@@ -75,8 +86,9 @@ it.each([
   const buttons = () => [...host.querySelectorAll("button")];
   // The step itself is there, with a provider to connect.
   expect(buttons().some((button) => button.textContent?.includes("OpenAI"))).toBe(true);
-  // By name: "… credits" upstream, "AI included with …" once branded.
-  expect(/credits|AI included/i.test(host.textContent ?? "")).toBe(onSale);
+  // Nothing names credits while they are off sale; on sale they are a choice in the open list.
+  expect(/credits/i.test(host.textContent ?? "")).toBe(onSale);
+  expect(buttons().some((button) => button.textContent?.endsWith(" credits"))).toBe(onSale);
   await act(async () =>
     buttons()
       .find((button) => button.textContent === "Later")!

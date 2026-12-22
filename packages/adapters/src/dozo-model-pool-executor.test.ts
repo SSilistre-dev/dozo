@@ -110,8 +110,9 @@ async function runTurn() {
       spaceMember: { findUnique: async () => ({ id: "member-1" }) },
       spacePolicy: { findUnique: vi.fn(async () => null) },
       run: {
-        findUnique: vi.fn(async () => run),
-        findUniqueOrThrow: vi.fn(async () => run),
+        // A read is a copy, as from the database: the claim changes the row, not what was read.
+        findUnique: vi.fn(async () => ({ ...run })),
+        findUniqueOrThrow: vi.fn(async () => ({ ...run })),
         findFirst: vi.fn(async () => ({
           bot: { notifyOnFinish: false },
           thread: { groupId: null },

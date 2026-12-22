@@ -5,7 +5,8 @@ import { computerInputForDomKey, pollUntil, sanitizeTeachRecordingEvent } from "
 import * as z from "zod";
 import type { TeachingSessionDeps } from "./bots/teaching-session.js";
 import { getActiveTeachingSession, parseRecording } from "./bots/teaching-session.js";
-import { toComputerRef } from "./computers/screens/computer-support.js";
+import { wakeableComputerRef } from "./computers/computer-wake.js";
+import { botForMember } from "./computers/member-computers.js";
 import { expireTaughtSkillTeaching } from "./dozo-teach-expire.js";
 import { withTeachClickTarget } from "./dozo-teach-targets.js";
 
@@ -65,16 +66,20 @@ async function afterEarlierBatch(
  * each, measured), while an action call runs its keys in the computer's own control process.
  */
 export async function sendTeachKeys(
-  sandbox: Pick<SandboxProvider, "act">,
-  computer: { homeKey: string; kind: string; providerRef: string | null },
+  deps: {
+    sandbox: Pick<SandboxProvider, "act">;
+    prisma: Parameters<typeof wakeableComputerRef>[0];
+  },
+  computer: Parameters<typeof wakeableComputerRef>[1],
   keys: string[],
   context: AdapterContext,
 ): Promise<void> {
   if (!computer.providerRef) return;
+  const ref = await wakeableComputerRef(deps.prisma, computer);
   const actions = keys.map((key) => computerInputForDomKey(key));
   for (let at = 0; at < actions.length; at += ACTIONS_PER_CALL) {
-    await sandbox.act(
-      toComputerRef(computer),
+    await deps.sandbox.act(
+      ref,
       { actions: actions.slice(at, at + ACTIONS_PER_CALL), observe: false },
       context,
     );
@@ -121,7 +126,8 @@ export async function recordTeachingKeys(
     const current = await tx.taughtSkill.findUniqueOrThrow({ where: { id: skill.id } });
     const state = live(current);
     if (state !== "live") return { state, computer: null };
-    const bot = await tx.bot.findUnique({ where: { id: botId }, include: { computer: true } });
+    // On a private bot each person teaches on their own computer.
+    const bot = await botForMember(tx, botId, current.userId);
     return { state, computer: bot?.computer ?? null };
   });
   if (prepared.state === "expired") {
@@ -134,7 +140,7 @@ export async function recordTeachingKeys(
     sanitizeTeachRecordingEvent({ at, kind: "key", key }),
   );
   if (prepared.computer) {
-    await sendTeachKeys(deps.sandbox, prepared.computer, keys, teachKeysContext(actor, botId));
+    await sendTeachKeys(deps, prepared.computer, keys, teachKeysContext(actor, botId));
   }
   const recorded = await deps.prisma.$transaction(async (tx) => {
     await tx.$executeRaw`SELECT id FROM taught_skills WHERE id = ${skill.id} FOR UPDATE`;

@@ -1,6 +1,7 @@
 import { SandboxAllowanceUsedError } from "@rakazo/adapter-kit";
 import type { TeachKeyOrder } from "@rakazo/adapters";
 import {
+  botForMember,
   emptyRecording,
   parsePlaybook,
   recordTeachingKeys,
@@ -93,11 +94,9 @@ export function createTaughtSkillsService(deps: TaughtSkillsDeps) {
     },
 
     async start(actor: Actor, botId: string, goal: string) {
-      const bot = await deps.prisma.bot.findFirst({
-        where: { id: botId, spaceId: actor.spaceId },
-        include: { computer: true },
-      });
-      const computer = bot?.computer;
+      // On a private bot each person teaches on their own computer.
+      const bot = await botForMember(deps.prisma, botId, actor.userId);
+      const computer = bot?.spaceId === actor.spaceId ? bot.computer : null;
       // Only a computer teaching would start; a running one costs nothing new.
       if (computer && (computer.state !== "running" || !computer.providerRef)) {
         const kind = (await deps.sandbox.provisionKind?.(computer.homeKey)) ?? computer.kind;

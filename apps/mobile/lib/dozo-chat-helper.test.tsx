@@ -136,6 +136,7 @@ vi.mock("../components/media/audio-attachment", () => ({ AudioAttachment: () => 
 vi.mock("../components/cards/ChoiceCard", () => ({ ChoiceCard: () => null }));
 vi.mock("../components/cards/ImportSetupCard", () => ({ ImportSetupCard: () => null }));
 vi.mock("../components/cards/ComputerCard", () => ({ ComputerCard: () => null }));
+vi.mock("../components/cards/McpApprovalCard", () => ({ McpApprovalCard: () => null }));
 vi.mock("../components/cards/PhoneCallCard", () => ({ PhoneCallCard: () => null }));
 vi.mock("./pages/page-card", () => ({ PageCard: () => null }));
 vi.mock("../components/thread/mcp-app-card", () => ({ McpAppCard: () => null }));
@@ -268,8 +269,7 @@ const questionsCard = (over: Record<string, unknown> = {}) =>
       },
     ],
   }) as MobileMessage;
-const option = (label: string) =>
-  container.querySelector<HTMLElement>(`[aria-label="${label}"]`);
+const option = (label: string) => container.querySelector<HTMLElement>(`[aria-label="${label}"]`);
 const send = () =>
   [...container.querySelectorAll("button")].find((node) => node.textContent === "Send");
 const tap = (label: string) => act(async () => option(label)?.click());

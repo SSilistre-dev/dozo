@@ -171,7 +171,12 @@ const prisma = {
       },
     }),
   },
-  billingAccount: { findUnique: async () => store.account },
+  billingAccount: {
+    findUnique: async () => store.account,
+    // Whether the organization ever paid for a plan, which decides the credit amounts it may buy.
+    findFirst: async () => (store.account?.paidAt ? store.account : null),
+  },
+  modelCreditEntry: { findFirst: async () => null },
   dozoPlanGrant: { findUnique: async () => store.grant },
   modelCreditAccount: {
     update: async ({ data }: { data: object }) => Object.assign(store.credits, data),

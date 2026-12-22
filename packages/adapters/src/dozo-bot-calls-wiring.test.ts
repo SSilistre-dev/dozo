@@ -20,7 +20,8 @@ it("sends every call_user through the policy, with the executor's own deps and r
     deps,
     run,
     thread: { groupId: null },
-    source: { messagingChannelRun: false, voiceCall: false },
+    // Upstream counts a routine's run as the owner's (isOwnerStartedRun).
+    source: { messagingChannelRun: false, voiceCall: false, ownerStartedRun: true },
   };
   const call = {
     args: { reason: "Server down", opening: "It is down." },
@@ -33,6 +34,14 @@ it("sends every call_user through the policy, with the executor's own deps and r
     reason: "Server down",
     opening: "It is down.",
   });
+
+  // A run someone else started never reaches it.
+  policy.request.mockClear();
+  const others = { ...ctx, source: { ...ctx.source, ownerStartedRun: false } };
+  expect(await messagingTools.call_user!(others as never, call as never)).toEqual({
+    error: expect.stringContaining("Calls require a user-initiated chat or routine"),
+  });
+  expect(policy.request).not.toHaveBeenCalled();
 });
 
 it("offers the tool through the policy and gives a routine's tool its guidance", () => {
