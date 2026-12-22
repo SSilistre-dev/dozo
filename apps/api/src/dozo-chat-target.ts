@@ -34,7 +34,7 @@ export async function dozoChatThreadId(
 }
 
 /**
- * The chats of a bot a side chat's message may be in: its main chat and its extra chats, open ones
+ * A filter for the chats of a bot a side chat's message may be in: its main chat and its extra chats, open ones
  * unless archived ones are asked for. A side chat is named by its bot and its own id (never with
  * `chatId`), so the chat its message is in is looked up, not asked of the caller.
  */
@@ -44,12 +44,12 @@ export async function dozoSideChatParents(
   botId: string,
   mainThreadId: string,
   options: { includeArchived?: boolean } = {},
-): Promise<string[]> {
+): Promise<{ in: string[] }> {
   const rows = await prisma.$queryRaw<{ threadId: string }[]>`
     SELECT "threadId" FROM dozo_bot_chats
     WHERE "botId" = ${botId} AND "spaceId" = ${spaceId}
       AND (${options.includeArchived ?? false}::boolean OR "archivedAt" IS NULL)`;
-  return [mainThreadId, ...rows.map((row) => row.threadId)];
+  return { in: [mainThreadId, ...rows.map((row) => row.threadId)] };
 }
 
 /** True when the thread is the caller's own side chat of a message in one of this bot's extra chats. */

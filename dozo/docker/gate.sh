@@ -758,11 +758,11 @@ unit_tests() {
 # tree, where the fork's dozo-* files and the brand rules' output both are. The checks list files
 # with `git ls-files`, so the tree is copied (without node_modules) into a throwaway repository with
 # every file added and nothing committed. The Node image has no git, so the step runs in an image of
-# its own: the Node image plus git and the few npm packages the checks load (yaml, Lingui, the icon package of the Exact token check; the tree is not installed), built once (the only part that needs the network, retried) and
+# its own: the Node image plus git and the few npm packages the checks load (yaml, Lingui, the icon package of the Exact token check, jscpd for the duplicate scan; the tree is not installed), built once (the only part that needs the network, retried) and
 # kept under a tag of what it is made of, so the run itself needs no network. It is in qa and CI,
 # not in olc.
 CHECKS_RECIPE="RUN apt-get -o Acquire::Retries=5 update -qq && apt-get -o Acquire::Retries=5 install -y -qq --no-install-recommends git && rm -rf /var/lib/apt/lists/*
-RUN npm install --prefix /deps --no-audit --no-fund --loglevel=error yaml@2.9.1 @lingui/cli@6.12.0 @lingui/conf@6.12.0 @lingui/format-po@6.12.0 lucide-react@1.70.0"
+RUN npm install --prefix /deps --no-audit --no-fund --loglevel=error yaml@2.9.1 @lingui/cli@6.12.0 @lingui/conf@6.12.0 @lingui/format-po@6.12.0 lucide-react@1.70.0 jscpd@5.4.4"
 CHECKS_IMAGE="dozo-checks:$(printf '%s\n%s' "$NODE_IMAGE" "$CHECKS_RECIPE" | cksum | cut -d" " -f1)"
 checks_image() {
   docker image inspect "$CHECKS_IMAGE" >/dev/null 2>&1 && return 0

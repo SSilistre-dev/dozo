@@ -74,8 +74,9 @@ it("shows connecting from submit until the sign-in ends, checking every second",
   });
   expect(latest.oauthSubmitting).toBe(false);
 
+  await act(async () => latest.setPasteCode("pasted-code"));
   await act(async () => {
-    void latest.submitOAuthCode("pasted-code");
+    void latest.submitOAuthCode();
   });
   expect(latest.oauthSubmitting).toBe(true);
   expect(waitForModelOAuth).toHaveBeenCalledWith(
@@ -101,8 +102,9 @@ it("lets the code be submitted again after a rejected submit", async () => {
   await act(async () => {
     void latest.startSubscriptionSignIn({ provider: "subscription" });
   });
+  await act(async () => latest.setPasteCode("pasted-code"));
   await act(async () => {
-    await latest.submitOAuthCode("pasted-code");
+    await latest.submitOAuthCode();
   });
   expect(latest.oauthSubmitting).toBe(false);
   expect(latest.pasteCode).toBe("pasted-code");

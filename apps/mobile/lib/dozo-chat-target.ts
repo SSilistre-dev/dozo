@@ -133,24 +133,14 @@ export function dozoHelperTarget(
 }
 
 /**
- * The seqs of the user messages the chat's snapshot shows: the echoes of its accepted sends. None
- * while the snapshot is another chat's, so one chat's messages never take down another's bubble.
+ * The messages the chat's snapshot shows, which hold the echoes of its sends. None while the
+ * snapshot is another chat's, so one chat's messages never take down another's bubble.
  */
-export function dozoEchoedSeqs(
-  snapshot: {
-    botId?: string;
-    groupId?: string;
-    threadId?: string;
-    messages: { role: string; seq?: number }[];
-  },
+export function dozoChatMessages<T>(
+  snapshot: { botId?: string; groupId?: string; threadId?: string; messages: T[] },
   chat: DozoChatRef,
-): Set<number> | undefined {
-  if (!dozoSnapshotIs(snapshot, dozoSavedChatTarget(chat))) return undefined;
-  return new Set(
-    snapshot.messages.flatMap((message) =>
-      message.role === "user" && message.seq !== undefined ? [message.seq] : [],
-    ),
-  );
+): T[] | undefined {
+  return dozoSnapshotIs(snapshot, dozoSavedChatTarget(chat)) ? snapshot.messages : undefined;
 }
 
 /**

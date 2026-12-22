@@ -5,6 +5,7 @@ import {
   activeThreadRuns,
   buildComposerMentionOptions,
   chatUserBubbleColors,
+  composerMentionGroup,
   isComposingProgress,
   isRunWaitingOnUser,
   isRunWorking,
@@ -292,18 +293,11 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
     [userId, botId, groupId, shownThreadId],
   );
   const attachments = useThreadAttachments({ botId, groupId, readOnly, uploadConfig, draftScope });
-  const echoed = useMemo(
-    () =>
-      snap && (snap.groupId ?? snap.botId) === threadKey
-        ? new Set(
-            snap.messages.flatMap((message) =>
-              message.role === "user" && message.seq !== undefined ? [message.seq] : [],
-            ),
-          )
-        : undefined,
-    [snap, threadKey],
+  const feedback = useThreadFeedback(
+    sideThreadId ?? threadKey,
+    newClientId,
+    snap && (snap.groupId ?? snap.botId) === threadKey ? snap.messages : undefined,
   );
-  const feedback = useThreadFeedback(sideThreadId ?? threadKey, newClientId, echoed);
   const { error, errorFromFetch, setError } = feedback;
   const setFetchError = (value: string | null) => setError(value, { fetch: true });
   const [selectableText, setSelectableText] = useState<string | null>(null);
@@ -324,26 +318,12 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
     () =>
       buildComposerMentionOptions({
         query: "",
-        includeEveryone: inGroup,
+        ...composerMentionGroup(groupId, groupMembers),
         people,
         myUserId: userId,
-        currentGroupId: groupId,
-        groupMemberNames: groupMembers?.map((member) => member.name),
-        groupMemberBotIds: groupMembers?.map((member) => member.botId),
-        bots: mentionBots.map((bot) => ({
-          id: bot.id,
-          name: bot.name,
-          color: bot.color,
-          avatarSet: bot.avatarSet,
-        })),
-        groups: mentionGroups.map((group) => ({ id: group.id, name: group.name })),
-        routines: mentionRoutines.map((routine) => ({
-          id: routine.id,
-          name: routine.name,
-          crons: routine.crons,
-          botId: routine.botId,
-          botName: routine.botName,
-        })),
+        bots: mentionBots,
+        groups: mentionGroups,
+        routines: mentionRoutines,
         connectors: mentionConnectors,
         cronLabels: cronLabels(locale),
       }),
@@ -352,7 +332,6 @@ export function Thread({ sessionEpoch, userId }: { sessionEpoch: number; userId:
       groupMembers,
       people,
       userId,
-      inGroup,
       locale,
       mentionBots,
       mentionConnectors,

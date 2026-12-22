@@ -1,6 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import type { Prisma } from "./database/client.js";
-import { clearDozoChatAllows, listDozoChatAllows, saveDozoChatAllow } from "./dozo-chat-allows.js";
+import {
+  clearDozoChatAllows,
+  dozoChatAllowSaver,
+  listDozoChatAllows,
+  saveDozoChatAllow,
+} from "./dozo-chat-allows.js";
 
 // The SQL of Allow in this chat; dozo-chat-allow-answer.postgres.test.ts runs it against a database.
 
@@ -35,6 +40,15 @@ describe("Allow in this chat, stored", () => {
       saveDozoChatAllow(db, chat, { matchKind: "tool", matchValue: "send_email" }),
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
     expect(calls).toEqual([]);
+  });
+
+  it("saves elsewhere than upstream only for an Allow in this chat answer", async () => {
+    const { db, calls } = fakeDb();
+    const input = { threadId: "thread-1", spaceId: "space-1" };
+    expect(dozoChatAllowSaver(db, { ...input, answer: "always" }, "user-1")).toBeUndefined();
+    const save = dozoChatAllowSaver(db, { ...input, answer: "allow_chat" }, "user-1")!;
+    await save({ matchKind: "tool", matchValue: "send_email" });
+    expect(calls[0]!.values).toEqual(["thread-1", "user-1", "space-1", "tool", "send_email"]);
   });
 
   it("reads the member's targets in that chat only", async () => {

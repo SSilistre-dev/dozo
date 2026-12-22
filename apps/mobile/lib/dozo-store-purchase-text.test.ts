@@ -64,7 +64,6 @@ const ALLOWED: Entry[] = [
     guard: { file: "lib/billing/access-gate.tsx", token: "!storeBuild" },
   },
   { file: "app/(settings)/account.tsx", why: "balances only: credits and media left, no purchase" },
-  { file: "lib/account/spending-limit.ts", why: "the user's own spending cap, which buys nothing" },
   { file: "components/vault/vault-item-editor.tsx", why: "the vault's billing address field" },
   { file: "components/vault/vault-item-sheet.tsx", why: "the vault's billing address field" },
   {

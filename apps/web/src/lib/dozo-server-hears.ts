@@ -10,3 +10,13 @@ export function serverHearsCaller(
 ): boolean {
   return serverDictation === true && transcribe !== false;
 }
+
+/** Resolves once the call is picked up and its check, when it has one, is back: with what it found. */
+export function dozoPickedUp<Checked>(
+  pickedUp: Promise<void>,
+  check: Promise<Checked> | undefined,
+): Promise<Checked | undefined> {
+  // A call with no check goes on in the same tick as before.
+  if (!check) return pickedUp as Promise<undefined>;
+  return Promise.all([pickedUp, check]).then(([, checked]) => checked);
+}
