@@ -24,6 +24,10 @@ test("computer: start from the bot panel, stop from the admin list", async ({
   });
   await expectBotScreen(page, "view");
   await page.keyboard.press("Escape");
+  // Nobody watches the screen when the admin stops it: a watched one is asked for once more after
+  // it drops, and a stopped computer refuses that.
+  await page.getByTestId("bot-settings-trigger").click();
+  await expect(page.getByTitle(/^Bot screen/)).toHaveCount(0);
   const admin = (await adminBrowser(browser)).page;
   guard.follow(admin);
   await admin.goto("/admin");
