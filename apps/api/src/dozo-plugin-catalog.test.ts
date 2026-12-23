@@ -70,7 +70,8 @@ describe("stored plugin catalog wiring", () => {
     const marketplace = dozoPluginMarketplace({
       prisma: {} as never,
       pluginMarketplaceRead: read,
-      env: { webOrigin: "https://app.example.test", pluginRegistriesEnabled: false } as never,
+      env: { webOrigin: "https://app.example.test" } as never,
+      ...dozoPluginCatalogWiring(new AbortController().signal, false),
     });
     expect((await marketplace.catalog("")).entries).toEqual([]);
     expect(read).not.toHaveBeenCalled();

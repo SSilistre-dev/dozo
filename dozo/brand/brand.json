@@ -22736,11 +22736,11 @@
     {
       "file": "apps/api/src/app.ts",
       "find": "    ...dozoChatContextWiring(jobHandlers),\n    cloudAgent,\n",
-      "replace": "    ...dozoChatContextWiring(jobHandlers),\n    ...dozoPluginCatalogWiring(shutdown.signal),\n    cloudAgent,\n",
+      "replace": "    ...dozoChatContextWiring(jobHandlers),\n    ...dozoPluginCatalogWiring(shutdown.signal, env.pluginRegistriesEnabled),\n    cloudAgent,\n",
       "requires": [
         "apps/api/src/dozo-plugin-catalog.ts"
       ],
-      "reason": "plugin catalog: the server's stop ends a running refresh, so its registry reads do not keep a stopped API alive past the stop's grace"
+      "reason": "plugin catalog: the server's stop ends a running refresh, so its registry reads do not keep a stopped API alive past the stop's grace; PLUGIN_REGISTRIES_ENABLED=false empties it too"
     },
     {
       "file": "apps/api/src/app.ts",
@@ -22843,6 +22843,12 @@
       "find": "      \"nativeModulesDir\": \"./modules\",\n      \"android\": {",
       "replace": "      \"nativeModulesDir\": \"./modules\",\n      \"ios\": {\n        \"exclude\": [\n          \"expo-iap\"\n        ]\n      },\n      \"android\": {",
       "reason": "store build: Dozo sells nothing through the App Store, so the iOS app carries no in-app purchase module and asks Apple for no storefront; upstream then treats it as an app with web checkout, as before (App Review 3.1.1 is held by dozo-store-build.ts)"
+    },
+    {
+      "file": "apps/mobile/lib/billing/billing-screen.test.tsx",
+      "find": "  mocks.storefront = storefront;\n  mocks.rpc.mockImplementation(async (method: string) => {\n    if (method === \"billing/status\") return status;",
+      "replace": "  mocks.storefront = storefront;\n  mocks.rpc.mockImplementation(async (method: string) => {\n    if (method === \"billing/status\") return { ...status, monthlyAmountCents: 1000 };",
+      "reason": "upstream test on the branded tree: Billing offers a plan change only while a paid plan is on sale or one is paid for, and the test's account has neither, so it gets a monthly amount and the storefront check still runs"
     }
   ],
   "assets": {

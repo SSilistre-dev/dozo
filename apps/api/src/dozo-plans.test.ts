@@ -854,20 +854,24 @@ describe("who the hosted server lets open their chats", () => {
   });
 });
 
-describe("a server set up for the phone's app store", () => {
-  it("offers and opens no purchase there: the store's product is the plan that is free", async () => {
+describe("a server set up for the phones' app stores", () => {
+  it("offers and opens no purchase there: the stores' product is the plan that is free", async () => {
     const billing = createBillingService({
       prisma,
       provider: new BillingEmulator({ modelCredits: true }),
-      store: {
-        describe: () => ({ capabilities: { store: "google-play" } }),
-      } as unknown as StoreBillingProvider,
+      stores: ["google-play", "app-store"].map(
+        (name) =>
+          ({
+            describe: () => ({ capabilities: { store: name } }),
+          }) as unknown as StoreBillingProvider,
+      ),
       managedModelsAvailable: false,
       webOrigin: "https://app.example.test",
     });
     const status = await billing.status(actor);
     expect(status).toMatchObject({ access: true, canManage: true });
     expect(status.storeBilling).toBeUndefined();
+    expect(status.appStoreBilling).toBeUndefined();
     await expect(billing.startStorePurchase(actor)).rejects.toBeInstanceOf(PlanNotOfferedError);
     expect(store.account).toBeNull();
   });
