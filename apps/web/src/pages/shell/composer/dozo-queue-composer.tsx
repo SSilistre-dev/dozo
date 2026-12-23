@@ -43,8 +43,7 @@ export function Composer({ dozoSideChat = false, ...props }: Props) {
     }
   };
   const onSend: Props["onSend"] = (...args) => {
-    // The queue keeps text only, and a picked teammate is told by the send itself.
-    if (!armed.current || !botId || args[1].length) return props.onSend(...args);
+    if (!armed.current || !botId) return props.onSend(...args);
     return rpc.dozoQueue.enqueue({ botId, text: args[0] }).then(
       () => {
         void queryClient.invalidateQueries({ queryKey: queued.key() });
