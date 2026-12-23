@@ -105,6 +105,13 @@ bridge() { remote "DOZO_BRIDGE_LOG=$remote_dir/bridge.log" bash "$remote_dir/bri
 # The panel runs the stack under its own project name; containers are found by that label.
 project_name() { compose_json | jq -er '.appName'; }
 
+# restore_compose <what the panel held>: only the compose file; the rollback sets the tag itself.
+restore_compose() {
+  printf '%s' "$1" | jq -e --arg id "$DOKPLOY_COMPOSE_ID" '(.composeFile // "") | select(. != "") |
+    {composeId: $id, composeFile: ., sourceType: "raw"}' |
+    panel compose.update --data-binary @- >/dev/null
+}
+
 # run_tag <tag> [merged compose file]: point the panel at the tag, deploy, wait, check health.
 run_tag() {
   local tag=$1 file=${2:-} current env before status project
@@ -149,7 +156,12 @@ run_tag() {
       echo unreachable)
     case "$status" in
       done) break ;;
-      error) die "the panel reports a failed deployment; read its log in the panel" ;;
+      error)
+        # A compose file the panel refuses would fail the rollback too: put the last one back.
+        [ -z "$file" ] || restore_compose "$current" ||
+          say "WARNING: the panel still holds this release's compose file; a rollback may fail"
+        die "the panel reports a failed deployment; read its log in the panel"
+        ;;
     esac
     [ "$waited" -lt "$timeout" ] || die "the panel did not finish in ${timeout}s (last status: $status)"
     sleep 2

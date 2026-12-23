@@ -281,6 +281,22 @@ grep -qF 'say "DEPLOY: PASS ($tag at https://$DOZO_DEPLOY_DOMAIN/)"' "$HERE/depl
 grep -qF 'say "the image build failed, trying once more (DOZO_DEPLOY_BUILD_RETRY=1)"' "$HERE/deploy-ship.sh" ||
   bad "deploy-ship.sh no longer prints 'the image build failed, trying once more (DOZO_DEPLOY_BUILD_RETRY=1)': deploy-ci.sh's verdict names a second try from that line"
 
+# A compose file the panel refuses is taken out of the panel again, or the rollback is refused too.
+# Only the compose file goes back; when the panel held none, the caller is told.
+sed -n '/^restore_compose() {$/,/^}$/p' "$HERE/deploy.sh" >"$WORK/restore.sh"
+restored() { # restored <what the panel held>: what restore_compose sends
+  SENT="$WORK/sent" bash -c 'set -o pipefail; DOKPLOY_COMPOSE_ID=c1
+    panel() { { echo "$1"; cat; } >"$SENT"; }; . "$1"; restore_compose "$2"' _ "$WORK/restore.sh" "$1" 2>/dev/null
+}
+restored '{"composeFile":"services: {}\n","env":"A=secret"}' || bad "deploy.sh: restore_compose failed"
+[ "$(sed -n 1p "$WORK/sent") $(sed 1d "$WORK/sent" | jq -c .)" = \
+  'compose.update {"composeId":"c1","composeFile":"services: {}\n","sourceType":"raw"}' ] ||
+  bad "deploy.sh: restore_compose sent '$(cat "$WORK/sent")'"
+! restored '{"composeFile":""}' || bad "deploy.sh: restore_compose takes an empty compose file as restored"
+# shellcheck disable=SC2016
+grep -qF '[ -z "$file" ] || restore_compose "$current" ||' "$HERE/deploy.sh" ||
+  bad "deploy.sh: a deployment the panel refuses leaves its compose file in the panel"
+
 # The health check deploy.sh runs on the host, with a service that is not running: a container's
 # last log lines are shown to a person and never in a public log.
 sed -n "/<<'EOF' || die \"health check on the host failed\"/,/^EOF\$/p" "$HERE/deploy.sh" | sed '1d;$d' >"$WORK/health.sh"

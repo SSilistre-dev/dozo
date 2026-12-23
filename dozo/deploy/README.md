@@ -621,7 +621,9 @@ A deploy ends with the tag it replaced. `dozo/deploy/deploy.sh rollback <tag>` p
 that tag again and checks health; the running, previous and newest tags stay on the host (Old images on the host)
 (`ssh <host> docker images dozo/app`). It restores the code and the theme, not the data: migrations
 that ran stay applied, which upstream keeps compatible with the previous release. The compose file
-in the panel stays the newest one.
+in the panel stays the newest one, except after a deployment the panel itself reports as failed: then
+`deploy.sh` puts the one before it back, because a file the panel refuses would fail the rollback too.
+The panel adds a network to every service, so none may set `network_mode`.
 
 Before going back to a commit without `bridge.sh`, or deploying from the panel by hand, make sure
 no copy is left: `ssh <host> docker ps -f name=bridge` shows none, or remove them as above (the
