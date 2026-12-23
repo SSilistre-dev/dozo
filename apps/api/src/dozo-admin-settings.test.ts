@@ -3,11 +3,7 @@ import type { RealtimeFanout } from "@rakazo/adapter-kit";
 import type * as Adapters from "@rakazo/adapters";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { dozoAdminWiring } from "./dozo-admin.js";
-import {
-  DOZO_SITE_CHANGED,
-  dozoSiteChanges,
-  dozoSiteSettingsRoutes,
-} from "./dozo-admin-settings.js";
+import { dozoSiteChanges, dozoSiteSettingsRoutes } from "./dozo-admin-settings.js";
 import type { RouterDeps } from "./router.js";
 import { createRouterContext } from "./routes/context.js";
 
@@ -267,10 +263,10 @@ describe("the live stream", () => {
     const controller = new AbortController();
     const stream = dozoSiteChanges(deps, controller.signal);
     // One signal when the stream opens: the reconnect is the catch-up.
-    expect((await stream.next()).value).toBe(DOZO_SITE_CHANGED);
+    expect((await stream.next()).value).toBe("site");
     await as.update({ announcementEn: "Back at 10:00" });
     expect(realtime.publish).toHaveBeenCalledWith(expect.any(String), "");
-    expect((await stream.next()).value).toBe(DOZO_SITE_CHANGED);
+    expect((await stream.next()).value).toBe("site");
     realtime.publish.mockClear();
     await as.update({ announcementEn: "Back at 10:00" });
     expect(realtime.publish).not.toHaveBeenCalled();

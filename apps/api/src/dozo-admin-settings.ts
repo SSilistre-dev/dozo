@@ -87,7 +87,6 @@ export function dozoSiteSettingsRoutes(ctx: RouterContext) {
   };
 }
 
-export const DOZO_SITE_CHANGED = Symbol("site settings changed");
 const SIGNAL_FAILURE_HOLD_MS = 30_000;
 
 /**
@@ -98,11 +97,11 @@ const SIGNAL_FAILURE_HOLD_MS = 30_000;
 export async function* dozoSiteChanges(
   deps: RouterDeps,
   signal: AbortSignal,
-): AsyncGenerator<typeof DOZO_SITE_CHANGED> {
+): AsyncGenerator<"site"> {
   const realtime = (deps as RouterDeps & { dozoAdmin?: DozoAdminWiring }).dozoAdmin?.realtime;
   if (!realtime) return;
   try {
-    for await (const _ of followSiteChanges(realtime, signal)) yield DOZO_SITE_CHANGED;
+    for await (const _ of followSiteChanges(realtime, signal)) yield "site" as const;
   } catch (error) {
     await abortableDelay(SIGNAL_FAILURE_HOLD_MS, signal);
     throw error;

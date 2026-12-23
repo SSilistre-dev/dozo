@@ -67,7 +67,6 @@ export function useTeachClick(
 ): ClickRing | null {
   const [ring, setRing] = useState<ClickRing | null>(null);
   const press = useRef<Press | null>(null);
-  const rings = useRef(0);
   const width = screenWidth ?? DEFAULT_COMPUTER_SCREEN.width;
   const height = screenHeight ?? DEFAULT_COMPUTER_SCREEN.height;
   useTimeout(() => setRing(null), ring ? RING_MS : null, ring?.id);
@@ -98,11 +97,9 @@ export function useTeachClick(
         pointerId: event.pointerId,
       };
       const rect = from.getBoundingClientRect();
-      setRing({
-        id: ++rings.current,
-        left: event.clientX - rect.left,
-        top: event.clientY - rect.top,
-      });
+      const left = event.clientX - rect.left;
+      const top = event.clientY - rect.top;
+      setRing((shown) => ({ id: (shown?.id ?? 0) + 1, left, top }));
     },
     true,
   );

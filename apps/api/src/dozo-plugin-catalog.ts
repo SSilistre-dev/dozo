@@ -1,6 +1,7 @@
 import {
   CATALOG_IMAGE_TYPE,
   createPersistentPluginMarketplace,
+  createPluginMarketplace,
   storedCatalogImage,
 } from "@rakazo/adapters";
 import type { PrismaClient } from "@rakazo/db";
@@ -33,6 +34,9 @@ export function dozoPluginMarketplace(
   deps: Pick<RouterDeps, "prisma" | "pluginMarketplaceRead" | "env"> &
     Partial<ReturnType<typeof dozoPluginCatalogWiring>>,
 ) {
+  // PLUGIN_REGISTRIES_ENABLED=false: nothing is fetched, and no stored registry is shown either.
+  if (deps.env?.pluginRegistriesEnabled === false)
+    return createPluginMarketplace(deps.pluginMarketplaceRead, []);
   return createPersistentPluginMarketplace({
     prisma: deps.prisma,
     read: deps.pluginMarketplaceRead,

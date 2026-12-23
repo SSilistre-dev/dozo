@@ -1406,6 +1406,11 @@
         "file": "apps/mobile/lib/navigation/open-chat.ts",
         "text": "\"rakazo.open_chat\"",
         "reason": "device storage key of the chat the app reopens; never shown"
+      },
+      {
+        "file": "apps/mobile/lib/preferences/all-accounts.ts",
+        "text": "\"rakazo.inbox.all-accounts\"",
+        "reason": "device storage key of a setting; never shown"
       }
     ],
     "paths": [
@@ -1713,7 +1718,7 @@
     },
     {
       "file": "scripts/checks/bundle-size.budgets.json",
-      "find": "  \"web-startup\": 863,\n",
+      "find": "  \"web-startup\": 864,\n",
       "replace": "  \"web-startup\": 415,\n",
       "reason": "web startup budget: the signed-in app (shell, subscription gate, call layout, callback pages) is its own chunk, and so is the whole app behind it (apps/web/src/dozo-app.tsx: the sign-in page runs without it), so the entry the page lists measures 398.2 kB on the branded tree (584.6 kB before, 834.0 kB before the lazy signed-in app) and the limit follows it with about 15 kB of room; the app chunk that every other page loads at once is not part of this number; going back over it means something heavy is imported statically again"
     },
@@ -2769,38 +2774,11 @@
     {
       "file": "apps/api/src/routes/account.ts",
       "find": "import { requireAdmin } from \"../auth/admins.js\";\nimport type { BillingService }",
-      "replace": "import { requireAdmin } from \"../auth/admins.js\";\nimport { DOZO_SITE_CHANGED, dozoSiteChanges } from \"../dozo-admin-settings.js\";\nimport type { BillingService }",
+      "replace": "import { requireAdmin } from \"../auth/admins.js\";\nimport { dozoAccountFrames, dozoRuleSaved } from \"../dozo-account-stream.js\";\nimport type { BillingService }",
       "requires": [
-        "apps/api/src/dozo-admin-settings.ts"
+        "apps/api/src/dozo-account-stream.ts"
       ],
-      "reason": "site settings: the app's one live stream carries a content-free signal when the site settings change, so open apps re-read the announcement at once"
-    },
-    {
-      "file": "apps/api/src/routes/account.ts",
-      "find": "                userChanges(userId, followRosterChanges, \"roster\", signal),\n                spaceChanges(signal, \"integrationInventory\"),",
-      "replace": "                userChanges(userId, followRosterChanges, \"roster\", signal),\n                dozoSiteChanges(deps, signal),\n                spaceChanges(signal, \"integrationInventory\"),",
-      "requires": [
-        "apps/api/src/dozo-admin-settings.ts"
-      ],
-      "reason": "site settings: the app's one live stream carries a content-free signal when the site settings change, so open apps re-read the announcement at once; a paused Space's stream too"
-    },
-    {
-      "file": "apps/api/src/routes/account.ts",
-      "find": "                followChatAlerts(userId, spaceId, signal, desktop.onListening),\n                userChanges(userId, followRosterChanges, \"roster\", signal),",
-      "replace": "                followChatAlerts(userId, spaceId, signal, desktop.onListening),\n                dozoSiteChanges(deps, signal),\n                userChanges(userId, followRosterChanges, \"roster\", signal),",
-      "requires": [
-        "apps/api/src/dozo-admin-settings.ts"
-      ],
-      "reason": "site settings: the app's one live stream carries a content-free signal when the site settings change, so open apps re-read the announcement at once"
-    },
-    {
-      "file": "apps/api/src/routes/account.ts",
-      "find": "          else if (next === \"chat\") yield { type: \"roster\" as const, chatOnly: true as const };\n          else if (typeof next === \"string\") yield { type: next };",
-      "replace": "          else if (next === \"chat\") yield { type: \"roster\" as const, chatOnly: true as const };\n          else if (next === DOZO_SITE_CHANGED) yield { type: \"site\" as const };\n          else if (typeof next === \"string\") yield { type: next };",
-      "requires": [
-        "apps/api/src/dozo-admin-settings.ts"
-      ],
-      "reason": "site settings: the app's one live stream carries a content-free signal when the site settings change, so open apps re-read the announcement at once"
+      "reason": "the app's one live stream and a saved rule: the import of the rules below"
     },
     {
       "file": "packages/contracts/src/threads/threads-rpc.ts",
@@ -4042,8 +4020,8 @@
     },
     {
       "file": "apps/api/src/billing/billing.ts",
-      "find": "  personalOrganizationIds,\n  publishOrganizationChange,",
-      "replace": "  personalOrganizationIds,\n  planGrantOf,\n  publishOrganizationChange,",
+      "find": "  organizationSeatCount,\n  publishOrganizationChange,",
+      "replace": "  organizationSeatCount,\n  planGrantOf,\n  publishOrganizationChange,",
       "requires": [
         "packages/db/src/dozo-plan-grant.ts"
       ],
@@ -4172,8 +4150,8 @@
     },
     {
       "file": "apps/mobile/app/(settings)/billing.tsx",
-      "find": "        ) : null}\n        {canBuy || offersPlayPlan(status) ? (\n",
-      "replace": "        ) : null}\n        {status.sharedSpace && (\n          <SettingsRow\n            title={t`Shared space`}\n            detail={currentTier ? undefined : status.sharedSpace.plan}\n            value={t`${ph({ used: formatFileSize(status.sharedSpace.usedBytes) })} of ${ph({ total: formatFileSize(status.sharedSpace.limitBytes) })}`}\n          />\n        )}\n        {canBuy || offersPlayPlan(status) ? (\n",
+      "find": "        ) : null}\n        {canBuy || offersStorePlan(status) ? (\n",
+      "replace": "        ) : null}\n        {status.sharedSpace && (\n          <SettingsRow\n            title={t`Shared space`}\n            detail={currentTier ? undefined : status.sharedSpace.plan}\n            value={t`${ph({ used: formatFileSize(status.sharedSpace.usedBytes) })} of ${ph({ total: formatFileSize(status.sharedSpace.limitBytes) })}`}\n          />\n        )}\n        {canBuy || offersStorePlan(status) ? (\n",
       "reason": "plans: the mobile Billing screen shows the shared space in use, and the plan's name where no paid plan's row already does"
     },
     {
@@ -4184,8 +4162,8 @@
     },
     {
       "file": "apps/mobile/app/(settings)/billing.tsx",
-      "find": "        {canBuy || offersPlayPlan(status) ? (\n          <SettingsRow\n            title={plan && !status.byokFreeUntil ? t`Change plan` : t`Choose a plan`}\n            chevron=\"right\"\n            onPress={() => openFromSettingsSheet(router, \"/paywall?dismissible=1\")}\n          />\n        ) : null}\n",
-      "replace": "        {offersPlayPlan(status) ||\n        (canBuy && (paidPlanOnSale(status) || ownKeyCents || recurring)) ? (\n          <SettingsRow\n            title={plan && !status.byokFreeUntil ? t`Change plan` : t`Choose a plan`}\n            chevron=\"right\"\n            onPress={() => openFromSettingsSheet(router, \"/paywall?dismissible=1\")}\n          />\n        ) : status.canManage && planHasNoComputer(status) && tiers[0]?.comingSoon ? (\n          <SettingsRow title={tiers[0].name} value={t`Coming soon`} />\n        ) : null}\n",
+      "find": "        {canBuy || offersStorePlan(status) ? (\n          <SettingsRow\n            title={plan && !status.byokFreeUntil ? t`Change plan` : t`Choose a plan`}\n            chevron=\"right\"\n            onPress={() => openFromSettingsSheet(router, \"/paywall?dismissible=1\")}\n          />\n        ) : null}\n",
+      "replace": "        {offersStorePlan(status) ||\n        (canBuy && (paidPlanOnSale(status) || ownKeyCents || recurring)) ? (\n          <SettingsRow\n            title={plan && !status.byokFreeUntil ? t`Change plan` : t`Choose a plan`}\n            chevron=\"right\"\n            onPress={() => openFromSettingsSheet(router, \"/paywall?dismissible=1\")}\n          />\n        ) : status.canManage && planHasNoComputer(status) && tiers[0]?.comingSoon ? (\n          <SettingsRow title={tiers[0].name} value={t`Coming soon`} />\n        ) : null}\n",
       "reason": "plans: mobile Billing offers the plan picker only while a paid plan is on sale or the organization already pays; while every plan is coming soon a Free owner sees one plain row naming it, with no price and nothing to open (the store build never shows the screen)"
     },
     {
@@ -4620,8 +4598,8 @@
     },
     {
       "file": "apps/api/src/billing/billing.ts",
-      "find": "            cancelUrl: nativeReturnUrl(client) ?? appUrl,\n          });\n        } catch (error) {\n",
-      "replace": "            cancelUrl: nativeReturnUrl(client) ?? `${appUrl}?billing=canceled`,\n          });\n        } catch (error) {\n",
+      "find": "            cancelUrl: nativeReturnUrl(client, \"cancel\") ?? appUrl,\n          });\n        } catch (error) {\n",
+      "replace": "            cancelUrl: nativeReturnUrl(client, \"cancel\") ?? `${appUrl}?billing=canceled`,\n          });\n        } catch (error) {\n",
       "reason": "plans: a plan's checkout left unpaid says so on the way back, as a credit checkout does, so the web app reopens Billing"
     },
     {
@@ -5203,8 +5181,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/composer/composer-error.tsx",
-      "find": "(sendError ?? signInSummary ?? hoursOutSummary ??",
-      "replace": "(limitNotice?.text ?? sendError ?? signInSummary ?? hoursOutSummary ??",
+      "find": "(sendError ??\n          signInSummary ??",
+      "replace": "(limitNotice?.text ??\n          sendError ??\n          signInSummary ??",
       "requires": [
         "packages/contracts/src/dozo-plan-limits.ts"
       ],
@@ -5373,8 +5351,8 @@
     },
     {
       "file": "apps/web/src/pages/auth/Paywall.tsx",
-      "find": "lib/auth/sign-out\";\nimport { desktopBridge }",
-      "replace": "lib/auth/sign-out\";\nimport { billingErrorText } from \"../../lib/dozo-plan-limit\";\nimport { desktopBridge }",
+      "find": "lib/auth/sign-out\";\nimport { useCopyText }",
+      "replace": "lib/auth/sign-out\";\nimport { billingErrorText } from \"../../lib/dozo-plan-limit\";\nimport { useCopyText }",
       "requires": [
         "apps/web/src/lib/dozo-plan-limit.ts"
       ],
@@ -5503,8 +5481,8 @@
     },
     {
       "file": "apps/mobile/app/(settings)/billing.tsx",
-      "find": "import { rememberReferral } from \"../../lib/billing/referral\";\nimport { allowsWebCheckout,",
-      "replace": "import { rememberReferral } from \"../../lib/billing/referral\";\nimport { DozoPlanEndRow } from \"../../components/dozo-plan-end-row\";\nimport { allowsWebCheckout,",
+      "find": "import { rememberReferral } from \"../../lib/billing/referral\";\nimport { offersStorePlan,",
+      "replace": "import { rememberReferral } from \"../../lib/billing/referral\";\nimport { DozoPlanEndRow } from \"../../components/dozo-plan-end-row\";\nimport { offersStorePlan,",
       "requires": [
         "apps/mobile/components/dozo-plan-end-row.tsx"
       ],
@@ -6357,22 +6335,18 @@
     {
       "file": "apps/api/src/app.ts",
       "find": "import { createBillingService } from \"./billing/billing.js\";\nimport { mountBillingRoutes } from \"./billing/billing-webhook.js\";\n",
-      "replace": "import { createBillingService } from \"./billing/billing.js\";\nimport { createBillingLifecycle } from \"./dozo-billing-lifecycle.js\";\nimport { sqlMailStore } from \"./dozo-billing-mails.js\";\nimport { DozoJobQueue } from \"@rakazo/adapters\";\nimport { mountBillingRoutes } from \"./billing/billing-webhook.js\";\n",
+      "replace": "import { createBillingService } from \"./billing/billing.js\";\nimport { dozoBillingMails } from \"./dozo-billing-wiring.js\";\nimport { mountBillingRoutes } from \"./billing/billing-webhook.js\";\n",
       "requires": [
-        "apps/api/src/dozo-billing-lifecycle.ts",
-        "apps/api/src/dozo-billing-mails.ts",
-        "packages/adapters/src/dozo-job-queue.ts"
+        "apps/api/src/dozo-billing-wiring.ts"
       ],
       "reason": "billing mails: the import of the rules below"
     },
     {
       "file": "apps/api/src/app.ts",
       "find": "  const mediaGeneration = createMediaGenerationProvider();\n  const billing = billingProvider",
-      "replace": "  const mediaGeneration = createMediaGenerationProvider();\n  // Dozo: the payment ledger reads the provider with the server's own configuration.\n  const stripeBilling = stripeBillingConfigFromEnv(env);\n  // Billing's transactional mails: none without a way to send them. Their job runner gets a pool\n  // of its own (one listening connection, one job at a time), so it never waits on the app's.\n  const dozoJobPool =\n    billingProvider && email && !inMemoryJobs\n      ? createPool(env.databaseUrl, { poolMax: 2, applicationName: \"dozo-jobs\" })\n      : undefined;\n  const dozoBilling =\n    billingProvider && email\n      ? createBillingLifecycle({\n          store: sqlMailStore(prisma, { jobs: Boolean(dozoJobPool) }),\n          email,\n          billingUrl: new URL(\"/app?settings=billing\", env.webOrigin).href,\n          queue: dozoJobPool\n            ? (tasks, crontab) => new DozoJobQueue(dozoJobPool, tasks, { crontab })\n            : undefined,\n          onError: emailErrorLogger(\"billing email failed\"),\n        })\n      : undefined;\n  const billing = billingProvider",
+      "replace": "  const mediaGeneration = createMediaGenerationProvider();\n  // Dozo: the payment ledger reads the provider with the server's own configuration.\n  const stripeBilling = stripeBillingConfigFromEnv(env);\n  const dozoBilling =\n    billingProvider && email\n      ? dozoBillingMails({ env, prisma, email, queued: !inMemoryJobs })\n      : undefined;\n  const billing = billingProvider",
       "requires": [
-        "apps/api/src/dozo-billing-lifecycle.ts",
-        "apps/api/src/dozo-billing-mails.ts",
-        "packages/adapters/src/dozo-job-queue.ts"
+        "apps/api/src/dozo-billing-wiring.ts"
       ],
       "reason": "billing mails: the server builds them where billing and the account email are both configured; and the payment provider's configuration, which upstream now reads elsewhere, is read here for the ledger rules"
     },
@@ -6388,20 +6362,20 @@
     {
       "file": "apps/api/src/app.ts",
       "find": "        await botEmail?.drain?.();\n        await email?.drain?.();",
-      "replace": "        await botEmail?.drain?.();\n        await dozoBilling?.stop();\n        await bestEffort(\"close billing job pool\", dozoJobPool?.end());\n        await email?.drain?.();",
+      "replace": "        await botEmail?.drain?.();\n        await dozoBilling?.stop();\n        await email?.drain?.();",
       "requires": [
-        "apps/api/src/dozo-billing-lifecycle.ts"
+        "apps/api/src/dozo-billing-wiring.ts"
       ],
       "reason": "billing mails: the fork's job queue stops, finishing its running job, and its pool closes, before the mail and the database close"
     },
     {
       "file": "apps/mobile/app/index.tsx",
-      "find": "import { InboxOrganizationFilter } from \"../components/inbox/organization-menu\";\nimport { PickChatPane }",
-      "replace": "import { InboxOrganizationFilter } from \"../components/inbox/organization-menu\";\nimport { DozoInboxLines } from \"../components/dozo-inbox-lines\";\nimport { PickChatPane }",
+      "find": "import { useOnboardingChecklist } from \"../components/inbox/onboarding-checklist\";\nimport { PickChatPane }",
+      "replace": "import { useOnboardingChecklist } from \"../components/inbox/onboarding-checklist\";\nimport { DozoInboxLines } from \"../components/dozo-inbox-lines\";\nimport { useTopBarInset } from \"../lib/layout/floating-header\";\nimport { PickChatPane }",
       "requires": [
         "apps/mobile/components/dozo-inbox-lines.tsx"
       ],
-      "reason": "failed payment, lost connection and the announcement: the import of the rule below"
+      "reason": "failed payment, lost connection and the announcement: the imports of the rules below"
     },
     {
       "file": "apps/mobile/app/index.tsx",
@@ -6415,7 +6389,7 @@
     {
       "file": "apps/mobile/app/index.tsx",
       "find": "  const topBarRoom = nativeHeader || onShareSelect ? 0 : inboxHeaderHeight(insets.top, embedded);\n",
-      "replace": "  const [linesHeight, setLinesHeight] = useState(0);\n  const topBarRoom =\n    nativeHeader || onShareSelect ? 0 : inboxHeaderHeight(insets.top, embedded) + linesHeight;\n",
+      "replace": "  const [linesHeight, setLinesHeight] = useState(0);\n  const topBarInset = useTopBarInset();\n  const topBarRoom =\n    nativeHeader || onShareSelect ? 0 : inboxHeaderHeight(insets.top, embedded) + linesHeight;\n",
       "requires": [
         "apps/mobile/components/dozo-inbox-lines.tsx"
       ],
@@ -6477,8 +6451,8 @@
     },
     {
       "file": "apps/api/src/app.ts",
-      "find": "\"stalled organization deletion failed\", error),\n  );\n  const meetingRuntime",
-      "replace": "\"stalled organization deletion failed\", error),\n  );\n  const stopDozoTeachSweep = startPeriodicSweep(\n    dozoTeachSweep({ prisma, events, jobs, sandbox }),\n    (error) => getLogger().error(\"teaching sweep failed\", error),\n  );\n  const meetingRuntime",
+      "find": "\"expiring model sign-in notice sweep failed\", error),\n  );\n  const meetingRuntime",
+      "replace": "\"expiring model sign-in notice sweep failed\", error),\n  );\n  const stopDozoTeachSweep = startPeriodicSweep(\n    dozoTeachSweep({ prisma, events, jobs, sandbox }),\n    (error) => getLogger().error(\"teaching sweep failed\", error),\n  );\n  const meetingRuntime",
       "requires": [
         "apps/api/src/dozo-teach-sweep.ts"
       ],
@@ -6486,8 +6460,8 @@
     },
     {
       "file": "apps/api/src/app.ts",
-      "find": "        await stopOrganizationDeletions();\n        await reconciler?.stop();",
-      "replace": "        await stopOrganizationDeletions();\n        await stopDozoTeachSweep();\n        await reconciler?.stop();",
+      "find": "        await Promise.all([stopOrganizationDeletions(), stopExpiringSignInNotices()]);\n        await reconciler?.stop();",
+      "replace": "        await Promise.all([stopOrganizationDeletions(), stopExpiringSignInNotices()]);\n        await stopDozoTeachSweep();\n        await reconciler?.stop();",
       "requires": [
         "apps/api/src/dozo-teach-sweep.ts"
       ],
@@ -6617,18 +6591,18 @@
       "reason": "sign-in label: the server sends the button text in English, so a known one reads in the UI's language"
     },
     {
-      "file": "apps/mobile/app/(settings)/model-connection.tsx",
-      "find": "import { errorText } from \"../../lib/api/user-error\";\nimport { useSubscriptionSignIn }",
-      "replace": "import { errorText } from \"../../lib/api/user-error\";\nimport { signInLabelText } from \"@rakazo/i18n/run-error\";\nimport { useSubscriptionSignIn }",
+      "file": "apps/mobile/components/models/model-sign-in-action.tsx",
+      "find": "import { Text } from \"react-native\";\nimport { useMobileTokens }",
+      "replace": "import { Text } from \"react-native\";\nimport { signInLabelText } from \"@rakazo/i18n/run-error\";\nimport { useMobileTokens }",
       "requires": [
         "packages/i18n/src/dozo-server-text.ts"
       ],
       "reason": "sign-in label: the import of the rule below"
     },
     {
-      "file": "apps/mobile/app/(settings)/model-connection.tsx",
-      "find": "(selected.oauthLabel ?? t`Sign in`)",
-      "replace": "(signInLabelText(selected.oauthLabel) ?? t`Sign in`)",
+      "file": "apps/mobile/components/models/model-sign-in-action.tsx",
+      "find": "(oauthLabel ?? t`Sign in`)",
+      "replace": "(signInLabelText(oauthLabel) ?? t`Sign in`)",
       "requires": [
         "packages/i18n/src/dozo-server-text.ts"
       ],
@@ -7276,8 +7250,8 @@
     },
     {
       "file": "apps/mobile/components/thread/message-row.tsx",
-      "find": "  if (optimisticLike && !hasLike) displayedReactions.set(\"👍\", 1);\n  const { actionProps, menu, onMenuAction, likeMessage } = useMemo<{\n",
-      "replace": "  if (optimisticLike && !hasLike) displayedReactions.set(\"👍\", 1);\n  const dozoActions = useDozoMessageActions(\n    message,\n    readOnly,\n    inGroup,\n    authorName ? message.author : undefined,\n  );\n  const { actionProps, menu, onMenuAction, likeMessage } = useMemo<{\n",
+      "find": "  const markdown = useUserMarkdown(message.role === \"user\" ? ownMessage.blocks : undefined);\n  const { actionProps,",
+      "replace": "  const markdown = useUserMarkdown(message.role === \"user\" ? ownMessage.blocks : undefined);\n  const dozoActions = useDozoMessageActions(\n    message,\n    readOnly,\n    inGroup,\n    authorName ? message.author : undefined,\n  );\n  const { actionProps,",
       "requires": [
         "apps/mobile/lib/dozo-message-actions.ts"
       ],
@@ -9296,8 +9270,8 @@
     },
     {
       "file": "packages/testkit/src/runtime/executor-turn-checkpoint.test.ts",
-      "find": "      $queryRaw: async () => [],\n      $executeRaw: async () => 0,\n      $transaction: async (action: (tx: unknown) => Promise<unknown>) => action(prisma),\n",
-      "replace": "      // The fork's daily send counter: a first send of the day counts 1, as Postgres would.\n      $queryRaw: async (...values: unknown[]) =>\n        String(values[0]).includes(\"INSERT INTO dozo_daily_sends\") ? [{ count: 1 }] : [],\n      $executeRaw: async () => 0,\n      $transaction: async (action: (tx: unknown) => Promise<unknown>) => action(prisma),\n",
+      "find": "      $queryRaw: async () => [],\n      $executeRaw: async (sql",
+      "replace": "      // The fork's daily send counter: a first send of the day counts 1, as Postgres would.\n      $queryRaw: async (...values: unknown[]) =>\n        String(values[0]).includes(\"INSERT INTO dozo_daily_sends\") ? [{ count: 1 }] : [],\n      $executeRaw: async (sql",
       "requires": [
         "packages/adapters/src/dozo-send-limit.ts"
       ],
@@ -9378,8 +9352,8 @@
     },
     {
       "file": "apps/web/src/components/messages/AskCard.tsx",
-      "find": "import { SecretAskCard } from \"./SecretAskCard\";\n\n",
-      "replace": "import { SecretAskCard } from \"./SecretAskCard\";\nimport { dozoAlwaysAllowLabel } from \"../dozo-ask-label\";\n\n",
+      "find": "import { RoutineApprovalDetail } from \"./RoutineApprovalDetail\";\n\nconst SecretAskCard",
+      "replace": "import { RoutineApprovalDetail } from \"./RoutineApprovalDetail\";\nimport { dozoAlwaysAllowLabel } from \"../dozo-ask-label\";\n\nconst SecretAskCard",
       "requires": [
         "apps/web/src/components/dozo-ask-label.ts"
       ],
@@ -9674,8 +9648,8 @@
     },
     {
       "file": "apps/web/src/pages/model-settings/providers-section.tsx",
-      "find": "                {credential.reconnectRequired ? (\n                  <span className=\"shrink-0 text-body-sm text-warning\">\n                    <Trans>Sign in again</Trans>\n                  </span>\n                ) : null}",
-      "replace": "                <DozoConnectionDetail credentialId={credential.id}>\n                  {credential.reconnectRequired ? (\n                    <span className=\"shrink-0 text-body-sm text-warning\">\n                      <Trans>Sign in again</Trans>\n                    </span>\n                  ) : null}\n                </DozoConnectionDetail>",
+      "find": "                {credential.reconnectRequired ? (\n                  <span className=\"shrink-0 text-body-sm text-warning\">\n                    <Trans>Sign in again</Trans>\n                  </span>\n                ) : credential.signInExpiresAt ? (\n                  <span className=\"shrink-0 text-body-sm text-warning\">\n                    {expiryStatus(credential.signInExpiresAt)}\n                  </span>\n                ) : null}",
+      "replace": "                <DozoConnectionDetail credentialId={credential.id}>\n                  {credential.reconnectRequired ? (\n                    <span className=\"shrink-0 text-body-sm text-warning\">\n                      <Trans>Sign in again</Trans>\n                    </span>\n                  ) : credential.signInExpiresAt ? (\n                    <span className=\"shrink-0 text-body-sm text-warning\">\n                      {expiryStatus(credential.signInExpiresAt)}\n                    </span>\n                  ) : null}\n                </DozoConnectionDetail>",
       "requires": [
         "apps/web/src/pages/model-settings/dozo-model-pool.tsx"
       ],
@@ -10888,7 +10862,7 @@
     {
       "file": "apps/mobile/components/thread/message-bubble.tsx",
       "find": "import { AppConnectCard } from \"../cards/AppConnectCard\";\nimport { AskActions }",
-      "replace": "import { AppConnectCard } from \"../cards/AppConnectCard\";\nimport { dozoMessageCard, dozoSkillDraftCard, DozoTokenMark } from \"./dozo-message-cards\";\nimport { AskActions }",
+      "replace": "import { AppConnectCard } from \"../cards/AppConnectCard\";\nimport { dozoMessageCard, dozoSkillDraftCard, DozoTokenMark, isOwnCardBlock } from \"./dozo-message-cards\";\nimport { AskActions }",
       "requires": [
         "apps/mobile/components/thread/dozo-message-cards.tsx"
       ],
@@ -11956,8 +11930,8 @@
     },
     {
       "file": "apps/mobile/components/computers/computer-size-row.tsx",
-      "find": "import { selectedSpaceId } from \"../../lib/api/api\";\nimport { allowsWebCheckout }",
-      "replace": "import { selectedSpaceId } from \"../../lib/api/api\";\nimport { showSizeNotInPlan } from \"../../lib/dozo-size-limit\";\nimport { allowsWebCheckout }",
+      "find": "import { selectedSpaceId } from \"../../lib/api/api\";\nimport { useWebCheckout }",
+      "replace": "import { selectedSpaceId } from \"../../lib/api/api\";\nimport { showSizeNotInPlan } from \"../../lib/dozo-size-limit\";\nimport { useWebCheckout }",
       "requires": [
         "apps/mobile/lib/dozo-size-limit.ts"
       ],
@@ -14638,8 +14612,8 @@
     },
     {
       "file": "apps/mobile/components/thread/thread-run-error.ts",
-      "find": "import { errorText } from \"../../lib/api/user-error\";\nimport { allowsWebCheckout }",
-      "replace": "import { errorText } from \"../../lib/api/user-error\";\nimport { dozoChatTarget, useDozoChatId } from \"../../lib/dozo-chat-target\";\nimport { allowsWebCheckout }",
+      "find": "import { errorText } from \"../../lib/api/user-error\";\nimport { useWebCheckout }",
+      "replace": "import { errorText } from \"../../lib/api/user-error\";\nimport { dozoChatTarget, useDozoChatId } from \"../../lib/dozo-chat-target\";\nimport { useWebCheckout }",
       "requires": [
         "apps/mobile/lib/dozo-chat-target.ts"
       ],
@@ -14785,21 +14759,30 @@
     },
     {
       "file": "apps/mobile/app/index.tsx",
-      "find": "import type { InboxItem, InboxSpace } from \"../lib/inbox/inbox-spaces\";",
-      "replace": "import type { DozoInboxItem as InboxItem } from \"../lib/dozo-inbox-chats\";\nimport {\n  dozoInboxItemKey as inboxItemKey,\n  dozoInboxSignal as inboxSignal,\n  dozoUpstreamItems,\n  useDozoInboxItems,\n} from \"../lib/dozo-inbox-chats\";\nimport type { InboxSpace } from \"../lib/inbox/inbox-spaces\";",
+      "find": "import { onInboxChanged, onOpenChatFromInbox } from \"../lib/inbox/inbox-changes\";\nimport { retainInboxValue }",
+      "replace": "import { onInboxChanged, onOpenChatFromInbox } from \"../lib/inbox/inbox-changes\";\nimport { dozoUpstreamItems, useDozoInboxItems } from \"../lib/dozo-inbox-chats\";\nimport { retainInboxValue }",
       "requires": [
         "apps/mobile/lib/dozo-inbox-chats.ts"
       ],
-      "reason": "inbox chats on mobile: the import of the rules below; the list's row type, key and unread signal are the ones that know a bot's extra chat rows"
+      "reason": "inbox chats on mobile: the import of the rules below"
     },
     {
-      "file": "apps/mobile/app/index.tsx",
-      "find": "  inboxItemKey,\n  inboxNeedsCreateHint,\n  inboxSignal,\n",
-      "replace": "  inboxNeedsCreateHint,\n",
+      "file": "apps/mobile/components/inbox/inbox-list.tsx",
+      "find": "import { inboxHasNoChats, inboxSignal } from \"../../lib/inbox/inbox-spaces\";",
+      "replace": "import { dozoInboxSignal as inboxSignal } from \"../../lib/dozo-inbox-chats\";\nimport { inboxHasNoChats } from \"../../lib/inbox/inbox-spaces\";",
       "requires": [
         "apps/mobile/lib/dozo-inbox-chats.ts"
       ],
-      "reason": "inbox chats on mobile: the key and signal come from the wrapper imported above"
+      "reason": "inbox chats on mobile: the unread pills count a bot's extra chat rows"
+    },
+    {
+      "file": "apps/mobile/components/inbox/account-inboxes.tsx",
+      "find": "import type { InboxItem, InboxSpace } from \"../../lib/inbox/inbox-spaces\";\nimport { inboxItemKey, parkedInboxChats } from \"../../lib/inbox/inbox-spaces\";",
+      "replace": "import type { DozoInboxItem as InboxItem } from \"../../lib/dozo-inbox-chats\";\nimport { dozoInboxItemKey as inboxItemKey } from \"../../lib/dozo-inbox-chats\";\nimport type { InboxSpace } from \"../../lib/inbox/inbox-spaces\";\nimport { parkedInboxChats } from \"../../lib/inbox/inbox-spaces\";",
+      "reason": "inbox chats on mobile: the list's row type and key are the ones that know a bot's extra chat rows",
+      "requires": [
+        "apps/mobile/lib/dozo-inbox-chats.ts"
+      ]
     },
     {
       "file": "apps/mobile/app/index.tsx",
@@ -15927,12 +15910,12 @@
     },
     {
       "file": "apps/mobile/components/thread/message-bubble.tsx",
-      "find": "    block.kind === \"app\" ||\n    block.kind === \"feedback_receipt\" ||\n    block.kind === \"tool_question\"",
-      "replace": "    block.kind === \"app\" ||\n    block.kind === \"feedback_receipt\" ||\n    block.kind === \"skill_draft\" ||\n    block.kind === \"tool_question\"",
+      "find": "/** Blocks drawn as their own card between the message's text pieces. */\nfunction isOwnCardBlock(block: MessageBlock): boolean {\n  return (\n    isSpecialMessageBlock(block) ||\n    block.kind === \"page\" ||\n    block.kind === \"products\" ||\n    block.kind === \"app\" ||\n    block.kind === \"feedback_receipt\" ||\n    block.kind === \"tool_question\"\n  );\n}\n\nfunction pieceShowsSender(",
+      "replace": "function pieceShowsSender(",
       "requires": [
         "apps/mobile/components/thread/dozo-message-cards.tsx"
       ],
-      "reason": "skill drafts on mobile: a skill draft (taught, or a learning review's suggestion) is drawn as its own card, where upstream drew nothing"
+      "reason": "skill drafts on mobile: a skill draft (taught, or a learning review's suggestion) is drawn as its own card, where upstream drew nothing; the function is the fork's, in dozo-message-cards.tsx, where it is upstream's list and the skill draft (upstream's file is at its line limit)"
     },
     {
       "file": "apps/mobile/components/thread/message-bubble.tsx",
@@ -16581,30 +16564,21 @@
     },
     {
       "file": "apps/api/src/routes/account.ts",
-      "find": "} from \"../models/model-connect-analytics.js\";\nimport type { RouterDeps }",
-      "replace": "} from \"../models/model-connect-analytics.js\";\nimport { dozoWhileAllowed } from \"../dozo-stream-membership.js\";\nimport type { RouterDeps }",
+      "find": "  userChanges,\n  withHeartbeats,\n} from \"./shared.js\";",
+      "replace": "  userChanges,\n} from \"./shared.js\";",
       "requires": [
-        "apps/api/src/dozo-stream-membership.ts"
+        "apps/api/src/dozo-account-stream.ts"
       ],
-      "reason": "live stream checks: the import of the notification stream rule below"
+      "reason": "live stream checks: the fork's frames (the rule below) carry the heartbeats, so the import goes"
     },
     {
       "file": "apps/api/src/routes/account.ts",
-      "find": "        const frames = withHeartbeats(context, (signal) =>\n          context.spacePaused\n            ? mergeStreams(",
-      "replace": "        const frames = withHeartbeats(context, (signal) =>\n          dozoWhileAllowed(deps.prisma, context, context.spacePaused\n            ? mergeStreams(",
+      "find": "        const frames = withHeartbeats(context, (signal) =>\n          context.spacePaused",
+      "replace": "        const frames = dozoAccountFrames(deps, context, (signal) =>\n          context.spacePaused",
       "requires": [
-        "apps/api/src/dozo-stream-membership.ts"
+        "apps/api/src/dozo-account-stream.ts"
       ],
-      "reason": "live stream checks: the open notification stream checks that the person is still in the Space, their account is not deactivated and their session still holds before it passes on a chat alert, roster signal, Space change or site change signal, one check for every frame already waiting, so someone removed, signed out or deactivated gets nothing after that and the stream ends at once instead of at the next session re-check (alert recipients are read before an alert is published, so this also keeps a preview from someone removed in between)"
-    },
-    {
-      "file": "apps/api/src/routes/account.ts",
-      "find": "                userChanges(userId, followOrganizationChanges, \"organizations\", signal),\n              ),\n        );",
-      "replace": "                userChanges(userId, followOrganizationChanges, \"organizations\", signal),\n              )),\n        );",
-      "requires": [
-        "apps/api/src/dozo-stream-membership.ts"
-      ],
-      "reason": "live stream checks: the end of the check above, around both the open and the paused Space's streams"
+      "reason": "live stream checks: the open notification stream checks that the person is still in the Space, their account is not deactivated and their session still holds before it passes on a chat alert, roster signal, Space change or site change signal, one check for every frame already waiting, so someone removed, signed out or deactivated gets nothing after that and the stream ends at once instead of at the next session re-check (alert recipients are read before an alert is published, so this also keeps a preview from someone removed in between); and it carries a content-free signal when the site settings change, a paused Space's stream too, so open apps re-read the announcement at once"
     },
     {
       "file": "apps/api/src/calls/incoming-call-stream.ts",
@@ -17473,13 +17447,13 @@
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
       "find": "{\n  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 111,",
-      "replace": "{\n  \"apps/api/src/account/account-import.ts\": 28,\n  \"apps/api/src/app.ts\": 78,\n  \"apps/api/src/integrations/plugin-submissions.ts\": 2,\n  \"apps/api/src/routes/threads.ts\": 27,\n  \"apps/api/src/threads/thread-dispatch.ts\": 17,\n  \"apps/mobile/app/bot-settings.tsx\": 15,\n  \"apps/mobile/app/index.tsx\": 21,\n  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 111,",
-      "reason": "repository checks on the branded tree: an entry is the exact number of lines past the 1000-line limit, and the anchored rules change it for account-import.ts, app.ts, plugin-submissions.ts, threads.ts, thread-dispatch.ts, bot-settings.tsx, index.tsx"
+      "replace": "{\n  \"apps/api/src/account/account-import.ts\": 28,\n  \"apps/api/src/app.ts\": 69,\n  \"apps/api/src/integrations/plugin-submissions.ts\": 2,\n  \"apps/api/src/routes/threads.ts\": 27,\n  \"apps/api/src/threads/thread-dispatch.ts\": 17,\n  \"apps/mobile/app/bot-settings.tsx\": 15,\n  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 111,",
+      "reason": "repository checks on the branded tree: an entry is the exact number of lines past the 1000-line limit, and the anchored rules change it for account-import.ts, app.ts, plugin-submissions.ts, threads.ts, thread-dispatch.ts, bot-settings.tsx"
     },
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
       "find": "  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 111,\n  \"apps/www/src/components/ProductDemo.tsx\": 422,",
-      "replace": "  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 111,\n  \"apps/web/src/lib/calls/call-session.ts\": 16,\n  \"apps/web/src/pages/Shell.tsx\": 8,\n  \"apps/web/src/pages/auth/Auth.tsx\": 42,\n  \"apps/web/src/pages/shell/bots/bot-panel.tsx\": 14,\n  \"apps/web/src/pages/shell/composer/use-composer-actions.ts\": 2,\n  \"apps/www/src/components/ProductDemo.tsx\": 422,",
+      "replace": "  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 111,\n  \"apps/web/src/lib/calls/call-session.ts\": 15,\n  \"apps/web/src/pages/Shell.tsx\": 8,\n  \"apps/web/src/pages/auth/Auth.tsx\": 42,\n  \"apps/web/src/pages/shell/bots/bot-panel.tsx\": 14,\n  \"apps/web/src/pages/shell/composer/use-composer-actions.ts\": 2,\n  \"apps/www/src/components/ProductDemo.tsx\": 422,",
       "reason": "repository checks on the branded tree: an entry is the exact number of lines past the 1000-line limit, and the anchored rules change it for call-session.ts, Shell.tsx, Auth.tsx, bot-panel.tsx, use-composer-actions.ts"
     },
     {
@@ -18091,8 +18065,8 @@
     },
     {
       "file": "apps/mobile/app/index.tsx",
-      "find": "react-native-safe-area-context\";\nimport { BotOrganizeModal }",
-      "replace": "react-native-safe-area-context\";\nimport { DozoInboxSeigaiha } from \"../components/dozo-inbox-seigaiha\";\nimport { BotOrganizeModal }",
+      "find": "react-native-safe-area-context\";\nimport type { ListRow }",
+      "replace": "react-native-safe-area-context\";\nimport { DozoInboxSeigaiha } from \"../components/dozo-inbox-seigaiha\";\nimport type { ListRow }",
       "requires": [
         "apps/mobile/components/dozo-inbox-seigaiha.tsx"
       ],
@@ -18645,7 +18619,7 @@
     },
     {
       "file": "apps/web/src/pages/integrations/IntegrationCallback.tsx",
-      "find": "import { Trans } from \"@lingui/react/macro\";\nimport { useEffect } from \"react\";",
+      "find": "import { Trans } from \"@lingui/react/macro\";\nimport { buttonVariants, SectionHeading } from \"@rakazo/ui-web\";\nimport { useEffect } from \"react\";",
       "replace": "import { useEffect } from \"react\";\nimport { DozoCallbackResult } from \"../dozo-result-lazy\";",
       "requires": [
         "apps/web/src/pages/dozo-result-lazy.tsx",
@@ -18655,13 +18629,13 @@
     },
     {
       "file": "apps/web/src/pages/integrations/IntegrationCallback.tsx",
-      "find": "  return (\n    <div className=\"grid min-h-screen place-items-center bg-background p-6 text-center text-muted-foreground\">\n      <p>\n        <Trans>You can close this window.</Trans>\n      </p>\n    </div>\n  );\n",
-      "replace": "  return <DozoCallbackResult />;\n",
+      "find": "  if (checkout)\n    return (\n      <main className=\"flex min-h-dvh flex-col items-center justify-center gap-4 bg-background p-6 text-center\">\n        <SectionHeading as=\"h2\" variant=\"heading\">\n          {result === \"success\" ? (\n            <Trans>Checkout complete</Trans>\n          ) : (\n            <Trans>Checkout canceled</Trans>\n          )}\n        </SectionHeading>\n        <a className={buttonVariants({ size: \"xl\" })} href=\"rakazo://billing\">\n          <Trans>Open Rakazo</Trans>\n        </a>\n      </main>\n    );\n\n  return (\n    <div className=\"grid min-h-screen place-items-center bg-background p-6 text-center text-muted-foreground\">\n      <p>\n        <Trans>You can close this window.</Trans>\n      </p>\n    </div>\n  );\n",
+      "replace": "  return <DozoCallbackResult checkout={checkout ? result : null} />;\n",
       "requires": [
         "apps/web/src/pages/dozo-result-lazy.tsx",
         "apps/web/src/pages/dozo-result.tsx"
       ],
-      "reason": "integration return: the sign-in column's frame and one way back, not a bare line"
+      "reason": "integration return: the sign-in column's frame and one way back, not a bare line; a checkout opened from the desktop app says how it ended (the desktop app takes no link of its own, so there is none to open)"
     },
     {
       "file": "apps/web/src/pages/integrations/McpOAuthCallback.tsx",
@@ -18983,11 +18957,11 @@
     {
       "file": "apps/web/src/pages/shell/chat/message-view.tsx",
       "find": "          if (isToolActivityBlock(block)) return null;\n          if (block.kind === \"handoff\") {",
-      "replace": "          if (isToolActivityBlock(block)) return null;\n          // A one-to-one chat names no members: its handoff links to the other bot's chat.\n          if (block.kind === \"handoff\" && memberName?.(block.toBotId) === undefined) {\n            const { botId } = message;\n            return <DozoHandoffMarker key={i} {...{ block, botId, peerBot, onOpenBot }} />;\n          }\n          if (block.kind === \"handoff\") {",
+      "replace": "          if (isToolActivityBlock(block)) return null;\n          if (block.kind === \"handoff\" && memberName?.(block.toBotId) === undefined)\n            return <DozoHandoffMarker key={i} {...{ block, botId: message.botId, peerBot, onOpenBot }} />;\n          if (block.kind === \"handoff\") {",
       "requires": [
         "apps/web/src/pages/shell/dozo-handoff-marker-lazy.tsx"
       ],
-      "reason": "one-to-one handoff: in both chats the handoff shows the other bot as a button to its chat, with the note; a group's handoff row is unchanged"
+      "reason": "one-to-one handoff: in both chats the handoff shows the other bot as a button to its chat, with the note; a group's handoff row is unchanged (a one-to-one chat names no members)"
     },
     {
       "file": "apps/mobile/components/thread/message-bubble.tsx",
@@ -20780,8 +20754,8 @@
     },
     {
       "file": "apps/mobile/components/thread/thread-screen.tsx",
-      "find": "  const transcript = useThreadTranscript(snap?.messages, inGroup, pinnedNewerCursor);\n",
-      "replace": "  const offeredMessages = useMemo(() => dozoOfferedAnswers(snap, userId), [snap, userId]);\n  const transcript = useThreadTranscript(offeredMessages, inGroup, pinnedNewerCursor);\n",
+      "find": "  const transcript = useThreadTranscript(snap?.messages, inGroup, pinnedNewerCursor, userId);\n",
+      "replace": "  const offeredMessages = useMemo(() => dozoOfferedAnswers(snap, userId), [snap, userId]);\n  const transcript = useThreadTranscript(offeredMessages, inGroup, pinnedNewerCursor, userId);\n",
       "requires": [
         "packages/core/src/dozo-offered-answers.ts"
       ],
@@ -21353,18 +21327,13 @@
     },
     {
       "file": "apps/api/src/routes/account.ts",
-      "find": "dozoWhileAllowed } from \"../dozo-stream-membership.js\";\nimport type { RouterDeps } from \"../router.js\";",
-      "replace": "dozoWhileAllowed } from \"../dozo-stream-membership.js\";\nimport { dozoApproveRuleCards } from \"../dozo-rule-cards.js\";\nimport type { RouterDeps } from \"../router.js\";",
-      "requires": [
-        "apps/api/src/dozo-rule-cards.ts"
-      ],
-      "reason": "a saved rule approves the cards it passes: the import of the rule below"
-    },
-    {
-      "file": "apps/api/src/routes/account.ts",
       "find": "        await preferencesChanged(context.actor.userId);\n        return approvalRuleDto(saved);",
-      "replace": "        await preferencesChanged(context.actor.userId);\n        // Dozo: the member's cards waiting in this Space that the rule now passes are approved.\n        if (saved.effect === \"always_allow\") await dozoApproveRuleCards(deps, context.actor);\n        return approvalRuleDto(saved);",
-      "reason": "a saved rule approves the cards it passes: an always-allow rule saved in Settings > Rules approves the member's waiting cards in this Space that offer Always allow for what it allows (apps/api/src/dozo-rule-cards.ts)"
+      "replace": "        await dozoRuleSaved(deps, context.actor, saved, preferencesChanged);\n        return approvalRuleDto(saved);",
+      "reason": "a saved rule approves the cards it passes: an always-allow rule saved in Settings > Rules approves the member's waiting cards in this Space that offer Always allow for what it allows (apps/api/src/dozo-rule-cards.ts)",
+      "requires": [
+        "apps/api/src/dozo-account-stream.ts",
+        "apps/api/src/dozo-rule-cards.ts"
+      ]
     },
     {
       "file": "apps/api/src/routes/threads.ts",
@@ -22310,9 +22279,9 @@
     },
     {
       "file": "apps/api/src/billing/billing.ts",
-      "find": "          ...(deps.store &&\n            canChange &&\n",
-      "replace": "          ...(deps.store &&\n            BYOK_TIERS.standard.monthlyPriceCents !== null &&\n            canChange &&\n",
-      "reason": "plans: the app store sells upstream's first tier, which is Free here, so no client is offered to buy it there"
+      "find": "          canChange &&\n          !hasBillingAccess(subscriptionStatus) &&",
+      "replace": "          canChange &&\n          BYOK_TIERS.standard.monthlyPriceCents !== null &&\n          !hasBillingAccess(subscriptionStatus) &&",
+      "reason": "plans: the app stores sell upstream's first tier, which is Free here, so no client is offered to buy it there"
     },
     {
       "file": "apps/api/src/billing/store-billing.ts",
@@ -22331,8 +22300,8 @@
     },
     {
       "file": "apps/api/src/billing/store-billing.ts",
-      "find": "    async startStorePurchase(actor: Actor) {\n      storeProvider();\n      const { organizationId }",
-      "replace": "    async startStorePurchase(actor: Actor) {\n      storeProvider();\n      // The store's product is the standard tier, whichever period is bought.\n      soldPrice(\"standard\", byokTierPriceCents(\"standard\", \"month\"));\n      const { organizationId }",
+      "find": "(\"NOT_FOUND\", \"Store billing is unavailable.\");\n      const { organizationId } = await managedOrganization(actor);\n      return withCheckoutLease(",
+      "replace": "(\"NOT_FOUND\", \"Store billing is unavailable.\");\n      // The stores' product is the standard tier, whichever period is bought.\n      soldPrice(\"standard\", byokTierPriceCents(\"standard\", \"month\"));\n      const { organizationId } = await managedOrganization(actor);\n      return withCheckoutLease(",
       "requires": [
         "apps/api/src/dozo-billing.ts"
       ],
@@ -22868,6 +22837,12 @@
       "find": "                    ? \"ultra\"\n                    : opts.maxPlanSize === \"large\"\n                      ? \"max\"\n",
       "replace": "                    ? \"max\"\n                    : opts.maxPlanSize === \"large\"\n                      ? \"pro\"\n",
       "reason": "plans: Dozo sells three tiers (standard, pro, max); upstream's Ultra is removed from the tier list (billing.ts rules), so the tier with the largest computer is Max and Large comes with Pro"
+    },
+    {
+      "file": "apps/mobile/package.json",
+      "find": "      \"nativeModulesDir\": \"./modules\",\n      \"android\": {",
+      "replace": "      \"nativeModulesDir\": \"./modules\",\n      \"ios\": {\n        \"exclude\": [\n          \"expo-iap\"\n        ]\n      },\n      \"android\": {",
+      "reason": "store build: Dozo sells nothing through the App Store, so the iOS app carries no in-app purchase module and asks Apple for no storefront; upstream then treats it as an app with web checkout, as before (App Review 3.1.1 is held by dozo-store-build.ts)"
     }
   ],
   "assets": {
@@ -22980,7 +22955,7 @@
         "apps/mobile/app.json",
         "apps/mobile/lib/composer/incoming-share.ts",
         "apps/mobile/native/watch/WatchRelay.swift",
-        "apps/api/src/http/app-association.ts",
+        "apps/api/src/env.ts",
         "packages/adapters/src/calls/apns-voip-config.ts",
         "apps/mobile/ios-watch/WatchCallAudio.swift"
       ],

@@ -63,4 +63,17 @@ describe("stored plugin catalog wiring", () => {
       `https://app.example.test/api/dozo/catalog-images/${hash}.webp`,
     );
   });
+
+  it("shows an empty catalog without reading or storing one when registries are turned off", async () => {
+    vi.mocked(createPersistentPluginMarketplace).mockClear();
+    const read = vi.fn();
+    const marketplace = dozoPluginMarketplace({
+      prisma: {} as never,
+      pluginMarketplaceRead: read,
+      env: { webOrigin: "https://app.example.test", pluginRegistriesEnabled: false } as never,
+    });
+    expect((await marketplace.catalog("")).entries).toEqual([]);
+    expect(read).not.toHaveBeenCalled();
+    expect(createPersistentPluginMarketplace).not.toHaveBeenCalled();
+  });
 });
