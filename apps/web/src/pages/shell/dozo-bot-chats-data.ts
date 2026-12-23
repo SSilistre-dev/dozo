@@ -181,7 +181,9 @@ export function useDozoChatRedirect(chatId: string | undefined): string | null |
   const known = list.data.chats.some(
     (chat) => chat.id === chatId && chat.botId === botId && !chat.archivedAt,
   );
-  return known ? null : `/app/${botId}`;
+  if (known) return null;
+  // A list read before the chat was made (one kept under no chosen Space, say) is not an answer.
+  return list.isFetching ? undefined : `/app/${botId}`;
 }
 
 /** Reads the chat lists again; the roster signal carries a change to a chat or its read state. */

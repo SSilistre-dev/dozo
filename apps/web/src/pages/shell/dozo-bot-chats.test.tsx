@@ -621,6 +621,17 @@ describe("an address naming an extra chat", () => {
     await vi.waitFor(() => expect(redirect()).toBe("stay"));
   });
 
+  it("reads the list again before it sends away a chat an older copy does not have", async () => {
+    await render(<Redirect />, "/app/bot-1?chat=gone");
+    await vi.waitFor(() => expect(redirect()).toBe("/app/bot-1"));
+    let answer!: (list: { chats: DozoBotChat[] }) => void;
+    api.list.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    await render(<Redirect />, "/app/bot-1?chat=chat-1");
+    expect(redirect()).toBe("checking");
+    await act(async () => answer({ chats: [chat()] }));
+    await vi.waitFor(() => expect(redirect()).toBe("stay"));
+  });
+
   it("waits for the list, and reads none on a main chat", async () => {
     api.list.mockReturnValue(new Promise(() => undefined));
     await render(<Redirect />, "/app/bot-1?chat=chat-1");

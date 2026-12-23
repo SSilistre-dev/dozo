@@ -75,11 +75,14 @@ const extras: Partial<Record<SettingsId, (ctx: Ctx) => Promise<void>>> = {
   },
   async confirmations({ page, scan }) {
     await page.getByTestId("approval-rule-add").click();
+    // Drawn a moment after the click: an Escape sent before it would be waited out on Settings.
+    await expect(page.locator('[data-slot="popover-content"]').last()).toBeVisible();
     await scan("add approval rule");
     await dismiss(page);
   },
   async vault({ page, scan }) {
     await page.getByTestId("vault-new").click();
+    await expect(page.getByRole("menuitem").first()).toBeVisible();
     await scan("new vault item");
     await dismiss(page);
     const importButton = page.getByTestId("vault-import");
