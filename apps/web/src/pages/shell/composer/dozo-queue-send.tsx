@@ -14,12 +14,18 @@ export const DozoQueueSend = createContext<((send: () => void) => void) | null>(
 
 /**
  * Upstream's composer actions. While a turn runs and the draft can go, Queue sits before Send:
- * Send still folds the draft into the running turn, Queue keeps it for the turn after.
+ * Send still folds the draft into the running turn, Queue keeps it for the turn after. The queue
+ * keeps text only, so a draft with something picked in it (a teammate, a routine, a skill) has none.
  */
-export function ComposerActions(props: ComponentProps<typeof UpstreamActions>) {
+export function ComposerActions({
+  dozoPicked,
+  ...props
+}: ComponentProps<typeof UpstreamActions> & { dozoPicked?: boolean }) {
   const queue = useContext(DozoQueueSend);
   const { t } = useLingui();
-  if (!queue || !props.running || props.sendDisabled) return <UpstreamActions {...props} />;
+  if (!queue || !props.running || props.sendDisabled || dozoPicked) {
+    return <UpstreamActions {...props} />;
+  }
   const button = (
     <IconTooltip label={t`Queue`}>
       <Button
