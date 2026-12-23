@@ -28,6 +28,8 @@ case "\$a" in
   "ps -q -f label=com.docker.compose.project=dozo -f label=com.docker.compose.service="*) echo "svc-\${a##*=}" ;;
   "inspect -f {{.State.Status}}/"*) echo running/healthy ;;
   "exec "*"printenv WEB_ORIGIN") echo http://dozo.test ;;
+  "exec "*"printenv RAKAZO_COMPUTER_IMAGE") echo rakazo/computer:abc ;;
+  "image inspect rakazo/computer:abc") [ ! -e "\$W/image-gone" ] ;;
   "exec "*) [ ! -e "\$W/api-down" ] ;;
   "info -f "*) echo "\$W/docker-root" ;;
   "volume inspect -f "*) echo "\$W/data" ;;
@@ -70,7 +72,7 @@ STUB
 chmod +x "$BIN"/*
 
 reset() {
-  rm -rf "$WORK"/{stack.ids,computers.ids,oom.txt,computers.txt,images.used,images.all,system.df,df-hang,df-fail,tags.*,journal,api-down,journal-fail,inspect-fail,deploy/.health-last,deploy/backups} "$WORK"/df.*
+  rm -rf "$WORK"/{stack.ids,computers.ids,oom.txt,computers.txt,images.used,images.all,system.df,df-hang,df-fail,tags.*,journal,api-down,image-gone,journal-fail,inspect-fail,deploy/.health-last,deploy/backups} "$WORK"/df.*
   mkdir -p "$WORK/docker-root" "$WORK/data"
   printf 'MemTotal: 1000000 kB\nMemAvailable: 500000 kB\nSwapTotal: 1000000 kB\nSwapFree: 900000 kB\n' >"$WORK/meminfo"
 }
@@ -88,6 +90,9 @@ refute() { case $OUT in *"$2"*) bad "$1: unexpected \"$2\" in: $OUT" ;; esac; }
 reset; run; expect "no computers, nothing wrong" 0 "host-jobs: healthy"
 refute "no computers" FAULT
 case $OUT in *"computers: 0 running"*"unused computer images: 0"*) ;; *) bad "empty info lines: $OUT" ;; esac
+
+reset; : >"$WORK/image-gone"; run
+expect "the computers' image is gone" 1 "FAULT: the bot computers' image rakazo/computer:abc is gone"
 
 reset; echo 85 >"$WORK/df.blocks.docker-root"; run; expect "disk above the warning" 0 "WARN"
 reset; echo 95 >"$WORK/df.blocks.docker-root"; run; expect "disk above the fault" 1 "FAULT: the filesystem of docker"

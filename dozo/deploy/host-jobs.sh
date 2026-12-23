@@ -240,6 +240,16 @@ host_computers() {
   echo "host-jobs: computers: $running running, memory limits $(gib "$bytes") together, $unlimited without a memory limit"
 }
 
+# The image the supervisor starts bot computers from. Without it no computer starts, while every
+# service stays healthy. host_computer_image <supervisor container>
+host_computer_image() {
+  local image
+  image=$(docker exec "$1" printenv RAKAZO_COMPUTER_IMAGE) || return 0
+  docker image inspect "$image" >/dev/null 2>&1 && return 0
+  echo "host-jobs: FAULT: the bot computers' image $image is gone, so no computer starts (deploy again)" >&2
+  fault=1
+}
+
 # Computer images no container (running or stopped) uses: counted and sized, never removed.
 host_old_images() {
   local images used id count=0 bytes=0 size
@@ -316,6 +326,9 @@ health() {
         ;;
     esac
   done
+  id=$(docker ps -q -f "label=com.docker.compose.project=$project" \
+    -f label=com.docker.compose.service=supervisor | sed -n 1p)
+  [ -z "$id" ] || host_computer_image "$id"
   id=$(docker ps -q -f "label=com.docker.compose.project=$project" \
     -f label=com.docker.compose.service=api | sed -n 1p)
   if [ -n "$id" ]; then
