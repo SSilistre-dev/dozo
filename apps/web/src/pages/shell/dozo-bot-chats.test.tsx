@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import type { DozoBotChat } from "@rakazo/contracts";
+import { deferred } from "@rakazo/core/test-async";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 import { act } from "react";
@@ -624,11 +625,11 @@ describe("an address naming an extra chat", () => {
   it("reads the list again before it sends away a chat an older copy does not have", async () => {
     await render(<Redirect />, "/app/bot-1?chat=gone");
     await vi.waitFor(() => expect(redirect()).toBe("/app/bot-1"));
-    let answer!: (list: { chats: DozoBotChat[] }) => void;
-    api.list.mockReturnValue(new Promise((resolve) => (answer = resolve)));
+    const read = deferred<{ chats: DozoBotChat[] }>();
+    api.list.mockReturnValue(read.promise);
     await render(<Redirect />, "/app/bot-1?chat=chat-1");
     expect(redirect()).toBe("checking");
-    await act(async () => answer({ chats: [chat()] }));
+    await act(async () => read.resolve({ chats: [chat()] }));
     await vi.waitFor(() => expect(redirect()).toBe("stay"));
   });
 
