@@ -1,6 +1,7 @@
 import {
   CATALOG_IMAGE_TYPE,
   createPersistentPluginMarketplace,
+  createPluginMarketplace,
   storedCatalogImage,
 } from "@rakazo/adapters";
 import type { PrismaClient } from "@rakazo/db";
@@ -22,10 +23,12 @@ export const catalogImageUrl =
 
 /**
  * What the server hands the catalog beside the router's own dependencies: its stop, which ends a
- * running refresh so its registry reads do not keep the stopped API alive.
+ * running refresh so its registry reads do not keep the stopped API alive, and whether registries
+ * are read at all (PLUGIN_REGISTRIES_ENABLED).
  */
-export const dozoPluginCatalogWiring = (stopping: AbortSignal) => ({
+export const dozoPluginCatalogWiring = (stopping: AbortSignal, registriesEnabled = true) => ({
   dozoPluginCatalogStopping: stopping,
+  dozoPluginRegistriesEnabled: registriesEnabled,
 });
 
 /** The plugin catalog the Apps page browses, kept in Postgres and warmed when the API starts. */
@@ -33,6 +36,9 @@ export function dozoPluginMarketplace(
   deps: Pick<RouterDeps, "prisma" | "pluginMarketplaceRead" | "env"> &
     Partial<ReturnType<typeof dozoPluginCatalogWiring>>,
 ) {
+  // Turned off: nothing is fetched, and no registry stored before is shown either.
+  if (deps.dozoPluginRegistriesEnabled === false)
+    return createPluginMarketplace(deps.pluginMarketplaceRead, []);
   return createPersistentPluginMarketplace({
     prisma: deps.prisma,
     read: deps.pluginMarketplaceRead,

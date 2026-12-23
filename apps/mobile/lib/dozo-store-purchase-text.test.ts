@@ -74,6 +74,15 @@ const ALLOWED: Entry[] = [
     file: "lib/auth/use-subscription-sign-in.ts",
     why: "a model provider's own subscription sign-in",
   },
+  {
+    file: "app/(settings)/organization/index.tsx",
+    why: "deleting an organization with an App Store subscription, which Dozo never sold: a fact, no purchase",
+  },
+  {
+    file: "components/settings/account-deletion.tsx",
+    why: "deleting an account with an App Store subscription, which Dozo never sold: a fact, no purchase",
+  },
+  { file: "lib/billing/store-cancel.ts", why: "the name of the read behind those two, no wording" },
   { file: "app/(settings)/organization/members.tsx", why: "a member's spending cap, no purchase" },
   { file: "components/inbox/onboarding-checklist.tsx", why: "credits a step gives, no purchase" },
   { file: "components/thread/thread-cart.ts", why: "a cart of shop items, no plan or credits" },

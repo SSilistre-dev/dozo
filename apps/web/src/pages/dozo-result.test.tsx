@@ -57,6 +57,18 @@ it("a callback page says it may be closed and offers one way back", () => {
   expect(link()?.getAttribute("href")).toBe("/");
 });
 
+it("a checkout opened from the desktop app says how it ended", () => {
+  for (const [checkout, title] of [
+    ["success", "Checkout complete"],
+    ["cancel", "Checkout canceled"],
+  ] as const) {
+    show(<CallbackResult checkout={checkout} />);
+    expect(container.querySelector("h1")?.textContent).toBe(title);
+    expect(container.querySelector("p")?.textContent).toBe("You can close this window.");
+    expect(link()?.getAttribute("href")).toBe("/");
+  }
+});
+
 it("the OAuth page gives the provider's reason under the failure heading", () => {
   show(<McpOAuthResult error="access_denied" done={false} />);
   expect(container.querySelector("h1")?.textContent).toBe("OAuth connection failed");

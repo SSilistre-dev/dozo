@@ -28,9 +28,21 @@ export function ResultPage({
 }
 
 /** Where a popup or tab rests after an outside flow (sign-in, OAuth) hands control back. */
-export function CallbackResult() {
+export function CallbackResult({ checkout = null }: { checkout?: string | null }) {
+  const { t } = useLingui();
+  // A checkout opened from the desktop app ends here, in the browser, so it says how it went.
+  const ended =
+    checkout === "success" ? (
+      <Trans>Checkout complete</Trans>
+    ) : checkout ? (
+      <Trans>Checkout canceled</Trans>
+    ) : null;
   return (
-    <ResultPage title={<Trans>You can close this window.</Trans>} to="/">
+    <ResultPage
+      title={ended ?? <Trans>You can close this window.</Trans>}
+      detail={ended ? t`You can close this window.` : null}
+      to="/"
+    >
       <Trans>Return to Dozo</Trans>
     </ResultPage>
   );

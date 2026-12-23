@@ -266,7 +266,7 @@ describe("shipped brand.json", () => {
     for (const entry of shipped.literals) assert.equal(entry.file, undefined, entry.find);
     const signIn = shipped.anchored.filter((rule) => rule.reason.startsWith("sign-in label"));
     assert.deepEqual([...new Set(signIn.map((rule) => rule.file))].sort(), [
-      "apps/mobile/app/(settings)/model-connection.tsx",
+      "apps/mobile/components/models/model-sign-in-action.tsx",
       "apps/web/src/pages/model-settings/connection-controls.tsx",
       "apps/web/src/pages/onboarding/use-onboarding-model.ts",
     ]);

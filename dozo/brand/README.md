@@ -165,7 +165,7 @@ server; an upstream app on the same phone claims the same scheme). An anchored r
 the pairing screen); links the app makes keep using the first scheme. Also kept: the secure-store and defaults keys
 (`rakazo.session_token`), the names of the local native modules (`RakazoNotifications`,
 `modules/rakazo-notifications`), Swift type and file names, and the Xcode widget target `RakazoWidgets`.
-None is shown. The server names Dozo's bundle id (`app-association.ts`, `apns-voip-config.ts`: the
+None is shown. The server names Dozo's bundle id (`env.ts`, `apns-voip-config.ts`: the
 `com.rakazo.app` literal). It takes no push token from the desktop app (`desktopPushEnabled` in
 `apps/api/src/router.ts`), because `dozo/desktop` registers none.
 

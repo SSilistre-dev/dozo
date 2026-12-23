@@ -21,6 +21,8 @@ vi.mock("../dozo-store-build", async (original) => ({
 vi.mock("../platform/app-version", () => ({ analyticsAppVersion: () => undefined }));
 vi.mock("../layout/side-insets", () => ({ useSideInsets: () => ({}) }));
 vi.mock("../i18n/i18n", () => ({ useDateLocale: () => "en-US", dateLocaleForUi: () => "en-US" }));
+// The iOS app is built without the purchase module, so it may link to web checkout.
+vi.mock("./store-purchase", () => ({ storeLibrary: async () => null }));
 vi.mock("./referral", () => ({ rememberReferral: vi.fn() }));
 vi.mock("../settings/settings-sheet", () => ({ openFromSettingsSheet: vi.fn() }));
 vi.mock("expo-web-browser", () => ({ openAuthSessionAsync: vi.fn() }));
@@ -129,6 +131,11 @@ async function render(status: object) {
     throw new Error(`Unexpected ${method}`);
   });
   await act(async () => root.render(<BillingScreen />));
+  // The screen reads whether it may link to web checkout; the closed store build never asks.
+  if (!mocks.store)
+    await act(async () => {
+      await vi.waitFor(() => expect(queryClient.getQueryData(["web-checkout"])).toBe(true));
+    });
 }
 const rows = () => [...container.querySelectorAll<HTMLElement>("[data-row]")];
 const row = (text: string) => rows().find((candidate) => candidate.textContent === text);

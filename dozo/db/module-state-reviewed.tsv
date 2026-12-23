@@ -247,8 +247,8 @@ packages/db/src/dozo-teach-values.ts	fn keepTeachValues	const images: TeachClick
 packages/i18n/src/dozo-server-text.ts	module	export const SERVER_SENTENCES: ReadonlySet<string> = new Set([	global-safe	constant set of fixed words, never changed after load
 packages/i18n/src/dozo-server-text.ts	module	export const SERVER_SENTENCE_PREFIXES: ReadonlySet<string> = new Set([	global-safe	constant set of fixed words, never changed after load
 packages/i18n/src/dozo-server-text.ts	module	export const SIGN_IN_LABELS: ReadonlySet<string> = new Set([	global-safe	constant set of fixed words, never changed after load
-apps/api/src/app.ts	fn buildApp	const dozoJobPool =	global-safe	wiring of billing's job pool: a handle, no data
-apps/api/src/app.ts	fn buildApp	const dozoBilling =	global-safe	wiring of billing's mail service: no data
+apps/api/src/dozo-billing-wiring.ts	fn dozoBillingMails	const pool = queued	global-safe	wiring of billing's job pool: a handle, no data
+apps/api/src/dozo-billing-wiring.ts	fn dozoBillingMails	const lifecycle = createBillingLifecycle({	global-safe	wiring of billing's mail service: no data
 apps/api/src/account/account-import.ts	class AccountImporter	this.repos = dozoReportingRepos(createRepos(deps.prisma), deps)	local	per-call local, dies with the call
 packages/adapters/src/computers/computer-lifecycle.ts	fn provisionComputerUnannounced	let existing = await deps.prisma.computer.findUniqueOrThrow({ where: { id: computerId } });	local	per-call local, dies with the call
 packages/adapters/src/computers/computer-lifecycle.ts	fn provisionComputerUnannounced	let provisioned: ComputerRef | undefined;	local	per-call local, dies with the call
