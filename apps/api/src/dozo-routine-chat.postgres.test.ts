@@ -167,6 +167,8 @@ describePostgres("the chat a routine posts in, through the app (PostgreSQL)", ()
     expect(tested.status).toBe(200);
     const run = await system.run.findUniqueOrThrow({ where: { id: tested.json.runId as string } });
     expect(run.threadId).toBe(garden);
+    // Pressed again while that run works, Run now leads back to it in the extra chat.
+    expect((await call(actor, "routines/testRun", { routineId })).json.runId).toBe(run.id);
     expect(await system.task.count({ where: { threadId: chef.mainId } })).toBe(0);
     // The phone sends only what it changed: its switch, or its editor's fields. Neither moves it.
     const phone = [

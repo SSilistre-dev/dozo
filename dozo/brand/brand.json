@@ -7796,8 +7796,8 @@
     },
     {
       "file": "packages/adapters/src/runs/assembly/run-assembly-capabilities.ts",
-      "find": "      userComputerShell = computers.some((computer) => !computer.screenOnly);\n      userComputerScreen = computers.some((computer) => hasScreenControl(computer.platform));\n",
-      "replace": "      const offers = await Promise.all(\n        computers.map((computer) => pairedComputerOffers(deps.prisma, computer)),\n      );\n      userComputerShell = offers.some((offer) => offer.shell);\n      userComputerScreen = offers.some(\n        (offer, index) => offer.screen && hasScreenControl(computers[index]?.platform),\n      );\n      if (!graphical && offers.some((offer) => offer.browser))\n        pageBrowserAllowed = offerUserBrowser(disabledBuiltinTools, bot.disabledBuiltinTools);\n",
+      "find": "    userComputerShell = computers.some((computer) => !computer.screenOnly);\n    userComputerScreen = computers.some((computer) => hasScreenControl(computer.platform));\n",
+      "replace": "    const offers = await Promise.all(\n      computers.map((computer) => pairedComputerOffers(deps.prisma, computer)),\n    );\n    userComputerShell = offers.some((offer) => offer.shell);\n    userComputerScreen = offers.some(\n      (offer, index) => offer.screen && hasScreenControl(computers[index]?.platform),\n    );\n    if (!graphical && offers.some((offer) => offer.browser))\n      pageBrowserAllowed = offerUserBrowser(disabledBuiltinTools, bot.disabledBuiltinTools);\n",
       "requires": [
         "packages/adapters/src/dozo-device-capabilities.ts"
       ],
@@ -8185,8 +8185,8 @@
     },
     {
       "file": "packages/adapters/src/runs/assembly/run-assembly-capabilities.ts",
-      "find": "    } else if (computers) userComputer = \"unpaired\";\n  }\n  // Offered by the grant, like a paired computer: each call checks the phone again.\n",
-      "replace": "    } else if (computers) userComputer = \"unpaired\";\n  }\n  if (userComputerOwnerId)\n    await offerPhoneTools(\n      deps,\n      run,\n      parts.records.thread,\n      userComputerOwnerId,\n      disabledBuiltinTools,\n      bot.disabledBuiltinTools,\n    );\n  // Offered by the grant, like a paired computer: each call checks the phone again.\n",
+      "find": "      : undefined,\n    cloudAgentPromise,\n  ]);\n",
+      "replace": "      : undefined,\n    cloudAgentPromise,\n    userComputerOwnerId\n      ? offerPhoneTools(\n          deps,\n          run,\n          parts.records.thread,\n          userComputerOwnerId,\n          disabledBuiltinTools,\n          bot.disabledBuiltinTools,\n        )\n      : undefined,\n  ]);\n",
       "requires": [
         "packages/adapters/src/dozo-phone.ts"
       ],
@@ -10798,8 +10798,8 @@
     },
     {
       "file": "packages/adapters/src/runs/assembly/run-assembly-capabilities.ts",
-      "find": "import { appendOutsideText, taskPromptIsOutside } from \"../../approvals/review-target-sources.js\";\nimport { loadGroupContext }",
-      "replace": "import { appendOutsideText, taskPromptIsOutside } from \"../../approvals/review-target-sources.js\";\nimport { dozoBotTokenTainted } from \"../../dozo-token-run.js\";\nimport { loadGroupContext }",
+      "find": "import { replayOutsideText, taskPromptIsOutside } from \"../../approvals/review-target-sources.js\";\nimport { loadGroupContext }",
+      "replace": "import { replayOutsideText, taskPromptIsOutside } from \"../../approvals/review-target-sources.js\";\nimport { dozoBotTokenTainted } from \"../../dozo-token-run.js\";\nimport { loadGroupContext }",
       "requires": [
         "packages/adapters/src/dozo-token-run.ts"
       ],
@@ -17473,8 +17473,8 @@
     },
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
-      "find": "  \"packages/adapters/src/computers/computer-idle.ts\": 7,\n  \"packages/adapters/src/integrations/installed-connectors.ts\": 216,",
-      "replace": "  \"packages/adapters/src/computers/computer-idle.ts\": 7,\n  \"packages/adapters/src/computers/computer-lifecycle.ts\": 20,\n  \"packages/adapters/src/integrations/installed-connectors.ts\": 216,",
+      "find": "  \"packages/adapters/src/bots/child-bots.ts\": 56,\n  \"packages/adapters/src/integrations/installed-connectors.ts\": 216,\n",
+      "replace": "  \"packages/adapters/src/bots/child-bots.ts\": 56,\n  \"packages/adapters/src/computers/computer-lifecycle.ts\": 20,\n  \"packages/adapters/src/integrations/installed-connectors.ts\": 216,\n",
       "reason": "repository checks on the branded tree: an entry is the exact number of lines past the 1000-line limit, and the anchored rules change it for computer-lifecycle.ts"
     },
     {
@@ -17486,7 +17486,7 @@
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
       "find": "  \"packages/adapters/src/providers/computer/wuying/wuying-sandbox.ts\": 294,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts\": 233,",
-      "replace": "  \"packages/adapters/src/providers/computer/wuying/wuying-sandbox.ts\": 294,\n  \"packages/adapters/src/routines/routine-watch.ts\": 2,\n  \"packages/adapters/src/runs/assembly/run-assembly-capabilities.ts\": 42,\n  \"packages/adapters/src/runs/tools/run-tool-gate.ts\": 26,\n  \"packages/adapters/src/runs/tools/run-tool-request.ts\": 15,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts\": 233,",
+      "replace": "  \"packages/adapters/src/providers/computer/wuying/wuying-sandbox.ts\": 294,\n  \"packages/adapters/src/routines/routine-watch.ts\": 2,\n  \"packages/adapters/src/runs/assembly/run-assembly-capabilities.ts\": 39,\n  \"packages/adapters/src/runs/tools/run-tool-gate.ts\": 26,\n  \"packages/adapters/src/runs/tools/run-tool-request.ts\": 15,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts\": 233,",
       "reason": "repository checks on the branded tree: an entry is the exact number of lines past the 1000-line limit, and the anchored rules change it for routine-watch.ts, run-assembly-capabilities.ts, run-tool-gate.ts, run-tool-request.ts"
     },
     {
