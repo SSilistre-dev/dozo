@@ -19,10 +19,6 @@ test("feedback: a screenshot goes to the operator's inbox as an attachment", asy
   request,
 }) => {
   test.skip(!(await stackReadsMail(request)), "this stack has no email emulator");
-  test.fixme(
-    true,
-    "FINDING: both sends answer { sent: true }, but the emulator's mailbox (/api/dev/emails) holds only the first report: the second one never shows, even after 15 s of polling. Not yet explained (the test side was checked: unique note per run, polled by it). Remove this line when the second report is found.",
-  );
   const world = readWorld();
   // The emulator keeps a bounded list, so a report is found by a note only this run wrote.
   const token = Math.random().toString(36).slice(2, 8);
