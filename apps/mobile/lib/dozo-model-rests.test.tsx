@@ -34,15 +34,26 @@ vi.mock("./api/roster-signals", () => ({
   },
 }));
 
-import { useDozoRestNote } from "./dozo-model-rests";
+import { useDozoPickedRestNote, useDozoRestNote } from "./dozo-model-rests";
 import { queryClient } from "./query/query";
 
 let root: Root;
 let container: HTMLDivElement;
 let note: ReturnType<typeof useDozoRestNote> = () => undefined;
+const credentials = [
+  { id: "c", provider: "openai", label: "OpenAI", modelId: "m" },
+  { id: "a", provider: "anthropic", label: "Anthropic", modelId: "m" },
+];
+const main = { defaultProvider: "anthropic", defaultModel: "m" };
+let ownNote: string | undefined;
+let mainNote: string | undefined;
+let noneNote: string | undefined;
 
 function Probe() {
   note = useDozoRestNote();
+  ownNote = useDozoPickedRestNote(credentials, { provider: "openai", modelId: "m" }, main);
+  mainNote = useDozoPickedRestNote(credentials, null, main);
+  noneNote = useDozoPickedRestNote(credentials, null, null);
   return null;
 }
 
@@ -79,6 +90,10 @@ describe("useDozoRestNote", () => {
     expect(note("a", "other")).toBeUndefined();
     expect(note("c", "m")).toBeUndefined();
     expect(note(undefined, "m")).toBeUndefined();
+    // A bot with a model of its own answers for that one, any other for the account's main model.
+    expect(ownNote).toBeUndefined();
+    expect(mainNote).toBe(note("a", "m"));
+    expect(noneNote).toBeUndefined();
     // A new rest's roster signal reads them again.
     expect(api.rosterReads.length).toBeGreaterThan(0);
     await act(async () => api.rosterReads.at(-1)!());

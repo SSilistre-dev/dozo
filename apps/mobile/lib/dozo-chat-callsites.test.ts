@@ -170,8 +170,6 @@ it("keeps every key and announcement of the chat on screen to the chat's own", (
   expect(read).toContain(
     "[botId, sideThreadId, groupId, chatId, hasNewerMessages, navigation, readOnly]",
   );
-  const card = readFileSync(join(mobile, "components/thread/mcp-app-card.tsx"), "utf8");
-  expect(card).toContain("dozoOfferKey(target, chatId)");
   const page = readFileSync(join(mobile, "app/page.tsx"), "utf8");
   expect(page).toContain("dozoPageReplyKey(chat.threadKey, back, params)");
 });

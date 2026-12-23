@@ -1396,6 +1396,16 @@
         "file": "apps/api/src/http/client-build.ts",
         "text": "/\\bRakazo\\/",
         "reason": "reads the app version from the user agent of upstream's Electron app, the only client that sends Electron/; it goes to the log only, and Dozo's Tauri app never matches"
+      },
+      {
+        "file": "apps/mobile/native/watch/WatchRelay.swift",
+        "text": "\"com.rakazo.watch-keychain\"",
+        "reason": "label of a dispatch queue inside the app, read only in a debugger"
+      },
+      {
+        "file": "apps/mobile/lib/navigation/open-chat.ts",
+        "text": "\"rakazo.open_chat\"",
+        "reason": "device storage key of the chat the app reopens; never shown"
       }
     ],
     "paths": [
@@ -3185,8 +3195,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/use-active-chat.ts",
-      "find": "import { useMemo, useRef } from \"react\";\nimport type { ChatTarget }",
-      "replace": "import { useMemo, useRef } from \"react\";\nimport { useDozoNeutralBubble } from \"../../lib/dozo-ui-theme\";\nimport type { ChatTarget }",
+      "find": "import { useEffect, useLayoutEffect, useMemo, useRef } from \"react\";\nimport { desktopBridge } from \"../../lib/platform/desktop\";\n",
+      "replace": "import { useEffect, useLayoutEffect, useMemo, useRef } from \"react\";\nimport { useDozoNeutralBubble } from \"../../lib/dozo-ui-theme\";\nimport { desktopBridge } from \"../../lib/platform/desktop\";\n",
       "requires": [
         "apps/web/src/lib/dozo-ui-theme.ts"
       ],
@@ -3275,8 +3285,8 @@
       "requires": [
         "apps/web/src/pages/dozo-settings-nav.tsx"
       ],
-      "find": "import { desktopBridge } from \"../../lib/platform/desktop\";\nimport type { SettingsSection }",
-      "replace": "import { desktopBridge } from \"../../lib/platform/desktop\";\nimport { useDozoSettingsSearch } from \"../dozo-settings-nav\";\nimport type { SettingsSection }",
+      "find": "import { useEventListener } from \"../../lib/use-event-listener\";\nimport type { SettingsSection }",
+      "replace": "import { useEventListener } from \"../../lib/use-event-listener\";\nimport { useDozoSettingsSearch } from \"../dozo-settings-nav\";\nimport type { SettingsSection }",
       "reason": "settings search: the import of the rules below"
     },
     {
@@ -3339,8 +3349,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/bots/create-bot-dialog.tsx",
-      "find": "            identity={identity}\n            organicIdentities={ORGANIC_PREVIEW_IDENTITIES}",
-      "replace": "            identity={identity}",
+      "find": "              identity={identity}\n              organicIdentities={ORGANIC_PREVIEW_IDENTITIES}\n",
+      "replace": "              identity={identity}\n",
       "reason": "Dozo avatars: upstream's eight generated bodies for a new bot would all be drawn as the same character; the six character tiles are the choice"
     },
     {
@@ -4976,8 +4986,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/composer/composer-error.tsx",
-      "find": "import { useBilling } from \"../../../components/billing/SubscriptionGate\";\n\nexport function ComposerError({",
-      "replace": "import { useBilling } from \"../../../components/billing/SubscriptionGate\";\nimport { DozoRunErrorDetails } from \"../dozo-run-error-details\";\n\nexport function ComposerError({",
+      "find": "import { useBilling } from \"../../../components/billing/SubscriptionGate\";\n\nexport type ModelSignInRecovery",
+      "replace": "import { useBilling } from \"../../../components/billing/SubscriptionGate\";\nimport { DozoRunErrorDetails } from \"../dozo-run-error-details\";\n\nexport type ModelSignInRecovery",
       "requires": [
         "apps/web/src/pages/shell/dozo-run-error-details.tsx"
       ],
@@ -5097,8 +5107,8 @@
     },
     {
       "file": "packages/db/src/computers/computers.ts",
-      "find": "  if (!existing) {\n    // When setBotComputer",
-      "replace": "  if (!existing) {\n    await assertOwnComputerAllowed(tx, input);\n    // When setBotComputer",
+      "find": "    select: { _count: { select: { bots: { where: { archivedAt: null } } } } },\n  });\n  if (!existing ||",
+      "replace": "    select: { _count: { select: { bots: { where: { archivedAt: null } } } } },\n  });\n  if (!existing) await assertOwnComputerAllowed(tx, input);\n  if (!existing ||",
       "requires": [
         "packages/db/src/dozo-computer-limit.ts"
       ],
@@ -5193,8 +5203,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/composer/composer-error.tsx",
-      "find": "(sendError ?? hoursOutSummary ?? normalizedRunError?.summary ?? null)",
-      "replace": "(limitNotice?.text ?? sendError ?? hoursOutSummary ?? normalizedRunError?.summary ?? null)",
+      "find": "(sendError ?? signInSummary ?? hoursOutSummary ??",
+      "replace": "(limitNotice?.text ?? sendError ?? signInSummary ?? hoursOutSummary ??",
       "requires": [
         "packages/contracts/src/dozo-plan-limits.ts"
       ],
@@ -5202,8 +5212,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/composer/composer-error.tsx",
-      "find": "          }\n        : hoursOut && billing?.canManage\n          ? {\n",
-      "replace": "          }\n        : limitNotice\n          ? limitNotice.action?.kind === \"upgrade\"\n            ? { label: limitNotice.action.label, onClick: onOpenBilling }\n            : null\n          : hoursOut && billing?.canManage\n          ? {\n",
+      "find": "          : hoursOut && billing?.canManage\n            ? {\n",
+      "replace": "          : limitNotice\n            ? limitNotice.action?.kind === \"upgrade\"\n              ? { label: limitNotice.action.label, onClick: onOpenBilling }\n              : null\n          : hoursOut && billing?.canManage ? {\n",
       "requires": [
         "packages/contracts/src/dozo-plan-limits.ts"
       ],
@@ -5905,9 +5915,27 @@
     },
     {
       "file": "apps/web/src/pages/shell/sidebar/use-space-roster.ts",
-      "find": "          markOnce(\"rk:renderer:thread-response\");\n        }\n        // The user may have opened another chat while this loaded, so the route is read now.\n",
-      "replace": "          markOnce(\"rk:renderer:thread-response\");\n        }\n        });\n        // The user may have opened another chat while this loaded, so the route is read now.\n",
+      "find": "        if (!seed) showLoadedChat(bootstrap);\n        // The user may have opened another chat while this loaded, so the route is read now.\n",
+      "replace": "        if (!seed) showLoadedChat(bootstrap);\n        });\n        // The user may have opened another chat while this loaded, so the route is read now.\n",
       "reason": "speed: the first roster and chat the server sends render as a transition, which the browser can interrupt every few milliseconds, instead of one block of the main thread of about half a second on a slow phone; the route and redirects stay urgent (end)"
+    },
+    {
+      "file": "apps/web/src/pages/shell/sidebar/use-space-roster.ts",
+      "find": "    if (groupId || !loaded) return;",
+      "replace": "    if (groupId || !loaded || dozoExtraChatOpen()) return;",
+      "requires": [
+        "apps/web/src/lib/dozo-open-chat.ts"
+      ],
+      "reason": "bot chats: the chat loaded with the shell is the bot's main chat, which an open extra chat does not show"
+    },
+    {
+      "file": "apps/web/src/pages/shell/sidebar/use-space-roster.ts",
+      "find": "} from \"../../../lib/bootstrap-target\";\nimport { markOnce } from \"../../../lib/platform/performance\";\n",
+      "replace": "} from \"../../../lib/bootstrap-target\";\nimport { dozoExtraChatOpen } from \"../../../lib/dozo-open-chat\";\nimport { markOnce } from \"../../../lib/platform/performance\";\n",
+      "requires": [
+        "apps/web/src/lib/dozo-open-chat.ts"
+      ],
+      "reason": "bot chats: the import of the rule above"
     },
     {
       "file": "apps/web/src/lib/query/rpc.ts",
@@ -10823,12 +10851,12 @@
     },
     {
       "file": "apps/api/src/threads/thread-dispatch.ts",
-      "find": "              callId,\n              runIds: answered.map((run) => run.id),\n",
-      "replace": "              callId,\n              ...dozoViaTokenField(input.clientNonce),\n              runIds: answered.map((run) => run.id),\n",
+      "find": "          callId,\n          alertUserIds,\n          replyToMessageId,\n",
+      "replace": "          callId,\n          ...dozoViaTokenField(input.clientNonce),\n          alertUserIds,\n          replyToMessageId,\n",
       "requires": [
         "packages/core/src/dozo-token-source.ts"
       ],
-      "reason": "token gate: the live event of a message sent with an access token that answers a question says so, as the transcript does"
+      "reason": "token gate: the live event of a message sent with an access token in a bot's chat says so, as the transcript does: one that starts a run, reaches a working bot, answers a question or alerts only a teammate"
     },
     {
       "file": "apps/api/src/threads/thread-dispatch.ts",
@@ -10838,24 +10866,6 @@
         "packages/core/src/dozo-token-source.ts"
       ],
       "reason": "token gate: the live event of a message sent with an access token says so, as the transcript does"
-    },
-    {
-      "file": "apps/api/src/threads/thread-dispatch.ts",
-      "find": "              callId,\n              replyToMessageId,\n",
-      "replace": "              callId,\n              ...dozoViaTokenField(input.clientNonce),\n              replyToMessageId,\n",
-      "requires": [
-        "packages/core/src/dozo-token-source.ts"
-      ],
-      "reason": "token gate: the live event of a message sent with an access token while the bot works says so too"
-    },
-    {
-      "file": "apps/api/src/threads/thread-dispatch.ts",
-      "find": "            callId,\n            runIds: [run.id],\n",
-      "replace": "            callId,\n            ...dozoViaTokenField(input.clientNonce),\n            runIds: [run.id],\n",
-      "requires": [
-        "packages/core/src/dozo-token-source.ts"
-      ],
-      "reason": "token gate: the live event of a message sent with an access token that starts a run in a bot's chat says so too"
     },
     {
       "file": "apps/api/src/threads/thread-dispatch.ts",
@@ -11063,8 +11073,8 @@
     },
     {
       "file": "packages/i18n/locales/tr/messages.po",
-      "find": "msgstr \"Bağlı değil\"\n\n#: apps/mobile/app/(settings)/agent-import.tsx",
-      "replace": "msgstr \"Bağlı değil\"\n\n#: apps/web/src/pages/model-settings/dozo-cli-accounts.tsx\nmsgid \"Not signed in\"\nmsgstr \"Oturum açık değil\"\n\n#: apps/web/src/pages/model-settings/dozo-cli-accounts.tsx\nmsgid \"Open sign-in page\"\nmsgstr \"Oturum açma sayfasını aç\"\n\n#: apps/web/src/pages/model-settings/dozo-cli-accounts.tsx\nmsgid \"Add account\"\nmsgstr \"Hesap ekle\"\n\n#: apps/web/src/pages/model-settings/dozo-cli-accounts.tsx\nmsgid \"Could not send the code\"\nmsgstr \"Kod gönderilemedi\"\n\n#: apps/web/src/pages/model-settings/dozo-cli-accounts.tsx\nmsgid \"Could not cancel\"\nmsgstr \"İptal edilemedi\"\n\n#: apps/web/src/pages/model-settings/dozo-cli-accounts.tsx\nmsgid \"Could not add the account\"\nmsgstr \"Hesap eklenemedi\"\n\n#: apps/web/src/pages/model-settings/dozo-cli-accounts.tsx\nmsgid \"I agree, connect\"\nmsgstr \"Kabul ediyorum, bağla\"\n\n#: apps/web/src/pages/model-settings/dozo-cli-accounts.tsx\nmsgid \"I accept this risk\"\nmsgstr \"Bu riski kabul ediyorum\"\n\n#: apps/web/src/pages/model-settings/dozo-cli-accounts.tsx\nmsgid \"Its maker's terms count using this sign-in outside their own products as a reason to close your account. I accept this risk.\"\nmsgstr \"Yapımcısının koşulları bu girişin kendi ürünleri dışında kullanılmasını hesabını kapatma gerekçesi sayıyor. Bu riski kabul ediyorum.\"\n\n#: apps/web/src/pages/model-settings/dozo-cli-accounts.tsx\nmsgid \"In agent mode the bot works as you, with everything you can reach. Dozo can show and stop only what the agent asks about or runs through Dozo; reading files and the agent's own web access can happen without asking.\"\nmsgstr \"Ajan modundaki bot senin olarak, ulaşabildiğin her şeyle çalışır. Dozo yalnız ajanın sorduğu ya da Dozo üzerinden geçirdiği eylemleri gösterip durdurabilir; dosya okuma ve ajanın kendi web erişimi sormadan olabilir.\"\n\n#: apps/mobile/app/(settings)/agent-import.tsx",
+      "find": "msgstr \"Bağlı değil\"\n\n#: apps/mobile/app/page-share.tsx",
+      "replace": "msgstr \"Bağlı değil\"\n\n#: apps/web/src/pages/model-settings/dozo-cli-accounts.tsx\nmsgid \"Not signed in\"\nmsgstr \"Oturum açık değil\"\n\n#: apps/web/src/pages/model-settings/dozo-cli-accounts.tsx\nmsgid \"Open sign-in page\"\nmsgstr \"Oturum açma sayfasını aç\"\n\n#: apps/web/src/pages/model-settings/dozo-cli-accounts.tsx\nmsgid \"Add account\"\nmsgstr \"Hesap ekle\"\n\n#: apps/web/src/pages/model-settings/dozo-cli-accounts.tsx\nmsgid \"Could not send the code\"\nmsgstr \"Kod gönderilemedi\"\n\n#: apps/web/src/pages/model-settings/dozo-cli-accounts.tsx\nmsgid \"Could not cancel\"\nmsgstr \"İptal edilemedi\"\n\n#: apps/web/src/pages/model-settings/dozo-cli-accounts.tsx\nmsgid \"Could not add the account\"\nmsgstr \"Hesap eklenemedi\"\n\n#: apps/web/src/pages/model-settings/dozo-cli-accounts.tsx\nmsgid \"I agree, connect\"\nmsgstr \"Kabul ediyorum, bağla\"\n\n#: apps/web/src/pages/model-settings/dozo-cli-accounts.tsx\nmsgid \"I accept this risk\"\nmsgstr \"Bu riski kabul ediyorum\"\n\n#: apps/web/src/pages/model-settings/dozo-cli-accounts.tsx\nmsgid \"Its maker's terms count using this sign-in outside their own products as a reason to close your account. I accept this risk.\"\nmsgstr \"Yapımcısının koşulları bu girişin kendi ürünleri dışında kullanılmasını hesabını kapatma gerekçesi sayıyor. Bu riski kabul ediyorum.\"\n\n#: apps/web/src/pages/model-settings/dozo-cli-accounts.tsx\nmsgid \"In agent mode the bot works as you, with everything you can reach. Dozo can show and stop only what the agent asks about or runs through Dozo; reading files and the agent's own web access can happen without asking.\"\nmsgstr \"Ajan modundaki bot senin olarak, ulaşabildiğin her şeyle çalışır. Dozo yalnız ajanın sorduğu ya da Dozo üzerinden geçirdiği eylemleri gösterip durdurabilir; dosya okuma ve ajanın kendi web erişimi sormadan olabilir.\"\n\n#: apps/mobile/app/page-share.tsx",
       "requires": [
         "apps/web/src/pages/model-settings/dozo-cli-accounts.tsx"
       ],
@@ -11272,8 +11282,8 @@
     },
     {
       "file": "packages/adapters/src/messaging/bot-messages.ts",
-      "find": "import { findOpenRequestTo, requestBehindInitialFyi } from \"./peer-request-history.js\";\n\n/**",
-      "replace": "import { findOpenRequestTo, requestBehindInitialFyi } from \"./peer-request-history.js\";\nimport { dozoMarkReached } from \"../dozo-token-marks.js\";\n\n/**",
+      "find": "import { bestEffort, getLogger } from \"@rakazo/logging\";\nimport { runLeaseFor } from \"../runs/assembly/run-messages.js\";\n",
+      "replace": "import { bestEffort, getLogger } from \"@rakazo/logging\";\nimport { dozoMarkReached } from \"../dozo-token-marks.js\";\nimport { runLeaseFor } from \"../runs/assembly/run-messages.js\";\n",
       "requires": [
         "packages/adapters/src/dozo-token-marks.ts"
       ],
@@ -11290,8 +11300,8 @@
     },
     {
       "file": "packages/adapters/src/bots/group-handoff.ts",
-      "find": "import { wakeRun } from \"../runs/wakeups/wake-run.js\";\n\nexport async function handoffToGroupBot(",
-      "replace": "import { wakeRun } from \"../runs/wakeups/wake-run.js\";\nimport { dozoMarkReached } from \"../dozo-token-marks.js\";\n\nexport async function handoffToGroupBot(",
+      "find": "import { wakeRun } from \"../runs/wakeups/wake-run.js\";\n\n/** A heading",
+      "replace": "import { wakeRun } from \"../runs/wakeups/wake-run.js\";\nimport { dozoMarkReached } from \"../dozo-token-marks.js\";\n\n/** A heading",
       "requires": [
         "packages/adapters/src/dozo-token-marks.ts"
       ],
@@ -12911,7 +12921,7 @@
     {
       "file": "apps/web/src/pages/Shell.tsx",
       "find": "import { ArchivedChats } from \"./shell/sidebar/archived-chats\";\nimport { ShellSidebar }",
-      "replace": "import { ArchivedChats } from \"./shell/sidebar/archived-chats\";\nimport { dozoChatInput, dozoChatPath, dozoChatRpc, dozoExtraChatOpen } from \"./shell/dozo-bot-chats\";\nimport { ShellSidebar }",
+      "replace": "import { ArchivedChats } from \"./shell/sidebar/archived-chats\";\nimport { dozoAlertRoute, dozoChatInput, dozoChatRpc, dozoExtraChatOpen } from \"./shell/dozo-bot-chats\";\nimport { ShellSidebar }",
       "requires": [
         "apps/web/src/pages/shell/dozo-bot-chats.tsx"
       ],
@@ -12944,7 +12954,7 @@
     {
       "file": "apps/web/src/pages/Shell.tsx",
       "find": "        if (chat.spaceId && chat.spaceId !== shellSpaceId)\n          openSpaceChatRef.current(chat.spaceId, chatAlertRoute(chat));\n        else navigate(chatAlertRoute(chat));\n",
-      "replace": "        const opened = chatAlertRoute(chat);\n        // Only a bot's own chat has extra chats: a group or a team-chat conversation keeps its route.\n        const route =\n          opened === `/app/${chat.botId}`\n            ? dozoChatPath(chat.botId, (chat as { threadId?: string }).threadId)\n            : opened;\n        if (chat.spaceId && chat.spaceId !== shellSpaceId)\n          openSpaceChatRef.current(chat.spaceId, route);\n        else navigate(route);\n",
+      "replace": "        const route = dozoAlertRoute(chat, chatAlertRoute(chat));\n        if (chat.spaceId && chat.spaceId !== shellSpaceId)\n          openSpaceChatRef.current(chat.spaceId, route);\n        else navigate(route);\n",
       "requires": [
         "apps/web/src/pages/shell/dozo-bot-chats.tsx"
       ],
@@ -12979,17 +12989,17 @@
     },
     {
       "file": "apps/web/src/pages/shell/chat/use-thread-sync.ts",
-      "find": "        (seed?.thread?.botId === active.id ? seed.thread : undefined));\n",
-      "replace": "        (seed?.thread?.botId === active.id && !dozoExtraChatOpen() ? seed.thread : undefined));\n",
+      "find": "const cachedThread = pendingJump ? undefined : firstFrameThread(",
+      "replace": "const cachedThread =\n      pendingJump || dozoExtraChatOpen() ? undefined : firstFrameThread(",
       "requires": [
         "apps/web/src/pages/shell/dozo-bot-chats.tsx"
       ],
-      "reason": "bot chats: the shell's first data holds the bot's main chat, which an open extra chat does not show"
+      "reason": "bot chats: what the shell drew first or kept is the bot's main chat, which an open extra chat does not show"
     },
     {
       "file": "apps/web/src/pages/shell/chat/use-thread-sync.ts",
-      "find": "        if (primed?.botId === active.id) return primed;",
-      "replace": "        if (primed?.botId === active.id && !dozoExtraChatOpen()) return primed;",
+      "find": "        if (primed?.botId === active.id) {\n          loadTaughtSkills",
+      "replace": "        if (primed?.botId === active.id && !dozoExtraChatOpen()) {\n          loadTaughtSkills",
       "requires": [
         "apps/web/src/pages/shell/dozo-bot-chats.tsx"
       ],
@@ -13123,8 +13133,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/use-bot-call.ts",
-      "find": "  const onCallBack = phoneCallsEnabled && bot ? callBot : undefined;",
-      "replace": "  const onCallBack = phoneCallsEnabled && bot && !dozoExtraChatOpen() ? callBot : undefined;",
+      "find": "const canCall = Boolean(phoneCallsEnabled && bot);",
+      "replace": "const canCall = Boolean(phoneCallsEnabled && bot) && !dozoExtraChatOpen();",
       "requires": [
         "apps/web/src/lib/dozo-open-chat.ts"
       ],
@@ -13309,12 +13319,30 @@
     },
     {
       "file": "apps/web/src/pages/shell/chat/use-transcript-view.ts",
-      "find": "  isRunWorking,\n  shownBotThreadId,\n  workingRoutineName,\n} from \"@rakazo/core\";",
-      "replace": "  isRunWorking,\n  workingRoutineName,\n} from \"@rakazo/core\";\nimport { shownBotThreadId } from \"../../../lib/dozo-open-chat\";",
+      "find": "  shownBotThreadId,\n  userMentionTargets,\n  workingRoutineName,\n} from \"@rakazo/core\";",
+      "replace": "  userMentionTargets,\n  workingRoutineName,\n} from \"@rakazo/core\";\nimport { shownBotThreadId } from \"../../../lib/dozo-open-chat\";",
       "requires": [
         "apps/web/src/lib/dozo-open-chat.ts"
       ],
       "reason": "bot chats: the cart of an extra chat reads that chat's thread from the first render, and finds its composer by the same key"
+    },
+    {
+      "file": "apps/web/src/lib/spaces/last-chat.ts",
+      "find": "    : `/app/${encodeURIComponent(chat.botId ?? \"\")}`;",
+      "replace": "    : `/app/${encodeURIComponent(chat.botId ?? \"\")}${dozoChatSearch(chat.botId)}`;",
+      "requires": [
+        "apps/web/src/lib/dozo-open-chat.ts"
+      ],
+      "reason": "bot chats: the app reopens in the extra chat it was left in, not in its bot's main chat"
+    },
+    {
+      "file": "apps/web/src/lib/spaces/last-chat.ts",
+      "find": "import { initialBootstrapTarget } from \"../bootstrap-target\";\nimport { readStoredString, writeStoredString } from \"../preferences/stored-preference\";\n",
+      "replace": "import { initialBootstrapTarget } from \"../bootstrap-target\";\nimport { dozoChatSearch } from \"../dozo-open-chat\";\nimport { readStoredString, writeStoredString } from \"../preferences/stored-preference\";\n",
+      "requires": [
+        "apps/web/src/lib/dozo-open-chat.ts"
+      ],
+      "reason": "bot chats: the import of the rule above"
     },
     {
       "file": "apps/web/src/pages/shell/shell-overlays.tsx",
@@ -13943,24 +13971,6 @@
       "reason": "bot chats on mobile: the read callback is remade when the chat changes, so it never marks the chat before it"
     },
     {
-      "file": "apps/mobile/components/thread/mcp-app-card.tsx",
-      "find": "import { offerComposerText } from \"../../lib/composer/composer-offer\";\nimport { useUiLocale } from \"../../lib/i18n/i18n\";",
-      "replace": "import { offerComposerText } from \"../../lib/composer/composer-offer\";\nimport { dozoOfferKey, useDozoChatId } from \"../../lib/dozo-chat-target\";\nimport { useUiLocale } from \"../../lib/i18n/i18n\";",
-      "requires": [
-        "apps/mobile/lib/dozo-chat-target.ts"
-      ],
-      "reason": "bot chats on mobile: the import of the rule below (app card)"
-    },
-    {
-      "file": "apps/mobile/components/thread/mcp-app-card.tsx",
-      "find": "  const threadKey = \"botId\" in target ? target.botId : target.groupId;",
-      "replace": "  const chatId = useDozoChatId();\n  const threadKey = dozoOfferKey(target, chatId);",
-      "requires": [
-        "apps/mobile/lib/dozo-chat-target.ts"
-      ],
-      "reason": "bot chats on mobile: an app card's message goes to the composer of the chat that holds the card, by its key, never to its bot's main chat stacked under it"
-    },
-    {
       "file": "apps/mobile/app/page.tsx",
       "find": "import { currentApiBase } from \"../lib/api/api\";\nimport { errorText }",
       "replace": "import { currentApiBase } from \"../lib/api/api\";\nimport { dozoPageReplyKey } from \"../lib/dozo-chat-target\";\nimport { errorText }",
@@ -14034,8 +14044,8 @@
     },
     {
       "file": "apps/mobile/lib/thread/thread-sync.ts",
-      "find": "} from \"../inbox/saved-chats\";\nimport { onNotificationThreadOpened }",
-      "replace": "} from \"../inbox/saved-chats\";\nimport {\n  dozoChatKey,\n  dozoChatTarget,\n  dozoSavedChatTarget,\n  dozoSnapshotIs,\n} from \"../dozo-chat-target\";\nimport { onNotificationThreadOpened }",
+      "find": "} from \"../inbox/saved-chats\";\nimport { restoredChatMissing }",
+      "replace": "} from \"../inbox/saved-chats\";\nimport {\n  dozoChatKey,\n  dozoChatTarget,\n  dozoSavedChatTarget,\n  dozoSnapshotIs,\n} from \"../dozo-chat-target\";\nimport { restoredChatMissing }",
       "requires": [
         "apps/mobile/lib/dozo-chat-target.ts"
       ],
@@ -14103,6 +14113,39 @@
         "apps/mobile/lib/dozo-chat-target.ts"
       ],
       "reason": "bot chats on mobile: a refresh is announced by the chat's key (an extra chat's own id), the key its failure line is kept under"
+    },
+    {
+      "file": "apps/mobile/lib/thread/thread-sync.ts",
+      "find": "      const chatId = sideThreadId ?? targetGroupId ?? targetBotId;\n      if (chatId && errorCode(error) === \"NOT_FOUND\") restoredChatMissing(chatId);",
+      "replace": "      const missing =\n        sideThreadId ?? dozoChatKey({ botId: targetBotId, groupId: targetGroupId, chatId });\n      if (missing && errorCode(error) === \"NOT_FOUND\") restoredChatMissing(missing);",
+      "requires": [
+        "apps/mobile/lib/dozo-chat-target.ts"
+      ],
+      "reason": "bot chats on mobile: an extra chat that is gone leaves the screen as itself, not as its bot's main chat"
+    },
+    {
+      "file": "apps/mobile/lib/navigation/open-chat.ts",
+      "find": "  const { sideThreadId, groupId, botId } =",
+      "replace": "  const { sideThreadId, groupId, chatId, botId } =",
+      "reason": "bot chats on mobile: the app reopens in the extra chat it was left in, not in its bot's main chat"
+    },
+    {
+      "file": "apps/mobile/lib/navigation/open-chat.ts",
+      "find": "  return sideThreadId ?? groupId ?? botId;",
+      "replace": "  return sideThreadId ?? groupId ?? chatId ?? botId;",
+      "reason": "bot chats on mobile: the app reopens in the extra chat it was left in, not in its bot's main chat"
+    },
+    {
+      "file": "apps/mobile/lib/navigation/open-chat.ts",
+      "find": "    if (!chat) return null;\n    return typeof saved.sideThreadId === \"string\"\n",
+      "replace": "    if (!chat) return null;\n    if (typeof saved.chatId === \"string\") Object.assign(chat.params, { chatId: saved.chatId });\n    return typeof saved.sideThreadId === \"string\"\n",
+      "reason": "bot chats on mobile: the app reopens in the extra chat it was left in, not in its bot's main chat"
+    },
+    {
+      "file": "apps/mobile/lib/navigation/open-chat.ts",
+      "find": "          botId: params.botId,\n          groupId: params.groupId,",
+      "replace": "          botId: params.botId,\n          chatId: params.chatId,\n          groupId: params.groupId,",
+      "reason": "bot chats on mobile: the app reopens in the extra chat it was left in, not in its bot's main chat"
     },
     {
       "file": "apps/mobile/lib/thread/thread-sync.ts",
@@ -14998,7 +15041,7 @@
     {
       "file": "apps/mobile/app/index.tsx",
       "find": "  useEffect(() => {\n    if (!hasSession || onShareSelect) return;\n    void registerPushToken().catch(() => undefined);\n  }, [hasSession, onShareSelect]);\n",
-      "replace": "  usePushWhenAccountHasBot(\n    hasSession && !onShareSelect,\n    bots.length > 0 || spaces.some((space) => space.bots.length > 0),\n  );\n",
+      "replace": "  usePushWhenAccountHasBot(hasSession && !onShareSelect, bots, spaces);\n",
       "requires": [
         "apps/mobile/lib/dozo-push-on-first-bot.ts"
       ],
@@ -16458,7 +16501,7 @@
     {
       "file": "apps/mobile/app/bot-settings.tsx",
       "find": "import { thinkingLevelLabel } from \"@rakazo/i18n/thinking-level\";\nimport { typeScale }",
-      "replace": "import { thinkingLevelLabel } from \"@rakazo/i18n/thinking-level\";\nimport { credentialForModel } from \"@rakazo/core\";\nimport { useDozoRestNote } from \"../lib/dozo-model-rests\";\nimport { typeScale }",
+      "replace": "import { thinkingLevelLabel } from \"@rakazo/i18n/thinking-level\";\nimport { useDozoPickedRestNote } from \"../lib/dozo-model-rests\";\nimport { typeScale }",
       "requires": [
         "apps/mobile/lib/dozo-model-rests.ts"
       ],
@@ -16467,13 +16510,13 @@
     {
       "file": "apps/mobile/app/bot-settings.tsx",
       "find": "    savedThinkingLevel,\n  } = modelState;\n  const connectChoices",
-      "replace": "    savedThinkingLevel,\n  } = modelState;\n  const dozoRestNote = useDozoRestNote();\n  const effectiveProvider = selectedModel?.provider ?? me?.defaultProvider ?? null;\n  const effectiveModelId = selectedModel?.modelId ?? me?.defaultModel ?? null;\n  const effectiveCredential = credentialForModel(credentials, effectiveProvider, effectiveModelId);\n  const connectChoices",
+      "replace": "    savedThinkingLevel,\n  } = modelState;\n  const dozoRestNote = useDozoPickedRestNote(credentials, selectedModel, me);\n  const connectChoices",
       "reason": "model rests on mobile: the bot's settings read which of the person's models rest now"
     },
     {
       "file": "apps/mobile/app/bot-settings.tsx",
       "find": "            <SettingsGroup label={t`Model`} footer={modelMetaError ?? undefined}>",
-      "replace": "            <SettingsGroup\n              label={t`Model`}\n              footer={\n                modelMetaError ??\n                dozoRestNote(effectiveCredential?.id, effectiveModelId ?? \"\") ??\n                undefined\n              }\n            >",
+      "replace": "            <SettingsGroup label={t`Model`} footer={modelMetaError ?? dozoRestNote}>",
       "reason": "model rests on mobile: the bot's model, its own or the main one, says under its group when it opens again while it rests"
     },
     {
@@ -17321,8 +17364,8 @@
     },
     {
       "file": "apps/web/src/pages/Shell.tsx",
-      "find": "<Transcript key={activeSnapshot?.threadId} {...transcriptProps} />",
-      "replace": "<Transcript key={activeSnapshot?.threadId} {...transcriptProps} dozoLoaded={activeSnapshot !== null} />",
+      "find": "{...transcriptProps} floatingHeader />",
+      "replace": "{...transcriptProps} floatingHeader dozoLoaded={activeSnapshot !== null} />",
       "reason": "empty chat dragon: the shell draws the transcript before the chat's snapshot arrives; it says when it has (no line added: the file is at its line limit)"
     },
     {
@@ -17430,13 +17473,13 @@
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
       "find": "{\n  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 111,",
-      "replace": "{\n  \"apps/api/src/account/account-import.ts\": 28,\n  \"apps/api/src/app.ts\": 78,\n  \"apps/api/src/integrations/plugin-submissions.ts\": 2,\n  \"apps/api/src/routes/threads.ts\": 27,\n  \"apps/api/src/threads/thread-dispatch.ts\": 20,\n  \"apps/mobile/app/bot-settings.tsx\": 19,\n  \"apps/mobile/app/index.tsx\": 21,\n  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 111,",
+      "replace": "{\n  \"apps/api/src/account/account-import.ts\": 28,\n  \"apps/api/src/app.ts\": 78,\n  \"apps/api/src/integrations/plugin-submissions.ts\": 2,\n  \"apps/api/src/routes/threads.ts\": 27,\n  \"apps/api/src/threads/thread-dispatch.ts\": 17,\n  \"apps/mobile/app/bot-settings.tsx\": 15,\n  \"apps/mobile/app/index.tsx\": 21,\n  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 111,",
       "reason": "repository checks on the branded tree: an entry is the exact number of lines past the 1000-line limit, and the anchored rules change it for account-import.ts, app.ts, plugin-submissions.ts, threads.ts, thread-dispatch.ts, bot-settings.tsx, index.tsx"
     },
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
       "find": "  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 111,\n  \"apps/www/src/components/ProductDemo.tsx\": 422,",
-      "replace": "  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 111,\n  \"apps/web/src/lib/calls/call-session.ts\": 16,\n  \"apps/web/src/pages/Shell.tsx\": 12,\n  \"apps/web/src/pages/auth/Auth.tsx\": 42,\n  \"apps/web/src/pages/shell/bots/bot-panel.tsx\": 14,\n  \"apps/web/src/pages/shell/composer/use-composer-actions.ts\": 2,\n  \"apps/www/src/components/ProductDemo.tsx\": 422,",
+      "replace": "  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 111,\n  \"apps/web/src/lib/calls/call-session.ts\": 16,\n  \"apps/web/src/pages/Shell.tsx\": 8,\n  \"apps/web/src/pages/auth/Auth.tsx\": 42,\n  \"apps/web/src/pages/shell/bots/bot-panel.tsx\": 14,\n  \"apps/web/src/pages/shell/composer/use-composer-actions.ts\": 2,\n  \"apps/www/src/components/ProductDemo.tsx\": 422,",
       "reason": "repository checks on the branded tree: an entry is the exact number of lines past the 1000-line limit, and the anchored rules change it for call-session.ts, Shell.tsx, Auth.tsx, bot-panel.tsx, use-composer-actions.ts"
     },
     {
@@ -18940,7 +18983,7 @@
     {
       "file": "apps/web/src/pages/shell/chat/message-view.tsx",
       "find": "          if (isToolActivityBlock(block)) return null;\n          if (block.kind === \"handoff\") {",
-      "replace": "          if (isToolActivityBlock(block)) return null;\n          // A one-to-one chat names no members: its handoff links to the other bot's chat.\n          if (block.kind === \"handoff\" && memberName?.(block.toBotId) === undefined) {\n            return (\n              <DozoHandoffMarker\n                key={i}\n                block={block}\n                botId={message.botId}\n                peerBot={peerBot}\n                onOpenBot={onOpenBot}\n              />\n            );\n          }\n          if (block.kind === \"handoff\") {",
+      "replace": "          if (isToolActivityBlock(block)) return null;\n          // A one-to-one chat names no members: its handoff links to the other bot's chat.\n          if (block.kind === \"handoff\" && memberName?.(block.toBotId) === undefined) {\n            const { botId } = message;\n            return <DozoHandoffMarker key={i} {...{ block, botId, peerBot, onOpenBot }} />;\n          }\n          if (block.kind === \"handoff\") {",
       "requires": [
         "apps/web/src/pages/shell/dozo-handoff-marker-lazy.tsx"
       ],
@@ -20304,8 +20347,14 @@
     },
     {
       "file": "apps/web/src/lib/pages/use-artifact-image.ts",
-      "find": "    setSrc(null);\n    if (!enabled || (!botId && !groupId)) return;",
-      "replace": "    setSrc(pendingArtifactSrc(artifactId));\n    if (isPendingArtifactId(artifactId) || !enabled || (!botId && !groupId)) return;",
+      "find": "    setImage(null);\n    if (!enabled || (!botId && !groupId)) return;",
+      "replace": "    setImage(null);\n    if (isPendingArtifactId(artifactId) || !enabled || (!botId && !groupId)) return;",
+      "reason": "attachments at once: a picture still uploading shows from the device and is never fetched"
+    },
+    {
+      "file": "apps/web/src/lib/pages/use-artifact-image.ts",
+      "find": "  return enabled && target && image?.key === downloadKey({ target, artifactId }) ? image.src : null;",
+      "replace": "  if (isPendingArtifactId(artifactId)) return pendingArtifactSrc(artifactId);\n  return enabled && target && image?.key === downloadKey({ target, artifactId })\n    ? image.src\n    : null;",
       "reason": "attachments at once: a picture still uploading shows from the device and is never fetched"
     },
     {
@@ -20731,8 +20780,8 @@
     },
     {
       "file": "apps/mobile/components/thread/thread-screen.tsx",
-      "find": "  const transcript = useThreadTranscript(snap?.messages, inGroup);\n",
-      "replace": "  const offeredMessages = useMemo(() => dozoOfferedAnswers(snap, userId), [snap, userId]);\n  const transcript = useThreadTranscript(offeredMessages, inGroup);\n",
+      "find": "  const transcript = useThreadTranscript(snap?.messages, inGroup, pinnedNewerCursor);\n",
+      "replace": "  const offeredMessages = useMemo(() => dozoOfferedAnswers(snap, userId), [snap, userId]);\n  const transcript = useThreadTranscript(offeredMessages, inGroup, pinnedNewerCursor);\n",
       "requires": [
         "packages/core/src/dozo-offered-answers.ts"
       ],
@@ -21883,8 +21932,8 @@
     },
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
-      "find": "  \"packages/adapters/src/runtime/scripted-runtime.ts\": 24,\n  \"packages/auth/src/index.ts\": 266,\n  \"packages/core/src/node/desktop-runtime.ts\": 192,",
-      "replace": "  \"packages/adapters/src/runtime/scripted-runtime.ts\": 24,\n  \"packages/auth/src/index.ts\": 323,\n  \"packages/core/src/node/desktop-runtime.ts\": 192,",
+      "find": "  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts\": 233,\n  \"packages/auth/src/index.ts\": 266,\n  \"packages/core/src/node/desktop-runtime.ts\": 192,",
+      "replace": "  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts\": 233,\n  \"packages/auth/src/index.ts\": 323,\n  \"packages/core/src/node/desktop-runtime.ts\": 192,",
       "reason": "repository checks on the branded tree: an entry is the exact number of lines past the 1000-line limit, and the anchored rules change it for index.ts"
     },
     {

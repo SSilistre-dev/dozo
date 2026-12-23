@@ -13,7 +13,12 @@ import { registerPushToken } from "./notifications/push";
  * there: the saved inbox supplies the bot at once, and an offline open with no saved inbox
  * registers late.
  */
-export function usePushWhenAccountHasBot(enabled: boolean, hasBot: boolean) {
+export function usePushWhenAccountHasBot(
+  enabled: boolean,
+  bots: readonly unknown[],
+  spaces: readonly { bots: readonly unknown[] }[],
+) {
+  const hasBot = bots.length > 0 || spaces.some((space) => space.bots.length > 0);
   const registered = useRef(false);
   useEffect(() => {
     if (!enabled) {

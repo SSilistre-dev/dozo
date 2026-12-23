@@ -140,10 +140,10 @@ import {
   DozoChatAddress,
   DozoChatSwitcher,
   DozoNewChatItem,
+  dozoAlertRoute,
   dozoBotChatsChanged,
   dozoChatInput,
   dozoChatOf,
-  dozoChatPath,
   dozoChatRpc,
   dozoChatTarget,
   dozoExtraChatOpen,
@@ -316,10 +316,15 @@ describe("the chat lists", () => {
     );
     await vi.waitFor(() => expect(container.querySelector("[data-dozo-bot-chat]")).not.toBeNull());
     expect(api.list).toHaveBeenCalledWith({});
-    expect(dozoChatPath("bot-1", "chat-1")).toBe("/app/bot-1?chat=chat-1");
-    expect(dozoChatPath("bot-1", "main")).toBe("/app/bot-1");
-    expect(dozoChatPath("bot-2", "chat-1")).toBe("/app/bot-2");
-    expect(dozoChatPath("bot-1")).toBe("/app/bot-1");
+    const alert = (botId: string, threadId?: string, route = `/app/${botId}`) =>
+      dozoAlertRoute({ botId, threadId }, route);
+    expect(alert("bot-1", "chat-1")).toBe("/app/bot-1?chat=chat-1");
+    expect(alert("bot-1", "main")).toBe("/app/bot-1");
+    expect(alert("bot-2", "chat-1")).toBe("/app/bot-2");
+    expect(alert("bot-1")).toBe("/app/bot-1");
+    // A group's alert, and one with no bot, keep the route upstream picked.
+    expect(alert("bot-1", "chat-1", "/app/g/group-1")).toBe("/app/g/group-1");
+    expect(dozoAlertRoute({}, "/app/undefined")).toBe("/app/undefined");
     // On the bot's main chat, an alert from its extra chat is not about the chat on screen.
     expect(dozoIsOpenChat("bot-1", "chat-1")).toBe(false);
     expect(dozoIsOpenChat("bot-1", "main")).toBe(true);

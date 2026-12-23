@@ -14,7 +14,6 @@ import {
   dozoDraftKey,
   dozoHelperTarget,
   dozoIsChatBody,
-  dozoOfferKey,
   dozoPageReplyKey,
   dozoSavedChatTarget,
   dozoSnapshotIs,
@@ -115,14 +114,6 @@ it("names the chat a helper's Stop is for", () => {
     chatId: "chat-1",
     messageId: "message-1",
   });
-});
-
-// Text offered to a composer (an app card's message, a page's reply) waits under the key the
-// chat's composer listens on, which is its chat key: an extra chat's own, never its bot's.
-it("offers text to the chat that holds the card, by that chat's key", () => {
-  expect(dozoOfferKey({ botId: "bot-1" }, undefined)).toBe("bot-1");
-  expect(dozoOfferKey({ botId: "bot-1" }, "chat-1")).toBe("chat-1");
-  expect(dozoOfferKey({ groupId: "group-1" }, undefined)).toBe("group-1");
 });
 
 it("waits a page's reply under the extra chat the page sits on, else under the page's chat", () => {

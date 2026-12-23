@@ -76,11 +76,8 @@ const ALLOWED: Entry[] = [
   },
   { file: "app/(settings)/organization/members.tsx", why: "a member's spending cap, no purchase" },
   { file: "components/inbox/onboarding-checklist.tsx", why: "credits a step gives, no purchase" },
-  {
-    file: "components/thread/products-block.tsx",
-    why: "a comment about a shop's item, no wording",
-  },
   { file: "components/thread/thread-cart.ts", why: "a cart of shop items, no plan or credits" },
+  { file: "lib/thread/thread-voice.ts", why: "code that reads a voice call's `plan`, no wording" },
   { file: "lib/api/api-live.ts", why: "a timeout of the live event stream" },
   {
     file: "app/(settings)/signup-survey.tsx",

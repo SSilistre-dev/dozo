@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   chatThreadKey,
   dozoChatOf,
+  dozoChatSearch,
   dozoExtraChatOpen,
   dozoOpenChat,
   dozoTargetDraftKey,
@@ -44,5 +45,13 @@ describe("the open extra chat", () => {
     setDozoOpenChat({ botId: "bot-1", chatId: "chat-1" });
     const extra = { chatBotId: "bot-1", chatId: "chat-1" } as unknown as { botId: string };
     expect(dozoTargetDraftKey(extra)).toBe("bot:bot-1:chat:chat-1");
+  });
+
+  it("remembers the extra chat in the address the app reopens, never in another bot's", () => {
+    expect(dozoChatSearch("bot-1")).toBe("");
+    setDozoOpenChat({ botId: "bot-1", chatId: "chat-1" });
+    expect(dozoChatSearch("bot-1")).toBe("?chat=chat-1");
+    expect(dozoChatSearch("bot-2")).toBe("");
+    expect(dozoChatSearch(undefined)).toBe("");
   });
 });
