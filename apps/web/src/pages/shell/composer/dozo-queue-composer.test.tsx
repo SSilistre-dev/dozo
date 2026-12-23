@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import type { ComposerMention } from "@rakazo/core";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ComponentProps, ReactNode } from "react";
 import { act } from "react";
@@ -10,6 +11,7 @@ const api = vi.hoisted(() => ({
   send: vi.fn(),
   toastError: vi.fn(),
   sendDisabled: false,
+  mentions: [] as ComposerMention[],
 }));
 
 vi.mock("../../../lib/query/rpc", () => {
@@ -59,7 +61,7 @@ vi.mock("./composer", async () => {
         running={props.running}
         sendDisabled={api.sendDisabled}
         onSend={() => {
-          void props.onSend("hello", [], "nonce-1").then(api.send);
+          void props.onSend("hello", api.mentions, "nonce-1").then(api.send);
         }}
       />
     ),
@@ -101,6 +103,7 @@ const click = async (button: HTMLButtonElement | null) => {
 beforeEach(() => {
   vi.clearAllMocks();
   api.sendDisabled = false;
+  api.mentions = [];
   ownSend.mockResolvedValue(true);
   api.enqueue.mockResolvedValue({ id: "q-1" });
   container = document.createElement("div");
@@ -128,6 +131,14 @@ it("queues the draft instead of sending it, and the composer clears it", async (
   expect(api.enqueue).toHaveBeenCalledWith({ botId: "bot-1", text: "hello" });
   expect(ownSend).not.toHaveBeenCalled();
   expect(api.send).toHaveBeenCalledWith(true);
+});
+
+it("sends a draft that names a teammate, who the queue would never tell", async () => {
+  api.mentions = [{ kind: "person", id: "user-2", name: "Bea" }];
+  await render();
+  await click(queueButton());
+  expect(api.enqueue).not.toHaveBeenCalled();
+  expect(ownSend).toHaveBeenCalledWith("hello", api.mentions, "nonce-1");
 });
 
 it("keeps Send going into the running turn, also after a queue", async () => {
