@@ -28,9 +28,9 @@ interface HomeAccess {
 
 /**
  * A computer's home for the move: a running one is changed through the computer itself, since
- * its bots could swap a folder for a link under the server; a stopped one is changed on the
- * server while its `maintenanceId` keeps it from starting (`provisionComputer` refuses a held
- * computer). A computer starting or stopping refuses.
+ * its bots could swap a folder for a link under the server; a stopped one, idle ones included
+ * (`suspended`), is changed on the server while its `maintenanceId` keeps it from starting
+ * (`provisionComputer` refuses a held computer). A computer starting or stopping refuses.
  */
 export async function openHome(
   deps: ComputerMoveDeps,
@@ -48,7 +48,7 @@ export async function openHome(
     return runningHome(deps, { ...computer, providerRef: current.providerRef }, root, context);
   }
   const claimed = await deps.prisma.computer.updateMany({
-    where: { id: computer.id, state: "stopped", maintenanceId: null },
+    where: { id: computer.id, state: { in: ["stopped", "suspended"] }, maintenanceId: null },
     data: { maintenanceId: holdId(botId) },
   });
   if (claimed.count !== 1) throw new BotFilesNotMovedError();

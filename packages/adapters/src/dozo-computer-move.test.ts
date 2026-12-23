@@ -70,7 +70,11 @@ async function put(file: string, content: string | Buffer = "x") {
 }
 
 const matches = (row: object, where: Record<string, unknown>) =>
-  Object.entries(where).every(([key, value]) => (row as Record<string, unknown>)[key] === value);
+  Object.entries(where).every(([key, value]) => {
+    const held = (row as Record<string, unknown>)[key];
+    const among = (value as { in?: unknown[] } | null)?.in;
+    return among ? among.includes(held) : held === value;
+  });
 
 const prisma = () =>
   ({
@@ -488,6 +492,16 @@ describe("moving a bot's files when it switches computers", () => {
     expect(await readFile(ownPath("notes.txt"), "utf8")).toBe("alpha notes");
   });
 
+  it("from a Team Computer that went idle, on the server, and lets it wake after", async () => {
+    team().state = "suspended";
+    await expect(move(team(), own())).resolves.toBe("switched");
+    expect(await readFile(ownPath("notes.txt"), "utf8")).toBe("alpha notes");
+    expect(existsSync(teamPath(`bots/${A}`))).toBe(false);
+    expect(existsSync(teamPath(`bots/${B}/notes.txt`))).toBe(true);
+    expect(sandbox.workspaceDirectories).not.toHaveBeenCalled();
+    expect(team()).toMatchObject({ state: "suspended", maintenanceId: null });
+  });
+
   it("refuses while a computer is starting, or held by another switch or an update", async () => {
     team().state = "booting";
     await expect(move(team(), own())).rejects.toThrow(BOT_FILES_NOT_MOVED);
@@ -598,6 +612,19 @@ describe("finishing a switch that stopped part way", () => {
     expect(team().maintenanceId).toBeNull();
     expect(own().maintenanceId).toBeNull();
     expect(botA().computerSwitching).toBe(false);
+  });
+
+  it("clears a Team Computer that went idle, but not one an update holds", async () => {
+    botA().computerId = "own";
+    team().state = "suspended";
+    team().maintenanceId = "update-1";
+    await expect(recover()).resolves.toBe(false);
+    expect(existsSync(teamPath(`bots/${A}`))).toBe(true);
+    team().maintenanceId = null;
+    await expect(recover()).resolves.toBe(true);
+    expect(existsSync(teamPath(`bots/${A}`))).toBe(false);
+    expect(existsSync(teamPath(profile))).toBe(false);
+    expect(team()).toMatchObject({ state: "suspended", maintenanceId: null });
   });
 
   it("clears a running Team Computer through the computer", async () => {
