@@ -126,6 +126,7 @@ apps/web/src/pages/shell/composer/composer.test.tsx	offers no billing action to 
 apps/web/src/pages/shell/composer/composer.test.tsx	says why computer hours ran out on a active plan (cancelling: false) and opens billing	b	plan limits and error copy: a named provider is the sentence's subject, and Free's computer limit has its own sentence
 apps/web/src/pages/shell/composer/composer.test.tsx	shows a readable run error with raw details, while preserving send errors	b	plan limits and error copy: a named provider is the sentence's subject, and Free's computer limit has its own sentence
 apps/web/src/pages/shell/bots/create-bot-dialog.test.tsx	CreateBotDialog draws the account's set without offering another, and leaves the set to the server	b	the Dozo avatar sets replace upstream's
+apps/web/src/pages/shell/bots/create-bot-dialog.test.tsx	CreateBotDialog holds the submitted look until creation fails and allows a new look on retry	b	the Dozo avatar sets replace upstream's
 apps/web/src/pages/shell/bots/create-bot-dialog.test.tsx	CreateBotDialog sends a studio shape without an organic family	b	the Dozo avatar sets replace upstream's
 apps/web/src/pages/shell/bots/create-bot-dialog.test.tsx	CreateBotDialog sends the Rakazo preview id without an organic family	b	the Dozo avatar sets replace upstream's
 apps/web/src/pages/shell/bots/create-bot-dialog.test.tsx	CreateBotDialog sends the organic family the preview draws	b	the Dozo avatar sets replace upstream's
@@ -133,6 +134,7 @@ apps/web/src/pages/shell/bots/create-bot-dialog.test.tsx	retains the preview ide
 apps/web/src/pages/shell/chat/message-cards.test.tsx	links OAuth failures in chat to the shared recovery guide without approving the server	b	Dozo has no docs site: no troubleshooting link
 apps/web/src/pages/shell/chat/message-view.test.tsx	keeps an edit made after a save when the saved status arrives late	b	skill drafts: the fork's draft card replaces upstream's and reads the server
 apps/web/src/pages/shell/computers/use-computer.test.tsx	offers Upgrade instead of a retry once the computer hours are spent	b	plan limits: only a member who manages billing is offered Upgrade
+apps/web/src/pages/shell/sidebar/use-sidebar-resize.test.tsx	abandons the preview when the overlay removes the separator	b	Dozo look: the sidebar starts at the chat design's width
 apps/web/src/pages/shell/sidebar/use-sidebar-resize.test.tsx	cancels a drag without changing its saved width	b	Dozo look: the sidebar starts at the chat design's width
 apps/web/src/pages/shell/sidebar/use-sidebar-resize.test.tsx	does not treat a drag back to its starting point as a toggle	b	Dozo look: the sidebar starts at the chat design's width
 apps/web/src/pages/shell/sidebar/use-sidebar-resize.test.tsx	limits the sidebar on viewport resize without discarding the preferred width	b	Dozo look: the sidebar starts at the chat design's width
@@ -376,6 +378,7 @@ packages/db/src/billing/billing.test.ts	model access credits with balance 0n and
 packages/db/src/billing/billing.test.ts	model access null with balance 0n and null: false	b	Free plan: every organization can run bots, also one that never chose how to pay
 packages/db/src/computers/computers.test.ts	ensureComputerRecord does not enforce anything when the cap is unset	b	site settings: the per-person computer cap is the admin page's value
 packages/db/src/computers/computers.test.ts	ensureComputerRecord enforces the cap for a new computer when the user is at the limit	b	site settings: the per-person computer cap is the admin page's value
+packages/page-kit/src/kit/records.test.tsx	useCollection asks nothing where the host serves no lists	a	the message names Dozo
 packages/page-kit/src/validate.test.ts	checkPageSource accepts every runtime helper by name and rejects an import the kit does not have	b	pages import the page kit as dozo/page
 packages/page-kit/src/validate.test.ts	checkPageSource accepts imports of React and the kit, which change nothing	b	pages import the page kit as dozo/page
 packages/page-kit/src/validate.test.ts	checkPageSource rejects a default import from the kit	b	pages import the page kit as dozo/page
