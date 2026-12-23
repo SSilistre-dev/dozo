@@ -587,8 +587,12 @@ After a release is verified healthy (still under the deploy lock), `deploy.sh` r
 - Rollback: the running, previous and newest tags stay, so `deploy.sh rollback <previous>` keeps
   working; going back further than the kept tags needs a deploy of that commit again (a rebuild, or
   a send of the missing layers).
+- The panel's own nightly clean-up removes stopped containers and every image no container uses,
+  whatever this script keeps. The `computer-image` service runs only so that the current
+  `rakazo/computer` stays; the previous release's images do go, so a rollback after that night
+  needs a deploy of the old commit again.
 - Bot computers: a sleeping computer is a stopped container and keeps its image, so that image
-  stays. On the next wake the supervisor compares the container's image with the current
+  stays (until the panel's clean-up removes the container too). On the next wake the supervisor compares the container's image with the current
   `rakazo/computer` and, when they differ, replaces the container whether or not the old image
   still exists. What is lost is the old container's own writable layer (files written outside the
   mounted home); the home volume stays. Cleanup therefore changes nothing for a computer.
@@ -617,7 +621,9 @@ A deploy ends with the tag it replaced. `dozo/deploy/deploy.sh rollback <tag>` p
 that tag again and checks health; the running, previous and newest tags stay on the host (Old images on the host)
 (`ssh <host> docker images dozo/app`). It restores the code and the theme, not the data: migrations
 that ran stay applied, which upstream keeps compatible with the previous release. The compose file
-in the panel stays the newest one.
+in the panel stays the newest one, except after a deployment the panel itself reports as failed: then
+`deploy.sh` puts the one before it back, because a file the panel refuses would fail the rollback too.
+The panel adds a network to every service, so none may set `network_mode`.
 
 Before going back to a commit without `bridge.sh`, or deploying from the panel by hand, make sure
 no copy is left: `ssh <host> docker ps -f name=bridge` shows none, or remove them as above (the
@@ -861,6 +867,8 @@ out of:
   memory ceilings together, and how many have none; a computer in the `dead` state is a `FAULT`.
   The supervisor gives computers no restart policy, so a crashed computer is just stopped: only a
   memory kill (above) is told apart from a normal stop.
+- The bot computers' image: `FAULT` when the image the supervisor starts computers from is not on
+  the host. Everything else stays healthy then, but no computer starts.
 - Computer images: one line with how many `rakazo/computer` images no container uses and the space
   they hold. Nothing is removed by the check.
 - Reclaimable space: one line, `reclaimable: images <size>, build cache <size>; tags: <repo> <count>, ...` (`not measured` when `docker system df`, which sizes every project's volumes, fails or takes longer than 20 seconds),
