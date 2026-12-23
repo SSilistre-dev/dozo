@@ -44,8 +44,12 @@ set_=$(config TRUSTED_PROXIES=dokploy-traefik DOZO_ORIGIN_SOURCE_RANGE=198.51.10
 
 # The panel's nightly clean-up removes every image no container uses. One service that keeps running
 # holds the image the supervisor starts bot computers from; `computer` itself must still exit.
-held=$(jq -r '.services["computer-image"] | "\(.image) \(.restart) \(.entrypoint | join(" ")) \(.network_mode)"' <<<"$base")
-[ "$held" = "$(envv "$base" supervisor RAKAZO_COMPUTER_IMAGE) unless-stopped sleep infinity none" ] || bad "computer-image does not hold the supervisor's computer image: '$held'"
+held=$(jq -r '.services["computer-image"] | "\(.image) \(.restart) \(.entrypoint | join(" "))"' <<<"$base")
+[ "$held" = "$(envv "$base" supervisor RAKAZO_COMPUTER_IMAGE) unless-stopped sleep infinity" ] || bad "computer-image does not hold the supervisor's computer image: '$held'"
+# The panel adds a network to every service, and Compose refuses one that also sets network_mode: the
+# whole deployment is rejected, and with it the rollback.
+moded=$(jq -r '.services | to_entries[] | select(.value.network_mode) | .key' <<<"$base")
+[ -z "$moded" ] || bad "network_mode is set, which the panel's own network makes invalid: $moded"
 [ "$(jq -r '.services.computer.command | join(" ")' <<<"$base")" = true ] || bad "computer no longer exits, and the supervisor waits for it to"
 
 # Port previews: off unless the panel sets them. The address pattern reaches the three services
