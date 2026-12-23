@@ -1937,8 +1937,8 @@
     },
     {
       "file": "packages/adapters/src/runs/executor/executor.ts",
-      "find": "      if (!claim) {\n        await holdRunForChat(baseDeps, run);\n        return;\n      }",
-      "replace": "      if (!claim) {\n        await holdRunForChat(baseDeps, run);\n        // No signal from the wake: a refused claim writes nothing, a claim set back has signalled,\n        // a handover signals itself.\n        return false;\n      }",
+      "find": "    if (!claim) {\n      await holdRunForChat(baseDeps, run);\n      return;\n    }",
+      "replace": "    if (!claim) {\n      await holdRunForChat(baseDeps, run);\n      // No signal from the wake: a refused claim writes nothing, a claim set back has signalled,\n      // a handover signals itself.\n      return false;\n    }",
       "reason": "queued work: the sweep wakes every queued run every half minute, and a run still waiting behind busy work is refused without any change, so its wake no longer signals a runs change and open apps stop reading their runs and queue again each time"
     },
     {
@@ -3701,8 +3701,8 @@
     },
     {
       "file": "packages/adapters/src/runs/assembly/run-assembly.ts",
-      "find": "      ? hostedMediaWithinAllowance(hold.deps.prisma, services.mediaGeneration).then(\n",
-      "replace": "      ? planRunServices(services, hold).then((plan) => hostedMediaWithinAllowance(hold.deps.prisma, plan.mediaGeneration)).then(\n",
+      "find": "          hostedMediaWithinAllowance(hold.deps.prisma, services.mediaGeneration).then(\n",
+      "replace": "          planRunServices(services, hold)\n            .then((plan) => hostedMediaWithinAllowance(hold.deps.prisma, plan.mediaGeneration))\n            .then(\n",
       "requires": [
         "packages/adapters/src/dozo-plans.ts"
       ],
@@ -3710,8 +3710,8 @@
     },
     {
       "file": "packages/adapters/src/runs/assembly/run-assembly.ts",
-      "find": "import { bestEffort } from \"@rakazo/logging\";\nimport { resolveRunMediaSources }",
-      "replace": "import { bestEffort } from \"@rakazo/logging\";\nimport { planRunServices } from \"../../dozo-plans.js\";\nimport { resolveRunMediaSources }",
+      "find": "import { bestEffort, getLogger } from \"@rakazo/logging\";\nimport { resolveRunMediaSources }",
+      "replace": "import { bestEffort, getLogger } from \"@rakazo/logging\";\nimport { planRunServices } from \"../../dozo-plans.js\";\nimport { resolveRunMediaSources }",
       "requires": [
         "packages/adapters/src/dozo-plans.ts"
       ],
@@ -4150,8 +4150,8 @@
     },
     {
       "file": "apps/mobile/app/(settings)/billing.tsx",
-      "find": "        ) : null}\n        {canBuy || offersStorePlan(status) ? (\n",
-      "replace": "        ) : null}\n        {status.sharedSpace && (\n          <SettingsRow\n            title={t`Shared space`}\n            detail={currentTier ? undefined : status.sharedSpace.plan}\n            value={t`${ph({ used: formatFileSize(status.sharedSpace.usedBytes) })} of ${ph({ total: formatFileSize(status.sharedSpace.limitBytes) })}`}\n          />\n        )}\n        {canBuy || offersStorePlan(status) ? (\n",
+      "find": "        ) : null}\n        {status.canManage && !status.storeManaged ? (\n",
+      "replace": "        ) : null}\n        {status.sharedSpace && (\n          <SettingsRow\n            title={t`Shared space`}\n            detail={currentTier ? undefined : status.sharedSpace.plan}\n            value={t`${ph({ used: formatFileSize(status.sharedSpace.usedBytes) })} of ${ph({ total: formatFileSize(status.sharedSpace.limitBytes) })}`}\n          />\n        )}\n        {status.canManage && !status.storeManaged ? (\n",
       "reason": "plans: the mobile Billing screen shows the shared space in use, and the plan's name where no paid plan's row already does"
     },
     {
@@ -4162,9 +4162,9 @@
     },
     {
       "file": "apps/mobile/app/(settings)/billing.tsx",
-      "find": "        {canBuy || offersStorePlan(status) ? (\n          <SettingsRow\n            title={plan && !status.byokFreeUntil ? t`Change plan` : t`Choose a plan`}\n            chevron=\"right\"\n            onPress={() => openFromSettingsSheet(router, \"/paywall?dismissible=1\")}\n          />\n        ) : null}\n",
-      "replace": "        {offersStorePlan(status) ||\n        (canBuy && (paidPlanOnSale(status) || ownKeyCents || recurring)) ? (\n          <SettingsRow\n            title={plan && !status.byokFreeUntil ? t`Change plan` : t`Choose a plan`}\n            chevron=\"right\"\n            onPress={() => openFromSettingsSheet(router, \"/paywall?dismissible=1\")}\n          />\n        ) : status.canManage && planHasNoComputer(status) && tiers[0]?.comingSoon ? (\n          <SettingsRow title={tiers[0].name} value={t`Coming soon`} />\n        ) : null}\n",
-      "reason": "plans: mobile Billing offers the plan picker only while a paid plan is on sale or the organization already pays; while every plan is coming soon a Free owner sees one plain row naming it, with no price and nothing to open (the store build never shows the screen)"
+      "find": "        {status.canManage && !status.storeManaged ? (\n          <SettingsRow\n            title={plan && !status.byokFreeUntil ? t`Change plan` : t`Choose a plan`}\n            chevron=\"right\"\n            onPress={() => openFromSettingsSheet(router, \"/paywall?dismissible=1\")}\n          />\n        ) : null}\n",
+      "replace": "        {status.canManage &&\n        !status.storeManaged &&\n        (paidPlanOnSale(status) || ownKeyCents || recurring) ? (\n          <SettingsRow\n            title={plan && !status.byokFreeUntil ? t`Change plan` : t`Choose a plan`}\n            chevron=\"right\"\n            onPress={() => openFromSettingsSheet(router, \"/paywall?dismissible=1\")}\n          />\n        ) : status.canManage && planHasNoComputer(status) && tiers[0]?.comingSoon ? (\n          <SettingsRow title={tiers[0].name} value={t`Coming soon`} />\n        ) : null}\n",
+      "reason": "plans: mobile Billing offers the plan picker, on iOS and Android alike, only while a paid plan is on sale or the organization already pays; while every plan is coming soon a Free owner sees one plain row naming it, with no price and nothing to open (the store build never shows the screen)"
     },
     {
       "file": "packages/core/src/runs/run-error.ts",
@@ -5481,8 +5481,8 @@
     },
     {
       "file": "apps/mobile/app/(settings)/billing.tsx",
-      "find": "import { rememberReferral } from \"../../lib/billing/referral\";\nimport { offersStorePlan,",
-      "replace": "import { rememberReferral } from \"../../lib/billing/referral\";\nimport { DozoPlanEndRow } from \"../../components/dozo-plan-end-row\";\nimport { offersStorePlan,",
+      "find": "import { rememberReferral } from \"../../lib/billing/referral\";\nimport { useWebCheckout }",
+      "replace": "import { rememberReferral } from \"../../lib/billing/referral\";\nimport { DozoPlanEndRow } from \"../../components/dozo-plan-end-row\";\nimport { useWebCheckout }",
       "requires": [
         "apps/mobile/components/dozo-plan-end-row.tsx"
       ],
@@ -17473,14 +17473,14 @@
     },
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
-      "find": "  \"packages/adapters/src/computers/computer-idle.ts\": 7,\n  \"packages/adapters/src/integrations/installed-connectors.ts\": 220,",
-      "replace": "  \"packages/adapters/src/computers/computer-idle.ts\": 7,\n  \"packages/adapters/src/computers/computer-lifecycle.ts\": 20,\n  \"packages/adapters/src/integrations/installed-connectors.ts\": 220,",
+      "find": "  \"packages/adapters/src/computers/computer-idle.ts\": 7,\n  \"packages/adapters/src/integrations/installed-connectors.ts\": 216,",
+      "replace": "  \"packages/adapters/src/computers/computer-idle.ts\": 7,\n  \"packages/adapters/src/computers/computer-lifecycle.ts\": 20,\n  \"packages/adapters/src/integrations/installed-connectors.ts\": 216,",
       "reason": "repository checks on the branded tree: an entry is the exact number of lines past the 1000-line limit, and the anchored rules change it for computer-lifecycle.ts"
     },
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
-      "find": "  \"packages/adapters/src/integrations/installed-connectors.ts\": 220,\n  \"packages/adapters/src/models/model-selection.ts\": 373,\n  \"packages/adapters/src/providers/billing/stripe/stripe-billing.ts\": 260,\n  \"packages/adapters/src/providers/computer/desktop/desktop-sandbox.ts\": 13,",
-      "replace": "  \"packages/adapters/src/integrations/installed-connectors.ts\": 220,\n  \"packages/adapters/src/models/model-selection.ts\": 376,\n  \"packages/adapters/src/providers/billing/stripe/stripe-billing.ts\": 258,\n  \"packages/adapters/src/providers/computer/desktop/desktop-sandbox.ts\": 13,",
+      "find": "  \"packages/adapters/src/integrations/installed-connectors.ts\": 216,\n  \"packages/adapters/src/models/model-selection.ts\": 373,\n  \"packages/adapters/src/providers/billing/stripe/stripe-billing.ts\": 260,\n  \"packages/adapters/src/providers/computer/desktop/desktop-sandbox.ts\": 13,",
+      "replace": "  \"packages/adapters/src/integrations/installed-connectors.ts\": 216,\n  \"packages/adapters/src/models/model-selection.ts\": 376,\n  \"packages/adapters/src/providers/billing/stripe/stripe-billing.ts\": 258,\n  \"packages/adapters/src/providers/computer/desktop/desktop-sandbox.ts\": 13,",
       "reason": "repository checks on the branded tree: an entry is the exact number of lines past the 1000-line limit, and the anchored rules change it for model-selection.ts, stripe-billing.ts"
     },
     {
@@ -22855,9 +22855,15 @@
     },
     {
       "file": "apps/mobile/lib/billing/billing-screen.test.tsx",
-      "find": "  mocks.storefront = storefront;\n  mocks.rpc.mockImplementation(async (method: string) => {\n    if (method === \"billing/status\") return status;",
-      "replace": "  mocks.storefront = storefront;\n  mocks.rpc.mockImplementation(async (method: string) => {\n    if (method === \"billing/status\") return { ...status, byokTiers: [{ tier: \"pro\", monthlyPriceCents: 1000 }] };",
+      "find": "    mocks.storefront = storefront;\n    mocks.rpc.mockImplementation(async (method: string) => {\n      if (method === \"billing/status\") return status;",
+      "replace": "    mocks.storefront = storefront;\n    mocks.rpc.mockImplementation(async (method: string) => {\n      if (method === \"billing/status\")\n        return { ...status, byokTiers: [{ tier: \"pro\", monthlyPriceCents: 1000 }] };",
       "reason": "upstream test on the branded tree: Billing offers a plan change only while a paid plan is on sale, and the test's status sells none, so it gets one and the storefront check still runs"
+    },
+    {
+      "file": "apps/mobile/lib/billing/billing-screen.test.tsx",
+      "find": "      return { ...status, access: false, state: \"none\", hasCustomer: false };",
+      "replace": "      return {\n        ...status,\n        access: false,\n        state: \"none\",\n        hasCustomer: false,\n        byokTiers: [{ tier: \"pro\", monthlyPriceCents: 1000 }],\n      };",
+      "reason": "upstream test on the branded tree: as the rule above, the Android owner is offered the plan picker only while a paid plan is on sale, so the test's status sells one"
     }
   ],
   "assets": {
