@@ -11,7 +11,7 @@ import { queryClient } from "../query/query";
 
 // Runs on the branded tree: the plan offers and the Billing rows exist once the brand rules apply.
 
-const mocks = vi.hoisted(() => ({ rpc: vi.fn(), store: false }));
+const mocks = vi.hoisted(() => ({ rpc: vi.fn(), store: false, platform: { OS: "ios" } }));
 vi.mock("../dozo-store-build", async (original) => ({
   ...(await original<typeof import("../dozo-store-build")>()),
   get storeBuild() {
@@ -72,7 +72,7 @@ vi.mock("react-native", () => {
     ScrollView: View,
     Alert: { alert: vi.fn() },
     Linking: { openURL: vi.fn() },
-    Platform: { OS: "ios" },
+    Platform: mocks.platform,
     Share: { share: vi.fn() },
     StyleSheet: { create: (styles: unknown) => styles },
   };
@@ -114,6 +114,7 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   queryClient.clear();
   mocks.store = false;
+  mocks.platform.OS = "ios";
   container = document.createElement("div");
   document.body.appendChild(container);
   root = createRoot(container);
@@ -131,8 +132,8 @@ async function render(status: object) {
     throw new Error(`Unexpected ${method}`);
   });
   await act(async () => root.render(<BillingScreen />));
-  // The screen reads whether it may link to web checkout; the closed store build never asks.
-  if (!mocks.store)
+  // iOS reads whether it may link to web checkout; Android and the closed store build never ask.
+  if (!mocks.store && mocks.platform.OS === "ios")
     await act(async () => {
       await vi.waitFor(() => expect(queryClient.getQueryData(["web-checkout"])).toBe(true));
     });
@@ -151,7 +152,16 @@ describe("mobile Billing while no paid plan is on sale", () => {
     expect(soon?.textContent).not.toMatch(/\$|49/);
   });
 
-  it("keeps the plan picker once a plan is on sale, with no coming soon row", async () => {
+  it("shows a Free owner on Android the same: no plan picker while nothing is on sale", async () => {
+    mocks.platform.OS = "android";
+    await render(freeOwner);
+    const texts = rows().map((candidate) => candidate.textContent ?? "");
+    expect(texts.some((text) => /Choose a plan|Change plan|Add credits/.test(text))).toBe(false);
+    expect(row("Premium | Coming soon")?.dataset).toMatchObject({ opens: "no" });
+  });
+
+  it.each(["ios", "android"])("keeps the plan picker on %s once a plan is on sale", async (os) => {
+    mocks.platform.OS = os;
     await render({ ...freeOwner, byokTiers: [premium] });
     expect(
       rows().some((candidate) => /Choose a plan|Change plan/.test(candidate.textContent ?? "")),
