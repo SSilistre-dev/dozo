@@ -26,6 +26,7 @@ vi.mock("@lingui/react/macro", () => ({
 }));
 vi.mock("../lib/bootstrap", () => ({
   takeInitialBootstrap: state.take,
+  peekLoadedBootstrap: () => undefined,
   primeSpaceBootstrap: vi.fn(),
   discardPrimedBootstrap: () => {},
 }));

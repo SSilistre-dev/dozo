@@ -144,21 +144,6 @@ export function dozoChatMessages<T>(
 }
 
 /**
- * The key text offered to a chat's composer waits under: the chat's own key, as its composer
- * listens on it (an app card's message, from a card in an extra chat, is that chat's).
- */
-export function dozoOfferKey(
-  target: { botId: string } | { groupId: string },
-  chatId: string | undefined,
-): string {
-  return dozoChatKey({
-    botId: "botId" in target ? target.botId : undefined,
-    groupId: "groupId" in target ? target.groupId : undefined,
-    chatId,
-  })!;
-}
-
-/**
  * The key a page's reply waits under. Going back to the route right under the page, that route's
  * own chat (an extra chat's, when it is one); opening the page's chat anew is its main chat.
  */

@@ -31,7 +31,8 @@ import { usePushWhenAccountHasBot } from "./dozo-push-on-first-bot";
 let root: Root;
 
 function Probe({ enabled, hasBot }: { enabled: boolean; hasBot: boolean }) {
-  usePushWhenAccountHasBot(enabled, hasBot);
+  // The open Space has no bot of its own: one in another Space counts too.
+  usePushWhenAccountHasBot(enabled, [], [{ bots: [] }, { bots: hasBot ? ["bot"] : [] }]);
   return null;
 }
 
@@ -96,8 +97,6 @@ it("waits for a bot again after signing out and into an account without one", as
 
 it("is what the inbox calls, with the account's bots in place of upstream's effect", () => {
   const inbox = readFileSync(join(import.meta.dirname, "../app/index.tsx"), "utf8");
-  expect(inbox).toContain(
-    "usePushWhenAccountHasBot(\n    hasSession && !onShareSelect,\n    bots.length > 0 || spaces.some((space) => space.bots.length > 0),\n  );",
-  );
+  expect(inbox).toContain("usePushWhenAccountHasBot(hasSession && !onShareSelect, bots, spaces);");
   expect(inbox).not.toContain("registerPushToken");
 });

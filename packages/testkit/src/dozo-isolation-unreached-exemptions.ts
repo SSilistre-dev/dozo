@@ -591,7 +591,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "pageReviews/draft",
     kind: "unreached",
     verifiedByCode:
-      'apps/api/src/content/page-collaboration.ts:47 "where: { id: pageId, OR: ownerOnly ? [owner] : [owner, reviewWhere(userId)] }," — the page is found only for its owner or a reviewer it was granted to',
+      'apps/api/src/content/page-collaboration.ts:47 "where: { id: pageId, OR: ownerOnly ? [owner] : [owner, reviewWhere(userId)] }," — the page is found only for its owner or a reader it was shared with',
     reason:
       "The handler found the owner's page; the request id names no revision draft, as the world has none (404).",
   },
@@ -599,7 +599,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "pageReviews/publish",
     kind: "unreached",
     verifiedByCode:
-      'apps/api/src/content/page-collaboration.ts:47 "where: { id: pageId, OR: ownerOnly ? [owner] : [owner, reviewWhere(userId)] }," — the page is found only for its owner or a reviewer it was granted to',
+      'apps/api/src/content/page-collaboration.ts:47 "where: { id: pageId, OR: ownerOnly ? [owner] : [owner, reviewWhere(userId)] }," — the page is found only for its owner or a reader it was shared with',
     reason:
       "The handler found the owner's page; the request id names no revision draft, as the world has none (404).",
   },
@@ -607,7 +607,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "pageReviews/image",
     kind: "unreached",
     verifiedByCode:
-      'apps/api/src/content/page-collaboration.ts:47 "where: { id: pageId, OR: ownerOnly ? [owner] : [owner, reviewWhere(userId)] }," — the page is found only for its owner or a reviewer it was granted to',
+      'apps/api/src/content/page-collaboration.ts:47 "where: { id: pageId, OR: ownerOnly ? [owner] : [owner, reviewWhere(userId)] }," — the page is found only for its owner or a reader it was shared with',
     reason:
       "The handler found the owner's page; the image id names no picture of that version, as the world's page has none (404).",
   },
@@ -615,7 +615,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "pages/readSource",
     kind: "unreached",
     verifiedByCode:
-      'apps/api/src/content/page-source.ts:70 "const stored = await readPageReview(prisma, viewer, input.pageId, async (tx, access) => {" — the page is read through reviewAccess, which finds it only for its owner or a reviewer it was granted to',
+      'apps/api/src/content/page-source.ts:70 "const stored = await readPageReview(prisma, viewer, input.pageId, async (tx, access) => {" — the page is read through reviewAccess, which finds it only for its owner or a reader it was shared with',
     reason:
       "The handler found the owner's page; the world's page declares no live source, so its owner is refused with the same code as a foreigner (403 PAGE_SOURCE_FORBIDDEN).",
   },

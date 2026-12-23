@@ -55,6 +55,7 @@ export const overlays: Surface[] = [
       await scan("category");
       const add = page.getByRole("button", { name: "Add custom", exact: true });
       await add.click();
+      await expect(page.getByRole("menuitem").first()).toBeVisible();
       await scan("add custom menu");
       const count = await page.getByRole("menuitem").count();
       await dismiss(page);

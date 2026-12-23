@@ -204,6 +204,14 @@ export const ROUTE_DATA: readonly RouteData[] = [
     ["GET /api/v1/page-app/changes", "a stream of changes to its page"],
     ["POST /api/v1/page-app/source", "a live reading of a source its page declares"],
     ["POST /api/v1/page-app/source/follow", "a stream of signals to read that source again"],
+    [
+      "POST /api/v1/page-app/collection/read",
+      "the lists its page declares, as its owner shares them",
+    ],
+    [
+      "POST /api/v1/page-app/collection/write",
+      "the changes its page lets an editor make in those lists",
+    ],
   ].map(
     ([route, what]): RouteData => ({
       route: route!,

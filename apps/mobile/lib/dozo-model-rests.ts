@@ -1,5 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
 import { useNow } from "@rakazo/chat-ui/hooks";
+import { credentialForModel } from "@rakazo/core";
 import { useQuery } from "@tanstack/react-query";
 import { useRosterSignals } from "./api/roster-signals";
 import { dateLocaleForUi, useUiLocale } from "./i18n/i18n";
@@ -41,4 +42,16 @@ export function useDozoRestNote() {
     }).format(opens);
     return t`Opens at ${time}`;
   };
+}
+
+/** The note of the model a bot's settings have picked: its own, or the account's main one. */
+export function useDozoPickedRestNote(
+  credentials: readonly (Parameters<typeof credentialForModel>[0][number] & { id: string })[],
+  picked: { provider: string; modelId: string } | null | undefined,
+  me: { defaultProvider?: string | null; defaultModel?: string | null } | null | undefined,
+): string | undefined {
+  const note = useDozoRestNote();
+  const provider = picked?.provider ?? me?.defaultProvider;
+  const modelId = picked?.modelId ?? me?.defaultModel ?? "";
+  return note(credentialForModel(credentials, provider, modelId)?.id, modelId);
 }

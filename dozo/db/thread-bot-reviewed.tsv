@@ -6,9 +6,7 @@ apps/api/src/content/search.ts	AND ((t."botId" IS NOT NULL AND b."conversationMo
 apps/api/src/content/search.ts	INNER JOIN bots b ON b.id = COALESCE(t."botId", t."memberBotId") AND b."spaceId" = t."spaceId"
 apps/api/src/content/search.ts	AND ((t."botId" IS NOT NULL AND b."conversationMode" = 'shared')
 apps/api/src/integrations/mcp-approval.ts	const eventBotId = message.botId ?? thread.botId ?? input.botId;
-apps/web/src/pages/shell/chat/use-thread-sync.ts	(seed?.thread?.botId === active.id ? seed.thread : undefined));
-apps/web/src/pages/shell/sidebar/use-space-roster.ts	setRoutinesBotId(bootstrap.thread.botId ?? null);
-apps/web/src/pages/shell/sidebar/use-space-roster.ts	const selectedBotId = bootstrap.thread?.botId ?? bootstrap.bots[0]?.id;
+apps/web/src/lib/chat/first-frame.ts	(seed?.thread?.botId === bot.id ? seed.thread : undefined);
 packages/adapters/src/mcp/mcp-server-removal.ts	const eventBotId = message.botId ?? message.thread?.botId;
 packages/adapters/src/meetings/meeting-chat.ts	thread.botId === run.botId &&
 packages/adapters/src/memory/conversation-memory.ts	if (!thread || thread.spaceId !== run.spaceId || (thread.botId !== run.botId && !thread.groupId))

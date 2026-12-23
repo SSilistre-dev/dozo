@@ -188,6 +188,9 @@ const PATH_FIELD_VALUES: Record<string, Record<string, string | boolean>> = {
   // A link's token in its own shape: no live link has it, so both are refused as not found.
   "dozoBotShares/open": { token: "A".repeat(43) },
   "dozoBotShares/clone": { token: "A".repeat(43) },
+  // The list the world's page declares, and the change that page lets an editor make.
+  "pages/readCollection": { sourceId: "list" },
+  "pages/writeCollection": { sourceId: "list", kind: "update" },
   // A range must end after it starts: from a day back, up to FUTURE (the next string tried).
   "calendar/range": { from: new Date(Date.now() - 86_400_000).toISOString() },
   // Its one-lab switch turns the first lab, mail, on: off, the owner's later mail calls are refused.

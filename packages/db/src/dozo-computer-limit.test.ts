@@ -52,10 +52,12 @@ function fakeDb(rows: Row[]) {
   return {
     $queryRaw: vi.fn(async () => [{ lock: "1" }]),
     computer: {
-      findUnique: vi.fn(
-        async ({ where }: { where: { scopeKey: string } }) =>
-          rows.find((row) => row.scopeKey === where.scopeKey) ?? null,
-      ),
+      findUnique: vi.fn(async ({ where }: { where: { scopeKey: string } }) => {
+        const row = rows.find((item) => item.scopeKey === where.scopeKey);
+        return row
+          ? { ...row, _count: { bots: row.bots.filter((bot) => !bot.archivedAt).length } }
+          : null;
+      }),
       count: vi.fn(async ({ where }: { where: Where }) => rows.filter(matches(where)).length),
       upsert: vi.fn(async () => ({ id: "new" })),
     },

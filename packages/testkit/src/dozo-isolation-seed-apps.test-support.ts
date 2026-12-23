@@ -124,6 +124,16 @@ export async function seedAppItems(
       values: { title: "iso record" },
     });
     ids.recordId = record.id;
+    // The page shows that list, as a bot's save would connect it: with it the owner's own read and
+    // change through the page get through, so a foreigner's refusal is the page's.
+    const pageId = ids.pageId;
+    if (!pageId) throw new Error("no page");
+    const version = await system.pageVersion.findFirstOrThrow({ where: { pageId } });
+    const lists = { list: { collection: collection.id, allow: ["update"] } };
+    await system.pageVersion.update({
+      where: { id: version.id },
+      data: { source: `/* page-sources ${JSON.stringify(lists)} */\n${version.source}` },
+    });
   });
   // A calendar entry, a day ahead so the generated range holds it: a record of its own collection.
   await step("calendar entry", async () => {

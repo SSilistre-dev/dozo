@@ -60,3 +60,9 @@ export function dozoTargetDraftKey(target: { botId: string }): string {
 export function dozoOpenChat(): OpenChat | null {
   return openChat;
 }
+
+/** What the address of this bot's chat carries when its extra chat is the open one, else nothing. */
+export function dozoChatSearch(botId: string | undefined): string {
+  const { chatId } = dozoChatOf(botId);
+  return chatId ? `?chat=${encodeURIComponent(chatId)}` : "";
+}

@@ -64,6 +64,20 @@ export const ISOLATION_EXEMPTIONS: readonly IsolationExemption[] = [
       "A key of the live declaration inside the page's own stored source, not a record of its own: the page is named by `pageId`, which is the target's.",
   },
   {
+    path: "pages/readCollection",
+    kind: "no-target",
+    fields: ["sourceId"],
+    reason:
+      "A key of the list declaration inside the page's own stored source, not a record of its own: the page is named by `pageId`, which is the target's.",
+  },
+  {
+    path: "pages/writeCollection",
+    kind: "no-target",
+    fields: ["sourceId"],
+    reason:
+      "A key of the list declaration inside the page's own stored source, not a record of its own: the page is named by `pageId`, which is the target's.",
+  },
+  {
     path: "computer/downloadFile",
     kind: "reached-409",
     stateDependent: true,

@@ -34,7 +34,6 @@ vi.mock("./notifications/work-activity", () => ({ startWorkActivity: vi.fn() }))
 
 const { useThreadSend } = await import("./thread/send/thread-send");
 const { offerPageReply } = await import("./pages/pages");
-const { dozoOfferKey } = await import("./dozo-chat-target");
 const { offerComposerText } = await import("./composer/composer-offer");
 
 type Sender = ReturnType<typeof useThreadSend>;
@@ -175,12 +174,11 @@ it("follows up a delivery only in the chat it was sent from", async () => {
 it("takes the offers made to the extra chat's key, and none made to its bot's main chat", async () => {
   const view = await chat("chat-1");
   try {
-    // An app card in this chat offers its text under the chat's own key.
-    act(() => offerComposerText(dozoOfferKey({ botId: "bot-1" }, "chat-1"), "from the card"));
-    expect(view.sender().composerRef.current?.snapshot().promptText).toBe("from the card");
+    act(() => offerComposerText("chat-1", "for this chat"));
+    expect(view.sender().composerRef.current?.snapshot().promptText).toBe("for this chat");
     // One made for the bot's main chat is that chat's, not this one's.
-    act(() => offerComposerText(dozoOfferKey({ botId: "bot-1" }, undefined), "for the main chat"));
-    expect(view.sender().composerRef.current?.snapshot().promptText).toBe("from the card");
+    act(() => offerComposerText("bot-1", "for the main chat"));
+    expect(view.sender().composerRef.current?.snapshot().promptText).toBe("for this chat");
     // A page's reply waiting under the chat's key is taken by it, with the page it is about.
     offerPageReply("chat-1", { text: "reply", page: { id: "page-1", title: "Page" } });
     await act(async () => view.sender().receivePageReply());

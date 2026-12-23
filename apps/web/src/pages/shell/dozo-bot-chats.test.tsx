@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import type { DozoBotChat } from "@rakazo/contracts";
+import { deferred } from "@rakazo/core/test-async";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ComponentProps, ReactElement, ReactNode } from "react";
 import { act } from "react";
@@ -140,10 +141,10 @@ import {
   DozoChatAddress,
   DozoChatSwitcher,
   DozoNewChatItem,
+  dozoAlertRoute,
   dozoBotChatsChanged,
   dozoChatInput,
   dozoChatOf,
-  dozoChatPath,
   dozoChatRpc,
   dozoChatTarget,
   dozoExtraChatOpen,
@@ -316,10 +317,15 @@ describe("the chat lists", () => {
     );
     await vi.waitFor(() => expect(container.querySelector("[data-dozo-bot-chat]")).not.toBeNull());
     expect(api.list).toHaveBeenCalledWith({});
-    expect(dozoChatPath("bot-1", "chat-1")).toBe("/app/bot-1?chat=chat-1");
-    expect(dozoChatPath("bot-1", "main")).toBe("/app/bot-1");
-    expect(dozoChatPath("bot-2", "chat-1")).toBe("/app/bot-2");
-    expect(dozoChatPath("bot-1")).toBe("/app/bot-1");
+    const alert = (botId: string, threadId?: string, route = `/app/${botId}`) =>
+      dozoAlertRoute({ botId, threadId }, route);
+    expect(alert("bot-1", "chat-1")).toBe("/app/bot-1?chat=chat-1");
+    expect(alert("bot-1", "main")).toBe("/app/bot-1");
+    expect(alert("bot-2", "chat-1")).toBe("/app/bot-2");
+    expect(alert("bot-1")).toBe("/app/bot-1");
+    // A group's alert, and one with no bot, keep the route upstream picked.
+    expect(alert("bot-1", "chat-1", "/app/g/group-1")).toBe("/app/g/group-1");
+    expect(dozoAlertRoute({}, "/app/undefined")).toBe("/app/undefined");
     // On the bot's main chat, an alert from its extra chat is not about the chat on screen.
     expect(dozoIsOpenChat("bot-1", "chat-1")).toBe(false);
     expect(dozoIsOpenChat("bot-1", "main")).toBe(true);
@@ -613,6 +619,17 @@ describe("an address naming an extra chat", () => {
   it("stays when the list cannot be read, as on a server without extra chats", async () => {
     api.list.mockRejectedValue(new Error("No such route"));
     await render(<Redirect />, "/app/bot-1?chat=chat-2");
+    await vi.waitFor(() => expect(redirect()).toBe("stay"));
+  });
+
+  it("reads the list again before it sends away a chat an older copy does not have", async () => {
+    await render(<Redirect />, "/app/bot-1?chat=gone");
+    await vi.waitFor(() => expect(redirect()).toBe("/app/bot-1"));
+    const read = deferred<{ chats: DozoBotChat[] }>();
+    api.list.mockReturnValue(read.promise);
+    await render(<Redirect />, "/app/bot-1?chat=chat-1");
+    expect(redirect()).toBe("checking");
+    await act(async () => read.resolve({ chats: [chat()] }));
     await vi.waitFor(() => expect(redirect()).toBe("stay"));
   });
 

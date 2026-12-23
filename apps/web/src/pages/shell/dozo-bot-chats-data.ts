@@ -128,10 +128,23 @@ export function dozoChatRpc<T extends object>(client: T): T {
 const knownChats = new Map<string, string>();
 
 /** Where a chat of a bot lives: its extra chat's address when the thread is one, else the bot's. */
-export function dozoChatPath(botId: string, threadId?: string | null): string {
+function dozoChatPath(botId: string, threadId?: string | null): string {
   return threadId && knownChats.get(threadId) === botId
     ? `/app/${botId}?chat=${encodeURIComponent(threadId)}`
     : `/app/${botId}`;
+}
+
+/**
+ * Where an alert opens. Only a bot's own chat has extra chats: the `route` upstream picks for a
+ * group or a team-chat conversation stays.
+ */
+export function dozoAlertRoute(
+  alert: { botId?: string; threadId?: string },
+  route: string,
+): string {
+  return alert.botId && route === `/app/${alert.botId}`
+    ? dozoChatPath(alert.botId, alert.threadId)
+    : route;
 }
 
 /** True when an alert about this bot's thread is about the chat on screen. */
@@ -168,7 +181,9 @@ export function useDozoChatRedirect(chatId: string | undefined): string | null |
   const known = list.data.chats.some(
     (chat) => chat.id === chatId && chat.botId === botId && !chat.archivedAt,
   );
-  return known ? null : `/app/${botId}`;
+  if (known) return null;
+  // A list read before the chat was made (one kept under no chosen Space, say) is not an answer.
+  return list.isFetching ? undefined : `/app/${botId}`;
 }
 
 /** Reads the chat lists again; the roster signal carries a change to a chat or its read state. */

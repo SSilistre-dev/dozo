@@ -29,9 +29,9 @@ import { DozoChatContextItems } from "./dozo-chat-context";
  */
 
 export {
+  dozoAlertRoute,
   dozoBotChatsChanged,
   dozoChatInput,
-  dozoChatPath,
   dozoChatRpc,
   dozoChatTarget,
   dozoIsOpenChat,
