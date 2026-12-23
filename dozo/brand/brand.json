@@ -22847,8 +22847,8 @@
     {
       "file": "apps/mobile/lib/billing/billing-screen.test.tsx",
       "find": "  mocks.storefront = storefront;\n  mocks.rpc.mockImplementation(async (method: string) => {\n    if (method === \"billing/status\") return status;",
-      "replace": "  mocks.storefront = storefront;\n  mocks.rpc.mockImplementation(async (method: string) => {\n    if (method === \"billing/status\") return { ...status, monthlyAmountCents: 1000 };",
-      "reason": "upstream test on the branded tree: Billing offers a plan change only while a paid plan is on sale or one is paid for, and the test's account has neither, so it gets a monthly amount and the storefront check still runs"
+      "replace": "  mocks.storefront = storefront;\n  mocks.rpc.mockImplementation(async (method: string) => {\n    if (method === \"billing/status\") return { ...status, byokTiers: [{ tier: \"pro\", monthlyPriceCents: 1000 }] };",
+      "reason": "upstream test on the branded tree: Billing offers a plan change only while a paid plan is on sale, and the test's status sells none, so it gets one and the storefront check still runs"
     }
   ],
   "assets": {
