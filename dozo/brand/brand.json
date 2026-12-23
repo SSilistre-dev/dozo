@@ -13430,6 +13430,15 @@
       "reason": "message queue: beside Send, a Queue button where the chat offers one (the rule above); elsewhere upstream's actions as they are"
     },
     {
+      "file": "apps/web/src/pages/shell/composer/composer.tsx",
+      "find": "        <ComposerActions\n          actionsRef={composerActionsRef}\n",
+      "replace": "        <ComposerActions\n          dozoPicked={mentionBindings.length + selectedSkills.length > 0}\n          actionsRef={composerActionsRef}\n",
+      "requires": [
+        "apps/web/src/pages/shell/composer/dozo-queue-send.tsx"
+      ],
+      "reason": "message queue: the queue keeps text only, so a draft with a teammate, routine or skill picked in it offers no Queue, as on mobile"
+    },
+    {
       "file": "apps/api/src/routes/onboarding.ts",
       "find": "import {\n  chooseFocus,\n  dismissFocus,\n  markAppConnected,\n  promptFocus,\n  startOnboarding,\n} from \"../account/onboarding.js\";\n",
       "replace": "import { dismissFocus, markAppConnected, startOnboarding } from \"../account/onboarding.js\";\nimport { dozoFocus } from \"../dozo-focus-model.js\";\n",
