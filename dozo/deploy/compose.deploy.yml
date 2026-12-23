@@ -47,6 +47,24 @@ services:
     image: rakazo/computer:${DOZO_IMAGE_TAG:?Set DOZO_IMAGE_TAG}
     pull_policy: never
 
+  # Keeps the bot computers' image on the host. `computer` above exits at once and a sleeping
+  # computer is a stopped container, so a clean-up of unused containers and images (the panel runs
+  # one every night) removed the image, and no computer started until the next deploy. A running
+  # container is the one thing such a clean-up leaves alone. It only sleeps.
+  computer-image:
+    image: rakazo/computer:${DOZO_IMAGE_TAG:?Set DOZO_IMAGE_TAG}
+    pull_policy: never
+    entrypoint: ["sleep", "infinity"]
+    init: true
+    restart: unless-stopped
+    network_mode: none
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 32m
+    pids_limit: 8
+    stop_grace_period: 1s
+
   data-init:
     volumes: !override
       - data:/data
