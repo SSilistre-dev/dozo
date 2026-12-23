@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { assemblyTiming } from "./runs/assembly/assembly-timing.js";
 import { loadRunRecords } from "./runs/assembly/run-assembly-records.js";
 
 type Input = Parameters<typeof loadRunRecords>;
@@ -33,6 +34,7 @@ describe("records listed in the system prompt", () => {
     await expect(
       loadRunRecords({ contextStrategy: "current" } as unknown as Input[0], hold, {
         saved: { pinnedTurnModels: null },
+        timing: assemblyTiming(),
       } as unknown as Input[2]),
     ).rejects.toThrow();
     const order = [{ createdAt: "asc" }, { id: "asc" }];

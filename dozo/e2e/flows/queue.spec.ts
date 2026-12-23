@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import type { Theme } from "../fixtures";
@@ -123,7 +124,11 @@ test("queue: waiting work is listed, the caller's own wait can be stopped, and t
   });
   const first = await mine<Started>("routines/testRun", { routineId: digest.id });
   const theirRun = await theirs<Started>("routines/testRun", { routineId: other.id });
-  const second = await mine<Started>("routines/testRun", { routineId: digest.id });
+  // A second press returns the working run; a request id of its own makes another one.
+  const second = await mine<Started>("routines/testRun", {
+    routineId: digest.id,
+    clientNonce: randomUUID(),
+  });
   await mine("threads/send", { ...target, text: "A thought of my own" });
   await theirs("threads/send", { ...target, text: secretWords });
 
