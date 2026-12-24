@@ -52,6 +52,7 @@ import type { PiSessionRecorder } from "./pi-session.js";
 import { PiJsonlSessionRecorder } from "./pi-session.js";
 import { conversationSessionId, reliableModelStream } from "./stream/pi-runtime-stream.js";
 import { withPiThinkingActivity } from "./stream/pi-thinking-activity.js";
+import { RunChecklist } from "./tools/checklist.js";
 import {
   COMPUTER_MODE_TOOLS,
   computerTarget,
@@ -64,13 +65,14 @@ import type { ToolCallBudget, ToolHost } from "./tools/pi-runtime-tools.js";
 import {
   createQueue,
   maxToolCallsPerTurn,
+  prepareAgentTools,
   releaseToolCallBudget,
-  toAgentTools,
   toolCallBudgetFor,
 } from "./tools/pi-runtime-tools.js";
 import { turnBudget } from "./tools/turn-budget.js";
 import type { Upstream } from "./usage/pi-cache-observation.js";
 import { cacheObservation } from "./usage/pi-cache-observation.js";
+import { effectivePiCacheRetention } from "./usage/pi-cache-retention.js";
 import { withPiTelemetry } from "./usage/pi-telemetry.js";
 import { observedPiStream } from "./usage/pi-usage.js";
 
@@ -262,6 +264,10 @@ export class PiAgentRuntime implements AgentRuntime {
             }
           : undefined;
         const host: ToolHost = {
+          checklist:
+            request.checklist && (!saved || saved.checklist)
+              ? new RunChecklist(saved?.checklist)
+              : undefined,
           queue,
           context,
           modelFetch: this.modelFetch,
@@ -286,8 +292,9 @@ export class PiAgentRuntime implements AgentRuntime {
         resumeHost = host;
         const output = createTurnOutput(host, saved?.quotaContinuation);
         host.hasNarrated = output.hasNarrated;
-        const allTools = toAgentTools(toolDefs, host);
-        const prepared = await preparePiTurn(host, allTools, this.sessionRecorder);
+        const { tools: allTools, definitions } = prepareAgentTools(toolDefs, host);
+        const prepared = await preparePiTurn(host, allTools, this.sessionRecorder, definitions);
+        request.onResponseStage?.("pi_prepared");
         const {
           toolsByAgentName,
           history,
@@ -347,6 +354,9 @@ export class PiAgentRuntime implements AgentRuntime {
         const usageHooks = {
           imageTokens: estimatePiImageTokens,
           recordUsage: request.onUsage,
+          staticInstructionsLength: request.turnCheckpoint
+            ? undefined
+            : request.staticInstructionsLength,
           onUsage: (usage: AgentUsage, upstream?: Upstream) => {
             contextPolicy.onUsage(usage, upstream);
             const decision = contextPolicy.getDecision();
@@ -457,7 +467,12 @@ export class PiAgentRuntime implements AgentRuntime {
                     },
                   );
                 },
-                target.config.cacheCapabilities?.retentionMode,
+                effectivePiCacheRetention(
+                  target.model,
+                  target.config.cacheCapabilities?.retentionMode,
+                  request.preferLongAnthropicCache,
+                ),
+                () => request.onResponseStage?.("model_fetch"),
               ),
               setThinking,
             );
@@ -660,7 +675,8 @@ export class PiAgentRuntime implements AgentRuntime {
             if (turn.toolResults.length > 0 && !signal.aborted) {
               const next = budget.afterTools();
               if (next?.action === "end") return next;
-              if (next) agent.steer({ role: "user", content: next.content, timestamp: Date.now() });
+              const content = next?.content ?? host.checklist?.reminder(host.toolCallBudget.count);
+              if (content) agent.steer({ role: "user", content, timestamp: Date.now() });
             }
             // Steered, so the output reaches the next model request like a tool result. A
             // follow-up waits until the model stops and then costs one model turn each.
@@ -738,7 +754,11 @@ export class PiAgentRuntime implements AgentRuntime {
             turnMessageIds: prepared.turnMessageIds,
             foundConnectorTools: host.foundConnectorTools,
           });
-          return { ...checkpoint, cacheProof: contextPolicy.checkpointProof() };
+          return {
+            ...checkpoint,
+            checklist: host.checklist?.state,
+            cacheProof: contextPolicy.checkpointProof(),
+          };
         };
         host.captureCheckpoint = async (toolCallId, executionId) => {
           if (!request.onCheckpoint) return;
