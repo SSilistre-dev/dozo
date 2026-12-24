@@ -183,7 +183,7 @@ packages/contracts/src/dozo-without-links.ts	module	const COMMON_TLDS = new Set(
 packages/core/src/dozo-avatar-art-layout.ts	module	const layouts = new Map<DozoCharacter, readonly DozoAvatarGroup[]>();	global-safe	drawing layout per character (six fixed keys), derived from constant art; holds no person data
 packages/core/src/dozo-command-rule-match.ts	module	const PREFIX_PROGRAMS: ReadonlySet<string> = /* @__PURE__ */ new Set([	global-safe	constant set of fixed words, never changed after load
 packages/core/src/dozo-lasting-write-approval.ts	module	const LASTING_WRITE_TOOLS = new Set([	global-safe	constant set of fixed words, never changed after load
-packages/core/src/dozo-lasting-write-approval.ts	module	const LASTING_TEXT_TOOLS = new Set([	global-safe	constant set of fixed words, never changed after load
+packages/core/src/dozo-lasting-write-approval.ts	module	const LASTING_TEXT_TOOLS = new Set(["skill_manage", "schedule_create", "schedule_update"]);	global-safe	constant set of fixed words, never changed after load
 packages/core/src/dozo-relay-channel-bytes.ts	module	export const LABEL = utf8(`dozo-relay/${RELAY_PROTOCOL_VERSION}`);	global-safe	constant bytes of a protocol label
 packages/core/src/dozo-relay-channel.ts	fn openAppChannel	const session = new Session(options, "app");	device	one encrypted session per relay channel end, closed with it
 packages/core/src/dozo-relay-channel.ts	fn acceptHostChannel	const session = new Session(options, "host");	device	one encrypted session per relay channel end, closed with it
@@ -252,7 +252,7 @@ apps/api/src/dozo-billing-wiring.ts	fn dozoBillingMails	const lifecycle = create
 apps/api/src/account/account-import.ts	class AccountImporter	this.repos = dozoReportingRepos(createRepos(deps.prisma), deps)	local	per-call local, dies with the call
 packages/adapters/src/computers/computer-lifecycle.ts	fn provisionComputerUnannounced	let existing = await deps.prisma.computer.findUniqueOrThrow({ where: { id: computerId } });	local	per-call local, dies with the call
 packages/adapters/src/computers/computer-lifecycle.ts	fn provisionComputerUnannounced	let provisioned: ComputerRef | undefined;	local	per-call local, dies with the call
-packages/adapters/src/computers/computer-lifecycle.ts	fn provisionComputerUnannounced	let incomplete = false;	local	per-call local, dies with the call
+packages/adapters/src/computers/computer-lifecycle.ts	fn provisionComputerUnannounced	let incomplete = mayBeReplacement;	local	per-call local, dies with the call
 packages/adapters/src/computers/computer-lifecycle.ts	fn provisionComputerUnannounced	let ref = await provision();	local	per-call local, dies with the call
 packages/adapters/src/computers/computer-lifecycle.ts	fn provisionComputerUnannounced	const timings = { providerReadyMs: 0, preparationMs: 0, restoreMs: 0 };	local	per-call local, dies with the call
 packages/adapters/src/computers/computer-lifecycle.ts	fn provisionComputerUnannounced	let pendingRevoke: string | undefined;	local	per-call local, dies with the call
