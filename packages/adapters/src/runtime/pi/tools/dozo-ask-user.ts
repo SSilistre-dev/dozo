@@ -16,8 +16,8 @@ export function dozoAskUserArguments(raw: Record<string, unknown>) {
 
 /**
  * The card's questions when it asks more than one single-choice question, the first being the
- * call's own `question` and `options`; undefined for the one question upstream's card already
- * shows. Throws what the model must fix.
+ * call's own `question` and `options` (multi-select by upstream's `multiple` too); undefined for the
+ * one question upstream's card already shows. Throws what the model must fix.
  */
 export function dozoAskUserQuestions(
   args: Record<string, unknown>,
@@ -28,7 +28,11 @@ export function dozoAskUserQuestions(
   if (more.length > DOZO_ASK_USER_MAX_QUESTIONS - 1)
     throw new Error(`ask_user takes at most ${DOZO_ASK_USER_MAX_QUESTIONS - 1} moreQuestions`);
   const questions = [
-    { question: args.question, options, multiSelect: args.multiSelect },
+    {
+      question: args.question,
+      options,
+      multiSelect: args.multiSelect === true || args.multiple === true,
+    },
     ...more.map((entry) => (entry && typeof entry === "object" ? entry : {})),
   ].map((entry: Record<string, unknown>) => {
     const text = typeof entry.question === "string" ? entry.question.trim() : "";

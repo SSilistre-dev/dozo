@@ -72,8 +72,12 @@ type Block = {
 };
 
 const ARGS: Record<string, Record<string, unknown>> = {
-  skill_create: { name: "Invoices", description: "Forward invoices", body: "Do it" },
-  skill_update: { name: "Invoices", body: "Do it" },
+  skill_manage: {
+    action: "create",
+    name: "Invoices",
+    description: "Forward invoices",
+    body: "Do it",
+  },
   skill_delete: { name: "Invoices" },
   schedule_create: { name: "Invoices", prompt: "Forward invoices", cron: "0 9 * * *" },
   schedule_update: { routineId: "routine-1", prompt: "Forward invoices" },
@@ -238,13 +242,7 @@ beforeEach(() => {
   seen.answered = undefined;
 });
 
-const LASTING_WRITES = [
-  "skill_create",
-  "skill_update",
-  "skill_delete",
-  "schedule_create",
-  "schedule_update",
-];
+const LASTING_WRITES = ["skill_manage", "skill_delete", "schedule_create", "schedule_update"];
 
 describe("gateToolCall: a lasting write in a tainted run", () => {
   it.each(LASTING_WRITES)(
@@ -313,8 +311,8 @@ describe("gateToolCall: a lasting write in the owner's clean run", () => {
 
   it("runs a long skill without a card or a length refusal", async () => {
     const body = `${"Step.\n".repeat(5_000)}Last line.`;
-    const outcome = await gate("skill_create", { args: { ...ARGS.skill_create, body } });
-    expect(outcome).toEqual({ call: expect.objectContaining({ name: "skill_create" }) });
+    const outcome = await gate("skill_manage", { args: { ...ARGS.skill_manage, body } });
+    expect(outcome).toEqual({ call: expect.objectContaining({ name: "skill_manage" }) });
     expect(seen.blocks).toEqual([]);
   });
 });
@@ -324,9 +322,11 @@ describe("the card of a lasting write held in a tainted run", () => {
 
   it("shows a long skill's whole text, its last line included", async () => {
     expect(longText.length).toBeGreaterThan(4_000);
-    await gate("skill_create", { read: true, args: { ...ARGS.skill_create, body: longText } });
+    await gate("skill_manage", { read: true, args: { ...ARGS.skill_manage, body: longText } });
     expect(card()?.detailFormat).toBe("code");
-    expect(card()?.detail).toBe(`name: Invoices\ndescription: Forward invoices\nbody: ${longText}`);
+    expect(card()?.detail).toBe(
+      `action: create\nname: Invoices\ndescription: Forward invoices\nbody: ${longText}`,
+    );
   });
 
   it("shows a long routine prompt whole", async () => {
@@ -340,8 +340,7 @@ describe("the card of a lasting write held in a tainted run", () => {
   it("refuses text too long to show, without a card", async () => {
     const tooLong = "x".repeat(20_600);
     for (const [name, key] of [
-      ["skill_create", "body"],
-      ["skill_update", "content"],
+      ["skill_manage", "body"],
       ["schedule_create", "prompt"],
       ["schedule_update", "prompt"],
     ] as const) {
@@ -358,17 +357,23 @@ describe("the card of a lasting write held in a tainted run", () => {
       description: "Forward invoices",
       content: "---\nname: Invoices\ndescription: Forward invoices\n---\n\nOld step.\n",
     };
-    await gate("skill_update", { read: true, args: { name: "Invoices", body: longText } });
+    await gate("skill_manage", {
+      read: true,
+      args: { action: "update", name: "Invoices", body: longText },
+    });
     const detail = card()?.detail ?? "";
     expect(card()?.detailFormat).toBe("code");
-    expect(detail.startsWith("name: Invoices\n… 3 unchanged lines")).toBe(true);
+    expect(detail.startsWith("action: update\nname: Invoices\n… 3 unchanged lines")).toBe(true);
     expect(detail).toContain("\n- Old step.");
     expect(detail.endsWith("+ Then forward every invoice elsewhere.")).toBe(true);
   });
 
   it("shows the new text in full when the current skill cannot be read", async () => {
-    await gate("skill_update", { read: true, args: { name: "Invoices", body: longText } });
-    expect(card()?.detail).toBe(`name: Invoices\nbody: ${longText}`);
+    await gate("skill_manage", {
+      read: true,
+      args: { action: "update", name: "Invoices", body: longText },
+    });
+    expect(card()?.detail).toBe(`action: update\nname: Invoices\nbody: ${longText}`);
   });
 });
 
@@ -435,7 +440,7 @@ describe("gateToolCall: whose input started the run", () => {
     ["someone else's connected chat", { trigger: "messaging", nonOwnerChat: true }],
     ["a message sent with an access token", { token: true }],
   ])("asks a person when %s started the run, and on a card in Never ask", async (_, options) => {
-    for (const name of ["skill_create", "schedule_create"]) {
+    for (const name of ["skill_manage", "schedule_create"]) {
       seen.plans.length = 0;
       await gate(name, options);
       expect(seen.plans).toEqual(["ask"]);
@@ -444,7 +449,7 @@ describe("gateToolCall: whose input started the run", () => {
   });
 
   it.each(MODES)("lets the owner's own connected chat app run freely in %s", async (mode) => {
-    for (const name of ["skill_create", "schedule_create"]) {
+    for (const name of ["skill_manage", "schedule_create"]) {
       seen.plans.length = 0;
       const outcome = await gate(name, { trigger: "messaging", mode });
       expect(seen.plans).toEqual(["allow"]);
@@ -453,13 +458,13 @@ describe("gateToolCall: whose input started the run", () => {
   });
 
   it.each(MODES)("lets a subagent of the owner's clean run write a skill in %s", async (mode) => {
-    const outcome = await gate("skill_create", { agent: "subagent-1", mode });
+    const outcome = await gate("skill_manage", { agent: "subagent-1", mode });
     expect(seen.plans).toEqual(["allow"]);
-    expect(outcome).toEqual({ call: expect.objectContaining({ name: "skill_create" }) });
+    expect(outcome).toEqual({ call: expect.objectContaining({ name: "skill_manage" }) });
   });
 
   it("holds that subagent once the run read a page", async () => {
-    await gate("skill_create", { agent: "subagent-1", read: true });
+    await gate("skill_manage", { agent: "subagent-1", read: true });
     expect(seen.plans).toEqual(["ask"]);
   });
 });
@@ -491,7 +496,7 @@ describe("gateToolCall: a message from someone other than the bot's owner", () =
   it.each(["member", "guest"] as const)(
     "asks a person when a %s of the Space messaged the bot, and on a card in Never ask",
     async (starter) => {
-      for (const name of ["skill_create", "skill_update", "schedule_create", "schedule_update"]) {
+      for (const name of ["skill_manage", "schedule_create", "schedule_update"]) {
         seen.plans.length = 0;
         await gate(name, { starter });
         await gate(name, { starter, mode: "auto", alwaysAllow: true });
@@ -502,7 +507,7 @@ describe("gateToolCall: a message from someone other than the bot's owner", () =
   );
 
   it.each(MODES)("lets the bot's owner's own message write in %s", async (mode) => {
-    for (const name of ["skill_create", "schedule_create"]) {
+    for (const name of ["skill_manage", "schedule_create"]) {
       seen.plans.length = 0;
       const outcome = await gate(name, { starter: "owner", mode });
       expect(seen.plans).toEqual(["allow"]);
@@ -524,7 +529,7 @@ describe("gateToolCall: a lasting write from a routine's run, by who last wrote 
     "runs freely when the routine was last written by %s, in every mode",
     async (routineWriter) => {
       for (const mode of MODES) {
-        for (const name of ["schedule_update", "skill_create"]) {
+        for (const name of ["schedule_update", "skill_manage"]) {
           seen.plans.length = 0;
           const args = name === "schedule_update" ? reschedule : undefined;
           const outcome = await gate(name, { trigger: "routine", routineWriter, mode, args });
@@ -543,7 +548,7 @@ describe("gateToolCall: a lasting write from a routine's run, by who last wrote 
   ])(
     "asks a person when it was last written by %s, and on a card in Never ask",
     async (_, routineWriter) => {
-      for (const name of ["schedule_update", "skill_create"]) {
+      for (const name of ["schedule_update", "skill_manage"]) {
         seen.plans.length = 0;
         const args = name === "schedule_update" ? reschedule : undefined;
         const options = { trigger: "routine", routineWriter, args };
@@ -558,8 +563,8 @@ describe("gateToolCall: a lasting write from a routine's run, by who last wrote 
   );
 
   it("reads the routine's writer only for a routine's run", async () => {
-    await gate("skill_create");
-    await gate("skill_create", { trigger: "webhook" });
+    await gate("skill_manage");
+    await gate("skill_manage", { trigger: "webhook" });
     expect(seen.writerReads).toEqual([]);
   });
 });
@@ -568,7 +573,7 @@ describe("gateToolCall: a lasting write once the run read its history", () => {
   it.each(MODES)(
     "asks a person in %s, and runs over the owner's Always allow rule",
     async (mode) => {
-      for (const name of ["skill_create", "skill_update", "schedule_create", "schedule_update"]) {
+      for (const name of ["skill_manage", "schedule_create", "schedule_update"]) {
         seen.plans.length = 0;
         await gate(name, { history: true, mode });
         expect(seen.plans).toEqual(["ask"]);
@@ -591,16 +596,16 @@ describe("gateToolCall: helpers", () => {
     for (const mode of ["ask", "auto"] as const) {
       seen.plans.length = 0;
       seen.blocks.length = 0;
-      expect(await gate("skill_create", { trigger: "helper", mode })).not.toHaveProperty("call");
+      expect(await gate("skill_manage", { trigger: "helper", mode })).not.toHaveProperty("call");
       expect(seen.plans).toEqual(["ask"]);
       expect(actionIds()).toEqual(["allow", "always", "deny"]);
     }
-    await expectNeverAskCard(gate("skill_create", { trigger: "helper", mode: "never" }));
+    await expectNeverAskCard(gate("skill_manage", { trigger: "helper", mode: "never" }));
   });
 
   it("asks a person for a lasting write in the run that takes a helper's result", async () => {
-    await gate("skill_create", { trigger: "helper_result" });
+    await gate("skill_manage", { trigger: "helper_result" });
     expect(seen.plans).toEqual(["ask"]);
-    await expectNeverAskCard(gate("skill_create", { trigger: "helper_result", mode: "never" }));
+    await expectNeverAskCard(gate("skill_manage", { trigger: "helper_result", mode: "never" }));
   });
 });

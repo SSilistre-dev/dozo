@@ -44,7 +44,12 @@ export {
   PHONE_REMINDERS_NOTE,
   PHONE_WRITES_PER_RUN,
 } from "./dozo-phone-plan.js";
-export { offerPhoneTools, onlyOwnerReads, phoneRoute } from "./dozo-phone-route.js";
+export {
+  offerPhoneTools,
+  onlyOwnerReads,
+  phoneRoute,
+  phoneToolsOffered,
+} from "./dozo-phone-route.js";
 export { isPhoneTool, phoneInput } from "./dozo-phone-tools.js";
 
 /**

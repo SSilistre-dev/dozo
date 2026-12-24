@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { botIntroPrompt, HANG_UP_PROMPT, mcpConnectedPrompt } from "./bots/hidden-turns.prompt.js";
+import { botIntroPrompt, mcpConnectedPrompt } from "./bots/hidden-turns.prompt.js";
 import { dozoActivityPrompt } from "./dozo-activity-preview.js";
 import { activityPreview } from "./threads/runs.js";
 
@@ -12,7 +12,8 @@ const shown = (trigger: string, prompt: string, sourceMessageId: string | null) 
 describe("the activity list's prompt", () => {
   it("leaves out the prompts the server writes to wake the bot", () => {
     expect(shown("created", intro, null)).toBe("");
-    expect(shown("call_end", HANG_UP_PROMPT, null)).toBe("");
+    // Runs from before a call's end stopped starting a turn.
+    expect(shown("call_end", "The call ended.", null)).toBe("");
     expect(shown("user", mcpConnectedPrompt("Files"), null)).toBe("");
   });
 

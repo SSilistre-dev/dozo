@@ -41,12 +41,13 @@ export async function userComputerGate(
   name: string,
   args: Record<string, unknown>,
   mode: ApprovalMode,
-): Promise<"deny" | "allow" | "ask"> {
+  checkerConfigured = false,
+): Promise<"deny" | "allow" | "ask" | "judge"> {
   // The user's phone has its own approval (dozo-phone.ts).
   if (isPhoneTool(name)) return phoneGate(ctx, blocked, name, args);
   // The page tools reach this gate only when they go to the user's own browser.
   if (isUserBrowserTool(name)) return userBrowserGate(ctx, blocked, name, args);
-  const plan = await upstreamUserComputerGate(ctx, blocked, name, args, mode);
+  const plan = await upstreamUserComputerGate(ctx, blocked, name, args, mode, checkerConfigured);
   if (plan === "deny" || name !== USER_COMPUTER_SHELL_TOOL) return plan;
   const ruled = await commandRuleMatch(ctx, args, "user");
   if (ruled === "block") return "deny";

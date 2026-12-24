@@ -5,7 +5,7 @@ import { ClientError } from "@rakazo/core";
 import type * as Db from "@rakazo/db";
 import { IsolationError } from "@rakazo/db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { AUDITED_PROCEDURES } from "./auth/security-audit.js";
+import { procedureSecurityEvent } from "./auth/security-audit.js";
 import {
   accessTokenNotice,
   dozoAccessTokensRoutes,
@@ -212,14 +212,17 @@ describe("settings procedures", () => {
   });
 
   it("puts making and revoking a token in the activity log, never the token", () => {
-    expect(AUDITED_PROCEDURES["dozoAccessTokens.create"]).toEqual({
+    const input = { name: "CI", botId: "bot-1" };
+    expect(procedureSecurityEvent(["dozoAccessTokens", "create"], input, actor)).toMatchObject({
       type: "credential.created",
-      kind: "access_token",
-      fields: ["botId"],
+      metadata: { procedure: "dozoAccessTokens.create", kind: "access_token", botId: "bot-1" },
     });
-    expect(AUDITED_PROCEDURES["dozoAccessTokens.revoke"]).toMatchObject({
-      type: "credential.deleted",
-    });
+    expect(
+      procedureSecurityEvent(["dozoAccessTokens", "create"], input, actor)?.metadata,
+    ).not.toHaveProperty("name");
+    expect(
+      procedureSecurityEvent(["dozoAccessTokens", "revoke"], { id: "token-1" }, actor),
+    ).toMatchObject({ type: "credential.deleted" });
   });
 });
 
@@ -274,10 +277,9 @@ describe("a bot marked by text sent with a token", () => {
       .catch((error: unknown) => error);
     expect((refused as ClientError).kind).toBe("NOT_FOUND");
     expect(spies.trust).not.toHaveBeenCalled();
-    expect(AUDITED_PROCEDURES["dozoAccessTokens.trustBot"]).toMatchObject({
-      type: "approval.policy.changed",
-      fields: ["botId"],
-    });
+    expect(
+      procedureSecurityEvent(["dozoAccessTokens", "trustBot"], { botId: "group-1" }, actor),
+    ).toMatchObject({ type: "approval.policy.changed", metadata: { botId: "group-1" } });
   });
 });
 

@@ -4,8 +4,7 @@
  * the owner's words.
  */
 const LASTING_WRITE_TOOLS = new Set([
-  "skill_create",
-  "skill_update",
+  "skill_manage",
   "skill_delete",
   "schedule_create",
   "schedule_update",
@@ -16,12 +15,7 @@ const LASTING_WRITE_TOOLS = new Set([
  * The lasting writes that carry text and have no card of their own, whose approval card shows all
  * of it. create_child_routine's fleet card already shows its whole request or refuses it.
  */
-const LASTING_TEXT_TOOLS = new Set([
-  "skill_create",
-  "skill_update",
-  "schedule_create",
-  "schedule_update",
-]);
+const LASTING_TEXT_TOOLS = new Set(["skill_manage", "schedule_create", "schedule_update"]);
 
 /** What says where a run's input came from, and what it read that no result marks. */
 export type LastingWriteRun = {

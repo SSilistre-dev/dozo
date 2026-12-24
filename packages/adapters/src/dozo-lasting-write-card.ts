@@ -76,7 +76,15 @@ function lastingWriteFacts(ctx: RunContext): [LastingWriteRun, LastingWriteCheck
 }
 
 /** The text keys whose whole value the card ends with, after the short ones. */
-const LONG_TEXT_KEYS = ["description", "body", "content", "prompt"];
+const LONG_TEXT_KEYS = [
+  "description",
+  "body",
+  "content",
+  "prompt",
+  "old_string",
+  "new_string",
+  "file_content",
+];
 
 /**
  * The card for a lasting write lastingWriteHeld held: it shows the whole text that will be saved,
@@ -94,7 +102,10 @@ export async function lastingWriteCard(
   // Every line is already redacted, so its length is the length the card shows.
   const fits = (lines: string[]) => lines.join("\n").length <= approvalDetailLength(name);
   const { short, long } = argumentLines(args, ctx.secrets);
-  const diff = name === "skill_update" ? await skillUpdateDiff(ctx, args) : undefined;
+  const diff =
+    name === "skill_manage" && args.action === "update"
+      ? await skillUpdateDiff(ctx, args)
+      : undefined;
   const lines = diff && fits([...short, diff]) ? [...short, diff] : [...short, ...long];
   if (!fits(lines)) {
     return {
@@ -140,7 +151,7 @@ function redactLeaves(value: unknown, secrets: string[]): unknown {
 }
 
 /**
- * The current skill against what skill_update would save, as the instruction card shows a change.
+ * The current skill against what skill_manage's update would save, as the instruction card shows a change.
  * Undefined when the skill cannot be read or the update would fail; the card then shows the
  * arguments in full.
  */

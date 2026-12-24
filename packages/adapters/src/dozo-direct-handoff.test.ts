@@ -180,7 +180,7 @@ function fixture(
   };
   const call = (args: Record<string, unknown> = {}) =>
     ({
-      name: "handoff_to_bot",
+      name: "message_group",
       args: {
         confirm_name: "Bea",
         message: "Book the flight we picked",
@@ -318,7 +318,7 @@ describe("dozoDirectHandoff", () => {
     Object.assign(f.ctx.thread, thread);
     Object.assign(f.ctx.bot, bot);
     const result = await f.handOff();
-    expect((result as { error: string }).error).toMatch(/^group_id is required here/);
+    expect((result as { error: string }).error).toMatch(/^group_id or group_name is required here/);
     expect(f.prisma.bot.findMany).not.toHaveBeenCalled();
   });
 
@@ -330,7 +330,7 @@ describe("dozoDirectHandoff", () => {
   ])("refuses in a run %s started", async (_case, trigger) => {
     const f = fixture({ trigger, source: [{ kind: "text", text: "Continue" }], sourceRole: "bot" });
     const result = await f.handOff();
-    expect((result as { error: string }).error).toMatch(/^group_id is required here/);
+    expect((result as { error: string }).error).toMatch(/^group_id or group_name is required here/);
     expect(f.prisma.$transaction).not.toHaveBeenCalled();
   });
 

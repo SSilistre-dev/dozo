@@ -106,7 +106,8 @@ describe("dozoTokenRunPlan", () => {
   it("refuses a call naming another bot by anything but a string, under any name its handler reads", async () => {
     const odd: [string, Record<string, unknown>][] = [
       ["message_bot", { bot_id: ["bot-2"] }],
-      ["handoff_to_bot", { confirm_name: 7 }],
+      ["message_group", { confirm_name: 7 }],
+      ["message_group", { group_name: 7 }],
       ["archive_bot", { botId: { id: "bot-2" } }],
       ["archive_bot", { confirmName: null }],
       ["create_group", { bot_names: ["Scout", 3] }],
