@@ -243,9 +243,11 @@ beforeEach(() => {
 });
 
 const LASTING_WRITES = ["skill_manage", "skill_delete", "schedule_create", "schedule_update"];
+// Upstream asks a person for every skill_delete and saves no Always allow rule for it.
+const ALLOWABLE_WRITES = LASTING_WRITES.filter((name) => name !== "skill_delete");
 
 describe("gateToolCall: a lasting write in a tainted run", () => {
-  it.each(LASTING_WRITES)(
+  it.each(ALLOWABLE_WRITES)(
     "%s asks a person, offering Always allow to the bot's owner",
     async (name) => {
       await gate(name, { read: true });
@@ -259,7 +261,7 @@ describe("gateToolCall: a lasting write in a tainted run", () => {
     expect(seen.plans).toEqual(["ask"]);
   });
 
-  it.each(LASTING_WRITES.flatMap((name) => MODES.map((mode): [string, Mode] => [name, mode])))(
+  it.each(ALLOWABLE_WRITES.flatMap((name) => MODES.map((mode): [string, Mode] => [name, mode])))(
     "%s runs without a card over the owner's Always allow rule in %s",
     async (name, mode) => {
       const outcome = await gate(name, { read: true, mode, alwaysAllow: true });
@@ -268,6 +270,17 @@ describe("gateToolCall: a lasting write in a tainted run", () => {
       expect(seen.blocks).toEqual([]);
     },
   );
+
+  it("asks for every skill_delete, over an Always allow rule left from before too", async () => {
+    for (const mode of ["ask", "auto"] as const) {
+      await gate("skill_delete", { read: true, mode, alwaysAllow: true });
+      expect(seen.plans.at(-1)).toBe("ask");
+      expect(actionIds()).toEqual(["allow", "deny"]);
+    }
+    await expectNeverAskCard(
+      gate("skill_delete", { read: true, mode: "never", alwaysAllow: true }),
+    );
+  });
 
   it.each(LASTING_WRITES)(
     "%s asks the owner on a card in Never ask instead of refusing",

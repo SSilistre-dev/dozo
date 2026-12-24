@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { assemblyTiming } from "./runs/assembly/assembly-timing.js";
 import { buildTurnPrompt } from "./runs/assembly/run-assembly-context.js";
 import { userTurnInstructions } from "./runs/assembly/run-instructions.prompt.js";
 import { formatRecalledMemory } from "./runtime/context/history-compaction.prompt.js";
@@ -35,6 +36,7 @@ async function turn(
     { role: "assistant" as const, content: "earlier answer" },
   ];
   const parts = {
+    timing: assemblyTiming(),
     saved: {},
     records: {
       agentSkills: [],

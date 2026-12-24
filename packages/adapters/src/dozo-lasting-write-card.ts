@@ -10,6 +10,7 @@ import {
   redactSecrets,
   resolveActionApprovalForTools,
   routineWriterIsOwner,
+  toolAllowsStandingApproval,
 } from "@rakazo/core";
 import { readRoutineWriter } from "@rakazo/db";
 import type { FleetCardSummary } from "./approvals/approval-ask.js";
@@ -45,13 +46,14 @@ export function ownerRulesCount(ctx: Pick<RunContext, "run" | "bot">): boolean {
 /**
  * Whether the bot's owner set this tool to Allow. That counts as their approval for a call the gate
  * would otherwise hold because someone else could have asked for it: a lasting write, or a call
- * Never ask holds for the same reason. Only a saved rule: an Allow in this chat does not lift these.
+ * Never ask holds for the same reason. Only a saved rule: an Allow in this chat does not lift
+ * these, nor a rule left from before for a tool a person approves every time (skill_delete).
  */
 export async function ownerAllowsTool(
   ctx: Pick<RunContext, "run" | "bot" | "trust">,
   name: string,
 ): Promise<boolean> {
-  if (!ownerRulesCount(ctx)) return false;
+  if (!ownerRulesCount(ctx) || !toolAllowsStandingApproval(name)) return false;
   const rules = savedApprovalRules(await ctx.trust.loadApprovalRules());
   return resolveActionApprovalForTools({ tools: [{ name }], rules }).source === "always_allow";
 }
