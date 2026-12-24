@@ -1388,11 +1388,6 @@
         "reason": "reads the app version from the user agent of upstream's Electron app, the only client that sends Electron/; it goes to the log only, and Dozo's Tauri app never matches"
       },
       {
-        "file": "apps/mobile/native/watch/WatchRelay.swift",
-        "text": "\"com.rakazo.watch-keychain\"",
-        "reason": "label of a dispatch queue inside the app, read only in a debugger"
-      },
-      {
         "file": "apps/mobile/lib/navigation/open-chat.ts",
         "text": "\"rakazo.open_chat\"",
         "reason": "device storage key of the chat the app reopens; never shown"
@@ -15770,6 +15765,12 @@
       "find": "      space: { findFirst: async () => null },\n      agentSkill: { findMany: async () => [] },\n",
       "replace": "      space: { findFirst: async () => null },\n      // The fork's organization library read finds no library here; no other raw read.\n      $queryRaw: async (sql: { strings?: string[] }) => {\n        if (sql.strings?.join(\"\").includes(\"dozo_organization_skills\")) return [];\n        throw new TypeError(\"prisma.$queryRaw is not a function\");\n      },\n      agentSkill: { findMany: async () => [] },\n",
       "reason": "organization skill library: upstream's test of a routine on the owner's computer (leading instructions before the approved prompt) lists the bot's skills, which now also reads the organization library; answered as no library"
+    },
+    {
+      "file": "apps/mobile/native/watch/WatchRelay.swift",
+      "find": "DispatchQueue(label: \"com.rakazo.watch-keychain\", qos: .utility)",
+      "replace": "DispatchQueue(label: \"dev.ssilistre.dozo.watch-keychain\", qos: .utility)",
+      "reason": "the watch relay's keychain queue label carries the app's own id family (dev.ssilistre.dozo): the iOS build refuses any com.rakazo id in the generated project, and the label is read only in a debugger"
     },
     {
       "file": "packages/adapters/src/tasks/task-catalog.test.ts",
