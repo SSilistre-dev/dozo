@@ -1401,6 +1401,46 @@
         "file": "apps/mobile/lib/preferences/all-accounts.ts",
         "text": "\"rakazo.inbox.all-accounts\"",
         "reason": "device storage key of a setting; never shown"
+      },
+      {
+        "file": "apps/mobile/lib/preferences/all-accounts.ts",
+        "text": "\"rakazo.inbox.account-order\"",
+        "reason": "device storage key of a setting; never shown"
+      },
+      {
+        "file": "apps/mobile/lib/preferences/all-accounts.ts",
+        "text": "\"rakazo.inbox.collapsed-accounts\"",
+        "reason": "device storage key of a setting; never shown"
+      },
+      {
+        "file": "apps/api/src/cli/backup-objects.ts",
+        "text": "\"rakazo-backup\"",
+        "reason": "the backup's database connection name, seen only in Postgres activity"
+      },
+      {
+        "file": "apps/api/src/cli/backup-objects.ts",
+        "text": "`-- rakazo-objects ${digest}\\n`",
+        "reason": "format id of a backup's object snapshot, which scripts/restore.sh (unbranded) matches on restore"
+      },
+      {
+        "file": "apps/web/src/pages/routines/routine-editor/app-trigger-card.tsx",
+        "text": "\"rakazo-app-trigger-oauth\"",
+        "reason": "window name of the sign-in pop-up; never shown"
+      },
+      {
+        "file": "packages/adapters/src/providers/computer/local-vm/apple-container-sandbox.ts",
+        "text": "\"/dev/shm/rakazo-firewall-ready\"",
+        "reason": "a marker file inside the computer that its start command waits for"
+      },
+      {
+        "file": "packages/adapters/src/providers/memory/caura/caura-memory.ts",
+        "text": "\"rakazo-\" +",
+        "reason": "prefix of the private identity each bot gets at the memory provider; renaming it would orphan stored memories"
+      },
+      {
+        "file": "packages/adapters/src/providers/memory/caura/caura-memory.ts",
+        "text": "\"rakazo-probe\",",
+        "reason": "identity of the memory provider's connection check; never shown"
       }
     ],
     "paths": [
