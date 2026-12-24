@@ -14,7 +14,7 @@ describe("built-ins listed to the model", () => {
 
   it("keep the tools the runtime answers itself and the inbox tools listed", () => {
     expect(names(listed)).toEqual(
-      expect.arrayContaining(["request_secret", "update_bot", "read_email", "send_email"]),
+      expect.arrayContaining(["request_secret", "read_email", "send_email"]),
     );
   });
 });

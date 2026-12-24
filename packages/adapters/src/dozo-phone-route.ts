@@ -94,3 +94,16 @@ export async function offerPhoneTools(
   if (offered.length && !(await dozoBotTokenTainted(deps.prisma, run)))
     for (const name of offered) disabled.delete(name);
 }
+
+/** The phone tools `offerPhoneTools` offers, read alongside the paired computers. */
+export async function phoneToolsOffered(
+  deps: Parameters<typeof offerPhoneTools>[0],
+  run: { botId: string; threadId: string },
+  thread: ReadBy,
+  owner: string,
+  botDisabled: readonly string[] | null | undefined,
+): Promise<string[]> {
+  const off = new Set<string>(PHONE_TOOL_NAMES);
+  await offerPhoneTools(deps, run, thread, owner, off, botDisabled);
+  return PHONE_TOOL_NAMES.filter((name) => !off.has(name));
+}

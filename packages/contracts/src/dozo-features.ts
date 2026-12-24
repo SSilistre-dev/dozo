@@ -27,12 +27,31 @@ export * from "./dozo-share-links.js";
 export * from "./dozo-spoken-briefings.js";
 export * from "./dozo-waiting-work.js";
 
+type DozoFeaturesContract = {
+  dozoBotStats: typeof dozoBotStatsContract;
+  dozoBotCalls: typeof dozoBotCallsContract;
+  dozoComputerWall: typeof dozoComputerWallContract;
+  dozoShareLinks: typeof dozoShareLinksContract;
+  dozoBotShares: typeof dozoBotSharesContract;
+  dozoSpokenBriefings: typeof dozoSpokenBriefingsContract;
+  dozoReplays: typeof dozoReplaysContract;
+  dozoWaitingWork: typeof dozoWaitingWorkContract;
+  dozoPortPreview: typeof dozoPortPreviewContract;
+  dozoNotifyLevels: typeof dozoNotifyLevelsContract;
+  dozoBotTrust: typeof dozoBotTrustContract;
+  dozoChatContext: typeof dozoChatContextContract;
+  dozoGroupLeader: typeof dozoGroupLeaderContract;
+};
+
 /**
  * The fork's feature procedures, spread into the app contract by one anchored rule. A feature adds
- * an `export *` line and one key here (its RPC namespace, `dozo` first), and its routes under the
- * same key in `apps/api/src/dozo-features.ts`.
+ * an `export *` line and one key here, in the type and in the object (its RPC namespace, `dozo`
+ * first), and its routes under the same key in `apps/api/src/dozo-features.ts`.
+ *
+ * The type is written out: inferred, the app contract's type grows past what tsc will serialize
+ * for a declaration (TS7056); written as `typeof` each contract, it stays a reference.
  */
-export const dozoFeaturesContract = /* @__PURE__ */ (() => ({
+export const dozoFeaturesContract: DozoFeaturesContract = /* @__PURE__ */ (() => ({
   dozoBotStats: dozoBotStatsContract,
   dozoBotCalls: dozoBotCallsContract,
   dozoComputerWall: dozoComputerWallContract,

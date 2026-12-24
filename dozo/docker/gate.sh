@@ -762,7 +762,7 @@ unit_tests() {
 # kept under a tag of what it is made of, so the run itself needs no network. It is in qa and CI,
 # not in olc.
 CHECKS_RECIPE="RUN apt-get -o Acquire::Retries=5 update -qq && apt-get -o Acquire::Retries=5 install -y -qq --no-install-recommends git && rm -rf /var/lib/apt/lists/*
-RUN npm install --prefix /deps --no-audit --no-fund --loglevel=error yaml@2.9.1 @lingui/cli@6.12.0 @lingui/conf@6.12.0 @lingui/format-po@6.12.0 lucide-react@1.70.0 jscpd@5.4.4"
+RUN npm install --prefix /deps --no-audit --no-fund --loglevel=error yaml@2.9.1 @lingui/cli@6.12.0 @lingui/conf@6.12.0 @lingui/format-po@6.12.0 lucide-react@1.70.0 jscpd@5.4.4 tla-ts@0.0.24"
 CHECKS_IMAGE="dozo-checks:$(printf '%s\n%s' "$NODE_IMAGE" "$CHECKS_RECIPE" | cksum | cut -d" " -f1)"
 checks_image() {
   docker image inspect "$CHECKS_IMAGE" >/dev/null 2>&1 && return 0
@@ -789,7 +789,7 @@ repo_checks() {
       mkdir /w; tar -C /src --exclude=./node_modules --exclude="*/node_modules" -cf - . | tar -C /w -xf -
       git config --global --add safe.directory /w  # the copy is owned by the host user, git runs as root
       cd /w; git init -q; git add -A
-      ln -s /deps/node_modules /w/node_modules  # after git add: the checks that load yaml, Lingui and the Exact token script need them, nothing else does
+      ln -s /deps/node_modules /w/node_modules  # after git add: the checks that load yaml, Lingui, the Exact token script and the formal models need them, nothing else does
       mkdir -p /deps/node_modules/@rakazo; ln -s /w/packages/ui-tokens /deps/node_modules/@rakazo/ui-tokens  # the Exact token check imports the workspace package
       node --test scripts/checks/*.test.mjs > /tmp/checks.log 2>&1 && rc=0 || rc=$?
       [ "$rc" -eq 0 ] || cat /tmp/checks.log

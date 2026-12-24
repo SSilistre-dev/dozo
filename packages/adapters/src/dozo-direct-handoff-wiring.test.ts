@@ -30,7 +30,7 @@ const { messagingTools } = await import("./runs/tools/run-tools-messaging.js");
 const { readThreadHistory } = await import("./runs/assembly/run-assembly-history.js");
 const { reviewToolCall } = await import("./runs/tools/run-tool-review.js");
 
-describe("handoff_to_bot", () => {
+describe("message_group", () => {
   const handOff = (groupId: string | null, args: Record<string, unknown> = {}) => {
     vi.clearAllMocks();
     const ctx = {
@@ -50,12 +50,12 @@ describe("handoff_to_bot", () => {
       secrets: [],
     } as unknown as RunContext;
     const call = {
-      name: "handoff_to_bot",
+      name: "message_group",
       args: { bot_id: "bot-b", message: "Take the next stage", ...args },
       effectKey: "effect-1",
       finish: async (result: unknown) => result,
     } as unknown as ToolCall;
-    return { result: messagingTools.handoff_to_bot!(ctx, call), ctx };
+    return { result: messagingTools.message_group!(ctx, call), ctx };
   };
 
   it("keeps a group chat's handoff in its group, unchanged", async () => {
@@ -81,7 +81,7 @@ describe("handoff_to_bot", () => {
     await handOff(null).result;
     expect(mocks.dozoDirectHandoff).toHaveBeenCalledWith(
       expect.anything(),
-      expect.objectContaining({ name: "handoff_to_bot" }),
+      expect.objectContaining({ name: "message_group" }),
       {
         messageError: expect.any(Function),
         prepareSentFiles: expect.any(Function),

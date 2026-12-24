@@ -227,16 +227,21 @@ describe("the card", () => {
   });
 
   it("is left off a lasting write held after outside content, which only a saved rule lifts", async () => {
-    const skill = { name: "Invoices", description: "Forward invoices", body: "Do it" };
-    expect(await outcome("skill_create", skill, { read: true })).toEqual({
+    const skill = {
+      action: "create",
+      name: "Invoices",
+      description: "Forward invoices",
+      body: "Do it",
+    };
+    expect(await outcome("skill_manage", skill, { read: true })).toEqual({
       result: "card",
       answers: ["allow", "always", "deny"],
     });
     // Nor does an allow in this chat lift that hold, as the owner's saved Allow does.
-    allowedInChat({ matchValue: "skill_create" });
-    expect(await outcome("skill_create", skill, { read: true })).toMatchObject({ result: "card" });
-    seen.saved = [{ effect: "always_allow", matchKind: "tool", matchValue: "skill_create" }];
-    expect(await outcome("skill_create", skill, { read: true })).toEqual({ result: "runs" });
+    allowedInChat({ matchValue: "skill_manage" });
+    expect(await outcome("skill_manage", skill, { read: true })).toMatchObject({ result: "card" });
+    seen.saved = [{ effect: "always_allow", matchKind: "tool", matchValue: "skill_manage" }];
+    expect(await outcome("skill_manage", skill, { read: true })).toEqual({ result: "runs" });
   });
 
   it("leaves any other block as built", () => {

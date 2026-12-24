@@ -63,7 +63,7 @@ const card: AskBlock = {
   ],
 };
 
-async function render(block: AskBlock, onAnswer: (text: string) => Promise<void>) {
+async function render(block: AskBlock, onAnswer: (answer: unknown) => Promise<void>) {
   await act(async () =>
     root.render(
       <AskCard

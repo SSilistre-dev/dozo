@@ -163,7 +163,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
       kind: "unreached",
       variant: "groupId",
       verifiedByCode:
-        "apps/api/src/threads/thread-send.ts:41 \"const target = await dozoMeetingTarget( deps.prisma, actor, input, await resolveThreadTarget(deps.prisma, actor, input), );\" \u2014 the group's chat is resolved in the caller's Space",
+        "apps/api/src/threads/thread-send.ts:52 \"resolveThreadTarget(deps.prisma, actor, input).then((found) => dozoMeetingTarget(deps.prisma, actor, input, found),\" \u2014 the group's chat is resolved in the caller's Space",
       reason:
         "The input's only words are a quote of P's message, which lives in the bot's chat, none in the group's: the quote is left out, so the send carries nothing for its owner either (400); the botId input reaches it.",
     }),

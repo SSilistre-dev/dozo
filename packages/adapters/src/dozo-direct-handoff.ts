@@ -29,7 +29,7 @@ export {
 /** The handing bot's one line to the user. */
 export const HANDOFF_LINE_CHARS = 280;
 
-/** The file and message checks handoff_to_bot already uses (run-tools-messaging.ts). */
+/** The file and message checks message_group already uses (run-tools-messaging.ts). */
 export type DirectHandoffKit = {
   messageError: (ctx: RunContext, message: unknown) => string | undefined;
   prepareSentFiles: (
@@ -51,8 +51,8 @@ type Chain = Awaited<ReturnType<typeof handoffChain>>;
 const optional = (value: unknown) => (value ? String(value) : undefined);
 
 /**
- * handoff_to_bot from a one-to-one chat, with no group: another of the user's own bots takes the
- * conversation over in its own chat. Both chats get the handoff, the next bot starts at once with
+ * message_group naming a bot from a one-to-one chat, with no group: another of the user's own
+ * bots takes the conversation over in its own chat. Both chats get the handoff, the next bot starts at once with
  * the note, the files and the latest messages, and this bot's turn ends with its one line.
  */
 export async function dozoDirectHandoff(
@@ -69,7 +69,7 @@ export async function dozoDirectHandoff(
   if (!canHandOver(ctx, source)) {
     return call.finish({
       error:
-        "group_id is required here: only a turn the user started in their own chat with you in the app, or one a handoff started, can hand the chat to another bot",
+        "group_id or group_name is required here: only a turn the user started in their own chat with you in the app, or one a handoff started, can hand the chat to another bot",
     });
   }
   const invalid = kit.messageError(ctx, args.message);

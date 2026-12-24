@@ -14,6 +14,8 @@ export const exclude = [
   "**/*.test-support.*",
   // Upstream names some test helpers with a hyphen (apps/api/src/router-test-support.ts).
   "**/*-test-support.*",
+  // The test toolkit package is test code itself (evals, seeds, traces), never shipped.
+  "packages/testkit/**",
   "**/{test,tests,__tests__,e2e,testing}/**",
   "**/vitest.*",
   "**/playwright.*",

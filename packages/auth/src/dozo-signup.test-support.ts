@@ -103,11 +103,21 @@ export function fixture({
       findFirst: vi.fn(async () => ({ spaceId: "space-1" })),
     },
     user: {
-      findUnique: vi.fn(async () => null),
+      // Upstream's provider-link check reads the account through Prisma, not Better Auth.
+      findUnique: vi.fn(
+        async ({ where }: { where: { id?: string } }) =>
+          authData.user.find((row) => where.id !== undefined && row.id === where.id) ?? null,
+      ),
       findMany: vi.fn(async ({ where }: { where?: { id?: { not?: string } } } = {}) =>
         authData.user
           .filter((row) => row.id !== where?.id?.not)
           .map((row) => ({ id: String(row.id) })),
+      ),
+    },
+    verification: {
+      findFirst: vi.fn(
+        async ({ where }: { where: { identifier: string } }) =>
+          authData.verification.find((row) => row.identifier === where.identifier) ?? null,
       ),
     },
     passkey: {

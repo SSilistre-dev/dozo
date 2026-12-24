@@ -51,7 +51,7 @@ const rpc = {
   },
 } as unknown as Pick<RpcClient, "notifications">;
 
-const bots = [{ id: "bot-b", name: "Scout", notifyOnFinish: true } as Bot];
+const bots = [{ id: "bot-b", name: "Scout", threadId: "thread-b", notifyOnFinish: true } as Bot];
 
 function Harness({ notificationSounds }: { notificationSounds?: boolean }) {
   useBrowserNotifications(

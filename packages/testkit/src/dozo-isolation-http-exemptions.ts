@@ -347,6 +347,16 @@ export const ROUTE_DATA: readonly RouteData[] = [
     reason: "an inbound webhook with the bot's secret, answered with status only",
   },
   {
+    route: "POST /api/v1/triggers/webhook/:provider",
+    kind: "write",
+    reason: "an inbound app trigger event verified by its provider's adapter, answered with status only",
+  },
+  {
+    route: "DELETE /api/v1/triggers/accounts/:accountId",
+    kind: "write",
+    reason: "disconnects one of the caller's own trigger accounts, looked up under the caller's tenant",
+  },
+  {
     route: "POST /api/v1/plugin-submissions",
     kind: "write",
     reason: "a public plugin submission",
@@ -417,6 +427,32 @@ export const ROUTE_DATA: readonly RouteData[] = [
     reason: "the MCP endpoint's metadata, a constant",
   },
   { route: "GET /api/auth/capabilities", kind: "public", reason: "sign-in options" },
+  {
+    route: "GET /api/v1/triggers/providers",
+    kind: "public",
+    reason: "the app trigger providers this server configures",
+  },
+  {
+    route: "GET /api/v1/triggers/accounts",
+    kind: "nameless",
+    reason:
+      "the caller's own trigger accounts in the caller's tenant; the world configures no trigger provider, so every answer is an empty list",
+  },
+  {
+    route: "POST /api/v1/triggers/oauth/:provider/begin",
+    kind: "not-served",
+    reason: "no app trigger provider is configured in the world",
+  },
+  {
+    route: "GET /api/v1/triggers/oauth/:provider/callback",
+    kind: "not-served",
+    reason: "no app trigger provider is configured in the world",
+  },
+  {
+    route: "POST /api/v1/triggers/oauth/:provider/complete",
+    kind: "not-served",
+    reason: "no app trigger provider is configured in the world",
+  },
   {
     route: "GET /api/v1/openapi.json",
     kind: "public",

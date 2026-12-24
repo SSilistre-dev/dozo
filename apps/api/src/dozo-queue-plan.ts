@@ -52,7 +52,7 @@ export interface QueueSnapshot {
 
 /**
  * A scheduled task or a bot's message that has not started and has no attempt behind it waits
- * for its chat with a wake time ahead (`holdRunForChat`, which `startRunsWaitingOnChat` reads as
+ * for its chat with a wake time ahead (`holdRunForChat`, which `startNextRunWaitingOnChat` reads as
  * this same test). A run backing off after a failure has an attempt or is a retry.
  */
 export function waitsForChat(run: {

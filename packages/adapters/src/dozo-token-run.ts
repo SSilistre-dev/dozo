@@ -25,7 +25,7 @@ const tokenRuns = new WeakSet<object>();
  */
 const TARGET_ARGS: Record<string, readonly string[]> = {
   message_bot: ["bot_id", "confirm_name"],
-  handoff_to_bot: ["bot_id", "confirm_name", "group_id"],
+  message_group: ["bot_id", "confirm_name", "group_id", "group_name"],
   archive_bot: ["bot_id", "confirm_name", "botId", "confirmName"],
   update_bot: ["bot_id"],
   set_child_instructions: ["bot_id", "bot_name"],

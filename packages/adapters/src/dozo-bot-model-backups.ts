@@ -1,10 +1,10 @@
-import type { ModelRoleChoice } from "@rakazo/contracts";
+import type { ModelRoleChoice, ModelRoleSettings } from "@rakazo/contracts";
 import { modelRoleChoiceKey } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { readBotModelBackups } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import type { DeploymentModelDefaults } from "./models/model-roles.js";
-import { effectiveModelRole } from "./models/model-roles.js";
+import { effectiveModelRole, withModelDefaults } from "./models/model-roles.js";
 
 type Db = Pick<
   PrismaClient,
@@ -20,15 +20,20 @@ type Db = Pick<
  * The backups a run of a bot moves to, in order: the bot's own when it has any, else the runner's
  * as before. A bot's row pinned to a connection that is not the runner's runs on the runner's own
  * connection of that provider, as the bot's own model does, so nobody's run uses another member's
- * connection. A bot list that cannot be read leaves the runner's backups in place.
+ * connection. A bot list that cannot be read leaves the runner's backups in place. The runner's
+ * main role, when the run already read it, is not read again.
  */
 export async function runBackupModels(
   prisma: Db,
   run: { userId: string; spaceId: string; botId?: string | null },
   defaults: DeploymentModelDefaults,
+  mainRole?: ModelRoleSettings,
 ): Promise<{ backups: ModelRoleChoice[] }> {
   const own = run.botId ? await readOwn(prisma, run.botId) : [];
-  if (!own.length) return effectiveModelRole(prisma, run, "main", defaults);
+  if (!own.length)
+    return mainRole
+      ? withModelDefaults(mainRole, "main", defaults)
+      : effectiveModelRole(prisma, run, "main", defaults);
   return { backups: await onRunnersConnections(prisma, run.userId, own) };
 }
 

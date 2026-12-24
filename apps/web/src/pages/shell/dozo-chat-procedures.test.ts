@@ -24,6 +24,7 @@ const NOT_THE_OPEN_CHAT: Record<string, string> = {
   markRead: "use-chat-read names the open chat; a bot's row is about its main chat",
   markUnread: "use-chat-read names the open chat; a bot's row is about its main chat",
   snooze: "asked from a chat's row, which names its chat",
+  mute: "a bot's mute is the member's switch for the bot, like bots.update's notifyOnFinish",
 };
 
 afterEach(() => setDozoOpenChat(null));

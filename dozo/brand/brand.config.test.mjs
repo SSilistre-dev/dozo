@@ -551,7 +551,6 @@ describe("the shipped config, in literal values", () => {
         "apps/mobile/modules/rakazo-live-audio/ios/RakazoLiveAudio.podspec",
         "apps/mobile/modules/rakazo-live-audio/ios/RakazoLiveAudioModule.swift",
         "apps/mobile/modules/rakazo-notifications/ios/RakazoHomeBots.swift",
-        "apps/mobile/modules/rakazo-partial-tab",
         "apps/mobile/ios-widgets/RakazoWidgets.entitlements",
         "apps/mobile/ios-watch-complications/ComplicationAssets.xcassets/RakazoIcon.imageset",
         "apps/mobile/ios-watch-complications/ComplicationAssets.xcassets/RakazoMark.imageset",

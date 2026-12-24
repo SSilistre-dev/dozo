@@ -122,8 +122,7 @@ describe("routineWriterIsOwner", () => {
 });
 
 const LASTING = [
-  "skill_create",
-  "skill_update",
+  "skill_manage",
   "skill_delete",
   "schedule_create",
   "schedule_update",
@@ -193,11 +192,11 @@ describe("lastingWriteNeedsApproval", () => {
 describe("lastingWriteHoldReason", () => {
   it("says history only when the run's input is the owner's and it read nothing from outside", async () => {
     const history = run("user", { readHistory: true });
-    await expect(lastingWriteHoldReason("skill_create", history, checks(false))).resolves.toBe(
+    await expect(lastingWriteHoldReason("skill_manage", history, checks(false))).resolves.toBe(
       "history",
     );
     const routine = run("routine", { readHistory: true });
-    await expect(lastingWriteHoldReason("skill_create", routine, checks(false))).resolves.toBe(
+    await expect(lastingWriteHoldReason("skill_manage", routine, checks(false))).resolves.toBe(
       "history",
     );
   });
@@ -211,12 +210,12 @@ describe("lastingWriteHoldReason", () => {
       // A routine someone other than the bot's owner last wrote.
       [run("routine", history), checks(false, outsideRoutine)],
     ] as const) {
-      await expect(lastingWriteHoldReason("skill_create", held, facts)).resolves.toBe("outside");
+      await expect(lastingWriteHoldReason("skill_manage", held, facts)).resolves.toBe("outside");
     }
   });
 
   it("has no reason for a write the rule does not hold", async () => {
-    await expect(lastingWriteHoldReason("skill_create", run("user"), checks(false))).resolves.toBe(
+    await expect(lastingWriteHoldReason("skill_manage", run("user"), checks(false))).resolves.toBe(
       undefined,
     );
     await expect(
@@ -227,7 +226,7 @@ describe("lastingWriteHoldReason", () => {
 
 describe("lastingWriteShowsWholeText", () => {
   it("covers the lasting writes that carry text and have no card of their own", () => {
-    for (const name of ["skill_create", "skill_update", "schedule_create", "schedule_update"]) {
+    for (const name of ["skill_manage", "schedule_create", "schedule_update"]) {
       expect(lastingWriteShowsWholeText(name)).toBe(true);
     }
     for (const name of [
