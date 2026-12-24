@@ -243,12 +243,11 @@ describePostgres("a run waiting for an account (PostgreSQL)", () => {
         trigger: "bot_message",
       },
     });
-    expect(await claimRun({ prisma: system } as never, asked, "worker-2")).toMatchObject({
-      current: { id: asked.id, status: "leased" },
+    expect(await claimRun({ prisma: system } as never, asked, "worker-2")).toBeDefined();
+    expect(await system.run.findUniqueOrThrow({ where: { id: asked.id } })).toMatchObject({
+      status: "running",
+      leaseOwner: "worker-2",
     });
-    expect((await system.run.findUniqueOrThrow({ where: { id: asked.id } })).status).toBe(
-      "running",
-    );
   });
 
   /** Another run of the bot in the chat, as a routine or another bot's message makes it. */
@@ -393,7 +392,11 @@ describePostgres("a run waiting for an account (PostgreSQL)", () => {
     vi.setSystemTime(due);
     expect(
       await claimRun({ prisma: system, jobs: jobs() } as never, woken, "worker-2"),
-    ).toMatchObject({ current: { id: home.run.id, status: "leased" } });
+    ).toBeDefined();
+    expect(await system.run.findUniqueOrThrow({ where: { id: home.run.id } })).toMatchObject({
+      status: "running",
+      leaseOwner: "worker-2",
+    });
   });
 
   it("past seven days never starts a woken run beside another, and then fails it as before", async () => {
@@ -420,7 +423,11 @@ describePostgres("a run waiting for an account (PostgreSQL)", () => {
     vi.setSystemTime(later);
     const again = await system.run.findUniqueOrThrow({ where: { id: home.run.id } });
     const claimed = await claimRun({ prisma: system, jobs: jobs() } as never, again, "worker-2");
-    expect(claimed).toMatchObject({ current: { id: home.run.id } });
+    expect(claimed).toBeDefined();
+    expect(await system.run.findUniqueOrThrow({ where: { id: home.run.id } })).toMatchObject({
+      status: "running",
+      leaseOwner: "worker-2",
+    });
     const held = hold(system, home.run, claimed?.fence ?? 0, "worker-2");
     held.out();
     expect(await waitForAccount(held.value, ctx, spent, later)).toBe(false);

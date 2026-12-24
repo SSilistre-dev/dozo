@@ -419,16 +419,16 @@ export const ISOLATION_EXEMPTIONS: readonly IsolationExemption[] = [
   {
     path: "routines/create",
     kind: "no-target",
-    fields: ["modelId"],
+    fields: ["modelId", "accountId"],
     reason:
-      "A model's name in a provider's catalog (what to run), not a stored record of anyone's.",
+      "A model's name in a provider's catalog (what to run), not a stored record of anyone's; and a connected app trigger account: the world configures no trigger provider, so it holds none of anyone's to fill it with, and the route takes only an account of the caller's own in the caller's Space (assertAppTriggerSubscriptions in apps/api/src/routes/routines.ts).",
   },
   {
     path: "routines/update",
     kind: "no-target",
-    fields: ["modelId"],
+    fields: ["modelId", "accountId"],
     reason:
-      "A model's name in a provider's catalog (what to run), not a stored record of anyone's.",
+      "A model's name in a provider's catalog (what to run), not a stored record of anyone's; and a connected app trigger account: the world configures no trigger provider, so it holds none of anyone's to fill it with, and the route takes only an account of the caller's own in the caller's Space (assertAppTriggerSubscriptions in apps/api/src/routes/routines.ts).",
   },
   {
     path: "bots/update",
@@ -639,16 +639,16 @@ export const ISOLATION_EXEMPTIONS: readonly IsolationExemption[] = [
   {
     path: "threads/answer",
     kind: "no-target",
-    fields: ["approvalEffectId"],
+    fields: ["approvalEffectId", "selectedIds"],
     reason:
-      "The approval the client saw, compared only with the card the message holds (packages/db/src/threads/thread-ask.ts); `messageId` and `runId` name the card, in the chat resolved for the caller.",
+      "The approval the client saw, compared only with the card the message holds (packages/db/src/threads/thread-ask.ts), and the options picked on a multiple-choice card, keys of that card's own options; `messageId` and `runId` name the card, in the chat resolved for the caller.",
   },
   {
     path: "externalConversations/answer",
     kind: "no-target",
-    fields: ["approvalEffectId"],
+    fields: ["approvalEffectId", "selectedIds"],
     reason:
-      "The approval the client saw, compared only with the card the message holds (packages/db/src/threads/thread-ask.ts); the card is found in the conversation of the member who linked it.",
+      "The approval the client saw, compared only with the card the message holds (packages/db/src/threads/thread-ask.ts), and the options picked on a multiple-choice card, keys of that card's own options; the card is found in the conversation of the member who linked it.",
   },
   {
     path: "computer/restart",

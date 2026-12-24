@@ -14937,11 +14937,12 @@
     {
       "file": "apps/mobile/components/inbox/inbox-render.test.tsx",
       "find": "vi.mock(\"../bots/group-avatar\", () => ({ GroupAvatar: () => null }));\n// Rows in the current space",
-      "replace": "vi.mock(\"../bots/group-avatar\", () => ({ GroupAvatar: () => null }));\nvi.mock(\"../dozo-inbox-chat-row\", () => ({ DozoInboxChatRow: () => null }));\n// Rows in the current space",
+      "replace": "vi.mock(\"../bots/group-avatar\", () => ({ GroupAvatar: () => null }));\nvi.mock(\"../dozo-inbox-chat-row\", () => ({ DozoInboxChatRow: () => null }));\nvi.mock(\"../../lib/dozo-bot-chats\", () => ({ useDozoSpaceChats: () => undefined }));\n// Rows in the current space",
       "requires": [
-        "apps/mobile/components/dozo-inbox-chat-row.tsx"
+        "apps/mobile/components/dozo-inbox-chat-row.tsx",
+        "apps/mobile/lib/dozo-bot-chats.ts"
       ],
-      "reason": "inbox chats on mobile: upstream test fixture: a bot's extra chat row reads the server, the router and the sheet, none of which this test provides; dozo-inbox-chat-row.test.tsx covers it"
+      "reason": "inbox chats on mobile: upstream test fixture: a bot's extra chat row reads the server, the router and the sheet, none of which this test provides; dozo-inbox-chat-row.test.tsx covers it; the account headings now load the extra chats' list, whose read needs the app's server too, so it lists none here"
     },
     {
       "file": "apps/mobile/components/thread/header/chat-route-header.test.tsx",
@@ -15757,6 +15758,18 @@
         "packages/db/src/dozo-organization-skills.ts"
       ],
       "reason": "organization skill library: upstream's task catalog test for a group run, answered the same way"
+    },
+    {
+      "file": "packages/adapters/src/routines/routine-owner-computer.test.ts",
+      "find": "      space: { findFirst: async () => null },\n      agentSkill: { findMany: async () => [skill] },\n",
+      "replace": "      space: { findFirst: async () => null },\n      // The fork's organization library read finds no library here; no other raw read.\n      $queryRaw: async (sql: { strings?: string[] }) => {\n        if (sql.strings?.join(\"\").includes(\"dozo_organization_skills\")) return [];\n        throw new TypeError(\"prisma.$queryRaw is not a function\");\n      },\n      agentSkill: { findMany: async () => [skill] },\n",
+      "reason": "organization skill library: upstream's test of a routine on the owner's computer (an expanded @skill reference) lists the bot's skills, which now also reads the organization library; answered as no library"
+    },
+    {
+      "file": "packages/adapters/src/routines/routine-owner-computer.test.ts",
+      "find": "      space: { findFirst: async () => null },\n      agentSkill: { findMany: async () => [] },\n",
+      "replace": "      space: { findFirst: async () => null },\n      // The fork's organization library read finds no library here; no other raw read.\n      $queryRaw: async (sql: { strings?: string[] }) => {\n        if (sql.strings?.join(\"\").includes(\"dozo_organization_skills\")) return [];\n        throw new TypeError(\"prisma.$queryRaw is not a function\");\n      },\n      agentSkill: { findMany: async () => [] },\n",
+      "reason": "organization skill library: upstream's test of a routine on the owner's computer (leading instructions before the approved prompt) lists the bot's skills, which now also reads the organization library; answered as no library"
     },
     {
       "file": "packages/adapters/src/tasks/task-catalog.test.ts",

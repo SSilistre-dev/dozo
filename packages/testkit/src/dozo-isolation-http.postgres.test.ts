@@ -1150,12 +1150,13 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
 
     it("the notification stream signals A's actions to A and S's members, and nothing to B", async () => {
       const { A, B, C, P, S } = world;
-      // Finished replies alert: the seeded bots have it off, so it is turned on for the second
-      // bots while this runs. A completion alerts every member of the bot's Space.
+      // Finished replies alert: the seeded bots have it off, and the switch is each member's own
+      // mute, so each watcher turns it on for the second bot while this runs. A completion
+      // alerts every member of the bot's Space who has not muted it.
       const notify = (target: Target, on: boolean) =>
         rpc(
           world,
-          A.cookie,
+          target === S ? C.cookie : A.cookie,
           "bots/update",
           { botId: target.ids.secondBotId, notifyOnFinish: on },
           target.spaceId,
