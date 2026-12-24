@@ -195,7 +195,7 @@ const runningHelper = {
 function show(
   chat: string | undefined,
   message = runningHelper,
-  answer?: { onAnswer: (message: MobileMessage, text: string) => Promise<void> },
+  answer?: { onAnswer: (message: MobileMessage, answer: unknown) => Promise<void> },
 ) {
   act(() =>
     root.render(

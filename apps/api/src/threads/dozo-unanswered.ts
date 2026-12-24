@@ -58,7 +58,11 @@ function malformed(ask: Ask, card: Parameters<typeof dozoUnanswered>[3]): boolea
     return false;
   // An edit of a draft or instructions is held here only to being a JSON object: the answer's own
   // check reads its contents, and an edit it turns down reads as refused.
-  return !((ask.outgoingDraft || ask.instructionUpdate) && jsonObject(card.answer));
+  return !(
+    (ask.outgoingDraft || ask.instructionUpdate) &&
+    typeof card.answer === "string" &&
+    jsonObject(card.answer)
+  );
 }
 
 function jsonObject(text: string): boolean {

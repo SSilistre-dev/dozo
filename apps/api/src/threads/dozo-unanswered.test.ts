@@ -57,6 +57,9 @@ describe("why a card took no answer", () => {
       "BAD_REQUEST",
     );
     expect(await code(prisma(true, draft), { answer: "{not json" })).toBe("BAD_REQUEST");
+    expect(await code(prisma(true, draft), { answer: { selectedIds: ["a"] } })).toBe(
+      "BAD_REQUEST",
+    );
   });
 
   it("says a fitting answer was refused while the card still waits", async () => {

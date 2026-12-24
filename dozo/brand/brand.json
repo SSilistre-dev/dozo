@@ -10938,15 +10938,6 @@
       "reason": "token gate: on the phone too, a message sent with an access token shows a small named key above it, no words"
     },
     {
-      "file": "packages/adapters/src/runs/executor/executor-backup-start.test.ts",
-      "find": "      $transaction: vi.fn(async (work: (client: typeof tx) => Promise<unknown>) => work(tx)),\n      user: { findUnique: vi.fn(async () => null) },\n",
-      "replace": "      $transaction: vi.fn(async (work: (client: typeof tx) => Promise<unknown>) => work(tx)),\n      $queryRaw: vi.fn(async () => []),\n      user: { findUnique: vi.fn(async () => null) },\n",
-      "requires": [
-        "packages/adapters/src/dozo-token-run.ts"
-      ],
-      "reason": "token gate: upstream test of a run's backup model; the fork's run start asks the database whether a message sent with an access token is in the bot's chat, which this fake did not answer, so it answers none (dozo-token-run.test.ts and dozo-token-run.postgres.test.ts cover the question)"
-    },
-    {
       "file": "packages/adapters/src/runs/tools/run-tool-gate.test.ts",
       "find": "    deps: { prisma: {} },\n    run: { id: \"run-1\"",
       "replace": "    deps: { prisma: { $queryRaw: async () => [] } },\n    run: { id: \"run-1\"",
@@ -17555,7 +17546,7 @@
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
       "find": "  \"packages/adapters/src/providers/computer/wuying/wuying-sandbox.ts\": 294,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts\": 233,",
-      "replace": "  \"packages/adapters/src/providers/computer/wuying/wuying-sandbox.ts\": 294,\n  \"packages/adapters/src/routines/routine-watch.ts\": 2,\n  \"packages/adapters/src/runs/assembly/run-assembly-capabilities.ts\": 20,\n  \"packages/adapters/src/runs/tools/run-tool-gate.ts\": 26,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts\": 233,",
+      "replace": "  \"packages/adapters/src/providers/computer/wuying/wuying-sandbox.ts\": 294,\n  \"packages/adapters/src/routines/routine-watch.ts\": 2,\n  \"packages/adapters/src/runs/assembly/run-assembly-capabilities.ts\": 20,\n  \"packages/adapters/src/runs/tools/run-tool-gate.ts\": 21,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts\": 233,",
       "reason": "repository checks on the branded tree: an entry is the exact number of lines past the 1000-line limit, and the anchored rules change it for routine-watch.ts, run-assembly-capabilities.ts, run-tool-gate.ts"
     },
     {
