@@ -17626,7 +17626,7 @@
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
       "find": "  \"packages/adapters/src/providers/computer/wuying/wuying-sandbox.ts\": 294,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts\": 233,",
-      "replace": "  \"packages/adapters/src/providers/computer/wuying/wuying-sandbox.ts\": 294,\n  \"packages/adapters/src/routines/routine-watch.ts\": 2,\n  \"packages/adapters/src/runs/assembly/run-assembly-capabilities.ts\": 20,\n  \"packages/adapters/src/runs/tools/run-tool-gate.ts\": 21,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts\": 233,",
+      "replace": "  \"packages/adapters/src/providers/computer/wuying/wuying-sandbox.ts\": 294,\n  \"packages/adapters/src/routines/routine-watch.ts\": 2,\n  \"packages/adapters/src/runs/assembly/run-assembly-capabilities.ts\": 17,\n  \"packages/adapters/src/runs/tools/run-tool-gate.ts\": 21,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts\": 233,",
       "reason": "repository checks on the branded tree: an entry is the exact number of lines past the 1000-line limit, and the anchored rules change it for routine-watch.ts, run-assembly-capabilities.ts, run-tool-gate.ts"
     },
     {
@@ -22063,7 +22063,7 @@
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
       "find": "  \"packages/core/src/node/desktop-runtime.ts\": 192,\n  \"packages/db/src/threads/events.ts\": 75\n}",
-      "replace": "  \"packages/core/src/node/desktop-runtime.ts\": 192,\n  \"packages/db/src/threads/events.ts\": 80,\n  \"packages/db/src/threads/thread-ask.ts\": 8,\n  \"packages/testkit/src/screenshots/ios-screenshot-seed.ts\": 7\n}",
+      "replace": "  \"packages/core/src/node/desktop-runtime.ts\": 192,\n  \"packages/db/src/threads/events.ts\": 79,\n  \"packages/db/src/threads/thread-ask.ts\": 8,\n  \"packages/testkit/src/screenshots/ios-screenshot-seed.ts\": 7\n}",
       "reason": "repository checks on the branded tree: an entry is the exact number of lines past the 1000-line limit, and the anchored rules change it for events.ts, thread-ask.ts, ios-screenshot-seed.ts"
     },
     {
