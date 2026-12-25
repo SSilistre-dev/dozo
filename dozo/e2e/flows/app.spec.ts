@@ -61,7 +61,7 @@ test("chat: a message gets the model's reply; a tool call waits for approval and
     await composer.press("Enter");
     const allow = page.getByRole("button", { name: /^Allow/ }).first();
     await expect(allow).toBeVisible({ timeout: 60_000 });
-    await expect(page.getByText("The offline test model saw the tool finish.")).toHaveCount(0);
+    await expect(replies.filter({ hasText: "The offline test model saw the tool finish." })).toHaveCount(0);
     await allow.click();
     // The allowed card carries the red seal, decoration beside its own words: its two characters
     // legible inside the frame, not spilled out of it.
@@ -84,8 +84,8 @@ test("chat: a message gets the model's reply; a tool call waits for approval and
     await seal
       .locator("xpath=ancestor::div[contains(@class,'max-w-xl')][1]")
       .screenshot({ path: outDirFile("approval-seal-card.png") });
-    // The tool ran (and could not reach the address); the model saw its result.
-    await expect(page.getByText("The offline test model saw the tool finish.").last()).toBeVisible({
+    // The tool ran (and could not reach the address); the model saw its result, in this chat.
+    await expect(replies.last()).toContainText("The offline test model saw the tool finish.", {
       timeout: 60_000,
     });
   } finally {
