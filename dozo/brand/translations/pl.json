@@ -535,5 +535,7 @@
  "You can't answer this card that way.": "Nie możesz odpowiedzieć na tę kartę w ten sposób.",
  "That answer doesn't fit this card.": "Ta odpowiedź nie pasuje do tej karty.",
  "Trusted": "Zaufany",
- "Acts without asking. Block rules still apply.": "Działa bez pytania. Reguły blokowania nadal obowiązują."
+ "Acts without asking. Block rules still apply.": "Działa bez pytania. Reguły blokowania nadal obowiązują.",
+ "Only the member who started the request can allow this action.": "Tylko członek, który rozpoczął prośbę, może zezwolić na tę czynność.",
+ "Only the member who started the request can allow this payment.": "Tylko członek, który rozpoczął prośbę, może zezwolić na tę płatność."
 }

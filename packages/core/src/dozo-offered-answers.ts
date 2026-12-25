@@ -11,6 +11,7 @@ type OfferedSnapshot<M> = {
   activeRuns?: readonly { id: string; userId?: string }[];
   othersCardAnswers?: readonly string[];
   othersDenyOnly?: readonly string[];
+  othersPayments?: readonly string[];
 };
 
 /**
@@ -18,7 +19,8 @@ type OfferedSnapshot<M> = {
  * server takes from this viewer (the snapshot's othersCardAnswers, dozo-thread-snapshot.ts): a
  * Space's owner never sees Always allow, another lasting choice or an edit the server would
  * refuse. A card the snapshot names in othersDenyOnly (a saved card's use or a payment) is marked
- * `denyOnly`: the views and a bulk answer offer only its Deny. The cards read `answersOnly` and offer no editor.
+ * `denyOnly`: the views and a bulk answer offer only its Deny, and say why (`payment` when the
+ * snapshot names it in othersPayments, else `action`). The cards read `answersOnly` and offer no editor.
  * Reached through the chat views' brand rules (brand.json).
  */
 export function dozoOfferedAnswers<M extends { runId?: string | null; blocks: readonly Card[] }>(
@@ -38,7 +40,11 @@ export function dozoOfferedAnswers<M extends { runId?: string | null; blocks: re
             actions: block.actions.filter((action) => answers.includes(action.id)),
             // Still an approval card (isApprovalAskBlock needs Allow); the views hide its Allow.
             ...(block.approvalEffectId && snapshot.othersDenyOnly?.includes(block.approvalEffectId)
-              ? { denyOnly: true }
+              ? {
+                  denyOnly: snapshot.othersPayments?.includes(block.approvalEffectId)
+                    ? "payment"
+                    : "action",
+                }
               : {}),
             // Nor an edit of the draft or the instructions: the server takes only these answers.
             answersOnly: true,

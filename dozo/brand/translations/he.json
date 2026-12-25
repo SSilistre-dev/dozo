@@ -536,5 +536,7 @@
  "You can't answer this card that way.": "אי אפשר לענות על הכרטיס הזה כך.",
  "That answer doesn't fit this card.": "התשובה הזו לא מתאימה לכרטיס הזה.",
  "Trusted": "מהימן",
- "Acts without asking. Block rules still apply.": "פועל בלי לשאול. כללי החסימה עדיין חלים."
+ "Acts without asking. Block rules still apply.": "פועל בלי לשאול. כללי החסימה עדיין חלים.",
+ "Only the member who started the request can allow this action.": "רק החבר שהתחיל את הבקשה יכול לאשר את הפעולה הזו.",
+ "Only the member who started the request can allow this payment.": "רק החבר שהתחיל את הבקשה יכול לאשר את התשלום הזה."
 }

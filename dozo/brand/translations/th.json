@@ -548,5 +548,7 @@
  "You can't answer this card that way.": "คุณตอบการ์ดนี้แบบนั้นไม่ได้",
  "That answer doesn't fit this card.": "คำตอบนี้ไม่ตรงกับการ์ดนี้",
  "Trusted": "เชื่อถือได้",
- "Acts without asking. Block rules still apply.": "ทำงานโดยไม่ถาม กฎการบล็อกยังมีผลอยู่"
+ "Acts without asking. Block rules still apply.": "ทำงานโดยไม่ถาม กฎการบล็อกยังมีผลอยู่",
+ "Only the member who started the request can allow this action.": "เฉพาะสมาชิกที่เริ่มคำขอนี้เท่านั้นที่อนุญาตการดำเนินการนี้ได้",
+ "Only the member who started the request can allow this payment.": "เฉพาะสมาชิกที่เริ่มคำขอนี้เท่านั้นที่อนุญาตการชำระเงินนี้ได้"
 }

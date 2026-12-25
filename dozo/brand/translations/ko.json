@@ -535,5 +535,7 @@
  "You can't answer this card that way.": "이 카드에는 그렇게 답할 수 없습니다.",
  "That answer doesn't fit this card.": "이 답은 이 카드에 맞지 않습니다.",
  "Trusted": "신뢰함",
- "Acts without asking. Block rules still apply.": "묻지 않고 실행합니다. 차단 규칙은 계속 적용됩니다."
+ "Acts without asking. Block rules still apply.": "묻지 않고 실행합니다. 차단 규칙은 계속 적용됩니다.",
+ "Only the member who started the request can allow this action.": "요청을 시작한 멤버만 이 작업을 허용할 수 있습니다.",
+ "Only the member who started the request can allow this payment.": "요청을 시작한 멤버만 이 결제를 허용할 수 있습니다."
 }

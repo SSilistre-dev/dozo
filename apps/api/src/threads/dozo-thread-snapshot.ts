@@ -32,7 +32,8 @@ export async function threadSnapshot(
 
 /**
  * The owner's snapshot: they answer other members' approval cards, with only these answers, and
- * only deny one that uses a saved card or pays (dozoMemberAllowsOnly, read from its effect).
+ * only deny one that uses a saved card or pays (dozoMemberAllowsOnly, read from its effect). The
+ * payments among those are named again, so the card says why the owner may only deny.
  */
 async function owned(
   prisma: PrismaClient,
@@ -57,10 +58,14 @@ async function owned(
       })
     : [];
   const denyOnly = effects.filter(dozoMemberAllowsOnly).map((effect) => effect.id);
+  const payments = effects
+    .filter((effect) => dozoMemberAllowsOnly(effect) === "payment")
+    .map((effect) => effect.id);
   return {
     ...snapshot,
     viewerAnswersApprovals: true,
     othersCardAnswers: [...OTHERS_CARD_ANSWERS],
     ...(denyOnly.length ? { othersDenyOnly: denyOnly } : {}),
+    ...(payments.length ? { othersPayments: payments } : {}),
   };
 }
