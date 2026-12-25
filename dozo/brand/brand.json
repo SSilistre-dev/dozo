@@ -3649,7 +3649,9 @@
       "file": "packages/contracts/src/billing/billing.ts",
       "find": "  if (!amountCents) return false;\n  const expected = byokTierPriceCents(tier, interval);\n",
       "replace": "  if (!amountCents || !BYOK_TIERS[tier].includedCreditCents) return false;\n  const expected = byokTierPriceCents(tier, interval);\n",
-      "requires": ["packages/contracts/src/dozo-plans.ts"],
+      "requires": [
+        "packages/contracts/src/dozo-plans.ts"
+      ],
       "reason": "plans: Dozo's plans include no hosted AI (dozo-plans.ts sets no included credit), so no subscription counts as upstream's AI-included plan: no monthly AI grant, no AI-included plan layout in Billing, and a subscriber may still switch to monthly credits"
     },
     {
@@ -17594,8 +17596,8 @@
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
       "find": "{\n  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 105,",
-      "replace": "{\n  \"apps/api/src/account/account-import.ts\": 28,\n  \"apps/api/src/app.ts\": 70,\n  \"apps/api/src/integrations/plugin-submissions.ts\": 2,\n  \"apps/api/src/routes/bots.ts\": 9,\n  \"apps/mobile/app/bot-settings.tsx\": 17,\n  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 105,",
-      "reason": "repository checks on the branded tree: an entry is the exact number of lines past the 1000-line limit, and the anchored rules change it for account-import.ts, app.ts, plugin-submissions.ts, bots.ts, bot-settings.tsx"
+      "replace": "{\n  \"apps/api/src/account/account-import.ts\": 28,\n  \"apps/api/src/app.ts\": 71,\n  \"apps/api/src/billing/billing.ts\": 5,\n  \"apps/api/src/integrations/plugin-submissions.ts\": 2,\n  \"apps/api/src/routes/bots.ts\": 9,\n  \"apps/mobile/app/bot-settings.tsx\": 17,\n  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 105,",
+      "reason": "repository checks on the branded tree: an entry is the exact number of lines past the 1000-line limit, and the anchored rules change it for account-import.ts, app.ts, billing.ts, plugin-submissions.ts, bots.ts, bot-settings.tsx"
     },
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
@@ -17606,7 +17608,7 @@
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
       "find": "  \"apps/www/src/styles/global.css\": 5045,\n  \"infra/sandboxes/supervisor/src/routes.ts\": 155,\n  \"packages/adapters/src/bots/child-bots.ts\": 56,",
-      "replace": "  \"apps/www/src/styles/global.css\": 5045,\n  \"infra/sandboxes/supervisor/src/routes.ts\": 210,\n  \"packages/adapter-kit/src/background-jobs.ts\": 32,\n  \"packages/adapters/src/bots/child-bots.ts\": 56,",
+      "replace": "  \"apps/www/src/styles/global.css\": 5045,\n  \"infra/sandboxes/supervisor/src/routes.ts\": 210,\n  \"packages/adapter-kit/src/background-jobs.ts\": 43,\n  \"packages/adapters/src/bots/child-bots.ts\": 56,",
       "reason": "repository checks on the branded tree: an entry is the exact number of lines past the 1000-line limit, and the anchored rules change it for routes.ts, background-jobs.ts"
     },
     {
@@ -18638,6 +18640,12 @@
       "find": "msgstr \" (okunmadı)\"\n\n#: apps/mobile/app/mail/index.tsx",
       "replace": "msgstr \" (okunmadı)\"\n\n#: apps/mobile/app/(settings)/billing.tsx\nmsgid \"{used} of {total}\"\nmsgstr \"{used} / {total}\"\n\n#: apps/mobile/app/(settings)/billing.tsx\nmsgid \"Shared space\"\nmsgstr \"Paylaşılan alan\"\n\n#. js-lingui-explicit-id\n#: packages/i18n/src/billing.ts\nmsgid \"B9XMpo\"\nmsgstr \"{multiple}× kullanım\"\n\nmsgid \"Use your ChatGPT or Claude subscription, or add an API key.\"\nmsgstr \"ChatGPT ya da Claude aboneliğini kullan veya bir API anahtarı ekle.\"\n\n#: apps/mobile/app/mail/index.tsx",
       "reason": "catalog: Turkish for the shared disk space line, the plan's usage multiple and the store build's subscription line, which upstream's catalog does not have"
+    },
+    {
+      "file": "packages/i18n/locales/tr/messages.po",
+      "find": "msgstr \"ChatGPT ya da Claude aboneliğini kullan veya bir API anahtarı ekle.\"\n\n#: apps/mobile/app/mail/index.tsx",
+      "replace": "msgstr \"ChatGPT ya da Claude aboneliğini kullan veya bir API anahtarı ekle.\"\n\n#: apps/web/src/components/billing/PlanUsage.tsx\nmsgid \"{0, plural, one {{1} credit} other {{2} credits}}\"\nmsgstr \"{0, plural, one {{1} kredi} other {{2} kredi}}\"\n\n#: apps/web/src/components/billing/CreditChoice.tsx\nmsgid \"{0} computer details\"\nmsgstr \"{0} bilgisayar ayrıntıları\"\n\n#: apps/web/src/components/billing/PlanUsage.tsx\nmsgid \"{0} extra\"\nmsgstr \"{0} ek\"\n\n#: apps/web/src/pages/settings/UsageSettingsPanel.tsx\nmsgid \"{0}: {1} tokens\"\nmsgstr \"{0}: {1} token\"\n\n#: apps/web/src/components/billing/PlanUsage.tsx\nmsgid \"{mediaLeftPercent}% left\"\nmsgstr \"%{mediaLeftPercent} kaldı\"\n\n#: packages/i18n/src/billing.ts\nmsgid \"{multiple}× AI usage\"\nmsgstr \"{multiple}× yapay zekâ kullanımı\"\n\n#: apps/web/src/components/billing/PlanControls.tsx\nmsgid \"2 months free\"\nmsgstr \"2 ay ücretsiz\"\n\n#: apps/web/src/components/billing/ModelCredits.tsx\nmsgid \"Add extra credits\"\nmsgstr \"Ek kredi ekle\"\n\n#: apps/web/src/components/billing/CreditChoice.tsx\nmsgid \"Billed {0} yearly\"\nmsgstr \"Yıllık {0} faturalandırılır\"\n\n#: apps/web/src/components/billing/CreditChoice.tsx\nmsgid \"Bring your ChatGPT, Claude, or API key\"\nmsgstr \"ChatGPT, Claude ya da API anahtarınızı kullanın\"\n\n#: apps/web/src/components/billing/CreditChoice.tsx\nmsgid \"Bring your ChatGPT, Claude, or API key (unlimited)\"\nmsgstr \"ChatGPT, Claude ya da API anahtarınızı kullanın (sınırsız)\"\n\n#: apps/web/src/components/billing/CreditChoice.tsx\nmsgid \"Choose {0}\"\nmsgstr \"{0} seçin\"\n\n#: packages/i18n/src/computer-usage.ts\nmsgid \"Large computer\"\nmsgstr \"Büyük bilgisayar\"\n\n#: apps/web/src/components/billing/ModelCredits.tsx\nmsgid \"One-time purchase. Used after your monthly allowance and never expires.\"\nmsgstr \"Tek seferlik satın alma. Aylık hakkınızdan sonra kullanılır ve süresi dolmaz.\"\n\n#: packages/i18n/src/computer-usage.ts\nmsgid \"Standard computer\"\nmsgstr \"Standart bilgisayar\"\n\n#: apps/web/src/components/billing/ModelCredits.tsx\nmsgid \"Upgrade your plan, add extra credits, or connect your own AI for unlimited usage.\"\nmsgstr \"Planınızı yükseltin, ek kredi ekleyin ya da sınırsız kullanım için kendi yapay zekânızı bağlayın.\"\n\n#: packages/i18n/src/computer-usage.ts\nmsgid \"XL computer\"\nmsgstr \"XL bilgisayar\"\n\n#: apps/mobile/app/mail/index.tsx",
+      "reason": "catalog: Turkish for the plan and credit strings upstream added after its last catalog update (upstream 262e241a5); without an entry no language compiles them strictly, and the other catalogs get the English source from catalog-fill. Drop an entry once upstream's catalog carries its id"
     },
     {
       "file": "apps/web/src/pages/routines/routine-editor/model-settings.tsx",
