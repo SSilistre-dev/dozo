@@ -10755,8 +10755,8 @@
     },
     {
       "file": "packages/db/prisma/schema.prisma",
-      "find": "  historyCompactionRetryAfterSeq Int?\n  reads                       ThreadRead[]\n",
-      "replace": "  historyCompactionRetryAfterSeq Int?\n  /// Times the chat went back to an earlier message (fork): a summary begun before one is dropped.\n  dozoRewinds                 Int        @default(0)\n  reads                       ThreadRead[]\n",
+      "find": "  visibleTurnCacheJson        String?    @db.Text\n  reads                       ThreadRead[]\n",
+      "replace": "  visibleTurnCacheJson        String?    @db.Text\n  /// Times the chat went back to an earlier message (fork): a summary begun before one is dropped.\n  dozoRewinds                 Int        @default(0)\n  reads                       ThreadRead[]\n",
       "requires": [
         "packages/db/prisma/migrations/20270114120000_dozo_thread_rewinds/migration.sql"
       ],
@@ -17626,7 +17626,7 @@
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
       "find": "  \"packages/adapters/src/providers/computer/wuying/wuying-sandbox.ts\": 294,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts\": 233,",
-      "replace": "  \"packages/adapters/src/providers/computer/wuying/wuying-sandbox.ts\": 294,\n  \"packages/adapters/src/routines/routine-watch.ts\": 2,\n  \"packages/adapters/src/runs/assembly/run-assembly-capabilities.ts\": 20,\n  \"packages/adapters/src/runs/tools/run-tool-gate.ts\": 21,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts\": 233,",
+      "replace": "  \"packages/adapters/src/providers/computer/wuying/wuying-sandbox.ts\": 294,\n  \"packages/adapters/src/routines/routine-watch.ts\": 2,\n  \"packages/adapters/src/runs/assembly/run-assembly-capabilities.ts\": 17,\n  \"packages/adapters/src/runs/tools/run-tool-gate.ts\": 21,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts\": 233,",
       "reason": "repository checks on the branded tree: an entry is the exact number of lines past the 1000-line limit, and the anchored rules change it for routine-watch.ts, run-assembly-capabilities.ts, run-tool-gate.ts"
     },
     {
@@ -17963,13 +17963,13 @@
     },
     {
       "file": "packages/adapters/src/runs/executor/executor-readonly-approval.test.ts",
-      "find": "    it(\"judges a routine from a call's wrap-up on that run's own prompt\", async () => {\n      reviewAsks();\n      const f = fixture({\n        builtin: true,\n        autoReview: true,\n        trigger: \"call_end\",\n        prompt: \"The voice call just ended. Finish what the user asked for.\",\n      });\n      f.setCalls([search, schedule(\"Every Monday summarize the news for the owner\")]);\n      await f.run();\n      expect(reviewRequest()).toMatchObject({\n        userTask: \"The voice call just ended. Finish what the user asked for.\",\n      });",
-      "replace": "    it(\"asks a person for a routine from a call's wrap-up, without the approval model\", async () => {\n      reviewAsks();\n      const f = fixture({\n        builtin: true,\n        autoReview: true,\n        trigger: \"call_end\",\n        prompt: \"The voice call just ended. Finish what the user asked for.\",\n      });\n      f.setCalls([search, schedule(\"Every Monday summarize the news for the owner\")]);\n      await f.run();\n      expect(reviewMock).not.toHaveBeenCalled();\n      expect(isApprovalPausedResult(f.results[1])).toBe(true);",
+      "find": "      expect(reviewMock).not.toHaveBeenCalled();\n      expect(isApprovalPausedResult(f.results[1])).toBe(true);\n    });\n\n    it(\"checks the same before rewriting a routine's prompt to name a new site\", async () => {",
+      "replace": "      expect(reviewMock).not.toHaveBeenCalled();\n      expect(isApprovalPausedResult(f.results[1])).toBe(true);\n    });\n\n    it(\"asks a person for a routine from a call's wrap-up, without the approval model\", async () => {\n      reviewAsks();\n      const f = fixture({\n        builtin: true,\n        autoReview: true,\n        trigger: \"call_end\",\n        prompt: \"The voice call just ended. Finish what the user asked for.\",\n      });\n      f.setCalls([search, schedule(\"Every Monday summarize the news for the owner\")]);\n      await f.run();\n      expect(isApprovalPausedResult(f.results[1])).toBe(true);\n      expect(reviewMock).not.toHaveBeenCalled();\n    });\n\n    it(\"checks the same before rewriting a routine's prompt to name a new site\", async () => {",
       "requires": [
         "packages/core/src/dozo-lasting-write-approval.ts",
         "packages/adapters/src/dozo-lasting-write-card.ts"
       ],
-      "reason": "the run read outside content (a search result or a fetched page) before the write, or the owner did not start it, so the routine, event trigger or skill needs a person in every mode and the approval model is never asked (lasting-write rule on run-tool-gate.ts, packages/core/src/dozo-lasting-write-approval.ts); the test asserts that instead of upstream's review"
+      "reason": "the run read outside content (a search result or a fetched page) before the write, or the owner did not start it, so the routine, event trigger or skill needs a person in every mode and the approval model is never asked (lasting-write rule on run-tool-gate.ts, packages/core/src/dozo-lasting-write-approval.ts); the test asserts that instead of upstream's review; upstream removed its own test of this case, so the fork's is added before the next one"
     },
     {
       "file": "packages/adapters/src/runs/executor/executor-readonly-approval.test.ts",
@@ -19195,8 +19195,8 @@
     },
     {
       "file": "packages/db/src/threads/events.ts",
-      "find": "    }\n    const continuationRunId = await createPendingSteeringRun(tx, input);",
-      "replace": "    }\n    await input.dozoInTransaction?.(tx);\n    const continuationRunId = await createPendingSteeringRun(tx, input);",
+      "find": "    else await releaseUnreadHandovers(tx, input.runId);\n    const continuationRunId = await createPendingSteeringRun(tx, input);",
+      "replace": "    else await releaseUnreadHandovers(tx, input.runId);\n    await input.dozoInTransaction?.(tx);\n    const continuationRunId = await createPendingSteeringRun(tx, input);",
       "requires": [
         "packages/adapters/src/dozo-computer-file-mentions.ts"
       ],
@@ -22062,8 +22062,8 @@
     },
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
-      "find": "  \"packages/core/src/node/desktop-runtime.ts\": 192,\n  \"packages/db/src/threads/events.ts\": 76\n}",
-      "replace": "  \"packages/core/src/node/desktop-runtime.ts\": 192,\n  \"packages/db/src/threads/events.ts\": 80,\n  \"packages/db/src/threads/thread-ask.ts\": 8,\n  \"packages/testkit/src/screenshots/ios-screenshot-seed.ts\": 7\n}",
+      "find": "  \"packages/core/src/node/desktop-runtime.ts\": 192,\n  \"packages/db/src/threads/events.ts\": 75\n}",
+      "replace": "  \"packages/core/src/node/desktop-runtime.ts\": 192,\n  \"packages/db/src/threads/events.ts\": 79,\n  \"packages/db/src/threads/thread-ask.ts\": 8,\n  \"packages/testkit/src/screenshots/ios-screenshot-seed.ts\": 7\n}",
       "reason": "repository checks on the branded tree: an entry is the exact number of lines past the 1000-line limit, and the anchored rules change it for events.ts, thread-ask.ts, ios-screenshot-seed.ts"
     },
     {

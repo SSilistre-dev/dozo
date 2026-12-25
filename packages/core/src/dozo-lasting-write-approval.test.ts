@@ -33,7 +33,8 @@ const OWNER_INPUT: Record<(typeof RUN_TRIGGERS)[number], boolean> = {
   // Only a follow-up the owner wrote, below.
   follow_up: false,
   reaction: false,
-  call_end: true,
+  // Hang-ups start no turn now; an old call_end run is no longer counted as the owner's.
+  call_end: false,
   spawn: false,
   skill: false,
   bot_message: false,
