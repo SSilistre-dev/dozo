@@ -1757,13 +1757,13 @@
     },
     {
       "file": "apps/api/src/billing/byok-plan.postgres.test.ts",
-      "find": "        { tier: \"max\", monthlyPriceCents: 9900, computerSize: \"xlarge\", computerHours: 200 },\n        {\n          tier: \"ultra\",\n          monthlyPriceCents: 19900,\n          annualPriceCents: 190800,\n          computerSize: \"xlarge\",\n          computerHours: 600,\n        },\n      ],",
-      "replace": "        { tier: \"max\", monthlyPriceCents: 9900, computerSize: \"xlarge\", computerHours: 200 },\n      ],",
+      "find": "        { tier: \"max\", monthlyPriceCents: 10000, computerSize: \"xlarge\", computerHours: 200 },\n        {\n          tier: \"ultra\",\n          monthlyPriceCents: 20000,\n          annualPriceCents: 192000,\n          computerSize: \"xlarge\",\n          computerHours: 600,\n        },\n      ],",
+      "replace": "        { tier: \"max\", monthlyPriceCents: 10000, computerSize: \"xlarge\", computerHours: 200 },\n      ],",
       "reason": "plans: Dozo sells three tiers (standard, pro, max); upstream's Ultra is removed from the tier list (billing.ts rules), so the plan offers no Ultra and the move goes back to Pro from Max"
     },
     {
       "file": "apps/api/src/billing/byok-plan.postgres.test.ts",
-      "find": "    await service.changeTier(actor, \"ultra\");\n    await expect(service.status(actor)).resolves.toMatchObject({\n      byokTier: \"ultra\",\n      byokPriceCents: 190800,\n      byokInterval: \"year\",\n    });\n",
+      "find": "    await service.changeTier(actor, \"ultra\");\n    await expect(service.status(actor)).resolves.toMatchObject({\n      byokTier: \"ultra\",\n      byokPriceCents: 192000,\n      byokInterval: \"year\",\n    });\n",
       "replace": "    await expect(service.changeTier(actor, \"ultra\" as never)).rejects.toThrow();\n",
       "reason": "plans: Dozo sells three tiers (standard, pro, max); upstream's Ultra is removed from the tier list (billing.ts rules), so the plan offers no Ultra and the move goes back to Pro from Max"
     },
@@ -3641,9 +3641,25 @@
     },
     {
       "file": "packages/contracts/src/billing/billing.ts",
-      "find": "  ultra: {\n    name: \"Ultra\",\n    monthlyPriceCents: 19900,\n    annualPriceCents: 190800,\n    computerAllowanceCents: 12000,\n    computerSize: \"xlarge\",\n  },\n};\n",
+      "find": "  ultra: {\n    name: \"Ultra\",\n    monthlyPriceCents: 20000,\n    annualPriceCents: 192000,\n    computerAllowanceCents: 12000,\n    computerSize: \"xlarge\",\n    aiUsageMultiple: 20,\n    includedCreditCents: 10000,\n  },\n};\n",
       "replace": "};\n",
       "reason": "plans: upstream's Ultra terms (its price and allowance) are not Dozo's, and are removed with the tier"
+    },
+    {
+      "file": "packages/contracts/src/billing/billing.ts",
+      "find": "  if (!amountCents) return false;\n  const expected = byokTierPriceCents(tier, interval);\n",
+      "replace": "  if (!amountCents || !BYOK_TIERS[tier].includedCreditCents) return false;\n  const expected = byokTierPriceCents(tier, interval);\n",
+      "requires": ["packages/contracts/src/dozo-plans.ts"],
+      "reason": "plans: Dozo's plans include no hosted AI (dozo-plans.ts sets no included credit), so no subscription counts as upstream's AI-included plan: no monthly AI grant, no AI-included plan layout in Billing, and a subscriber may still switch to monthly credits"
+    },
+    {
+      "file": "packages/db/src/billing/plan-allowance.test.ts",
+      "find": "    expect(isUnifiedPlanPrice(\"standard\", \"month\", 2000)).toBe(true);\n    expect(isUnifiedPlanPrice(\"standard\", \"year\", 19200)).toBe(true);\n    expect(isUnifiedPlanPrice(\"ultra\", \"year\", 192000)).toBe(true);\n",
+      "replace": "    expect(isUnifiedPlanPrice(\"pro\", \"month\", 9900)).toBe(false);\n    expect(isUnifiedPlanPrice(\"max\", \"year\", 94800)).toBe(false);\n",
+      "requires": [
+        "packages/contracts/src/dozo-plans.ts"
+      ],
+      "reason": "upstream test on the branded tree: Dozo's plans include no hosted AI, so no price, not even a paid plan's own, counts as an AI-included plan (and Ultra is not a tier)"
     },
     {
       "file": "packages/contracts/src/billing/billing.ts",
@@ -4078,8 +4094,8 @@
     },
     {
       "file": "apps/api/src/billing/billing.ts",
-      "find": "        const tier = free?.tier ?? subscribed?.tier ?? \"standard\";\n        const hourMicros",
-      "replace": "        const tier = free?.tier ?? subscribed?.tier ?? \"standard\";\n        const planGrant = await planGrantOf(prisma, organizationId);\n        const planTier = tierInForce(free?.tier ?? subscribed?.tier ?? null, planGrant) ?? \"standard\";\n        const hourMicros",
+      "find": "        const tier = free?.tier ?? subscribed?.tier ?? \"standard\";\n        const unified =",
+      "replace": "        const tier = free?.tier ?? subscribed?.tier ?? \"standard\";\n        const planGrant = await planGrantOf(prisma, organizationId);\n        const planTier = tierInForce(free?.tier ?? subscribed?.tier ?? null, planGrant) ?? \"standard\";\n        const unified =",
       "requires": [
         "packages/db/src/dozo-plan-grant.ts"
       ],
@@ -5484,8 +5500,8 @@
     },
     {
       "file": "apps/web/src/components/billing/ModelCredits.tsx",
-      "find": "      <SettingsCard>\n        <div className=\"flex items-center justify-between\">\n          <SectionHeading variant=\"label\">\n            {status.planUsage ? <Trans>AI usage</Trans> : <Trans>Available credits</Trans>}\n          </SectionHeading>\n          <Button\n            size=\"icon\"\n            variant=\"ghost\"\n            aria-label={t`Refresh credits`}\n            disabled={pending}\n            onClick={() => action(refresh)}\n          >\n            <RefreshCw />\n          </Button>\n        </div>\n        {status.planUsage ? (\n          <div className=\"mt-3\">\n            <IncludedUsageMeter usage={status.planUsage} ending={status.cancelAtPeriodEnd} />\n          </div>\n        ) : (\n          <p className=\"mt-2 text-display font-medium tabular-nums\">{balance}</p>\n        )}\n        {status.planUsage ? null : (\n          <p className=\"mt-2 text-body text-muted-foreground\">\n            {status.funding === \"byok\" && freeEnds ? (\n              <Trans>Using your API key. Free plan ends {freeUntil}.</Trans>\n            ) : status.funding === \"byok\" ? (\n              <Trans>Using your API key</Trans>\n            ) : (\n              <Trans>Monthly credits expire at renewal. Top-ups do not expire.</Trans>\n            )}\n          </p>\n        )}\n        <DozoSharedSpace status={status} />\n        <DozoPlanEnd status={status} />\n        {status.canManage ? (\n          <div className=\"mt-5 flex flex-wrap items-center gap-3\">\n            {freeUntil && tiers.length > 1 ? (\n              <ByokTierSelect\n                tiers={tiers}\n                interval={interval}\n                value={checkoutTier}\n                disabled={pending}\n                onChange={(offer) => setCheckoutTier(offer.tier)}\n              />\n            ) : null}\n            {freeUntil && checkoutMonthlyCents && checkoutAnnualCents ? (\n              <ByokIntervalToggle\n                monthlyCents={checkoutMonthlyCents}\n                annualCents={checkoutAnnualCents}\n                value={interval}\n                onChange={setByokInterval}\n              />\n            ) : null}\n            {freeUntil && checkoutPrice ? (\n              <Button\n                disabled={pending}\n                onClick={() =>\n                  action(async (client) => {\n                    const { url } = await client.billing.checkout({\n                      interval: checkoutAnnualPrice ? interval : \"month\",\n                      ...(checkoutOffer ? { tier: checkoutTier } : {}),\n                    });\n                    window.location.assign(url);\n                  })\n                }\n              >\n                <SubscribeLabel\n                  price={checkoutPrice}\n                  annualPrice={interval === \"year\" ? checkoutAnnualPrice : null}\n                />\n              </Button>\n            ) : null}\n            <Button\n              variant={freeUntil ? \"secondary\" : \"default\"}\n              disabled={!status.creditPurchasesEnabled}\n              onClick={() => setPurchaseOpen(true)}\n            >\n              {status.planUsage ? <Trans>Add extra usage</Trans> : <Trans>Add credits</Trans>}\n            </Button>\n          </div>\n        ) : null}\n      </SettingsCard>\n",
-      "replace": "      {status.sharedSpace || status.planEnd || (status.canManage && freeUntil && checkoutPrice) ? (\n        <SettingsCard data-testid=\"plan-card\">\n          <SectionHeading variant=\"label\">\n            <Trans>Plan</Trans>\n          </SectionHeading>\n          <DozoSharedSpace status={status} />\n          <DozoPlanEnd status={status} />\n          {status.canManage && freeUntil && checkoutPrice && checkoutOffer?.comingSoon ? (\n            <div className=\"mt-5 flex flex-wrap items-center gap-3\">\n              <DozoPlanComingSoon plan={checkoutOffer.name} monthlyCents={checkoutOffer.monthlyPriceCents} />\n            </div>\n          ) : status.canManage && freeUntil && checkoutPrice ? (\n            <div className=\"mt-5 flex flex-wrap items-center gap-3\">\n              {freeUntil && tiers.length > 1 ? (\n                <ByokTierSelect\n                  tiers={tiers}\n                  interval={interval}\n                  value={checkoutTier}\n                  disabled={pending}\n                  onChange={(offer) => setCheckoutTier(offer.tier)}\n                />\n              ) : null}\n              {freeUntil && checkoutMonthlyCents && checkoutAnnualCents ? (\n                <ByokIntervalToggle\n                  monthlyCents={checkoutMonthlyCents}\n                  annualCents={checkoutAnnualCents}\n                  value={interval}\n                  onChange={setByokInterval}\n                />\n              ) : null}\n              {freeUntil && checkoutPrice ? (\n                <Button\n                  disabled={pending}\n                  onClick={() =>\n                    action(async (client) => {\n                      const { url } = await client.billing.checkout({\n                        interval: checkoutAnnualPrice ? interval : \"month\",\n                        ...(checkoutOffer ? { tier: checkoutTier } : {}),\n                      });\n                      window.location.assign(url);\n                    })\n                  }\n                >\n                  <SubscribeLabel\n                    price={checkoutPrice}\n                    annualPrice={interval === \"year\" ? checkoutAnnualPrice : null}\n                  />\n                </Button>\n              ) : null}\n            </div>\n          ) : null}\n        </SettingsCard>\n      ) : null}\n      {status.creditPurchasesEnabled === false && !status.balanceUsd && !freeEnds ? null : (\n        <SettingsCard>\n          <div className=\"flex items-center justify-between\">\n            <SectionHeading variant=\"label\">\n              {status.planUsage ? <Trans>AI usage</Trans> : <Trans>Available credits</Trans>}\n            </SectionHeading>\n            <Button\n              size=\"icon\"\n              variant=\"ghost\"\n              aria-label={t`Refresh credits`}\n              disabled={pending}\n              onClick={() => action(refresh)}\n            >\n              <RefreshCw />\n            </Button>\n          </div>\n          {status.planUsage ? (\n            <div className=\"mt-3\">\n              <IncludedUsageMeter usage={status.planUsage} ending={status.cancelAtPeriodEnd} />\n            </div>\n          ) : (\n            <p className=\"mt-2 text-display font-medium tabular-nums\">{balance}</p>\n          )}\n          {status.planUsage ? null : (\n            <p className=\"mt-2 text-body text-muted-foreground\">\n              {status.funding === \"byok\" && freeEnds ? (\n                <Trans>Using your API key. Free plan ends {freeUntil}.</Trans>\n              ) : status.funding === \"byok\" ? (\n                <Trans>Using your API key</Trans>\n              ) : (\n                <Trans>Monthly credits expire at renewal. Top-ups do not expire.</Trans>\n              )}\n            </p>\n          )}\n          {status.canManage && status.creditPurchasesEnabled !== false ? (\n            <div className=\"mt-5 flex flex-wrap items-center gap-3\">\n              <Button\n                variant={freeUntil ? \"secondary\" : \"default\"}\n                disabled={!status.creditPurchasesEnabled}\n                onClick={() => setPurchaseOpen(true)}\n              >\n                {status.planUsage ? <Trans>Add extra usage</Trans> : <Trans>Add credits</Trans>}\n              </Button>\n            </div>\n          ) : null}\n        </SettingsCard>\n      )}\n",
+      "find": "      <SettingsCard>\n        <div className=\"flex items-center justify-between\">\n          <SectionHeading variant=\"label\">\n            {status.planUsage ? <Trans>AI usage</Trans> : <Trans>Available credits</Trans>}\n          </SectionHeading>\n          <Button\n            size=\"icon\"\n            variant=\"ghost\"\n            aria-label={t`Refresh credits`}\n            disabled={pending}\n            onClick={() => action(refresh)}\n          >\n            <RefreshCw />\n          </Button>\n        </div>\n        {status.planUsage ? (\n          <div className=\"mt-3 space-y-2\">\n            <IncludedUsageMeter usage={status.planUsage} ending={status.cancelAtPeriodEnd} />\n            {status.unifiedPlan && status.planUsage.usedPercent >= 90 ? (\n              <p className=\"text-body-sm text-muted-foreground\">\n                <Trans>\n                  Upgrade your plan, add extra credits, or connect your own AI for unlimited usage.\n                </Trans>\n              </p>\n            ) : null}\n          </div>\n        ) : (\n          <p className=\"mt-2 text-display font-medium tabular-nums\">{balance}</p>\n        )}\n        {status.planUsage ? null : (\n          <p className=\"mt-2 text-body text-muted-foreground\">\n            {status.funding === \"byok\" && freeEnds ? (\n              <Trans>Using your API key. Free plan ends {freeUntil}.</Trans>\n            ) : status.funding === \"byok\" ? (\n              <Trans>Using your API key</Trans>\n            ) : (\n              <Trans>Monthly credits expire at renewal. Top-ups do not expire.</Trans>\n            )}\n          </p>\n        )}\n        <DozoSharedSpace status={status} />\n        <DozoPlanEnd status={status} />\n        {status.canManage ? (\n          <div className=\"mt-5 flex flex-wrap items-center gap-3\">\n            {freeUntil && tiers.length > 1 ? (\n              <ByokTierSelect\n                tiers={tiers}\n                interval={interval}\n                value={checkoutTier}\n                disabled={pending}\n                onChange={(offer) => setCheckoutTier(offer.tier)}\n              />\n            ) : null}\n            {freeUntil && checkoutMonthlyCents && checkoutAnnualCents ? (\n              <ByokIntervalToggle\n                monthlyCents={checkoutMonthlyCents}\n                annualCents={checkoutAnnualCents}\n                value={interval}\n                onChange={setByokInterval}\n              />\n            ) : null}\n            {freeUntil && checkoutPrice ? (\n              <Button\n                disabled={pending}\n                onClick={() =>\n                  action(async (client) => {\n                    const { url } = await client.billing.checkout({\n                      interval: checkoutAnnualPrice ? interval : \"month\",\n                      ...(checkoutOffer ? { tier: checkoutTier } : {}),\n                    });\n                    window.location.assign(url);\n                  })\n                }\n              >\n                <SubscribeLabel\n                  price={checkoutPrice}\n                  annualPrice={interval === \"year\" ? checkoutAnnualPrice : null}\n                />\n              </Button>\n            ) : null}\n            <Button\n              variant={freeUntil ? \"secondary\" : \"default\"}\n              disabled={!status.creditPurchasesEnabled}\n              onClick={() => setPurchaseOpen(true)}\n            >\n              {status.planUsage ? <Trans>Add extra credits</Trans> : <Trans>Add credits</Trans>}\n            </Button>\n          </div>\n        ) : null}\n      </SettingsCard>\n",
+      "replace": "      {status.sharedSpace || status.planEnd || (status.canManage && freeUntil && checkoutPrice) ? (\n        <SettingsCard data-testid=\"plan-card\">\n          <SectionHeading variant=\"label\">\n            <Trans>Plan</Trans>\n          </SectionHeading>\n          <DozoSharedSpace status={status} />\n          <DozoPlanEnd status={status} />\n          {status.canManage && freeUntil && checkoutPrice && checkoutOffer?.comingSoon ? (\n            <div className=\"mt-5 flex flex-wrap items-center gap-3\">\n              <DozoPlanComingSoon plan={checkoutOffer.name} monthlyCents={checkoutOffer.monthlyPriceCents} />\n            </div>\n          ) : status.canManage && freeUntil && checkoutPrice ? (\n            <div className=\"mt-5 flex flex-wrap items-center gap-3\">\n              {freeUntil && tiers.length > 1 ? (\n                <ByokTierSelect\n                  tiers={tiers}\n                  interval={interval}\n                  value={checkoutTier}\n                  disabled={pending}\n                  onChange={(offer) => setCheckoutTier(offer.tier)}\n                />\n              ) : null}\n              {freeUntil && checkoutMonthlyCents && checkoutAnnualCents ? (\n                <ByokIntervalToggle\n                  monthlyCents={checkoutMonthlyCents}\n                  annualCents={checkoutAnnualCents}\n                  value={interval}\n                  onChange={setByokInterval}\n                />\n              ) : null}\n              {freeUntil && checkoutPrice ? (\n                <Button\n                  disabled={pending}\n                  onClick={() =>\n                    action(async (client) => {\n                      const { url } = await client.billing.checkout({\n                        interval: checkoutAnnualPrice ? interval : \"month\",\n                        ...(checkoutOffer ? { tier: checkoutTier } : {}),\n                      });\n                      window.location.assign(url);\n                    })\n                  }\n                >\n                  <SubscribeLabel\n                    price={checkoutPrice}\n                    annualPrice={interval === \"year\" ? checkoutAnnualPrice : null}\n                  />\n                </Button>\n              ) : null}\n            </div>\n          ) : null}\n        </SettingsCard>\n      ) : null}\n      {status.creditPurchasesEnabled === false && !status.balanceUsd && !freeEnds ? null : (\n        <SettingsCard>\n          <div className=\"flex items-center justify-between\">\n            <SectionHeading variant=\"label\">\n              {status.planUsage ? <Trans>AI usage</Trans> : <Trans>Available credits</Trans>}\n            </SectionHeading>\n            <Button\n              size=\"icon\"\n              variant=\"ghost\"\n              aria-label={t`Refresh credits`}\n              disabled={pending}\n              onClick={() => action(refresh)}\n            >\n              <RefreshCw />\n            </Button>\n          </div>\n          {status.planUsage ? (\n            <div className=\"mt-3 space-y-2\">\n              <IncludedUsageMeter usage={status.planUsage} ending={status.cancelAtPeriodEnd} />\n              {status.unifiedPlan && status.planUsage.usedPercent >= 90 ? (\n                <p className=\"text-body-sm text-muted-foreground\">\n                  <Trans>\n                    Upgrade your plan, add extra credits, or connect your own AI for unlimited usage.\n                  </Trans>\n                </p>\n              ) : null}\n            </div>\n          ) : (\n            <p className=\"mt-2 text-display font-medium tabular-nums\">{balance}</p>\n          )}\n          {status.planUsage ? null : (\n            <p className=\"mt-2 text-body text-muted-foreground\">\n              {status.funding === \"byok\" && freeEnds ? (\n                <Trans>Using your API key. Free plan ends {freeUntil}.</Trans>\n              ) : status.funding === \"byok\" ? (\n                <Trans>Using your API key</Trans>\n              ) : (\n                <Trans>Monthly credits expire at renewal. Top-ups do not expire.</Trans>\n              )}\n            </p>\n          )}\n          {status.canManage && status.creditPurchasesEnabled !== false ? (\n            <div className=\"mt-5 flex flex-wrap items-center gap-3\">\n              <Button\n                variant={freeUntil ? \"secondary\" : \"default\"}\n                disabled={!status.creditPurchasesEnabled}\n                onClick={() => setPurchaseOpen(true)}\n              >\n                {status.planUsage ? <Trans>Add extra credits</Trans> : <Trans>Add credits</Trans>}\n              </Button>\n            </div>\n          ) : null}\n        </SettingsCard>\n      )}\n",
       "reason": "billing: the plan (name, shared space, end, subscribe, or a disabled line for a plan that is coming soon) is its own card ahead of the model credits; credits that this server cannot sell (no managed models) show neither a dead Add credits button nor an empty balance"
     },
     {
@@ -6298,6 +6314,54 @@
         "apps/web/src/lib/dozo-events.ts"
       ],
       "reason": "product events: the paid plans being shown is reported every time, with where from (required, opened in the app, or a landing pick); upstream reports only the required one"
+    },
+    {
+      "file": "apps/web/src/components/billing/CreditChoice.tsx",
+      "find": "import { billingPortalOffered, SELF_HOST_URL } from \"@rakazo/contracts\";\n",
+      "replace": "import {\n  billingPortalOffered,\n  DEFAULT_MONTHLY_CREDIT_AMOUNT,\n  ModelCreditAmountSchema,\n  offeredCreditAmounts,\n  SELF_HOST_URL,\n} from \"@rakazo/contracts\";\n",
+      "reason": "plans: Dozo's plans include no hosted AI, so the plans screen keeps the monthly credits card beside the own-model plan, as before upstream folded AI into its plans: the imports of the card"
+    },
+    {
+      "file": "apps/web/src/components/billing/CreditChoice.tsx",
+      "find": "import { ByokIntervalToggle, ByokTierSelect } from \"./PlanControls\";\n",
+      "replace": "import type { CreditAmount } from \"./PlanControls\";\nimport { ByokIntervalToggle, ByokTierSelect, CreditAmountSelect } from \"./PlanControls\";\n",
+      "reason": "plans: Dozo's plans include no hosted AI, so the plans screen keeps the monthly credits card beside the own-model plan, as before upstream folded AI into its plans: the amount picker's import"
+    },
+    {
+      "file": "apps/web/src/components/billing/CreditChoice.tsx",
+      "find": "  const { t, i18n } = useLingui();\n  const trialDays = status.trialDays;\n",
+      "replace": "  const { t, i18n } = useLingui();\n  const [amount, setAmount] = useState<CreditAmount>(DEFAULT_MONTHLY_CREDIT_AMOUNT);\n  const trialDays = status.trialDays;\n",
+      "reason": "plans: Dozo's plans include no hosted AI, so the plans screen keeps the monthly credits card beside the own-model plan, as before upstream folded AI into its plans: the monthly amount picked"
+    },
+    {
+      "file": "apps/web/src/components/billing/CreditChoice.tsx",
+      "find": "            <Trans>Choose a plan</Trans>\n          </h1>\n          <p className=\"text-body text-muted-foreground\">\n            <Trans>\n              AI included. Bring your ChatGPT, Claude, or API key anytime for unlimited usage.\n            </Trans>\n          </p>\n",
+      "replace": "            <Trans>Choose a plan</Trans>\n          </h1>\n",
+      "reason": "plans: Dozo's plans include no hosted AI, so the plans screen does not say AI is included"
+    },
+    {
+      "file": "apps/web/src/components/billing/CreditChoice.tsx",
+      "find": "  const selectedAiLabel = tierAiUsageLabel(offer?.aiUsageMultiple, i18n.locale);\n  const pickerFeatures: PlanFeature[] = [\n    selectedAiLabel ?? t`AI included`,\n",
+      "replace": "  const pickerFeatures: PlanFeature[] = [\n",
+      "reason": "plans: Dozo's plans include no hosted AI, so the own-model plan does not list AI as included"
+    },
+    {
+      "file": "apps/web/src/components/billing/CreditChoice.tsx",
+      "find": "        cardsLayout ? \"max-w-5xl\" : \"max-w-lg\"\n",
+      "replace": "        cardsLayout ? \"max-w-5xl\" : \"max-w-3xl\"\n",
+      "reason": "plans: Dozo's plans include no hosted AI, so the plans screen keeps the monthly credits card beside the own-model plan, as before upstream folded AI into its plans: the screen is as wide as the two cards side by side"
+    },
+    {
+      "file": "apps/web/src/components/billing/CreditChoice.tsx",
+      "find": "      ) : (\n        <PlanCard\n          title={<Trans>Rakazo Cloud</Trans>}\n",
+      "replace": "      ) : (\n        <div className=\"grid gap-4 md:grid-cols-2\">\n        <PlanCard\n          title={<Trans>Your own AI</Trans>}\n",
+      "reason": "plans: Dozo's plans include no hosted AI, so the plans screen keeps the monthly credits card beside the own-model plan, as before upstream folded AI into its plans: the two cards side by side, the own-model one named as before"
+    },
+    {
+      "file": "apps/web/src/components/billing/CreditChoice.tsx",
+      "find": "              {ctaLabel}\n            </Button>\n          }\n        />\n      )}\n",
+      "replace": "              {ctaLabel}\n            </Button>\n          }\n        />\n        <PlanCard\n          title={<Trans>AI included</Trans>}\n          price={\n            <CreditAmountSelect\n              monthly\n              offered={offeredCreditAmounts(status)}\n              value={amount}\n              onChange={(next) => setAmount(ModelCreditAmountSchema.parse(next))}\n            />\n          }\n          detail={<Trans>No API key needed. AI usage included.</Trans>}\n          features={[\n            t`Bots and browser automation`,\n            t`Scheduled routines`,\n            t`Web, desktop and mobile`,\n          ]}\n          action={\n            <Button\n              className=\"w-full\"\n              disabled={pending || !status.canManage || !status.creditPurchasesEnabled}\n              aria-label={t`Subscribe to AI included`}\n              onClick={() => {\n                setPending(true);\n                void client.billing\n                  .purchaseCredits({ ...target, amountCents: amount, monthly: true })\n                  .then(({ url }) => go(url, { monthlyAmountCents: amount }))\n                  .catch((error: unknown) =>\n                    toast.error(billingErrorText(error, t`Could not open billing`)),\n                  )\n                  .finally(() => setPending(false));\n              }}\n            >\n              <Trans>Subscribe</Trans>\n            </Button>\n          }\n        />\n        </div>\n      )}\n",
+      "reason": "plans: Dozo's plans include no hosted AI, so the plans screen keeps the monthly credits card beside the own-model plan, as before upstream folded AI into its plans: the monthly credits card and its subscribe (billingErrorText is imported by the plan limits rule)"
     },
     {
       "file": "apps/web/src/lib/query/rpc.ts",
@@ -7738,8 +7802,8 @@
     },
     {
       "file": "packages/adapters/src/runs/assembly/run-assembly.ts",
-      "find": "} from \"./run-assembly-capabilities.js\";\nimport { buildTurnPrompt, createRunContext } from \"./run-assembly-context.js\";\n",
-      "replace": "} from \"./run-assembly-capabilities.js\";\nimport { gateRunComputer } from \"../../dozo-no-computer.js\";\nimport { buildTurnPrompt, createRunContext } from \"./run-assembly-context.js\";\n",
+      "find": "} from \"./run-assembly-capabilities.js\";\nimport { buildTurnPrompt, createRunContext, loadPromptHistory } from \"./run-assembly-context.js\";\n",
+      "replace": "} from \"./run-assembly-capabilities.js\";\nimport { gateRunComputer } from \"../../dozo-no-computer.js\";\nimport { buildTurnPrompt, createRunContext, loadPromptHistory } from \"./run-assembly-context.js\";\n",
       "requires": [
         "packages/adapters/src/dozo-no-computer.ts"
       ],
@@ -8087,8 +8151,8 @@
     },
     {
       "file": "packages/adapters/src/secrets/vault/vault-save.ts",
-      "find": "          data: { id, ...vault, ...destination, ...labelled, ciphertext },\n        });\n      await saveItemBots(tx, scope, id, input.bots);",
-      "replace": "          data: { id, ...vault, ...destination, ...labelled, ciphertext },\n        });\n      // A linked login the owner saves a value over is an ordinary login from here on.\n      if (current) await unlinkDeviceLogin(tx, id, () => openVaultValue(prisma, secretStore, current));\n      await saveItemBots(tx, scope, id, input.bots);",
+      "find": "            ciphertext,\n          },\n        });\n      await saveItemBots(tx, scope, id, input.bots);",
+      "replace": "            ciphertext,\n          },\n        });\n      // A linked login the owner saves a value over is an ordinary login from here on.\n      if (current) await unlinkDeviceLogin(tx, id, () => openVaultValue(prisma, secretStore, current));\n      await saveItemBots(tx, scope, id, input.bots);",
       "requires": [
         "packages/adapters/src/dozo-device-login.ts"
       ],
@@ -11200,9 +11264,9 @@
       "reason": "token gate: a bot a marked run spawned, or a routine it made or changed, keeps the mark for good, until it is deleted"
     },
     {
-      "file": "packages/adapters/src/runs/lifecycle/run-complete.ts",
-      "find": "import { resolveBotWorkspacePath } from \"../../computers/screens/computer-support.js\";\nimport {\n  answeredSteeringMessageIds,",
-      "replace": "import { resolveBotWorkspacePath } from \"../../computers/screens/computer-support.js\";\nimport { runCameByToken } from \"../../dozo-token-run.js\";\nimport { runReadPhone } from \"../../dozo-phone.js\";\nimport {\n  answeredSteeringMessageIds,",
+      "file": "packages/adapters/src/memory/conversation-submission.ts",
+      "find": "} from \"./conversation-memory.js\";\n\nexport const RETAIN_TURN_FIRST_CHECK_MS",
+      "replace": "} from \"./conversation-memory.js\";\nimport { runCameByToken } from \"../dozo-token-run.js\";\nimport { runReadPhone } from \"../dozo-phone.js\";\n\nexport const RETAIN_TURN_FIRST_CHECK_MS",
       "requires": [
         "packages/adapters/src/dozo-token-run.ts",
         "packages/adapters/src/dozo-phone.ts"
@@ -11210,9 +11274,9 @@
       "reason": "token gate and phone: the imports of the rule below"
     },
     {
-      "file": "packages/adapters/src/runs/lifecycle/run-complete.ts",
-      "find": "): Promise<string[] | undefined> {\n  const { run, thread } = ctx;",
-      "replace": "): Promise<string[] | undefined> {\n  // Memory keeps no turn of a run reached by a token's text: it would come back as the owner's.\n  if (await runCameByToken(ctx)) return undefined;\n  // Nor one that read the user's phone: what it read stays in this chat only.\n  if (await runReadPhone(ctx)) return undefined;\n  const { run, thread } = ctx;",
+      "file": "packages/adapters/src/memory/conversation-submission.ts",
+      "find": "    return;\n  const target = {\n",
+      "replace": "    return;\n  // Memory keeps no turn of a run reached by a token's text: it would come back as the owner's.\n  if (await runCameByToken(ctx)) return;\n  // Nor one that read the user's phone: what it read stays in this chat only.\n  if (await runReadPhone(ctx)) return;\n  const target = {\n",
       "requires": [
         "packages/adapters/src/dozo-token-run.ts",
         "packages/adapters/src/dozo-phone.ts"
@@ -11267,7 +11331,7 @@
     {
       "file": "packages/adapters/src/runs/executor/executor-loop-guard.test.ts",
       "find": "  expect(isLoopGuardStopText(run.finalText)).toBe(true);\n}\n\ndescribe(\"over-limit computer_act batches through the run loop\", () => {",
-      "replace": "  expect(isLoopGuardStopText(run.finalText)).toBe(true);\n}\n\ndescribe(\"conversation memory and text sent with an access token\", () => {\n  it.each([false, true])(\n    \"keeps a finished turn in memory only when no token's text reached the run (token %s)\",\n    async (token) => {\n      const { enqueue } = await runLoop(() => ({ text: \"Done.\" }), { learning: true, token });\n      const retained = expect.objectContaining({ name: \"memory.retain-turn\" });\n      if (token) expect(enqueue).not.toHaveBeenCalledWith(retained);\n      else expect(enqueue).toHaveBeenCalledWith(retained);\n    },\n    30_000,\n  );\n});\n\ndescribe(\"over-limit computer_act batches through the run loop\", () => {",
+      "replace": "  expect(isLoopGuardStopText(run.finalText)).toBe(true);\n}\n\ndescribe(\"conversation memory and text sent with an access token\", () => {\n  it.each([false, true])(\n    \"keeps a finished turn in memory only when no token's text reached the run (token %s)\",\n    async (token) => {\n      const { enqueue } = await runLoop(() => ({ text: \"Done.\" }), { learning: true, token });\n      const retained = expect.objectContaining({ name: \"memory.submit-turn\" });\n      if (token) expect(enqueue).not.toHaveBeenCalledWith(retained);\n      else expect(enqueue).toHaveBeenCalledWith(retained);\n    },\n    30_000,\n  );\n});\n\ndescribe(\"over-limit computer_act batches through the run loop\", () => {",
       "requires": [
         "packages/adapters/src/dozo-token-run.ts"
       ],
@@ -15810,8 +15874,8 @@
     },
     {
       "file": "packages/adapters/src/runs/lifecycle/run-complete.ts",
-      "find": "import { runReadPhone } from \"../../dozo-phone.js\";\nimport {\n  answeredSteeringMessageIds,",
-      "replace": "import { runReadPhone } from \"../../dozo-phone.js\";\nimport { dozoRecordLearningTurn } from \"../../dozo-learning-turn.js\";\nimport {\n  answeredSteeringMessageIds,",
+      "find": "import { resolveBotWorkspacePath } from \"../../computers/screens/computer-support.js\";\nimport { prepareConversationRetention } from \"../../memory/conversation-submission.js\";\n",
+      "replace": "import { resolveBotWorkspacePath } from \"../../computers/screens/computer-support.js\";\nimport { dozoRecordLearningTurn } from \"../../dozo-learning-turn.js\";\nimport { prepareConversationRetention } from \"../../memory/conversation-submission.js\";\n",
       "requires": [
         "packages/adapters/src/dozo-learning-turn.ts"
       ],
@@ -15819,8 +15883,8 @@
     },
     {
       "file": "packages/adapters/src/runs/lifecycle/run-complete.ts",
-      "find": "  await enqueueConversationRetention(ctx, answeredMessageIds);\n  await enqueueHistoryCompaction(ctx);",
-      "replace": "  await enqueueConversationRetention(ctx, answeredMessageIds);\n  await dozoRecordLearningTurn(ctx);\n  await enqueueHistoryCompaction(ctx);",
+      "find": "  }\n  await enqueueHistoryCompaction(ctx);\n}",
+      "replace": "  }\n  await dozoRecordLearningTurn(ctx);\n  await enqueueHistoryCompaction(ctx);\n}",
       "requires": [
         "packages/adapters/src/dozo-learning-turn.ts"
       ],
@@ -16106,18 +16170,18 @@
       "reason": "lasting writes from outside the owner: the saved text shows as written, like the child instruction card"
     },
     {
-      "file": "packages/adapters/src/runs/lifecycle/run-complete.ts",
-      "find": "import { dozoRecordLearningTurn } from \"../../dozo-learning-turn.js\";\nimport {\n  answeredSteeringMessageIds,",
-      "replace": "import { dozoRecordLearningTurn } from \"../../dozo-learning-turn.js\";\nimport { runReadOutsideContent } from \"../../dozo-read-outside.js\";\nimport {\n  answeredSteeringMessageIds,",
+      "file": "packages/adapters/src/memory/conversation-submission.ts",
+      "find": "import { runReadPhone } from \"../dozo-phone.js\";\n\nexport const RETAIN_TURN_FIRST_CHECK_MS",
+      "replace": "import { runReadPhone } from \"../dozo-phone.js\";\nimport { runReadOutsideContent } from \"../dozo-read-outside.js\";\n\nexport const RETAIN_TURN_FIRST_CHECK_MS",
       "requires": [
         "packages/adapters/src/dozo-read-outside.ts"
       ],
       "reason": "memory retention after outside content: the turn reads whether the run read outside content"
     },
     {
-      "file": "packages/adapters/src/runs/lifecycle/run-complete.ts",
-      "find": "    return undefined;\n  return answeredSteeringMessageIds(ctx.deps, ctx.runId);",
-      "replace": "    return undefined;\n  // Nor one that read outside content: it would come back as data the owner's later runs recall.\n  // Who started the run is upstream's check above: someone else's chat is never retained.\n  if (await runReadOutsideContent(ctx)) return undefined;\n  return answeredSteeringMessageIds(ctx.deps, ctx.runId);",
+      "file": "packages/adapters/src/memory/conversation-submission.ts",
+      "find": "  if (await runReadPhone(ctx)) return;\n  const target = {\n",
+      "replace": "  if (await runReadPhone(ctx)) return;\n  // Nor one that read outside content: it would come back as data the owner's later runs recall.\n  // Who started the run is upstream's check above: someone else's chat is never retained.\n  if (await runReadOutsideContent(ctx)) return;\n  const target = {\n",
       "requires": [
         "packages/adapters/src/dozo-read-outside.ts"
       ],
@@ -17541,8 +17605,8 @@
     },
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
-      "find": "  \"apps/www/src/styles/global.css\": 5047,\n  \"infra/sandboxes/supervisor/src/routes.ts\": 155,\n  \"packages/adapters/src/bots/child-bots.ts\": 56,",
-      "replace": "  \"apps/www/src/styles/global.css\": 5047,\n  \"infra/sandboxes/supervisor/src/routes.ts\": 210,\n  \"packages/adapter-kit/src/background-jobs.ts\": 32,\n  \"packages/adapters/src/bots/child-bots.ts\": 56,",
+      "find": "  \"apps/www/src/styles/global.css\": 5045,\n  \"infra/sandboxes/supervisor/src/routes.ts\": 155,\n  \"packages/adapters/src/bots/child-bots.ts\": 56,",
+      "replace": "  \"apps/www/src/styles/global.css\": 5045,\n  \"infra/sandboxes/supervisor/src/routes.ts\": 210,\n  \"packages/adapter-kit/src/background-jobs.ts\": 32,\n  \"packages/adapters/src/bots/child-bots.ts\": 56,",
       "reason": "repository checks on the branded tree: an entry is the exact number of lines past the 1000-line limit, and the anchored rules change it for routes.ts, background-jobs.ts"
     },
     {
@@ -19069,8 +19133,8 @@
     },
     {
       "file": "packages/adapters/src/runs/lifecycle/run-complete.ts",
-      "find": "import { runReadOutsideContent } from \"../../dozo-read-outside.js\";\nimport {\n  answeredSteeringMessageIds,",
-      "replace": "import { runReadOutsideContent } from \"../../dozo-read-outside.js\";\nimport { dozoSpokenBriefingAfterRun } from \"../../dozo-spoken-briefing.js\";\nimport {\n  answeredSteeringMessageIds,",
+      "find": "import { dozoRecordLearningTurn } from \"../../dozo-learning-turn.js\";\nimport { prepareConversationRetention } from \"../../memory/conversation-submission.js\";\n",
+      "replace": "import { dozoRecordLearningTurn } from \"../../dozo-learning-turn.js\";\nimport { dozoSpokenBriefingAfterRun } from \"../../dozo-spoken-briefing.js\";\nimport { prepareConversationRetention } from \"../../memory/conversation-submission.js\";\n",
       "requires": [
         "packages/adapters/src/dozo-spoken-briefing.ts"
       ],
@@ -19087,8 +19151,8 @@
     },
     {
       "file": "packages/adapters/src/runs/lifecycle/run-complete.ts",
-      "find": "import { dozoSpokenBriefingAfterRun } from \"../../dozo-spoken-briefing.js\";\nimport {\n  answeredSteeringMessageIds,",
-      "replace": "import { dozoSpokenBriefingAfterRun } from \"../../dozo-spoken-briefing.js\";\nimport { dozoComputerFileMentions } from \"../../dozo-computer-file-mentions.js\";\nimport {\n  answeredSteeringMessageIds,",
+      "find": "import { dozoSpokenBriefingAfterRun } from \"../../dozo-spoken-briefing.js\";\nimport { prepareConversationRetention } from \"../../memory/conversation-submission.js\";\n",
+      "replace": "import { dozoSpokenBriefingAfterRun } from \"../../dozo-spoken-briefing.js\";\nimport { dozoComputerFileMentions } from \"../../dozo-computer-file-mentions.js\";\nimport { prepareConversationRetention } from \"../../memory/conversation-submission.js\";\n",
       "requires": [
         "packages/adapters/src/dozo-computer-file-mentions.ts"
       ],

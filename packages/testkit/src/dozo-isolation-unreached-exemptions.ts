@@ -369,7 +369,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
       path,
       kind: "unreached",
       verifiedByCode:
-        'apps/api/src/routes/credential-providers.ts:99 "const connection = await loadConnection(store, actor.userId, connectionId);" — the connection is read from the caller\'s own account',
+        'apps/api/src/routes/credential-providers.ts:100 "const connection = await loadConnection(store, actor.userId, connectionId);" — the connection is read from the caller\'s own account',
       reason:
         "No password manager provider is configured in tests, so every caller is refused before the connection is looked up (404).",
     }),
