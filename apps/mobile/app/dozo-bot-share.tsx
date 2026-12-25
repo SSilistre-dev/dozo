@@ -3,7 +3,7 @@ import { errorCode, formatCron } from "@rakazo/core";
 import { cronLabels } from "@rakazo/i18n/cron";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { Alert, ScrollView, Share, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Alert, ScrollView, Share, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { botShareStatusRead } from "../components/dozo-bot-share";
 import {
@@ -12,6 +12,7 @@ import {
   SettingsRow,
   SettingsSwitch,
 } from "../components/settings/settings-group";
+import { LoadFailure } from "../components/ui/load-failure";
 import { errorText } from "../lib/api/user-error";
 import { useUiLocale } from "../lib/i18n/i18n";
 import { useSideInsets } from "../lib/layout/side-insets";
@@ -50,18 +51,28 @@ export default function DozoBotShare() {
     onFailed: failed,
   });
   if (!preview) {
-    // The server names the field holding hidden text; its message is the only copy that says which.
-    return errorCode(previewRead.error) === "BOT_SHARE_HIDDEN_TEXT" ? (
+    const failure = previewRead.error;
+    return (
       <SafeAreaView edges={["bottom"]} style={styles.screen}>
         <ScrollView
           contentInsetAdjustmentBehavior="automatic"
           style={sideInsets}
           contentContainerStyle={styles.content}
         >
-          <SettingsFooter>{previewRead.error?.message ?? ""}</SettingsFooter>
+          {!failure ? (
+            <ActivityIndicator accessibilityLabel={t`Loading…`} />
+          ) : errorCode(failure) === "BOT_SHARE_HIDDEN_TEXT" ? (
+            // The server names the field holding hidden text; only its message says which.
+            <SettingsFooter>{failure.message}</SettingsFooter>
+          ) : (
+            <LoadFailure
+              message={errorText(failure, t`Try again.`)}
+              onRetry={() => void previewRead.refetch()}
+            />
+          )}
         </ScrollView>
       </SafeAreaView>
-    ) : null;
+    );
   }
   const { definition } = preview;
   // Every part that is published or copied, whole: a routine's prompt runs with the copier's tools.

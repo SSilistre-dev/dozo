@@ -9,6 +9,7 @@ import {
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
 import {
+  ActivityIndicator,
   Alert,
   KeyboardAvoidingView,
   Platform,
@@ -24,8 +25,9 @@ import {
   SettingsRow,
   SettingsSwitch,
 } from "../../components/settings/settings-group";
+import { LoadFailure } from "../../components/ui/load-failure";
 import { errorText } from "../../lib/api/user-error";
-import { mobileDiagnostics, reportLine, useFeedbackStatus } from "../../lib/dozo-feedback";
+import { mobileDiagnostics, reportLine, useFeedbackStatusRead } from "../../lib/dozo-feedback";
 import type { FeedbackImage } from "../../lib/dozo-feedback-images";
 import { pickFeedbackImages } from "../../lib/dozo-feedback-images";
 import { useSideInsets } from "../../lib/layout/side-insets";
@@ -42,11 +44,25 @@ import { useSave } from "../../lib/query/query";
  */
 export default function DozoFeedback() {
   const { t } = useLingui();
-  const status = useFeedbackStatus();
+  const { data: status, error, refetch } = useFeedbackStatusRead();
   const { threadId, messageId } = useLocalSearchParams<{ threadId?: string; messageId?: string }>();
   const report = threadId && messageId ? `${reportLine(threadId, messageId)}\n\n` : "";
   useScreenHeader({ title: report ? t`Report` : t`Send feedback` });
-  return status?.mode ? <FeedbackForm status={status} initial={report} /> : null;
+  // A server that takes no feedback offers no way here, and the screen stays empty.
+  if (status) return status.mode ? <FeedbackForm status={status} initial={report} /> : null;
+  return (
+    <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={{ padding: 20 }}>
+      {error ? (
+        <LoadFailure
+          centered
+          message={errorText(error, t`Try again.`)}
+          onRetry={() => void refetch()}
+        />
+      ) : (
+        <ActivityIndicator accessibilityLabel={t`Loading…`} />
+      )}
+    </ScrollView>
+  );
 }
 
 function FeedbackForm({ status, initial }: { status: DozoFeedbackStatus; initial: string }) {
