@@ -112,22 +112,22 @@ test("site settings: an announcement is saved, every member sees it, then it is 
   guard.follow(admin);
   const english = admin.getByLabel("Announcement in English");
   const text = `E2E announcement ${Math.random().toString(36).slice(2, 7)}`;
+  const save = admin.getByRole("button", { name: "Save" });
   await english.fill(text);
-  await english.blur();
-  await admin
-    .getByRole("button", { name: "Save" })
-    .click()
-    .catch(() => undefined);
+  await save.click();
+  // Save is offered only while something is unsaved: gone once the server holds the change.
+  await expect(save).toHaveCount(0);
   // The member's app shows it in the line under the pages.
   await page.goto("/app");
   await expect(page.getByRole("status").filter({ hasText: text })).toBeVisible();
   await english.fill("");
-  await english.blur();
-  await admin
-    .getByRole("button", { name: "Save" })
-    .click()
-    .catch(() => undefined);
+  await save.click();
+  await expect(save).toHaveCount(0);
+  // Judged once the member's app has read the announcement again, not before it asked.
+  const read = page.waitForResponse((r) => r.url().includes("dozoSiteSettings/announcement"));
   await page.reload();
+  expect((await read).ok()).toBe(true);
+  await expect(page.getByTestId("user-menu-trigger")).toBeVisible();
   await expect(page.getByText(text)).toHaveCount(0);
 });
 
