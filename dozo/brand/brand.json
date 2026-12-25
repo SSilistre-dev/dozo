@@ -2886,6 +2886,60 @@
       "reason": "tool names the model sees (mcp__<server>__<tool>); every user of it goes through the constant"
     },
     {
+      "file": "packages/adapters/src/providers/cli-model/claude-code/fake-cli.test-support.mjs",
+      "find": ".mcpServers.rakazo;",
+      "replace": ".mcpServers.dozo;",
+      "reason": "upstream's Claude Code CLI tests on the branded tree: their fake CLI and expectations name the tool server, which TOOL_SERVER renames, so its secret, permission and tool tests run instead of sitting in upstream-tests-known.tsv"
+    },
+    {
+      "file": "packages/adapters/src/providers/cli-model/claude-code/fake-cli.test-support.mjs",
+      "find": "`mcp__rakazo__${tool.name}`",
+      "replace": "`mcp__dozo__${tool.name}`",
+      "reason": "upstream's Claude Code CLI tests on the branded tree: their fake CLI and expectations name the tool server, which TOOL_SERVER renames, so its secret, permission and tool tests run instead of sitting in upstream-tests-known.tsv"
+    },
+    {
+      "file": "packages/adapters/src/providers/cli-model/claude-code/fake-cli.test-support.mjs",
+      "find": "[{ name: \"rakazo\", status: \"connected\" }]",
+      "replace": "[{ name: \"dozo\", status: \"connected\" }]",
+      "reason": "upstream's Claude Code CLI tests on the branded tree: their fake CLI and expectations name the tool server, which TOOL_SERVER renames, so its secret, permission and tool tests run instead of sitting in upstream-tests-known.tsv"
+    },
+    {
+      "file": "packages/adapters/src/providers/cli-model/claude-code/fake-cli.test-support.mjs",
+      "find": "\"unoffered-tool\": \"mcp__rakazo__feedback\",",
+      "replace": "\"unoffered-tool\": \"mcp__dozo__feedback\",",
+      "reason": "upstream's Claude Code CLI tests on the branded tree: their fake CLI and expectations name the tool server, which TOOL_SERVER renames, so its secret, permission and tool tests run instead of sitting in upstream-tests-known.tsv"
+    },
+    {
+      "file": "packages/adapters/src/providers/cli-model/claude-code/fake-cli.test-support.mjs",
+      "find": "}[scenario] ?? \"mcp__rakazo__lookup\",",
+      "replace": "}[scenario] ?? \"mcp__dozo__lookup\",",
+      "reason": "upstream's Claude Code CLI tests on the branded tree: their fake CLI and expectations name the tool server, which TOOL_SERVER renames, so its secret, permission and tool tests run instead of sitting in upstream-tests-known.tsv"
+    },
+    {
+      "file": "packages/adapters/src/providers/cli-model/claude-code/provider.test.ts",
+      "find": "id: \"toolu_1\",\n                name: \"mcp__rakazo__lookup\",",
+      "replace": "id: \"toolu_1\",\n                name: \"mcp__dozo__lookup\",",
+      "reason": "upstream's Claude Code CLI tests on the branded tree: their fake CLI and expectations name the tool server, which TOOL_SERVER renames, so its secret, permission and tool tests run instead of sitting in upstream-tests-known.tsv"
+    },
+    {
+      "file": "packages/adapters/src/providers/cli-model/claude-code/provider.test.ts",
+      "find": "id: \"toolu_0\",\n              name: \"mcp__rakazo__lookup\",",
+      "replace": "id: \"toolu_0\",\n              name: \"mcp__dozo__lookup\",",
+      "reason": "upstream's Claude Code CLI tests on the branded tree: their fake CLI and expectations name the tool server, which TOOL_SERVER renames, so its secret, permission and tool tests run instead of sitting in upstream-tests-known.tsv"
+    },
+    {
+      "file": "packages/adapters/src/providers/cli-model/claude-code/provider.test.ts",
+      "find": "/could not load Rakazo's tools/",
+      "replace": "/could not load Dozo's tools/",
+      "reason": "upstream's Claude Code CLI tests on the branded tree: the error the person sees names Dozo"
+    },
+    {
+      "file": "packages/adapters/src/providers/cli-model/claude-code/provider.test.ts",
+      "find": "/only inside the Rakazo API and worker/",
+      "replace": "/only inside the Dozo API and worker/",
+      "reason": "upstream's Claude Code CLI tests on the branded tree: the error the person sees names Dozo"
+    },
+    {
       "file": "packages/page-kit/src/components.ts",
       "find": "PAGE_KIT_MODULE = \"rakazo/page\"",
       "replace": "PAGE_KIT_MODULE = \"dozo/page\"",
