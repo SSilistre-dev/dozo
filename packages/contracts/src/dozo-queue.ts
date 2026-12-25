@@ -48,7 +48,7 @@ export type DozoQueuedMessage = z.infer<typeof DozoQueuedMessageSchema>;
 
 const QueuedTarget = /* @__PURE__ */ (() => z.object({ botId: Id }))();
 
-export const dozoQueueContract = /* @__PURE__ */ (() => ({
+const dozoQueueContractValue = /* @__PURE__ */ (() => ({
   /** What waits for the bot (or the group's bots), in the order it will start. */
   list: oc
     .input(
@@ -86,3 +86,7 @@ export const dozoQueueContract = /* @__PURE__ */ (() => ({
    */
   sendQueuedNow: oc.input(z.object({ id: Id })).output(z.object({ sent: z.literal(true) })),
 }))();
+type DozoQueueShape = typeof dozoQueueContractValue;
+/** An interface, so the app contract's type names it instead of spelling it out (TS7056). */
+export interface DozoQueueContract extends DozoQueueShape {}
+export const dozoQueueContract: DozoQueueContract = dozoQueueContractValue;

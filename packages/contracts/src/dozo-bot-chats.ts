@@ -113,7 +113,7 @@ export const DozoRoutineChatSchema = /* @__PURE__ */ (() =>
   }))();
 export type DozoRoutineChat = z.infer<typeof DozoRoutineChatSchema>;
 
-export const dozoChatsContract = /* @__PURE__ */ (() => ({
+const dozoChatsContractValue = /* @__PURE__ */ (() => ({
   /** Extra chats, oldest first; archived ones only when asked for. */
   list: oc
     .input(DozoBotChatsListInputSchema)
@@ -127,3 +127,7 @@ export const dozoChatsContract = /* @__PURE__ */ (() => ({
   /** Points a routine at one of its bot's open extra chats, or back at the main chat. */
   setRoutineChat: oc.input(DozoRoutineChatSetInputSchema).output(DozoRoutineChatSchema),
 }))();
+type DozoChatsShape = typeof dozoChatsContractValue;
+/** An interface, so the app contract's type names it instead of spelling it out (TS7056). */
+export interface DozoChatsContract extends DozoChatsShape {}
+export const dozoChatsContract: DozoChatsContract = dozoChatsContractValue;

@@ -34,7 +34,7 @@ export const DozoAccessTokenCreateInputSchema = /* @__PURE__ */ (() =>
 export type DozoAccessTokenCreateInput = z.infer<typeof DozoAccessTokenCreateInputSchema>;
 
 /** The signed-in member's tokens in the current Space. A token can never call these. */
-export const dozoAccessTokensContract = /* @__PURE__ */ (() => ({
+const dozoAccessTokensContractValue = /* @__PURE__ */ (() => ({
   list: oc.output(z.array(DozoAccessTokenSchema)),
   /** The token is in this answer only; it cannot be read again. */
   create: oc
@@ -54,3 +54,7 @@ export const dozoAccessTokensContract = /* @__PURE__ */ (() => ({
    */
   trustBot: oc.input(z.object({ botId: Id })).output(z.object({ ok: z.literal(true) })),
 }))();
+type DozoAccessTokensShape = typeof dozoAccessTokensContractValue;
+/** An interface, so the app contract's type names it instead of spelling it out (TS7056). */
+export interface DozoAccessTokensContract extends DozoAccessTokensShape {}
+export const dozoAccessTokensContract: DozoAccessTokensContract = dozoAccessTokensContractValue;
