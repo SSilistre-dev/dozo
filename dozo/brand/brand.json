@@ -23805,6 +23805,51 @@
       "find": "      return { ...status, access: false, state: \"none\", hasCustomer: false };",
       "replace": "      return {\n        ...status,\n        access: false,\n        state: \"none\",\n        hasCustomer: false,\n        byokTiers: [{ tier: \"pro\", monthlyPriceCents: 1000 }],\n      };",
       "reason": "upstream test on the branded tree: as the rule above, the Android owner is offered the plan picker only while a paid plan is on sale, so the test's status sells one"
+    },
+    {
+      "file": "apps/mobile/components/thread/thread-screen.tsx",
+      "find": "import { DozoQueued } from \"./dozo-queued\";\nimport { ThreadEdgeFade }",
+      "replace": "import { DozoQueued } from \"./dozo-queued\";\nimport { DozoStopRun } from \"./dozo-stop-run\";\nimport { ThreadEdgeFade }",
+      "requires": [
+        "apps/mobile/components/thread/dozo-stop-run.tsx"
+      ],
+      "reason": "Stop on mobile: the import of the two rules below"
+    },
+    {
+      "file": "apps/mobile/components/thread/thread-screen.tsx",
+      "find": "              composerRef={composer.composerRef}>\n            <ThreadComposer",
+      "replace": "              composerRef={composer.composerRef}>\n            <DozoStopRun\n              botId={botId}\n              groupId={groupId}\n              chatId={chatId}\n              sideThreadId={sideThreadId}\n              snap={snap}>\n            <ThreadComposer",
+      "requires": [
+        "apps/mobile/components/thread/dozo-stop-run.tsx"
+      ],
+      "reason": "Stop on mobile: as on the web, while a reply runs in the chat on screen (a bot's chat, an extra chat, a side chat or a group) the composer offers Stop, sent for that chat; the server decides who may stop"
+    },
+    {
+      "file": "apps/mobile/components/thread/thread-screen.tsx",
+      "find": "            />\n            </DozoQueued>",
+      "replace": "            />\n            </DozoStopRun>\n            </DozoQueued>",
+      "requires": [
+        "apps/mobile/components/thread/dozo-stop-run.tsx"
+      ],
+      "reason": "Stop on mobile: closes the wrapper the rule above opens"
+    },
+    {
+      "file": "apps/mobile/components/composer/thread-composer.tsx",
+      "find": "import { useDozoQueuePress } from \"../thread/dozo-queue-actions\";\nimport { DictationBar }",
+      "replace": "import { useDozoQueuePress } from \"../thread/dozo-queue-actions\";\nimport { DozoStopButton } from \"../thread/dozo-stop-run\";\nimport { DictationBar }",
+      "requires": [
+        "apps/mobile/components/thread/dozo-stop-run.tsx"
+      ],
+      "reason": "Stop on mobile: the import of the rule below"
+    },
+    {
+      "file": "apps/mobile/components/composer/thread-composer.tsx",
+      "find": "                sendButton\n              )}\n            </TrailingControls>",
+      "replace": "                sendButton\n              )}\n              <DozoStopButton\n                pillStyle={composerPillStyle}\n                hitSlop={pillHitSlop}\n                style={{ marginBottom: pillInset }}\n              />\n            </TrailingControls>",
+      "requires": [
+        "apps/mobile/components/thread/dozo-stop-run.tsx"
+      ],
+      "reason": "Stop on mobile: Stop sits after Send, as on the web, so typing, sending and queueing during a reply work as before"
     }
   ],
   "assets": {
