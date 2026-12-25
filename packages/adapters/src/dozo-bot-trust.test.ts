@@ -1,7 +1,7 @@
 import type { MessageBlock } from "@rakazo/contracts";
 import type { ActionApprovalRule } from "@rakazo/core";
 import { approvalModeFromPreference } from "@rakazo/core";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   dozoBotAlwaysAsks,
   dozoBotTrustAsk,
@@ -12,12 +12,6 @@ import {
 import { CHAT_ALLOW } from "./dozo-chat-allow.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
 import { createRunTrustLoaders } from "./runs/assembly/run-trust.js";
-
-// The member picked no mode: Auto review, as upstream's default.
-vi.mock("@rakazo/db", async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  findAutoReviewPreference: vi.fn(async () => null),
-}));
 
 const AUTO = { enabled: true, skipApprovals: false };
 const NEVER = { enabled: false, skipApprovals: true };
@@ -72,6 +66,10 @@ describe("a trusted bot in the run's trust loaders (run-trust.ts)", () => {
   const db = {
     space: { findUniqueOrThrow: async () => ({ organization: { allowNeverAsk: true } }) },
     $queryRaw: async () => [{ level: "trusted", setBy: "owner", ownerId: "owner" }],
+    // The member picked no mode: Auto review, as upstream's default.
+    spaceSettingOverride: { findUnique: async () => null },
+    userActionAutoReviewPreference: { findUnique: async () => null },
+    actionAutoReviewPreference: { findUnique: async () => null },
   };
   const mode = async (trigger: string, ownerStartedRun: boolean, messagingChannelRun = false) =>
     approvalModeFromPreference(
