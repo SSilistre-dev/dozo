@@ -7467,7 +7467,7 @@
     {
       "file": "apps/api/src/routes/bots.ts",
       "find": "import type { RouterContext } from \"./context.js\";\nimport { computerContext",
-      "replace": "import type { RouterContext } from \"./context.js\"; import { botModelPicked, dozoAvatarForSave, requireBotRunEditor, requireGroupRemover, switchBotComputerWithFiles } from \"./dozo-bot-routes.js\";\nimport { computerContext",
+      "replace": "import type { RouterContext } from \"./context.js\"; import { botModelPicked, dozoAvatarForSave, dozoCreateBot, requireBotRunEditor, requireGroupRemover, switchBotComputerWithFiles } from \"./dozo-bot-routes.js\";\nimport { computerContext",
       "requires": [
         "apps/api/src/routes/dozo-bot-routes.ts"
       ],
@@ -12213,11 +12213,11 @@
     {
       "file": "apps/api/src/routes/bots.ts",
       "find": "        const bot = await repos.createBot(context.actor, request);\n",
-      "replace": "        const bot = await repos.createBot(context.actor, { ...request, color: await dozoAvatarForSave(request.color) });\n",
+      "replace": "        const bot = await dozoCreateBot(repos, context.actor, { ...request, color: await dozoAvatarForSave(request.color) });\n",
       "requires": [
         "apps/api/src/routes/dozo-bot-routes.ts"
       ],
-      "reason": "avatar uploads: a new bot's uploaded picture is stored only when its bytes are the image its header names, re-encoded by the server; the header alone let any bytes through"
+      "reason": "avatar uploads: a new bot's uploaded picture is stored only when its bytes are the image its header names, re-encoded by the server; the header alone let any bytes through; a taken id the client chose answers a conflict that says nothing about its bot"
     },
     {
       "file": "apps/api/src/routes/bots.ts",

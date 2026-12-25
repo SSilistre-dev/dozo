@@ -3,5 +3,6 @@
 // line and stays under the repository's 1000-line limit for a source file.
 export { dozoAvatarForSave } from "../dozo-avatar-upload.js";
 export { botModelPicked } from "../dozo-model-picked.js";
+export { dozoCreateBot } from "./dozo-bot-create.js";
 export { requireBotRunEditor, requireGroupRemover } from "./dozo-bot-edit.js";
 export { switchBotComputerWithFiles } from "./dozo-computer-switch.js";
