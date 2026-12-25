@@ -36,9 +36,9 @@ export async function dozoAnswersFor(
 }
 
 /** Tools whose every call spends the member's money. */
-const PAYING_KINDS: ReadonlySet<string> = new Set(["paid_request", "request_purchase"]);
+const PAYING_KINDS: readonly string[] = ["paid_request", "request_purchase"];
 /** Page tools whose call may carry a saved card or a purchase in its request. */
-const PAGE_KINDS: ReadonlySet<string> = new Set(["browser_act", "computer_act"]);
+const PAGE_KINDS: readonly string[] = ["browser_act", "computer_act"];
 
 /**
  * An approval only its run's member may allow: the use of a saved card, or a payment. The owner
@@ -46,10 +46,10 @@ const PAGE_KINDS: ReadonlySet<string> = new Set(["browser_act", "computer_act"])
  * cannot be read counts as one, so the owner stays on Deny.
  */
 export function dozoMemberAllowsOnly(effect: { kind: string; request: unknown }): boolean {
-  if (PAYING_KINDS.has(effect.kind)) return true;
+  if (PAYING_KINDS.includes(effect.kind)) return true;
   const request = effect.request;
   if (!request || typeof request !== "object" || Array.isArray(request))
-    return PAGE_KINDS.has(effect.kind);
+    return PAGE_KINDS.includes(effect.kind);
   const { cardApproval, purchaseApproval } = request as Record<string, unknown>;
   return cardApproval != null || purchaseApproval != null;
 }
