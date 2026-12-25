@@ -3823,6 +3823,15 @@
     },
     {
       "file": "apps/web/src/pages/shell/shell-dialogs.tsx",
+      "find": "  import(\"./command-palette\").then((module) => module.CommandPalette),\n",
+      "replace": "  import(\"./dozo-command-palette\").then((module) => module.CommandPalette),\n",
+      "requires": [
+        "apps/web/src/pages/shell/dozo-command-palette.tsx"
+      ],
+      "reason": "keyboard focus: a bot chosen in the command palette gets the focus in its composer, not BODY"
+    },
+    {
+      "file": "apps/web/src/pages/shell/shell-dialogs.tsx",
       "find": "  deleteRoutineDialogProps,\n  paletteActions,\n}: {",
       "replace": "  deleteRoutineDialogProps,\n  paletteActions,\n  forgetBot,\n}: {",
       "reason": "a deleted bot is forgotten at once (see the Shell.tsx rule)"
