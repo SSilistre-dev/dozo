@@ -44,7 +44,7 @@ const MIGRATED: Record<string, string> = {
   "components/cards/ToolQuestionCard.tsx": "dozoChatTarget(",
   "components/thread/thread-run-error.ts": "dozoChatTarget(",
   "components/thread/thread-pins.ts": "dozoChatTarget(",
-  "components/thread/dozo-stop-run.tsx": "dozoChatTarget(",
+  "lib/dozo-stop-run.ts": "dozoChatTarget(",
   "components/thread/thread-cart.ts": "target: DozoChatTarget",
   "components/thread/special-message-card.tsx": "dozoHelperTarget(",
 };
