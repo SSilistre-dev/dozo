@@ -5,8 +5,10 @@ import type { ReactNode, RefObject } from "react";
 import { Alert, ScrollView, Text, View } from "react-native";
 import { useSpaceChanges } from "../../lib/api/roster-signals";
 import { errorText } from "../../lib/api/user-error";
+import type { DozoChatRef } from "../../lib/dozo-chat-target";
 import type { QueuedAction, QueuedChange } from "../../lib/dozo-queued";
 import { editedQueued, queuedActions, queuedCall, queuedChange } from "../../lib/dozo-queued";
+import { useDozoStop } from "../../lib/dozo-stop-run";
 import { useMobileTokens, useResolvedAppearance } from "../../lib/native/native";
 import { queryClient, rpcQuery, useSave } from "../../lib/query/query";
 import { useScreenQuery } from "../../lib/query/screen-query";
@@ -14,6 +16,7 @@ import { useTextEditDialog } from "../bots/profile-edit-dialog";
 import type { ThreadComposerHandle } from "../composer/thread-composer";
 import { NativeSymbol } from "../native/native-symbol";
 import { DozoQueueContext } from "./dozo-queue-actions";
+import { DozoStopContext } from "./dozo-stop-button";
 
 /**
  * The caller's queued messages in a bot's chat, read once and again on the Space's runs signal
@@ -67,6 +70,10 @@ type Props = {
   /** A turn of the bot is under way, so the composer offers to queue. */
   running: boolean;
   composerRef: RefObject<ThreadComposerHandle | null>;
+  /** The chat on screen, which Stop is sent for. */
+  chat: DozoChatRef;
+  /** Its runs: Stop is offered while one is working or waiting on the user. */
+  snap: Parameters<typeof useDozoStop>[1];
   children: ReactNode;
 };
 
@@ -74,11 +81,22 @@ type Props = {
  * Above the composer, the messages the caller queued in the bot's chat, in send order, each with a
  * native menu; and, while a turn runs, the composer's way to queue. Hidden when nothing waits.
  */
-export function DozoQueued({ botId, ...props }: Props) {
-  return botId ? <Queued botId={botId} {...props} /> : props.children;
+export function DozoQueued({ botId, chat, snap, ...props }: Props) {
+  const { t } = useLingui();
+  const stop = useDozoStop(chat, snap, (error) => Alert.alert(t`Failed to stop`, errorText(error)));
+  return (
+    <DozoStopContext value={stop}>
+      {botId ? <Queued botId={botId} {...props} /> : props.children}
+    </DozoStopContext>
+  );
 }
 
-function Queued({ botId, running, composerRef, children }: Props & { botId: string }) {
+function Queued({
+  botId,
+  running,
+  composerRef,
+  children,
+}: Omit<Props, "chat" | "snap"> & { botId: string }) {
   const { t } = useLingui();
   const tokens = useMobileTokens();
   const colorScheme = useResolvedAppearance();

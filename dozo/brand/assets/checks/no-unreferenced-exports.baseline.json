@@ -42,7 +42,6 @@
   "apps/mobile/lib/computers/computer.ts:screenStreamBase",
   "apps/mobile/lib/devices/paired-phone.ts:PhoneCredential",
   "apps/mobile/lib/dozo-chat-route.ts:DozoRouteChat",
-  "apps/mobile/lib/dozo-chat-target.ts:DozoChatRef",
   "apps/mobile/lib/dozo-message-actions.ts:EditDraft",
   "apps/mobile/lib/dozo-organization-mark.tsx:organizationMarkRead",
   "apps/mobile/lib/dozo-phone-calendar.ts:PhoneReadErrorCode",

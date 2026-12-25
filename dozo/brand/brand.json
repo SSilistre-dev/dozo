@@ -8109,12 +8109,13 @@
     {
       "file": "apps/mobile/components/thread/thread-screen.tsx",
       "find": "          >\n            <ThreadComposer\n              key={shownThreadId ?",
-      "replace": "          >\n            <DozoQueued\n              botId={inGroup || chatId || sideThreadId ? undefined : botId}\n              running={isRunWorking(currentBotStatus)}\n              composerRef={composer.composerRef}>\n            <ThreadComposer\n              key={shownThreadId ?",
+      "replace": "          >\n            <DozoQueued\n              botId={inGroup || chatId || sideThreadId ? undefined : botId}\n              running={isRunWorking(currentBotStatus)}\n              chat={{ botId, groupId, chatId, sideThreadId }}\n              snap={snap}\n              composerRef={composer.composerRef}>\n            <ThreadComposer\n              key={shownThreadId ?",
       "requires": [
         "apps/mobile/components/thread/dozo-queued.tsx",
-        "apps/mobile/lib/dozo-chat-target.ts"
+        "apps/mobile/lib/dozo-chat-target.ts",
+        "apps/mobile/lib/dozo-stop-run.ts"
       ],
-      "reason": "queued messages on mobile: in a bot's main chat the messages the caller queued are listed above the composer, each with a native menu (edit, send now, move, remove), and while the bot's turn runs the composer can queue; a group, an extra chat or a side chat keeps today's send"
+      "reason": "queued messages on mobile: in a bot's main chat the messages the caller queued are listed above the composer, each with a native menu (edit, send now, move, remove), and while the bot's turn runs the composer can queue; a group, an extra chat or a side chat keeps today's send; while a reply runs in any chat (a bot's chat, an extra chat, a side chat or a group) it offers Stop beside Send, as the web does, sent for that chat"
     },
     {
       "file": "apps/mobile/components/thread/thread-screen.tsx",
@@ -8128,11 +8129,11 @@
     {
       "file": "apps/mobile/components/composer/thread-composer.tsx",
       "find": "import { ModelChip, TrailingControls } from \"./composer-model-chip\";\nimport { DictationBar }",
-      "replace": "import { ModelChip, TrailingControls } from \"./composer-model-chip\";\nimport { useDozoQueuePress } from \"../thread/dozo-queue-actions\";\nimport { DictationBar }",
+      "replace": "import { ModelChip, TrailingControls } from \"./composer-model-chip\";\nimport { DozoStopButton, useDozoQueuePress } from \"../thread/dozo-queue-actions\";\nimport { DictationBar }",
       "requires": [
         "apps/mobile/components/thread/dozo-queue-actions.ts"
       ],
-      "reason": "queued messages on mobile: the import of the rule below"
+      "reason": "queued messages and Stop on mobile: the import of the rules below"
     },
     {
       "file": "apps/mobile/components/composer/thread-composer.tsx",
@@ -23814,6 +23815,16 @@
       "find": "      return { ...status, access: false, state: \"none\", hasCustomer: false };",
       "replace": "      return {\n        ...status,\n        access: false,\n        state: \"none\",\n        hasCustomer: false,\n        byokTiers: [{ tier: \"pro\", monthlyPriceCents: 1000 }],\n      };",
       "reason": "upstream test on the branded tree: as the rule above, the Android owner is offered the plan picker only while a paid plan is on sale, so the test's status sells one"
+    },
+    {
+      "file": "apps/mobile/components/composer/thread-composer.tsx",
+      "find": "                sendButton\n              )}\n            </TrailingControls>",
+      "replace": "                sendButton\n              )}<DozoStopButton pillStyle={composerPillStyle} hitSlop={pillHitSlop} inset={pillInset} />\n            </TrailingControls>",
+      "requires": [
+        "apps/mobile/components/thread/dozo-queue-actions.ts",
+        "apps/mobile/components/thread/dozo-stop-button.tsx"
+      ],
+      "reason": "Stop on mobile: while a reply runs, Stop sits after Send, as on the web, so typing, sending and queueing work as before; on the line before the closing tag so the file does not grow past its line limit"
     }
   ],
   "assets": {
