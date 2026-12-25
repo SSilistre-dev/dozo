@@ -9,7 +9,8 @@ export const OTHERS_CARD_ANSWERS: readonly string[] = ["allow", "deny"];
  * and only an approval card, with Allow once or Deny (anchored rules in threads/thread-ask.ts). A
  * question, a secret, Always allow, Allow for this run and an edit of what the bot wrote stay the
  * run's member's: an answer resumes the run with that member's accounts, so the owner may let an
- * action go ahead or stop it, never change it or let it go ahead again.
+ * action go ahead or stop it, never change it or let it go ahead again. A saved card's use or a
+ * payment the owner only denies (dozoOthersAllowRefused, once the card's effect is read).
  */
 export async function dozoAnswersFor(
   tx: Prisma.TransactionClient,
@@ -32,6 +33,35 @@ export async function dozoAnswersFor(
     select: { role: true },
   });
   return Boolean(member && isOwnerRole(member.role));
+}
+
+/** Tools whose every call spends the member's money. */
+const PAYING_KINDS: ReadonlySet<string> = new Set(["paid_request", "request_purchase"]);
+/** Page tools whose call may carry a saved card or a purchase in its request. */
+const PAGE_KINDS: ReadonlySet<string> = new Set(["browser_act", "computer_act"]);
+
+/**
+ * An approval only its run's member may allow: the use of a saved card, or a payment. The owner
+ * only denies it. Read from the stored request, never the card's words; a page tool's request that
+ * cannot be read counts as one, so the owner stays on Deny.
+ */
+export function dozoMemberAllowsOnly(effect: { kind: string; request: unknown }): boolean {
+  if (PAYING_KINDS.has(effect.kind)) return true;
+  const request = effect.request;
+  if (!request || typeof request !== "object" || Array.isArray(request))
+    return PAGE_KINDS.has(effect.kind);
+  const { cardApproval, purchaseApproval } = request as Record<string, unknown>;
+  return cardApproval != null || purchaseApproval != null;
+}
+
+/** Whether `answer` on this card is refused: another person's anything but Deny on a card or payment. */
+export function dozoOthersAllowRefused(
+  run: { userId: string },
+  answeredByUserId: string,
+  answer: string,
+  effect: { kind: string; request: unknown },
+): boolean {
+  return run.userId !== answeredByUserId && answer !== "deny" && dozoMemberAllowsOnly(effect);
 }
 
 /** The draft the owner let go ahead is the one the bot wrote, word for word. */

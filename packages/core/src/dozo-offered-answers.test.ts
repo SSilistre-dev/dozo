@@ -63,4 +63,28 @@ describe("the answers a card offers its viewer", () => {
       ["allow", "always", "allow_run", "deny"],
     ]);
   });
+
+  it("offers only Deny on another member's card the snapshot names, and leaves the member's own whole", () => {
+    const card = { ...approval, approvalEffectId: "pay" };
+    const snap = {
+      othersCardAnswers: ["allow", "deny"],
+      othersDenyOnly: ["pay"],
+      activeRuns: [
+        { id: "graces", userId: "grace" },
+        { id: "adas", userId: "ada" },
+      ],
+      messages: [
+        { id: "m1", runId: "graces", blocks: [card, { ...approval, approvalEffectId: "login" }] },
+      ],
+    };
+    const ids = (viewer: string) =>
+      dozoOfferedAnswers(snap, viewer)?.[0]?.blocks.map((block) =>
+        block.actions?.map((action) => action.id),
+      );
+    expect(ids("ada")).toEqual([["deny"], ["allow", "deny"]]);
+    expect(ids("grace")).toEqual([
+      ["allow", "always", "allow_run", "deny"],
+      ["allow", "always", "allow_run", "deny"],
+    ]);
+  });
 });

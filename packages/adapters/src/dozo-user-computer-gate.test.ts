@@ -2,13 +2,18 @@ import type { DozoCommandRuleView } from "@rakazo/core";
 import { approvalModeFromPreference } from "@rakazo/core";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const upstream = vi.hoisted(() => ({ plan: "allow" as "allow" | "ask" | "deny" }));
+const upstream = vi.hoisted(() => ({ plan: "allow" as "allow" | "ask" | "deny" | "real" }));
 const rules = vi.hoisted(() => ({ read: vi.fn(async (): Promise<DozoCommandRuleView[]> => []) }));
 
-vi.mock("./runs/tools/run-tools-user-computer.js", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("./runs/tools/run-tools-user-computer.js")>()),
-  userComputerGate: vi.fn(async () => upstream.plan),
-}));
+vi.mock("./runs/tools/run-tools-user-computer.js", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("./runs/tools/run-tools-user-computer.js")>();
+  return {
+    ...actual,
+    userComputerGate: vi.fn(async (...input: Parameters<typeof actual.userComputerGate>) =>
+      upstream.plan === "real" ? actual.userComputerGate(...input) : upstream.plan,
+    ),
+  };
+});
 vi.mock("@rakazo/db", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@rakazo/db")>()),
   readDozoCommandRules: rules.read,
@@ -219,8 +224,24 @@ describe("userComputerGate", () => {
 
   it("keeps the Space-wide approval alone in Never ask", async () => {
     expect((await gate("rm -rf build", {}, context(true, true))).plan).toBe("allow");
-    // Auto still asks: no reviewer looks at commands on the user's own computer yet.
+    // A chat run in Auto still asks: no reviewer looks at its commands.
     expect((await gate("rm -rf build", {}, context(false, true))).plan).toBe("ask");
+  });
+
+  it("runs a routine's command unasked in Never ask, leaves it to the reviewer in Auto, and refuses a blocked one", async () => {
+    upstream.plan = "real";
+    const routine = {
+      ...context(),
+      run: { userId: "user-1", spaceId: "space-1", trigger: "routine" },
+    };
+    const decide = (command: string, mode: "never" | "auto", reviewer: boolean) =>
+      userComputerGate(routine as RunContext, false, SHELL, { command }, mode, reviewer);
+    expect(await decide("rm -rf build", "never", false)).toBe("allow");
+    expect(await decide("rm -rf build", "auto", true)).toBe("judge");
+    expect(await decide("rm -rf build", "auto", false)).toBe("ask");
+    rules.read.mockResolvedValue([rule(["rm"], "block")]);
+    expect(await decide("rm -rf build", "never", false)).toBe("deny");
+    expect(await decide("rm -rf build", "auto", true)).toBe("deny");
   });
 });
 

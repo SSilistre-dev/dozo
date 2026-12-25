@@ -1,6 +1,6 @@
 import type { ThreadSnapshot } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
-import { isSpaceOwner, OTHERS_CARD_ANSWERS } from "@rakazo/db";
+import { dozoMemberAllowsOnly, isSpaceOwner, OTHERS_CARD_ANSWERS } from "@rakazo/db";
 import { threadSnapshot as upstreamThreadSnapshot } from "./thread-snapshot.js";
 import type { ThreadTarget } from "./thread-target.js";
 
@@ -19,19 +19,48 @@ export async function threadSnapshot(
 ): Promise<ThreadSnapshot> {
   const snapshot = await read(deps, target, viewerId);
   if (!viewerId) return snapshot;
-  if (target.kind === "bot" && target.bot.userId === viewerId) return owned(snapshot);
+  if (target.kind === "bot" && target.bot.userId === viewerId)
+    return owned(deps.prisma, snapshot, viewerId);
   const thread = await deps.prisma.thread.findUnique({
     where: { id: target.threadId },
     select: { spaceId: true },
   });
   return thread && (await isSpaceOwner(deps.prisma, { spaceId: thread.spaceId, userId: viewerId }))
-    ? owned(snapshot)
+    ? owned(deps.prisma, snapshot, viewerId)
     : snapshot;
 }
 
-/** The owner's snapshot: they answer other members' approval cards, with only these answers. */
-const owned = (snapshot: ThreadSnapshot): ThreadSnapshot => ({
-  ...snapshot,
-  viewerAnswersApprovals: true,
-  othersCardAnswers: [...OTHERS_CARD_ANSWERS],
-});
+/**
+ * The owner's snapshot: they answer other members' approval cards, with only these answers, and
+ * only deny one that uses a saved card or pays (dozoMemberAllowsOnly, read from its effect).
+ */
+async function owned(
+  prisma: PrismaClient,
+  snapshot: ThreadSnapshot,
+  viewerId: string,
+): Promise<ThreadSnapshot> {
+  const runs = snapshot.activeRuns ?? (snapshot.run ? [snapshot.run] : []);
+  const others = new Set(runs.filter((run) => run.userId !== viewerId).map((run) => run.id));
+  const effectIds = snapshot.messages.flatMap((message) =>
+    message.runId && others.has(message.runId)
+      ? message.blocks.flatMap((block) =>
+          block.kind === "ask" && block.status !== "answered" && block.approvalEffectId
+            ? [block.approvalEffectId]
+            : [],
+        )
+      : [],
+  );
+  const effects = effectIds.length
+    ? await prisma.externalEffect.findMany({
+        where: { id: { in: effectIds } },
+        select: { id: true, kind: true, request: true },
+      })
+    : [];
+  const denyOnly = effects.filter(dozoMemberAllowsOnly).map((effect) => effect.id);
+  return {
+    ...snapshot,
+    viewerAnswersApprovals: true,
+    othersCardAnswers: [...OTHERS_CARD_ANSWERS],
+    ...(denyOnly.length ? { othersDenyOnly: denyOnly } : {}),
+  };
+}
