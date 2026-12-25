@@ -37,8 +37,18 @@ function input(more: Partial<SummaryInput>): SummaryInput {
 }
 
 describe("counting plans", () => {
-  it("reads only the statuses that give the plan as live", () => {
-    for (const status of DOZO_ADMIN_LIVE_STATUSES) expect(hasBillingAccess(status)).toBe(true);
+  it("reads as live exactly the statuses that give the plan", () => {
+    const stripe = [
+      "incomplete",
+      "incomplete_expired",
+      "trialing",
+      "active",
+      "past_due",
+      "canceled",
+      "unpaid",
+      "paused",
+    ];
+    expect(stripe.filter(hasBillingAccess)).toEqual(DOZO_ADMIN_LIVE_STATUSES);
   });
 
   it("counts each member by the organization they own: how it pays, a grant, or Free", () => {

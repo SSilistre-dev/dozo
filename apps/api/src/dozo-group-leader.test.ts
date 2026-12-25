@@ -32,9 +32,9 @@ describe("a group leader's share of a group send", () => {
   });
 });
 
-/** Groups by id (true when archived), their active members, and the one stored leader. */
+/** Groups by id (their Space, and whether archived), their active members, and the stored leader. */
 const state = {
-  groups: new Map<string, boolean>(),
+  groups: new Map<string, { spaceId: string; archived: boolean }>(),
   members: new Set<string>(),
   leader: null as string | null,
 };
@@ -51,9 +51,14 @@ const prisma = {
   },
   $transaction: async (work: (tx: unknown) => Promise<unknown>) => work(prisma),
   chatGroup: {
-    findFirst: async ({ where }: { where: { id: string; archivedAt?: null } }) => {
-      const archived = state.groups.get(where.id);
-      if (archived === undefined || (archived && "archivedAt" in where)) return null;
+    findFirst: async ({
+      where,
+    }: {
+      where: { id: string; spaceId?: string; archivedAt?: null };
+    }) => {
+      const group = state.groups.get(where.id);
+      if (!group || group.spaceId !== where.spaceId) return null;
+      if (group.archived && "archivedAt" in where) return null;
       return { id: where.id };
     },
   },
@@ -78,8 +83,9 @@ function client() {
 describe("group leader routes", () => {
   beforeEach(() => {
     state.groups = new Map([
-      ["group-1", false],
-      ["group-old", true],
+      ["group-1", { spaceId: "space-1", archived: false }],
+      ["group-old", { spaceId: "space-1", archived: true }],
+      ["group-elsewhere", { spaceId: "space-2", archived: false }],
     ]);
     state.members = new Set(["bot-a"]);
     state.leader = null;
@@ -110,6 +116,12 @@ describe("group leader routes", () => {
 
   it("hides a group outside the Space, and refuses to change an archived one", async () => {
     await expect(client().get({ groupId: "group-gone" })).rejects.toBeInstanceOf(IsolationError);
+    await expect(client().get({ groupId: "group-elsewhere" })).rejects.toBeInstanceOf(
+      IsolationError,
+    );
+    await expect(
+      client().set({ groupId: "group-elsewhere", botId: null }),
+    ).rejects.toBeInstanceOf(IsolationError);
     await expect(client().set({ groupId: "group-gone", botId: null })).rejects.toBeInstanceOf(
       IsolationError,
     );

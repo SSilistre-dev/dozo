@@ -836,21 +836,22 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
         );
       // B names A's bots from B's own Space, alone and beside B's own bot, and from A's Spaces;
       // C, a member of S only, names P's bot.
-      const foreign: [string, Person, string, (string | undefined)[]][] = [
-        ["B, P's bot", B, B.spaceId, [P.ids.botId]],
-        ["B, S's bot", B, B.spaceId, [S.ids.botId]],
-        ["B, B's bot and P's", B, B.spaceId, [Bown.ids.botId, P.ids.botId]],
-        ["B, B's bot and S's second", B, B.spaceId, [Bown.ids.botId, S.ids.secondBotId]],
-        ["B in P, P's bot", B, P.spaceId, [P.ids.botId]],
-        ["B in S, S's bot", B, S.spaceId, [S.ids.botId]],
-        ["C in S, P's bot", C, S.spaceId, [P.ids.botId]],
+      // Not the caller's bot is 404; a Space the caller is not a member of is no actor (401).
+      const foreign: [string, Person, string, (string | undefined)[], number][] = [
+        ["B, P's bot", B, B.spaceId, [P.ids.botId], 404],
+        ["B, S's bot", B, B.spaceId, [S.ids.botId], 404],
+        ["B, B's bot and P's", B, B.spaceId, [Bown.ids.botId, P.ids.botId], 404],
+        ["B, B's bot and S's second", B, B.spaceId, [Bown.ids.botId, S.ids.secondBotId], 404],
+        ["B in P, P's bot", B, P.spaceId, [P.ids.botId], 401],
+        ["B in S, S's bot", B, S.spaceId, [S.ids.botId], 401],
+        ["C in S, P's bot", C, S.spaceId, [P.ids.botId], 404],
       ];
       const before = await snapshot(world.db, scopeOf(P, S));
       const statuses: string[] = [];
-      for (const [name, who, spaceId, botIds] of foreign) {
+      for (const [name, who, spaceId, botIds, status] of foreign) {
         const answer = await ask(who, spaceId, botIds);
         statuses.push(`${name} ${answer.status}`);
-        expect(answer.status, `${name}: ${answer.text}`).toBeGreaterThanOrEqual(400);
+        expect(answer.status, `${name}: ${answer.text}`).toBe(status);
         expect(answer.text, name).not.toContain("token");
         expect(foreignLeaks(answer, scan, ids), name).toEqual([]);
       }
@@ -1282,21 +1283,19 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
       const own = await readAnswer(world.app, A.cookie, "artifacts/get", input, P.spaceId);
       expect(own.status).toBe(200);
       expect(findCanaries(own.text, P.canaries).length, "A reads A's file").toBeGreaterThan(0);
-      for (const [name, cookie, spaceId] of [
-        ["B", B.cookie, B.spaceId],
-        ["B with P's header", B.cookie, P.spaceId],
-        ["anonymous", undefined, P.spaceId],
-      ] as const) {
+      // B in B's own Space is told the file is not found; a Space B is not in, or no session, is
+      // no actor at all.
+      const outsiders = [
+        ["B", B.cookie, B.spaceId, 404],
+        ["B with P's header", B.cookie, P.spaceId, 401],
+        ["anonymous", undefined, P.spaceId, 401],
+      ] as const;
+      for (const [name, cookie, spaceId, status] of outsiders) {
         const answer = await readAnswer(world.app, cookie, "artifacts/get", input, spaceId);
-        expect(answer.status, name).toBeGreaterThanOrEqual(400);
+        expect(answer.status, name).toBe(status);
         expect(findCanaries(answer.text, P.canaries), name).toEqual([]);
       }
       // The same file and an upload over the raw routes the web app uses.
-      const outsiders = [
-        ["B", B.cookie, B.spaceId],
-        ["B with P's header", B.cookie, P.spaceId],
-        ["anonymous", undefined, P.spaceId],
-      ] as const;
       const fileHeaders = (cookie: string | undefined, spaceId: string) => ({
         ...(cookie ? { cookie } : {}),
         "x-rakazo-space-id": spaceId,
@@ -1306,9 +1305,9 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
       const ownFile = await send(world, filePath, { headers: fileHeaders(A.cookie, P.spaceId) });
       expect(ownFile.status, ownFile.text).toBe(200);
       expect(findCanaries(ownFile.text, P.canaries).length, "A reads A's file").toBeGreaterThan(0);
-      for (const [name, cookie, spaceId] of outsiders) {
+      for (const [name, cookie, spaceId, status] of outsiders) {
         const answer = await send(world, filePath, { headers: fileHeaders(cookie, spaceId) });
-        expect(answer.status, name).toBeGreaterThanOrEqual(400);
+        expect(answer.status, name).toBe(status);
         expect(findCanaries(answer.text, P.canaries), name).toEqual([]);
       }
       const upload = (cookie: string | undefined, spaceId: string) =>
@@ -1322,8 +1321,8 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
           body: "iso-upload",
         });
       const beforeUploads = await snapshot(world.db, scopeOf(P));
-      for (const [name, cookie, spaceId] of outsiders)
-        expect((await upload(cookie, spaceId)).status, name).toBeGreaterThanOrEqual(400);
+      for (const [name, cookie, spaceId, status] of outsiders)
+        expect((await upload(cookie, spaceId)).status, name).toBe(status);
       expect(
         snapshotDiff(beforeUploads, await snapshot(world.db, scopeOf(P))),
         "rows of P changed by a foreign upload",
@@ -1338,7 +1337,7 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
         const answer = await send(world, `/api/dozo/catalog-images/${P.ids.artifactId}`, {
           headers: cookie ? { cookie } : {},
         });
-        expect(answer.status).toBeGreaterThanOrEqual(400);
+        expect(answer.status).toBe(404);
         expect(findCanaries(answer.text, P.canaries)).toEqual([]);
       }
       // A bot's photo is served as a file named by its Space, bot and the photo's hash, which the
@@ -1364,12 +1363,12 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
         const own = await send(world, url, { headers: { cookie: A.cookie } });
         expect(own.status, "A reads A's bot photo").toBe(200);
         expect(own.text).toContain(photo);
-        for (const [name, cookie] of [
-          ["B", B.cookie],
-          ["anonymous", undefined],
+        for (const [name, cookie, status] of [
+          ["B", B.cookie, 404],
+          ["anonymous", undefined, 401],
         ] as const) {
           const answer = await send(world, url, { headers: cookie ? { cookie } : {} });
-          expect(answer.status, name).toBeGreaterThanOrEqual(400);
+          expect(answer.status, name).toBe(status);
           expect(answer.text, name).not.toContain(photo);
         }
       } finally {
@@ -1382,12 +1381,12 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
       const ownSmall = await withKey(apiKeys.a);
       expect(ownSmall.status, "A's key reads A's bot photo").toBe(200);
       expect(ownSmall.headers).toContain("content-type: image/");
-      for (const [name, key] of [
-        ["B's key", apiKeys.b],
-        ["anonymous", undefined],
+      for (const [name, key, status] of [
+        ["B's key", apiKeys.b, 404],
+        ["anonymous", undefined, 401],
       ] as const) {
         const answer = await withKey(key);
-        expect(answer.status, name).toBeGreaterThanOrEqual(400);
+        expect(answer.status, name).toBe(status);
         expect(answer.headers, name).not.toContain("content-type: image/");
       }
     });

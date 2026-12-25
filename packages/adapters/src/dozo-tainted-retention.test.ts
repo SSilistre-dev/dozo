@@ -7,13 +7,14 @@ import { createReplyState } from "./runs/lifecycle/run-progress.js";
 // The branded run completion, where the turn of a run that read outside content is not retained
 // (dozo/brand/brand.json). Runs on the staged tree.
 
+const marks = vi.hoisted(() => ({ token: false, phone: false, immediate: 0 }));
 vi.mock("./dozo-token-run.js", async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  runCameByToken: async () => false,
+  runCameByToken: async () => marks.token,
 }));
 vi.mock("./dozo-phone.js", async (importOriginal) => ({
   ...(await importOriginal<object>()),
-  runReadPhone: async () => false,
+  runReadPhone: async () => marks.phone,
 }));
 
 async function finishedTurn(options: {
@@ -24,7 +25,14 @@ async function finishedTurn(options: {
   read?: boolean;
   attempts?: number;
   outsideMessage?: boolean;
+  /** An access token's text reached the run. */
+  token?: boolean;
+  /** The run read the person's phone (calendar, contacts, location). */
+  phone?: boolean;
 }) {
+  marks.token = options.token ?? false;
+  marks.phone = options.phone ?? false;
+  marks.immediate = 0;
   const enqueue = vi.fn(async (_job: { name: string }) => undefined);
   const tx = { usageRecord: { createMany: async () => ({ count: 0 }) } };
   const deps = {
@@ -33,7 +41,12 @@ async function finishedTurn(options: {
       message: { findMany: async () => [] },
       run: { updateMany: async () => ({ count: 1 }) },
       // A paused space: the immediate submission after the commit stops at once.
-      space: { findUnique: async () => ({ pausedAt: new Date() }) },
+      space: {
+        findUnique: async () => {
+          marks.immediate++;
+          return { pausedAt: new Date() };
+        },
+      },
       steeringMessage: { findMany: async () => [] },
       thread: {
         findUniqueOrThrow: async () => ({ nextMessageSeq: 0, historyCompactedUpToSeq: null }),
@@ -126,6 +139,18 @@ describe("conversation memory after outside content", () => {
     expect(await finishedTurn({ trigger: "messaging", nonOwnerChat: true })).not.toContain(
       RETAINED,
     );
+  });
+
+  it("retains no turn of a run a token's text reached or that read the phone", async () => {
+    expect(await finishedTurn({ token: true })).not.toContain(RETAINED);
+    expect(await finishedTurn({ phone: true })).not.toContain(RETAINED);
+  });
+
+  it("starts no immediate submission for a turn it does not retain", async () => {
+    await finishedTurn({});
+    expect(marks.immediate).toBe(1);
+    await finishedTurn({ read: true });
+    expect(marks.immediate).toBe(0);
   });
 
   it("retains no turn of a run an outside message reached or that ran before", async () => {
