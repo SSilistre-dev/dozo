@@ -198,7 +198,6 @@ test("every language shows the plans the code offers, and links sign-up only whe
   const onSale = list("DOZO_PLANS_ON_SALE");
   // Only Premium is offered, so the page has no card for Premium Plus.
   assert.equal(list("DOZO_PLANS_OFFERED"), '"pro"');
-  assert.doesNotMatch(terms("premium"), /monthlyPriceCents/, "Premium keeps upstream's price");
   // Monthly only: no page shows a yearly price.
   assert.match(terms("premium"), /annualPriceCents: null,/, "Premium has no yearly price");
   const premium = tier("pro");
@@ -206,7 +205,8 @@ test("every language shows the plans the code offers, and links sign-up only whe
     new RegExp(`\\b${premium.match(/computerSize: "(\w+)"/)[1]}=(\\d+):(\\d+)`),
   );
   const expected = {
-    month: number(premium, "monthlyPriceCents") / 100,
+    // Dozo pins its own price, so a change of upstream's does not move it.
+    month: number(terms("premium"), "monthlyPriceCents") / 100,
     computers: computers("premium"),
     facts: [
       `${cpus} vCPU`,
