@@ -4,19 +4,13 @@ import { expect, SIGNED_OUT, test } from "./flow";
 
 /**
  * No single request that never answers may leave a start on an empty or spinning screen. Each
- * request a normal start makes is held unanswered alone, in a fresh browser (no service worker,
+ * request a normal start makes is held unanswered in turn, in a fresh browser (no service worker,
  * cold cache), and within `LIMIT_MS` the page must show either its content or the app's
  * unreachable/retry screen. Once for the signed-in app, once for the signed-out sign-in page.
  */
 
 /** The longest wait the fix allows: a chunk's deadline (15 s) and the screen it fails into. */
 const LIMIT_MS = 25_000;
-
-/**
- * Held starts run side by side, each in its own browser context: every one waits out the 15 s
- * deadline, so one at a time took over an hour for some 350 requests.
- */
-const AT_ONCE = 4;
 
 /**
  * Not held: the page itself, and the two tiny scripts the page runs before it draws (the theme,
@@ -98,17 +92,9 @@ for (const [name, start] of Object.entries(starts)) {
     browser,
   }) => {
     const held = await requestsOf(browser, start);
-    test.setTimeout((Math.ceil(held.length / AT_ONCE) + 2) * (LIMIT_MS + 5_000));
-    const results: Awaited<ReturnType<typeof withHeld>>[] = [];
-    let next = 0;
-    await Promise.all(
-      Array.from({ length: AT_ONCE }, async () => {
-        while (next < held.length) {
-          const index = next++;
-          results[index] = await withHeld(browser, start, held[index]);
-        }
-      }),
-    );
+    test.setTimeout((held.length + 2) * (LIMIT_MS + 5_000));
+    const results = [];
+    for (const path of held) results.push(await withHeld(browser, start, path));
     const table = results.map(
       (r) => `${r.shown.padEnd(7)} ${String(r.took).padStart(6)} ms  ${r.held}`,
     );
