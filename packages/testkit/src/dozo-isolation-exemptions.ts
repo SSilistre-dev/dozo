@@ -107,7 +107,7 @@ export const ISOLATION_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "bots/create",
     kind: "distinguishable",
     reason:
-      "Known finding: a bot's id is the client's own choice, so a foreigner's create with an existing bot's id fails on the unique id (500) while a never-used id makes the bot (200): whether a bot id exists anywhere can be told apart.",
+      "Known finding: a bot's id is the client's own choice, so a foreigner's create with an existing bot's id is a conflict (409, naming neither Space nor owner) while a never-used id makes the bot (200): whether a bot id exists anywhere can be told apart.",
   },
   {
     path: "computer/stop",
