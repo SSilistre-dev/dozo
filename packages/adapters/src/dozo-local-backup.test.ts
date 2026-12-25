@@ -299,6 +299,20 @@ describe("local backup command", () => {
     expect((await readdir(root)).filter((name) => name.endsWith(".partial"))).toEqual([]);
   });
 
+  it("leaves out a link, which could reach outside the server folder", async () => {
+    const home = path.join(root, "home");
+    await usedHome(home, { running: true });
+    const outside = path.join(root, "outside");
+    await mkdir(outside);
+    await writeFile(path.join(outside, "private.txt"), "not the server's");
+    await symlink(outside, path.join(home, "data", "elsewhere"));
+    const file = path.join(root, "links.dozo");
+    expect(await main(["create", file, "--home", home])).toBe(0);
+    const fresh = path.join(root, "fresh");
+    expect(await main(["restore", file, "--home", fresh])).toBe(0);
+    expect((await readdir(path.join(fresh, "data"))).sort()).toEqual(["uploads"]);
+  });
+
   it("makes a new backup only with a 12-character password, and still opens an older 8-character one", async () => {
     const home = path.join(root, "home");
     await usedHome(home);

@@ -1,3 +1,4 @@
+import { isOwnerStartedRun } from "@rakazo/core";
 import type * as Db from "@rakazo/db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { dozoChatAllowAsk, savedApprovalRules, withDozoChatAllows } from "./dozo-chat-allow.js";
@@ -93,7 +94,7 @@ function loaders(options: Options = {}) {
     runId: "run-1",
     botId: "bot-1",
     taskPrompt: "Tidy the inbox",
-    ownerStartedRun: options.ownerStartedRun ?? (options.trigger ?? "user") === "user",
+    ownerStartedRun: options.ownerStartedRun ?? isOwnerStartedRun(options.trigger ?? "user", false),
     messagingChannelRun: false,
     sourceMessage: null,
     connectedPlugins: [],
@@ -103,7 +104,7 @@ function loaders(options: Options = {}) {
 /** What happens to one call: it runs, is refused, or asks with a card offering these answers. */
 async function outcome(name: string, args: Record<string, unknown>, options: Options = {}) {
   const trigger = options.trigger ?? "user";
-  const ownerStartedRun = options.ownerStartedRun ?? trigger === "user";
+  const ownerStartedRun = options.ownerStartedRun ?? isOwnerStartedRun(trigger, false);
   const ctx = {
     deps: {
       prisma: prisma(options.token),

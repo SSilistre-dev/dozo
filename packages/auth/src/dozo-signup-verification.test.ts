@@ -1,3 +1,4 @@
+import { siteSignupPolicy } from "@rakazo/db";
 import { signJWT } from "better-auth/crypto";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { sendVerificationMail } from "./dozo-email-link.js";
@@ -226,6 +227,21 @@ describe("a password sign-up from the mobile app", () => {
     const signIn = await f.call("/sign-in/email", { email, password }, undefined, app);
     expect(signIn.status).toBe(403);
     expect(signIn.headers.get("set-auth-token")).toBeNull();
+  });
+});
+
+describe("sign-up closed in the admin's site settings", () => {
+  it("creates no account, though the server's own setting leaves sign-up open", async () => {
+    const f = fixture({ signups: "true" });
+    const fromEnv = vi.mocked(siteSignupPolicy).getMockImplementation();
+    vi.mocked(siteSignupPolicy).mockImplementation(async () => ({ enabled: false, allowlist: [] }));
+    try {
+      const response = await f.call("/sign-up/email", { email, password, name: "Ada" });
+      expect(response.status).not.toBe(200);
+      expect(f.prisma.authData.user).toEqual([]);
+    } finally {
+      if (fromEnv) vi.mocked(siteSignupPolicy).mockImplementation(fromEnv);
+    }
   });
 });
 
