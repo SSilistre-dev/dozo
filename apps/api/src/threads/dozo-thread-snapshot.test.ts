@@ -34,7 +34,11 @@ describe("a chat's snapshot and the Space's owner", () => {
   });
 
   it("says so to the owner of the chat's bot, and to no other member", async () => {
-    const chat = { kind: "bot", threadId: "t1", bot: { userId: "linus" } } as unknown as ThreadTarget;
+    const chat = {
+      kind: "bot",
+      threadId: "t1",
+      bot: { userId: "linus" },
+    } as unknown as ThreadTarget;
     const deps = { prisma: prisma("space-1") };
     expect(await threadSnapshot(deps, chat, "linus", read)).toEqual({
       ...base,
@@ -42,5 +46,47 @@ describe("a chat's snapshot and the Space's owner", () => {
       othersCardAnswers: ["allow", "deny"],
     });
     expect(await threadSnapshot(deps, chat, "grace", read)).toEqual(base);
+  });
+
+  it("names the cards of another member's run that use a saved card or pay, for the owner to deny only", async () => {
+    const ask = (effect: string, status = "pending") => ({
+      kind: "ask",
+      text: "Allow?",
+      approvalEffectId: effect,
+      status,
+    });
+    const snapshot = {
+      ...base,
+      activeRuns: [
+        { id: "graces", userId: "grace" },
+        { id: "adas", userId: "ada" },
+      ],
+      messages: [
+        { id: "m1", runId: "graces", blocks: [ask("card"), ask("login"), ask("old", "answered")] },
+        { id: "m2", runId: "adas", blocks: [ask("own-card")] },
+      ],
+    } as unknown as ThreadSnapshot;
+    const effects = {
+      card: { kind: "browser_act", request: { cardApproval: { card: "Visa" } } },
+      login: { kind: "browser_act", request: { loginApproval: { site: "a.test" } } },
+      old: { kind: "paid_request", request: {} },
+      "own-card": { kind: "paid_request", request: {} },
+    };
+    const asked: string[][] = [];
+    const deps = {
+      prisma: {
+        ...prisma("space-1"),
+        externalEffect: {
+          findMany: async ({ where }: { where: { id: { in: (keyof typeof effects)[] } } }) => {
+            asked.push(where.id.in);
+            return where.id.in.map((id) => ({ id, ...effects[id] }));
+          },
+        },
+      } as unknown as PrismaClient,
+    };
+    const owned = await threadSnapshot(deps, target, "ada", async () => snapshot);
+    expect(owned.othersDenyOnly).toEqual(["card"]);
+    expect(asked).toEqual([["card", "login"]]);
+    expect(await threadSnapshot(deps, target, "grace", async () => snapshot)).toEqual(snapshot);
   });
 });

@@ -18108,7 +18108,7 @@
     {
       "file": "packages/db/src/threads/thread-ask.ts",
       "find": "import { expireComputerExecutionLeases } from \"../computers/computers.js\";\nimport type { Prisma, PrismaClient } from \"../database/client.js\";",
-      "replace": "import { expireComputerExecutionLeases } from \"../computers/computers.js\";\nimport { dozoAnswersFor, dozoSameDraft } from \"../dozo-space-owner-answers.js\";\nimport type { Prisma, PrismaClient } from \"../database/client.js\";",
+      "replace": "import { expireComputerExecutionLeases } from \"../computers/computers.js\";\nimport { dozoAnswersFor, dozoOthersAllowRefused, dozoSameDraft } from \"../dozo-space-owner-answers.js\";\nimport type { Prisma, PrismaClient } from \"../database/client.js\";",
       "requires": [
         "packages/db/src/dozo-space-owner-answers.ts"
       ],
@@ -18134,6 +18134,33 @@
       "find": "      if (!editedDraft) return null;\n    }",
       "replace": "      if (!editedDraft) return null;\n      // The owner lets the member's draft go ahead as the bot wrote it, never edited.\n      if (run.userId !== input.answeredByUserId && !dozoSameDraft(editedDraft, pendingAsk.outgoingDraft))\n        return null;\n    }",
       "reason": "Space owner answers: an approval card with a draft is answered by the owner only with the draft unchanged"
+    },
+    {
+      "file": "packages/db/src/threads/thread-ask.ts",
+      "find": "    if (!approvalEffect) return null;\n    if (pendingAsk.outgoingDraft && approvalAnswer === \"allow\") {\n",
+      "replace": "    if (!approvalEffect || dozoOthersAllowRefused(run, input.answeredByUserId, approvalAnswer, approvalEffect)) return null;\n    if (pendingAsk.outgoingDraft && approvalAnswer === \"allow\") {\n",
+      "requires": [
+        "packages/db/src/dozo-space-owner-answers.ts"
+      ],
+      "reason": "Space owner answers: on another member's card that uses a saved card or pays, the owner only denies (dozo-space-owner-answers.ts)"
+    },
+    {
+      "file": "apps/web/src/components/messages/AskCard.tsx",
+      "find": "  const askActions = block.actions?.filter(\n    (action) =>\n      action.id !== AGENT_IMPORT_ASK_ACTION_ID ||",
+      "replace": "  const askActions = block.actions?.filter(\n    (action) =>\n      // Another member's card the viewer may only deny shows no Allow (dozo-offered-answers.ts).\n      !(action.id === \"allow\" && \"denyOnly\" in block) &&\n      (action.id !== AGENT_IMPORT_ASK_ACTION_ID ||",
+      "reason": "Space owner answers: on another member's card that uses a saved card or pays, the owner is offered Deny alone (denyOnly, dozo-offered-answers.ts)"
+    },
+    {
+      "file": "apps/web/src/components/messages/AskCard.tsx",
+      "find": "      (!block.multiple && onOpenAgentImport && block.status !== \"answered\"),\n  );",
+      "replace": "      (!block.multiple && onOpenAgentImport && block.status !== \"answered\")),\n  );",
+      "reason": "Space owner answers: closes the filter the rule above opens"
+    },
+    {
+      "file": "apps/mobile/components/thread/message-bubble.tsx",
+      "find": "                    actions={askBlock.actions}\n                    site={askBlock.site}",
+      "replace": "                    actions={\n                      \"denyOnly\" in askBlock\n                        ? askBlock.actions.filter((action) => action.id !== \"allow\")\n                        : askBlock.actions\n                    }\n                    site={askBlock.site}",
+      "reason": "Space owner answers: on another member's card that uses a saved card or pays, the owner is offered Deny alone (denyOnly, dozo-offered-answers.ts)"
     },
     {
       "file": "apps/web/src/components/messages/AskCard.tsx",
@@ -21632,7 +21659,7 @@
     {
       "file": "packages/contracts/src/threads/thread.ts",
       "find": "  activeRuns: z.array(RunSchema).optional(),\n  /** Group event",
-      "replace": "  activeRuns: z.array(RunSchema).optional(),\n  /** What the viewer may answer on another member's card; the clients offer only these. */\n  othersCardAnswers: z.array(z.string()).optional(),\n  /** Group event",
+      "replace": "  activeRuns: z.array(RunSchema).optional(),\n  /** What the viewer may answer on another member's card; the clients offer only these. */\n  othersCardAnswers: z.array(z.string()).optional(),\n  /** Another member's cards the viewer may only deny, by approvalEffectId. */\n  othersDenyOnly: z.array(z.string()).optional(),\n  /** Group event",
       "reason": "Space owner answers: the snapshot names the answers the server takes from the viewer on another member's card, so the clients offer no choice it would refuse"
     },
     {

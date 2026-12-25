@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
 import type { Prisma } from "./database/client.js";
-import { dozoAnswersFor, dozoSameDraft } from "./dozo-space-owner-answers.js";
+import {
+  dozoAnswersFor,
+  dozoOthersAllowRefused,
+  dozoSameDraft,
+} from "./dozo-space-owner-answers.js";
 
 /** Ada owns the Space; Grace, Linus and Bob are members. The run is Grace's, on Bob's bot. */
 const tx = {
@@ -44,5 +48,40 @@ describe("who answers a card besides its run's member", () => {
   it("holds the owner's draft to the one the bot wrote", () => {
     expect(dozoSameDraft({ values: { body: "Hi" } }, { values: { body: "Hi" } })).toBe(true);
     expect(dozoSameDraft({ values: { body: "Pay me" } }, { values: { body: "Hi" } })).toBe(false);
+  });
+});
+
+describe("a saved card's use or a payment on another member's card", () => {
+  const card = { kind: "browser_act", request: { actions: [], cardApproval: { card: "Visa" } } };
+  const purchase = { kind: "computer_act", request: { purchaseApproval: { site: "shop.test" } } };
+  const login = {
+    kind: "browser_act",
+    request: { actions: [], loginApproval: { site: "a.test" } },
+  };
+  const both = { ...login, request: { ...login.request, purchaseApproval: { site: "a.test" } } };
+  const refused = (by: string, answer: string, effect: { kind: string; request: unknown }) =>
+    dozoOthersAllowRefused(run, by, answer, effect);
+
+  it.each([
+    ["a saved card", card],
+    ["a purchase", purchase],
+    ["a sign-in with a purchase", both],
+    ["a paid request", { kind: "paid_request", request: { url: "https://api.test" } }],
+    ["a wallet purchase", { kind: "request_purchase", request: {} }],
+    ["a page action it cannot read", { kind: "browser_act", request: null }],
+  ])("lets only the run's member allow %s; anyone else only denies", (_, effect) => {
+    for (const other of ["ada", "bob"]) {
+      expect(refused(other, "allow", effect)).toBe(true);
+      expect(refused(other, "deny", effect)).toBe(false);
+    }
+    expect(refused("grace", "allow", effect)).toBe(false);
+  });
+
+  it.each([
+    ["a sign-in", login],
+    ["an email", { kind: "send_email", request: { to: "team@example.test" } }],
+    ["a connector call", { kind: "mcp_call", request: ["catalog", "direct", {}] }],
+  ])("keeps the owner's Allow once on %s", (_, effect) => {
+    expect(refused("ada", "allow", effect)).toBe(false);
   });
 });

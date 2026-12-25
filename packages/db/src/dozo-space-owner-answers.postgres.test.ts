@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import type { PrismaClient } from "./database/client.js";
+import type { Prisma, PrismaClient } from "./database/client.js";
 import { createDb } from "./database/client.js";
 import { asSystem, runAsTenant } from "./database/row-security.js";
 import { createThreadMessage } from "./threads/messages.js";
@@ -31,8 +31,15 @@ describePostgres("the Space owner's answer (PostgreSQL)", () => {
   /**
    * Grace's run of Bob's bot, in Ada's Space, waiting on the approval card of an email. With
    * `recipients`, the run is Bob's own and the card asks about them, as the gate asks only then.
+   * With `call`, the card asks about that call instead.
    */
-  async function approvalCard(recipients?: string[]) {
+  async function approvalCard(
+    recipients?: string[],
+    call: { kind: string; request: Prisma.InputJsonValue } = {
+      kind: "send_email",
+      request: { to: "team@example.test", subject: "Menu", body: "Soup today" },
+    },
+  ) {
     const userId = await user("Ada");
     const createdAt = new Date();
     await system.organization.create({
@@ -132,10 +139,10 @@ describePostgres("the Space owner's answer (PostgreSQL)", () => {
       data: {
         spaceId,
         runId: run.id,
-        kind: "send_email",
+        kind: call.kind,
         idempotencyKey: randomUUID(),
         status: "intended",
-        request: { to: "team@example.test", subject: "Menu", body: "Soup today" },
+        request: call.request,
       },
     });
     const message = await createThreadMessage(system, {
@@ -147,7 +154,7 @@ describePostgres("the Space owner's answer (PostgreSQL)", () => {
         {
           kind: "ask",
           approvalEffectId: effect.id,
-          text: "Review before send_email",
+          text: `Review before ${call.kind}`,
           status: "pending",
           ...(recipients ? { emailRecipients: recipients } : {}),
           actions: [
@@ -260,4 +267,37 @@ describePostgres("the Space owner's answer (PostgreSQL)", () => {
     expect(await card.effectStatus()).toBe("approved");
     expect(await card.rules()).toBe(0);
   });
+
+  // A saved card's use or a payment only the run's member allows; the owners only deny it.
+  const PAGE = { actions: [{ kind: "click", ref: "e1" }] };
+  it.each([
+    ["a saved card", { ...PAGE, cardApproval: { card: "Visa", site: "shop.test" } }, false],
+    ["a purchase", { ...PAGE, purchaseApproval: { site: "shop.test", amount: "$40" } }, false],
+    ["a sign-in", { ...PAGE, loginApproval: { site: "shop.test" } }, true],
+  ])(
+    "on %s, takes each person's Allow once and Deny as the rule says",
+    async (_, request, ownersAllow) => {
+      const effect = { kind: "browser_act", request };
+      for (const choice of ["allow", "deny"])
+        for (const who of ["owner", "botOwner", "runUser", "linus"] as const) {
+          const card = await approvalCard(undefined, effect);
+          const by = {
+            owner: card.ownerId,
+            botOwner: card.botOwnerId,
+            runUser: card.runUserId,
+            linus: card.linusId,
+          }[who];
+          const taken =
+            who === "runUser" || (who !== "linus" && (choice === "deny" || ownersAllow));
+          expect(Boolean(await card.answer(by, choice)), `${who} ${choice}`).toBe(taken);
+          if (taken) {
+            expect(await card.effectStatus()).toBe(choice === "allow" ? "approved" : "denied");
+            continue;
+          }
+          // Refused: the card still waits for its run's member.
+          expect(await card.effectStatus()).toBe("intended");
+          expect(await card.answer(card.runUserId, choice)).toBe(true);
+        }
+    },
+  );
 });

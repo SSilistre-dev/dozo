@@ -792,8 +792,12 @@ command there unasked. The fork keeps that first card and then reads each comman
 - Any other command asks with Allow once, Always allow this command and Deny. Always allow saves
   the exact words for that bot, in that folder, on that computer (table `dozo_command_policies`);
   Settings > Approvals lists them under Commands, where each can be changed or removed.
-- Never ask keeps upstream's behaviour: the first card alone. Auto asks like Ask; no approval model
-  reads commands yet. A block rule on the tool still refuses every command.
+- Never ask keeps upstream's behaviour: the first card alone. A block rule on the tool still
+  refuses every command.
+- A routine's run never reuses the Space's first card. In Never ask its commands run unasked. In
+  Auto with an approval model set up, the model decides each command (`judge` in
+  `packages/adapters/src/runs/tools/run-tools-user-computer.ts`), with no read-only shortcut; in
+  Auto without one, and in Ask, it asks. Any other run in Auto asks like Ask.
 
 ### Command rules
 
@@ -1267,7 +1271,12 @@ tools) for the same member's later runs in that chat only.
 
 - Who: the run's member alone, as for Always allow. A Space's or bot's owner answering another
   member's card may only allow once or deny (`packages/db/src/dozo-space-owner-answers.ts`); the
-  server refuses anything else (anchored rules in `packages/db/src/threads/thread-ask.ts`).
+  server refuses anything else (anchored rules in `packages/db/src/threads/thread-ask.ts`). On a
+  card that types a saved card or pays (the stored request carries `cardApproval` or
+  `purchaseApproval`, or the tool is `paid_request` or `request_purchase`) the owner may only
+  deny: only the run's member allows a payment. The chat's snapshot names those cards
+  (`othersDenyOnly`), so web and mobile offer the owner Deny alone; an older client's Allow is
+  refused. Sign-in and every other card are unchanged.
 - Where it is kept: `dozo_chat_allows` (one row per chat, member and target;
   `packages/db/src/dozo-chat-allows.ts`), never as an approval rule, so Settings › Rules never lists
   it. Deleting the chat deletes its rows, archiving an extra chat clears them (one brought back
