@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { i18n } from "@lingui/core";
-import { flush } from "@rakazo/core/test-async";
+import { deferred, flush } from "@rakazo/core/test-async";
 import type { ReactNode } from "react";
 import { act } from "react";
 import type { Root } from "react-dom/client";
@@ -244,14 +244,11 @@ describe("feedback on mobile", () => {
   });
 
   it("shows loading, then a failed read with a way to try again", async () => {
-    let fail!: (error: Error) => void;
-    answers["dozoFeedback/status"] = () =>
-      new Promise((_resolve, reject) => {
-        fail = reject;
-      });
+    const read = deferred<never>();
+    answers["dozoFeedback/status"] = () => read.promise;
     await render(<DozoFeedback />);
     expect(container.querySelector("progress")).not.toBeNull();
-    await act(async () => fail(new Error("offline")));
+    await act(async () => read.reject(new Error("offline")));
     await settle(() => expect(button("offline")).toBeDefined());
     answers["dozoFeedback/status"] = status();
     await act(async () => button("offline")!.click());
