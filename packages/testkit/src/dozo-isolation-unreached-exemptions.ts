@@ -556,14 +556,6 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
       "The owner's picture is in the bot's main chat, none in the side chat, so it is not found for its owner either (404); the botId input reaches it.",
   },
   {
-    path: "models/setMedia",
-    kind: "unreached",
-    verifiedByCode:
-      'packages/adapters/src/media/media-model-choices.ts:144 "const connection = (await mediaConnections(prisma, target)).find( (item) => item.id === choice.credentialId, );" — the connection is found among the caller\'s own',
-    reason:
-      "The world's model connection offers no media models, so its owner is told the model is not available on it (400).",
-  },
-  {
     path: "voice/connect",
     kind: "unreached",
     verifiedByCode:
