@@ -104,7 +104,8 @@ test("var olan e-postayla kayıt: Türkçe hata (posta varsa aynı kod ekranı)"
   }
 });
 
-test("parola sıfırlama: bağlantı isteği ve geçersiz bağlantı", async ({ page }) => {
+test("parola sıfırlama: bağlantı isteği ve geçersiz bağlantı", async ({ page, guard }) => {
+  guard.allow(/40\d POST [^ ]*\/api\/auth\/reset-password/, "the link's token is not a real one");
   await page.goto("/forgot-password?lang=tr");
   // A stack that sends no mail says so instead of offering a form; one with the email emulator
   // (DOZO_EMAIL_EMULATOR=1) sends the link.
@@ -118,6 +119,12 @@ test("parola sıfırlama: bağlantı isteği ve geçersiz bağlantı", async ({ 
     await expect(page.getByText(NO_RESET_MAIL)).toBeVisible();
     await expect(send).toHaveCount(0);
   }
+  // A token the server does not know: the new password is refused with one line, nothing signs in.
   await page.goto("/reset-password?token=e2e-not-a-token&lang=tr");
-  await expect(page.getByRole("button", { name: "Parolayı sıfırla" })).toBeVisible();
+  const reset = page.getByRole("button", { name: "Parolayı sıfırla" });
+  await page.getByRole("textbox", { name: "Yeni parola" }).fill(PASSWORD);
+  await page.getByRole("textbox", { name: "Parolayı doğrulayın" }).fill(PASSWORD);
+  await reset.click();
+  await expect(page.getByText("Bu bağlantı geçersiz ya da süresi dolmuş")).toBeVisible();
+  await expect(page).toHaveURL(/\/reset-password/);
 });
