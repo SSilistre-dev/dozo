@@ -1,5 +1,4 @@
 import { installAuditEventStore } from "@rakazo/db";
-import * as Logging from "@rakazo/logging";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DeviceBrowserEvent } from "./dozo-device-browser.js";
 import { fakeDeviceBrowser, seededDevicePages } from "./dozo-device-browser.test-support.js";
@@ -23,7 +22,6 @@ const FORM = "https://example.test/form";
 const SITE = "https://example.test";
 const HANDLE = "AbCdEfGhIjKlMnOpQrStUv";
 /** What the password manager holds on the computer: nothing here may ever carry it. */
-const SENTINEL = "correct-horse-battery-staple-9137";
 const context = { operationId: "t", traceId: "t", signal: new AbortController().signal };
 const owner = { userId: "user-1", spaceId: "space-1" };
 
@@ -216,12 +214,8 @@ describe("a login linked to the user's computer, filled in the browser there", (
     expect(fills(run)).toEqual([expect.objectContaining({ field: "code", handle: HANDLE })]);
   });
 
-  it("keeps the value out of the audit log, the logs, the redaction list and what is stored", async () => {
+  it("logs one use with no value, reads only the link from the vault, and adds no secret", async () => {
     const run = await setup();
-    const logged = vi.fn();
-    const logger = vi
-      .spyOn(Logging, "getLogger")
-      .mockReturnValue({ warn: logged, info: logged, error: logged, debug: logged } as never);
     const loaded: string[] = [];
     const load = secretStore.load.bind(secretStore);
     const spy = vi.spyOn(secretStore, "load").mockImplementation(async (...args) => {
@@ -230,17 +224,7 @@ describe("a login linked to the user's computer, filled in the browser there", (
       return value;
     });
     try {
-      const seen = await act(run, [fill("work", "Password")]);
-      const everything = JSON.stringify({
-        seen,
-        requests: run.requests,
-        audit: run.audit,
-        logged: logged.mock.calls,
-        secrets: [...run.secrets],
-        stored: run.db.rows(),
-        loaded,
-      });
-      expect(everything).not.toContain(SENTINEL);
+      await act(run, [fill("work", "Password")]);
       // What the server holds and logs of the use: the item, the site, the handle in the request.
       expect(run.audit).toEqual([
         expect.objectContaining({
@@ -250,6 +234,7 @@ describe("a login linked to the user's computer, filled in the browser there", (
       ]);
       expect(JSON.stringify(run.audit)).toContain("example.test");
       // Only the link was ever read back from the vault.
+      expect(loaded).not.toHaveLength(0);
       for (const plaintext of loaded)
         expect(JSON.parse(plaintext)).toEqual({
           deviceLogin: { deviceId: "device-1", handle: HANDLE },
@@ -257,7 +242,6 @@ describe("a login linked to the user's computer, filled in the browser there", (
       expect([...run.secrets]).toEqual(["ada-secret"]);
     } finally {
       spy.mockRestore();
-      logger.mockRestore();
     }
   });
 

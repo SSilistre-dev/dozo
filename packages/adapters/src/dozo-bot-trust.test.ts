@@ -1,7 +1,7 @@
 import type { MessageBlock } from "@rakazo/contracts";
 import type { ActionApprovalRule } from "@rakazo/core";
 import { approvalModeFromPreference } from "@rakazo/core";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   dozoBotAlwaysAsks,
   dozoBotTrustAsk,
@@ -11,6 +11,13 @@ import {
 } from "./dozo-bot-trust.js";
 import { CHAT_ALLOW } from "./dozo-chat-allow.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
+import { createRunTrustLoaders } from "./runs/assembly/run-trust.js";
+
+// The member picked no mode: Auto review, as upstream's default.
+vi.mock("@rakazo/db", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
+  findAutoReviewPreference: vi.fn(async () => null),
+}));
 
 const AUTO = { enabled: true, skipApprovals: false };
 const NEVER = { enabled: false, skipApprovals: true };
@@ -58,6 +65,36 @@ describe("dozoBotTrustLoader", () => {
     expect(await own()).toBe("default");
     const outside = dozoBotTrustLoader(db, { ...key, ownerWords: false });
     expect(await outside()).toBe("default");
+  });
+});
+
+describe("a trusted bot in the run's trust loaders (run-trust.ts)", () => {
+  const db = {
+    space: { findUniqueOrThrow: async () => ({ organization: { allowNeverAsk: true } }) },
+    $queryRaw: async () => [{ level: "trusted", setBy: "owner", ownerId: "owner" }],
+  };
+  const mode = async (trigger: string, ownerStartedRun: boolean, messagingChannelRun = false) =>
+    approvalModeFromPreference(
+      await createRunTrustLoaders({ prisma: db } as never, {
+        run: { userId: "owner", spaceId: "space", trigger, threadId: "thread" },
+        runId: "run",
+        botId: "bot",
+        taskPrompt: "Tidy the inbox",
+        ownerStartedRun,
+        messagingChannelRun,
+        sourceMessage: null,
+        connectedPlugins: [],
+      }).loadAutoReviewPreference(),
+    );
+
+  it("runs the owner's own message in Never ask", async () => {
+    expect(await mode("user", true)).toBe("never");
+  });
+
+  it("keeps the owner's own mode in a chat app's run, a webhook's or another bot's", async () => {
+    expect(await mode("messaging", true, true)).toBe("auto");
+    expect(await mode("webhook", false)).toBe("auto");
+    expect(await mode("bot_message", false)).toBe("auto");
   });
 });
 

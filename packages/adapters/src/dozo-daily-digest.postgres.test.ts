@@ -129,6 +129,32 @@ describePostgres("daily digest (PostgreSQL)", () => {
     });
 
     const due = routine.nextRunAt!;
+    // Another person's waiting run and routine due today, in the same Space and on the same bot,
+    // are theirs: this digest neither counts nor names them.
+    const other = await person();
+    await system.run.create({
+      data: {
+        spaceId: actor.spaceId,
+        botId: bot.id,
+        threadId: thread.id,
+        taskId: task.id,
+        userId: other.userId,
+        status: "waiting_input",
+        trigger: "user",
+      },
+    });
+    await system.routine.create({
+      data: {
+        spaceId: actor.spaceId,
+        botId: bot.id,
+        userId: other.userId,
+        name: "Other person's report",
+        prompt: "Report",
+        crons: ["0 9 * * *"],
+        active: true,
+        nextRunAt: new Date(due.getTime() + 60 * 60_000),
+      },
+    });
     expect(await dozoSendDailyDigest(deps, routine, bot, thread, due)).toBe(true);
     // A second wake for the same occurrence writes nothing more.
     expect(await dozoSendDailyDigest(deps, routine, bot, thread, due)).toBe(true);
