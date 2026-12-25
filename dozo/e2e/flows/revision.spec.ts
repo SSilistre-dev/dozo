@@ -28,12 +28,24 @@ const asked = (page: Page, text: string) =>
     .filter({ hasText: text })
     .first();
 
+/**
+ * Sends with Enter as a person does once Send is offered (it is not while the last message is still
+ * on its way), and sees it leave the composer for the chat.
+ */
+async function send(page: Page, composer: Locator, text: string) {
+  await composer.fill(text);
+  await expect(
+    page.getByRole("group", { name: "Message composer" }).getByRole("button", { name: "Send" }),
+  ).toBeEnabled();
+  await composer.press("Enter");
+  await expect(asked(page, text)).toBeVisible();
+  await expect(composer).toHaveValue("");
+}
+
 /** Two turns, each answered before the next is sent (a message sent mid-run joins that run). */
 async function twoTurns(page: Page, botId: string, composer: Locator) {
   for (const text of ["Plan dinner", "Make it vegan"]) {
-    await composer.fill(text);
-    await composer.press("Enter");
-    await expect(asked(page, text)).toBeVisible();
+    await send(page, composer, text);
     await idle(page, botId);
     await expect(
       page.locator("[data-message-id]").last().getByTestId("message-bot-bubble"),
@@ -107,6 +119,8 @@ test("revision: an earlier message is edited after a confirm, and not past a too
   await opened(confirm);
   await shoot(page, "app-edit-earlier-confirm-dark");
   await confirm.getByRole("button", { name: "Remove" }).click();
+  // The editor stays open until the change is saved; only then can the person type below again.
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(asked(page, "Make it vegan")).toHaveCount(0, { timeout: 30_000 });
   await expect(asked(page, "Plan lunch")).toBeVisible();
   await expect(replies).toHaveCount(greeting + 1, { timeout: 60_000 });
@@ -116,9 +130,9 @@ test("revision: an earlier message is edited after a confirm, and not past a too
   const args = Buffer.from(
     JSON.stringify({ operations: [{ action: "add", content: "Lunch is vegan" }] }),
   ).toString("base64");
-  await composer.fill(`Remember it [e2e-tool:remember b64:${args}]`);
-  await composer.press("Enter");
-  await expect(page.getByText(TOOL_DONE).last()).toBeVisible({ timeout: 60_000 });
+  await send(page, composer, `Remember it [e2e-tool:remember b64:${args}]`);
+  // In this chat: another bot's line in the sidebar says the same words.
+  await expect(replies.last()).toContainText(TOOL_DONE, { timeout: 60_000 });
   await idle(page, bot.id);
   await setTheme(page, "light");
   const read = page.waitForResponse((r) => r.url().includes("dozoMessages/revisable"));

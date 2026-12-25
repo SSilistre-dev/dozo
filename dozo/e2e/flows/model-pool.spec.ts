@@ -72,12 +72,16 @@ test("model pool: a run moves to the next connection when one runs out", async (
     await expect(toggle).toBeChecked();
 
     await openBot(page, botId, "Chief");
-    const replies = page.getByText(REPLY);
-    const before = await replies.count();
     const composer = page.getByRole("combobox", { name: "Message Chief" });
-    await composer.fill("Hello again");
+    const asked = `Hello again ${Math.random().toString(36).slice(2, 7)}`;
+    await composer.fill(asked);
     await composer.press("Enter");
-    await expect(replies).toHaveCount(before + 1, { timeout: 90_000 });
+    // Answered in this chat, after this message: an older reply or a sidebar preview says the same.
+    const mine = page.getByTestId("message-user-bubble").filter({ hasText: asked });
+    await expect(mine).toBeVisible();
+    await expect(
+      mine.locator("xpath=following::*[@data-testid='message-bot-bubble'][1]"),
+    ).toContainText(REPLY, { timeout: 90_000 });
 
     const list = await openUserSettings(page, "models");
     const resting = list.locator("li", { has: page.getByTestId("dozo-opens-at") });
