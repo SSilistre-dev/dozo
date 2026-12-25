@@ -80,7 +80,7 @@ const DozoCliToolsSchema = /* @__PURE__ */ (() =>
   }))();
 const Provider = /* @__PURE__ */ (() => z.object({ provider: z.string().min(1).max(100) }))();
 
-export const dozoCliAccountsContract = /* @__PURE__ */ (() => ({
+const dozoCliAccountsContractValue = /* @__PURE__ */ (() => ({
   /** Empty unless the server runs on the person's own computer and serves only them. */
   list: oc.output(DozoCliToolsSchema),
   /**
@@ -111,3 +111,7 @@ export const dozoCliAccountsContract = /* @__PURE__ */ (() => ({
   /** Removes the person's own agent and its connection. */
   removeAgent: oc.input(z.object({ id: z.string().min(1).max(64) })).output(DozoCliToolsSchema),
 }))();
+type DozoCliAccountsShape = typeof dozoCliAccountsContractValue;
+/** An interface, so the app contract's type names it instead of spelling it out (TS7056). */
+export interface DozoCliAccountsContract extends DozoCliAccountsShape {}
+export const dozoCliAccountsContract: DozoCliAccountsContract = dozoCliAccountsContractValue;

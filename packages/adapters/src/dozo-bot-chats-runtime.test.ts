@@ -94,7 +94,7 @@ describe("memory of a turn in a bot's extra chat", () => {
   it("is the bot's, as a turn in its main chat is", async () => {
     const { deps: chat, resolve } = deps("bot-1");
     await retainRunConversation(chat, "run-1");
-    expect(resolve).toHaveBeenCalledWith("space-1");
+    expect(resolve).toHaveBeenCalledWith("space-1", expect.anything());
   });
 
   it("is not kept for another bot's chat", async () => {

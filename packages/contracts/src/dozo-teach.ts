@@ -85,7 +85,7 @@ const DraftInput = /* @__PURE__ */ (() =>
     labels: z.record(TargetId, DozoTeachLabelSchema).default({}),
   }))();
 
-export const dozoTeachContract = /* @__PURE__ */ (() => ({
+const dozoTeachContractValue = /* @__PURE__ */ (() => ({
   /** The values typed and the clicks made while teaching; only the teacher gets them. */
   review: oc.input(z.object({ skillId: Id })).output(
     z.object({
@@ -154,3 +154,7 @@ export const dozoTeachContract = /* @__PURE__ */ (() => ({
   /** Runs the draft safely with the decisions applied; nothing is saved or forgotten. */
   test: oc.input(DraftInput).output(z.object({ runId: Id })),
 }))();
+type DozoTeachShape = typeof dozoTeachContractValue;
+/** An interface, so the app contract's type names it instead of spelling it out (TS7056). */
+export interface DozoTeachContract extends DozoTeachShape {}
+export const dozoTeachContract: DozoTeachContract = dozoTeachContractValue;

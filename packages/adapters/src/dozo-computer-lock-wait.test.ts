@@ -22,7 +22,7 @@ vi.mock("./computers/computer-lifecycle.js", async (importOriginal) => ({
 }));
 
 type Run = { id: string; botId: string; status: string; checkpoint: string | null };
-type Where = { id?: string | { not: string }; status?: string; botId?: string };
+type Where = { id?: string | { not: string }; status?: string; botId?: string; OR?: Where[] };
 
 /**
  * One bot, one computer, the run holding it and the run that found it held. The requeue's
@@ -37,10 +37,12 @@ function world(waitingStatus = "running") {
   ];
   const requeueWrite = deferred();
   const requeueStarted = deferred();
-  const matches = (run: Run, where: Where) =>
+  // Wake times are not modelled: of a branch of OR, only its status counts.
+  const matches = (run: Run, where: Where): boolean =>
     (typeof where.id === "string" ? run.id === where.id : run.id !== where.id?.not) &&
     (where.status === undefined || run.status === where.status) &&
-    (where.botId === undefined || run.botId === where.botId);
+    (where.botId === undefined || run.botId === where.botId) &&
+    (where.OR === undefined || where.OR.some((branch) => matches(run, branch)));
   const prisma = {
     run: {
       findFirst: vi.fn(async ({ where }: { where: Where }) => {

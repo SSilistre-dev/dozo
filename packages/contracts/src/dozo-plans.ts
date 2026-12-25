@@ -8,10 +8,13 @@ import type { ByokTier, ByokTierTerms } from "./billing/billing.js";
  * no hosted computer. Premium and Premium Plus keep upstream's Pro and Max terms, except that
  * Premium has no yearly price: it is offered monthly only.
  *
- * This is the one place a price changes: add `monthlyPriceCents` and `annualPriceCents` to
- * `premium` or `premiumPlus` below. Until then they keep upstream's amounts, which upstream also
- * reads for what a plan includes (a free period's speech allowance, for one). Existing subscribers
- * keep the price they signed up at.
+ * This is the one place a price changes: `monthlyPriceCents` and `annualPriceCents` below. They
+ * are pinned to the amounts Dozo has always offered, so a change in upstream's prices does not
+ * move them. Existing subscribers keep the price they signed up at.
+ *
+ * No plan includes hosted AI: upstream's included monthly AI credit and its "N× AI usage" labels
+ * are turned off here (`includedCreditCents: 0`, `aiUsageMultiple: 1`), and monthly credits stay a
+ * separate purchase.
  *
  * Only the plans in `DOZO_PLANS_OFFERED` are offered: Premium Plus is not, though an admin can still
  * grant it with all its terms. An offered plan is sold only once it is also in
@@ -30,22 +33,29 @@ import type { ByokTier, ByokTierTerms } from "./billing/billing.js";
  */
 type DozoTerms = Partial<ByokTierTerms> & { sharedSpaceBytes: number; computers: number };
 const MB = 1024 * 1024;
+const noHostedAi = { includedCreditCents: 0, aiUsageMultiple: 1 };
 const free = {
   name: "Free",
   monthlyPriceCents: null,
   annualPriceCents: null,
   computerAllowanceCents: 0,
+  ...noHostedAi,
   sharedSpaceBytes: 500 * MB,
   computers: 0,
 } satisfies DozoTerms;
 const premium = {
   name: "Premium",
+  monthlyPriceCents: 4900,
   annualPriceCents: null,
+  ...noHostedAi,
   sharedSpaceBytes: 2 * 1024 * MB,
   computers: 1,
 } satisfies DozoTerms;
 const premiumPlus = {
   name: "Premium Plus",
+  monthlyPriceCents: 9900,
+  annualPriceCents: 94800,
+  ...noHostedAi,
   sharedSpaceBytes: 5 * 1024 * MB,
   computers: 3,
 } satisfies DozoTerms;

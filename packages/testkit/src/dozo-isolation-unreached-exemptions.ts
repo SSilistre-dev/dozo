@@ -369,7 +369,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
       path,
       kind: "unreached",
       verifiedByCode:
-        'apps/api/src/routes/credential-providers.ts:99 "const connection = await loadConnection(store, actor.userId, connectionId);" — the connection is read from the caller\'s own account',
+        'apps/api/src/routes/credential-providers.ts:100 "const connection = await loadConnection(store, actor.userId, connectionId);" — the connection is read from the caller\'s own account',
       reason:
         "No password manager provider is configured in tests, so every caller is refused before the connection is looked up (404).",
     }),
@@ -554,14 +554,6 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
       'apps/api/src/threads/thread-images.ts:22 "const message = await tx.message.findFirst({ where: { id: input.messageId, threadId: target.threadId, role: "user", authorUserId: actor.userId, }," — the message is one the caller wrote, in the chat resolved for the caller',
     reason:
       "The owner's picture is in the bot's main chat, none in the side chat, so it is not found for its owner either (404); the botId input reaches it.",
-  },
-  {
-    path: "models/setMedia",
-    kind: "unreached",
-    verifiedByCode:
-      'packages/adapters/src/media/media-model-choices.ts:144 "const connection = (await mediaConnections(prisma, target)).find( (item) => item.id === choice.credentialId, );" — the connection is found among the caller\'s own',
-    reason:
-      "The world's model connection offers no media models, so its owner is told the model is not available on it (400).",
   },
   {
     path: "voice/connect",

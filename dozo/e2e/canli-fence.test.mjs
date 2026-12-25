@@ -41,12 +41,12 @@ function procedures(lines, prefix) {
   return found;
 }
 
-/** The procedures of `export const <id> = {` (or its pure-marked call form) in any contract file. */
+/** The procedures of `export const <id> = {` (or its pure-marked call form, or `const <id>Value`, the literal behind a contract typed by its interface) in any contract file. */
 function named(id, prefix) {
   for (const text of files) {
     const lines = text.split("\n");
     const start = lines.findIndex((line) =>
-      new RegExp(`^export const ${id} = (?:/\\* @__PURE__ \\*/ \\(\\(\\) => \\()?\\{$`).test(line),
+      new RegExp(`^(?:export const ${id}|const ${id}Value) = (?:/\\* @__PURE__ \\*/ \\(\\(\\) => \\()?\\{$`).test(line),
     );
     if (start !== -1) return procedures(block(lines, start), prefix);
   }

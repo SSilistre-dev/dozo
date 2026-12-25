@@ -32,14 +32,22 @@ async function finishedTurn(options: {
       attempt: { count: async () => options.attempts ?? 1 },
       message: { findMany: async () => [] },
       run: { updateMany: async () => ({ count: 1 }) },
+      // A paused space: the immediate submission after the commit stops at once.
+      space: { findUnique: async () => ({ pausedAt: new Date() }) },
       steeringMessage: { findMany: async () => [] },
       thread: {
         findUniqueOrThrow: async () => ({ nextMessageSeq: 0, historyCompactedUpToSeq: null }),
       },
       $transaction: async (fn: (client: typeof tx) => unknown) => fn(tx),
     },
-    events: { append: vi.fn(), finalizeRun: async () => ({}) },
-    jobs: { enqueue },
+    events: {
+      append: vi.fn(),
+      finalizeRun: async (input: { enqueueReplyBackups?: (tx: unknown) => Promise<void> }) => {
+        await input.enqueueReplyBackups?.(tx);
+        return {};
+      },
+    },
+    jobs: { enqueue, enqueueIn: async (_tx: unknown, job: { name: string }) => enqueue(job) },
   };
   const run = {
     id: "run-1",
@@ -76,7 +84,10 @@ async function finishedTurn(options: {
     tools: { approvedReplays: { assertDrained: () => {} } },
     source: { messagingChannelRun: Boolean(options.nonOwnerChat) },
     trust: { receivedOutsideMessage: async () => options.outsideMessage ?? false },
-    memory: { semantic: { retainConversation: async () => undefined }, scope: "isolated" },
+    memory: {
+      semantic: { retainConversation: async () => undefined, connectionIdentity: "connection" },
+      scope: "isolated",
+    },
     secrets: [],
     allowSilentEmptyRun: true,
     settleRunningHelpers: async () => {},
@@ -87,7 +98,7 @@ async function finishedTurn(options: {
   return enqueue.mock.calls.map(([job]) => job.name);
 }
 
-const RETAINED = "memory.retain-turn";
+const RETAINED = "memory.submit-turn";
 
 describe("conversation memory after outside content", () => {
   it("retains the turn of the owner's clean run", async () => {

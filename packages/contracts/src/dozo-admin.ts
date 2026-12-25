@@ -128,7 +128,7 @@ export const DozoAdminBanSchema = /* @__PURE__ */ (() =>
 export type DozoAdminBan = z.infer<typeof DozoAdminBanSchema>;
 
 /** Every procedure is refused with FORBIDDEN unless the caller is a deployment admin. */
-export const dozoAdminContract = /* @__PURE__ */ (() => ({
+const dozoAdminContractValue = /* @__PURE__ */ (() => ({
   users: oc
     .input(
       z.object({
@@ -208,3 +208,7 @@ export const dozoAdminContract = /* @__PURE__ */ (() => ({
   /** Free-access grants an account has not received yet, beside upstream's list, create, revoke. */
   accessGrants: dozoAdminAccessContract,
 }))();
+type DozoAdminShape = typeof dozoAdminContractValue;
+/** An interface, so the app contract's type names it instead of spelling it out (TS7056). */
+export interface DozoAdminContract extends DozoAdminShape {}
+export const dozoAdminContract: DozoAdminContract = dozoAdminContractValue;
