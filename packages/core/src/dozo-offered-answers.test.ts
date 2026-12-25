@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
+import { dozoBulkApprovalCards } from "./dozo-bulk-answers.js";
 import { dozoOfferedAnswers } from "./dozo-offered-answers.js";
+import { isApprovalAskBlock } from "./runs/action-approval.js";
 
 const approval = {
   kind: "ask",
@@ -64,8 +66,17 @@ describe("the answers a card offers its viewer", () => {
     ]);
   });
 
-  it("offers only Deny on another member's card the snapshot names, and leaves the member's own whole", () => {
-    const card = { ...approval, approvalEffectId: "pay" };
+  it("marks another member's card the snapshot names as deny-only, still an approval card, and leaves the member's own whole", () => {
+    const pay = {
+      ...approval,
+      approvalEffectId: "pay",
+      actions: [
+        { id: "allow", label: "Allow once" },
+        { id: "always", label: "Always allow" },
+        { id: "deny", label: "Deny" },
+      ],
+    };
+    const login = { ...pay, approvalEffectId: "login" };
     const snap = {
       othersCardAnswers: ["allow", "deny"],
       othersDenyOnly: ["pay"],
@@ -74,17 +85,22 @@ describe("the answers a card offers its viewer", () => {
         { id: "adas", userId: "ada" },
       ],
       messages: [
-        { id: "m1", runId: "graces", blocks: [card, { ...approval, approvalEffectId: "login" }] },
+        { id: "m1", runId: "graces", blocks: [pay] },
+        { id: "m2", runId: "graces", blocks: [login] },
       ],
     };
-    const ids = (viewer: string) =>
-      dozoOfferedAnswers(snap, viewer)?.[0]?.blocks.map((block) =>
-        block.actions?.map((action) => action.id),
-      );
-    expect(ids("ada")).toEqual([["deny"], ["allow", "deny"]]);
-    expect(ids("grace")).toEqual([
-      ["allow", "always", "allow_run", "deny"],
-      ["allow", "always", "allow_run", "deny"],
+    const [card, other] = dozoOfferedAnswers(snap, "ada")!.map((message) => message.blocks[0]);
+    expect(card).toMatchObject({ denyOnly: true });
+    expect(isApprovalAskBlock(card as typeof pay)).toBe(true);
+    expect("denyOnly" in other!).toBe(false);
+    // A bulk answer gives it Deny alone.
+    const offered = dozoOfferedAnswers(snap, "ada")!;
+    expect(dozoBulkApprovalCards(offered).map((each) => each.answers)).toEqual([
+      ["deny"],
+      ["allow", "deny"],
     ]);
+    expect(
+      dozoOfferedAnswers(snap, "grace")!.some((message) => "denyOnly" in message.blocks[0]!),
+    ).toBe(false);
   });
 });

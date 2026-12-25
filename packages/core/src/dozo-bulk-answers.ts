@@ -20,6 +20,8 @@ type Block = {
   settingsUpdate?: unknown;
   routineUpdate?: unknown;
   emailRecipients?: unknown;
+  /** Another member's card this viewer may only deny (dozo-offered-answers.ts). */
+  denyOnly?: boolean;
 };
 
 type Message = { id: string; runId?: string | null; blocks: readonly Block[] };
@@ -56,7 +58,10 @@ export function dozoBulkApprovalCards<M extends Message>(
     // An approval card always offers allow and deny (isApprovalAskBlock).
     const actions = block.actions!;
     const answers: DozoBulkAnswer[] = [];
-    if (!SPACE_WIDE_ALLOW.includes(actions.find((action) => action.id === "allow")!.label))
+    if (
+      !block.denyOnly &&
+      !SPACE_WIDE_ALLOW.includes(actions.find((action) => action.id === "allow")!.label)
+    )
       answers.push("allow");
     if (actions.some((action) => action.id === "always")) answers.push("always");
     answers.push("deny");

@@ -17454,11 +17454,29 @@
     {
       "file": "packages/db/src/threads/thread-ask.ts",
       "find": "    if (!approvalEffect) return null;\n    if (pendingAsk.outgoingDraft && approvalAnswer === \"allow\") {\n",
-      "replace": "    if (!approvalEffect) return null;\n    // A saved card's use or a payment the owner only denies; its run's member allows it.\n    if (dozoOthersAllowRefused(run, input.answeredByUserId, approvalAnswer, approvalEffect))\n      return null;\n    if (pendingAsk.outgoingDraft && approvalAnswer === \"allow\") {\n",
+      "replace": "    if (!approvalEffect || dozoOthersAllowRefused(run, input.answeredByUserId, approvalAnswer, approvalEffect)) return null;\n    if (pendingAsk.outgoingDraft && approvalAnswer === \"allow\") {\n",
       "requires": [
         "packages/db/src/dozo-space-owner-answers.ts"
       ],
       "reason": "Space owner answers: on another member's card that uses a saved card or pays, the owner only denies (dozo-space-owner-answers.ts)"
+    },
+    {
+      "file": "apps/web/src/components/messages/AskCard.tsx",
+      "find": "  const askActions = block.actions?.filter(\n    (action) =>\n      action.id !== AGENT_IMPORT_ASK_ACTION_ID ||",
+      "replace": "  const askActions = block.actions?.filter(\n    (action) =>\n      // Another member's card the viewer may only deny shows no Allow (dozo-offered-answers.ts).\n      !(action.id === \"allow\" && \"denyOnly\" in block) &&\n      (action.id !== AGENT_IMPORT_ASK_ACTION_ID ||",
+      "reason": "Space owner answers: on another member's card that uses a saved card or pays, the owner is offered Deny alone (denyOnly, dozo-offered-answers.ts)"
+    },
+    {
+      "file": "apps/web/src/components/messages/AskCard.tsx",
+      "find": "      (!block.multiple && onOpenAgentImport && block.status !== \"answered\"),\n  );",
+      "replace": "      (!block.multiple && onOpenAgentImport && block.status !== \"answered\")),\n  );",
+      "reason": "Space owner answers: closes the filter the rule above opens"
+    },
+    {
+      "file": "apps/mobile/components/thread/message-bubble.tsx",
+      "find": "                    actions={askBlock.actions}\n                    site={askBlock.site}",
+      "replace": "                    actions={\n                      \"denyOnly\" in askBlock\n                        ? askBlock.actions.filter((action) => action.id !== \"allow\")\n                        : askBlock.actions\n                    }\n                    site={askBlock.site}",
+      "reason": "Space owner answers: on another member's card that uses a saved card or pays, the owner is offered Deny alone (denyOnly, dozo-offered-answers.ts)"
     },
     {
       "file": "apps/web/src/components/messages/AskCard.tsx",
