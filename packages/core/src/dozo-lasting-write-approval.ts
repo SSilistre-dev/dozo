@@ -58,7 +58,7 @@ export function routineWriterIsOwner(writer: string | undefined): boolean {
 
 /**
  * Whether the input that started a run came from someone other than the bot's owner. The owner's
- * words are isOwnerStartedRun's (their message, a follow-up they wrote, the close of their call) and
+ * words are isOwnerStartedRun's (their message, a follow-up they wrote) and
  * their own connected chat app, in a run that acts for the bot's owner; and a routine's prompt (a routine run
  * is owner-started upstream, whoever wrote it, so only this decides it) when
  * the owner last wrote it (routineWriterIsOwner) and no change trigger appended what its watch read.
