@@ -212,15 +212,16 @@ What is checked where, per surface. "crawl" = opened and scanned (`surfaces/`), 
 does the feature end to end (`flows/`), "flow (faked)" = a scenario with the server's answer faked
 in the browser because this stack lacks the provider, "live" = `make canli` only. 66 inventory keys
 (routes, settings sections, overlays, onboarding steps; the inventory check fails on a new one) plus
-the features below: 39 surfaces in the table, 37 checked, 2 not (each row is one surface).
+the features below: 42 surfaces in the table, 40 checked, 2 not (each row is one surface).
 
 | Surface | Scenario | Status |
 | --- | --- | --- |
 | Sign-up | real form, Turkish; lands on the model step (with mail: the "Check your email" screen, the mail's link, the password) | flow |
 | Sign-up asks for the mailbox | with mail: no session, an unverified account's password sign-in is refused with the verification line and a new mail, the link then the password verifies and keeps the password; a code sign-in verifies but drops the password; no sign-in or sign-up answer tells an address from a new one | flow (mail stack) |
 | Sign-in / sign-out | sign out from the account menu, sign in again | flow |
+| Account deletion | a wrong password is refused with a line; the right one deletes and signs out; the address then signs in like an unknown one | flow |
 | Sign-in errors | wrong password; address already registered (without mail: the Turkish line; with mail: the same "Check your email" screen) | flow |
-| Forgot / reset password | request (this stack says recovery is not configured), invalid token form | flow; live (form) |
+| Forgot / reset password | request (this stack says recovery is not configured), an unknown token's new password refused with its line | flow; live (form) |
 | E-mail verification | (no-mail stack) the reminder line, a real link → verified, a second click still verified, the line gone, signed out → still verified and sign-in filled in; expired link → address filled in, new link asked (no mail: the server's refusal shown); unreadable link; a hand-made result address claims nothing; (mail stack) the expired link's new mail goes out and the page says to whom | flow (mail capability faked without mail) |
 | Live: trial account | its sign-in with the standing account, and the sign-up form for its address (asks for the mailbox, or still the old line) | live |
 | Onboarding: model step | connect the offline model (setup); every provider's form | crawl; setup |
@@ -228,6 +229,8 @@ the features below: 39 surfaces in the table, 37 checked, 2 not (each row is one
 | Onboarding: survey, first bot | opened | crawl |
 | Chat | message, the model's reply | flow; crawl |
 | Chat: tool call | the call waits on an Allow card in "ask" mode, runs after Allow, the model sees the result | flow |
+| Chat: Stop | a slow reply stopped from the composer brings no answer; the next message is answered | flow |
+| Chat: approval answers | Deny says so on the card; "Allow in this chat" runs the tool and lets it run again there unasked, a new chat with the bot asks again | flow |
 | Chat: message actions, composer menus, slash, mention | opened | crawl |
 | Bots | create, rename, delete | flow; crawl (create, panel, avatar, settings) |
 | Scheduled task (routine) | create with a schedule, saved, delete | flow; crawl (editor) |
@@ -342,12 +345,12 @@ limit is hit.
 
 - Without mail (plain `make up`, production mode): the limit is on. A full run signs up more
   accounts than 10 in 15 minutes, so run.sh also clears the rows every 30 seconds while it runs. A
-  run spends about fourteen sign-ups and five sign-ins (the admin signs in once, its session is
+  run spends about fifteen sign-ups and six sign-ins (the admin signs in once, its session is
   reused). The mail-only specs skip and spend nothing.
 - With the email emulator (`compose.email-emulator.yml` sets `NODE_ENV=development`): the limit is
-  off. A full run there makes fifteen sign-up calls (admin, verification account, setup, four
-  `newAccount`, three in `auth.spec.ts`, five in `signup-verification.spec.ts`) and about seventeen
-  sign-in calls (setup, the admin, four `newAccount` that finish through the mail, three in
+  off. A full run there makes sixteen sign-up calls (admin, verification account, setup, five
+  `newAccount`, three in `auth.spec.ts`, five in `signup-verification.spec.ts`) and about nineteen
+  sign-in calls (setup, the admin, five `newAccount` that finish through the mail, three in
   `auth.spec.ts`, seven in `signup-verification.spec.ts`, the round trip). Both are over 10, so a
   mail stack must not run in production mode.
 - `make canli` on the live site: one sign-up form submission (the refusal check) and up to two
