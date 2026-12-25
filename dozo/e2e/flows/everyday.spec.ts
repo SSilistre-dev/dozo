@@ -109,6 +109,7 @@ test("everyday: a routine runs at once and its reply is one click from its histo
 
 test("everyday: a saved login is made, changed after confirming it's you, and removed only after asking", async ({
   page,
+  guard,
 }) => {
   test.setTimeout(180_000);
   const world = readWorld();
@@ -128,6 +129,10 @@ test("everyday: a saved login is made, changed after confirming it's you, and re
   await expect(settings.getByText(site, { exact: true })).toHaveCount(1);
 
   await settings.getByText(site, { exact: true }).click();
+  guard.allowFromNow(
+    /^403 POST \S+\/rpc\/vault\/reveal$/,
+    "a session past the identity window is refused the secret, which is what asks to confirm it's you",
+  );
   await settings.getByRole("button", { name: "Edit", exact: true }).click();
   // Changing a saved secret asks for the account password first, when the session is not fresh.
   const confirm = page.getByRole("dialog", { name: "Confirm it's you" });
