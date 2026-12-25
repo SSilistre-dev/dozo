@@ -11,7 +11,7 @@ import {
  * goes out once every send ahead of it was accepted; when one ahead fails, every send behind it
  * stops without going out.
  */
-export type SendTurn = {
+type SendTurn = {
   /** Nothing was ahead: the send may go at once, without waiting a tick. */
   first: boolean;
   /** True once every send ahead was accepted, false as soon as one of them failed. */
