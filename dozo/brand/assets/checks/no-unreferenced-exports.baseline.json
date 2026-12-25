@@ -972,6 +972,7 @@
   "packages/db/src/spaces/organization-members.ts:OrganizationInvitationNotFoundError",
   "packages/db/src/spaces/organization-members.ts:OrganizationInvitationRateError",
   "packages/db/src/spaces/organization-members.ts:OrganizationMemberNotFoundError",
+  "packages/db/src/spaces/organization-members.ts:OrganizationOwnerUnchangeableError",
   "packages/db/src/spaces/organizations.ts:MAX_ORGANIZATIONS_PER_USER",
   "packages/db/src/spaces/spaces.ts:SpaceDeletionClaimOutcome",
   "packages/db/src/spaces/spaces.ts:SpaceDeletionTakeover",

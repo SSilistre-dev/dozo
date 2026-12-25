@@ -33,7 +33,7 @@ export const FEATURE_EXEMPTIONS: readonly IsolationExemption[] = [
     kind: "unreached",
     variant: "all ids",
     verifiedByCode:
-      'apps/api/src/routes/routines.ts:162 "mcpEvents.types({ ...context.actor, botId: input.botId }, input.serverId)" \u2014 the bot is looked up for the caller\'s actor first, and the server is read for that actor and bot',
+      'packages/adapters/src/mcp/events/event-client.ts:279 "const server = await this.prisma.mcpServer.findFirst({ where: { ...(await availableServers(this.prisma, scope)), id: serverId }," — the server is read among those available to the caller and the bot, after the bot is found in their scope',
     reason:
       "The world's tool server has no assignment to its bot, so its owner is told the server is unavailable to the bot (400).",
   },
@@ -42,7 +42,7 @@ export const FEATURE_EXEMPTIONS: readonly IsolationExemption[] = [
     kind: "unreached",
     variant: "all ids",
     verifiedByCode:
-      "apps/api/src/integrations/mcp-approval.ts:401 \"const threads = await threadsForDecision(deps, actor, input); const committed = await withMcpApprovalTransaction\" \u2014 the server must be the caller's own or its organization's, and the card one of the caller's own threads",
+      "apps/api/src/integrations/mcp-approval.ts:77 \"where: { id: input.serverId, ...mcpServerIn(actor) }, select: { id: true }, }); if (!server) return [];\" — the server must be the caller's own or their organization's",
     reason:
       "The world has no open tool-server card in the bot's chat, so its owner is told it is not found (404).",
   },
@@ -51,7 +51,7 @@ export const FEATURE_EXEMPTIONS: readonly IsolationExemption[] = [
     kind: "unreached",
     variant: "all ids",
     verifiedByCode:
-      "apps/api/src/integrations/mcp-approval.ts:401 \"const threads = await threadsForDecision(deps, actor, input); const committed = await withMcpApprovalTransaction\" \u2014 the server must be the caller's own or its organization's, and the card one of the caller's own threads",
+      "apps/api/src/integrations/mcp-approval.ts:77 \"where: { id: input.serverId, ...mcpServerIn(actor) }, select: { id: true }, }); if (!server) return [];\" — the server must be the caller's own or their organization's",
     reason:
       "The world has no open tool-server card in the bot's chat, so its owner is told it is not found (404).",
   },
