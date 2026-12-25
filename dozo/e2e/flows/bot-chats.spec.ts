@@ -71,6 +71,12 @@ test("bot chats: a second chat with a bot, from its row to archive", async ({ pa
     timeout: 60_000,
   });
 
+  // Allowed here, the tool runs and the model sees its result in this chat.
+  await page.getByRole("button", { name: "Allow once" }).click();
+  await expect(replies.last()).toContainText("The offline test model saw the tool finish.", {
+    timeout: 60_000,
+  });
+
   // Reload keeps the chat; the main chat has none of it.
   await page.reload();
   await expect(page.getByText("Plan the garden")).toBeVisible();
