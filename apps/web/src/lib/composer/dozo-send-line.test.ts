@@ -64,13 +64,15 @@ it("tells a stopped send from any other failure", () => {
   expect(isSendStopped("dozo-send-stopped")).toBe(false);
 });
 
-/** What the composer does on Enter: the draft becomes the submission, then the field clears. */
+/**
+ * What the composer does on Enter: the draft becomes the submission and the field clears, while
+ * the saved draft keeps the words until the next edit.
+ */
 function submit(key: string, text: string, sentText = text) {
   beginComposerDraftSubmission(key, text);
   const answer = deferred<boolean>();
   const followed = followComposerSend(key, sentText, answer.promise);
   followed.catch(() => undefined);
-  writeComposerDraft(key, "");
   return { answer, followed };
 }
 
@@ -96,6 +98,16 @@ it("gives a failed message and every one behind it back to the composer, before 
   expect(restored.slice(binding!.start, binding!.end)).toBe("@Scout");
 });
 
+it("gives each message back once when nothing was typed after the last one", async () => {
+  const key = "bot:bot-1:thread-1";
+  const one = submit(key, "will fail");
+  const two = submit(key, "waits behind");
+  one.answer.resolve(false);
+  two.answer.reject(sendStopped());
+  await two.followed.catch(() => undefined);
+  expect(readComposerDraft(key)).toBe("will fail\nwaits behind");
+});
+
 it("keeps a message's mentions and skill picks where they were in its words", async () => {
   const key = "group:group-1";
   const mention = { kind: "bot" as const, id: "bot-2", name: "Scout" };
@@ -103,7 +115,6 @@ it("keeps a message's mentions and skill picks where they were in its words", as
   writeComposerDraft(key, "ask @Scout", undefined, [{ start: 4, end: 10, mention }]);
   const first = deferred<boolean>();
   const one = followComposerSend(key, "/plan\nask @Scout", first.promise);
-  writeComposerDraft(key, "");
   const two = submit(key, "next");
 
   first.reject(new Error("offline"));
@@ -143,7 +154,8 @@ it("leaves a send that fails alone, or one that was accepted, to the composer", 
   // Now alone in the line, its failure is the composer's to show, as for any single send.
   two.answer.resolve(false);
   await two.followed;
-  expect(readComposerDraft(key)).toBe("");
+  // Left as the composer saved it: its own words, which the composer puts back itself.
+  expect(readComposerDraft(key)).toBe("two");
 });
 
 it("does not follow a composer without a draft of its own", async () => {

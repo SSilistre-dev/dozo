@@ -119,7 +119,13 @@ export function useHeldReplies() {
   };
 }
 
-type Sent = { text: string; bindings: ComposerMentionBinding[]; settled: boolean };
+type Sent = {
+  text: string;
+  bindings: ComposerMentionBinding[];
+  /** The draft as typed, which the composer's saved draft keeps until something else is typed. */
+  typed: string;
+  settled: boolean;
+};
 const sentDrafts = new Map<string, Sent[]>();
 
 /**
@@ -159,7 +165,11 @@ export function followComposerSend(
   if (!draftKey) return result;
   const line = sentDrafts.get(draftKey) ?? [];
   sentDrafts.set(draftKey, line);
-  const entry: Sent = { ...sentDraft(draftKey, sentText), settled: false };
+  const entry: Sent = {
+    ...sentDraft(draftKey, sentText),
+    typed: readComposerDraft(draftKey),
+    settled: false,
+  };
   line.push(entry);
   const settle = (accepted: boolean) => {
     if (entry.settled) return;
@@ -183,9 +193,13 @@ export function followComposerSend(
 }
 
 function restore(draftKey: string, back: readonly Sent[]) {
+  // The composer clears its field on a send but keeps the saved draft until the next edit, so a
+  // saved draft that is still the newest send's words is that send, not something typed since.
+  const saved = readComposerDraft(draftKey);
+  const since = saved === back[back.length - 1]?.typed ? "" : saved;
   const parts = [
     ...back,
-    { text: readComposerDraft(draftKey), bindings: readComposerDraftBindings(draftKey) },
+    { text: since, bindings: since ? readComposerDraftBindings(draftKey) : [] },
   ].filter((part) => part.text.trim());
   let text = "";
   const bindings: ComposerMentionBinding[] = [];

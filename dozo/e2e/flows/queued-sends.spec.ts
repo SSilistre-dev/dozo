@@ -18,9 +18,12 @@ async function holdSends(page: Page) {
   return { asked, held };
 }
 
+/** The composer's text field; its placeholder changes once the chat has messages. */
+const composerField = (page: Page) => page.getByTestId("composer-bar").locator("textarea");
+
 /** Writes a message and presses Enter, the way a person sends one. */
 async function enter(page: Page, words: string) {
-  const field = page.getByPlaceholder("Message Chief");
+  const field = composerField(page);
   await field.fill(words);
   await page.keyboard.press("Enter");
   // The composer takes the message at once, also while the one before is on its way.
@@ -64,8 +67,7 @@ test("messages sent while the first is on its way go out after it, in the order 
   await expect.poll(() => sends.asked).toEqual(words);
   await page.unroute("**/rpc/threads/send**");
   // Stored, each once, still in order.
-  await page.reload();
-  await expect(page.getByPlaceholder("Message Chief")).toBeVisible();
+  await openBot(page, world.chiefId, "Chief");
   for (const text of words)
     await expect(transcript.getByText(text, { exact: true })).toHaveCount(1);
   const stored = await shownOrder(page, words);
@@ -94,7 +96,7 @@ test("when the first message fails, the ones behind it are not sent and come bac
   });
 
   // Nothing typed is lost: both are back, in the order typed, ready to send again.
-  await expect(page.getByPlaceholder("Message Chief")).toHaveValue(`${first}\n${second}`);
+  await expect(composerField(page)).toHaveValue(`${first}\n${second}`);
   await expect(page.getByTestId("transcript").getByText(second, { exact: true })).toHaveCount(0);
   expect(sends.asked, "the message behind the failed one never went out").toEqual([first]);
 });
