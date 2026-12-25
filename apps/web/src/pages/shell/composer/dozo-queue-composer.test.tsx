@@ -72,7 +72,10 @@ import type * as Query from "../../../lib/query/query";
 import type { Composer as Upstream } from "./composer";
 import { Composer, queueBotId } from "./dozo-queue-composer";
 
-type ComposerProps = ComponentProps<typeof Upstream> & { dozoSideChat?: boolean };
+type ComposerProps = ComponentProps<typeof Upstream> & {
+  dozoSideChat?: boolean;
+  dozoSending?: boolean;
+};
 
 let container: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
@@ -164,6 +167,8 @@ it.each([
   ["a group", { draftKey: "group:group-1" }],
   ["an extra chat", { draftKey: "bot:bot-1:chat:chat-2:chat-2" }],
   ["a side chat", { draftKey: "bot:bot-1:thread-2", dozoSideChat: true }],
+  // A queued message could reach the server before the send still on its way.
+  ["a send of this chat is still on its way", { dozoSending: true }],
 ] as const)("offers no queue when %s", async (_case, over) => {
   await render(over as Partial<ComposerProps>);
   expect(queueButton()).toBeNull();

@@ -14236,6 +14236,16 @@
       "reason": "message queue: the queue is the bot's main chat's, so a side chat's composer offers none"
     },
     {
+      "file": "apps/web/src/pages/shell/composer/chat-composer-area.tsx",
+      "find": "        sending={composer.sending || composer.stopping}",
+      "replace": "        sending={composer.stopping}\n        dozoSending={composer.sending}",
+      "requires": [
+        "apps/web/src/pages/shell/composer/dozo-queue-composer.tsx",
+        "apps/web/src/lib/composer/dozo-send-line.ts"
+      ],
+      "reason": "queued sends: Enter while the previous message is still on its way is taken, and the message waits behind it; only a stop in progress keeps the composer from sending"
+    },
+    {
       "file": "apps/web/src/pages/shell/composer/diagnose-reply.tsx",
       "find": "import { useSpaceQueries } from \"../../../lib/query/query\";\n\nexport function DiagnoseReply({",
       "replace": "import { useSpaceQueries } from \"../../../lib/query/query\";\nimport { dozoChatInput } from \"../dozo-bot-chats-data\";\n\nexport function DiagnoseReply({",
@@ -18367,7 +18377,7 @@
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
       "find": "  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 105,\n  \"apps/www/src/components/ProductDemo.tsx\": 422,",
-      "replace": "  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 105,\n  \"apps/web/src/lib/calls/call-session.ts\": 15,\n  \"apps/web/src/pages/Shell.tsx\": 8,\n  \"apps/web/src/pages/auth/Auth.tsx\": 43,\n  \"apps/web/src/pages/shell/composer/use-composer-actions.ts\": 3,\n  \"apps/www/src/components/ProductDemo.tsx\": 422,",
+      "replace": "  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 105,\n  \"apps/web/src/lib/calls/call-session.ts\": 15,\n  \"apps/web/src/pages/Shell.tsx\": 8,\n  \"apps/web/src/pages/auth/Auth.tsx\": 43,\n  \"apps/web/src/pages/shell/composer/use-composer-actions.ts\": 23,\n  \"apps/www/src/components/ProductDemo.tsx\": 422,",
       "reason": "repository checks on the branded tree: an entry is the exact number of lines past the 1000-line limit, and the anchored rules change it for call-session.ts, Shell.tsx, Auth.tsx, use-composer-actions.ts"
     },
     {
@@ -21265,6 +21275,105 @@
         "apps/web/src/lib/query/dozo-rpc-client.ts"
       ],
       "reason": "attachments at once: with the pictures a send carries, the hook's inferred type is too long for the compiler to write out (TS7056), so its client goes by a named type"
+    },
+    {
+      "file": "apps/web/src/pages/shell/composer/use-composer-actions.ts",
+      "find": "} from \"../../../lib/composer/composer-draft\";\nimport { scheduleFocusPrompt }",
+      "replace": "} from \"../../../lib/composer/composer-draft\";\nimport {\n  createSendLine,\n  isSendStopped,\n  releaseSend,\n  sendStopped,\n  useHeldReplies,\n} from \"../../../lib/composer/dozo-send-line\";\nimport { scheduleFocusPrompt }",
+      "requires": [
+        "apps/web/src/lib/composer/dozo-send-line.ts"
+      ],
+      "reason": "queued sends: the imports of the rules below"
+    },
+    {
+      "file": "apps/web/src/pages/shell/composer/use-composer-actions.ts",
+      "find": "  const sendingThreadsRef = useRef(sendingThreads);\n  const stoppingThreadsRef",
+      "replace": "  const sendingThreadsRef = useRef(sendingThreads);\n  const [sendLine] = useState(createSendLine);\n  const heldReplies = useHeldReplies();\n  const stoppingThreadsRef",
+      "requires": [
+        "apps/web/src/lib/composer/dozo-send-line.ts"
+      ],
+      "reason": "queued sends: each chat's sends wait in the order they were typed, and the reply a send carries leaves the composer with it"
+    },
+    {
+      "file": "apps/web/src/pages/shell/composer/use-composer-actions.ts",
+      "find": "      if (!originThreadKey || busy(originThreadKey)) return false;",
+      "replace": "      if (!originThreadKey || stoppingThreadsRef.current.has(originThreadKey)) return false;\n      // A chat held as another chat's group destination still refuses, as upstream does.\n      if (sendingThreadsRef.current.has(originThreadKey) && !sendLine.holds(originThreadKey))\n        return false;",
+      "requires": [
+        "apps/web/src/lib/composer/dozo-send-line.ts"
+      ],
+      "reason": "queued sends: Enter while the previous message is still on its way queues the new one behind it instead of dropping it with no word (upstream keeps the words in the composer and says nothing); a chat held as another chat's group destination still refuses"
+    },
+    {
+      "file": "apps/web/src/pages/shell/composer/use-composer-actions.ts",
+      "find": "      const { target: replyAtSend, quotes: quotesAtSend } = armedReply.current;",
+      "replace": "      const { target: replyAtSend, quotes: quotesAtSend } = heldReplies.unheld(armedReply.current, true);",
+      "requires": [
+        "apps/web/src/lib/composer/dozo-send-line.ts"
+      ],
+      "reason": "queued sends: a message typed while an earlier one is on its way does not carry that one's reply too"
+    },
+    {
+      "file": "apps/web/src/pages/shell/composer/use-composer-actions.ts",
+      "find": "      const attachments = attachmentsForThread(\n        pendingAttachments,\n        initialGroupTarget ?? botAttachmentKey(initialBotTarget),\n      );",
+      "replace": "      const attachments = attachmentsForThread(\n        pendingAttachments,\n        initialGroupTarget ?? botAttachmentKey(initialBotTarget),\n      ).filter((attachment) => !sendingThreadsRef.current.get(originThreadKey)?.includes(attachment.id));",
+      "requires": [
+        "apps/web/src/lib/composer/dozo-send-line.ts"
+      ],
+      "reason": "queued sends: files an earlier send carries stay with it, never with the next message"
+    },
+    {
+      "file": "apps/web/src/pages/shell/composer/use-composer-actions.ts",
+      "find": "      sendingThreadsRef.current = reserved.set(\n        originThreadKey,\n        attachments.map((attachment) => attachment.id),\n      );",
+      "replace": "      sendingThreadsRef.current = reserved.set(originThreadKey, [\n        ...(reserved.get(originThreadKey) ?? []),\n        ...attachments.map((attachment) => attachment.id),\n      ]);\n      const turn = sendLine.join(originThreadKey);\n      heldReplies.hold([replyAtSend, ...quotesAtSend]);",
+      "requires": [
+        "apps/web/src/lib/composer/dozo-send-line.ts"
+      ],
+      "reason": "queued sends: the send takes its place in its chat's line the moment Enter is pressed, with what it carries"
+    },
+    {
+      "file": "apps/web/src/pages/shell/composer/use-composer-actions.ts",
+      "find": "      let accepted = false;\n      try {",
+      "replace": "      let accepted = false;\n      const go = turn.first || (await turn.ready);\n      try {\n        if (!go) throw sendStopped();",
+      "requires": [
+        "apps/web/src/lib/composer/dozo-send-line.ts"
+      ],
+      "reason": "queued sends: a queued send goes out once the sends ahead of it were accepted, and never when one of them failed"
+    },
+    {
+      "file": "apps/web/src/pages/shell/composer/use-composer-actions.ts",
+      "find": "      } catch (error) {\n        settlePendingSend();\n        const isConfirmation",
+      "replace": "      } catch (error) {\n        settlePendingSend();\n        if (isSendStopped(error)) throw error;\n        const isConfirmation",
+      "requires": [
+        "apps/web/src/lib/composer/dozo-send-line.ts"
+      ],
+      "reason": "queued sends: a send stopped behind a failed one shows no error of its own; the composer gets its words back"
+    },
+    {
+      "file": "apps/web/src/pages/shell/composer/use-composer-actions.ts",
+      "find": "        const next = new Map(sendingThreadsRef.current);\n        next.delete(originThreadKey);",
+      "replace": "        turn.done(accepted);\n        heldReplies.release([replyAtSend, ...quotesAtSend]);\n        const next = new Map(sendingThreadsRef.current);\n        releaseSend(next, originThreadKey, attachments.map((attachment) => attachment.id), sendLine.holds(originThreadKey));",
+      "requires": [
+        "apps/web/src/lib/composer/dozo-send-line.ts"
+      ],
+      "reason": "queued sends: the chat stays busy, and a reload still warns, until the last send in its line settled"
+    },
+    {
+      "file": "apps/web/src/pages/shell/composer/use-composer-actions.ts",
+      "find": "\n\n  return {\n    pointAsk:",
+      "replace": "\n\n  const shownReply = heldReplies.unheld({ target: activeReplyTarget, quotes: activeReplyQuotes });\n  return {\n    pointAsk:",
+      "requires": [
+        "apps/web/src/lib/composer/dozo-send-line.ts"
+      ],
+      "reason": "queued sends: the reply a send on its way carries is not shown armed in the composer"
+    },
+    {
+      "file": "apps/web/src/pages/shell/composer/use-composer-actions.ts",
+      "find": "    replyTarget: activeReplyTarget,\n    replyQuotes: activeReplyQuotes,",
+      "replace": "    replyTarget: shownReply.target,\n    replyQuotes: shownReply.quotes,",
+      "requires": [
+        "apps/web/src/lib/composer/dozo-send-line.ts"
+      ],
+      "reason": "queued sends: the reply a send on its way carries is not shown armed in the composer"
     },
     {
       "file": "apps/web/src/lib/pages/use-artifact-image.ts",
