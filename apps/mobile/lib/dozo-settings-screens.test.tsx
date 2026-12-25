@@ -1080,6 +1080,16 @@ describe("several at once on mobile", () => {
       menu(title).press(id);
       await flush();
     });
+  const confirmRemove = () =>
+    act(async () => {
+      const [, , choices] = ui.alert.mock.lastCall as [
+        string,
+        string,
+        { style: string; onPress?: () => void }[],
+      ];
+      choices.find((choice) => choice.style === "destructive")!.onPress!();
+      await flush();
+    });
   const disabled = (title: string) =>
     menu(title)
       .actions.filter((action) => action.attributes?.disabled)
@@ -1229,6 +1239,10 @@ describe("several at once on mobile", () => {
     ]);
     await press("Select");
     await pick("Edit", "remove");
+    // Nothing is removed until the alert is answered.
+    expect(ui.alert).toHaveBeenLastCalledWith("Remove", "2 selected", expect.any(Array));
+    expect(calls("approvalRules/remove")).toHaveLength(0);
+    await confirmRemove();
     await settle(() => expect(calls("approvalRules/remove")).toHaveLength(2));
     expect(calls("approvalRules/remove").map(([, input]) => input)).toEqual([
       { scope: "space", id: "r1" },
@@ -1270,6 +1284,7 @@ describe("several at once on mobile", () => {
     ]);
     await press("Select");
     await pick("Edit", "remove");
+    await confirmRemove();
     await settle(() => expect(calls("dozoCommandRules/remove")).toHaveLength(2));
     expect(calls("dozoCommandRules/remove").at(-1)![1]).toEqual({ id: "c2" });
 
