@@ -2940,6 +2940,618 @@
       "reason": "upstream's Claude Code CLI tests on the branded tree: the error the person sees names Dozo"
     },
     {
+      "file": "packages/adapters/src/providers/memory/honcho/honcho-memory-provider.test.ts",
+      "find": "workspaces = [\"rakazo-space-1\"],",
+      "replace": "workspaces = [\"dozo-space-1\"],",
+      "reason": "upstream's tests on the branded tree: Honcho forget, scope and isolation tests run; memory ids are dozo-*"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/honcho/honcho-memory-provider.test.ts",
+      "find": "const peers = new Set([\"rakazo-shared\", \"bot-bot-1\", \"bot-bot-2\"]);",
+      "replace": "const peers = new Set([\"dozo-shared\", \"bot-bot-1\", \"bot-bot-2\"]);",
+      "reason": "upstream's tests on the branded tree: Honcho forget, scope and isolation tests run; memory ids are dozo-*"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/honcho/honcho-memory-provider.test.ts",
+      "find": "filters: { observer_id: expect.any(String), observed_id: \"rakazo-shared\" },",
+      "replace": "filters: { observer_id: expect.any(String), observed_id: \"dozo-shared\" },",
+      "reason": "upstream's tests on the branded tree: Honcho forget, scope and isolation tests run; memory ids are dozo-*"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/honcho/honcho-memory-provider.test.ts",
+      "find": "...(peer === \"rakazo-shared\" || !peers.has(peer) ? {} : { target: \"rakazo-shared\" }),",
+      "replace": "...(peer === \"dozo-shared\" || !peers.has(peer) ? {} : { target: \"dozo-shared\" }),",
+      "reason": "upstream's tests on the branded tree: Honcho forget, scope and isolation tests run; memory ids are dozo-*"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/honcho/honcho-memory-provider.test.ts",
+      "find": "observer_id: expect.any(String),\n          observed_id: \"rakazo-shared\",",
+      "replace": "observer_id: expect.any(String),\n          observed_id: \"dozo-shared\",",
+      "reason": "upstream's tests on the branded tree: Honcho forget, scope and isolation tests run; memory ids are dozo-*"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/honcho/honcho-memory-provider.test.ts",
+      "find": "\"rakazo-shared\": \"The user's favorite color is teal.\",",
+      "replace": "\"dozo-shared\": \"The user's favorite color is teal.\",",
+      "reason": "upstream's tests on the branded tree: Honcho forget, scope and isolation tests run; memory ids are dozo-*"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/honcho/honcho-memory-provider.test.ts",
+      "find": "path: \"/v3/workspaces/rakazo-space-1/conclusions\",",
+      "replace": "path: \"/v3/workspaces/dozo-space-1/conclusions\",",
+      "reason": "upstream's tests on the branded tree: Honcho forget, scope and isolation tests run; memory ids are dozo-*"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/honcho/honcho-memory-provider.test.ts",
+      "find": "observer_id: \"bot-bot-1\",\n            observed_id: \"rakazo-shared\",",
+      "replace": "observer_id: \"bot-bot-1\",\n            observed_id: \"dozo-shared\",",
+      "reason": "upstream's tests on the branded tree: Honcho forget, scope and isolation tests run; memory ids are dozo-*"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/honcho/honcho-memory-provider.test.ts",
+      "find": "observer_id: \"rakazo-shared\",\n            observed_id: \"rakazo-shared\",",
+      "replace": "observer_id: \"dozo-shared\",\n            observed_id: \"dozo-shared\",",
+      "reason": "upstream's tests on the branded tree: Honcho forget, scope and isolation tests run; memory ids are dozo-*"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/honcho/honcho-memory-provider.test.ts",
+      "find": "[\"/v3/workspaces/rakazo-space-1/peers/rakazo-shared/chat\", undefined],\n      [\"/v3/workspaces/rakazo-space-1/peers/bot-bot-1/chat\", \"rakazo-shared\"],",
+      "replace": "[\"/v3/workspaces/dozo-space-1/peers/dozo-shared/chat\", undefined],\n      [\"/v3/workspaces/dozo-space-1/peers/bot-bot-1/chat\", \"dozo-shared\"],",
+      "reason": "upstream's tests on the branded tree: Honcho forget, scope and isolation tests run; memory ids are dozo-*"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/honcho/honcho-memory-provider.test.ts",
+      "find": "memory: \"The user's favorite color is teal.\",\n          score: 1,\n          provenance: \"honcho\",\n          entity: \"rakazo-shared\",\n        },",
+      "replace": "memory: \"The user's favorite color is teal.\",\n          score: 1,\n          provenance: \"honcho\",\n          entity: \"dozo-shared\",\n        },",
+      "reason": "upstream's tests on the branded tree: Honcho forget, scope and isolation tests run; memory ids are dozo-*"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/honcho/honcho-memory-provider.test.ts",
+      "find": "id: \"conclusion-2\",\n          provenance: \"honcho\",\n          entity: \"rakazo-shared\",",
+      "replace": "id: \"conclusion-2\",\n          provenance: \"honcho\",\n          entity: \"dozo-shared\",",
+      "reason": "upstream's tests on the branded tree: Honcho forget, scope and isolation tests run; memory ids are dozo-*"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/honcho/honcho-memory-provider.test.ts",
+      "find": "ok: true,\n      value: [{ memory: \"The Space uses teal\", id: \"conclusion-2\", entity: \"rakazo-shared\" }],",
+      "replace": "ok: true,\n      value: [{ memory: \"The Space uses teal\", id: \"conclusion-2\", entity: \"dozo-shared\" }],",
+      "reason": "upstream's tests on the branded tree: Honcho forget, scope and isolation tests run; memory ids are dozo-*"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/honcho/honcho-memory-provider.test.ts",
+      "find": "value: [{ memory: \"The Space uses teal\", id: \"conclusion-2\", entity: \"rakazo-shared\" }],",
+      "replace": "value: [{ memory: \"The Space uses teal\", id: \"conclusion-2\", entity: \"dozo-shared\" }],",
+      "reason": "upstream's tests on the branded tree: Honcho forget, scope and isolation tests run; memory ids are dozo-*"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/honcho/honcho-memory-provider.test.ts",
+      "find": "{ memory: \"The Space uses teal\\nRoutine fact\", entity: \"rakazo-shared\" },\n        { memory: \"The Space uses teal\\nBot A's private fact\", entity: \"bot-bot-1\" },\n        { memory: \"The Space uses teal\", id: \"conclusion-2\", entity: \"rakazo-shared\" },\n        { memory: \"Bot A's private fact\", id: \"conclusion-3\", entity: \"bot-bot-1\" },\n        { memory: \"Routine fact\", id: \"conclusion-5\", entity: \"rakazo-shared\" },",
+      "replace": "{ memory: \"The Space uses teal\\nRoutine fact\", entity: \"dozo-shared\" },\n        { memory: \"The Space uses teal\\nBot A's private fact\", entity: \"bot-bot-1\" },\n        { memory: \"The Space uses teal\", id: \"conclusion-2\", entity: \"dozo-shared\" },\n        { memory: \"Bot A's private fact\", id: \"conclusion-3\", entity: \"bot-bot-1\" },\n        { memory: \"Routine fact\", id: \"conclusion-5\", entity: \"dozo-shared\" },",
+      "reason": "upstream's tests on the branded tree: Honcho forget, scope and isolation tests run; memory ids are dozo-*"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/honcho/honcho-memory-provider.test.ts",
+      "find": "const workspaces = configured ? [\"team-notes\"] : [\"rakazo-space-1\", \"rakazo-space-2\"];",
+      "replace": "const workspaces = configured ? [\"team-notes\"] : [\"dozo-space-1\", \"dozo-space-2\"];",
+      "reason": "upstream's tests on the branded tree: Honcho forget, scope and isolation tests run; memory ids are dozo-*"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/honcho/honcho-memory-provider.test.ts",
+      "find": "provenance: \"honcho\",\n                entity: \"rakazo-shared\",",
+      "replace": "provenance: \"honcho\",\n                entity: \"dozo-shared\",",
+      "reason": "upstream's tests on the branded tree: Honcho forget, scope and isolation tests run; memory ids are dozo-*"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/honcho/honcho-memory-provider.test.ts",
+      "find": "\"rakazo-shared\": \"NO_RELEVANT_MEMORY\",",
+      "replace": "\"dozo-shared\": \"NO_RELEVANT_MEMORY\",",
+      "reason": "upstream's tests on the branded tree: Honcho forget, scope and isolation tests run; memory ids are dozo-*"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/honcho/honcho-memory-provider.test.ts",
+      "find": "\"rakazo-shared\": \"Favorite color is teal.\",",
+      "replace": "\"dozo-shared\": \"Favorite color is teal.\",",
+      "reason": "upstream's tests on the branded tree: Honcho forget, scope and isolation tests run; memory ids are dozo-*"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/honcho/honcho-memory-provider.test.ts",
+      "find": "entity: \"rakazo-shared\",",
+      "replace": "entity: \"dozo-shared\",",
+      "reason": "upstream's tests on the branded tree: Honcho forget, scope and isolation tests run; memory ids are dozo-*"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/honcho/honcho-memory-provider.test.ts",
+      "find": "expect(honchoWorkspaceId(prepared.settings, \"space-1\")).toBe(\"rakazo-space-1\");\n    expect(honchoWorkspaceId(prepared.settings, \"space-2\")).toBe(\"rakazo-space-2\");",
+      "replace": "expect(honchoWorkspaceId(prepared.settings, \"space-1\")).toBe(\"dozo-space-1\");\n    expect(honchoWorkspaceId(prepared.settings, \"space-2\")).toBe(\"dozo-space-2\");",
+      "reason": "upstream's tests on the branded tree: Honcho forget, scope and isolation tests run; memory ids are dozo-*"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/honcho/honcho-memory-provider.test.ts",
+      "find": "[{ workspaceId: \"existing-app\", userPeerId: \"rakazo-shared\" }, /reserved/],",
+      "replace": "[{ workspaceId: \"existing-app\", userPeerId: \"dozo-shared\" }, /reserved/],",
+      "reason": "upstream's tests on the branded tree: Honcho forget, scope and isolation tests run; memory ids are dozo-*"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/honcho/honcho-memory-provider.test.ts",
+      "find": ").resolves.toEqual({ ok: true, value: { id: \"conclusion-1\", expired: true, reason: \"x\" } });\n    expect(deletes(fetch)).toEqual([\"/v3/workspaces/rakazo-space-1/conclusions/conclusion-1\"]);",
+      "replace": ").resolves.toEqual({ ok: true, value: { id: \"conclusion-1\", expired: true, reason: \"x\" } });\n    expect(deletes(fetch)).toEqual([\"/v3/workspaces/dozo-space-1/conclusions/conclusion-1\"]);",
+      "reason": "upstream's tests on the branded tree: Honcho forget, scope and isolation tests run; memory ids are dozo-*"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/honcho/honcho-memory-provider.test.ts",
+      "find": "(id) => `/v3/workspaces/rakazo-space-1/conclusions/${id}`,",
+      "replace": "(id) => `/v3/workspaces/dozo-space-1/conclusions/${id}`,",
+      "reason": "upstream's tests on the branded tree: Honcho forget, scope and isolation tests run; memory ids are dozo-*"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/honcho/honcho-memory-provider.test.ts",
+      "find": "observed_id: \"rakazo-shared\",",
+      "replace": "observed_id: \"dozo-shared\",",
+      "reason": "upstream's tests on the branded tree: Honcho forget, scope and isolation tests run; memory ids are dozo-*"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/honcho/honcho-memory-provider.test.ts",
+      "find": "memory.forget({ id: \"conclusion-1\", scope: \"shared\", botId: \"bot-1\" }, context),\n    ).resolves.toMatchObject({ ok: true });\n    expect(deletes(fetch)).toEqual([\"/v3/workspaces/rakazo-space-1/conclusions/conclusion-1\"]);",
+      "replace": "memory.forget({ id: \"conclusion-1\", scope: \"shared\", botId: \"bot-1\" }, context),\n    ).resolves.toMatchObject({ ok: true });\n    expect(deletes(fetch)).toEqual([\"/v3/workspaces/dozo-space-1/conclusions/conclusion-1\"]);",
+      "reason": "upstream's tests on the branded tree: Honcho forget, scope and isolation tests run; memory ids are dozo-*"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/honcho/honcho-memory-provider.test.ts",
+      "find": "expect(deletes(fetch)).not.toContain(`/v3/workspaces/rakazo-space-1/conclusions/${id}`);",
+      "replace": "expect(deletes(fetch)).not.toContain(`/v3/workspaces/dozo-space-1/conclusions/${id}`);",
+      "reason": "upstream's tests on the branded tree: Honcho forget, scope and isolation tests run; memory ids are dozo-*"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/honcho/honcho-memory-provider.test.ts",
+      "find": "expect(deletes(fetch).at(-1)).toBe(`/v3/workspaces/rakazo-space-1/conclusions/${id}`);",
+      "replace": "expect(deletes(fetch).at(-1)).toBe(`/v3/workspaces/dozo-space-1/conclusions/${id}`);",
+      "reason": "upstream's tests on the branded tree: Honcho forget, scope and isolation tests run; memory ids are dozo-*"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/honcho/honcho-memory-provider.test.ts",
+      "find": "const fetch = honchoFetch(undefined, [\"rakazo-space-1\", \"rakazo-space-2\"]);",
+      "replace": "const fetch = honchoFetch(undefined, [\"dozo-space-1\", \"dozo-space-2\"]);",
+      "reason": "upstream's tests on the branded tree: Honcho forget, scope and isolation tests run; memory ids are dozo-*"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/honcho/honcho-memory-provider.test.ts",
+      "find": "{ id: \"other-id\", observer_id: \"bot-bot-1\", observed_id: \"rakazo-shared\" },\n    { id: \"conclusion-1\", observer_id: \"bot-bot-1\", observed_id: \"user-peer\" },\n    { id: \"conclusion-1\", observer_id: \"user-peer\", observed_id: \"rakazo-shared\" },",
+      "replace": "{ id: \"other-id\", observer_id: \"bot-bot-1\", observed_id: \"dozo-shared\" },\n    { id: \"conclusion-1\", observer_id: \"bot-bot-1\", observed_id: \"user-peer\" },\n    { id: \"conclusion-1\", observer_id: \"user-peer\", observed_id: \"dozo-shared\" },",
+      "reason": "upstream's tests on the branded tree: Honcho forget, scope and isolation tests run; memory ids are dozo-*"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/honcho/honcho-memory-provider.test.ts",
+      "find": "expect(deletes(fetch)).toEqual([\"/v3/workspaces/rakazo-space-1/conclusions/conclusion-1\"]);",
+      "replace": "expect(deletes(fetch)).toEqual([\"/v3/workspaces/dozo-space-1/conclusions/conclusion-1\"]);",
+      "reason": "upstream's tests on the branded tree: Honcho forget, scope and isolation tests run; memory ids are dozo-*"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/honcho/honcho-memory-provider.test.ts",
+      "find": "{ id: \"conclusion-1\", entity: \"rakazo-shared\" },",
+      "replace": "{ id: \"conclusion-1\", entity: \"dozo-shared\" },",
+      "reason": "upstream's tests on the branded tree: Honcho forget, scope and isolation tests run; memory ids are dozo-*"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/honcho/honcho-memory-provider.test.ts",
+      "find": "honchoFetch({ \"rakazo-shared\": \"First fact\", \"bot-bot-1\": \"Second fact\" }),",
+      "replace": "honchoFetch({ \"dozo-shared\": \"First fact\", \"bot-bot-1\": \"Second fact\" }),",
+      "reason": "upstream's tests on the branded tree: Honcho forget, scope and isolation tests run; memory ids are dozo-*"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/honcho/honcho-memory-provider.test.ts",
+      "find": "{ content: \"fact\", observer_id: \"bot-bot-1\", observed_id: \"rakazo-shared\" },",
+      "replace": "{ content: \"fact\", observer_id: \"bot-bot-1\", observed_id: \"dozo-shared\" },",
+      "reason": "upstream's tests on the branded tree: Honcho forget, scope and isolation tests run; memory ids are dozo-*"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/honcho/honcho-memory-provider.test.ts",
+      "find": "const normal = honchoFetch({ \"rakazo-shared\": \"A fact\" });",
+      "replace": "const normal = honchoFetch({ \"dozo-shared\": \"A fact\" });",
+      "reason": "upstream's tests on the branded tree: Honcho forget, scope and isolation tests run; memory ids are dozo-*"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/honcho/honcho-memory-provider.test.ts",
+      "find": "for (const id of [\"rakazo-shared\", \"bot-\", \"bot-1\", \"rakazo-shared-2\", \"abot-1\", \"user-1\"])",
+      "replace": "for (const id of [\"dozo-shared\", \"bot-\", \"bot-1\", \"dozo-shared-2\", \"abot-1\", \"user-1\"])",
+      "reason": "upstream's tests on the branded tree: Honcho forget, scope and isolation tests run; memory ids are dozo-*"
+    },
+    {
+      "file": "apps/api/src/account/account-import.test.ts",
+      "find": "[\"manifest.json\", JSON.stringify({ ...manifestFor([]), format: \"other-export\" })],\n    ]);\n    await expect(importBytes(bytes)).rejects.toThrow(\"not a readable Rakazo export\");",
+      "replace": "[\"manifest.json\", JSON.stringify({ ...manifestFor([]), format: \"other-export\" })],\n    ]);\n    await expect(importBytes(bytes)).rejects.toThrow(\"not a readable Dozo export\");",
+      "reason": "upstream's tests on the branded tree: account import rejects bad archives and cleans its spool; the refusals name Dozo"
+    },
+    {
+      "file": "apps/api/src/account/account-import.test.ts",
+      "find": "await expect(importBytes(bytes)).rejects.toThrow(\"newer version of Rakazo\");",
+      "replace": "await expect(importBytes(bytes)).rejects.toThrow(\"newer version of Dozo\");",
+      "reason": "upstream's tests on the branded tree: account import rejects bad archives and cleans its spool; the refusals name Dozo"
+    },
+    {
+      "file": "apps/api/src/account/account-import.test.ts",
+      "find": "await expect(importBytes(bytes)).rejects.toThrow(\"not a readable Rakazo export\");",
+      "replace": "await expect(importBytes(bytes)).rejects.toThrow(\"not a readable Dozo export\");",
+      "reason": "upstream's tests on the branded tree: account import rejects bad archives and cleans its spool; the refusals name Dozo"
+    },
+    {
+      "file": "apps/api/src/account/account-import.test.ts",
+      "find": "await expect(importBytes(new TextEncoder().encode(\"hello\"))).rejects.toThrow(\n      \"not a readable Rakazo export\",",
+      "replace": "await expect(importBytes(new TextEncoder().encode(\"hello\"))).rejects.toThrow(\n      \"not a readable Dozo export\",",
+      "reason": "upstream's tests on the branded tree: account import rejects bad archives and cleans its spool; the refusals name Dozo"
+    },
+    {
+      "file": "apps/api/src/account/account-import.test.ts",
+      "find": "await expect(importBytes(bytes.subarray(0, bytes.byteLength / 2))).rejects.toThrow(\n      \"not a readable Rakazo export\",",
+      "replace": "await expect(importBytes(bytes.subarray(0, bytes.byteLength / 2))).rejects.toThrow(\n      \"not a readable Dozo export\",",
+      "reason": "upstream's tests on the branded tree: account import rejects bad archives and cleans its spool; the refusals name Dozo"
+    },
+    {
+      "file": "apps/api/src/account/account-import.test.ts",
+      "find": "\"not a readable Rakazo export\",",
+      "replace": "\"not a readable Dozo export\",",
+      "reason": "upstream's tests on the branded tree: account import rejects bad archives and cleans its spool; the refusals name Dozo"
+    },
+    {
+      "file": "apps/api/src/account/account-import.test.ts",
+      "find": ").rejects.toThrow(\"not a readable Rakazo export\");",
+      "replace": ").rejects.toThrow(\"not a readable Dozo export\");",
+      "reason": "upstream's tests on the branded tree: account import rejects bad archives and cleans its spool; the refusals name Dozo"
+    },
+    {
+      "file": "apps/api/src/integrations/persist-memory-provider-config.test.ts",
+      "find": "\"rakazo-shared and IDs starting with bot- are reserved for Rakazo.\",",
+      "replace": "\"dozo-shared and IDs starting with bot- are reserved for Dozo.\",",
+      "reason": "upstream's tests on the branded tree: reserved memory ids are refused before probing or writing; the message names dozo-shared and Dozo"
+    },
+    {
+      "file": "apps/mobile/lib/composer/incoming-share.test.ts",
+      "find": "containerGroup: \"group.com.rakazo.app\",",
+      "replace": "containerGroup: \"group.dev.ssilistre.dozo\",",
+      "reason": "upstream's tests on the branded tree: shared-file copies are deleted on cancel, expiry and sweep; the app group is the fork's"
+    },
+    {
+      "file": "apps/mobile/lib/composer/incoming-share.test.ts",
+      "find": "state.containerGroup = \"group.com.rakazo.app\";",
+      "replace": "state.containerGroup = \"group.dev.ssilistre.dozo\";",
+      "reason": "upstream's tests on the branded tree: shared-file copies are deleted on cancel, expiry and sweep; the app group is the fork's"
+    },
+    {
+      "file": "infra/sandboxes/supervisor/src/computer-loopback.test.ts",
+      "find": "expect(options.HostConfig.Binds).toEqual([`${homePath}:/home/rakazo`]);",
+      "replace": "expect(options.HostConfig.Binds).toEqual([`${homePath}:/home/dozo`]);",
+      "reason": "upstream's tests on the branded tree: port publication and home volume isolation tests run; the computer's home is /home/dozo"
+    },
+    {
+      "file": "infra/sandboxes/supervisor/src/computer-loopback.test.ts",
+      "find": "Binds: [\"/var/lib/docker/volumes/example_appdata/_data/homes/bot:/home/rakazo\"],",
+      "replace": "Binds: [\"/var/lib/docker/volumes/example_appdata/_data/homes/bot:/home/dozo\"],",
+      "reason": "upstream's tests on the branded tree: port publication and home volume isolation tests run; the computer's home is /home/dozo"
+    },
+    {
+      "file": "infra/sandboxes/supervisor/src/computer-loopback.test.ts",
+      "find": "Target: \"/home/rakazo\",",
+      "replace": "Target: \"/home/dozo\",",
+      "reason": "upstream's tests on the branded tree: port publication and home volume isolation tests run; the computer's home is /home/dozo"
+    },
+    {
+      "file": "infra/sandboxes/supervisor/src/index.test.ts",
+      "find": "[\"screenshots/it's #1%.png\", \"file:///home/rakazo/screenshots/it's%20%231%25.png\"],\n        [\"/image.png\", \"file:///home/rakazo/image.png\"],\n        [\"screenshots/back\\\\slash.png\", \"file:///home/rakazo/screenshots/back/slash.png\"],",
+      "replace": "[\"screenshots/it's #1%.png\", \"file:///home/dozo/screenshots/it's%20%231%25.png\"],\n        [\"/image.png\", \"file:///home/dozo/image.png\"],\n        [\"screenshots/back\\\\slash.png\", \"file:///home/dozo/screenshots/back/slash.png\"],",
+      "reason": "upstream's tests on the branded tree: input containment and command identity tests run; the computer's home is /home/dozo"
+    },
+    {
+      "file": "infra/sandboxes/supervisor/src/index.test.ts",
+      "find": "expect(command).not.toContain(\"/home/rakazo/.browser-profiles/chromium/.\");",
+      "replace": "expect(command).not.toContain(\"/home/dozo/.browser-profiles/chromium/.\");",
+      "reason": "upstream's tests on the branded tree: input containment and command identity tests run; the computer's home is /home/dozo"
+    },
+    {
+      "file": "infra/sandboxes/supervisor/src/index.test.ts",
+      "find": "/^\\/home\\/rakazo\\/\\.browser-profiles\\/chromium-bot-[0-9a-f]+$/,",
+      "replace": "/^\\/home\\/dozo\\/\\.browser-profiles\\/chromium-bot-[0-9a-f]+$/,",
+      "reason": "upstream's tests on the branded tree: input containment and command identity tests run; the computer's home is /home/dozo"
+    },
+    {
+      "file": "infra/sandboxes/supervisor/src/index.test.ts",
+      "find": "\"HOME=/home/rakazo\",\n      \"PATH=/home/rakazo/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\",\n      \"NPM_CONFIG_PREFIX=/home/rakazo/.local\",",
+      "replace": "\"HOME=/home/dozo\",\n      \"PATH=/home/dozo/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\",\n      \"NPM_CONFIG_PREFIX=/home/dozo/.local\",",
+      "reason": "upstream's tests on the branded tree: input containment and command identity tests run; the computer's home is /home/dozo"
+    },
+    {
+      "file": "infra/sandboxes/supervisor/src/page-browser-route.test.ts",
+      "find": "\"HOME=/home/rakazo\",",
+      "replace": "\"HOME=/home/dozo\",",
+      "reason": "upstream's tests on the branded tree: the older-fence refusal test runs; the computer's home is /home/dozo"
+    },
+    {
+      "file": "packages/adapters/src/computers/screens/computer-support.test.ts",
+      "find": "for (const cwd of [undefined, \"\", \".\", \"/\", root, \"/home/rakazo\", \"/home/user\"]) {",
+      "replace": "for (const cwd of [undefined, \"\", \".\", \"/\", root, \"/home/dozo\", \"/home/user\"]) {",
+      "reason": "upstream's tests on the branded tree: workspace path containment tests run; the computer's home is /home/dozo"
+    },
+    {
+      "file": "packages/adapters/src/computers/screens/computer-support.test.ts",
+      "find": "expect(workspaceCwd(root, \"/home/rakazo/notes\", [\"/home/user\"])).toBe(`${root}/notes`);",
+      "replace": "expect(workspaceCwd(root, \"/home/dozo/notes\", [\"/home/user\"])).toBe(`${root}/notes`);",
+      "reason": "upstream's tests on the branded tree: workspace path containment tests run; the computer's home is /home/dozo"
+    },
+    {
+      "file": "packages/adapters/src/computers/screens/computer-support.test.ts",
+      "find": "\"/home/rakazo/../etc\",",
+      "replace": "\"/home/dozo/../etc\",",
+      "reason": "upstream's tests on the branded tree: workspace path containment tests run; the computer's home is /home/dozo"
+    },
+    {
+      "file": "packages/adapters/src/computers/screens/computer-support.test.ts",
+      "find": "expect(resolveBotWorkspacePath(\"team\", \"bot-1\", \"/home/rakazo\")).toBe(\"\");\n    expect(resolveBotWorkspacePath(\"team\", \"bot-1\", \"/home/rakazo/notes/x.md\")).toBe(\"notes/x.md\");\n    expect(resolveBotWorkspacePath(\"team\", \"bot-1\", String.raw`\\home\\rakazo\\notes\\x.md`)).toBe(",
+      "replace": "expect(resolveBotWorkspacePath(\"team\", \"bot-1\", \"/home/dozo\")).toBe(\"\");\n    expect(resolveBotWorkspacePath(\"team\", \"bot-1\", \"/home/dozo/notes/x.md\")).toBe(\"notes/x.md\");\n    expect(resolveBotWorkspacePath(\"team\", \"bot-1\", String.raw`\\home\\dozo\\notes\\x.md`)).toBe(",
+      "reason": "upstream's tests on the branded tree: workspace path containment tests run; the computer's home is /home/dozo"
+    },
+    {
+      "file": "packages/adapters/src/computers/screens/computer-support.test.ts",
+      "find": "expect(resolveBotWorkspacePath(\"team\", \"bot-1\", \"/home/rakazo/shared/brief.md\")).toBe(",
+      "replace": "expect(resolveBotWorkspacePath(\"team\", \"bot-1\", \"/home/dozo/shared/brief.md\")).toBe(",
+      "reason": "upstream's tests on the branded tree: workspace path containment tests run; the computer's home is /home/dozo"
+    },
+    {
+      "file": "packages/adapters/src/computers/screens/computer-support.test.ts",
+      "find": "expect(resolveBotWorkspacePath(\"dedicated\", \"bot-1\", \"/home/rakazo/notes/x.md\")).toBe(",
+      "replace": "expect(resolveBotWorkspacePath(\"dedicated\", \"bot-1\", \"/home/dozo/notes/x.md\")).toBe(",
+      "reason": "upstream's tests on the branded tree: workspace path containment tests run; the computer's home is /home/dozo"
+    },
+    {
+      "file": "packages/adapters/src/computers/screens/computer-support.test.ts",
+      "find": "expect(resolveBotWorkspacePath(\"dedicated\", \"bot-1\", \"/home/rakazo\")).toBe(\"/\");\n    expect(resolveBotWorkspacePath(\"dedicated\", \"bot-1\", String.raw`\\home\\rakazo\\notes\\x.md`)).toBe(",
+      "replace": "expect(resolveBotWorkspacePath(\"dedicated\", \"bot-1\", \"/home/dozo\")).toBe(\"/\");\n    expect(resolveBotWorkspacePath(\"dedicated\", \"bot-1\", String.raw`\\home\\dozo\\notes\\x.md`)).toBe(",
+      "reason": "upstream's tests on the branded tree: workspace path containment tests run; the computer's home is /home/dozo"
+    },
+    {
+      "file": "packages/adapters/src/computers/screens/computer-support.test.ts",
+      "find": "expect(resolveBotWorkspacePath(\"team\", \"bot-1\", \"/home/rakazotest/file.txt\")).toBe(\n      \"home/rakazotest/file.txt\",\n    );\n    expect(() => resolveBotWorkspacePath(\"team\", \"bot-1\", \"/home/rakazo/../x\")).toThrow(",
+      "replace": "expect(resolveBotWorkspacePath(\"team\", \"bot-1\", \"/home/dozotest/file.txt\")).toBe(\n      \"home/dozotest/file.txt\",\n    );\n    expect(() => resolveBotWorkspacePath(\"team\", \"bot-1\", \"/home/dozo/../x\")).toThrow(",
+      "reason": "upstream's tests on the branded tree: workspace path containment tests run; the computer's home is /home/dozo"
+    },
+    {
+      "file": "packages/adapters/src/computers/screens/computer-support.test.ts",
+      "find": "expect(displayBotWorkspacePath(\"team\", \"bot-1\", \"/home/rakazo/bots\", \"bots/bot-1\")).toBe(",
+      "replace": "expect(displayBotWorkspacePath(\"team\", \"bot-1\", \"/home/dozo/bots\", \"bots/bot-1\")).toBe(",
+      "reason": "upstream's tests on the branded tree: workspace path containment tests run; the computer's home is /home/dozo"
+    },
+    {
+      "file": "packages/adapters/src/mcp/oauth/mcp-oauth.test.ts",
+      "find": "expect(registration).toMatchObject({ client_name: \"Rakazo\", application_type: \"native\" });",
+      "replace": "expect(registration).toMatchObject({ client_name: \"Dozo\", application_type: \"native\" });",
+      "reason": "upstream's tests on the branded tree: MCP OAuth PKCE and token exchange tests run; the client name is Dozo"
+    },
+    {
+      "file": "packages/adapters/src/mcp/oauth/mcp-oauth.test.ts",
+      "find": "expect(registration).toMatchObject({ client_name: \"Rakazo\" });",
+      "replace": "expect(registration).toMatchObject({ client_name: \"Dozo\" });",
+      "reason": "upstream's tests on the branded tree: MCP OAuth PKCE and token exchange tests run; the client name is Dozo"
+    },
+    {
+      "file": "packages/adapters/src/mcp/mcp-transport.test.ts",
+      "find": ").rejects.toThrow(\"not installed by Rakazo\");",
+      "replace": ").rejects.toThrow(\"not installed by Dozo\");",
+      "reason": "upstream's tests on the branded tree: only installed package bins launch; the refusal names Dozo"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/hindsight/hindsight-memory-provider.test.ts",
+      "find": "\"A fact a Rakazo AI assistant chose to remember about the people it works for and their work\",",
+      "replace": "\"A fact a Dozo AI assistant chose to remember about the people it works for and their work\",",
+      "reason": "upstream's tests on the branded tree: Hindsight bank isolation and reserved-namespace tests run; copy and message name Dozo"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/hindsight/hindsight-memory-provider.test.ts",
+      "find": "]),\n          context: \"Conversation in Rakazo with Sam, Ada and Bob\",",
+      "replace": "]),\n          context: \"Conversation in Dozo with Sam, Ada and Bob\",",
+      "reason": "upstream's tests on the branded tree: Hindsight bank isolation and reserved-namespace tests run; copy and message name Dozo"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/hindsight/hindsight-memory-provider.test.ts",
+      "find": "context: \"Chat in Rakazo between Sam and Ada, an AI assistant\",",
+      "replace": "context: \"Chat in Dozo between Sam and Ada, an AI assistant\",",
+      "reason": "upstream's tests on the branded tree: Hindsight bank isolation and reserved-namespace tests run; copy and message name Dozo"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/hindsight/hindsight-memory-provider.test.ts",
+      "find": "context: \"Conversation in Rakazo with Sam, Ada and Bob\",",
+      "replace": "context: \"Conversation in Dozo with Sam, Ada and Bob\",",
+      "reason": "upstream's tests on the branded tree: Hindsight bank isolation and reserved-namespace tests run; copy and message name Dozo"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/hindsight/hindsight-memory-provider.test.ts",
+      "find": "context: \"Conversation in Rakazo with Sam, Ada, Bob and Carol\",",
+      "replace": "context: \"Conversation in Dozo with Sam, Ada, Bob and Carol\",",
+      "reason": "upstream's tests on the branded tree: Hindsight bank isolation and reserved-namespace tests run; copy and message name Dozo"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/hindsight/hindsight-memory-provider.test.ts",
+      "find": "context: \"Group chat in Rakazo with Sam, Ada, Bob and Carol\",",
+      "replace": "context: \"Group chat in Dozo with Sam, Ada, Bob and Carol\",",
+      "reason": "upstream's tests on the branded tree: Hindsight bank isolation and reserved-namespace tests run; copy and message name Dozo"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/hindsight/hindsight-memory-provider.test.ts",
+      "find": ").rejects.toThrow(\"Bank names starting with rakazo- are reserved.\");",
+      "replace": ").rejects.toThrow(\"Names of Dozo's own memory banks are reserved.\");",
+      "reason": "upstream's tests on the branded tree: Hindsight bank isolation and reserved-namespace tests run; copy and message name Dozo"
+    },
+    {
+      "file": "packages/adapters/src/providers/memory/hindsight/hindsight-memory-provider.test.ts",
+      "find": ").toThrow(\"Bank names starting with rakazo- are reserved.\");",
+      "replace": ").toThrow(\"Names of Dozo's own memory banks are reserved.\");",
+      "reason": "upstream's tests on the branded tree: Hindsight bank isolation and reserved-namespace tests run; copy and message name Dozo"
+    },
+    {
+      "file": "packages/adapters/src/runtime/context/history-compaction.test.ts",
+      "find": "\"Rakazo-owned compacted context through message sequence 49\",",
+      "replace": "\"Dozo-owned compacted context through message sequence 49\",",
+      "reason": "upstream's tests on the branded tree: the summary is labelled as data; the marker is Dozo-owned"
+    },
+    {
+      "file": "packages/adapters/src/payments/payment-wallets.test.ts",
+      "find": "{ clientName: \"Rakazo\" },",
+      "replace": "{ clientName: \"Dozo\" },",
+      "reason": "upstream's tests on the branded tree: the wallet sign-in keeps its state encrypted; the client name is Dozo"
+    },
+    {
+      "file": "packages/adapters/src/computers/host/user-device-gateway.test.ts",
+      "find": "await expect(result).rejects.toThrow(\"disconnected from Rakazo\");",
+      "replace": "await expect(result).rejects.toThrow(\"disconnected from Dozo\");",
+      "reason": "upstream's tests on the branded tree: revoking a device closes its socket; the error names Dozo"
+    },
+    {
+      "file": "packages/adapters/src/computers/host/user-device-gateway.test.ts",
+      "find": "\"Rakazo could not reach your computer. Check the result before retrying.\",",
+      "replace": "\"Dozo could not reach your computer. Check the result before retrying.\",",
+      "reason": "upstream's tests on the branded tree: revoking a device closes its socket; the error names Dozo"
+    },
+    {
+      "file": "packages/adapters/src/providers/computer/kubernetes/kubernetes-sandbox.test.ts",
+      "find": "volumeMounts: [{ name: \"home\", mountPath: \"/home/rakazo\", subPath: \"homes/team-ab12\" }],",
+      "replace": "volumeMounts: [{ name: \"home\", mountPath: \"/home/dozo\", subPath: \"homes/team-ab12\" }],",
+      "reason": "upstream's tests on the branded tree: Kubernetes home isolation and browser shutdown tests run; the computer's home is /home/dozo"
+    },
+    {
+      "file": "packages/adapters/src/providers/computer/kubernetes/kubernetes-sandbox.test.ts",
+      "find": "mountPath: kind === \"wrong-path\" ? \"/other\" : \"/home/rakazo\",",
+      "replace": "mountPath: kind === \"wrong-path\" ? \"/other\" : \"/home/dozo\",",
+      "reason": "upstream's tests on the branded tree: Kubernetes home isolation and browser shutdown tests run; the computer's home is /home/dozo"
+    },
+    {
+      "file": "packages/adapters/src/providers/computer/kubernetes/kubernetes-sandbox.test.ts",
+      "find": "volumes: [{ name: \"home\", persistentVolumeClaim: { claimName: \"old-claim\" } }],\n          containers: [\n            {\n              name: \"computer\",\n              volumeMounts: [{ name: \"home\", mountPath: \"/home/rakazo\", subPath: \"homes/bot-a\" }],\n            },",
+      "replace": "volumes: [{ name: \"home\", persistentVolumeClaim: { claimName: \"old-claim\" } }],\n          containers: [\n            {\n              name: \"computer\",\n              volumeMounts: [{ name: \"home\", mountPath: \"/home/dozo\", subPath: \"homes/bot-a\" }],\n            },",
+      "reason": "upstream's tests on the branded tree: Kubernetes home isolation and browser shutdown tests run; the computer's home is /home/dozo"
+    },
+    {
+      "file": "packages/adapters/src/providers/computer/kubernetes/kubernetes-sandbox.test.ts",
+      "find": "const pod = {\n        ...readyPod,\n        spec: {\n          volumes: [{ name: \"home\", persistentVolumeClaim: { claimName: \"data-claim\" } }],\n          containers: [\n            {\n              name: \"computer\",\n              volumeMounts: [{ name: \"home\", mountPath: \"/home/rakazo\", subPath: \"homes/bot-a\" }],\n            },\n          ],\n        },",
+      "replace": "const pod = {\n        ...readyPod,\n        spec: {\n          volumes: [{ name: \"home\", persistentVolumeClaim: { claimName: \"data-claim\" } }],\n          containers: [\n            {\n              name: \"computer\",\n              volumeMounts: [{ name: \"home\", mountPath: \"/home/dozo\", subPath: \"homes/bot-a\" }],\n            },\n          ],\n        },",
+      "reason": "upstream's tests on the branded tree: Kubernetes home isolation and browser shutdown tests run; the computer's home is /home/dozo"
+    },
+    {
+      "file": "packages/adapters/src/providers/computer/kubernetes/kubernetes-sandbox.test.ts",
+      "find": "volumeMounts: [{ name: \"home\", mountPath: \"/home/rakazo\", subPath: \"homes/bot-a\" }],",
+      "replace": "volumeMounts: [{ name: \"home\", mountPath: \"/home/dozo\", subPath: \"homes/bot-a\" }],",
+      "reason": "upstream's tests on the branded tree: Kubernetes home isolation and browser shutdown tests run; the computer's home is /home/dozo"
+    },
+    {
+      "file": "packages/adapters/src/providers/computer/kubernetes/kubernetes-sandbox.test.ts",
+      "find": "? [{ name: \"home\", mountPath: \"/home/rakazo\", subPath: \"homes/bot-a\" }]",
+      "replace": "? [{ name: \"home\", mountPath: \"/home/dozo\", subPath: \"homes/bot-a\" }]",
+      "reason": "upstream's tests on the branded tree: Kubernetes home isolation and browser shutdown tests run; the computer's home is /home/dozo"
+    },
+    {
+      "file": "packages/adapters/src/providers/computer/kubernetes/kubernetes-sandbox.test.ts",
+      "find": "expect(command).toContain(\"/home/rakazo\");",
+      "replace": "expect(command).toContain(\"/home/dozo\");",
+      "reason": "upstream's tests on the branded tree: Kubernetes home isolation and browser shutdown tests run; the computer's home is /home/dozo"
+    },
+    {
+      "file": "packages/adapters/src/providers/computer/kubernetes/kubernetes-sandbox.test.ts",
+      "find": "expect(command).not.toContain(\"/home/rakazo\");",
+      "replace": "expect(command).not.toContain(\"/home/dozo\");",
+      "reason": "upstream's tests on the branded tree: Kubernetes home isolation and browser shutdown tests run; the computer's home is /home/dozo"
+    },
+    {
+      "file": "packages/adapters/src/providers/computer/kubernetes/kubernetes-sandbox.test.ts",
+      "find": "expect(command).toContain(\"/home/rakazo/nested/dir\");",
+      "replace": "expect(command).toContain(\"/home/dozo/nested/dir\");",
+      "reason": "upstream's tests on the branded tree: Kubernetes home isolation and browser shutdown tests run; the computer's home is /home/dozo"
+    },
+    {
+      "file": "apps/web/src/pages/shell/bots/agent-import.test.tsx",
+      "find": "importCreate.mockRejectedValue(new Error(\"server down\"));\n    await open(\"Rakazo\");",
+      "replace": "importCreate.mockRejectedValue(new Error(\"server down\"));\n    await open(\"Dozo\");",
+      "reason": "upstream's tests on the branded tree: bot import keeps files and history on the device until chosen; the source card names Dozo"
+    },
+    {
+      "file": "apps/web/src/pages/shell/bots/agent-import.test.tsx",
+      "find": "it(\"lists two files with the same export as two bots, each with its own key\", async () => {\n    await open(\"Rakazo\");",
+      "replace": "it(\"lists two files with the same export as two bots, each with its own key\", async () => {\n    await open(\"Dozo\");",
+      "reason": "upstream's tests on the branded tree: bot import keeps files and history on the device until chosen; the source card names Dozo"
+    },
+    {
+      "file": "apps/web/src/pages/shell/bots/agent-import.test.tsx",
+      "find": "it(\"lists a file that holds no export with why, and imports the others\", async () => {\n    const made: string[] = [];\n    await open(\"Rakazo\", <AgentImportForm onClose={noop} onCreated={(bot) => made.push(bot.id)} />);",
+      "replace": "it(\"lists a file that holds no export with why, and imports the others\", async () => {\n    const made: string[] = [];\n    await open(\"Dozo\", <AgentImportForm onClose={noop} onCreated={(bot) => made.push(bot.id)} />);",
+      "reason": "upstream's tests on the branded tree: bot import keeps files and history on the device until chosen; the source card names Dozo"
+    },
+    {
+      "file": "apps/web/src/pages/shell/bots/agent-import.test.tsx",
+      "find": "expect(container!.textContent).toContain(\"notes.json\");\n    expect(container!.textContent).toContain(\"That isn't a bot export from Rakazo.\");",
+      "replace": "expect(container!.textContent).toContain(\"notes.json\");\n    expect(container!.textContent).toContain(\"That isn't a bot export from Dozo.\");",
+      "reason": "upstream's tests on the branded tree: bot import keeps files and history on the device until chosen; the source card names Dozo"
+    },
+    {
+      "file": "apps/web/src/pages/shell/bots/agent-import.test.tsx",
+      "find": "it(\"sends nothing while the ticked exports are more than one import takes\", async () => {\n    await open(\"Rakazo\");",
+      "replace": "it(\"sends nothing while the ticked exports are more than one import takes\", async () => {\n    await open(\"Dozo\");",
+      "reason": "upstream's tests on the branded tree: bot import keeps files and history on the device until chosen; the source card names Dozo"
+    },
+    {
+      "file": "apps/web/src/pages/shell/bots/agent-import.test.tsx",
+      "find": "const later = JSON.stringify({ ...JSON.parse(exported), history: [] });\n    await open(\"Rakazo\");",
+      "replace": "const later = JSON.stringify({ ...JSON.parse(exported), history: [] });\n    await open(\"Dozo\");",
+      "reason": "upstream's tests on the branded tree: bot import keeps files and history on the device until chosen; the source card names Dozo"
+    },
+    {
+      "file": "apps/web/src/pages/shell/bots/agent-import.test.tsx",
+      "find": "importCreate.mockResolvedValue({ id: \"b\" });\n    await open(\"Rakazo\", <AgentImportForm onClose={noop} onCreated={(bot) => made.push(bot.id)} />);",
+      "replace": "importCreate.mockResolvedValue({ id: \"b\" });\n    await open(\"Dozo\", <AgentImportForm onClose={noop} onCreated={(bot) => made.push(bot.id)} />);",
+      "reason": "upstream's tests on the branded tree: bot import keeps files and history on the device until chosen; the source card names Dozo"
+    },
+    {
+      "file": "apps/web/src/pages/shell/bots/agent-import.test.tsx",
+      "find": "it(\"lists an export too large to send as refused, and imports the others\", async () => {\n    await open(\"Rakazo\");",
+      "replace": "it(\"lists an export too large to send as refused, and imports the others\", async () => {\n    await open(\"Dozo\");",
+      "reason": "upstream's tests on the branded tree: bot import keeps files and history on the device until chosen; the source card names Dozo"
+    },
+    {
+      "file": "apps/web/src/pages/shell/bots/agent-import.test.tsx",
+      "find": "const made: string[] = [];\n    await open(\"Rakazo\", <AgentImportForm onClose={noop} onCreated={(bot) => made.push(bot.id)} />);",
+      "replace": "const made: string[] = [];\n    await open(\"Dozo\", <AgentImportForm onClose={noop} onCreated={(bot) => made.push(bot.id)} />);",
+      "reason": "upstream's tests on the branded tree: bot import keeps files and history on the device until chosen; the source card names Dozo"
+    },
+    {
+      "file": "apps/web/src/pages/shell/bots/agent-import.test.tsx",
+      "find": "importPreview.mockResolvedValue({ ...plan, source: \"rakazo\" });\n    importCreate.mockResolvedValue({ id: \"a\", name: \"Juniper\" });\n    await open(\"Rakazo\", <AgentImportForm onClose={noop} onCreated={(bot) => made.push(bot.id)} />);\n    await choose(exportFile(\"juniper-export.json\"), exportFile(\"juniper-export (1).json\"));",
+      "replace": "importPreview.mockResolvedValue({ ...plan, source: \"rakazo\" });\n    importCreate.mockResolvedValue({ id: \"a\", name: \"Juniper\" });\n    await open(\"Dozo\", <AgentImportForm onClose={noop} onCreated={(bot) => made.push(bot.id)} />);\n    await choose(exportFile(\"juniper-export.json\"), exportFile(\"juniper-export (1).json\"));",
+      "reason": "upstream's tests on the branded tree: bot import keeps files and history on the device until chosen; the source card names Dozo"
+    },
+    {
+      "file": "apps/web/src/pages/shell/bots/agent-import.test.tsx",
+      "find": "await open(\"Rakazo\", <AgentImportForm onClose={noop} onCreated={(bot) => made.push(bot.id)} />);",
+      "replace": "await open(\"Dozo\", <AgentImportForm onClose={noop} onCreated={(bot) => made.push(bot.id)} />);",
+      "reason": "upstream's tests on the branded tree: bot import keeps files and history on the device until chosen; the source card names Dozo"
+    },
+    {
+      "file": "apps/web/src/pages/shell/bots/agent-import.test.tsx",
+      "find": "expect(container!.textContent).toContain(\"That isn't a bot export from Rakazo.\");",
+      "replace": "expect(container!.textContent).toContain(\"That isn't a bot export from Dozo.\");",
+      "reason": "upstream's tests on the branded tree: bot import keeps files and history on the device until chosen; the source card names Dozo"
+    },
+    {
+      "file": "apps/web/src/pages/shell/bots/agent-import.test.tsx",
+      "find": "it(\"names a single export too large to send, with why\", async () => {\n    await open(\"Rakazo\");",
+      "replace": "it(\"names a single export too large to send, with why\", async () => {\n    await open(\"Dozo\");",
+      "reason": "upstream's tests on the branded tree: bot import keeps files and history on the device until chosen; the source card names Dozo"
+    },
+    {
+      "file": "apps/web/src/pages/shell/bots/agent-import.test.tsx",
+      "find": "it(\"lists a single zip too large to read as refused, rather than failing the choice\", async () => {\n    await open(\"Rakazo\");",
+      "replace": "it(\"lists a single zip too large to read as refused, rather than failing the choice\", async () => {\n    await open(\"Dozo\");",
+      "reason": "upstream's tests on the branded tree: bot import keeps files and history on the device until chosen; the source card names Dozo"
+    },
+    {
+      "file": "apps/web/src/pages/shell/bots/agent-import.test.tsx",
+      "find": "await open(\"Rakazo\");",
+      "replace": "await open(\"Dozo\");",
+      "reason": "upstream's tests on the branded tree: bot import keeps files and history on the device until chosen; the source card names Dozo"
+    },
+    {
       "file": "packages/page-kit/src/components.ts",
       "find": "PAGE_KIT_MODULE = \"rakazo/page\"",
       "replace": "PAGE_KIT_MODULE = \"dozo/page\"",
@@ -10002,6 +10614,60 @@
       "reason": "upstream test fixture: the fork's auth reads its own tables (bans, site settings, the verification-mail limit) with raw SQL, which this fake database lacks; they are given empty here, and a rate-limit upsert answers its first count, as Postgres would"
     },
     {
+      "file": "packages/auth/src/identity-trust.test.ts",
+      "find": "subject: \"Your Rakazo confirmation code\",",
+      "replace": "subject: \"Your Dozo confirmation code\",",
+      "reason": "upstream's tests on the branded tree: email-code sign-in and identity confirmation (single-use codes) run; the mail subjects name Dozo"
+    },
+    {
+      "file": "packages/auth/src/identity-trust.test.ts",
+      "find": "expect(f.messages.at(-1)).toMatchObject({ subject: \"Tu código de confirmación de Rakazo\" });",
+      "replace": "expect(f.messages.at(-1)).toMatchObject({ subject: \"Tu código de confirmación de Dozo\" });",
+      "reason": "upstream's tests on the branded tree: email-code sign-in and identity confirmation (single-use codes) run; the mail subjects name Dozo"
+    },
+    {
+      "file": "packages/auth/src/identity-trust.test.ts",
+      "find": "expect(f.messages[0]).toMatchObject({ subject: \"Verify your Rakazo email\" });",
+      "replace": "expect(f.messages[0]).toMatchObject({ subject: \"Verify your Dozo email\" });",
+      "reason": "upstream's tests on the branded tree: email-code sign-in and identity confirmation (single-use codes) run; the mail subjects name Dozo"
+    },
+    {
+      "file": "packages/auth/src/identity-trust.test.ts",
+      "find": "subject: \"Your Rakazo sign-in code\",",
+      "replace": "subject: \"Your Dozo sign-in code\",",
+      "reason": "upstream's tests on the branded tree: email-code sign-in and identity confirmation (single-use codes) run; the mail subjects name Dozo"
+    },
+    {
+      "file": "packages/auth/src/identity-trust.test.ts",
+      "find": "    const { user } = (await (await f.signup()).json()) as { user: { id: string } };\n    expect(\n      (await f.request(\"/request-password-reset\"",
+      "replace": "    const { user } = (await (await f.signup()).json()) as { user: { id: string } };\n    f.data.user![0]!.emailVerified = true;\n    expect(\n      (await f.request(\"/request-password-reset\"",
+      "reason": "upstream's tests on the branded tree (required verification: with a mail provider a password signup opens no session): the fixture account is marked verified, so the hashed reset-token test runs"
+    },
+    {
+      "file": "packages/auth/src/identity-trust.test.ts",
+      "find": "    const { token: first } = (await (await f.signup()).json()) as { token: string };\n    const { token: second }",
+      "replace": "    await f.signup();\n    f.data.user![0]!.emailVerified = true;\n    const { token: first } = (await (await f.signin()).json()) as { token: string };\n    const { token: second }",
+      "reason": "upstream's tests on the branded tree (required verification: with a mail provider a password signup opens no session): the fixture account is marked verified and signs in twice, so the session-ending tests run"
+    },
+    {
+      "file": "packages/auth/src/identity-trust.test.ts",
+      "find": "    const squatter = await f.signup();\n    const { token } = (await squatter.json()) as { token: string };",
+      "replace": "    const { token } = await f.legacyAccount();",
+      "reason": "upstream's tests on the branded tree (required verification: with a mail provider a password signup opens no session): the squatter holds an unverified session from before mail delivery, so the takeover-cleanup test runs"
+    },
+    {
+      "file": "packages/auth/src/identity-trust.test.ts",
+      "find": "  it(\"drops credentials an unverified account added before its mailbox owner signed in\", async () => {\n    const f = passkeyFixture();\n    const { token } = (await (await f.signup()).json()) as { token: string };",
+      "replace": "  it(\"drops credentials an unverified account added before its mailbox owner signed in\", async () => {\n    const f = passkeyFixture();\n    const { token } = await f.legacyAccount();",
+      "reason": "upstream's tests on the branded tree (required verification: with a mail provider a password signup opens no session): the account starts unverified with a session from before mail delivery, so the squatter passkey drop test runs"
+    },
+    {
+      "file": "packages/auth/src/identity-trust.test.ts",
+      "find": "  it(\"keeps a verified account's passkeys on code sign-in\", async () => {\n    const f = passkeyFixture();\n    const { token } = (await (await f.signup()).json()) as { token: string };",
+      "replace": "  it(\"keeps a verified account's passkeys on code sign-in\", async () => {\n    const f = passkeyFixture();\n    const { token } = await f.legacyAccount();",
+      "reason": "upstream's tests on the branded tree (required verification: with a mail provider a password signup opens no session): the account starts unverified with a session from before mail delivery, so the passkey retention test runs"
+    },
+    {
       "file": "packages/auth/src/password-policy.test.ts",
       "find": "    authData: data,\n    deploymentSettings: {\n      findUnique: vi.fn(async () => ({\n",
       "replace": "    authData: data,\n    $queryRaw: vi.fn(async (sql: TemplateStringsArray) =>\n      sql.join(\"\").includes('\"rateLimit\"') ? [{ count: 1 }] : [],\n    ),\n    deploymentSettings: {\n      findUnique: vi.fn(async () => ({\n",
@@ -10030,6 +10696,12 @@
       "find": "it(\"preserves readable numbered account names on writes\", async () => {\n  const auth = createAuth({} as never, {",
       "replace": "it(\"preserves readable numbered account names on writes\", async () => {\n  const auth = createAuth({ $queryRaw: async () => [] } as never, {",
       "reason": "upstream test fixture: the fork's auth reads its own tables (bans, site settings, the verification-mail limit) with raw SQL, which this fake database lacks; they are given empty here, and a rate-limit upsert answers its first count, as Postgres would"
+    },
+    {
+      "file": "packages/auth/src/index.test.ts",
+      "find": "subject: \"Reset your Rakazo password\",",
+      "replace": "subject: \"Reset your Dozo password\",",
+      "reason": "upstream's tests on the branded tree: the reset link stays escaped; the mail subject names Dozo"
     },
     {
       "file": "apps/api/src/calls/calls.test.ts",
@@ -12066,6 +12738,18 @@
         "packages/adapters/src/dozo-watch-command-rules.ts"
       ],
       "reason": "command rules: upstream's routine watch test fakes the database without raw queries, so the fork's block check is replaced there as other fork reads are; it has its own test"
+    },
+    {
+      "file": "packages/adapters/src/routines/routine-watch.test.ts",
+      "find": "expect(watchFolder(\"team\", \"bot-1\")).toBe(\"/home/rakazo/bots/bot-1\");\n    expect(watchFolder(\"dedicated\", \"bot-1\")).toBe(\"/home/rakazo\");",
+      "replace": "expect(watchFolder(\"team\", \"bot-1\")).toBe(\"/home/dozo/bots/bot-1\");\n    expect(watchFolder(\"dedicated\", \"bot-1\")).toBe(\"/home/dozo\");",
+      "reason": "upstream's tests on the branded tree: file watch path containment tests run; the computer's home is /home/dozo"
+    },
+    {
+      "file": "packages/adapters/src/routines/routine-watch.test.ts",
+      "find": "expect(resolveWatchPath(\"team\", \"bot-1\", \"/home/rakazo/bots/bot-1/inbox/../notes\")).toBe(\n      \"/home/rakazo/bots/bot-1/notes\",\n    );\n    expect(resolveWatchPath(\"team\", \"bot-1\", \"notes\")).toBe(\"/home/rakazo/bots/bot-1/notes\");\n  });\n  it.each([\"/etc\", \"../bot-2\", \"/home/rakazo/bots/bot-1/../../shared\", \"shared/../../other\"])(",
+      "replace": "expect(resolveWatchPath(\"team\", \"bot-1\", \"/home/dozo/bots/bot-1/inbox/../notes\")).toBe(\n      \"/home/dozo/bots/bot-1/notes\",\n    );\n    expect(resolveWatchPath(\"team\", \"bot-1\", \"notes\")).toBe(\"/home/dozo/bots/bot-1/notes\");\n  });\n  it.each([\"/etc\", \"../bot-2\", \"/home/dozo/bots/bot-1/../../shared\", \"shared/../../other\"])(",
+      "reason": "upstream's tests on the branded tree: file watch path containment tests run; the computer's home is /home/dozo"
     },
     {
       "file": "apps/mobile/components/thread/thread-run-error.ts",
@@ -19488,6 +20172,42 @@
       "find": "expect(dockerfile).not.toMatch(/libreoffice/i);",
       "replace": "for (const name of [\n      \"libreoffice-writer-nogui\",\n      \"libreoffice-calc-nogui\",\n      \"libreoffice-impress-nogui\",\n    ]) {\n      expect(dockerfile).toContain(name);\n    }\n    expect(dockerfile).not.toMatch(/\\blibreoffice(?!-(?:writer|calc|impress)-nogui\\b)[\\w-]*/);",
       "reason": "bot computer tools: upstream's test forbids any libreoffice text in the image. The commit that added it installed only text extractors and wrote no reason, so its guard is read as keeping a heavy office suite out. This image installs the three headless converters (writer, calc and impress, `-nogui`) on purpose, so the test now asks for exactly those three and still rejects any other libreoffice package: the gui, gtk and java parts and the meta package"
+    },
+    {
+      "file": "infra/sandboxes/supervisor/src/computer-spec.test.ts",
+      "find": "expect(options.HostConfig.Binds).toEqual([\"/var/rakazo/homes/abc:/home/rakazo\"]);\n    expect(options.Env).toContain(\n      \"PATH=/home/rakazo/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\",\n    );\n    expect(options.Env).toContain(\"NPM_CONFIG_PREFIX=/home/rakazo/.local\");",
+      "replace": "expect(options.HostConfig.Binds).toEqual([\"/var/rakazo/homes/abc:/home/dozo\"]);\n    expect(options.Env).toContain(\n      \"PATH=/home/dozo/.local/bin:/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\",\n    );\n    expect(options.Env).toContain(\"NPM_CONFIG_PREFIX=/home/dozo/.local\");",
+      "reason": "upstream's tests on the branded tree: home mount and host mount tests run; the computer's home is /home/dozo"
+    },
+    {
+      "file": "infra/sandboxes/supervisor/src/computer-spec.test.ts",
+      "find": "\"/srv/docs:/home/rakazo/docs\",",
+      "replace": "\"/srv/docs:/home/dozo/docs\",",
+      "reason": "upstream's tests on the branded tree: home mount and host mount tests run; the computer's home is /home/dozo"
+    },
+    {
+      "file": "infra/sandboxes/supervisor/src/computer-spec.test.ts",
+      "find": "expect(bound.Binds).toEqual([\"/data/x:/home/rakazo\"]);",
+      "replace": "expect(bound.Binds).toEqual([\"/data/x:/home/dozo\"]);",
+      "reason": "upstream's tests on the branded tree: home mount and host mount tests run; the computer's home is /home/dozo"
+    },
+    {
+      "file": "infra/sandboxes/supervisor/src/computer-spec.test.ts",
+      "find": "expect(volume.Mounts?.[0]).toMatchObject({ Type: \"volume\", Target: \"/home/rakazo\" });",
+      "replace": "expect(volume.Mounts?.[0]).toMatchObject({ Type: \"volume\", Target: \"/home/dozo\" });",
+      "reason": "upstream's tests on the branded tree: home mount and host mount tests run; the computer's home is /home/dozo"
+    },
+    {
+      "file": "infra/sandboxes/supervisor/src/computer-spec.test.ts",
+      "find": "const home = { Type: \"bind\", Source: \"/data/x\", Target: \"/home/rakazo\" };",
+      "replace": "const home = { Type: \"bind\", Source: \"/data/x\", Target: \"/home/dozo\" };",
+      "reason": "upstream's tests on the branded tree: home mount and host mount tests run; the computer's home is /home/dozo"
+    },
+    {
+      "file": "infra/sandboxes/supervisor/src/computer-spec.test.ts",
+      "find": "Target: \"/home/rakazo\",",
+      "replace": "Target: \"/home/dozo\",",
+      "reason": "upstream's tests on the branded tree: home mount and host mount tests run; the computer's home is /home/dozo"
     },
     {
       "file": "infra/sandboxes/supervisor/src/routes.ts",
