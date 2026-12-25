@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { Prisma } from "./database/client.js";
 import {
   dozoAnswersFor,
+  dozoMemberAllowsOnly,
   dozoOthersAllowRefused,
   dozoSameDraft,
 } from "./dozo-space-owner-answers.js";
@@ -63,13 +64,15 @@ describe("a saved card's use or a payment on another member's card", () => {
     dozoOthersAllowRefused(run, by, answer, effect);
 
   it.each([
-    ["a saved card", card],
-    ["a purchase", purchase],
-    ["a sign-in with a purchase", both],
-    ["a paid request", { kind: "paid_request", request: { url: "https://api.test" } }],
-    ["a wallet purchase", { kind: "request_purchase", request: {} }],
-    ["a page action it cannot read", { kind: "browser_act", request: null }],
-  ])("lets only the run's member allow %s; anyone else only denies", (_, effect) => {
+    ["a saved card", card, "payment"],
+    ["a purchase", purchase, "payment"],
+    ["a sign-in with a purchase", both, "payment"],
+    ["a paid request", { kind: "paid_request", request: { url: "https://api.test" } }, "payment"],
+    ["a wallet purchase", { kind: "request_purchase", request: {} }, "payment"],
+    ["a page action it cannot read", { kind: "browser_act", request: null }, "action"],
+  ])("lets only the run's member allow %s; anyone else only denies", (_, effect, why) => {
+    // The card tells the owner why: only a payment is called one.
+    expect(dozoMemberAllowsOnly(effect)).toBe(why);
     for (const other of ["ada", "bob"]) {
       expect(refused(other, "allow", effect)).toBe(true);
       expect(refused(other, "deny", effect)).toBe(false);
@@ -83,5 +86,6 @@ describe("a saved card's use or a payment on another member's card", () => {
     ["a connector call", { kind: "mcp_call", request: ["catalog", "direct", {}] }],
   ])("keeps the owner's Allow once on %s", (_, effect) => {
     expect(refused("ada", "allow", effect)).toBe(false);
+    expect(dozoMemberAllowsOnly(effect)).toBe(false);
   });
 });

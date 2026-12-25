@@ -77,9 +77,11 @@ describe("the answers a card offers its viewer", () => {
       ],
     };
     const login = { ...pay, approvalEffectId: "login" };
+    const page = { ...pay, approvalEffectId: "page" };
     const snap = {
       othersCardAnswers: ["allow", "deny"],
-      othersDenyOnly: ["pay"],
+      othersDenyOnly: ["pay", "page"],
+      othersPayments: ["pay"],
       activeRuns: [
         { id: "graces", userId: "grace" },
         { id: "adas", userId: "ada" },
@@ -87,17 +89,23 @@ describe("the answers a card offers its viewer", () => {
       messages: [
         { id: "m1", runId: "graces", blocks: [pay] },
         { id: "m2", runId: "graces", blocks: [login] },
+        { id: "m3", runId: "graces", blocks: [page] },
       ],
     };
-    const [card, other] = dozoOfferedAnswers(snap, "ada")!.map((message) => message.blocks[0]);
-    expect(card).toMatchObject({ denyOnly: true });
-    expect(isApprovalAskBlock(card as typeof pay)).toBe(true);
+    const [paid, other, unread] = dozoOfferedAnswers(snap, "ada")!.map(
+      (message) => message.blocks[0],
+    );
+    // The card says why: only a payment is called one.
+    expect(paid).toMatchObject({ denyOnly: "payment" });
+    expect(unread).toMatchObject({ denyOnly: "action" });
+    expect(isApprovalAskBlock(paid as typeof pay)).toBe(true);
     expect("denyOnly" in other!).toBe(false);
     // A bulk answer gives it Deny alone.
     const offered = dozoOfferedAnswers(snap, "ada")!;
     expect(dozoBulkApprovalCards(offered).map((each) => each.answers)).toEqual([
       ["deny"],
       ["allow", "deny"],
+      ["deny"],
     ]);
     expect(
       dozoOfferedAnswers(snap, "grace")!.some((message) => "denyOnly" in message.blocks[0]!),

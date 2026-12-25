@@ -534,5 +534,7 @@
  "You can't answer this card that way.": "你無法以這種方式回答此卡片。",
  "That answer doesn't fit this card.": "這個回答不適用於此卡片。",
  "Trusted": "受信任",
- "Acts without asking. Block rules still apply.": "無需詢問即可執行。封鎖規則仍然適用。"
+ "Acts without asking. Block rules still apply.": "無需詢問即可執行。封鎖規則仍然適用。",
+ "Only the member who started the request can allow this action.": "只有發起此請求的成員可以允許此操作。",
+ "Only the member who started the request can allow this payment.": "只有發起此請求的成員可以允許這筆付款。"
 }

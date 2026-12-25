@@ -549,5 +549,7 @@
  "You can't answer this card that way.": "No puedes responder esta tarjeta de esa forma.",
  "That answer doesn't fit this card.": "Esa respuesta no encaja con esta tarjeta.",
  "Trusted": "De confianza",
- "Acts without asking. Block rules still apply.": "Actúa sin preguntar. Las reglas de bloqueo siguen aplicándose."
+ "Acts without asking. Block rules still apply.": "Actúa sin preguntar. Las reglas de bloqueo siguen aplicándose.",
+ "Only the member who started the request can allow this action.": "Solo el miembro que inició la solicitud puede permitir esta acción.",
+ "Only the member who started the request can allow this payment.": "Solo el miembro que inició la solicitud puede permitir este pago."
 }

@@ -613,5 +613,7 @@
  "You can't answer this card that way.": "Je kunt deze kaart niet op die manier beantwoorden.",
  "That answer doesn't fit this card.": "Dat antwoord past niet bij deze kaart.",
  "Trusted": "Vertrouwd",
- "Acts without asking. Block rules still apply.": "Handelt zonder te vragen. Blokkeerregels blijven gelden."
+ "Acts without asking. Block rules still apply.": "Handelt zonder te vragen. Blokkeerregels blijven gelden.",
+ "Only the member who started the request can allow this action.": "Alleen het lid dat het verzoek startte, kan deze actie toestaan.",
+ "Only the member who started the request can allow this payment.": "Alleen het lid dat het verzoek startte, kan deze betaling toestaan."
 }

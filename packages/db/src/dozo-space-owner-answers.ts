@@ -41,17 +41,21 @@ const PAYING_KINDS: readonly string[] = ["paid_request", "request_purchase"];
 const PAGE_KINDS: readonly string[] = ["browser_act", "computer_act"];
 
 /**
- * An approval only its run's member may allow: the use of a saved card, or a payment. The owner
- * only denies it. Read from the stored request, never the card's words; a page tool's request that
- * cannot be read counts as one, so the owner stays on Deny.
+ * An approval only its run's member may allow, and why: `payment` when it pays or types a saved
+ * card, `action` when its page request cannot be read (the owner stays on Deny). Read from the
+ * stored request, never the card's words. False for any other card. The owner only denies one.
  */
-export function dozoMemberAllowsOnly(effect: { kind: string; request: unknown }): boolean {
-  if (PAYING_KINDS.includes(effect.kind)) return true;
+export function dozoMemberAllowsOnly(effect: {
+  kind: string;
+  request: unknown;
+}): "payment" | "action" | false {
+  if (PAYING_KINDS.includes(effect.kind)) return "payment";
   const request = effect.request;
   if (!request || typeof request !== "object" || Array.isArray(request))
-    return PAGE_KINDS.includes(effect.kind);
+    return PAGE_KINDS.includes(effect.kind) && "action";
   const { cardApproval, purchaseApproval } = request as Record<string, unknown>;
-  return cardApproval != null || purchaseApproval != null;
+  // A saved card is typed only into a checkout ("Pay with <card> on <site>?").
+  return (cardApproval != null || purchaseApproval != null) && "payment";
 }
 
 /** Whether `answer` on this card is refused: another person's anything but Deny on a card or payment. */
@@ -61,7 +65,9 @@ export function dozoOthersAllowRefused(
   answer: string,
   effect: { kind: string; request: unknown },
 ): boolean {
-  return run.userId !== answeredByUserId && answer !== "deny" && dozoMemberAllowsOnly(effect);
+  return (
+    run.userId !== answeredByUserId && answer !== "deny" && dozoMemberAllowsOnly(effect) !== false
+  );
 }
 
 /** The draft the owner let go ahead is the one the bot wrote, word for word. */

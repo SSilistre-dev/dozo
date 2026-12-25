@@ -1276,7 +1276,10 @@ tools) for the same member's later runs in that chat only.
   `purchaseApproval`, or the tool is `paid_request` or `request_purchase`) the owner may only
   deny: only the run's member allows a payment. The chat's snapshot names those cards
   (`othersDenyOnly`), so web and mobile offer the owner Deny alone; an older client's Allow is
-  refused. Sign-in and every other card are unchanged.
+  refused. Sign-in and every other card are unchanged. Under its Deny the card says why: "Only the
+  member who started the request can allow this payment." (`othersPayments` names those that pay or
+  type a saved card), or "this action" for a page action whose request cannot be read
+  (`dozo-deny-only-note.tsx`, web and mobile). The run's member's own card says nothing.
 - Where it is kept: `dozo_chat_allows` (one row per chat, member and target;
   `packages/db/src/dozo-chat-allows.ts`), never as an approval rule, so Settings › Rules never lists
   it. Deleting the chat deletes its rows, archiving an extra chat clears them (one brought back
