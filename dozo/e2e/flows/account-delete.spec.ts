@@ -33,6 +33,10 @@ test("account: deleted with its password, and its sign-in is refused afterwards"
     await expect(page).not.toHaveURL(/\/sign-in/);
 
     await password.fill(PASSWORD);
+    guard.allow(
+      /401 POST [^ ]*\/rpc\//,
+      "FINDING: reads already on their way when the account goes are refused before the page leaves",
+    );
     await remove.click();
     await expect(page).toHaveURL(/\/sign-in/);
 
