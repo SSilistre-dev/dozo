@@ -12,6 +12,8 @@ export { expect } from "@playwright/test";
  */
 export type Guard = {
   allow(pattern: RegExp, reason: string): void;
+  /** Like `allow`, for what happens from this call on only: an earlier match still fails. */
+  allowFromNow(pattern: RegExp, reason: string): void;
   /** The page leaves the app for a third party's (a payment page): stop judging what it logs. */
   leaveApp(): void;
   /** A page of another browser (another account): watched too, and its screen is the picture. */
@@ -37,7 +39,7 @@ function shotName(info: TestInfo) {
 /** Records the problems a page shows; `problems()` lists the ones no allowance covers. */
 function watch(page: Page) {
   const seen: string[] = [];
-  const allowed: RegExp[] = [];
+  const allowed: Array<{ pattern: RegExp; from: number }> = [];
   let watching = true;
   page.on("console", (message) => {
     if (!watching || message.type() !== "error") return;
@@ -68,13 +70,16 @@ function watch(page: Page) {
     seen.push(`${response.status()} ${response.request().method()} ${url.host}${url.pathname}`);
   });
   return {
-    allow(pattern: RegExp) {
-      allowed.push(pattern);
+    allow(pattern: RegExp, fromNow = false) {
+      allowed.push({ pattern, from: fromNow ? seen.length : 0 });
     },
     leave() {
       watching = false;
     },
-    problems: () => seen.filter((line) => !allowed.some((pattern) => pattern.test(line))),
+    problems: () =>
+      seen.filter(
+        (line, index) => !allowed.some(({ pattern, from }) => index >= from && pattern.test(line)),
+      ),
   };
 }
 
@@ -92,6 +97,9 @@ export const test = base.extend<{ guard: Guard }>({
         allow: (pattern) => {
           allowed.push(pattern);
           for (const watcher of watchers) watcher.allow(pattern);
+        },
+        allowFromNow: (pattern) => {
+          for (const watcher of watchers) watcher.allow(pattern, true);
         },
         leaveApp: () => {
           for (const watcher of watchers) watcher.leave();

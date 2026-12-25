@@ -8,7 +8,7 @@ import { expect, SIGNED_OUT, test } from "./flow";
  */
 test.use({ storageState: SIGNED_OUT });
 
-test("kayıt, çıkış, yeniden giriş", async ({ page }) => {
+test("kayıt, çıkış, yeniden giriş", async ({ page, guard }) => {
   const email = uniqueEmail("auth");
   const capabilities = await (await page.request.get("/api/auth/capabilities")).json();
   await page.goto("/sign-up?lang=tr");
@@ -35,6 +35,8 @@ test("kayıt, çıkış, yeniden giriş", async ({ page }) => {
   await page.getByRole("button", { name: "Daha sonra" }).click();
   await page.waitForURL(/\/app\/[^/?]+/);
   await page.getByRole("button", { name: /hesap menüsü/ }).click();
+  // The app's first reads may still be on their way when the session ends: a 401 from here on.
+  guard.allowFromNow(/^401 POST [^ ]*\/rpc\//, "reads in flight when the session ends");
   await page.getByText("Çıkış yap", { exact: true }).click();
   await page.waitForURL(/\/sign-in/);
   await expect(page.getByRole("heading", { name: "Dozo'da oturum açın" })).toBeVisible();

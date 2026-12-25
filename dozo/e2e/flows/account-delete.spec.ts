@@ -33,10 +33,9 @@ test("account: deleted with its password, and its sign-in is refused afterwards"
     await expect(page).not.toHaveURL(/\/sign-in/);
 
     await password.fill(PASSWORD);
-    guard.allow(
-      /401 POST [^ ]*\/rpc\//,
-      "FINDING: reads already on their way when the account goes are refused before the page leaves",
-    );
+    // Reads the app starts while the deletion runs (its own change signals) can land after the
+    // session is gone; the page then leaves for sign-in. Only from here on, and only a 401.
+    guard.allowFromNow(/^401 POST [^ ]*\/rpc\//, "reads in flight when the account is deleted");
     await remove.click();
     await expect(page).toHaveURL(/\/sign-in/);
 
