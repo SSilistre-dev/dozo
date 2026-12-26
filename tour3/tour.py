@@ -321,7 +321,102 @@ class WD:
         return name
 
 
-wd = WD()
+class CDP:
+    """WebView2 through its DevTools port (WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS), as WD on Windows."""
+    PORT = 9333
+
+    def __init__(self):
+        self.ws = None; self.n = 0; self.sid = None; self.proc = None
+
+    def start(self):
+        import websocket
+        env = dict(os.environ, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=f"--remote-debugging-port={self.PORT} --remote-allow-origins=*")
+        self.proc = subprocess.Popen([APP], env=env)
+        def target():
+            with urllib.request.urlopen(f"http://127.0.0.1:{self.PORT}/json", timeout=5) as r:
+                pages = [t for t in json.loads(r.read()) if t.get("type") == "page"]
+            return pages[0]["webSocketDebuggerUrl"] if pages else None
+        url = wait(target, 60)
+        if not url:
+            note("no DevTools page target"); return False
+        self.ws = websocket.create_connection(url, timeout=60, suppress_origin=True)
+        self.sid = "cdp"
+        wait(main_window, 30); time.sleep(2)
+        return True
+
+    def send(self, method, params=None):
+        if not self.ws:
+            return {"error": "no connection"}
+        self.n += 1
+        try:
+            self.ws.send(json.dumps({"id": self.n, "method": method, "params": params or {}}))
+            while True:
+                m = json.loads(self.ws.recv())
+                if m.get("id") == self.n:
+                    return m.get("result", {"error": m.get("error")})
+        except Exception as e:
+            self.ws = None
+            return {"error": repr(e)}
+
+    def quit(self):
+        try:
+            self.ws and self.ws.close()
+        except Exception:
+            pass
+        self.ws = None; self.sid = None
+
+    def _eval(self, expr):
+        got = self.send("Runtime.evaluate", {"expression": expr, "returnByValue": True, "awaitPromise": True})
+        if "error" in got and "result" not in got:
+            if not self.ws and self._reconnect():
+                got = self.send("Runtime.evaluate", {"expression": expr, "returnByValue": True, "awaitPromise": True})
+            else:
+                raise RuntimeError(str(got)[:300])
+        if got.get("exceptionDetails"):
+            raise RuntimeError(str(got["exceptionDetails"])[:300])
+        return got.get("result", {}).get("value")
+
+    def _reconnect(self):
+        try:
+            import websocket
+            with urllib.request.urlopen(f"http://127.0.0.1:{self.PORT}/json", timeout=5) as r:
+                pages = [t for t in json.loads(r.read()) if t.get("type") == "page"]
+            self.ws = websocket.create_connection(pages[0]["webSocketDebuggerUrl"], timeout=60, suppress_origin=True)
+            return True
+        except Exception:
+            return False
+
+    def url(self):
+        try:
+            return self._eval("location.href") or ""
+        except Exception:
+            return ""
+
+    def go(self, url):
+        r = self.send("Page.navigate", {"url": url}); time.sleep(2); return r
+
+    def js(self, body, *args):
+        expr = "(() => { const __r = (function(){" + JS_PRE + body + "}).apply(null, " + json.dumps(list(args)) + "); return (__r instanceof Node) ? true : __r; })()"
+        return self._eval(expr)
+
+    def js_async(self, body, *args):
+        return self._eval("new Promise((done) => {" + JS_PRE + body + "})")
+
+    def text(self):
+        try:
+            return self._eval("document.body ? document.body.innerText : ''") or ""
+        except Exception:
+            return ""
+
+    def shot(self, name):
+        screen(name)
+        got = self.send("Page.captureScreenshot", {})
+        if isinstance(got, dict) and got.get("data"):
+            (OUT / f"{name}.wd.png").write_bytes(base64.b64decode(got["data"]))
+        return name
+
+
+wd = CDP() if WIN else WD()
 
 
 def real_click(expr, n=1, button=1):
@@ -424,6 +519,8 @@ def app_running():
 
 
 def relaunch():
+    if WIN:
+        wd.quit()
     wd.sid = None
     if not wait(lambda: not app_running(), 90):
         note("app still running after close; killing")
@@ -518,17 +615,16 @@ def onboarding():
              ("[...document.querySelectorAll('[role=combobox]')].find(e => /Provider/.test(e.getAttribute('aria-label') || '') || (e.id && document.querySelector('label[for=\"'+e.id+'\"]')?.innerText.includes('Provider')))", None),
              ("byName('OpenAI-compatible')[0]", None)]
     for expr, _ in steps:
-        ref = wait(lambda: wd.js("return " + expr), 20)
-        if not ref:
-            note("onboarding: not found", expr); return False
-        wd.el_click(ref); time.sleep(0.8)
-    field = wait(lambda: wd.js("return [...document.querySelectorAll('input')].find(e => /OpenAI-compatible server URL/.test(e.getAttribute('aria-label') || '') || (e.id && document.querySelector('label[for=\"'+e.id+'\"]')?.innerText.includes('server URL')))"), 20)
-    wd.el_type(field, MODEL_URL); time.sleep(2)
-    for expr in ("byName('Choose a model')[0]", "byName('dozo-e2e-model')[0]", "byName('Continue')[0]"):
-        ref = wait(lambda: wd.js("return " + expr), 30)
-        if not ref:
+        if not wait(lambda: wd.js("return !!(" + expr + ")"), 20):
             note("onboarding: not found", expr); wd.shot("onboarding-stuck"); return False
-        wd.el_click(ref); time.sleep(1)
+        real_click(expr); time.sleep(0.8)
+    field = "[...document.querySelectorAll('input')].find(e => /OpenAI-compatible server URL/.test(e.getAttribute('aria-label') || '') || (e.id && document.querySelector('label[for=\"'+e.id+'\"]')?.innerText.includes('server URL')))"
+    wait(lambda: wd.js("return !!(" + field + ")"), 20)
+    real_click(field); key("ctrl+a"); type_(MODEL_URL); time.sleep(2)
+    for expr in ("byName('Choose a model')[0]", "byName('dozo-e2e-model')[0]", "byName('Continue')[0]"):
+        if not wait(lambda: wd.js("return !!(" + expr + ")"), 30):
+            note("onboarding: not found", expr); wd.shot("onboarding-stuck"); return False
+        real_click(expr); time.sleep(1)
     return wait(lambda: "/app/" in wd.url(), 60)
 
 

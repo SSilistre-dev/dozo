@@ -43,7 +43,6 @@ jobs:
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends xvfb xdotool openbox wmctrl x11-utils imagemagick xclip \
             python3-gi gir1.2-gtk-3.0 webkit2gtk-driver dbus-x11 "$(ls "$PWD"/pkg/*.deb | head -1)"
-          dpkg -L dozo | grep -E 'bin/' || true
           cargo install tauri-driver --locked -q
       - name: Offline model and two accounts
         run: bash tour3/stack-setup.sh
@@ -57,7 +56,7 @@ jobs:
           export OPENED_LOG="$PWD/fake/opened.log" DRAG_SOURCE="$PWD/dozo/desktop/tests/drag_source.py"
           export PATH="$PWD/fake:$HOME/.cargo/bin:$PATH"
           source "$RUNNER_TEMP/tour.env"
-          BIN="$(command -v dozo-desktop || dpkg -L dozo | grep -m1 'bin/dozo')"
+          BIN="$(dpkg-deb -c pkg/*.deb | awk '{print $6}' | grep -m1 '^\./usr/bin/' | sed 's#^\.##')"; echo "binary: $BIN"
           cat > run.sh <<'EOF'
           openbox & sleep 1
           tauri-driver --port 4444 > out/driver.log 2>&1 &
@@ -115,7 +114,7 @@ jobs:
           export OPENED_LOG="$PWD/fake/opened.log" DRAG_SOURCE="$PWD/dozo/desktop/tests/drag_source.py"
           export PATH="$PWD/fake:$HOME/.cargo/bin:$PATH" MODEL_URL=http://127.0.0.1:8799/v1
           export DOZO_HOSTED_LOGIN_ISSUER=http://127.0.0.1:8788
-          BIN="$(command -v dozo-desktop || dpkg -L dozo | grep -m1 'bin/dozo')"
+          BIN="$(dpkg-deb -c pkg/*.deb | awk '{print $6}' | grep -m1 '^\./usr/bin/' | sed 's#^\.##')"; echo "binary: $BIN"
           cat > run.sh <<'EOF'
           openbox & sleep 1
           tauri-driver --port 4444 > out/driver.log 2>&1 &
@@ -159,8 +158,7 @@ jobs:
           $setup = Get-ChildItem pkg\*.exe | Select-Object -First 1
           Start-Process $setup.FullName -ArgumentList '/S' -Wait
           Get-ChildItem "$env:LOCALAPPDATA\Dozo" | Select-Object Name
-          cargo install tauri-driver --locked -q
-          python -m pip install -q psutil pillow
+          python -m pip install -q psutil pillow websocket-client
           (Get-Item "$env:EDGEWEBDRIVER\msedgedriver.exe").VersionInfo.ProductVersion
           (Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}' -ErrorAction SilentlyContinue).pv
       - name: Tour
@@ -177,9 +175,6 @@ jobs:
           Start-Process node -ArgumentList "dozo/desktop/tests/fake_issuer.mjs", '8788' -RedirectStandardOutput issuer.log -RedirectStandardError issuer.err
           New-Item -ItemType Directory -Force "$env:APPDATA\dev.ssilistre.dozo" | Out-Null
           Set-Content "$env:APPDATA\dev.ssilistre.dozo\server" "this_computer=true"
-          $driver = "$env:USERPROFILE\.cargo\bin\tauri-driver.exe"
-          Start-Process $driver -ArgumentList '--port', '4444', '--native-driver', "$env:EDGEWEBDRIVER\msedgedriver.exe" -RedirectStandardOutput out\driver.log -RedirectStandardError out\driver.err
-          Start-Sleep 3
           python -u tour3/tour.py local "$env:LOCALAPPDATA\Dozo\dozo-desktop.exe" out
           Get-ChildItem "$env:USERPROFILE\Downloads" | Out-File out\downloads.txt
           Copy-Item stub.log, issuer.log out -ErrorAction SilentlyContinue
