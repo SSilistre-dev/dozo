@@ -56,11 +56,13 @@ pub fn watch(
     window: &tauri::WebviewWindow,
     failed: impl Fn() + Send + 'static,
 ) -> tauri::Result<()> {
-    use webview2_com::NavigationCompletedEventHandler;
+    use webview2_com::{ExecuteScriptCompletedHandler, NavigationCompletedEventHandler};
     window.with_webview(move |webview| unsafe {
         let Ok(core) = webview.controller().CoreWebView2() else {
             return;
         };
+        let failed = std::rc::Rc::new(failed);
+        let on_completed = failed.clone();
         let handler = NavigationCompletedEventHandler::create(Box::new(move |_, args| {
             let Some(args) = args else {
                 return Ok(());
@@ -68,12 +70,23 @@ pub fn watch(
             let mut status = COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN;
             args.WebErrorStatus(&mut status)?;
             if unreachable(status) {
-                failed();
+                on_completed();
             }
             Ok(())
         }));
         let mut token = 0;
         let _ = core.add_NavigationCompleted(&handler, &mut token);
+        // The window's first load starts before this is attached, and a refused connection fails
+        // at once: the error page it left says so in its address.
+        let _ = core.ExecuteScript(
+            &windows_core::HSTRING::from("location.protocol"),
+            &ExecuteScriptCompletedHandler::create(Box::new(move |_, protocol| {
+                if protocol == "\"chrome-error:\"" {
+                    failed();
+                }
+                Ok(())
+            })),
+        );
     })
 }
 
