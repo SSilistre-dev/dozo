@@ -25,6 +25,8 @@ mod frames;
 #[cfg(target_os = "linux")]
 #[path = "frames_gtk.rs"]
 mod frames;
+#[cfg(any(target_os = "linux", windows))]
+mod load_failed;
 mod local_signup;
 #[cfg(target_os = "linux")]
 mod microphone_gtk;
@@ -1234,8 +1236,16 @@ fn main() {
             frames::only_gate_the_main_frame(&window, move |url, seen| {
                 follow(&app, frames::verdict(url, chosen(&app).as_ref(), seen))
             })?;
-            #[cfg(windows)]
-            let _ = window;
+            // The web view's own error page for a server out of reach: the app's screen instead.
+            #[cfg(any(target_os = "linux", windows))]
+            load_failed::watch(&window, {
+                let window = window.clone();
+                move || {
+                    // Not from inside the web view's own callback.
+                    let window = window.clone();
+                    tauri::async_runtime::spawn(async move { show_local(&window, "?unreachable") });
+                }
+            })?;
             Ok(())
         })
         .build(tauri::generate_context!())

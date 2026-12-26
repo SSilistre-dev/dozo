@@ -10,6 +10,9 @@ shell. Upstream's Electron app in `apps/desktop` is separate and is neither edit
   runs itself ("The server on this computer" below), is chosen from the menu (Dozo, Change
   Server…) or from Settings, and the choice is saved.
 - A server that cannot be reached gives a screen with Try again and Change server, not a blank page.
+  On Linux and Windows the web view puts its own error page in the window when a load fails (a
+  refused connection, a name that does not resolve, a timeout); the app sees that failure and shows
+  this screen instead (`src/load_failed.rs`), which `tests/linux_gate.py` checks.
 - A chosen server (not the one on this computer) is the window's first page: no bundled page
   before it (`src/start.rs`). The web view says nothing of a load that failed, so the app watches
   for the page's document to start arriving: none within 20 seconds, or within 2 seconds of a
