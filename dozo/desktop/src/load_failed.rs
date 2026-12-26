@@ -86,13 +86,23 @@ mod tests {
 
     #[test]
     fn only_a_server_out_of_reach_counts() {
-        assert!(unreachable(&Error::new(IOErrorEnum::ConnectionRefused, "")));
-        assert!(unreachable(&Error::new(IOErrorEnum::TimedOut, "")));
-        assert!(unreachable(&Error::new(ResolverError::NotFound, "")));
+        let out_of_reach = [
+            Error::new(IOErrorEnum::ConnectionRefused, ""),
+            Error::new(IOErrorEnum::TimedOut, ""),
+            Error::new(ResolverError::NotFound, ""),
+        ];
         // A navigation stopped on purpose, by the gate or a newer one.
-        assert!(!unreachable(&Error::new(IOErrorEnum::Cancelled, "")));
-        assert!(!unreachable(&Error::new(NetworkError::Cancelled, "")));
-        assert!(!unreachable(&Error::new(PolicyError::FrameLoadInterruptedByPolicyChange, "")));
+        let stopped = [
+            Error::new(IOErrorEnum::Cancelled, ""),
+            Error::new(NetworkError::Cancelled, ""),
+            Error::new(PolicyError::FrameLoadInterruptedByPolicyChange, ""),
+        ];
+        for error in out_of_reach {
+            assert!(unreachable(&error), "{error:?}");
+        }
+        for error in stopped {
+            assert!(!unreachable(&error), "{error:?}");
+        }
     }
 }
 
@@ -102,12 +112,20 @@ mod tests {
 
     #[test]
     fn only_a_server_out_of_reach_counts() {
-        assert!(unreachable(COREWEBVIEW2_WEB_ERROR_STATUS_CANNOT_CONNECT));
-        assert!(unreachable(COREWEBVIEW2_WEB_ERROR_STATUS_HOST_NAME_NOT_RESOLVED));
+        for status in [
+            COREWEBVIEW2_WEB_ERROR_STATUS_CANNOT_CONNECT,
+            COREWEBVIEW2_WEB_ERROR_STATUS_HOST_NAME_NOT_RESOLVED,
+        ] {
+            assert!(unreachable(status), "{status:?}");
+        }
         // A navigation the app refused, a download, a certificate the person must decide on.
-        assert!(!unreachable(COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED));
-        assert!(!unreachable(COREWEBVIEW2_WEB_ERROR_STATUS_CONNECTION_ABORTED));
-        assert!(!unreachable(COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_IS_INVALID));
-        assert!(!unreachable(COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN));
+        for status in [
+            COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED,
+            COREWEBVIEW2_WEB_ERROR_STATUS_CONNECTION_ABORTED,
+            COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_IS_INVALID,
+            COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN,
+        ] {
+            assert!(!unreachable(status), "{status:?}");
+        }
     }
 }
