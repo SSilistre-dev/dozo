@@ -108,6 +108,13 @@ objc2-web-kit = { version = "0.3", default-features = false, features = [
 # For src/frames_gtk.rs only. The version the webview layer already builds.
 [target.'cfg(target_os = "linux")'.dependencies]
 webkit2gtk = { version = "2.0", features = ["v2_40"] }
+# The question of Delete Local Server Data… (local_delete.rs), whose default button is Cancel,
+# which the dialog plugin cannot set. The versions and features the app already builds.
+gtk = "0.18"
+[target.'cfg(any(windows, target_os = "macos"))'.dependencies.rfd]
+version = "0.17"
+default-features = false
+features = ["common-controls-v6"]
 
 [dev-dependencies]
 # Unit tests of the update check (update.rs) run against a mock app.

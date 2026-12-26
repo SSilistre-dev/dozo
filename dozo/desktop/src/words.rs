@@ -5,7 +5,7 @@
 use std::sync::atomic::{AtomicU8, Ordering};
 
 /// English, and its Turkish.
-const TURKISH: [(&str, &str); 54] = [
+const TURKISH: &[(&str, &str)] = &[
     ("Settings…", "Ayarlar…"),
     ("Settings", "Ayarlar"),
     ("Change Server…", "Sunucuyu Değiştir…"),
@@ -15,6 +15,31 @@ const TURKISH: [(&str, &str); 54] = [
     ("Restore…", "Geri Yükle…"),
     ("Reset Password…", "Parolayı Sıfırla…"),
     ("Save Diagnostics…", "Tanılamayı Kaydet…"),
+    // `local_delete.rs`.
+    ("Delete Local Server Data…", "Yerel Sunucu Verilerini Sil…"),
+    (
+        "Delete the server on this computer and everything on it ({size})? Its chats are gone for good. Backups you saved stay.",
+        "Bu bilgisayardaki sunucu ve üzerindeki her şey ({size}) silinsin mi? Sohbetleri kalıcı olarak silinir. Kaydettiğiniz yedekler kalır.",
+    ),
+    ("Delete", "Sil"),
+    ("There is nothing to delete.", "Silinecek bir şey yok."),
+    (
+        "Another backup or restore is under way.",
+        "Başka bir yedekleme ya da geri yükleme sürüyor.",
+    ),
+    (
+        "Another Dozo is using the server on this computer. Nothing was deleted.",
+        "Bu bilgisayardaki sunucuyu başka bir Dozo kullanıyor. Hiçbir şey silinmedi.",
+    ),
+    (
+        "Some of it could not be deleted: {parts}. It is in {folder}",
+        "Bir kısmı silinemedi: {parts}. Bulunduğu yer: {folder}",
+    ),
+    ("the database", "veritabanı"),
+    ("the server's files", "sunucunun dosyaları"),
+    ("the installed server", "kurulu sunucu"),
+    ("earlier copies", "önceki kopyalar"),
+    ("other files", "diğer dosyalar"),
     ("Open at Login", "Açılışta Aç"),
     ("Keep Running in Background", "Arka Planda Çalış"),
     // `talk::LABEL` on macOS, and on Windows and Linux.
@@ -154,7 +179,7 @@ pub fn standard(english: &'static str) -> Option<&'static str> {
     turkish().then(|| in_language(true, english))
 }
 
-fn in_language(turkish: bool, english: &'static str) -> &'static str {
+pub(crate) fn in_language(turkish: bool, english: &'static str) -> &'static str {
     TURKISH
         .iter()
         .find(|(en, _)| turkish && *en == english)

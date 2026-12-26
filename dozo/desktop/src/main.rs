@@ -27,6 +27,7 @@ mod frames;
 mod frames;
 #[cfg(any(target_os = "linux", windows))]
 mod load_failed;
+mod local_delete;
 mod local_signup;
 #[cfg(target_os = "linux")]
 mod microphone_gtk;
@@ -479,6 +480,7 @@ fn run(app: &AppHandle, id: &str) {
         backup::RESTORE_ID => backup::open(app, "restore"),
         backup::RESET_ID => backup::open(app, "reset"),
         backup::DIAGNOSTICS_ID => backup::save_diagnostics(app),
+        local_delete::MENU_ID => local_delete::clicked(app),
         #[cfg(not(target_os = "macos"))]
         QUIT_ID => app.exit(0),
         update::MENU_ID => restart_for_update(app),
@@ -600,6 +602,7 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
                     &backup_items[1],
                     &backup_items[2],
                     &backup_items[3],
+                    &backup_items[4],
                     &switch(app, OPEN_AT_LOGIN_ID, "Open at Login")?,
                     &switch(app, KEEP_RUNNING_ID, "Keep Running in Background")?,
                     &switch(app, talk::MENU_ID, talk::LABEL)?,
@@ -676,6 +679,7 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
                 &backup_items[1],
                 &backup_items[2],
                 &backup_items[3],
+                &backup_items[4],
                 &switch(app, OPEN_AT_LOGIN_ID, "Open at Login")?,
                 &switch(app, KEEP_RUNNING_ID, "Keep Running in Background")?,
                 &switch(app, talk::MENU_ID, talk::LABEL)?,

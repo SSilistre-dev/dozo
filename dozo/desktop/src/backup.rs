@@ -3,7 +3,8 @@
 //! the system's file dialog picks the file, and the bundle's commands do the work
 //! (`stack_backup.rs`). The window's page (`ui/backup.html`) only
 //! ever sees the file's name: the path stays here, and the password goes on to the command's
-//! standard input. The items are on only while that server runs.
+//! standard input. The items are on only while that server runs; Delete Local Server Data…
+//! (`local_delete.rs`), which sits with them, whenever that server's folder has data.
 
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -17,8 +18,8 @@ use tauri_plugin_dialog::DialogExt;
 use crate::server::is_local;
 use crate::stack::Status;
 use crate::stack_backup::{self, Refusal, Tool};
-use crate::stack_setup;
 use crate::{LocalServer, local_layout, local_options};
+use crate::{local_delete, stack_setup};
 
 pub const BACK_UP_ID: &str = "back-up";
 pub const RESTORE_ID: &str = "restore";
@@ -35,10 +36,10 @@ const MIN_BACKUP_PASSWORD: usize = 12;
 static BUSY: AtomicBool = AtomicBool::new(false);
 
 /// Holds `BUSY` for as long as it lives.
-struct Busy;
+pub struct Busy;
 
 impl Busy {
-    fn take() -> Result<Busy, String> {
+    pub fn take() -> Result<Busy, String> {
         if BUSY.swap(true, Ordering::SeqCst) {
             return Err("Another backup or restore is under way.".into());
         }
@@ -52,20 +53,24 @@ impl Drop for Busy {
     }
 }
 
-/// The two menu items, kept to switch them on and off.
-pub struct Items(pub [MenuItem<Wry>; 4]);
+/// The menu items, kept to switch them on and off.
+pub struct Items(pub [MenuItem<Wry>; 5]);
 
 /// The file picked for a restore, until its password comes.
 #[derive(Default)]
 pub struct Picked(Mutex<Option<PathBuf>>);
 
-pub fn items(app: &AppHandle) -> tauri::Result<[MenuItem<Wry>; 4]> {
+pub fn items(app: &AppHandle) -> tauri::Result<[MenuItem<Wry>; 5]> {
     let item = |id, label| MenuItem::with_id(app, id, label, false, None::<&str>);
     let items = [
         item(BACK_UP_ID, crate::words::text("Back Up…"))?,
         item(RESTORE_ID, crate::words::text("Restore…"))?,
         item(RESET_ID, crate::words::text("Reset Password…"))?,
         item(DIAGNOSTICS_ID, crate::words::text("Save Diagnostics…"))?,
+        item(
+            local_delete::MENU_ID,
+            crate::words::text(local_delete::LABEL),
+        )?,
     ];
     app.manage(Items(items.clone()));
     app.manage(Picked::default());
@@ -78,18 +83,31 @@ pub fn follow(app: AppHandle) {
     let mut status = local.status();
     tauri::async_runtime::spawn(async move {
         loop {
-            let on = matches!(*status.borrow_and_update(), Status::Ready(_));
-            if let Some(items) = app.try_state::<Items>() {
-                for item in &items.0 {
-                    let _ = item.set_enabled(on);
-                }
-            }
-            crate::prefs::changed(&app);
+            status.borrow_and_update();
+            refresh(&app);
             if status.changed().await.is_err() {
                 return;
             }
         }
     });
+}
+
+/// Switches the items on and off for the server on this computer as it is now.
+pub fn refresh(app: &AppHandle) {
+    let on = matches!(
+        *app.state::<LocalServer>().0.status().borrow(),
+        Status::Ready(_)
+    );
+    let data = local_layout(app).is_ok_and(|layout| local_delete::has_data(&layout.0));
+    if let Some(Items([back_up, restore, reset, diagnostics, delete])) =
+        app.try_state::<Items>().as_deref()
+    {
+        for item in [back_up, restore, reset, diagnostics] {
+            let _ = item.set_enabled(on);
+        }
+        let _ = delete.set_enabled(data);
+    }
+    crate::prefs::changed(app);
 }
 
 /// Opens the window for `mode` (`backup` or `restore`), or brings it forward in that mode.
@@ -331,7 +349,8 @@ fn reveal(file: &std::path::Path) {
     std::thread::spawn(move || command.status());
 }
 
-async fn hold(root: &std::path::Path) -> Option<std::fs::File> {
+/// The folder's lock, so nothing else starts a server on it; none after three seconds.
+pub async fn hold(root: &std::path::Path) -> Option<std::fs::File> {
     for _ in 0..30 {
         if let Ok(Some(lock)) = stack_setup::lock(&root.join("stack.lock")) {
             return Some(lock);
