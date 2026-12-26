@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { deferred } from "@rakazo/core/test-async";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { MemoryRouter } from "react-router-dom";
@@ -91,16 +92,16 @@ describe("the invite note on sign-in and sign-up", () => {
   });
 
   it("adds nothing when the page is left before the server answers", async () => {
-    let reply: (response: Response) => void = () => {};
+    const reply = deferred<Response>();
     vi.stubGlobal(
       "fetch",
-      vi.fn(() => new Promise<Response>((resolve) => (reply = resolve))),
+      vi.fn(() => reply.promise),
     );
     authPage();
     const unmount = await render(`/invite/${TOKEN}`);
     await unmount();
     await act(async () =>
-      reply(new Response(JSON.stringify({ spaceName: "Personal", inviterName: "Ayşe" }))),
+      reply.resolve(new Response(JSON.stringify({ spaceName: "Personal", inviterName: "Ayşe" }))),
     );
     expect(document.querySelector("[data-dozo-invite]")).toBeNull();
   });
