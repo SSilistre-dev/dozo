@@ -1,0 +1,7 @@
+appId: dev.ssilistre.dozo
+name: type a draft without sending
+---
+- runFlow: open-scout.yaml
+- tapOn: "Message Scout"
+- inputText: "Unsent draft line"
+- takeScreenshot: c08-draft

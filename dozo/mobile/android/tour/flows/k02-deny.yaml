@@ -1,0 +1,23 @@
+appId: dev.ssilistre.dozo
+name: Deny refuses, the card settles as denied
+---
+- openLink: "dozo:///thread?botId=${GUARD_ID}&name=Guard"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible: "Message Guard"
+    timeout: 20000
+- tapOn: "Message Guard"
+- inputText: "Fetch approval card again"
+- tapOn: "Send"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "Allow once"
+    timeout: 45000
+- takeScreenshot: k02-card
+- tapOn: "Deny"
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot: k02-denied
+- assertNotVisible: "Allow once"

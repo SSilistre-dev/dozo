@@ -1,0 +1,16 @@
+appId: dev.ssilistre.dozo
+name: after the app was killed, the draft survives
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Scout|Message Scout"
+    timeout: 30000
+- runFlow: open-scout.yaml
+- takeScreenshot: c10-reopened
+- assertVisible: "Unsent draft line"
+- longPressOn: "Unsent draft line"
+- tapOn:
+    text: "Select all"
+    optional: true
+- eraseText: 1
+- hideKeyboard

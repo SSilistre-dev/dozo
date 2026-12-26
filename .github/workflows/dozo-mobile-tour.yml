@@ -1,0 +1,299 @@
+name: dozo-mobile-tour
+
+# Temporary (branch tmp/mobile-tour only): a hands-on tour of the Android app on emulators, one
+# job per part sharing one APK. dozo/mobile/android/tour/apk-run names an earlier run whose APK
+# is reused; empty builds a new one.
+on:
+  push:
+    branches:
+      - tmp/mobile-tour-ios
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: dozo-mobile-tour-${{ github.sha }}
+
+env:
+  TREE: dozo/.stage/src
+  EXPO_PUBLIC_API_URL: https://app.dozo.bot
+  EXPO_PUBLIC_DOZO_RELAY_URL: https://relay.dozo.bot
+  EXPO_NO_TELEMETRY: "1"
+  SENTRY_DISABLE_AUTO_UPLOAD: "true"
+
+jobs:
+  apk:
+    name: APK
+    if: ${{ !contains(github.event.head_commit.message, '[no-android]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    outputs:
+      run: ${{ steps.pick.outputs.run }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - id: pick
+        run: |
+          run=$(tr -d '[:space:]' < dozo/mobile/android/tour/apk-run || true)
+          echo "run=${run:-$GITHUB_RUN_ID}" >> "$GITHUB_OUTPUT"
+          echo "build=$([ -z "$run" ] && echo yes || echo no)" >> "$GITHUB_OUTPUT"
+      - if: steps.pick.outputs.build == 'yes'
+        run: |
+          dozo/docker/build.sh stage
+          dozo/docker/build.sh brand
+      - if: steps.pick.outputs.build == 'yes'
+        uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - if: steps.pick.outputs.build == 'yes'
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.24.0
+      - if: steps.pick.outputs.build == 'yes'
+        uses: actions/setup-java@c5195efecf7bdfc987ee8bae7a71cb8b11521c00 # v4.7.1
+        with:
+          distribution: temurin
+          java-version: 17
+      - if: steps.pick.outputs.build == 'yes'
+        uses: gradle/actions/setup-gradle@48b5f213c81028ace310571dc5ec0fbbca0b2947 # v4.4.3
+      - if: steps.pick.outputs.build == 'yes'
+        working-directory: ${{ env.TREE }}
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @rakazo/db generate
+      - if: steps.pick.outputs.build == 'yes'
+        working-directory: ${{ env.TREE }}/apps/mobile
+        run: |
+          pnpm exec expo prebuild --platform android --clean --no-install
+          sed -i 's/MaxMetaspaceSize=512m/MaxMetaspaceSize=1g/' android/gradle.properties
+      - if: steps.pick.outputs.build == 'yes'
+        working-directory: ${{ env.TREE }}/apps/mobile/android
+        run: |
+          ./gradlew app:assembleRelease -PreactNativeArchitectures=x86_64 --no-daemon
+          mkdir -p "$RUNNER_TEMP/apk"
+          cp app/build/outputs/apk/release/app-release.apk "$RUNNER_TEMP/apk/dozo-android.apk"
+      - if: steps.pick.outputs.build == 'yes'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: tour-apk
+          path: ${{ runner.temp }}/apk/dozo-android.apk
+          retention-days: 7
+
+  tour:
+    name: Tour ${{ matrix.part }}
+    needs: apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [auth, chat, cards, bot, settings]
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: dozo
+          POSTGRES_PASSWORD: dozo
+          POSTGRES_DB: dozo
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U dozo"
+          --health-interval 3s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgres://dozo:dozo@127.0.0.1:5433/dozo
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: tour-apk
+          path: ${{ runner.temp }}/apk
+          run-id: ${{ needs.apk.outputs.run }}
+          github-token: ${{ github.token }}
+      - name: Stage and brand
+        run: |
+          dozo/docker/build.sh stage
+          dozo/docker/build.sh brand
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.24.0
+      - working-directory: ${{ env.TREE }}
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm --filter @rakazo/db generate
+      - name: Install Maestro
+        run: |
+          set -euo pipefail
+          t=$(mktemp -d)
+          curl -fsSL https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.6.1/maestro.zip -o "$t/maestro.zip"
+          echo "3440825f514f537c6a96bcf5de995780c2a4a7f83a43208fdc95d4f1fecfad3b  maestro.zip" | (cd "$t" && sha256sum --check --strict -)
+          unzip -q "$t/maestro.zip" -d "$t"
+          mkdir -p "$HOME/.maestro" && cp -R "$t/maestro/." "$HOME/.maestro/"
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm",GROUP="kvm",MODE="0666",OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Tour
+        timeout-minutes: 55
+        uses: reactivecircus/android-emulator-runner@c9c93e6ba9c4194322e114c40970d5983d9a07cc # v2.38.0
+        with:
+          api-level: 34
+          target: default
+          arch: x86_64
+          profile: pixel_6
+          cores: 2
+          ram-size: 4096M
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash dozo/mobile/android/tour/run.sh "$RUNNER_TEMP/apk/dozo-android.apk" "$TREE" "$RUNNER_TEMP/tour" ${{ matrix.part }}
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: tour-${{ matrix.part }}
+          path: ${{ runner.temp }}/tour
+          retention-days: 7
+          if-no-files-found: ignore
+
+  ios-stage:
+    name: iOS branded tree
+    if: ${{ contains(github.event.head_commit.message, '[ios]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      app-run: ${{ steps.pick.outputs.run }}
+      build: ${{ steps.pick.outputs.build }}
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - id: pick
+        run: |
+          run=$(tr -d '[:space:]' < dozo/mobile/android/tour/app-run 2>/dev/null || true)
+          echo "run=${run:-$GITHUB_RUN_ID}" >> "$GITHUB_OUTPUT"
+          echo "build=$([ -z "$run" ] && echo yes || echo no)" >> "$GITHUB_OUTPUT"
+      - env:
+          DOZO_STAGE_DIR: ${{ runner.temp }}/stage
+        run: |
+          dozo/docker/build.sh stage
+          dozo/docker/build.sh brand
+          tar -C "$DOZO_STAGE_DIR" -czf "$RUNNER_TEMP/stage.tgz" src stage.complete
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: tour-ios-stage
+          path: ${{ runner.temp }}/stage.tgz
+          retention-days: 1
+
+  ios-app:
+    name: iOS simulator app
+    needs: ios-stage
+    if: ${{ needs.ios-stage.outputs.build == 'yes' }}
+    runs-on: xcode-27
+    timeout-minutes: 150
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: tour-ios-stage
+          path: ${{ runner.temp }}
+      - run: |
+          mkdir -p dozo/mobile/.build/stage
+          tar -C dozo/mobile/.build/stage -xzf "$RUNNER_TEMP/stage.tgz"
+      - name: Build for the simulator (server default is the local test API)
+        env:
+          DOZO_MOBILE_STAGE_READY: "1"
+          DOZO_MOBILE_API_URL: http://127.0.0.1:3110
+        run: dozo/mobile/build.sh sim
+      - run: ditto -c -k --keepParent dozo/mobile/.build/derived/Build/Products/Release-iphonesimulator/Dozo.app "$RUNNER_TEMP/Dozo.app.zip"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: tour-ios-app
+          path: ${{ runner.temp }}/Dozo.app.zip
+          retention-days: 7
+
+  ios:
+    name: Tour iOS ${{ matrix.part }}
+    needs: [ios-stage, ios-app]
+    if: ${{ always() && needs.ios-stage.result == 'success' && needs.ios-app.result != 'failure' }}
+    runs-on: xcode-27
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [ios-signin10, ios-chat, ios-bot, ios-cards]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: tour-ios-stage
+          path: ${{ runner.temp }}
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: tour-ios-app
+          path: ${{ runner.temp }}
+          run-id: ${{ needs.ios-stage.outputs.app-run }}
+          github-token: ${{ github.token }}
+      - name: Simulator with the app
+        run: |
+          set -euo pipefail
+          mkdir -p dozo/mobile/.build/stage
+          tar -C dozo/mobile/.build/stage -xzf "$RUNNER_TEMP/stage.tgz"
+          ditto -x -k "$RUNNER_TEMP/Dozo.app.zip" "$RUNNER_TEMP/app"
+          udid=$(xcrun simctl create "Dozo tour" "iPhone 17")
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b > /dev/null
+          xcrun simctl install "$udid" "$RUNNER_TEMP/app/Dozo.app"
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.24.0
+      - name: Server dependencies and Postgres
+        run: |
+          set -euo pipefail
+          cd dozo/mobile/.build/stage/src
+          pnpm install --frozen-lockfile
+          pnpm --filter @rakazo/db generate
+          brew install postgresql@18 || brew install postgresql@17
+          pg=$(ls -d "$(brew --prefix)"/opt/postgresql@1[78]/bin | tail -n 1)
+          "$pg/initdb" -D "$RUNNER_TEMP/pg" -U dozo --auth=trust > /dev/null
+          "$pg/pg_ctl" -D "$RUNNER_TEMP/pg" -o "-p 5433" -l "$RUNNER_TEMP/pg.log" start
+          sleep 3
+          "$pg/createdb" -h 127.0.0.1 -p 5433 -U dozo dozo
+      - name: Maestro
+        run: |
+          set -euo pipefail
+          t=$(mktemp -d)
+          curl -fsSL https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.6.1/maestro.zip -o "$t/maestro.zip"
+          echo "3440825f514f537c6a96bcf5de995780c2a4a7f83a43208fdc95d4f1fecfad3b  maestro.zip" | (cd "$t" && shasum -a 256 -c -)
+          unzip -q "$t/maestro.zip" -d "$t"
+          mkdir -p "$HOME/.maestro" && cp -R "$t/maestro/." "$HOME/.maestro/"
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      - name: Tour
+        timeout-minutes: 45
+        env:
+          DATABASE_URL: postgres://dozo@127.0.0.1:5433/dozo
+          TOUR_IOS: "1"
+          TOUR_IOS_APP: ${{ runner.temp }}/app/Dozo.app
+          DOZO_WORKSPACE: dozo/mobile/.build/stage/src
+        run: |
+          mkdir -p "$RUNNER_TEMP/tour"
+          node dozo/mobile/.build/stage/src/node_modules/tsx/dist/cli.mjs dozo/mobile/android/tour/tour.mts ${{ matrix.part }} "$RUNNER_TEMP/tour" 2>&1 | tee "$RUNNER_TEMP/tour/run.log"
+          xcrun simctl spawn booted log show --last 45m --predicate 'process == "Dozo"' --style compact 2> /dev/null | grep -iE 'error|exception|unreach|timed out' | tail -n 200 > "$RUNNER_TEMP/tour/ios-errors.txt" || true
+      - if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: tour-${{ matrix.part }}
+          path: ${{ runner.temp }}/tour
+          retention-days: 7
+          if-no-files-found: ignore

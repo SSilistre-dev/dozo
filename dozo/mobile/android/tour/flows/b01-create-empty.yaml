@@ -1,0 +1,17 @@
+appId: dev.ssilistre.dozo
+name: a bot without a name cannot be created
+---
+- openLink: "dozo:///new-bot"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible: "Name your Bot"
+    timeout: 15000
+- takeScreenshot: b01-new-bot
+- tapOn:
+    text: "Create"
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: b01-empty-create
+- assertVisible: "Name your Bot"

@@ -1,0 +1,38 @@
+appId: dev.ssilistre.dozo
+name: another member's request offers me Deny only, with the line that says why
+---
+- runFlow:
+    when:
+      visible: ".* selected"
+    commands:
+      - takeScreenshot: k04-sheet-lingered
+      - back
+- openLink: "dozo:///"
+- tapOn:
+    text: "Open"
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: k04-home
+- scrollUntilVisible:
+    element: "Team"
+    direction: DOWN
+    timeout: 20000
+- tapOn: "Team"
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: k04-team-home
+- runFlow:
+    when:
+      visible: ".* selected"
+    commands:
+      - back
+- extendedWaitUntil:
+    visible: "Till"
+    timeout: 20000
+- tapOn: "Till"
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot: k04-thread
+- assertVisible: "Deny"
+- assertNotVisible: "Allow once"
+- assertVisible: "Only the member who started the request can allow this.*"

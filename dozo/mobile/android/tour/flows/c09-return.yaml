@@ -1,0 +1,8 @@
+appId: dev.ssilistre.dozo
+name: back from the background, the draft is still there
+---
+- launchApp:
+    stopApp: false
+- waitForAnimationToEnd
+- takeScreenshot: c09-returned
+- assertVisible: "Unsent draft line"

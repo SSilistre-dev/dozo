@@ -1,0 +1,39 @@
+appId: dev.ssilistre.dozo
+name: the appearance picker switches light and dark everywhere
+---
+- openLink: "dozo:///general"
+- tapOn:
+    text: "Open"
+    optional: true
+- scrollUntilVisible:
+    element: "Appearance"
+    direction: UP
+    timeout: 15000
+- tapOn:
+    below: "Appearance"
+- waitForAnimationToEnd
+- takeScreenshot: s04-picker
+- tapOn: "Light"
+- waitForAnimationToEnd
+- takeScreenshot: s04-general-light
+- runFlow: open-scout.yaml
+- takeScreenshot: s04-thread-light
+- openLink: "dozo:///bot-settings?botId=${SCOUT_ID}"
+- tapOn:
+    text: "Open"
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: s04-bot-settings-light
+- openLink: "dozo:///general"
+- tapOn:
+    text: "Open"
+    optional: true
+- scrollUntilVisible:
+    element: "Appearance"
+    direction: UP
+    timeout: 15000
+- tapOn:
+    below: "Appearance"
+- tapOn: "Dark"
+- waitForAnimationToEnd
+- takeScreenshot: s04-general-dark

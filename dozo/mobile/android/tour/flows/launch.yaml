@@ -1,0 +1,17 @@
+appId: dev.ssilistre.dozo
+---
+- launchApp:
+    clearState: true
+    permissions:
+      notifications: deny
+- extendedWaitUntil:
+    visible: "Sign (up for|in to) Dozo|.*isn't responding"
+    timeout: 120000
+- runFlow:
+    when:
+      visible: ".*isn't responding"
+    commands:
+      - tapOn: "Close app|Wait"
+- extendedWaitUntil:
+    visible: "Sign (up for|in to) Dozo"
+    timeout: 60000

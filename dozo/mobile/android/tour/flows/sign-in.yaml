@@ -1,0 +1,26 @@
+appId: dev.ssilistre.dozo
+name: sign in as the owner
+---
+- runFlow: launch.yaml
+- runFlow:
+    file: server.yaml
+    env:
+      URL: ${API_URL}
+- runFlow:
+    file: creds.yaml
+    env:
+      MAIL: ${EMAIL}
+      PASS: ${PASSWORD}
+- tapOn:
+    text: "Not Now"
+    optional: true
+- extendedWaitUntil:
+    visible: "Scout|ALLOW|Allow"
+    timeout: 45000
+- tapOn:
+    text: "DON.T ALLOW|Don.t [Aa]llow|Not Now"
+    optional: true
+- extendedWaitUntil:
+    visible: "Scout"
+    timeout: 20000
+- takeScreenshot: signed-in

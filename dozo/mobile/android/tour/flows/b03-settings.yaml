@@ -1,0 +1,19 @@
+appId: dev.ssilistre.dozo
+name: bot settings open with name, notifications and advanced
+---
+- openLink: "dozo:///bot-settings?botId=${SCOUT_ID}"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible: "Scout"
+    timeout: 15000
+- takeScreenshot: b03-settings
+- tapOn: "Advanced"
+- waitForAnimationToEnd
+- takeScreenshot: b03-advanced
+- scrollUntilVisible:
+    element: "Approvals"
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: b03-approvals-row

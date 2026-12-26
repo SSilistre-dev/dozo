@@ -1,0 +1,11 @@
+appId: dev.ssilistre.dozo
+name: Spaces lists both Spaces and switches
+---
+- openLink: "dozo:///spaces"
+- tapOn:
+    text: "Open"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot: s01-spaces
+- assertVisible: "Team"

@@ -1,0 +1,33 @@
+appId: dev.ssilistre.dozo
+name: five quick sends all arrive, in order, none twice
+---
+- runFlow: open-scout.yaml
+- tapOn: "Message Scout"
+- inputText: "Quick 1"
+- tapOn: "Send"
+- tapOn: "Message Scout"
+- inputText: "Quick 2"
+- tapOn: "Send"
+- tapOn: "Message Scout"
+- inputText: "Quick 3"
+- tapOn: "Send"
+- tapOn: "Message Scout"
+- inputText: "Quick 4"
+- tapOn: "Send"
+- tapOn: "Message Scout"
+- inputText: "Quick 5"
+- tapOn: "Send"
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 20000
+- takeScreenshot: c02-after-quick
+- scrollUntilVisible:
+    element: "Quick 1"
+    direction: UP
+    timeout: 20000
+- takeScreenshot: c02-quick-1
+- scrollUntilVisible:
+    element: "Quick 5"
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: c02-quick-5

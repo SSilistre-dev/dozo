@@ -1,0 +1,64 @@
+appId: dev.ssilistre.dozo
+name: with the Answer several sheet open, a link to another chat opens that chat without an empty sheet
+---
+- runFlow:
+    when:
+      visible: ".* selected"
+    commands:
+      - back
+- openLink: "dozo:///"
+- tapOn:
+    text: "Open"
+    optional: true
+- waitForAnimationToEnd
+- tapOn: "Guard"
+- extendedWaitUntil:
+    visible: "Message Guard"
+    timeout: 20000
+- tapOn: "Message Guard"
+- inputText: "Fetch approval card A"
+- tapOn: "Send"
+- extendedWaitUntil:
+    visible: "Allow once"
+    timeout: 45000
+- tapOn: "Message Guard"
+- inputText: "Fetch approval card B"
+- tapOn: "Send"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "Answer several"
+    timeout: 45000
+- tapOn: "Answer several"
+- extendedWaitUntil:
+    visible: "2 selected"
+    timeout: 10000
+- openLink: "dozo:///thread?botId=${DESK_ID}&name=Desk"
+- tapOn:
+    text: "Open"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: k07-after-link
+- assertNotVisible: "0 selected"
+- openLink: "dozo:///"
+- tapOn:
+    text: "Open"
+    optional: true
+- waitForAnimationToEnd
+- tapOn: "Guard"
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: k07-back-to-guard
+- runFlow:
+    when:
+      visible: ".* selected"
+    commands:
+      - tapOn: "Answer"
+      - tapOn: "Deny"
+- runFlow:
+    when:
+      visible: "Answer several"
+    commands:
+      - tapOn: "Answer several"
+      - tapOn: "Answer"
+      - tapOn: "Deny"

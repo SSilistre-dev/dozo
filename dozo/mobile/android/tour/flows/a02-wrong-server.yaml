@@ -1,0 +1,24 @@
+appId: dev.ssilistre.dozo
+name: an unreachable server is refused with a message, the sheet stays open
+---
+- runFlow:
+    when:
+      visible: "Sign up for Dozo"
+    commands:
+      - tapOn: "Sign in"
+- tapOn: "Use a custom server|Custom server.*"
+- tapOn:
+    id: "server-address"
+- eraseText
+- inputText: ${BAD_URL}
+- pressKey: Enter
+- extendedWaitUntil:
+    visible: "Could not reach this address.*|The server did not answer.*"
+    timeout: 30000
+- takeScreenshot: a02-bad-server
+- assertVisible:
+    id: "server-address"
+- tapOn: "Cancel"
+- waitForAnimationToEnd
+- takeScreenshot: a02-cancelled
+- assertVisible: "Sign in to Dozo"

@@ -1,0 +1,11 @@
+appId: dev.ssilistre.dozo
+name: memory screen opens and says when nothing is remembered
+---
+- openLink: "dozo:///memory"
+- tapOn:
+    text: "Open"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot: b06-memory
+- assertNotVisible: "Could not load memory"

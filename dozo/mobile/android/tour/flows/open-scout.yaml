@@ -1,0 +1,12 @@
+appId: dev.ssilistre.dozo
+---
+- openLink: "dozo:///thread?botId=${SCOUT_ID}&name=Scout"
+- tapOn:
+    text: "Open"
+    optional: true
+- tapOn:
+    text: "DON.T ALLOW|Don.t allow"
+    optional: true
+- extendedWaitUntil:
+    visible: "Message Scout"
+    timeout: 20000

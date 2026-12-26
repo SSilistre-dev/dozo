@@ -1,0 +1,31 @@
+appId: dev.ssilistre.dozo
+name: sign in again after sign out, on the custom server kept
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Sign (up for|in to) Dozo"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "Sign up for Dozo"
+    commands:
+      - tapOn: "Sign in"
+- takeScreenshot: a07-server-kept
+- runFlow:
+    when:
+      notVisible: ".*127\\.0\\.0\\.1.*"
+    commands:
+      - takeScreenshot: a07-server-was-reset
+      - runFlow:
+          file: server.yaml
+          env:
+            URL: ${API_URL}
+- runFlow:
+    file: creds.yaml
+    env:
+      MAIL: ${EMAIL}
+      PASS: ${PASSWORD}
+- extendedWaitUntil:
+    visible: "Scout"
+    timeout: 45000
+- takeScreenshot: a07-home

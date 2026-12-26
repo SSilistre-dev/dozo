@@ -1,0 +1,24 @@
+appId: dev.ssilistre.dozo
+name: Team's members list both people, invite asks for an email
+---
+- openLink: "dozo:///space-members?spaceId=${TEAM_ID}"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible: "Members"
+    timeout: 15000
+- waitForAnimationToEnd
+- takeScreenshot: s02-members
+- assertVisible: ".*Member.*"
+- tapOn:
+    text: "Invite.*"
+    index: 0
+- waitForAnimationToEnd
+- takeScreenshot: s02-invite
+- inputText: "not-an-email"
+- takeScreenshot: s02-invite-bad
+- back
+- tapOn:
+    text: "Close"
+    optional: true

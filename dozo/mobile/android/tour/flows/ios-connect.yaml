@@ -1,0 +1,17 @@
+appId: dev.ssilistre.dozo
+name: iOS pairing link opened, its question answered
+---
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible: "Connect to this computer?"
+    timeout: 60000
+- takeScreenshot: ios-question
+- tapOn:
+    text: "Connect"
+    below: "Connect to this computer\\?"
+- extendedWaitUntil:
+    visible: "Approve this phone on your computer."
+    timeout: 60000
+- takeScreenshot: ios-code

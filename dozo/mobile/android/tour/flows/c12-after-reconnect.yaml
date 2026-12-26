@@ -1,0 +1,10 @@
+appId: dev.ssilistre.dozo
+name: after the server is back, the offline message is delivered once
+---
+- extendedWaitUntil:
+    visible: "done. i handled: Sent while offline"
+    timeout: 60000
+- takeScreenshot: c12-reconnected
+- runFlow: open-scout.yaml
+- takeScreenshot: c12-reloaded
+- assertVisible: "done. i handled: Sent while offline"

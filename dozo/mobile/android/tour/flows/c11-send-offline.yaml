@@ -1,0 +1,14 @@
+appId: dev.ssilistre.dozo
+name: sending while the server is gone is kept or says it failed, never silently lost
+---
+- waitForAnimationToEnd
+- takeScreenshot: c11-offline-thread
+- tapOn: "Message Scout"
+- eraseText: 60
+- inputText: "Sent while offline"
+- tapOn: "Send"
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: c11-offline-sent
+- assertVisible: ".*Sent while offline.*"
