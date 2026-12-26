@@ -1,0 +1,193 @@
+name: tmp-desktop-tour3
+
+# Temporary: area 3 tour of the packaged desktop app in a real window. Deleted with its branch.
+on:
+  push:
+    branches: [tmp/desktop-tour3]
+
+permissions:
+  contents: read
+  actions: read
+
+env:
+  LINUX_RUN: "51960233128"
+  WINDOWS_RUN: "51960233078"
+  TOUR_PASSWORD: tour-pass-1234567
+
+jobs:
+  linux-a:
+    if: ${{ !contains(github.event.head_commit.message, '[skip-a]') }}
+    name: Linux A (branded stack) rep ${{ matrix.rep }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        rep: [1, 2]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /usr/local/share/boost
+      - name: Build and start the branded stack
+        run: make up
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: dozo-linux-packages
+          run-id: ${{ env.LINUX_RUN }}
+          github-token: ${{ github.token }}
+          path: pkg
+      - name: Install the app and the window tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends xvfb xdotool openbox wmctrl x11-utils imagemagick xclip \
+            python3-gi gir1.2-gtk-3.0 webkit2gtk-driver dbus-x11 "$(ls "$PWD"/pkg/*.deb | head -1)"
+          dpkg -L dozo | grep -E 'bin/' || true
+          cargo install tauri-driver --locked -q
+      - name: Offline model and two accounts
+        run: bash tour3/stack-setup.sh
+      - name: Tour
+        env:
+          TOUR_CASES: ${{ vars.TOUR_CASES }}
+        run: |
+          mkdir -p "$HOME/.config/dev.ssilistre.dozo" fake
+          echo "http://127.0.0.1:5173/" > "$HOME/.config/dev.ssilistre.dozo/server"
+          printf '#!/bin/sh\necho "$@" >> %s/opened.log\n' "$PWD/fake" > fake/xdg-open; chmod +x fake/xdg-open
+          export OPENED_LOG="$PWD/fake/opened.log" DRAG_SOURCE="$PWD/dozo/desktop/tests/drag_source.py"
+          export PATH="$PWD/fake:$HOME/.cargo/bin:$PATH"
+          source "$RUNNER_TEMP/tour.env"
+          BIN="$(command -v dozo-desktop || dpkg -L dozo | grep -m1 'bin/dozo')"
+          cat > run.sh <<'EOF'
+          openbox & sleep 1
+          tauri-driver --port 4444 > out/driver.log 2>&1 &
+          sleep 2
+          python3 -u tour3/tour.py a "$1" out
+          EOF
+          mkdir -p out
+          xvfb-run -a -s "-screen 0 1280x900x24" dbus-run-session -- bash run.sh "$BIN" || true
+          ls -la "$HOME/Downloads" > out/downloads.txt 2>&1 || true
+          find "$HOME" -newer run.sh -type f \( -name 'tour-*' -o -name '*.md' \) -not -path '*/.cargo/*' >> out/downloads.txt 2>/dev/null || true
+          cp fake/opened.log out/ 2>/dev/null || true
+          docker compose -p dozo logs --no-color --tail 300 web api worker > out/stack.log 2>&1 || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: tour-linux-a-${{ matrix.rep }}
+          path: out
+          retention-days: 3
+
+  linux-b:
+    if: ${{ !contains(github.event.head_commit.message, '[skip-b]') }}
+    name: Linux B (server on this computer) rep ${{ matrix.rep }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        rep: [1, 2]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: dozo-linux-packages
+          run-id: ${{ env.LINUX_RUN }}
+          github-token: ${{ github.token }}
+          path: pkg
+      - name: Install the app and the window tools
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q --no-install-recommends xvfb xdotool openbox wmctrl x11-utils imagemagick xclip \
+            python3-gi gir1.2-gtk-3.0 python3-psutil webkit2gtk-driver dbus-x11 libssl3 "$(ls "$PWD"/pkg/*.deb | head -1)"
+          cargo install tauri-driver --locked -q
+      - name: Tour
+        env:
+          TOUR_CASES: ${{ vars.TOUR_CASES }}
+        run: |
+          sed 's/^if (import.meta.url.*$/if (true)/' dozo/e2e/model-stub.mjs > "$RUNNER_TEMP/stub.mjs"
+          PORT=8799 node "$RUNNER_TEMP/stub.mjs" > stub.log 2>&1 &
+          node dozo/desktop/tests/fake_issuer.mjs 8788 > issuer.log 2>&1 &
+          mkdir -p "$HOME/.config/dev.ssilistre.dozo" fake out
+          echo "this_computer=true" > "$HOME/.config/dev.ssilistre.dozo/server"
+          printf '#!/bin/sh\necho "$@" >> %s/opened.log\n' "$PWD/fake" > fake/xdg-open; chmod +x fake/xdg-open
+          export OPENED_LOG="$PWD/fake/opened.log" DRAG_SOURCE="$PWD/dozo/desktop/tests/drag_source.py"
+          export PATH="$PWD/fake:$HOME/.cargo/bin:$PATH" MODEL_URL=http://127.0.0.1:8799/v1
+          export DOZO_HOSTED_LOGIN_ISSUER=http://127.0.0.1:8788
+          BIN="$(command -v dozo-desktop || dpkg -L dozo | grep -m1 'bin/dozo')"
+          cat > run.sh <<'EOF'
+          openbox & sleep 1
+          tauri-driver --port 4444 > out/driver.log 2>&1 &
+          sleep 2
+          python3 -u tour3/tour.py local "$1" out
+          EOF
+          xvfb-run -a -s "-screen 0 1280x900x24" dbus-run-session -- bash run.sh "$BIN" || true
+          ls -la "$HOME/Downloads" > out/downloads.txt 2>&1 || true
+          find "$HOME" -newer run.sh -type f \( -name 'tour-*' -o -name '*.md' \) -not -path '*/.cargo/*' >> out/downloads.txt 2>/dev/null || true
+          cp fake/opened.log stub.log issuer.log out/ 2>/dev/null || true
+          cp -r "$HOME/.local/share/dev.ssilistre.dozo/local-server/logs" out/server-logs 2>/dev/null || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: tour-linux-b-${{ matrix.rep }}
+          path: out
+          retention-days: 3
+
+  windows:
+    if: ${{ !contains(github.event.head_commit.message, '[skip-w]') }}
+    name: Windows (server on this computer) rep ${{ matrix.rep }}
+    runs-on: windows-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        rep: [1, 2]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: dozo-windows-installer
+          run-id: ${{ env.WINDOWS_RUN }}
+          github-token: ${{ github.token }}
+          path: pkg
+      - name: Install
+        shell: pwsh
+        run: |
+          $setup = Get-ChildItem pkg\*.exe | Select-Object -First 1
+          Start-Process $setup.FullName -ArgumentList '/S' -Wait
+          Get-ChildItem "$env:LOCALAPPDATA\Dozo" | Select-Object Name
+          cargo install tauri-driver --locked -q
+          python -m pip install -q psutil pillow
+          (Get-Item "$env:EDGEWEBDRIVER\msedgedriver.exe").VersionInfo.ProductVersion
+          (Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}' -ErrorAction SilentlyContinue).pv
+      - name: Tour
+        shell: pwsh
+        env:
+          TOUR_CASES: ${{ vars.TOUR_CASES }}
+          MODEL_URL: http://127.0.0.1:8799/v1
+          DOZO_HOSTED_LOGIN_ISSUER: http://127.0.0.1:8788
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          (Get-Content dozo/e2e/model-stub.mjs) -replace '^if \(import.meta.url.*$', 'if (true)' | Set-Content "$env:RUNNER_TEMP\stub.mjs"
+          $env:PORT = '8799'
+          Start-Process node -ArgumentList "`"$env:RUNNER_TEMP\stub.mjs`"" -RedirectStandardOutput stub.log -RedirectStandardError stub.err
+          Start-Process node -ArgumentList "dozo/desktop/tests/fake_issuer.mjs", '8788' -RedirectStandardOutput issuer.log -RedirectStandardError issuer.err
+          New-Item -ItemType Directory -Force "$env:APPDATA\dev.ssilistre.dozo" | Out-Null
+          Set-Content "$env:APPDATA\dev.ssilistre.dozo\server" "this_computer=true"
+          $driver = "$env:USERPROFILE\.cargo\bin\tauri-driver.exe"
+          Start-Process $driver -ArgumentList '--port', '4444', '--native-driver', "$env:EDGEWEBDRIVER\msedgedriver.exe" -RedirectStandardOutput out\driver.log -RedirectStandardError out\driver.err
+          Start-Sleep 3
+          python -u tour3/tour.py local "$env:LOCALAPPDATA\Dozo\dozo-desktop.exe" out
+          Get-ChildItem "$env:USERPROFILE\Downloads" | Out-File out\downloads.txt
+          Copy-Item stub.log, issuer.log out -ErrorAction SilentlyContinue
+          Copy-Item -Recurse "$env:LOCALAPPDATA\dev.ssilistre.dozo\local-server\logs" out\server-logs -ErrorAction SilentlyContinue
+          exit 0
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: tour-windows-${{ matrix.rep }}
+          path: out
+          retention-days: 3
