@@ -5,11 +5,14 @@
 use std::sync::atomic::{AtomicU8, Ordering};
 
 /// English, and its Turkish.
-const TURKISH: [(&str, &str); 54] = [
+const TURKISH: [(&str, &str); 57] = [
     ("Settings…", "Ayarlar…"),
     ("Settings", "Ayarlar"),
     ("Change Server…", "Sunucuyu Değiştir…"),
     ("Reload", "Yeniden Yükle"),
+    ("Actual Size", "Gerçek Boyut"),
+    ("Zoom In", "Yakınlaştır"),
+    ("Zoom Out", "Uzaklaştır"),
     ("Connect Phone…", "Telefonu Bağla…"),
     ("Back Up…", "Yedekle…"),
     ("Restore…", "Geri Yükle…"),

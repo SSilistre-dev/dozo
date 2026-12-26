@@ -69,6 +69,18 @@ jobs:
       - name: Build the installer
         run: cargo tauri build -- --locked
 
+      # The built app's zoom keys (src/zoom.rs), as tests/linux_gate.py checks them on Linux, with
+      # screenshots at 100% and zoomed.
+      - name: Zoom keys
+        run: python tests/windows_zoom.py target/release/dozo-desktop.exe
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: dozo-windows-zoom-screens
+          path: dozo/desktop/gate-shots/*.png
+          if-no-files-found: ignore
+
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: dozo-windows-installer

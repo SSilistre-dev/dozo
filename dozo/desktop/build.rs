@@ -28,6 +28,8 @@ fn main() {
         "desktop_settings",
         "desktop_set",
         "desktop_open",
+        // Zoom keys in the window's page (zoom.rs): the app's screens and the chosen server's.
+        "zoom",
         "confirm_question",
         "confirm_answer",
         "agent_question",
