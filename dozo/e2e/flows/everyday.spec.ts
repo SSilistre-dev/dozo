@@ -91,8 +91,10 @@ test("everyday: a routine runs at once and its reply is one click from its histo
     .getByPlaceholder("What should this routine do each time it runs?")
     .fill("Summarize the morning in two lines.");
   await page.getByRole("button", { name: "Add trigger" }).click();
-  await page.getByRole("menuitem", { name: "On a schedule" }).click();
-  await page.getByRole("menuitem", { name: "Every day" }).click();
+  // As in app.spec.ts: the submenu opens on hover, and a click made while it opens closes it again.
+  await expect(page.getByRole("menu", { name: "Add trigger" })).toBeFocused();
+  await page.getByRole("menuitem", { name: "On a schedule" }).hover();
+  await page.getByRole("menuitem", { name: "Every day", exact: true }).click();
   await page.getByRole("button", { name: "Save", exact: true }).click();
   await expect(page.getByText(`Created routine "${routine}"`)).toBeVisible();
 
