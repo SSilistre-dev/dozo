@@ -66,8 +66,22 @@ test("messages sent while the first is on its way go out after it, in the order 
   }
   await expect.poll(() => sends.asked).toEqual(words);
   await page.unroute("**/rpc/threads/send**");
-  // Stored, each once, still in order.
+  // The composer keeps a message as its saved draft until the server has taken it; a reload before
+  // that cuts the last send off, and its words rightly come back into the composer.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        (last) =>
+          Object.entries(localStorage).some(
+            ([key, value]) => key.includes("composerDraft") && value.includes(last),
+          ),
+        words[2]!,
+      ),
+    )
+    .toBe(false);
+  // Stored, each once, still in order, and none of them is left in the composer.
   await openBot(page, world.chiefId, "Chief");
+  await expect(composerField(page)).toHaveValue("");
   for (const text of words)
     await expect(transcript.getByText(text, { exact: true })).toHaveCount(1);
   const stored = await shownOrder(page, words);
