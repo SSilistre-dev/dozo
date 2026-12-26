@@ -63,12 +63,18 @@ shell. Upstream's Electron app in `apps/desktop` is separate and is neither edit
 - Camera, location and similar requests from a page are denied. The microphone and notifications
   are allowed for the server's own origin only (below).
 - Links to the browser are limited to one a second, so a page cannot flood it.
-- The menus, the Settings window and the app's own dialogs are in Turkish when the language the
-  person chose in the web app is Turkish, and in English otherwise (`src/words.rs`). The page
-  reports its language with each read of `desktop_settings`; the app keeps it in the settings file
+- The menus, the windows, the dialogs and the local screens (choosing a server, the server on this
+  computer, "Can't reach", Back Up, Connect Phone) are in Turkish when the language the person
+  chose in the web app is Turkish, and in English otherwise (`src/words.rs`). The page reports its
+  language with each read of `desktop_settings`; the app keeps it in the settings file
   (`language=`), so the menus, which are built before any page loads, follow it from the next
-  start. Until a page has reported one, the system's language decides. The other local screens are
-  English only.
+  start. Until a page has reported one, the system's language decides. The pages in `ui/` are
+  written in English and get the Turkish from the app (`words`, `ui/words.js`). A test holds every
+  sentence the pages and the code show to an entry in the one table, and every entry to a sentence
+  still shown. CI keeps pictures of these screens in both languages: on Linux under a Turkish and
+  an English system locale (`dozo-linux-language-shots`), on Windows with the web app's language
+  in the settings file (`dozo-windows-language-shots`), since a runner's Windows display language
+  changes only at the next sign-in.
 - The password manager switch is disabled, with one line that names the supported programs, while
   none is installed; the app looks again each time Settings is read, so one installed later works
   without a restart.
@@ -79,8 +85,9 @@ shell. Upstream's Electron app in `apps/desktop` is separate and is neither edit
   right now, switches first, under the menu's words and in its state: Let Bots Use This Computer,
   Open at Login, Keep Running in Background, Push to Talk, Change Server…, and, while the server on this
   computer runs, Connect Phone…, Back Up…, Restore…, Reset Password…, Save Diagnostics… and its
-  Licenses (the bundle's third-party notices, in the browser). Restart to Update is there while an
-  update waits. The app's version is at the bottom.
+  Licenses (the bundle's third-party notices, in the browser). Delete Local Server Data… is there
+  whenever that server's folder has data. Restart to Update is there while an update waits. The
+  app's version is at the bottom.
 - The list is read from the menu itself, so an item added to the Dozo menu shows here too, and
   picking a row does exactly what picking the item does (`run` in `src/main.rs`). Reload, Quit and
   Settings… stay in the menu only. The window reads the list again when something it shows
@@ -803,6 +810,26 @@ from a small window (`ui/backup.html`, `src/backup.rs`):
 - Save Diagnostics… picks a file with the save dialog, writes the bundle's report there
   (`diagnostics --out`: versions, settings by name, recent log lines cleaned of secrets and of
   what people wrote) and shows it in the file manager; only a failure says anything.
+
+### Delete Local Server Data
+
+Uninstalling leaves the server's folder (`local-server/`, 1 GB and more) on disk, and nothing
+deletes it on its own. Delete Local Server Data… in the Dozo menu (and so in Settings) deletes it
+(`src/local_delete.rs`). It is on whenever the folder has data, running or not, chosen or not:
+the data takes the room either way. It is never on the page bridge, so a page cannot start it.
+
+- The system's question names what goes and its size, read from the folder; Cancel is the default
+  button, so Enter and Escape cancel (a GTK dialog on Linux; Cancel first on Windows and macOS).
+- Only then the server stops and the whole folder goes, holding its lock: the database, the
+  server's files, the installed server, and the copies the app made itself before an update or a
+  restore (`before-update/`, `before-restore/`). Backups the person saved (`.dozobackup` files
+  wherever they put them), the settings file and other servers' settings (`devices/`,
+  `computers/`) are outside the folder and stay.
+- A link inside (a symbolic link, or a junction the Windows bundle makes from `dozo-links.json`)
+  goes as a link; what it points to is never entered.
+- What could not be deleted is named ("the database", "other files"…) with the folder. Another
+  Dozo running the server on the folder leaves it whole. Afterwards no server is chosen, so the
+  window shows where to connect, and "Use the server on this computer" sets it up again.
 
 ### Connect Phone
 

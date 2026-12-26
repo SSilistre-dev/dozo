@@ -1,14 +1,16 @@
 // The app's own screens. Only these pages can call the app (capabilities/local.json); a page
 // loaded from a server cannot.
+import { t } from "./words.js";
+
 const invoke = window.__TAURI_INTERNALS__.invoke;
 const DEFAULT_SERVER = "https://app.dozo.bot";
 const SCREENS = ["choose", "connecting", "setting-up", "failed", "unreachable"];
 // The one line shown while the server on this computer is set up.
 const STEPS = {
-  downloading: ({ percent }) => `Downloading ${percent}%`,
-  preparing: () => "Preparing",
-  updating: () => "Updating…",
-  starting: () => "Starting",
+  downloading: ({ percent }) => t("Downloading {percent}%", { percent }),
+  preparing: () => t("Preparing"),
+  updating: () => t("Updating…"),
+  starting: () => t("Starting"),
 };
 const el = (id) => document.getElementById(id);
 let waiting;
@@ -16,8 +18,19 @@ let waiting;
 function show(screen, server) {
   clearTimeout(waiting);
   for (const id of SCREENS) el(id).hidden = id !== screen;
-  if (server)
-    for (const host of document.querySelectorAll(".host")) host.textContent = new URL(server).host;
+  if (server) {
+    sayHost("connecting-to", "Connecting to {host}", new URL(server).host);
+    sayHost("cannot-reach", "Can't reach {host}", new URL(server).host);
+  }
+}
+
+// The sentence with the server's name standing out, wherever the language puts it.
+function sayHost(id, english, name) {
+  const [before, after] = t(english).split("{host}");
+  const host = document.createElement("span");
+  host.className = "host";
+  host.textContent = name;
+  el(id).replaceChildren(before, host, after);
 }
 
 function chooseServer(server) {

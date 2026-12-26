@@ -71,11 +71,24 @@ jobs:
       # The microphone (a PulseAudio sine source) and Push to Talk do what src/alerts.rs and
       # src/talk.rs say. A file dragged in from another program reaches the page as
       # src/file_drop.rs says. Zoom keys, on a Turkish layout too, do what src/zoom.rs says, with
-      # screenshots at 100% and zoomed. A session bus of its own, with no tray host on it.
+      # screenshots at 100% and zoomed. A session bus of its own, with no tray host on it. The app's
+      # own screens under a Turkish and an English locale, and Delete Local Server Data… (which asks
+      # first and deletes only that folder, src/local_delete.rs), are kept as pictures.
       - name: Frame gate
+        env:
+          GATE_SHOTS: ${{ runner.temp }}/language-shots
         run: |
-          sudo apt-get install -y --no-install-recommends xvfb xdotool dbus openbox wmctrl x11-utils python3-gi gir1.2-glib-2.0 gir1.2-gtk-3.0 pulseaudio gstreamer1.0-pulseaudio x11-xkb-utils imagemagick
+          sudo apt-get install -y --no-install-recommends xvfb xdotool dbus openbox wmctrl x11-utils python3-gi gir1.2-glib-2.0 gir1.2-gtk-3.0 pulseaudio gstreamer1.0-pulseaudio x11-xkb-utils imagemagick locales fonts-dejavu-core
+          sudo locale-gen tr_TR.UTF-8 en_US.UTF-8
+          mkdir -p "$GATE_SHOTS"
           xvfb-run -a -s "-screen 0 1280x860x24" dbus-run-session -- python3 tests/linux_gate.py target/release/dozo-desktop
+
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: dozo-linux-language-shots
+          path: ${{ runner.temp }}/language-shots
+          if-no-files-found: ignore
 
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         if: always()

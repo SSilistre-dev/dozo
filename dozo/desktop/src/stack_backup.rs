@@ -51,9 +51,9 @@ impl Refusal {
         }
     }
 
-    /// The sentence the window shows.
+    /// The sentence the window shows, in the app's language (`words.rs`).
     pub fn message(&self) -> &'static str {
-        match self {
+        crate::words::text(match self {
             Refusal::WrongPassword => "This password does not open the backup.",
             Refusal::NotABackup => "This file is not a Dozo backup, or it is damaged.",
             Refusal::Newer => "This backup is from a newer Dozo. Update the app first.",
@@ -62,7 +62,7 @@ impl Refusal {
                 "This computer signs in with your Dozo account, so it has no password here."
             }
             Refusal::Failed => "It did not work. The details are in the log.",
-        }
+        })
     }
 }
 

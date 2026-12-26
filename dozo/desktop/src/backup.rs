@@ -3,7 +3,8 @@
 //! the system's file dialog picks the file, and the bundle's commands do the work
 //! (`stack_backup.rs`). The window's page (`ui/backup.html`) only
 //! ever sees the file's name: the path stays here, and the password goes on to the command's
-//! standard input. The items are on only while that server runs.
+//! standard input. The items are on only while that server runs; Delete Local Server Data…
+//! (`local_delete.rs`), which sits with them, whenever that server's folder has data.
 
 use std::path::PathBuf;
 use std::sync::Mutex;
@@ -17,8 +18,9 @@ use tauri_plugin_dialog::DialogExt;
 use crate::server::is_local;
 use crate::stack::Status;
 use crate::stack_backup::{self, Refusal, Tool};
-use crate::stack_setup;
+use crate::words::text;
 use crate::{LocalServer, local_layout, local_options};
+use crate::{local_delete, stack_setup};
 
 pub const BACK_UP_ID: &str = "back-up";
 pub const RESTORE_ID: &str = "restore";
@@ -26,7 +28,6 @@ pub const RESET_ID: &str = "reset-password";
 pub const DIAGNOSTICS_ID: &str = "save-diagnostics";
 const WINDOW: &str = "backup";
 const EXTENSION: &str = "dozobackup";
-const SHORT: &str = "Use at least 8 characters.";
 /// The shortest password a new backup takes: `SEALED_MIN_PASSWORD_LENGTH` in
 /// `packages/core/src/dozo-sealed-file.ts`, which a test below holds this to.
 const MIN_BACKUP_PASSWORD: usize = 12;
@@ -35,12 +36,12 @@ const MIN_BACKUP_PASSWORD: usize = 12;
 static BUSY: AtomicBool = AtomicBool::new(false);
 
 /// Holds `BUSY` for as long as it lives.
-struct Busy;
+pub struct Busy;
 
 impl Busy {
-    fn take() -> Result<Busy, String> {
+    pub fn take() -> Result<Busy, String> {
         if BUSY.swap(true, Ordering::SeqCst) {
-            return Err("Another backup or restore is under way.".into());
+            return Err(text("Another backup or restore is under way.").into());
         }
         Ok(Busy)
     }
@@ -52,20 +53,24 @@ impl Drop for Busy {
     }
 }
 
-/// The two menu items, kept to switch them on and off.
-pub struct Items(pub [MenuItem<Wry>; 4]);
+/// The menu items, kept to switch them on and off.
+pub struct Items(pub [MenuItem<Wry>; 5]);
 
 /// The file picked for a restore, until its password comes.
 #[derive(Default)]
 pub struct Picked(Mutex<Option<PathBuf>>);
 
-pub fn items(app: &AppHandle) -> tauri::Result<[MenuItem<Wry>; 4]> {
+pub fn items(app: &AppHandle) -> tauri::Result<[MenuItem<Wry>; 5]> {
     let item = |id, label| MenuItem::with_id(app, id, label, false, None::<&str>);
     let items = [
         item(BACK_UP_ID, crate::words::text("Back Up…"))?,
         item(RESTORE_ID, crate::words::text("Restore…"))?,
         item(RESET_ID, crate::words::text("Reset Password…"))?,
         item(DIAGNOSTICS_ID, crate::words::text("Save Diagnostics…"))?,
+        item(
+            local_delete::MENU_ID,
+            crate::words::text(local_delete::LABEL),
+        )?,
     ];
     app.manage(Items(items.clone()));
     app.manage(Picked::default());
@@ -78,18 +83,31 @@ pub fn follow(app: AppHandle) {
     let mut status = local.status();
     tauri::async_runtime::spawn(async move {
         loop {
-            let on = matches!(*status.borrow_and_update(), Status::Ready(_));
-            if let Some(items) = app.try_state::<Items>() {
-                for item in &items.0 {
-                    let _ = item.set_enabled(on);
-                }
-            }
-            crate::prefs::changed(&app);
+            status.borrow_and_update();
+            refresh(&app);
             if status.changed().await.is_err() {
                 return;
             }
         }
     });
+}
+
+/// Switches the items on and off for the server on this computer as it is now.
+pub fn refresh(app: &AppHandle) {
+    let on = matches!(
+        *app.state::<LocalServer>().0.status().borrow(),
+        Status::Ready(_)
+    );
+    let data = local_layout(app).is_ok_and(|layout| local_delete::has_data(&layout.0));
+    if let Some(Items([back_up, restore, reset, diagnostics, delete])) =
+        app.try_state::<Items>().as_deref()
+    {
+        for item in [back_up, restore, reset, diagnostics] {
+            let _ = item.set_enabled(on);
+        }
+        let _ = delete.set_enabled(data);
+    }
+    crate::prefs::changed(app);
 }
 
 /// Opens the window for `mode` (`backup` or `restore`), or brings it forward in that mode.
@@ -103,11 +121,11 @@ pub fn open(app: &AppHandle, mode: &str) {
         let _ = window.close();
     }
     let page = format!("backup.html?{mode}");
-    let title = match mode {
+    let title = text(match mode {
         "restore" => "Restore",
         "reset" => "Reset Password",
         _ => "Back Up",
-    };
+    });
     let built = WebviewWindowBuilder::new(app, WINDOW, WebviewUrl::App(page.into()))
         .title(title)
         .inner_size(340.0, 360.0)
@@ -129,14 +147,14 @@ pub fn open(app: &AppHandle, mode: &str) {
 
 fn tool(app: &AppHandle) -> Result<Tool, String> {
     let layout = local_layout(app).map_err(|error| error.to_string())?;
-    Tool::of(&layout.0).ok_or_else(|| "Update the server first.".to_owned())
+    Tool::of(&layout.0).ok_or_else(|| text("Update the server first.").to_owned())
 }
 
 /// Backs up into a file the person picks; `false` when they cancelled the picker.
 #[tauri::command]
 pub async fn back_up(app: AppHandle, password: String) -> Result<bool, String> {
     if password.chars().count() < MIN_BACKUP_PASSWORD {
-        return Err(format!("Use at least {MIN_BACKUP_PASSWORD} characters."));
+        return Err(too_short(MIN_BACKUP_PASSWORD));
     }
     let _busy = Busy::take()?;
     let tool = tool(&app)?;
@@ -144,7 +162,7 @@ pub async fn back_up(app: AppHandle, password: String) -> Result<bool, String> {
         .dialog()
         .file()
         .set_file_name(format!("Dozo {}.{EXTENSION}", today()))
-        .add_filter("Dozo backup", &[EXTENSION]);
+        .add_filter(text("Dozo backup"), &[EXTENSION]);
     let picked = tauri::async_runtime::spawn_blocking(move || dialog.blocking_save_file())
         .await
         .ok()
@@ -161,7 +179,10 @@ pub async fn back_up(app: AppHandle, password: String) -> Result<bool, String> {
 /// Picks the backup to restore; its name, or nothing when cancelled.
 #[tauri::command]
 pub async fn restore_pick(app: AppHandle) -> Option<String> {
-    let dialog = app.dialog().file().add_filter("Dozo backup", &[EXTENSION]);
+    let dialog = app
+        .dialog()
+        .file()
+        .add_filter(text("Dozo backup"), &[EXTENSION]);
     let file = tauri::async_runtime::spawn_blocking(move || dialog.blocking_pick_file())
         .await
         .ok()??
@@ -183,7 +204,7 @@ pub async fn restore(app: AppHandle, password: String) -> Result<(), String> {
         .lock()
         .unwrap()
         .clone()
-        .ok_or("Choose a backup first.")?;
+        .ok_or(text("Choose a backup first."))?;
     let _busy = Busy::take()?;
     let tool = tool(&app)?;
     let layout = local_layout(&app).map_err(|error| error.to_string())?;
@@ -220,7 +241,7 @@ pub async fn restore(app: AppHandle, password: String) -> Result<(), String> {
     let message = match restored {
         Err(refusal) => {
             started(local.clone()).await;
-            return Err(format!("{} Nothing changed.", refusal.message()));
+            return Err(text("{reason} Nothing changed.").replace("{reason}", refusal.message()));
         }
         Ok(aside) => {
             if started(local.clone()).await {
@@ -233,7 +254,9 @@ pub async fn restore(app: AppHandle, password: String) -> Result<(), String> {
                 drop(held);
                 started(local.clone()).await;
                 Some(match undone {
-                    Ok(()) => "The restored server did not start, so the data is back as it was.",
+                    Ok(()) => {
+                        text("The restored server did not start, so the data is back as it was.")
+                    }
                     Err(_) => Refusal::Failed.message(),
                 })
             }
@@ -256,11 +279,11 @@ pub async fn restore(app: AppHandle, password: String) -> Result<(), String> {
 pub async fn reset_password(app: AppHandle, password: String) -> Result<(), String> {
     let length = password.chars().count();
     if !(8..=128).contains(&length) {
-        return Err(SHORT.into());
+        return Err(too_short(8));
     }
     let _busy = Busy::take()?;
     let layout = local_layout(&app).map_err(|error| error.to_string())?;
-    let tool = Tool::named(&layout.0, "account").ok_or("Update the server first.")?;
+    let tool = Tool::named(&layout.0, "account").ok_or(text("Update the server first."))?;
     tool.reset_password(&password)
         .await
         .map_err(|refusal| refusal.message().to_owned())?;
@@ -280,7 +303,7 @@ pub fn save_diagnostics(app: &AppHandle) {
             return;
         };
         let Some(tool) = Tool::named(&layout.0, "diagnostics") else {
-            return tell(&app, "Update the server first.");
+            return tell(&app, text("Update the server first."));
         };
         let dialog = app
             .dialog()
@@ -299,10 +322,15 @@ pub fn save_diagnostics(app: &AppHandle) {
             Ok(()) => reveal(&file),
             Err(_) => tell(
                 &app,
-                "Could not save the diagnostics. The details are in the log.",
+                text("Could not save the diagnostics. The details are in the log."),
             ),
         }
     });
+}
+
+/// What a password shorter than `count` is told.
+fn too_short(count: usize) -> String {
+    text("Use at least {count} characters.").replace("{count}", &count.to_string())
 }
 
 fn tell(app: &AppHandle, message: &str) {
@@ -331,7 +359,8 @@ fn reveal(file: &std::path::Path) {
     std::thread::spawn(move || command.status());
 }
 
-async fn hold(root: &std::path::Path) -> Option<std::fs::File> {
+/// The folder's lock, so nothing else starts a server on it; none after three seconds.
+pub async fn hold(root: &std::path::Path) -> Option<std::fs::File> {
     for _ in 0..30 {
         if let Ok(Some(lock)) = stack_setup::lock(&root.join("stack.lock")) {
             return Some(lock);

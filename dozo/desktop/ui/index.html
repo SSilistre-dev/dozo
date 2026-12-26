@@ -19,7 +19,7 @@
       </form>
 
       <section id="connecting" hidden>
-        <p>Connecting to <span class="host"></span></p>
+        <p id="connecting-to"></p>
       </section>
 
       <section id="setting-up" hidden>
@@ -33,7 +33,7 @@
       </section>
 
       <section id="unreachable" hidden>
-        <p role="alert">Can't reach <span class="host"></span></p>
+        <p role="alert" id="cannot-reach"></p>
         <button type="button" class="primary" id="retry">Try again</button>
         <button type="button" id="change">Change server</button>
       </section>

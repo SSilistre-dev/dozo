@@ -27,6 +27,7 @@ mod frames;
 mod frames;
 #[cfg(any(target_os = "linux", windows))]
 mod load_failed;
+mod local_delete;
 mod local_signup;
 #[cfg(target_os = "linux")]
 mod microphone_gtk;
@@ -276,7 +277,9 @@ fn adopt_local(app: &AppHandle, url: &str) {
 #[tauri::command]
 async fn use_this_computer(app: AppHandle) -> Result<(), String> {
     app.state::<Config>().0.lock().unwrap().this_computer = true;
-    persist(&app).map_err(|error| format!("Could not save the choice: {error}"))?;
+    persist(&app).map_err(|error| {
+        words::text("Could not save the choice: {error}").replace("{error}", &error.to_string())
+    })?;
     let layout = local_layout(&app).map_err(|error| error.to_string())?;
     let local = app.state::<LocalServer>().0.clone();
     local.start(layout, local_options(&app)).await;
@@ -310,7 +313,7 @@ fn current_server(app: AppHandle) -> Option<String> {
 /// server stops the one on this computer first, so a start asked for right after comes after it.
 #[tauri::command]
 async fn set_server(app: AppHandle, address: String) -> Result<String, String> {
-    let server = parse_server(&address)?;
+    let server = parse_server(&address).map_err(words::text)?;
     let (previous, was_this_computer) = {
         let state = app.state::<Config>();
         let mut config = state.0.lock().unwrap();
@@ -325,7 +328,7 @@ async fn set_server(app: AppHandle, address: String) -> Result<String, String> {
         let mut config = state.0.lock().unwrap();
         config.server = previous;
         config.this_computer = was_this_computer;
-        format!("Could not save the address: {error}")
+        words::text("Could not save the address: {error}").replace("{error}", &error.to_string())
     })?;
     if was_this_computer {
         let local = app.state::<LocalServer>().0.clone();
@@ -513,6 +516,7 @@ fn run(app: &AppHandle, id: &str) {
         backup::RESTORE_ID => backup::open(app, "restore"),
         backup::RESET_ID => backup::open(app, "reset"),
         backup::DIAGNOSTICS_ID => backup::save_diagnostics(app),
+        local_delete::MENU_ID => local_delete::clicked(app),
         #[cfg(not(target_os = "macos"))]
         QUIT_ID => app.exit(0),
         update::MENU_ID => restart_for_update(app),
@@ -634,6 +638,7 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
                     &backup_items[1],
                     &backup_items[2],
                     &backup_items[3],
+                    &backup_items[4],
                     &switch(app, OPEN_AT_LOGIN_ID, "Open at Login")?,
                     &switch(app, KEEP_RUNNING_ID, "Keep Running in Background")?,
                     &switch(app, talk::MENU_ID, talk::LABEL)?,
@@ -714,6 +719,7 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
                 &backup_items[1],
                 &backup_items[2],
                 &backup_items[3],
+                &backup_items[4],
                 &switch(app, OPEN_AT_LOGIN_ID, "Open at Login")?,
                 &switch(app, KEEP_RUNNING_ID, "Keep Running in Background")?,
                 &switch(app, talk::MENU_ID, talk::LABEL)?,
@@ -1036,6 +1042,7 @@ fn main() {
             connect,
             use_this_computer,
             local_progress,
+            words::words,
             phone::phone_code,
             phone::phones,
             phone::remove_phone,
