@@ -175,9 +175,13 @@ jobs:
           $env:PORT = '8799'
           Start-Process node -WindowStyle Hidden -ArgumentList "`"$env:RUNNER_TEMP\stub.mjs`"" -RedirectStandardOutput stub.log -RedirectStandardError stub.err
           Start-Process node -WindowStyle Hidden -ArgumentList "dozo/desktop/tests/fake_issuer.mjs", '8788' -RedirectStandardOutput issuer.log -RedirectStandardError issuer.err
-          $policy = 'HKCU:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
-          New-Item $policy -Force | Out-Null
-          New-ItemProperty $policy -Name 'dozo-desktop.exe' -Value '--remote-debugging-port=9333 --remote-allow-origins=*' -Force | Out-Null
+          foreach ($hive in 'HKCU:', 'HKLM:') {
+            $policy = "$hive\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments"
+            New-Item $policy -Force | Out-Null
+            foreach ($n in 'dozo-desktop.exe', '*') {
+              New-ItemProperty $policy -Name $n -Value '--remote-debugging-port=9333 --remote-allow-origins=*' -Force | Out-Null
+            }
+          }
           New-Item -ItemType Directory -Force "$env:APPDATA\dev.ssilistre.dozo" | Out-Null
           Set-Content "$env:APPDATA\dev.ssilistre.dozo\server" "this_computer=true"
           python -u tour3/tour.py local "$env:LOCALAPPDATA\Dozo\dozo-desktop.exe" out
