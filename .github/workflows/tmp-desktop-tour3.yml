@@ -56,7 +56,7 @@ jobs:
           export OPENED_LOG="$PWD/fake/opened.log" DRAG_SOURCE="$PWD/dozo/desktop/tests/drag_source.py"
           export PATH="$PWD/fake:$HOME/.cargo/bin:$PATH"
           source "$RUNNER_TEMP/tour.env"
-          BIN="$(dpkg-deb -c "$(find pkg -name '*.deb' | head -1)" | awk '{print $6}' | grep -m1 '^\./usr/bin/' | sed 's#^\.##')"; echo "binary: $BIN"
+          BIN="$(dpkg -L dozo | grep -m1 '^/usr/bin/')"; echo "binary: $BIN"
           cat > run.sh <<'EOF'
           openbox & sleep 1
           tauri-driver --port 4444 > out/driver.log 2>&1 &
@@ -114,7 +114,7 @@ jobs:
           export OPENED_LOG="$PWD/fake/opened.log" DRAG_SOURCE="$PWD/dozo/desktop/tests/drag_source.py"
           export PATH="$PWD/fake:$HOME/.cargo/bin:$PATH" MODEL_URL=http://127.0.0.1:8799/v1
           export DOZO_HOSTED_LOGIN_ISSUER=http://127.0.0.1:8788
-          BIN="$(dpkg-deb -c "$(find pkg -name '*.deb' | head -1)" | awk '{print $6}' | grep -m1 '^\./usr/bin/' | sed 's#^\.##')"; echo "binary: $BIN"
+          BIN="$(dpkg -L dozo | grep -m1 '^/usr/bin/')"; echo "binary: $BIN"
           cat > run.sh <<'EOF'
           openbox & sleep 1
           tauri-driver --port 4444 > out/driver.log 2>&1 &
@@ -157,6 +157,8 @@ jobs:
         run: |
           $setup = Get-ChildItem pkg\*.exe | Select-Object -First 1
           Start-Process $setup.FullName -ArgumentList '/S' -Wait
+          Start-Sleep 5
+          Get-Process dozo-desktop -ErrorAction SilentlyContinue | Format-Table Id, StartTime, Path
           Get-ChildItem "$env:LOCALAPPDATA\Dozo" | Select-Object Name
           python -m pip install -q psutil pillow websocket-client
           (Get-Item "$env:EDGEWEBDRIVER\msedgedriver.exe").VersionInfo.ProductVersion

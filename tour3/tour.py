@@ -330,6 +330,9 @@ class CDP:
 
     def start(self):
         import websocket
+        if app_running():
+            note("an app instance was already running: ending it so this launch is the first one")
+            kill_app(); time.sleep(3)
         env = dict(os.environ, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS=f"--remote-debugging-port={self.PORT} --remote-allow-origins=*")
         self.proc = subprocess.Popen([APP], env=env)
         def target():
