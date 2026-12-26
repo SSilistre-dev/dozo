@@ -75,8 +75,7 @@ jobs:
           path: dozo/desktop/target/release/bundle/nsis/*.exe
           if-no-files-found: error
 
-      # The app's own screens under a Turkish and an English Windows language, kept as pictures
-      # (src/words.rs).
+      # The app's own screens in Turkish and in English, kept as pictures (src/words.rs).
       - name: Language screens
         shell: pwsh
         run: ./tests/windows_language.ps1 target/release/dozo-desktop.exe "$env:RUNNER_TEMP/language-shots"

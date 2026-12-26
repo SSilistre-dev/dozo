@@ -65,8 +65,10 @@ shell. Upstream's Electron app in `apps/desktop` is separate and is neither edit
   start. Until a page has reported one, the system's language decides. The pages in `ui/` are
   written in English and get the Turkish from the app (`words`, `ui/words.js`). A test holds every
   sentence the pages and the code show to an entry in the one table, and every entry to a sentence
-  still shown. The CI Linux and Windows runs keep pictures of these screens under a Turkish and an
-  English system language (`dozo-linux-language-shots`, `dozo-windows-language-shots`).
+  still shown. CI keeps pictures of these screens in both languages: on Linux under a Turkish and
+  an English system locale (`dozo-linux-language-shots`), on Windows with the web app's language
+  in the settings file (`dozo-windows-language-shots`), since a runner's Windows display language
+  changes only at the next sign-in.
 - The password manager switch is disabled, with one line that names the supported programs, while
   none is installed; the app looks again each time Settings is read, so one installed later works
   without a restart.
