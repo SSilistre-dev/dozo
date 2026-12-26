@@ -1,4 +1,6 @@
 // The Connect Phone window. Only this page can call the phone commands (capabilities/phone.json).
+import { lang, t } from "./words.js";
+
 const invoke = window.__TAURI_INTERNALS__.invoke;
 const SCREENS = ["code", "ask", "expired", "signed-out", "failed"];
 const el = (id) => document.getElementById(id);
@@ -30,8 +32,8 @@ function countdown(expiresAt) {
   const tick = () => {
     const left = Math.max(0, Math.round((expiresAt - Date.now()) / 1000));
     if (left === 0) return show("expired");
-    el("expires").textContent =
-      `Expires in ${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+    const time = `${Math.floor(left / 60)}:${String(left % 60).padStart(2, "0")}`;
+    el("expires").textContent = t("Expires in {time}", { time });
   };
   tick();
   ticking = setInterval(tick, 1000);
@@ -46,7 +48,7 @@ async function newCode() {
   }
   if (code.state === "signed-out") return show("signed-out");
   draw(code.size, code.cells);
-  el("account").textContent = `Signs in as ${code.account}`;
+  el("account").textContent = t("Signs in as {account}", { account: code.account });
   show("code");
   countdown(code.expiresAt);
   ask(code.channel);
@@ -87,14 +89,14 @@ async function listPhones() {
     ...phones.map(({ channel, pairedAt }) => {
       const row = document.createElement("li");
       const name = document.createElement("span");
-      const date = new Date(pairedAt).toLocaleDateString(undefined, {
+      const date = new Date(pairedAt).toLocaleDateString(lang, {
         month: "short",
         day: "numeric",
       });
-      name.textContent = `Phone paired ${date}`;
+      name.textContent = t("Phone paired {date}", { date });
       const remove = document.createElement("button");
       remove.type = "button";
-      remove.textContent = "Remove";
+      remove.textContent = t("Remove");
       remove.addEventListener("click", async () => {
         remove.disabled = true;
         await invoke("remove_phone", { channel }).catch(() => undefined);

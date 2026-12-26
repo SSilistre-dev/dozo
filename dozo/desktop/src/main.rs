@@ -53,6 +53,7 @@ mod talk;
 mod titlebar;
 mod update;
 mod words;
+mod zoom;
 
 use std::time::{Duration, Instant};
 use std::{fs, path::PathBuf, process::Command, sync::Arc, sync::Mutex};
@@ -246,7 +247,9 @@ fn adopt_local(app: &AppHandle, url: &str) {
 #[tauri::command]
 async fn use_this_computer(app: AppHandle) -> Result<(), String> {
     app.state::<Config>().0.lock().unwrap().this_computer = true;
-    persist(&app).map_err(|error| format!("Could not save the choice: {error}"))?;
+    persist(&app).map_err(|error| {
+        words::text("Could not save the choice: {error}").replace("{error}", &error.to_string())
+    })?;
     let layout = local_layout(&app).map_err(|error| error.to_string())?;
     let local = app.state::<LocalServer>().0.clone();
     local.start(layout, local_options(&app)).await;
@@ -280,7 +283,7 @@ fn current_server(app: AppHandle) -> Option<String> {
 /// server stops the one on this computer first, so a start asked for right after comes after it.
 #[tauri::command]
 async fn set_server(app: AppHandle, address: String) -> Result<String, String> {
-    let server = parse_server(&address)?;
+    let server = parse_server(&address).map_err(words::text)?;
     let (previous, was_this_computer) = {
         let state = app.state::<Config>();
         let mut config = state.0.lock().unwrap();
@@ -295,7 +298,7 @@ async fn set_server(app: AppHandle, address: String) -> Result<String, String> {
         let mut config = state.0.lock().unwrap();
         config.server = previous;
         config.this_computer = was_this_computer;
-        format!("Could not save the address: {error}")
+        words::text("Could not save the address: {error}").replace("{error}", &error.to_string())
     })?;
     if was_this_computer {
         let local = app.state::<LocalServer>().0.clone();
@@ -471,6 +474,9 @@ fn run(app: &AppHandle, id: &str) {
             reveal(app);
         }
         "reload" => reload(window),
+        zoom::IN_ID => zoom::step(app, "in"),
+        zoom::OUT_ID => zoom::step(app, "out"),
+        zoom::RESET_ID => zoom::step(app, "reset"),
         OPEN_AT_LOGIN_ID | KEEP_RUNNING_ID | talk::MENU_ID | passwords_ui::MENU_ID => flip(app, id),
         device::MENU_ID => device::clicked(app),
         #[cfg(unix)]
@@ -638,6 +644,10 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
                 &[
                     &item(app, "reload", "Reload", Some("Cmd+R"))?,
                     &separator()?,
+                    &item(app, zoom::RESET_ID, "Actual Size", Some("Cmd+0"))?,
+                    &item(app, zoom::IN_ID, "Zoom In", Some("Cmd+="))?,
+                    &item(app, zoom::OUT_ID, "Zoom Out", Some("Cmd+-"))?,
+                    &separator()?,
                     &PredefinedMenuItem::fullscreen(app, words::standard("Toggle Full Screen"))?,
                 ],
             )?,
@@ -657,7 +667,7 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
 }
 
 /// Windows and Linux draw the menu inside the window, and the web view has the editing shortcuts
-/// itself: one short menu.
+/// itself: one short menu. Zoom is the keys alone, as in a browser (`zoom.rs`).
 #[cfg(not(target_os = "macos"))]
 fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let backup_items = backup::items(app)?;
@@ -1002,6 +1012,7 @@ fn main() {
             connect,
             use_this_computer,
             local_progress,
+            words::words,
             phone::phone_code,
             phone::phones,
             phone::remove_phone,
@@ -1024,7 +1035,8 @@ fn main() {
             page_bridge::confirm_question,
             page_bridge::confirm_answer,
             agent_ui::agent_question,
-            agent_ui::agent_answer
+            agent_ui::agent_answer,
+            zoom::zoom
         ])
         .menu(menu_in_app_language)
         .on_menu_event(|app, event| run(app, event.id().as_ref()))
@@ -1105,6 +1117,7 @@ fn main() {
                     }
                 })
                 .initialization_script(SHELL_MARK)
+                .initialization_script(zoom::KEYS)
                 // The app has one window: a link that asks for a new one goes to the browser.
                 .on_new_window(|url, _| {
                     if let Some(url) = outside(&url) {
@@ -1156,6 +1169,8 @@ fn main() {
                         // origin is let use the bridge (page_bridge.rs).
                         if let PageLoadEvent::Started = load.event() {
                             page_bridge::page_loading(&app, load.url());
+                            // Again on each page: a web view may keep a zoom per origin.
+                            zoom::show(&app, &window);
                         }
                         if !alerts::on_server(Some(load.url()), chosen(&app).as_ref()) {
                             alerts::show_unread(&window, 0);

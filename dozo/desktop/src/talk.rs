@@ -90,17 +90,17 @@ fn unavailable_on(
         && !gdk_backend
             .is_some_and(|backends| backends.split(',').next().map(str::trim) == Some("x11"));
     (os == Os::Linux && wayland).then(|| {
-        "This desktop does not let apps use a shortcut while another app is in front, so Push to \
-         Talk stays off."
-            .to_owned()
+        crate::words::text(
+            "This desktop does not let apps use a shortcut while another app is in front, so Push \
+             to Talk stays off.",
+        )
+        .to_owned()
     })
 }
 
 fn taken_for(os: Os) -> String {
-    format!(
-        "{} is already used by another app, so Push to Talk stays off.",
-        keys_for(os)
-    )
+    crate::words::text("{keys} is already used by another app, so Push to Talk stays off.")
+        .replace("{keys}", keys_for(os))
 }
 
 /// What the person is told when the system refuses the shortcut.

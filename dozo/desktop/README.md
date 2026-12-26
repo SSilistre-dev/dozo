@@ -26,6 +26,12 @@ shell. Upstream's Electron app in `apps/desktop` is separate and is neither edit
   its first byte is loaded twice.
 - Standard macOS menus (About, Settings…, Change Server…, Reload, Quit, and the Edit menu's
   shortcuts). The window comes back at its last size and position.
+- Zoom: Ctrl (Cmd on macOS) with + or =, - and 0, on the number pad too, zooms the window's pages
+  in, out and back to 100%, in browser steps from 50% to 300%; macOS also has Actual Size, Zoom In
+  and Zoom Out in the View menu. Kept as `zoom=<percent>` in the settings file. The keys are read
+  in the page, so they follow the keyboard's layout (on a Turkish keyboard + is Shift+4); they work
+  on the app's own screens too, not in the small windows (Settings, the questions), which stay at
+  100%, nor while a frame inside the page has the focus (`src/zoom.rs`).
 - Settings (Dozo, Settings…, Cmd+,; Ctrl+, on Windows and Linux): one window that lists what the
   Dozo menu offers right now, switches first. See "Settings" below.
 - Let Bots Use This Computer (in the Dozo menu): the person's own bots can run commands on this
@@ -57,12 +63,18 @@ shell. Upstream's Electron app in `apps/desktop` is separate and is neither edit
 - Camera, location and similar requests from a page are denied. The microphone and notifications
   are allowed for the server's own origin only (below).
 - Links to the browser are limited to one a second, so a page cannot flood it.
-- The menus, the Settings window and the app's own dialogs are in Turkish when the language the
-  person chose in the web app is Turkish, and in English otherwise (`src/words.rs`). The page
-  reports its language with each read of `desktop_settings`; the app keeps it in the settings file
+- The menus, the windows, the dialogs and the local screens (choosing a server, the server on this
+  computer, "Can't reach", Back Up, Connect Phone) are in Turkish when the language the person
+  chose in the web app is Turkish, and in English otherwise (`src/words.rs`). The page reports its
+  language with each read of `desktop_settings`; the app keeps it in the settings file
   (`language=`), so the menus, which are built before any page loads, follow it from the next
-  start. Until a page has reported one, the system's language decides. The other local screens are
-  English only.
+  start. Until a page has reported one, the system's language decides. The pages in `ui/` are
+  written in English and get the Turkish from the app (`words`, `ui/words.js`). A test holds every
+  sentence the pages and the code show to an entry in the one table, and every entry to a sentence
+  still shown. CI keeps pictures of these screens in both languages: on Linux under a Turkish and
+  an English system locale (`dozo-linux-language-shots`), on Windows with the web app's language
+  in the settings file (`dozo-windows-language-shots`), since a runner's Windows display language
+  changes only at the next sign-in.
 - The password manager switch is disabled, with one line that names the supported programs, while
   none is installed; the app looks again each time Settings is read, so one installed later works
   without a restart.
@@ -279,7 +291,8 @@ Known limits:
   only the app's Rust code opens its dialogs.
 - The bridge (`src/page_bridge.rs`, whose `CHANNELS` lists all of it) is three commands for the
   web app's "Desktop app" section: read the switches and the version, set a switch, open Change
-  Server or the Settings window. A capability file is fixed at build time and the server is chosen
+  Server or the Settings window; and `zoom`, which the app's own key handler in the page calls to
+  step the window's zoom (`src/zoom.rs`; the app's screens have it too). A capability file is fixed at build time and the server is chosen
   while the app runs, so they are granted to one origin while the app runs, the chosen server's,
   in the app window only, once its page starts loading there. Tauri cannot take a grant back, so
   each command checks again that it is called from the app window's own page on the origin

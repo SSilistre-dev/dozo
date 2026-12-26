@@ -7,6 +7,8 @@ fn main() {
         "connect",
         "use_this_computer",
         "local_progress",
+        // The words of the app's own pages (src/words.rs).
+        "words",
         "phone_code",
         "phones",
         "remove_phone",
@@ -28,6 +30,8 @@ fn main() {
         "desktop_settings",
         "desktop_set",
         "desktop_open",
+        // Zoom keys in the window's page (zoom.rs): the app's screens and the chosen server's.
+        "zoom",
         "confirm_question",
         "confirm_answer",
         "agent_question",
