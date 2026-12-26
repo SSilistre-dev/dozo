@@ -12,7 +12,14 @@ export const DOZO_SHARE_LINK_WEB_PREFIX = "/s/";
 /** Where the web page reads what a link shows, signed out. */
 export const DOZO_SHARE_LINK_API_PREFIX = "/api/v1/dozo/shared/";
 
-/** 32 random bytes as base64url. */
+/**
+ * Where sign-in and sign-up read, signed out, which Space an open invite link leads to and who
+ * sent it: no more than the signed-in invite page shows.
+ */
+export const DOZO_INVITE_PREVIEW_API_PREFIX = "/api/v1/dozo/invite-preview/";
+export type DozoInvitePreview = { spaceName: string; inviterName: string };
+
+/** 32 random bytes as base64url, as share links and Space invite links both are. */
 const DOZO_SHARE_TOKEN_LENGTH = 43;
 
 /** Whether a string can be a link's token at all; anything else is refused before any lookup. */

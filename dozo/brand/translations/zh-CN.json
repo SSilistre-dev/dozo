@@ -266,6 +266,7 @@
  "Only the space owner can do that": "只有空间所有者可以执行此操作",
  "Space deletion is already in progress": "空间正在删除中",
  "This invite link is invalid or has expired": "此邀请链接无效或已过期",
+ "{inviterName} invited you to {spaceName}": "{inviterName} 邀请你加入 {spaceName}",
  "Too many open invite links; wait for some to be used or expire": "未使用的邀请链接过多。请等待部分被使用或过期",
  "Member not found": "未找到成员",
  "The space owner cannot be removed": "无法移除空间所有者",
