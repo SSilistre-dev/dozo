@@ -47,6 +47,7 @@ jobs:
       - name: Offline model and two accounts
         run: bash tour3/stack-setup.sh
       - name: Tour
+        timeout-minutes: 60
         env:
           TOUR_CASES: ${{ vars.TOUR_CASES }}
         run: |
@@ -102,6 +103,7 @@ jobs:
             python3-gi gir1.2-gtk-3.0 python3-psutil webkit2gtk-driver dbus-x11 libssl3 "$(find "$PWD/pkg" -name '*.deb' | head -1)"
           cargo install tauri-driver --locked -q
       - name: Tour
+        timeout-minutes: 60
         env:
           TOUR_CASES: ${{ vars.TOUR_CASES }}
         run: |
@@ -164,6 +166,7 @@ jobs:
           (Get-Item "$env:EDGEWEBDRIVER\msedgedriver.exe").VersionInfo.ProductVersion
           (Get-ItemProperty 'HKLM:\SOFTWARE\WOW6432Node\Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}' -ErrorAction SilentlyContinue).pv
       - name: Tour
+        timeout-minutes: 50
         shell: pwsh
         env:
           TOUR_CASES: ${{ vars.TOUR_CASES }}

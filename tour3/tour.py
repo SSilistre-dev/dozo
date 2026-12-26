@@ -84,7 +84,7 @@ if WIN:
         return i
 
     VK = {"Return": 0x0D, "ctrl": 0x11, "shift": 0x10, "a": 0x41, "c": 0x43, "v": 0x56, "r": 0x52,
-          "BackSpace": 0x08, "Delete": 0x2E, "Escape": 0x1B, "F5": 0x74, "Tab": 0x09, "End": 0x23, "Home": 0x24, "l": 0x4C}
+          "BackSpace": 0x08, "Delete": 0x2E, "Escape": 0x1B, "F5": 0x74, "Tab": 0x09, "Down": 0x28, "Up": 0x26, "End": 0x23, "Home": 0x24, "l": 0x4C}
 
     def main_window():
         import psutil
@@ -440,16 +440,41 @@ wd = CDP() if WIN else WD()
 
 def real_click(expr, n=1, button=1):
     """Moves the pointer to the element the expression finds and clicks it, as a person does."""
-    r = wd.js(f"const e = ({expr}); if (!e) return null; e.scrollIntoView({{block:'center'}});"
-              "const b = e.getBoundingClientRect(); return [b.x + b.width/2, b.y + b.height/2, innerWidth, innerHeight, devicePixelRatio];")
+    if not wd.js(f"const e = ({expr}); if (!e) return false; e.scrollIntoView({{block:'center', behavior:'instant'}}); return true"):
+        return False
+    time.sleep(0.5)
+    r = wd.js(f"const e = ({expr}); if (!e) return null; const b = e.getBoundingClientRect();"
+              "const x = b.x + b.width/2, y = b.y + b.height/2; const hit = document.elementFromPoint(x, y);"
+              "return [x, y, innerWidth, innerHeight, devicePixelRatio, !!hit && (hit === e || e.contains(hit) || hit.contains(e))];")
     if not r:
         return False
+    if not r[5]:
+        note("click target covered or off screen:", expr[:70])
     activate()
     gx, gy, gw, gh = geom()
     dpr = r[4] or 1
     x = gx + (gw - r[2] * dpr) / 2 + r[0] * dpr
     y = gy + (gh - r[3] * dpr) + r[1] * dpr
     click_at(x, y, n, button)
+    return True
+
+
+def choose(trigger, option_re):
+    """Picks an option in a select-like control: a native select by keyboard, a listbox by pointer."""
+    if wd.js(f"const e = ({trigger}); return !!e && e.tagName === 'SELECT'"):
+        wd.js(f"({trigger}).focus(); return 1")
+        for _ in range(25):
+            if __import__("re").search(option_re, wd.js(f"const e = ({trigger}); return e.options[e.selectedIndex]?.text || ''") or ""):
+                return True
+            key("Down"); time.sleep(0.3)
+        note("select options", wd.js(f"return [...({trigger}).options].map(o => o.text)"))
+        return False
+    real_click(trigger); time.sleep(1)
+    opt = f"byNameRe({json.dumps(option_re)}, '[role=option],[role=menuitem],[role=menuitemradio],[cmdk-item],li,button')[0]"
+    if not wait(lambda: wd.js("return !!" + opt), 15):
+        note("no option", option_re, wd.js("return [...document.querySelectorAll('[role=option],[role=listbox] *,[cmdk-item]')].filter(vis).map(e => e.innerText.trim().slice(0, 30)).slice(0, 20)"))
+        return False
+    real_click(opt); time.sleep(1)
     return True
 
 
@@ -655,16 +680,14 @@ def onboarding():
     for attempt in range(6):
         if wd.js("return !!(" + field + ")"):
             break
-        opt = "byNameRe('^OpenAI-compatible', 'button,[role=button],[role=option],[role=menuitem],[role=radio]')[0]"
+        opt = "byNameRe('^OpenAI-compatible', 'button,[role=button],[role=radio]')[0]"
+        combo = "([...document.querySelectorAll('select,[role=combobox]')].filter(vis)[0])"
         if wd.js("return !!" + opt):
             real_click(opt)
         elif wd.js("return byName('More providers').length"):
             real_click("byName('More providers')[0]")
-        elif wd.js("return [...document.querySelectorAll('[role=option]')].filter(vis).length"):
-            note("options", wd.js("return [...document.querySelectorAll('[role=option]')].filter(vis).map(e => e.innerText.trim().slice(0, 40))"))
-            key("End"); time.sleep(0.5)
-        elif wd.js("return [...document.querySelectorAll('[role=combobox]')].filter(vis).length"):
-            real_click("[...document.querySelectorAll('[role=combobox]')].filter(vis)[0]")
+        elif wd.js("return !!" + combo):
+            choose(combo, "^OpenAI-compatible")
         time.sleep(1.2)
     else:
         note("onboarding: no OpenAI-compatible URL field"); wd.shot("onboarding-stuck"); return False
@@ -672,17 +695,16 @@ def onboarding():
     time.sleep(1.5)
     focus_real(field); key("ctrl+a"); type_(MODEL_URL); time.sleep(3)
     note("url field value", wd.js("return (" + field + ").value"))
-    model_in = "[...document.querySelectorAll('input')].filter(vis).find(e => /model/i.test((e.placeholder || '') + ' ' + (e.getAttribute('aria-label') || '') + ' ' + (e.id && document.querySelector('label[for=' + JSON.stringify(e.id) + ']')?.innerText || '')) && e !== (" + field + "))"
-    if not wd.js("return byName('Choose a model').length") and wd.js("return !!(" + model_in + ")"):
+    model_sel = "([...document.querySelectorAll('select,[role=combobox],button')].filter(vis).find(e => /Choose a model|dozo-e2e-model/.test(e.innerText || e.value || '')))"
+    model_in = "([...document.querySelectorAll('input')].filter(vis).find(e => /model/i.test((e.placeholder || '') + ' ' + (e.getAttribute('aria-label') || ''))))"
+    if wait(lambda: wd.js("return !!" + model_sel), 20):
+        note("model chosen", choose(model_sel, "^dozo-e2e-model"))
+    elif wd.js("return !!" + model_in):
         focus_real(model_in); key("ctrl+a"); type_("dozo-e2e-model"); time.sleep(1)
-        note("model field value", wd.js("return (" + model_in + ").value"))
-    for expr, need in (("byName('Choose a model')[0]", False), ("byName('dozo-e2e-model')[0]", False), ("byName('Continue')[0]", True)):
-        if not wait(lambda: wd.js("return !!(" + expr + ")"), 30 if need else 12):
-            note("onboarding: not found", expr); wd.shot("onboarding-stuck-" + str(need))
-            if need:
-                return False
-            continue
-        real_click(expr); time.sleep(1.5)
+        note("model typed", wd.js("return " + model_in + ".value"))
+    if not wait(lambda: wd.js("return byName('Continue').length && !byName('Continue')[0].disabled"), 20):
+        note("onboarding: Continue stays disabled"); wd.shot("onboarding-stuck"); return False
+    real_click("byName('Continue')[0]")
     return wait(lambda: "/app/" in wd.url(), 60)
 
 
@@ -1076,7 +1098,7 @@ def c19_reload_offline():
 
 @case
 def c20_sign_out_and_other_account():
-    real_click("byNameRe('account menu')[0]")
+    real_click("document.querySelector('[data-testid=account-menu]') || byNameRe('account')[0]")
     time.sleep(1)
     real_click("byName('Sign out', '[role=menuitem],button,[role=button]')[0]")
     out = wait(lambda: "/sign-in" in wd.url(), 20)
