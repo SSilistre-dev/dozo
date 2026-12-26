@@ -50,7 +50,11 @@ function render(queue: ((send: () => void) => void) | null = null) {
           {...({} as ComponentProps<typeof ComposerActions>)}
           running
           voiceCall={{ open: calls.open, ready: false, active: false }}
-          talk={{ startHandsFree: calls.talk } as ComponentProps<typeof ComposerActions>["talk"]}
+          talk={
+            { startHandsFree: calls.talk as () => void } as ComponentProps<
+              typeof ComposerActions
+            >["talk"]
+          }
           onStop={calls.stop}
           onSend={calls.send}
         />
