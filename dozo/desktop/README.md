@@ -670,7 +670,9 @@ end to end (below); the code builds for macOS, where it has run by hand only.
 
 - First use downloads the manifest and the three parts (190 to 240 MB depending on the system: server, Node and Postgres), checks each one's size and
   sha256, unpacks it in a folder beside its place and moves it in with one rename. A download cut
-  off goes on from where it stopped next time (an HTTP range); one whose sha256 differs is deleted.
+  off goes on from where it stopped next time (an HTTP range); one whose sha256 differs is deleted,
+  and so is one cut off by a full disk. A full disk while downloading or unpacking shows "There is
+  not enough free space on this computer."
   An archive entry that would land outside its folder (`..`, an absolute path, a link pointing
   out) refuses the whole archive. Later starts use what is installed and need no network.
 - The manifest is the one of the server version this app was built for (`MANIFEST` in
