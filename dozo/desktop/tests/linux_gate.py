@@ -18,7 +18,8 @@ page has the bridge. A sixth checks that a server out of reach gives the app's o
 screen, whose Try again works (src/load_failed.rs). A seventh checks zoom (src/zoom.rs): Ctrl with
 =, -, 0, the number pad's keys and, on a Turkish layout, Shift+4 (+), change the page's zoom in
 steps and back, the page keeps its other keys, the level survives a restart and the app's own
-screen zooms too; screenshots go to gate-shots/ (needs ImageMagick's import).
+screen zooms too; screenshots go to gate-shots/ (needs ImageMagick's import). An eighth checks that
+a download lands in ~/Downloads under a free name, not in the app's working folder (src/main.rs).
 Exit 0 pass, 2 fail.
 """
 
@@ -859,6 +860,53 @@ def unreachable_gate(binary):
         wm.kill()
 
 
+def download_gate(binary):
+    """A download lands in ~/Downloads under a free name, not in the app's working folder, when the
+    system names no Downloads folder (no user-dirs.dirs, as on a fresh install): the web view would
+    otherwise fall back to the working folder (src/main.rs, download_path)."""
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200)
+            if self.path == "/report.txt":
+                self.send_header("Content-Type", "text/plain")
+                self.send_header("Content-Disposition", 'attachment; filename="report.txt"')
+                self.end_headers()
+                self.wfile.write(b"new")
+            else:
+                self.send_header("Content-Type", "text/html")
+                self.end_headers()
+                self.wfile.write(b"<script>setTimeout(() => { location.href = '/report.txt' }, 1000)</script>")
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    work, _, env = sandbox(f"http://127.0.0.1:{server.server_address[1]}")
+    downloads = work / "home/Downloads"
+    downloads.mkdir()
+    (downloads / "report.txt").write_text("old")
+    cwd = work / "app"
+    cwd.mkdir()
+    app = None
+    try:
+        app = subprocess.Popen([binary], env=env, cwd=cwd, stderr=(work / "app.log").open("w"))
+        saved = downloads / "report (1).txt"
+        until("a download lands in ~/Downloads under a free name", lambda: saved.exists() and saved.read_text() == "new")
+        if (downloads / "report.txt").read_text() != "old":
+            print("FAIL: the download overwrote a file in ~/Downloads")
+            sys.exit(2)
+        if list(cwd.iterdir()):
+            print(f"FAIL: the download went to the working folder too: {list(cwd.iterdir())}")
+            sys.exit(2)
+        print("ok: nothing lands in the working folder and the older file is kept")
+    finally:
+        if app:
+            app.kill()
+        server.shutdown()
+
+
 def zoom_gate(binary):
     """Ctrl with =, - and 0, on the number pad too and on a Turkish layout, zooms the window's page
     in browser steps; the page keeps its other shortcuts and never sees these; the level is saved
@@ -1094,6 +1142,7 @@ setInterval(async () => {{
         bridge_gate(binary)
         drop_gate(binary)
         unreachable_gate(binary)
+        download_gate(binary)
         zoom_gate(binary)
         print("linux gate: PASS")
     finally:
