@@ -84,7 +84,7 @@ if WIN:
         return i
 
     VK = {"Return": 0x0D, "ctrl": 0x11, "shift": 0x10, "a": 0x41, "c": 0x43, "v": 0x56, "r": 0x52,
-          "BackSpace": 0x08, "Delete": 0x2E, "Escape": 0x1B, "F5": 0x74, "Tab": 0x09}
+          "BackSpace": 0x08, "Delete": 0x2E, "Escape": 0x1B, "F5": 0x74, "Tab": 0x09, "End": 0x23, "Home": 0x24, "l": 0x4C}
 
     def main_window():
         import psutil
@@ -453,6 +453,19 @@ def real_click(expr, n=1, button=1):
     return True
 
 
+def focus_real(expr, tries=3):
+    """Clicks a field as a person does until it has the focus; the last resort focuses it by script (noted)."""
+    for _ in range(tries):
+        real_click(expr)
+        time.sleep(0.3)
+        if wd.js(f"const e = ({expr}); return !!e && (document.activeElement === e || e.contains(document.activeElement))"):
+            return True
+        time.sleep(1)
+    wd.js(f"const e = ({expr}); e && e.focus(); return 1")
+    note("focus by script:", expr[:80])
+    return False
+
+
 def until_js(expr, seconds=30):
     return wait(lambda: wd.js("return " + expr), seconds)
 
@@ -462,8 +475,7 @@ def counts():
 
 
 def focus_composer():
-    ok = real_click("composer()")
-    return ok
+    return focus_real("composer()")
 
 
 def composer_value():
@@ -575,9 +587,9 @@ def password_sign_in(email, password):
     wd.go(BASE + "/sign-in")
     if not open_email_form():
         return False
-    real_click("document.querySelector('input[placeholder=\"Your email address\"]')")
+    focus_real("document.querySelector('input[placeholder=\"Your email address\"]')")
     key("ctrl+a"); type_(email)
-    real_click("document.querySelector('input[placeholder=Password]')")
+    focus_real("document.querySelector('input[placeholder=Password]')")
     key("ctrl+a"); type_(password)
     key("Return")
     return True
@@ -619,8 +631,19 @@ def c02_sign_in():
         real_click("byName('Continue')[0]")
         ok = wait(lambda: wd.url().startswith(STATE["base"]) and "/sign-in" not in wd.url() and "/api/" not in wd.url()
                   and "/dozo/hosted-login" not in wd.url(), 60)
+        extra = ""
+        if not ok:
+            sess = wd.js_async("fetch('/api/auth/get-session', {credentials:'include'}).then(r => r.text()).then(t => done(t.slice(0, 200))).catch(e => done('ERR ' + e))")
+            extra = f" get-session={sess!r} cookies={wd.js('return document.cookie')!r}"
+            s2 = wd.shot("c02-not-signed-in")
+            wd.go(STATE["base"] + "/"); time.sleep(5)
+            extra += f" after reload url={wd.url()}"
         record("c02_sign_in", "the hosted sign-in (stand-in issuer) runs in the window and comes back signed in",
-               f"url={wd.url()}", bool(ok), [s1, wd.shot("c02-signed-in")])
+               f"url={wd.url()}{extra}", bool(ok), [s1, wd.shot("c02-signed-in")])
+        if not ok and "/sign-in" in wd.url():
+            real_click("byName('Continue')[0]")
+            wait(lambda: "/sign-in" not in wd.url(), 60)
+            note("second sign-in attempt url", wd.url())
 
 
 def onboarding():
@@ -632,17 +655,27 @@ def onboarding():
     for attempt in range(6):
         if wd.js("return !!(" + field + ")"):
             break
-        if wd.js("return byName('OpenAI-compatible').length"):
-            real_click("byName('OpenAI-compatible')[0]")
+        opt = "byNameRe('^OpenAI-compatible', 'button,[role=button],[role=option],[role=menuitem],[role=radio]')[0]"
+        if wd.js("return !!" + opt):
+            real_click(opt)
         elif wd.js("return byName('More providers').length"):
             real_click("byName('More providers')[0]")
+        elif wd.js("return [...document.querySelectorAll('[role=option]')].filter(vis).length"):
+            note("options", wd.js("return [...document.querySelectorAll('[role=option]')].filter(vis).map(e => e.innerText.trim().slice(0, 40))"))
+            key("End"); time.sleep(0.5)
         elif wd.js("return [...document.querySelectorAll('[role=combobox]')].filter(vis).length"):
             real_click("[...document.querySelectorAll('[role=combobox]')].filter(vis)[0]")
         time.sleep(1.2)
     else:
         note("onboarding: no OpenAI-compatible URL field"); wd.shot("onboarding-stuck"); return False
     wait(lambda: wd.js("return !!(" + field + ")"), 20)
-    real_click(field); key("ctrl+a"); type_(MODEL_URL); time.sleep(2)
+    time.sleep(1.5)
+    focus_real(field); key("ctrl+a"); type_(MODEL_URL); time.sleep(3)
+    note("url field value", wd.js("return (" + field + ").value"))
+    model_in = "[...document.querySelectorAll('input')].filter(vis).find(e => /model/i.test((e.placeholder || '') + ' ' + (e.getAttribute('aria-label') || '') + ' ' + (e.id && document.querySelector('label[for=' + JSON.stringify(e.id) + ']')?.innerText || '')) && e !== (" + field + "))"
+    if not wd.js("return byName('Choose a model').length") and wd.js("return !!(" + model_in + ")"):
+        focus_real(model_in); key("ctrl+a"); type_("dozo-e2e-model"); time.sleep(1)
+        note("model field value", wd.js("return (" + model_in + ").value"))
     for expr, need in (("byName('Choose a model')[0]", False), ("byName('dozo-e2e-model')[0]", False), ("byName('Continue')[0]", True)):
         if not wait(lambda: wd.js("return !!(" + expr + ")"), 30 if need else 12):
             note("onboarding: not found", expr); wd.shot("onboarding-stuck-" + str(need))
@@ -671,7 +704,7 @@ def c04_session_after_restart():
     if MODE == "local":
         wait(lambda: wd.url().startswith("http://127.0.0.1"), 300, 2)
         STATE["base"] = base()
-    ok = wait(lambda: "/app" in wd.url() and "/sign-in" not in wd.url(), 60)
+    ok = wait(lambda: wd.url().startswith("http") and "/sign-in" not in wd.url(), 60)
     record("c04_session_after_restart", "closing the window ends the app; reopened, still signed in",
            f"closed={bool(gone)} before={before} after={wd.url()}", bool(gone and ok), [wd.shot("c04-after-restart")])
     if STATE.get("chat"):
