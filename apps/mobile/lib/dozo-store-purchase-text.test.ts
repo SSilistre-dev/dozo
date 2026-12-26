@@ -90,6 +90,10 @@ const ALLOWED: Entry[] = [
   { file: "app/(settings)/organization/members.tsx", why: "a member's spending cap, no purchase" },
   { file: "components/inbox/onboarding-checklist.tsx", why: "credits a step gives, no purchase" },
   { file: "components/thread/thread-cart.ts", why: "a cart of shop items, no plan or credits" },
+  {
+    file: "lib/dozo-deny-only-note.ts",
+    why: "a bot's payment on an approval card only its member allows, no plan or credits",
+  },
   { file: "lib/thread/thread-voice.ts", why: "code that reads a voice call's `plan`, no wording" },
   { file: "lib/api/api-live.ts", why: "a timeout of the live event stream" },
   {

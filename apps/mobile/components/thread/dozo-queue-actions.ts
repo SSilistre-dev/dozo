@@ -4,6 +4,9 @@ import type { AccessibilityActionEvent } from "react-native";
 import { Alert, Platform } from "react-native";
 import { showIOSActionSheet } from "../../lib/native/ios-action-sheet";
 
+/** The composer imports Stop with the queue's press from here, in one line. */
+export { DozoStopButton } from "./dozo-stop-button";
+
 /** The composer's way to queue: set while a turn of the chat's bot is under way, else null. */
 export const DozoQueueContext = createContext<(() => void) | null>(null);
 

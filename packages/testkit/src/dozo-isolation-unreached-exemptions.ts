@@ -202,9 +202,9 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "bots/create",
     kind: "unreached",
     verifiedByCode:
-      'apps/api/src/routes/bots.ts:412 "const bot = await repos.createBot(context.actor, {" \u2014 the bot is made in the caller\'s own Space',
+      'apps/api/src/routes/bots.ts:412 "const bot = await dozoCreateBot(repos, context.actor, {" \u2014 the bot is made in the caller\'s own Space',
     reason:
-      "Its id is the new bot's own; P's bot id is taken, so the owner's create fails on the unique id too (answers 500, not 409).",
+      "Its id is the new bot's own; P's bot id is taken, so the owner's create answers 409 too.",
   },
   {
     path: "bots/claimEmailAddress",

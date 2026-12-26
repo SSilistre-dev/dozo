@@ -536,5 +536,7 @@
  "You can't answer this card that way.": "このカードにはその方法で回答できません。",
  "That answer doesn't fit this card.": "その回答はこのカードに合いません。",
  "Trusted": "信頼済み",
- "Acts without asking. Block rules still apply.": "確認せずに実行します。ブロックルールは引き続き適用されます。"
+ "Acts without asking. Block rules still apply.": "確認せずに実行します。ブロックルールは引き続き適用されます。",
+ "Only the member who started the request can allow this action.": "この操作を許可できるのは、リクエストを開始したメンバーだけです。",
+ "Only the member who started the request can allow this payment.": "この支払いを許可できるのは、リクエストを開始したメンバーだけです。"
 }

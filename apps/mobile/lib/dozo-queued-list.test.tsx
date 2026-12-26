@@ -6,8 +6,8 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { ThreadComposerHandle } from "../components/composer/thread-composer";
 
-// The queue above the phone's composer and the send button's way to it (dozo/brand/brand.json,
-// thread-screen.tsx and thread-composer.tsx).
+// The queue above the phone's composer, the send button's way to it and Stop beside it
+// (dozo/brand/brand.json, thread-screen.tsx and thread-composer.tsx).
 
 type Save = {
   save: (
@@ -51,6 +51,7 @@ vi.mock("react-native", () => ({
   Text: ({ children }: { children?: ReactNode }) => <span>{children}</span>,
   Pressable: (props: {
     accessibilityLabel: string;
+    disabled?: boolean;
     onPress: () => void;
     onLongPress?: () => void;
     accessibilityActions?: unknown;
@@ -61,6 +62,7 @@ vi.mock("react-native", () => ({
       <button
         type="button"
         aria-label={props.accessibilityLabel}
+        disabled={props.disabled}
         data-actions={JSON.stringify(props.accessibilityActions)}
         onClick={props.onPress}
         onContextMenu={props.onLongPress}
@@ -119,7 +121,7 @@ vi.mock("./query/query", () => ({
 }));
 
 import { Pressable } from "react-native";
-import { useDozoQueuePress } from "../components/thread/dozo-queue-actions";
+import { DozoStopButton, useDozoQueuePress } from "../components/thread/dozo-queue-actions";
 import { DozoQueued } from "../components/thread/dozo-queued";
 
 const sendNow = vi.fn();
@@ -134,15 +136,21 @@ let container: HTMLDivElement;
 const composer = { snapshot: vi.fn(), reset: vi.fn(), insert: vi.fn() };
 const composerRef = { current: composer } as { current: typeof composer | null };
 
-const render = (props: { botId?: string; running?: boolean; ready?: boolean } = {}) =>
+type Snap = { run: { id: string; status: string } | null } | null;
+const render = (
+  props: { botId?: string; running?: boolean; ready?: boolean; snap?: Snap; groupId?: string } = {},
+) =>
   act(() =>
     root.render(
       <DozoQueued
         botId={"botId" in props ? props.botId : "bot-1"}
         running={props.running ?? true}
         composerRef={composerRef as unknown as RefObject<ThreadComposerHandle | null>}
+        chat={props.groupId ? { groupId: props.groupId } : { botId: "bot-1" }}
+        snap={props.snap ?? null}
       >
         <SendButton ready={props.ready} />
+        <DozoStopButton pillStyle={{}} hitSlop={6} inset={0} />
       </DozoQueued>,
     ),
   );
@@ -326,4 +334,37 @@ it("queues nothing with no composer, and alerts even when the composer has gone"
   expect(ui.alert).toHaveBeenCalledWith("Up to 20 messages can wait in a chat");
   act(() => ui.a11y!({ nativeEvent: { actionName: "queue" } }));
   expect(ui.send).toHaveBeenCalledTimes(1);
+});
+
+const stop = () => container.querySelector<HTMLButtonElement>('[aria-label="Stop"]');
+const running = (id = "r1"): Snap => ({ run: { id, status: "running" } });
+
+it("offers Stop beside Send only while a reply runs, in a group too", () => {
+  render();
+  expect(stop()).toBeNull();
+  render({ snap: running() });
+  expect(stop()).not.toBeNull();
+  expect(container.querySelector('[aria-label="Send"]')).not.toBeNull();
+  render({ botId: undefined, groupId: "group-1", snap: running() });
+  expect(stop()).not.toBeNull();
+});
+
+it("stops the reply in the chat on screen, and is disabled while it stops", async () => {
+  render({ botId: undefined, groupId: "group-1", snap: running() });
+  press(stop()!);
+  await flush();
+  expect(ui.send.mock.calls).toEqual([["threads/stop", { groupId: "group-1" }]]);
+  expect(stop()!.disabled).toBe(true);
+});
+
+it("says why a stop failed and offers Stop again", async () => {
+  ui.send.mockRejectedValueOnce(new Error("Only the Space owner can stop this reply"));
+  render({ snap: running() });
+  press(stop()!);
+  await flush();
+  expect(ui.alert).toHaveBeenCalledWith(
+    "Failed to stop",
+    "Only the Space owner can stop this reply",
+  );
+  expect(stop()!.disabled).toBe(false);
 });
