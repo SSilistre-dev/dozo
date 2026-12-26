@@ -6,7 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 // What the Android module was told, in order; null stands for a platform without the module.
 const bars = vi.hoisted(() => ({
-  module: null as null | { setNavigationBarLight: (light: boolean) => Promise<void> },
+  module: null as null | { setSystemBarsLight: (light: boolean) => Promise<void> },
   calls: [] as boolean[],
 }));
 vi.mock("expo-modules-core", () => ({ requireOptionalNativeModule: () => bars.module }));
@@ -25,7 +25,7 @@ beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   bars.calls = [];
   bars.module = {
-    setNavigationBarLight: async (light) => {
+    setSystemBarsLight: async (light) => {
       bars.calls.push(light);
     },
   };
