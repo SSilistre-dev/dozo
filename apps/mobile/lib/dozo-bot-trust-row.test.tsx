@@ -97,10 +97,35 @@ const button = (label: string) =>
   [...container.querySelectorAll("button")].find((node) => node.textContent === label);
 
 describe("DozoBotTrustRow", () => {
-  it("shows the server's level and saves the one picked", async () => {
+  it("shows the server's level and saves a stricter one at once", async () => {
+    api.state = { level: "trusted", canChange: true };
     await render();
-    expect(container.querySelector("p")?.textContent).toBe("Approvals | Default");
+    expect(container.querySelector("p")?.textContent).toContain("Approvals | Trusted");
+    await act(async () => button("Always ask")?.click());
+    expect(api.alert).not.toHaveBeenCalled();
+    expect(api.send).toHaveBeenCalledWith("dozoBotTrust/set", {
+      botId: "bot-1",
+      level: "always_ask",
+    });
+  });
+
+  it("asks before trusting the bot, and Cancel sends nothing", async () => {
+    await render();
     await act(async () => button("Trusted")?.click());
+    expect(api.send).not.toHaveBeenCalled();
+    const [title, message, buttons] = api.alert.mock.calls[0] as [
+      string,
+      string,
+      { text: string; style?: string; onPress?: () => unknown }[],
+    ];
+    expect(title).toBe("Trust this bot?");
+    expect(message).toBe(
+      "For your own requests, it acts without asking, except for purchases and saved cards.",
+    );
+    expect(buttons.map((choice) => choice.text)).toEqual(["Cancel", "Trust"]);
+    expect(buttons[0]).toEqual({ text: "Cancel", style: "cancel" });
+    expect(container.querySelector("p")?.textContent).toBe("Approvals | Default");
+    await act(async () => buttons[1]!.onPress?.());
     expect(api.send).toHaveBeenCalledWith("dozoBotTrust/set", {
       botId: "bot-1",
       level: "trusted",

@@ -279,6 +279,7 @@
  "Only the space owner can do that": "เฉพาะเจ้าของสเปซเท่านั้นที่ทำได้",
  "Space deletion is already in progress": "กำลังลบสเปซอยู่แล้ว",
  "This invite link is invalid or has expired": "ลิงก์เชิญนี้ไม่ถูกต้องหรือหมดอายุแล้ว",
+ "{inviterName} invited you to {spaceName}": "{inviterName} เชิญคุณเข้าร่วม {spaceName}",
  "Too many open invite links; wait for some to be used or expire": "ลิงก์เชิญที่เปิดอยู่มากเกินไป รอให้มีการใช้หรือหมดอายุก่อน",
  "Member not found": "ไม่พบสมาชิก",
  "The space owner cannot be removed": "นำเจ้าของสเปซออกไม่ได้",
@@ -550,5 +551,12 @@
  "Trusted": "เชื่อถือได้",
  "Acts without asking. Block rules still apply.": "ทำงานโดยไม่ถาม กฎการบล็อกยังมีผลอยู่",
  "Only the member who started the request can allow this action.": "เฉพาะสมาชิกที่เริ่มคำขอนี้เท่านั้นที่อนุญาตการดำเนินการนี้ได้",
- "Only the member who started the request can allow this payment.": "เฉพาะสมาชิกที่เริ่มคำขอนี้เท่านั้นที่อนุญาตการชำระเงินนี้ได้"
+ "Only the member who started the request can allow this payment.": "เฉพาะสมาชิกที่เริ่มคำขอนี้เท่านั้นที่อนุญาตการชำระเงินนี้ได้",
+ "Backup password": "รหัสผ่านของข้อมูลสำรอง",
+ "Adds each Space in this backup as a new Space. Nothing you have now is changed or replaced.": "เพิ่มแต่ละสเปซในข้อมูลสำรองนี้เป็นสเปซใหม่ สิ่งที่คุณมีอยู่จะไม่ถูกเปลี่ยนหรือแทนที่",
+ "Enter a valid card number.": "ป้อนหมายเลขบัตรที่ถูกต้อง",
+ "Enter the expiry as MM/YY.": "ป้อนวันหมดอายุเป็น MM/YY",
+ "This card has expired.": "บัตรนี้หมดอายุแล้ว",
+ "Enter the 3 or 4 digits of the security code.": "ป้อนรหัสความปลอดภัย 3 หรือ 4 หลัก",
+ "Choose a trigger": "เลือกทริกเกอร์"
 }

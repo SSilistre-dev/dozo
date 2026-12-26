@@ -86,6 +86,8 @@ el("change").addEventListener("click", async () => chooseServer(await invoke("cu
 const server = await invoke("current_server");
 const here = await invoke("local_progress", { seen: null });
 if (location.search === "?change") chooseServer(server);
+// The server did not load (src/load_failed.rs).
+else if (location.search === "?unreachable") show("unreachable", server);
 else if (here.state !== "off") setUp();
 else if (server) connect(server);
 else chooseServer(server);

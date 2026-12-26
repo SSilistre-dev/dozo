@@ -20,6 +20,7 @@ pub enum FetchError {
     Network(String),
     /// What arrived is not what the manifest names; it is deleted, so the next try starts clean.
     Damaged,
+    /// Reading or writing on this computer failed; on a full disk what arrived is deleted.
     Io(io::Error),
 }
 
@@ -66,10 +67,19 @@ pub async fn download(
     }
     arrived(have);
     if have < part.size {
-        if let Some(path) = local_path(&part.url) {
-            copy_from(&path, &mut file, have, part.size, arrived)?;
+        let copied = if let Some(path) = local_path(&part.url) {
+            copy_from(&path, &mut file, have, part.size, arrived)
         } else {
-            fetch(&part.url, &mut file, have, part.size, arrived).await?;
+            fetch(&part.url, &mut file, have, part.size, arrived).await
+        };
+        if let Err(error) = copied {
+            // Kept, what arrived would only hold the disk full: the next try starts clean.
+            if matches!(&error, FetchError::Io(error) if error.kind() == io::ErrorKind::StorageFull)
+            {
+                drop(file);
+                let _ = fs::remove_file(&partial);
+            }
+            return Err(error);
         }
     }
     drop(file);

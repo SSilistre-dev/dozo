@@ -122,6 +122,7 @@ pub enum Failure {
     WebPortTaken(u16),
     Unsupported,
     Start,
+    DiskFull,
     /// The newer version did not start; the previous one and its data are back.
     UpdateRolledBack,
 }
@@ -139,9 +140,19 @@ impl Failure {
             }
             Failure::Unsupported => "The server can't run on this computer yet.".into(),
             Failure::Start => "The server on this computer did not start.".into(),
+            Failure::DiskFull => "There is not enough free space on this computer.".into(),
             Failure::UpdateRolledBack => {
                 "The update did not start, so the server is back as it was.".into()
             }
+        }
+    }
+
+    /// A failed read or write: a full disk says so, anything else did not start.
+    fn of_io(error: &io::Error) -> Failure {
+        if error.kind() == io::ErrorKind::StorageFull {
+            Failure::DiskFull
+        } else {
+            Failure::Start
         }
     }
 }
@@ -542,7 +553,7 @@ impl Local {
         })
         .await
         .map_err(|error| (Failure::Start, error.to_string()))?;
-        unpacked.map_err(|error| (Failure::Start, format!("unpack: {error}")))?;
+        unpacked.map_err(|error| (Failure::of_io(&error), format!("unpack: {error}")))?;
         if target.exists() {
             fs::remove_dir_all(&target).map_err(|error| (Failure::Start, error.to_string()))?;
         }
@@ -701,7 +712,7 @@ impl Local {
             let file = stack_fetch::download(part, &layout.at("downloads"), &mut arrived)
                 .await
                 .map_err(|error| match error {
-                    FetchError::Io(error) => (Failure::Start, format!("download: {error}")),
+                    FetchError::Io(error) => (Failure::of_io(&error), format!("download: {error}")),
                     other => (Failure::Download, other.to_string()),
                 })?;
             files.push(Some(file));
@@ -1980,6 +1991,33 @@ mod tests {
         let local = Local::new(Arc::new(RealChecks));
         local.start(Layout(root.clone()), options()).await;
         assert_eq!(settled(&local).await, Status::Failed(Failure::Download));
+    }
+
+    /// `/dev/full` answers every write with "no space left on device".
+    #[cfg(target_os = "linux")]
+    #[tokio::test]
+    async fn a_full_disk_says_so_and_drops_what_arrived() {
+        let root = scratch("disk-full");
+        let manifest = release_2(&scratch("release-2-full"), &root.join("said"), 0);
+        let text = fs::read_to_string(manifest.strip_prefix("file://").unwrap()).unwrap();
+        let parts: Value = serde_json::from_str(&text).unwrap();
+        let sha = parts["platforms"][stack_manifest::platform().unwrap()]["node"]["sha256"]
+            .as_str()
+            .unwrap()
+            .to_owned();
+        let partial = root.join(format!("downloads/{sha}.part"));
+        fs::create_dir_all(root.join("downloads")).unwrap();
+        std::os::unix::fs::symlink("/dev/full", &partial).unwrap();
+        let local = Local::new(Arc::new(RealChecks));
+        local
+            .start(Layout(root.clone()), update_options(manifest))
+            .await;
+        assert_eq!(settled(&local).await, Status::Failed(Failure::DiskFull));
+        assert_eq!(
+            Status::Failed(Failure::DiskFull).to_json()["message"],
+            "There is not enough free space on this computer."
+        );
+        assert!(fs::symlink_metadata(&partial).is_err());
     }
 }
 

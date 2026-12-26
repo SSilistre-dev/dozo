@@ -29,6 +29,17 @@ describe("share links", () => {
   });
 });
 
+describe("invite previews", () => {
+  it("keeps an invite link's token out of the preview's reported URL and error text", () => {
+    expect(stripMonitoringUrl(`/api/v1/dozo/invite-preview/${token}`)).toBe(
+      "/api/v1/dozo/invite-preview/[Redacted]",
+    );
+    expect(scrubMonitoringText(`GET /api/v1/dozo/invite-preview/${token} failed`)).not.toContain(
+      token,
+    );
+  });
+});
+
 describe("replay frames", () => {
   it("keeps a link's token out of a frame's reported URL", () => {
     const url = stripMonitoringUrl(`https://app.example.com/api/v1/dozo/shared/${token}/frames/0`);

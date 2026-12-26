@@ -267,6 +267,7 @@
  "Only the space owner can do that": "רק בעל המרחב יכול לעשות זאת",
  "Space deletion is already in progress": "מחיקת המרחב כבר מתבצעת",
  "This invite link is invalid or has expired": "קישור ההזמנה הזה לא תקין או שפג תוקפו",
+ "{inviterName} invited you to {spaceName}": "הזמנה ל-{spaceName} מאת {inviterName}",
  "Too many open invite links; wait for some to be used or expire": "יותר מדי קישורי הזמנה פתוחים. יש להמתין עד שינוצלו או יפוגו",
  "Member not found": "החבר לא נמצא",
  "The space owner cannot be removed": "לא ניתן להסיר את בעל המרחב",
@@ -538,5 +539,12 @@
  "Trusted": "מהימן",
  "Acts without asking. Block rules still apply.": "פועל בלי לשאול. כללי החסימה עדיין חלים.",
  "Only the member who started the request can allow this action.": "רק החבר שהתחיל את הבקשה יכול לאשר את הפעולה הזו.",
- "Only the member who started the request can allow this payment.": "רק החבר שהתחיל את הבקשה יכול לאשר את התשלום הזה."
+ "Only the member who started the request can allow this payment.": "רק החבר שהתחיל את הבקשה יכול לאשר את התשלום הזה.",
+ "Backup password": "סיסמת הגיבוי",
+ "Adds each Space in this backup as a new Space. Nothing you have now is changed or replaced.": "כל מרחב בגיבוי נוסף כמרחב חדש. שום דבר קיים לא משתנה או מוחלף.",
+ "Enter a valid card number.": "יש להזין מספר כרטיס תקין.",
+ "Enter the expiry as MM/YY.": "יש להזין תוקף בתבנית MM/YY.",
+ "This card has expired.": "תוקף הכרטיס פג.",
+ "Enter the 3 or 4 digits of the security code.": "יש להזין את 3 או 4 הספרות של קוד האבטחה.",
+ "Choose a trigger": "יש לבחור טריגר"
 }

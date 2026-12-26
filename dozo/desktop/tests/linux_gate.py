@@ -14,7 +14,8 @@ gstreamer1.0-pulseaudio). A fifth checks the bridge of the server's page (src/pa
 it may read and set, that frames have none, that bad requests change nothing, that a sensitive
 switch only asks in the app's own window, which Enter cancels, which is not asked again soon and
 which Turn On carries out, that a burst is cut off, and that after Change Server the new server's
-page has the bridge.
+page has the bridge. A sixth checks that a server out of reach gives the app's own "Can't reach"
+screen, whose Try again works (src/load_failed.rs).
 Exit 0 pass, 2 fail.
 """
 
@@ -22,6 +23,7 @@ import http.server
 import json
 import os
 import pathlib
+import socket
 import subprocess
 import sys
 import tempfile
@@ -812,6 +814,48 @@ const step = async (name) => {{
         wm.kill()
 
 
+def unreachable_gate(binary):
+    """A server out of reach gives the app's "Can't reach" screen, not the web view's own error page
+    (src/load_failed.rs), and its Try again loads the server once it answers. The error page has
+    nothing a key can press, so only the app's screen gets the server its request."""
+    taken = socket.socket()
+    taken.bind(("127.0.0.1", 0))
+    port = taken.getsockname()[1]
+    taken.close()  # nothing listens there now: the connection is refused
+    wm = subprocess.Popen(["openbox"], stderr=subprocess.DEVNULL)
+    work, _, env = sandbox(f"http://127.0.0.1:{port}")
+    app, server = None, None
+    asked = []
+    try:
+        app = subprocess.Popen([binary], env=env, stderr=(work / "app.log").open("w"))
+        window = the_window()
+        time.sleep(5)  # the load has failed by now
+
+        class Handler(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                asked.append(self.path)
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html")
+                self.end_headers()
+                self.wfile.write(b"<p>up</p>")
+
+            def log_message(self, *args):
+                pass
+
+        server = http.server.ThreadingHTTPServer(("127.0.0.1", port), Handler)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        subprocess.run(["xdotool", "windowactivate", "--sync", window], check=False)
+        # Try again is the screen's first button.
+        subprocess.run(["xdotool", "key", "Tab", "Return"], check=True)
+        until("Try again on the app's screen loads the server once it answers", lambda: "/" in asked, 15)
+    finally:
+        if app:
+            app.kill()
+        if server:
+            server.shutdown()
+        wm.kill()
+
+
 def wmctrl_close():
     subprocess.run(["wmctrl", "-c", "Dozo"], check=True)
 
@@ -892,6 +936,7 @@ setInterval(async () => {{
         talk_gate(binary)
         bridge_gate(binary)
         drop_gate(binary)
+        unreachable_gate(binary)
         print("linux gate: PASS")
     finally:
         app.kill()

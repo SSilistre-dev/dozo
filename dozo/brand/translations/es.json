@@ -280,6 +280,7 @@
  "Only the space owner can do that": "Solo el propietario del espacio puede hacerlo",
  "Space deletion is already in progress": "La eliminación del espacio ya está en curso",
  "This invite link is invalid or has expired": "Este enlace de invitación no es válido o ha caducado",
+ "{inviterName} invited you to {spaceName}": "{inviterName} te invitó a {spaceName}",
  "Too many open invite links; wait for some to be used or expire": "Hay demasiados enlaces de invitación abiertos; espera a que se usen o caduquen",
  "Member not found": "Miembro no encontrado",
  "The space owner cannot be removed": "No se puede quitar al propietario del espacio",
@@ -551,5 +552,12 @@
  "Trusted": "De confianza",
  "Acts without asking. Block rules still apply.": "Actúa sin preguntar. Las reglas de bloqueo siguen aplicándose.",
  "Only the member who started the request can allow this action.": "Solo el miembro que inició la solicitud puede permitir esta acción.",
- "Only the member who started the request can allow this payment.": "Solo el miembro que inició la solicitud puede permitir este pago."
+ "Only the member who started the request can allow this payment.": "Solo el miembro que inició la solicitud puede permitir este pago.",
+ "Backup password": "Contraseña de la copia",
+ "Adds each Space in this backup as a new Space. Nothing you have now is changed or replaced.": "Añade cada espacio de esta copia como un espacio nuevo. No se cambia ni se reemplaza nada de lo que ya tienes.",
+ "Enter a valid card number.": "Introduce un número de tarjeta válido.",
+ "Enter the expiry as MM/YY.": "Introduce la caducidad como MM/AA.",
+ "This card has expired.": "Esta tarjeta ha caducado.",
+ "Enter the 3 or 4 digits of the security code.": "Introduce los 3 o 4 dígitos del código de seguridad.",
+ "Choose a trigger": "Elige un activador"
 }

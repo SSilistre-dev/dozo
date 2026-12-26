@@ -344,6 +344,7 @@
  "Only the space owner can do that": "Alleen de eigenaar van de Space kan dat doen",
  "Space deletion is already in progress": "De Space wordt al verwijderd",
  "This invite link is invalid or has expired": "Deze uitnodigingslink is ongeldig of verlopen",
+ "{inviterName} invited you to {spaceName}": "{inviterName} heeft je uitgenodigd voor {spaceName}",
  "Too many open invite links; wait for some to be used or expire": "Te veel open uitnodigingslinks. Wacht tot sommige zijn gebruikt of verlopen",
  "Member not found": "Lid niet gevonden",
  "The space owner cannot be removed": "De eigenaar van de Space kan niet worden verwijderd",
@@ -615,5 +616,12 @@
  "Trusted": "Vertrouwd",
  "Acts without asking. Block rules still apply.": "Handelt zonder te vragen. Blokkeerregels blijven gelden.",
  "Only the member who started the request can allow this action.": "Alleen het lid dat het verzoek startte, kan deze actie toestaan.",
- "Only the member who started the request can allow this payment.": "Alleen het lid dat het verzoek startte, kan deze betaling toestaan."
+ "Only the member who started the request can allow this payment.": "Alleen het lid dat het verzoek startte, kan deze betaling toestaan.",
+ "Backup password": "Wachtwoord van de back-up",
+ "Adds each Space in this backup as a new Space. Nothing you have now is changed or replaced.": "Voegt elke Space uit deze back-up toe als nieuwe Space. Niets wat je nu hebt wordt gewijzigd of vervangen.",
+ "Enter a valid card number.": "Voer een geldig kaartnummer in.",
+ "Enter the expiry as MM/YY.": "Voer de vervaldatum in als MM/JJ.",
+ "This card has expired.": "Deze kaart is verlopen.",
+ "Enter the 3 or 4 digits of the security code.": "Voer de 3 of 4 cijfers van de beveiligingscode in.",
+ "Choose a trigger": "Kies een trigger"
 }

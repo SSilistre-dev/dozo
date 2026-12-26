@@ -255,6 +255,7 @@
  "Only the space owner can do that": "Это может сделать только владелец пространства",
  "Space deletion is already in progress": "Пространство уже удаляется",
  "This invite link is invalid or has expired": "Эта ссылка-приглашение недействительна или устарела",
+ "{inviterName} invited you to {spaceName}": "{inviterName} приглашает вас в {spaceName}",
  "Too many open invite links; wait for some to be used or expire": "Слишком много открытых ссылок-приглашений. Дождитесь, пока часть будет использована или истечёт",
  "Member not found": "Участник не найден",
  "The space owner cannot be removed": "Владельца пространства нельзя удалить",
@@ -526,5 +527,12 @@
  "Trusted": "Доверенный",
  "Acts without asking. Block rules still apply.": "Действует без вопросов. Правила блокировки по-прежнему действуют.",
  "Only the member who started the request can allow this action.": "Разрешить это действие может только участник, начавший запрос.",
- "Only the member who started the request can allow this payment.": "Разрешить этот платёж может только участник, начавший запрос."
+ "Only the member who started the request can allow this payment.": "Разрешить этот платёж может только участник, начавший запрос.",
+ "Backup password": "Пароль резервной копии",
+ "Adds each Space in this backup as a new Space. Nothing you have now is changed or replaced.": "Каждое пространство из этой копии добавляется как новое пространство. Ничего из того, что у вас есть, не меняется и не заменяется.",
+ "Enter a valid card number.": "Введите действительный номер карты.",
+ "Enter the expiry as MM/YY.": "Введите срок действия в формате ММ/ГГ.",
+ "This card has expired.": "Срок действия этой карты истёк.",
+ "Enter the 3 or 4 digits of the security code.": "Введите 3 или 4 цифры кода безопасности.",
+ "Choose a trigger": "Выберите триггер"
 }

@@ -10,6 +10,9 @@ shell. Upstream's Electron app in `apps/desktop` is separate and is neither edit
   runs itself ("The server on this computer" below), is chosen from the menu (Dozo, Change
   Server…) or from Settings, and the choice is saved.
 - A server that cannot be reached gives a screen with Try again and Change server, not a blank page.
+  On Linux and Windows the web view puts its own error page in the window when a load fails (a
+  refused connection, a name that does not resolve, a timeout); the app sees that failure and shows
+  this screen instead (`src/load_failed.rs`), which `tests/linux_gate.py` checks.
 - A chosen server (not the one on this computer) is the window's first page: no bundled page
   before it (`src/start.rs`). The web view says nothing of a load that failed, so the app watches
   for the page's document to start arriving: none within 20 seconds, or within 2 seconds of a
@@ -667,7 +670,9 @@ end to end (below); the code builds for macOS, where it has run by hand only.
 
 - First use downloads the manifest and the three parts (190 to 240 MB depending on the system: server, Node and Postgres), checks each one's size and
   sha256, unpacks it in a folder beside its place and moves it in with one rename. A download cut
-  off goes on from where it stopped next time (an HTTP range); one whose sha256 differs is deleted.
+  off goes on from where it stopped next time (an HTTP range); one whose sha256 differs is deleted,
+  and so is one cut off by a full disk. A full disk while downloading or unpacking shows "There is
+  not enough free space on this computer."
   An archive entry that would land outside its folder (`..`, an absolute path, a link pointing
   out) refuses the whole archive. Later starts use what is installed and need no network.
 - The manifest is the one of the server version this app was built for (`MANIFEST` in
