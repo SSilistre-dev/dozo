@@ -4,6 +4,7 @@
   "description": "The Connect Phone window (ui/phone.html): its code, the paired phones and removing one. Like the app's other screens it has no `remote` entry.",
   "windows": ["phone"],
   "permissions": [
+    "allow-words",
     "allow-phone-code",
     "allow-phones",
     "allow-remove-phone",

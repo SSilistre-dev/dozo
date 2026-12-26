@@ -245,7 +245,9 @@ fn adopt_local(app: &AppHandle, url: &str) {
 #[tauri::command]
 async fn use_this_computer(app: AppHandle) -> Result<(), String> {
     app.state::<Config>().0.lock().unwrap().this_computer = true;
-    persist(&app).map_err(|error| format!("Could not save the choice: {error}"))?;
+    persist(&app).map_err(|error| {
+        words::text("Could not save the choice: {error}").replace("{error}", &error.to_string())
+    })?;
     let layout = local_layout(&app).map_err(|error| error.to_string())?;
     let local = app.state::<LocalServer>().0.clone();
     local.start(layout, local_options(&app)).await;
@@ -279,7 +281,7 @@ fn current_server(app: AppHandle) -> Option<String> {
 /// server stops the one on this computer first, so a start asked for right after comes after it.
 #[tauri::command]
 async fn set_server(app: AppHandle, address: String) -> Result<String, String> {
-    let server = parse_server(&address)?;
+    let server = parse_server(&address).map_err(words::text)?;
     let (previous, was_this_computer) = {
         let state = app.state::<Config>();
         let mut config = state.0.lock().unwrap();
@@ -294,7 +296,7 @@ async fn set_server(app: AppHandle, address: String) -> Result<String, String> {
         let mut config = state.0.lock().unwrap();
         config.server = previous;
         config.this_computer = was_this_computer;
-        format!("Could not save the address: {error}")
+        words::text("Could not save the address: {error}").replace("{error}", &error.to_string())
     })?;
     if was_this_computer {
         let local = app.state::<LocalServer>().0.clone();
@@ -998,6 +1000,7 @@ fn main() {
             connect,
             use_this_computer,
             local_progress,
+            words::words,
             phone::phone_code,
             phone::phones,
             phone::remove_phone,

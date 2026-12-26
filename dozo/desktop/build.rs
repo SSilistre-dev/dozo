@@ -7,6 +7,8 @@ fn main() {
         "connect",
         "use_this_computer",
         "local_progress",
+        // The words of the app's own pages (src/words.rs).
+        "words",
         "phone_code",
         "phones",
         "remove_phone",

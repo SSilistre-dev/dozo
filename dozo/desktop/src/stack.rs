@@ -128,22 +128,28 @@ pub enum Failure {
 }
 
 impl Failure {
+    /// In the app's language (`words.rs`).
     pub fn message(&self) -> String {
-        match self {
+        let english = match self {
             Failure::AlreadyRunning => {
-                "Another Dozo is already running the server on this computer.".into()
+                "Another Dozo is already running the server on this computer."
             }
-            Failure::NoLibssl => "This computer needs libssl3 (OpenSSL 3).".into(),
-            Failure::Download => "Could not download the server. Check the connection.".into(),
-            Failure::WebPortTaken(port) => {
-                format!("Port {port} on this computer is in use by another program.")
+            Failure::NoLibssl => "This computer needs libssl3 (OpenSSL 3).",
+            Failure::Download => "Could not download the server. Check the connection.",
+            Failure::WebPortTaken(_) => {
+                "Port {port} on this computer is in use by another program."
             }
-            Failure::Unsupported => "The server can't run on this computer yet.".into(),
-            Failure::Start => "The server on this computer did not start.".into(),
-            Failure::DiskFull => "There is not enough free space on this computer.".into(),
+            Failure::Unsupported => "The server can't run on this computer yet.",
+            Failure::Start => "The server on this computer did not start.",
+            Failure::DiskFull => "There is not enough free space on this computer.",
             Failure::UpdateRolledBack => {
-                "The update did not start, so the server is back as it was.".into()
+                "The update did not start, so the server is back as it was."
             }
+        };
+        let message = crate::words::text(english);
+        match self {
+            Failure::WebPortTaken(port) => message.replace("{port}", &port.to_string()),
+            _ => message.to_owned(),
         }
     }
 
