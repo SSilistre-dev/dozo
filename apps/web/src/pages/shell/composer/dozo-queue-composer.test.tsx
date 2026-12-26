@@ -56,7 +56,7 @@ vi.mock("./composer", async () => {
   return {
     Composer: (props: ComposerProps) => (
       <ComposerActions
-        {...({} as ComponentProps<typeof ComposerActions>)}
+        {...({ talk: {} } as ComponentProps<typeof ComposerActions>)}
         running={props.running}
         sendDisabled={api.sendDisabled}
         dozoPicked={api.picked}

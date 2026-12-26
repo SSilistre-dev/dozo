@@ -19,10 +19,19 @@ export const DozoQueueSend = createContext<((send: () => void) => void) | null>(
  */
 export function ComposerActions({
   dozoPicked,
-  ...props
+  ...given
 }: ComponentProps<typeof UpstreamActions> & { dozoPicked?: boolean }) {
   const queue = useContext(DozoQueueSend);
   const { t } = useLingui();
+  // Sending empties the draft, so the voice button takes Send's place and Stop appears beside it:
+  // the second click of a double click on Send would land on one of them.
+  const { voiceCall, talk, onStop } = given;
+  const props = {
+    ...given,
+    voiceCall: voiceCall && { ...voiceCall, open: firstClick(voiceCall.open) },
+    talk: { ...talk, startHandsFree: firstClick(talk.startHandsFree) },
+    onStop: firstClick(onStop),
+  };
   if (!queue || !props.running || props.sendDisabled || dozoPicked) {
     return <UpstreamActions {...props} />;
   }
@@ -50,4 +59,12 @@ export function ComposerActions({
       }
     />
   );
+}
+
+/** Runs `run` for a click, a key press or a tap, not for the later clicks of a double click. */
+export function firstClick(run: () => void) {
+  return (event?: { detail?: number }) => {
+    if ((event?.detail ?? 0) > 1) return;
+    run();
+  };
 }
