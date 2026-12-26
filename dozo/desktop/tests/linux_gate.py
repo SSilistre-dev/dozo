@@ -24,6 +24,8 @@ screen zooms too; screenshots go to gate-shots/ (needs ImageMagick's import). A 
 Delete Local Server Data… from the Settings window in Turkish (src/local_delete.rs): Enter and
 Escape cancel the system's question, Delete removes the server's folder, a link inside goes as a
 link and what it points to stays. With GATE_SHOTS set to a folder, its screens are saved there.
+A tenth checks that a download lands in ~/Downloads under a free name, not in the app's working
+folder (src/main.rs).
 Exit 0 pass, 2 fail.
 """
 
@@ -864,6 +866,53 @@ def unreachable_gate(binary):
         wm.kill()
 
 
+def download_gate(binary):
+    """A download lands in ~/Downloads under a free name, not in the app's working folder, when the
+    system names no Downloads folder (no user-dirs.dirs, as on a fresh install): the web view would
+    otherwise fall back to the working folder (src/main.rs, download_path)."""
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            self.send_response(200)
+            if self.path == "/report.txt":
+                self.send_header("Content-Type", "text/plain")
+                self.send_header("Content-Disposition", 'attachment; filename="report.txt"')
+                self.end_headers()
+                self.wfile.write(b"new")
+            else:
+                self.send_header("Content-Type", "text/html")
+                self.end_headers()
+                self.wfile.write(b"<script>setTimeout(() => { location.href = '/report.txt' }, 1000)</script>")
+
+        def log_message(self, *args):
+            pass
+
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    work, _, env = sandbox(f"http://127.0.0.1:{server.server_address[1]}")
+    downloads = work / "home/Downloads"
+    downloads.mkdir()
+    (downloads / "report.txt").write_text("old")
+    cwd = work / "app"
+    cwd.mkdir()
+    app = None
+    try:
+        app = subprocess.Popen([binary], env=env, cwd=cwd, stderr=(work / "app.log").open("w"))
+        saved = downloads / "report (1).txt"
+        until("a download lands in ~/Downloads under a free name", lambda: saved.exists() and saved.read_text() == "new")
+        if (downloads / "report.txt").read_text() != "old":
+            print("FAIL: the download overwrote a file in ~/Downloads")
+            sys.exit(2)
+        if list(cwd.iterdir()):
+            print(f"FAIL: the download went to the working folder too: {list(cwd.iterdir())}")
+            sys.exit(2)
+        print("ok: nothing lands in the working folder and the older file is kept")
+    finally:
+        if app:
+            app.kill()
+        server.shutdown()
+
+
 def language_gate(binary):
     """The app's own screens in the system's language (src/words.rs, ui/words.js): the server on
     this computer that could not be downloaded, the screen to choose a server, and a server out of
@@ -1268,6 +1317,7 @@ setInterval(async () => {{
         bridge_gate(binary)
         drop_gate(binary)
         unreachable_gate(binary)
+        download_gate(binary)
         language_gate(binary)
         zoom_gate(binary)
         delete_gate(binary)

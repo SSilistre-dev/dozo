@@ -56,7 +56,7 @@ mod words;
 mod zoom;
 
 use std::time::{Duration, Instant};
-use std::{fs, path::PathBuf, process::Command, sync::Arc, sync::Mutex};
+use std::{fs, path::Path, path::PathBuf, process::Command, sync::Arc, sync::Mutex};
 
 use background::{Close, OS};
 use server::{LOCAL, Verdict, decide, is_local, outside, parse_server, reachable};
@@ -161,16 +161,46 @@ fn end_on_signals(app: AppHandle) {
 #[cfg(windows)]
 fn end_on_signals(_app: AppHandle) {}
 
-/// Makes the folder a download goes to: the one the web view chose, or else the system's
-/// Downloads folder, which a person may have deleted.
-fn download_folder(destination: &std::path::Path, downloads: Option<PathBuf>) {
-    let folder = destination
-        .parent()
-        .filter(|folder| !folder.as_os_str().is_empty())
-        .map(std::path::Path::to_path_buf)
-        .or(downloads);
-    if let Some(folder) = folder
-        && let Err(error) = fs::create_dir_all(&folder)
+/// Where a download goes: the folder the web view chose, or else the system's Downloads folder
+/// under the file's own name, numbered when taken. The Linux web view falls back to the working
+/// folder when the system names no Downloads folder, so that folder counts as none chosen. Only
+/// the name part of a suggested path is kept, so a page cannot place a file outside the folder.
+fn download_path(destination: &Path, downloads: &Path, working: Option<&Path>) -> PathBuf {
+    let chosen = destination.is_absolute()
+        && !destination
+            .components()
+            .any(|part| part == std::path::Component::ParentDir)
+        && destination.parent() != working;
+    if chosen {
+        return destination.to_path_buf();
+    }
+    let name = destination
+        .file_name()
+        .map_or("download".as_ref(), Path::new);
+    let mut path = downloads.join(name);
+    let stem = name.file_stem().unwrap_or_default().to_string_lossy();
+    let ext = name
+        .extension()
+        .map(|ext| format!(".{}", ext.to_string_lossy()))
+        .unwrap_or_default();
+    for n in 1.. {
+        if !path.exists() {
+            break;
+        }
+        path = downloads.join(format!("{stem} ({n}){ext}"));
+    }
+    path
+}
+
+/// Points the download at `download_path` and makes its folder, which a person may have deleted.
+fn download_folder(destination: &mut PathBuf, downloads: PathBuf) {
+    *destination = download_path(
+        destination,
+        &downloads,
+        std::env::current_dir().ok().as_deref(),
+    );
+    if let Some(folder) = destination.parent()
+        && let Err(error) = fs::create_dir_all(folder)
     {
         eprintln!("dozo: no folder for downloads: {error}");
     }
@@ -1131,7 +1161,12 @@ fn main() {
                     let app = app.clone();
                     move |_, event| {
                         if let DownloadEvent::Requested { destination, .. } = event {
-                            download_folder(destination, app.path().download_dir().ok());
+                            let downloads = app.path().download_dir().or_else(|_| {
+                                app.path().home_dir().map(|home| home.join("Downloads"))
+                            });
+                            if let Ok(downloads) = downloads {
+                                download_folder(destination, downloads);
+                            }
                         }
                         true
                     }
@@ -1329,18 +1364,57 @@ mod tests {
         }
     }
 
-    use super::download_folder;
+    use super::{download_folder, download_path};
+    use std::path::{Path, PathBuf};
 
     #[test]
     fn a_missing_downloads_folder_is_made_before_the_download() {
         let dir = std::env::temp_dir().join(format!("dozo-downloads-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
         // The web view named a file in a folder that is gone.
-        download_folder(&dir.join("Downloads/report.md"), None);
+        let mut chosen = dir.join("Chosen/report.md");
+        download_folder(&mut chosen, dir.join("Downloads"));
+        assert_eq!(chosen, dir.join("Chosen/report.md"));
+        assert!(dir.join("Chosen").is_dir());
+        // It named none: the file goes to the system's Downloads folder, which is made.
+        let mut bare = PathBuf::from("report.md");
+        download_folder(&mut bare, dir.join("Downloads"));
+        assert_eq!(bare, dir.join("Downloads/report.md"));
         assert!(dir.join("Downloads").is_dir());
-        // It named none: the system's Downloads folder is made.
-        download_folder(std::path::Path::new("report.md"), Some(dir.join("Other")));
-        assert!(dir.join("Other").is_dir());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_download_without_a_chosen_folder_goes_to_downloads_under_a_free_name() {
+        let dir = std::env::temp_dir().join(format!("dozo-free-name-{}", std::process::id()));
+        let downloads = dir.join("Downloads");
+        let working = dir.join("app");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&downloads).unwrap();
+        // The Linux web view's fallback is the working folder: that is no choice.
+        let to = |path: &Path| download_path(path, &downloads, Some(&working));
+        assert_eq!(to(&working.join("notes.txt")), downloads.join("notes.txt"));
+        std::fs::write(downloads.join("notes.txt"), "kept").unwrap();
+        assert_eq!(
+            to(&working.join("notes.txt")),
+            downloads.join("notes (1).txt")
+        );
+        std::fs::write(downloads.join("notes (1).txt"), "kept").unwrap();
+        assert_eq!(to(Path::new("notes.txt")), downloads.join("notes (2).txt"));
+        std::fs::write(downloads.join("README"), "kept").unwrap();
+        assert_eq!(to(Path::new("README")), downloads.join("README (1)"));
+        // Only the name part counts: a page's path cannot leave the folder.
+        assert_eq!(
+            to(Path::new("../../etc/evil.sh")),
+            downloads.join("evil.sh")
+        );
+        assert_eq!(to(&downloads.join("../evil.sh")), downloads.join("evil.sh"));
+        assert_eq!(to(Path::new("..")), downloads.join("download"));
+        // A folder the web view chose stays, name and all.
+        assert_eq!(
+            to(&dir.join("Desktop/notes.txt")),
+            dir.join("Desktop/notes.txt")
+        );
         let _ = std::fs::remove_dir_all(&dir);
     }
 }
