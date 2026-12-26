@@ -20,7 +20,10 @@ keeps pictures of the app's own screens under a Turkish and an English locale (s
 An eighth checks zoom (src/zoom.rs): Ctrl with
 =, -, 0, the number pad's keys and, on a Turkish layout, Shift+4 (+), change the page's zoom in
 steps and back, the page keeps its other keys, the level survives a restart and the app's own
-screen zooms too; screenshots go to gate-shots/ (needs ImageMagick's import).
+screen zooms too; screenshots go to gate-shots/ (needs ImageMagick's import). A ninth checks
+Delete Local Server Data… from the Settings window in Turkish (src/local_delete.rs): Enter and
+Escape cancel the system's question, Delete removes the server's folder, a link inside goes as a
+link and what it points to stays. With GATE_SHOTS set to a folder, its screens are saved there.
 Exit 0 pass, 2 fail.
 """
 
@@ -1080,6 +1083,110 @@ addEventListener('keydown', (event) => report({ key: event.key, code: event.code
         wm.kill()
 
 
+def screenshot(name):
+    """The whole screen into GATE_SHOTS, when it is set."""
+    if not os.environ.get("GATE_SHOTS"):
+        return
+    import gi
+
+    gi.require_version("Gdk", "3.0")
+    from gi.repository import Gdk
+
+    root = Gdk.get_default_root_window()
+    shot = Gdk.pixbuf_get_from_window(root, 0, 0, root.get_width(), root.get_height())
+    shot.savev(f"{os.environ['GATE_SHOTS']}/{name}.png", "png", [], [])
+
+
+def delete_gate(binary):
+    """Delete Local Server Data… from the Settings window (src/local_delete.rs), with a server chosen
+    elsewhere and the server's folder left from before: the system's question, which Enter and
+    Escape cancel, then Delete, which removes that folder and nothing else."""
+    seen["delete"] = []
+    page = site("delete", {"/": "<p>A server without the Desktop app section.</p>"})
+    # In Turkish, the language the web app may report (`language=`), so the question is seen in it.
+    work, _, env = sandbox(page, "language=tr\n")
+    folder = work / "home/.local/share/dev.ssilistre.dozo/local-server"
+    (folder / "pgdata").mkdir(parents=True)
+    (folder / "pgdata/table").write_bytes(bytes(3 * 1024 * 1024))
+    (folder / "data").mkdir()
+    (folder / "data/chat.txt").write_text("hello")
+    (folder / "before-update/1").mkdir(parents=True)
+    # A backup the person saved, which a link inside the folder points to.
+    saved = work / "Documents"
+    saved.mkdir()
+    (saved / "Dozo.dozobackup").write_text("a backup")
+    (folder / "linked").symlink_to(saved)
+    config = work / "home/.config/dev.ssilistre.dozo"
+    (config / "devices").mkdir()
+    (config / "devices/kept").write_text("another server's")
+    chosen = (config / "server").read_text()
+    wm = subprocess.Popen(["openbox"], stderr=subprocess.DEVNULL)
+    app = None
+
+    def settings():
+        out = subprocess.run(["xdotool", "search", "--onlyvisible", "--name", "^Ayarlar$"],
+                             capture_output=True, text=True).stdout
+        return out.split()
+
+    def intact():
+        return (folder / "pgdata/table").stat().st_size == 3 * 1024 * 1024 and (folder / "linked").is_symlink()
+
+    def ask():
+        """A fresh Settings window, its last row (the only action besides Change Server…), the question."""
+        for window in settings():
+            subprocess.run(["wmctrl", "-i", "-c", window])
+        until("no Settings window", lambda: not settings())
+        main = the_window()
+        subprocess.run(["xdotool", "windowactivate", "--sync", main, "key", "ctrl+comma"], check=True)
+        # The page has no section, so the app's own window opens after a moment.
+        until("the Settings window opens", lambda: len(settings()) == 1, 15)
+        time.sleep(1.5)
+        screenshot("delete-settings")
+        subprocess.run(["xdotool", "windowactivate", "--sync", settings()[0]], check=True)
+        subprocess.run(["xdotool", "key", "shift+Tab", "Return"], check=True)
+        until("the system asks before deleting", lambda: len(windows()) == 2, 15)
+        time.sleep(1)
+
+    try:
+        time.sleep(1)  # the window manager is up before the first window
+        app = subprocess.Popen([binary], env=env, stderr=(work / "app.log").open("w"))
+        until("the server's page is shown", lambda: "/" in seen["delete"], 30)
+        ask()
+        screenshot("delete-question")
+        stays("nothing is deleted while it asks", intact, seconds=1)
+        subprocess.run(["xdotool", "key", "Return"], check=True)
+        until("Enter cancels", lambda: len(windows()) == 1)
+        stays("and nothing is deleted", intact)
+        ask()
+        subprocess.run(["xdotool", "key", "Escape"], check=True)
+        until("Escape cancels", lambda: len(windows()) == 1)
+        stays("and nothing is deleted", intact)
+        ask()
+        subprocess.run(["xdotool", "key", "Tab", "Return"], check=True)
+        until("Delete removes the server's folder", lambda: not folder.exists(), 20)
+        stays("without asking anything more", lambda: len(windows()) == 1)
+        for what, ok in [
+            ("the backup the link pointed to stays", (saved / "Dozo.dozobackup").read_text() == "a backup"),
+            ("another server's settings stay", (config / "devices/kept").exists()),
+            ("the chosen server stays chosen", (config / "server").read_text() == chosen),
+            ("the app runs on", app.poll() is None),
+        ]:
+            if not ok:
+                print(f"FAIL: {what}\n  app stderr:\n{(work / 'app.log').read_text()[-3000:]}")
+                sys.exit(2)
+            print(f"ok: {what}")
+        for window in settings():
+            subprocess.run(["wmctrl", "-i", "-c", window])
+        subprocess.run(["xdotool", "windowactivate", "--sync", the_window(), "key", "ctrl+comma"], check=True)
+        until("Settings opens again", lambda: len(settings()) == 1, 15)
+        time.sleep(1.5)
+        screenshot("delete-after")
+    finally:
+        if app:
+            app.kill()
+        wm.kill()
+
+
 def wmctrl_close():
     subprocess.run(["wmctrl", "-c", "Dozo"], check=True)
 
@@ -1163,6 +1270,7 @@ setInterval(async () => {{
         unreachable_gate(binary)
         language_gate(binary)
         zoom_gate(binary)
+        delete_gate(binary)
         print("linux gate: PASS")
     finally:
         app.kill()

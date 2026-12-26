@@ -72,7 +72,8 @@ jobs:
       # src/talk.rs say. A file dragged in from another program reaches the page as
       # src/file_drop.rs says. Zoom keys, on a Turkish layout too, do what src/zoom.rs says, with
       # screenshots at 100% and zoomed. A session bus of its own, with no tray host on it. The app's
-      # own screens under a Turkish and an English locale are kept as pictures (src/words.rs).
+      # own screens under a Turkish and an English locale, and Delete Local Server Data… (which asks
+      # first and deletes only that folder, src/local_delete.rs), are kept as pictures.
       - name: Frame gate
         env:
           GATE_SHOTS: ${{ runner.temp }}/language-shots

@@ -1275,6 +1275,8 @@ mod tests {
         for wrong in [
             json!("change-server"),
             json!("back-up"),
+            json!("deleteLocalServerData"),
+            json!(crate::local_delete::MENU_ID),
             json!("quit"),
             json!("this-computer"),
             json!("https://evil.test/"),
@@ -1500,7 +1502,15 @@ mod tests {
         unique.sort_unstable();
         unique.dedup();
         assert_eq!(ids.len(), unique.len());
-        for wrong in [json!("back-up"), json!("quit"), json!(true), Value::Null] {
+        // Delete Local Server Data… is never one: only the menu and Settings start it.
+        for wrong in [
+            json!("back-up"),
+            json!("quit"),
+            json!("deleteLocalServerData"),
+            json!(crate::local_delete::MENU_ID),
+            json!(true),
+            Value::Null,
+        ] {
             assert_eq!(Act::parse(Some(&wrong)), None, "{wrong}");
         }
     }
