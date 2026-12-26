@@ -8,6 +8,7 @@
 //! | `desktop_settings` | main   | the chosen server, exactly    | `seen`: what it shows now, `lang`: its language | `null`    |
 //! | `desktop_set`      | main   | the chosen server, exactly    | a [`Key`] name, a boolean | `null`    |
 //! | `desktop_open`     | main   | the chosen server, exactly    | `changeServer`, `appSettings`, `licenses`, an [`Act`] name | `null` |
+//! | `zoom`             | main   | the chosen server, exactly    | `in`, `out` or `reset` (`zoom.rs`, the app's screens too) | `null` |
 //!
 //! - Every call shares one [`Budget`]; a call over it is refused.
 //! - A refused call is answered as one that did nothing: a write always answers `null`, so a page
@@ -29,7 +30,7 @@
 //!   never gives an address, a path, a shortcut or any text.
 //!
 //! The server is chosen while the app runs, and a capability file is fixed when the app is built,
-//! so no file can name it: [`admit`] grants these three commands to one origin, the chosen
+//! so no file can name it: [`admit`] grants these commands to one origin, the chosen
 //! server's, once its page starts loading in the window. Tauri can add a capability but never take
 //! one back, so each command also checks the caller itself ([`caller`]): the window's own page,
 //! on the origin that is chosen now. An earlier server keeps its grant until the app ends and is
@@ -54,10 +55,11 @@ const WINDOW: &str = "main";
 
 /// Every command a server's page may call, with the permission that grants it. Nothing else is
 /// ever granted to a remote origin.
-pub const CHANNELS: [(&str, &str); 3] = [
+pub const CHANNELS: [(&str, &str); 4] = [
     ("desktop_settings", "allow-desktop-settings"),
     ("desktop_set", "allow-desktop-set"),
     ("desktop_open", "allow-desktop-open"),
+    ("zoom", "allow-zoom"),
 ];
 
 /// A switch the section shows, by the name the page uses.
@@ -374,7 +376,7 @@ fn admit(app: &AppHandle, server: &Url) {
 }
 
 /// The caller is the chosen server's page in the app's window, and within the budget.
-fn allowed(app: &AppHandle, webview: &Webview) -> bool {
+pub(crate) fn allowed(app: &AppHandle, webview: &Webview) -> bool {
     static BUDGET: Mutex<Budget> = Mutex::new(Budget::new());
     from_page(app, webview) && BUDGET.lock().unwrap().take(Instant::now())
 }
@@ -1111,7 +1113,7 @@ mod tests {
     }
 
     #[test]
-    fn the_grant_is_the_bridge_s_three_commands_in_the_app_window_only() {
+    fn the_grant_is_the_bridge_s_commands_in_the_app_window_only() {
         let CapabilityFile::Capability(granted) =
             capability("https://dozo.example.com/*", 0).build()
         else {
@@ -1131,7 +1133,7 @@ mod tests {
             permissions,
             CHANNELS.map(|(_, permission)| permission.to_owned())
         );
-        // Each is a command of this file, named in build.rs so the ACL holds it.
+        // Each is a command named in build.rs, so the ACL holds it.
         let build = include_str!("../build.rs");
         for (command, permission) in CHANNELS {
             assert_eq!(permission, format!("allow-{}", command.replace('_', "-")));
