@@ -54,6 +54,10 @@ libc = "0.2"
 # The server on this computer on Windows (stack_windows.rs): a job object per process, which ends
 # it with what it started and with the app, and the junctions its bundle lists. The version the
 # app already builds.
+# The web view's failed loads (load_failed.rs); the version Tauri's wry already uses.
+[target.'cfg(windows)'.dependencies.webview2-com]
+version = "0.39"
+
 [target.'cfg(windows)'.dependencies.windows-sys]
 version = "0.61"
 features = [
