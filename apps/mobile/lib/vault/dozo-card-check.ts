@@ -1,6 +1,6 @@
 import { t } from "@lingui/core/macro";
 import type { DozoCardField } from "@rakazo/contracts";
-import { dozoCardProblems } from "@rakazo/contracts";
+import { dozoCardExpiryTyped, dozoCardProblems } from "@rakazo/contracts";
 import { useState } from "react";
 
 const FIELDS: DozoCardField[] = ["number", "expiry", "cvc"];
@@ -34,6 +34,8 @@ export function useDozoCardCheck(
       onBlur: () => setShown((before) => new Set([...before, field])),
       accessibilityHint: message(field),
     }),
+    /** The expiry as typed, shown as MM/YY: "0140" reads "01/40". */
+    typedExpiry: dozoCardExpiryTyped,
     /** Each wrong field's message, in the order the fields are shown. */
     errors: FIELDS.flatMap((field) => message(field) ?? []),
   };

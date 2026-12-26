@@ -27,6 +27,18 @@ export function dozoCardExpiryRefused(card: Expiry, saved: Expiry | undefined, e
   return expired && !(saved?.expMonth === card.expMonth && saved.expYear === card.expYear);
 }
 
+/**
+ * An expiry as it is typed, shown as MM/YY: the web card editor's rule. A pasted MM/YYYY keeps its
+ * four-digit year, and a one-digit month closed by a separator gets its zero.
+ */
+export function dozoCardExpiryTyped(typed: string): string {
+  const digits = typed
+    .replace(/^\s*(\d)\s*(?=[/.-])/, "0$1")
+    .replace(/\D/g, "")
+    .slice(0, 6);
+  return digits.length > 2 ? `${digits.slice(0, 2)}/${digits.slice(2)}` : digits;
+}
+
 /** What is wrong with each field of a card as typed; a field missing from the result is fine. */
 export function dozoCardProblems(
   typed: { number: string; expiry: string; cvc: string },
