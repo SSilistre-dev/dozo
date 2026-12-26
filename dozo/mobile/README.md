@@ -93,7 +93,10 @@ is its `release` job (`## Release`).
   computer?", naming the test relay, and Connect is tapped (Maestro, `android/flows/`); the app
   shows the approval code, which must be the one the agent reports; `approve` on the computer; the
   app signs in and lists the bot; a `dozo://dozo-access-tokens` link then opens a settings page,
-  the access tokens, whose "New token" row shows. Last line: `ANDROID PAIRING E2E: PASS|FAIL`.
+  the access tokens, whose "New token" row shows; in the bot's chat a message sent from the phone
+  is answered (the server's scripted runtime), Stop ends a run that would not end on its own, and
+  a second bot that always asks shows an approval card that Allow once settles. Last line:
+  `ANDROID PAIRING E2E: PASS|FAIL`.
 - The emulator runs the plain Android image, without Google's apps: on the Google image the
   launcher, still busy after boot, showed "Pixel Launcher isn't responding" over the app. `e2e.sh`
   starts only once the system has finished starting (boot completed, the package manager answers,

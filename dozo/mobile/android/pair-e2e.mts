@@ -7,7 +7,9 @@
 // 1. the app opens on its build's server (https://app.dozo.bot); 2. `adb am start` opens the pairing link; 3. the app asks
 // "Connect to this computer?" and Connect is tapped; 4. the app shows the approval code, which
 // must be the one the agent reports; 5. approved here, the app signs in and lists the bot;
-// 6. a link to a settings page opens the access tokens page, whose row for a new token shows.
+// 6. a link to a settings page opens the access tokens page, whose row for a new token shows;
+// 7. a message sent in the bot's chat is answered; 8. Stop ends a run that would not end on its
+// own; 9. a bot that always asks shows an approval card, and Allow once lets its run finish.
 //
 // Usage: tsx pair-e2e.mts <out-dir>, with DOZO_WORKSPACE (a branded tree with its packages
 // installed), DATABASE_URL, adb and maestro on PATH and an emulator with the app installed.
@@ -30,6 +32,7 @@ const API = `http://127.0.0.1:${API_PORT}`;
 const RELAY = `http://127.0.0.1:${RELAY_PORT}`;
 const EMAIL = "owner@example.test";
 const BOT = "Scout";
+const GUARD = "Guard";
 
 // biome-ignore lint/suspicious/noUndeclaredEnvVars: a script reading its own variable, outside turbo's task graph
 const workspace = path.resolve(process.env.DOZO_WORKSPACE ?? "");
@@ -121,14 +124,21 @@ async function signUpWithBot() {
     .getSetCookie()
     .map((value) => value.split(";")[0])
     .join("; ");
-  const created = await fetch(`${API}/rpc/bots/create`, {
-    method: "POST",
-    // biome-ignore lint/suspicious/noUndeclaredEnvVars: a script reading its own variable, outside turbo's task graph
-    headers: { "content-type": "application/json", cookie, origin: process.env.WEB_ORIGIN ?? "" },
-    body: JSON.stringify({ json: { name: BOT, instructions: "Answer briefly." } }),
-  });
-  if (!created.ok)
-    throw new Error(`bots/create answered ${created.status}: ${await created.text()}`);
+  const call = async (procedure: string, json: unknown) => {
+    const answer = await fetch(`${API}/rpc/${procedure}`, {
+      method: "POST",
+      // biome-ignore lint/suspicious/noUndeclaredEnvVars: a script reading its own variable, outside turbo's task graph
+      headers: { "content-type": "application/json", cookie, origin: process.env.WEB_ORIGIN ?? "" },
+      body: JSON.stringify({ json }),
+    });
+    if (!answer.ok) throw new Error(`${procedure} answered ${answer.status}: ${await answer.text()}`);
+    return ((await answer.json()) as { json: { id: string } }).json;
+  };
+  const bot = await call("bots/create", { name: BOT, instructions: "Answer briefly." });
+  // A second bot that asks before every action, for the approval card.
+  const guard = await call("bots/create", { name: GUARD, instructions: "Ask first." });
+  await call("dozoBotTrust/set", { botId: guard.id, level: "always_ask" });
+  return { botId: bot.id, guardId: guard.id };
 }
 
 async function main() {
@@ -162,7 +172,7 @@ async function main() {
   const server = serve({ fetch: handles.app.fetch, hostname: "0.0.0.0", port: API_PORT });
   const relay = await startDevRelay({ port: RELAY_PORT });
   try {
-    await signUpWithBot();
+    const bots = await signUpWithBot();
     say(`server at ${API} with ${EMAIL} and the bot ${BOT}; relay at ${relay.url}`);
 
     const state = await mkdtemp(path.join(tmpdir(), "dozo-relay-"));
@@ -233,7 +243,13 @@ async function main() {
     );
     await flow("05-access-tokens");
     await shot("access-tokens");
-    say("paired, approved, signed in, the chat list shows the bot, a link opens the access tokens");
+    await flow("06-send", { DOZO_BOT_ID: bots.botId });
+    await shot("sent");
+    await flow("07-stop", { DOZO_BOT_ID: bots.botId });
+    await shot("stopped");
+    await flow("08-approval", { DOZO_BOT_ID: bots.guardId });
+    await shot("approved");
+    say("paired, signed in, the bots listed, access tokens open, a reply, Stop and an approval work");
   } finally {
     for (const child of children) child.kill("SIGTERM");
     await relay.close();

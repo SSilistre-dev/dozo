@@ -1,0 +1,20 @@
+# A bot that always asks: its web request waits on an approval card; Allow once lets the run go on.
+appId: dev.ssilistre.dozo
+name: Dozo Android approval card
+---
+- openLink: "dozo:///thread?botId=${DOZO_BOT_ID}&name=Guard"
+- extendedWaitUntil:
+    visible: "Message Guard"
+    timeout: 30000
+- tapOn: "Message Guard"
+- inputText: "Fetch approval card"
+- tapOn: "Send"
+- extendedWaitUntil:
+    visible: "Allow once"
+    timeout: 60000
+- assertVisible: "Deny"
+- tapOn: "Allow once"
+- extendedWaitUntil:
+    visible: ".*Allowed once"
+    timeout: 30000
+- assertNotVisible: "Allow once"
