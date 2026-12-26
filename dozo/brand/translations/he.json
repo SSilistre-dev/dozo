@@ -267,6 +267,7 @@
  "Only the space owner can do that": "רק בעל המרחב יכול לעשות זאת",
  "Space deletion is already in progress": "מחיקת המרחב כבר מתבצעת",
  "This invite link is invalid or has expired": "קישור ההזמנה הזה לא תקין או שפג תוקפו",
+ "{inviterName} invited you to {spaceName}": "הזמנה ל-{spaceName} מאת {inviterName}",
  "Too many open invite links; wait for some to be used or expire": "יותר מדי קישורי הזמנה פתוחים. יש להמתין עד שינוצלו או יפוגו",
  "Member not found": "החבר לא נמצא",
  "The space owner cannot be removed": "לא ניתן להסיר את בעל המרחב",

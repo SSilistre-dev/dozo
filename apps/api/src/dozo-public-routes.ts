@@ -1,6 +1,7 @@
 import type { ArtifactStore } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
 import type { Context, Hono } from "hono";
+import { mountDozoInvitePreview } from "./dozo-invite-preview.js";
 import { mountDozoCatalogImages } from "./dozo-plugin-catalog.js";
 import { mountDozoReplayFrames } from "./dozo-replays.js";
 import { mountDozoShareLinks } from "./dozo-share-links.js";
@@ -19,5 +20,6 @@ export function mountDozoPublicRoutes(
 ) {
   mountDozoCatalogImages(app, prisma);
   mountDozoShareLinks(app, prisma, clientIp);
+  mountDozoInvitePreview(app, prisma, clientIp);
   mountDozoReplayFrames(app, prisma, clientIp, artifacts);
 }

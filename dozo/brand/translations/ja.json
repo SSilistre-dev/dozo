@@ -267,6 +267,7 @@
  "Only the space owner can do that": "この操作ができるのはスペースのオーナーのみです",
  "Space deletion is already in progress": "スペースはすでに削除中です",
  "This invite link is invalid or has expired": "この招待リンクは無効か、期限が切れています",
+ "{inviterName} invited you to {spaceName}": "{inviterName}さんから{spaceName}への招待が届きました",
  "Too many open invite links; wait for some to be used or expire": "開いている招待リンクが多すぎます。使用されるか期限が切れるまでお待ちください",
  "Member not found": "メンバーが見つかりません",
  "The space owner cannot be removed": "スペースのオーナーは削除できません",

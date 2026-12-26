@@ -279,6 +279,7 @@
  "Only the space owner can do that": "เฉพาะเจ้าของสเปซเท่านั้นที่ทำได้",
  "Space deletion is already in progress": "กำลังลบสเปซอยู่แล้ว",
  "This invite link is invalid or has expired": "ลิงก์เชิญนี้ไม่ถูกต้องหรือหมดอายุแล้ว",
+ "{inviterName} invited you to {spaceName}": "{inviterName} เชิญคุณเข้าร่วม {spaceName}",
  "Too many open invite links; wait for some to be used or expire": "ลิงก์เชิญที่เปิดอยู่มากเกินไป รอให้มีการใช้หรือหมดอายุก่อน",
  "Member not found": "ไม่พบสมาชิก",
  "The space owner cannot be removed": "นำเจ้าของสเปซออกไม่ได้",
