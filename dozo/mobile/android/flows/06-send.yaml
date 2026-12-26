@@ -1,0 +1,18 @@
+# The bot's chat, opened by link: a message sent from the phone shows once and the bot answers it.
+appId: dev.ssilistre.dozo
+name: Dozo Android send a message
+---
+- openLink: "dozo:///thread?botId=${DOZO_BOT_ID}&name=Scout"
+- tapOn:
+    text: "DON.T ALLOW|Don.t allow"
+    optional: true
+- extendedWaitUntil:
+    visible: "Message Scout"
+    timeout: 30000
+- tapOn: "Message Scout"
+- inputText: "Hello from the phone"
+- tapOn: "Send"
+- extendedWaitUntil:
+    visible: ".*handled: Hello from the phone"
+    timeout: 60000
+- assertVisible: "Hello from the phone"

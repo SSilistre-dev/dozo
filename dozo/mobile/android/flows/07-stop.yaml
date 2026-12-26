@@ -1,0 +1,20 @@
+# A run that would not end on its own shows Stop; Stop ends it and the chat takes the next message.
+appId: dev.ssilistre.dozo
+name: Dozo Android Stop a run
+---
+- tapOn: "Message Scout"
+- inputText: "Keep working until I stop you."
+- tapOn: "Send"
+- extendedWaitUntil:
+    visible: "Stop"
+    timeout: 60000
+- tapOn: "Stop"
+- extendedWaitUntil:
+    notVisible: "Stop"
+    timeout: 30000
+- tapOn: "Message Scout"
+- inputText: "After stop"
+- tapOn: "Send"
+- extendedWaitUntil:
+    visible: ".*handled: After stop"
+    timeout: 60000
