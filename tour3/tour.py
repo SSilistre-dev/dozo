@@ -341,6 +341,18 @@ class CDP:
             return pages[0]["webSocketDebuggerUrl"] if pages else None
         url = wait(target, 90)
         if not url:
+            import psutil
+            for q in psutil.process_iter(["name", "cmdline", "pid"]):
+                if (q.info["name"] or "").lower().startswith(("msedgewebview2", "dozo-desktop")) and "--type=" not in " ".join(q.info["cmdline"] or []):
+                    note("proc", q.info["pid"], " ".join(q.info["cmdline"] or [])[:600])
+            for c in psutil.net_connections("tcp"):
+                if c.status == "LISTEN" and c.pid:
+                    try:
+                        nm = psutil.Process(c.pid).name()
+                    except Exception:
+                        nm = "?"
+                    if nm.lower().startswith(("msedgewebview2", "dozo")):
+                        note("listen", c.laddr, nm)
             try:
                 note("no DevTools page target;", urllib.request.urlopen(f"http://127.0.0.1:{self.PORT}/json", timeout=5).read()[:500])
             except Exception as e:
@@ -526,9 +538,7 @@ def app_running():
 
 
 def relaunch():
-    if WIN:
-        wd.quit()
-    wd.sid = None
+    wd.quit()
     if not wait(lambda: not app_running(), 90):
         note("app still running after close; killing")
         kill_app(); time.sleep(2)
@@ -618,20 +628,28 @@ def onboarding():
     wd.go(b + "/onboarding/model")
     if not until_js("[...document.querySelectorAll('h1,h2')].some(h => h.innerText.includes('Connect a model'))", 40):
         note("no onboarding page, url", wd.url()); return False
-    steps = [("byName('More providers')[0]", None),
-             ("[...document.querySelectorAll('[role=combobox]')].find(e => /Provider/.test(e.getAttribute('aria-label') || '') || (e.id && document.querySelector('label[for=\"'+e.id+'\"]')?.innerText.includes('Provider')))", None),
-             ("byName('OpenAI-compatible')[0]", None)]
-    for expr, _ in steps:
-        if not wait(lambda: wd.js("return !!(" + expr + ")"), 20):
-            note("onboarding: not found", expr); wd.shot("onboarding-stuck"); return False
-        real_click(expr); time.sleep(0.8)
-    field = "[...document.querySelectorAll('input')].find(e => /OpenAI-compatible server URL/.test(e.getAttribute('aria-label') || '') || (e.id && document.querySelector('label[for=\"'+e.id+'\"]')?.innerText.includes('server URL')))"
+    field = "[...document.querySelectorAll('input')].find(e => /OpenAI-compatible server URL/.test(e.getAttribute('aria-label') || '') || (e.id && document.querySelector('label[for=' + JSON.stringify(e.id) + ']')?.innerText.includes('server URL'))) || [...document.querySelectorAll('input')].filter(vis).find(e => /https?:|localhost|\\/v1/.test(e.placeholder || ''))"
+    for attempt in range(6):
+        if wd.js("return !!(" + field + ")"):
+            break
+        if wd.js("return byName('OpenAI-compatible').length"):
+            real_click("byName('OpenAI-compatible')[0]")
+        elif wd.js("return byName('More providers').length"):
+            real_click("byName('More providers')[0]")
+        elif wd.js("return [...document.querySelectorAll('[role=combobox]')].filter(vis).length"):
+            real_click("[...document.querySelectorAll('[role=combobox]')].filter(vis)[0]")
+        time.sleep(1.2)
+    else:
+        note("onboarding: no OpenAI-compatible URL field"); wd.shot("onboarding-stuck"); return False
     wait(lambda: wd.js("return !!(" + field + ")"), 20)
     real_click(field); key("ctrl+a"); type_(MODEL_URL); time.sleep(2)
-    for expr in ("byName('Choose a model')[0]", "byName('dozo-e2e-model')[0]", "byName('Continue')[0]"):
-        if not wait(lambda: wd.js("return !!(" + expr + ")"), 30):
-            note("onboarding: not found", expr); wd.shot("onboarding-stuck"); return False
-        real_click(expr); time.sleep(1)
+    for expr, need in (("byName('Choose a model')[0]", False), ("byName('dozo-e2e-model')[0]", False), ("byName('Continue')[0]", True)):
+        if not wait(lambda: wd.js("return !!(" + expr + ")"), 30 if need else 12):
+            note("onboarding: not found", expr); wd.shot("onboarding-stuck-" + str(need))
+            if need:
+                return False
+            continue
+        real_click(expr); time.sleep(1.5)
     return wait(lambda: "/app/" in wd.url(), 60)
 
 
