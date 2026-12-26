@@ -536,5 +536,12 @@
  "Trusted": "受信任",
  "Acts without asking. Block rules still apply.": "無需詢問即可執行。封鎖規則仍然適用。",
  "Only the member who started the request can allow this action.": "只有發起此請求的成員可以允許此操作。",
- "Only the member who started the request can allow this payment.": "只有發起此請求的成員可以允許這筆付款。"
+ "Only the member who started the request can allow this payment.": "只有發起此請求的成員可以允許這筆付款。",
+ "Backup password": "備份密碼",
+ "Adds each Space in this backup as a new Space. Nothing you have now is changed or replaced.": "將此備份中的每個空間新增為新空間。你現有的內容不會被變更或取代。",
+ "Enter a valid card number.": "請輸入有效的卡號。",
+ "Enter the expiry as MM/YY.": "請以 MM/YY 格式輸入到期日。",
+ "This card has expired.": "此卡已過期。",
+ "Enter the 3 or 4 digits of the security code.": "請輸入安全碼的 3 位或 4 位數字。",
+ "Choose a trigger": "選擇一個觸發條件"
 }

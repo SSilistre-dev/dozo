@@ -550,5 +550,12 @@
  "Trusted": "เชื่อถือได้",
  "Acts without asking. Block rules still apply.": "ทำงานโดยไม่ถาม กฎการบล็อกยังมีผลอยู่",
  "Only the member who started the request can allow this action.": "เฉพาะสมาชิกที่เริ่มคำขอนี้เท่านั้นที่อนุญาตการดำเนินการนี้ได้",
- "Only the member who started the request can allow this payment.": "เฉพาะสมาชิกที่เริ่มคำขอนี้เท่านั้นที่อนุญาตการชำระเงินนี้ได้"
+ "Only the member who started the request can allow this payment.": "เฉพาะสมาชิกที่เริ่มคำขอนี้เท่านั้นที่อนุญาตการชำระเงินนี้ได้",
+ "Backup password": "รหัสผ่านของข้อมูลสำรอง",
+ "Adds each Space in this backup as a new Space. Nothing you have now is changed or replaced.": "เพิ่มแต่ละสเปซในข้อมูลสำรองนี้เป็นสเปซใหม่ สิ่งที่คุณมีอยู่จะไม่ถูกเปลี่ยนหรือแทนที่",
+ "Enter a valid card number.": "ป้อนหมายเลขบัตรที่ถูกต้อง",
+ "Enter the expiry as MM/YY.": "ป้อนวันหมดอายุเป็น MM/YY",
+ "This card has expired.": "บัตรนี้หมดอายุแล้ว",
+ "Enter the 3 or 4 digits of the security code.": "ป้อนรหัสความปลอดภัย 3 หรือ 4 หลัก",
+ "Choose a trigger": "เลือกทริกเกอร์"
 }

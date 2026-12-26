@@ -10,6 +10,7 @@ import {
   Button,
   Dialog,
   DialogContent,
+  DialogDescription,
   DialogHeader,
   DialogTitle,
   Field,
@@ -135,6 +136,15 @@ export function SealDialog({
       <DialogContent data-testid="dozo-backup-dialog" className="sm:max-w-sm">
         <DialogHeader>
           <DialogTitle>{restore ? <Trans>Restore</Trans> : <Trans>Back up</Trans>}</DialogTitle>
+          {restore ? (
+            // What the server's account import does: each Space comes in as a new one.
+            <DialogDescription>
+              <Trans>
+                Adds each Space in this backup as a new Space. Nothing you have now is changed or
+                replaced.
+              </Trans>
+            </DialogDescription>
+          ) : null}
         </DialogHeader>
         <form
           className="grid gap-3"
@@ -146,7 +156,7 @@ export function SealDialog({
           }}
         >
           <Field>
-            <FieldLabel htmlFor={passwordId}>{t`Password`}</FieldLabel>
+            <FieldLabel htmlFor={passwordId}>{t`Backup password`}</FieldLabel>
             <Input
               id={passwordId}
               type="password"

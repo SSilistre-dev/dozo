@@ -538,5 +538,12 @@
  "Trusted": "מהימן",
  "Acts without asking. Block rules still apply.": "פועל בלי לשאול. כללי החסימה עדיין חלים.",
  "Only the member who started the request can allow this action.": "רק החבר שהתחיל את הבקשה יכול לאשר את הפעולה הזו.",
- "Only the member who started the request can allow this payment.": "רק החבר שהתחיל את הבקשה יכול לאשר את התשלום הזה."
+ "Only the member who started the request can allow this payment.": "רק החבר שהתחיל את הבקשה יכול לאשר את התשלום הזה.",
+ "Backup password": "סיסמת הגיבוי",
+ "Adds each Space in this backup as a new Space. Nothing you have now is changed or replaced.": "כל מרחב בגיבוי נוסף כמרחב חדש. שום דבר קיים לא משתנה או מוחלף.",
+ "Enter a valid card number.": "יש להזין מספר כרטיס תקין.",
+ "Enter the expiry as MM/YY.": "יש להזין תוקף בתבנית MM/YY.",
+ "This card has expired.": "תוקף הכרטיס פג.",
+ "Enter the 3 or 4 digits of the security code.": "יש להזין את 3 או 4 הספרות של קוד האבטחה.",
+ "Choose a trigger": "יש לבחור טריגר"
 }

@@ -114,6 +114,7 @@ vi.mock("@rakazo/ui-web", () => ({
   DialogContent: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   DialogHeader: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   DialogTitle: ({ children }: { children: ReactNode }) => <h2>{children}</h2>,
+  DialogDescription: ({ children }: { children: ReactNode }) => <p>{children}</p>,
   Field: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   FieldLabel: ({ htmlFor, children }: ComponentProps<"label">) => (
     <label htmlFor={htmlFor}>{children}</label>
@@ -228,7 +229,7 @@ describe("backing up the account into one sealed file", () => {
     await render();
     await click(byTestId("dozo-backup-create"));
     expect(dialog()).not.toBeNull();
-    await type("Password", PASSWORD);
+    await type("Backup password", PASSWORD);
     await type("Confirm password", PASSWORD);
     await click(submit());
     await vi.waitFor(() => expect([downloads.length, alertText()]).toEqual([1, null]), {
@@ -253,7 +254,7 @@ describe("backing up the account into one sealed file", () => {
     // The next backup lets the last one's URL go, and so does leaving the settings.
     api.fetch.mockResolvedValue(new Response(ZIP, { status: 200 }));
     await click(byTestId("dozo-backup-create"));
-    await type("Password", PASSWORD);
+    await type("Backup password", PASSWORD);
     await type("Confirm password", PASSWORD);
     await click(submit());
     await vi.waitFor(() => expect(downloads).toHaveLength(2), { timeout: 20_000 });
@@ -276,7 +277,7 @@ describe("backing up the account into one sealed file", () => {
   async function backUpExpectingTooLarge() {
     await render();
     await click(byTestId("dozo-backup-create"));
-    await type("Password", PASSWORD);
+    await type("Backup password", PASSWORD);
     await type("Confirm password", PASSWORD);
     await click(submit());
     await vi.waitFor(() => expect(alertText()).toBe("The file is too large"));
@@ -327,16 +328,16 @@ describe("backing up the account into one sealed file", () => {
   it("asks for matching passwords of at least 12 characters before anything is fetched", async () => {
     await render();
     await click(byTestId("dozo-backup-create"));
-    await type("Password", "short");
+    await type("Backup password", "short");
     await type("Confirm password", "short");
     expect(submit().disabled).toBe(true);
-    await type("Password", "x".repeat(11));
+    await type("Backup password", "x".repeat(11));
     await type("Confirm password", "x".repeat(11));
     expect(submit().disabled).toBe(true);
-    await type("Password", "x".repeat(12));
+    await type("Backup password", "x".repeat(12));
     await type("Confirm password", "x".repeat(12));
     expect(submit().disabled).toBe(false);
-    await type("Password", PASSWORD);
+    await type("Backup password", PASSWORD);
     await type("Confirm password", `${PASSWORD}!`);
     await click(submit());
     expect(alertText()).toBe("Passwords do not match");
@@ -350,11 +351,11 @@ describe("backing up the account into one sealed file", () => {
     await render();
     await click(byTestId("dozo-backup-create"));
     for (const message of ["Could not continue", "Could not reach the server"]) {
-      await type("Password", PASSWORD);
+      await type("Backup password", PASSWORD);
       await type("Confirm password", PASSWORD);
       await click(submit());
       await vi.waitFor(() => expect(alertText()).toBe(message));
-      expect(field("Password").value).toBe("");
+      expect(field("Backup password").value).toBe("");
       expect(field("Confirm password").value).toBe("");
     }
     expect(downloads).toHaveLength(0);
@@ -364,10 +365,10 @@ describe("backing up the account into one sealed file", () => {
     api.token.mockRejectedValue({ code: "IDENTITY_CONFIRMATION_REQUIRED" });
     await render();
     await click(byTestId("dozo-backup-create"));
-    await type("Password", PASSWORD);
+    await type("Backup password", PASSWORD);
     await type("Confirm password", PASSWORD);
     await click(submit());
-    await vi.waitFor(() => expect(field("Password").value).toBe(""));
+    await vi.waitFor(() => expect(field("Backup password").value).toBe(""));
     expect(alertText()).toBeNull();
     expect(api.fetch).not.toHaveBeenCalled();
   });
@@ -376,7 +377,7 @@ describe("backing up the account into one sealed file", () => {
     api.token.mockRejectedValue(new Error("rpc failed"));
     await render();
     await click(byTestId("dozo-backup-create"));
-    await type("Password", PASSWORD);
+    await type("Backup password", PASSWORD);
     await type("Confirm password", PASSWORD);
     await click(submit());
     await vi.waitFor(() => expect(alertText()).toBe("Could not continue"));
@@ -403,7 +404,7 @@ describe("restoring the account from a sealed file", () => {
     await render();
     expect(byTestId("dozo-backup-file").getAttribute("accept")).toBe(".dozobackup");
     await pick(await sealedFile());
-    await type("Password", PASSWORD);
+    await type("Backup password", PASSWORD);
     await click(submit());
     await vi.waitFor(() => expect(api.onImported).toHaveBeenCalled(), { timeout: 20_000 });
     const [url, init] = api.fetch.mock.calls[0] as [string, RequestInit];
@@ -421,13 +422,30 @@ describe("restoring the account from a sealed file", () => {
     expect(toastSuccess).toHaveBeenCalledWith("Done");
   });
 
+  it("says before a restore that the backup comes in beside what is there, and waits for Restore", async () => {
+    await render();
+    await pick(await sealedFile());
+    expect(dialog()?.textContent).toContain(
+      "Adds each Space in this backup as a new Space. Nothing you have now is changed or replaced.",
+    );
+    expect(field("Backup password")).toBeTruthy();
+    expect(api.fetch).not.toHaveBeenCalled();
+  });
+
+  it("does not say a backup adds Spaces when one is being made", async () => {
+    await render();
+    await click(byTestId("dozo-backup-create"));
+    expect(dialog()?.textContent).not.toContain("as a new Space");
+    expect(field("Backup password")).toBeTruthy();
+  });
+
   it("still opens an older backup sealed with an 8-character password", async () => {
     api.fetch.mockResolvedValue(new Response(null, { status: 200 }));
     await render();
     await pick(await sealedFile("eight8ch"));
-    await type("Password", "eight8c");
+    await type("Backup password", "eight8c");
     expect(submit().disabled).toBe(true);
-    await type("Password", "eight8ch");
+    await type("Backup password", "eight8ch");
     expect(submit().disabled).toBe(false);
     await click(submit());
     await vi.waitFor(() => expect(api.onImported).toHaveBeenCalled(), { timeout: 20_000 });
@@ -441,7 +459,7 @@ describe("restoring the account from a sealed file", () => {
     api.onImported.mockRejectedValue(new Error("refresh failed"));
     await render();
     await pick(await sealedFile());
-    await type("Password", PASSWORD);
+    await type("Backup password", PASSWORD);
     await click(submit());
     await vi.waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("Done"), { timeout: 20_000 });
     expect(dialog()).toBeNull();
@@ -451,14 +469,14 @@ describe("restoring the account from a sealed file", () => {
   it("says a wrong password or a damaged file in one message and imports nothing", async () => {
     await render();
     await pick(await sealedFile());
-    await type("Password", "another password");
+    await type("Backup password", "another password");
     await click(submit());
     await vi.waitFor(() => expect(alertText()).toBe("Wrong password, or the file is damaged"), {
       timeout: 20_000,
     });
-    expect(field("Password").value).toBe("");
+    expect(field("Backup password").value).toBe("");
     await pick(new NodeFile(["not a backup at all"], "x.dozobackup"));
-    await type("Password", PASSWORD);
+    await type("Backup password", PASSWORD);
     await click(submit());
     await vi.waitFor(() => expect(alertText()).toBe("Wrong password, or the file is damaged"));
     expect(api.fetch).not.toHaveBeenCalled();
@@ -470,7 +488,7 @@ describe("restoring the account from a sealed file", () => {
     const read = vi.fn();
     const big = { name: "big.dozobackup", size: SEALED_ACCOUNT_FILE_MAX_BYTES + 1, stream: read };
     await pick(big);
-    await type("Password", PASSWORD);
+    await type("Backup password", PASSWORD);
     await click(submit());
     await vi.waitFor(() => expect(alertText()).toBe("The file is too large"));
     expect(read).not.toHaveBeenCalled();
@@ -491,7 +509,7 @@ describe("restoring the account from a sealed file", () => {
       "Could not reach the server",
     ];
     for (const message of messages) {
-      await type("Password", PASSWORD);
+      await type("Backup password", PASSWORD);
       await click(submit());
       await vi.waitFor(() => expect(alertText()).toBe(message), { timeout: 20_000 });
     }
@@ -502,16 +520,16 @@ describe("restoring the account from a sealed file", () => {
   it("forgets the password when the dialog closes, and stays open while it works", async () => {
     await render();
     await pick(await sealedFile());
-    await type("Password", PASSWORD);
+    await type("Backup password", PASSWORD);
     await click(byTestId("dozo-backup-cancel"));
     expect(dialog()).toBeNull();
     await click(byTestId("dozo-backup-create"));
-    expect(field("Password").value).toBe("");
+    expect(field("Backup password").value).toBe("");
     await click(byTestId("dismiss"));
     expect(dialog()).toBeNull();
     api.fetch.mockReturnValue(new Promise(() => {}));
     await pick(await sealedFile());
-    await type("Password", PASSWORD);
+    await type("Backup password", PASSWORD);
     await click(submit());
     await vi.waitFor(() => expect(api.fetch).toHaveBeenCalled(), { timeout: 20_000 });
     await click(byTestId("dismiss"));

@@ -538,5 +538,12 @@
  "Trusted": "भरोसेमंद",
  "Acts without asking. Block rules still apply.": "बिना पूछे काम करता है। ब्लॉक नियम फिर भी लागू होते हैं।",
  "Only the member who started the request can allow this action.": "केवल अनुरोध शुरू करने वाला सदस्य ही इस कार्रवाई की अनुमति दे सकता है।",
- "Only the member who started the request can allow this payment.": "केवल अनुरोध शुरू करने वाला सदस्य ही इस भुगतान की अनुमति दे सकता है।"
+ "Only the member who started the request can allow this payment.": "केवल अनुरोध शुरू करने वाला सदस्य ही इस भुगतान की अनुमति दे सकता है।",
+ "Backup password": "बैकअप का पासवर्ड",
+ "Adds each Space in this backup as a new Space. Nothing you have now is changed or replaced.": "इस बैकअप का हर कार्यस्थान नए कार्यस्थान के रूप में जुड़ता है। आपके पास जो है, उसमें कुछ नहीं बदलता या बदला जाता।",
+ "Enter a valid card number.": "मान्य कार्ड नंबर डालें।",
+ "Enter the expiry as MM/YY.": "समाप्ति MM/YY के रूप में डालें।",
+ "This card has expired.": "इस कार्ड की अवधि समाप्त हो गई है।",
+ "Enter the 3 or 4 digits of the security code.": "सुरक्षा कोड के 3 या 4 अंक डालें।",
+ "Choose a trigger": "एक ट्रिगर चुनें"
 }
