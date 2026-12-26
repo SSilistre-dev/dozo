@@ -26,6 +26,12 @@ shell. Upstream's Electron app in `apps/desktop` is separate and is neither edit
   its first byte is loaded twice.
 - Standard macOS menus (About, Settings…, Change Server…, Reload, Quit, and the Edit menu's
   shortcuts). The window comes back at its last size and position.
+- Zoom: Ctrl (Cmd on macOS) with + or =, - and 0, on the number pad too, zooms the window's pages
+  in, out and back to 100%, in browser steps from 50% to 300%; macOS also has Actual Size, Zoom In
+  and Zoom Out in the View menu. Kept as `zoom=<percent>` in the settings file. The keys are read
+  in the page, so they follow the keyboard's layout (on a Turkish keyboard + is Shift+4); they work
+  on the app's own screens too, not in the small windows (Settings, the questions), which stay at
+  100%, nor while a frame inside the page has the focus (`src/zoom.rs`).
 - Settings (Dozo, Settings…, Cmd+,; Ctrl+, on Windows and Linux): one window that lists what the
   Dozo menu offers right now, switches first. See "Settings" below.
 - Let Bots Use This Computer (in the Dozo menu): the person's own bots can run commands on this
@@ -278,7 +284,8 @@ Known limits:
   only the app's Rust code opens its dialogs.
 - The bridge (`src/page_bridge.rs`, whose `CHANNELS` lists all of it) is three commands for the
   web app's "Desktop app" section: read the switches and the version, set a switch, open Change
-  Server or the Settings window. A capability file is fixed at build time and the server is chosen
+  Server or the Settings window; and `zoom`, which the app's own key handler in the page calls to
+  step the window's zoom (`src/zoom.rs`; the app's screens have it too). A capability file is fixed at build time and the server is chosen
   while the app runs, so they are granted to one origin while the app runs, the chosen server's,
   in the app window only, once its page starts loading there. Tauri cannot take a grant back, so
   each command checks again that it is called from the app window's own page on the origin

@@ -8,6 +8,7 @@
     "allow-set-server",
     "allow-connect",
     "allow-use-this-computer",
-    "allow-local-progress"
+    "allow-local-progress",
+    "allow-zoom"
   ]
 }

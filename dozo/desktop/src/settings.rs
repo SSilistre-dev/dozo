@@ -3,7 +3,7 @@
 //! `name=true|false` line per switch. A missing switch is off. `this_computer=true` says the server
 //! is the one this app runs on this computer (`stack.rs`); its address is then the one it last
 //! started at. `relay=<address>`, written by hand, names another relay for pairing phones
-//! (`stack.rs`, `RELAY`). Tested below.
+//! (`stack.rs`, `RELAY`). `zoom=<percent>` is the main window's zoom (`zoom.rs`). Tested below.
 
 use std::path::Path;
 
@@ -21,6 +21,7 @@ const THIS_COMPUTER: &str = "this_computer=";
 const RELAY: &str = "relay=";
 const PASSWORD_MANAGER: &str = "password_manager=";
 const LANGUAGE: &str = "language=";
+const ZOOM: &str = "zoom=";
 
 #[derive(Clone, Debug, Default, PartialEq)]
 pub struct Settings {
@@ -40,6 +41,8 @@ pub struct Settings {
     pub password_manager: bool,
     /// The language of the app's own pages, as the page last reported it (`words.rs`).
     pub language: Option<String>,
+    /// The main window's zoom in percent, none at 100% (`zoom.rs`).
+    pub zoom: Option<u16>,
 }
 
 /// Reads the file. The address is checked again: the file may have been edited by hand.
@@ -57,6 +60,8 @@ pub fn parse(text: &str) -> Settings {
             settings.password_manager = value.trim() == "true";
         } else if let Some(value) = line.strip_prefix(LANGUAGE) {
             settings.language = crate::words::language_code(value.trim()).map(str::to_owned);
+        } else if let Some(value) = line.strip_prefix(ZOOM) {
+            settings.zoom = crate::zoom::parse(value.trim());
         } else if let Some(value) = line.strip_prefix(RELAY) {
             // https, or http for this computer, as a server address is.
             settings.relay = parse_server(value)
@@ -106,6 +111,9 @@ pub fn render(settings: &Settings) -> String {
     }
     if let Some(language) = &settings.language {
         text.push_str(&format!("{LANGUAGE}{language}\n"));
+    }
+    if let Some(zoom) = settings.zoom {
+        text.push_str(&format!("{ZOOM}{zoom}\n"));
     }
     if let Some(relay) = &settings.relay {
         text.push_str(&format!("{RELAY}{relay}\n"));
@@ -200,6 +208,19 @@ mod tests {
     }
 
     #[test]
+    fn the_zoom_is_100_percent_unless_a_step_is_saved() {
+        assert_eq!(parse("").zoom, None);
+        assert_eq!(parse("zoom=175\n").zoom, Some(175));
+        assert_eq!(parse("zoom=1000\n").zoom, None);
+        assert!(!render(&Settings::default()).contains("zoom"));
+        // The zoom line is never taken for the address.
+        assert_eq!(
+            parse("zoom=175\nhttps://dozo.example.com/\n").server,
+            server()
+        );
+    }
+
+    #[test]
     fn what_is_written_is_read_back() {
         for (open_at_login, keep_running) in
             [(false, false), (true, false), (false, true), (true, true)]
@@ -215,6 +236,7 @@ mod tests {
                         relay: this_computer.then(|| "https://relay.example.com".to_owned()),
                         password_manager: this_computer == open_at_login,
                         language: this_computer.then(|| "tr".to_owned()),
+                        zoom: keep_running.then_some(125),
                     };
                     assert_eq!(parse(&render(&settings)), settings);
                 }
@@ -233,6 +255,7 @@ mod tests {
             relay: None,
             password_manager: true,
             language: None,
+            zoom: Some(150),
         };
         assert_eq!(
             render(&settings).lines().next(),
