@@ -1,9 +1,9 @@
-import { CardNumber, cardExpired, parseCardExpiry } from "./bot-secrets.js";
+import { CardSecretValue, cardExpired, parseCardExpiry } from "./bot-secrets.js";
 
 /** The card fields a typed card can be wrong in. */
 export type DozoCardField = "number" | "expiry" | "cvc";
 /** What is wrong with one field: `expired` is a well-formed expiry whose month has passed. */
-export type DozoCardProblem = "invalid" | "expired";
+type DozoCardProblem = "invalid" | "expired";
 type Expiry = { expMonth: number; expYear: number };
 
 /**
@@ -34,7 +34,7 @@ export function dozoCardProblems(
   now: Date,
 ): Partial<Record<DozoCardField, DozoCardProblem>> {
   const problems: Partial<Record<DozoCardField, DozoCardProblem>> = {};
-  if (!CardNumber.safeParse(typed.number).success) problems.number = "invalid";
+  if (!CardSecretValue.shape.number.safeParse(typed.number).success) problems.number = "invalid";
   const expiry = parseCardExpiry(typed.expiry);
   // The saved shape takes years 2000 to 2100 only.
   if (!expiry || expiry.expYear > 2100) problems.expiry = "invalid";
