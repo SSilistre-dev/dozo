@@ -21,15 +21,19 @@ $config = Join-Path $env:APPDATA "dev.ssilistre.dozo"
 $closed = "http://127.0.0.1:9"
 $env:DOZO_SERVER_MANIFEST = "$closed/manifest.json"
 
-# The app's window only: the rest of the screen (the clock) follows the language by itself.
+# The app's window only, and not the taskbar over it: the clock changes by itself.
 function Shot([string]$name, $app) {
   $app.Refresh()
   $box = New-Object Box
   [Window]::GetWindowRect($app.MainWindowHandle, [ref]$box) | Out-Null
-  $size = New-Object System.Drawing.Size ($box.Right - $box.Left), ($box.Bottom - $box.Top)
+  $desk = [System.Windows.Forms.Screen]::PrimaryScreen.WorkingArea
+  $left = [Math]::Max($box.Left, $desk.Left)
+  $top = [Math]::Max($box.Top, $desk.Top)
+  $size = New-Object System.Drawing.Size `
+    ([Math]::Min($box.Right, $desk.Right) - $left), ([Math]::Min($box.Bottom, $desk.Bottom) - $top)
   $picture = New-Object System.Drawing.Bitmap $size.Width, $size.Height
   $pen = [System.Drawing.Graphics]::FromImage($picture)
-  $pen.CopyFromScreen($box.Left, $box.Top, 0, 0, $size)
+  $pen.CopyFromScreen($left, $top, 0, 0, $size)
   $path = Join-Path $Shots "$name.png"
   $picture.Save($path)
   $pen.Dispose()
