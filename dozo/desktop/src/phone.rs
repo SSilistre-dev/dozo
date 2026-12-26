@@ -71,7 +71,7 @@ pub fn open(app: &AppHandle) {
         return;
     }
     let built = WebviewWindowBuilder::new(app, WINDOW, WebviewUrl::App("phone.html".into()))
-        .title("Connect Phone")
+        .title(crate::words::text("Connect Phone"))
         .inner_size(340.0, 500.0)
         .resizable(false)
         .center()

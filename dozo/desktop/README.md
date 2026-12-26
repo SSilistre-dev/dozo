@@ -63,12 +63,18 @@ shell. Upstream's Electron app in `apps/desktop` is separate and is neither edit
 - Camera, location and similar requests from a page are denied. The microphone and notifications
   are allowed for the server's own origin only (below).
 - Links to the browser are limited to one a second, so a page cannot flood it.
-- The menus, the Settings window and the app's own dialogs are in Turkish when the language the
-  person chose in the web app is Turkish, and in English otherwise (`src/words.rs`). The page
-  reports its language with each read of `desktop_settings`; the app keeps it in the settings file
+- The menus, the windows, the dialogs and the local screens (choosing a server, the server on this
+  computer, "Can't reach", Back Up, Connect Phone) are in Turkish when the language the person
+  chose in the web app is Turkish, and in English otherwise (`src/words.rs`). The page reports its
+  language with each read of `desktop_settings`; the app keeps it in the settings file
   (`language=`), so the menus, which are built before any page loads, follow it from the next
-  start. Until a page has reported one, the system's language decides. The other local screens are
-  English only.
+  start. Until a page has reported one, the system's language decides. The pages in `ui/` are
+  written in English and get the Turkish from the app (`words`, `ui/words.js`). A test holds every
+  sentence the pages and the code show to an entry in the one table, and every entry to a sentence
+  still shown. CI keeps pictures of these screens in both languages: on Linux under a Turkish and
+  an English system locale (`dozo-linux-language-shots`), on Windows with the web app's language
+  in the settings file (`dozo-windows-language-shots`), since a runner's Windows display language
+  changes only at the next sign-in.
 - The password manager switch is disabled, with one line that names the supported programs, while
   none is installed; the app looks again each time Settings is read, so one installed later works
   without a restart.

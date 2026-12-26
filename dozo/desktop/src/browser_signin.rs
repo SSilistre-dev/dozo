@@ -6,6 +6,8 @@ use tauri::AppHandle;
 use tauri_plugin_dialog::{DialogExt, MessageDialogButtons};
 use tokio::sync::oneshot;
 
+use crate::words::text;
+
 pub struct DialogPrompt(pub AppHandle);
 
 impl crate::browser::SignInPrompt for DialogPrompt {
@@ -13,13 +15,13 @@ impl crate::browser::SignInPrompt for DialogPrompt {
         let (answer, answered) = oneshot::channel();
         self.0
             .dialog()
-            .message(format!(
-                "Sign in to {site} in the bot's browser window, then choose Done. Until you choose, for up to 15 minutes, the bot sees nothing there."
-            ))
+            .message(text(
+                "Sign in to {site} in the bot's browser window, then choose Done. Until you choose, for up to 15 minutes, the bot sees nothing there.",
+            ).replace("{site}", site))
             .title("Dozo")
             .buttons(MessageDialogButtons::OkCancelCustom(
-                "Done".to_owned(),
-                "Cancel".to_owned(),
+                text("Done").to_owned(),
+                text("Cancel").to_owned(),
             ))
             .show(move |done| {
                 let _ = answer.send(done);
@@ -30,9 +32,9 @@ impl crate::browser::SignInPrompt for DialogPrompt {
     fn ended(&self, site: &str) {
         self.0
             .dialog()
-            .message(format!(
-                "The sign-in to {site} ended without your answer: the bot has its browser again, and Done or Cancel there no longer does anything."
-            ))
+            .message(text(
+                "The sign-in to {site} ended without your answer: the bot has its browser again, and Done or Cancel there no longer does anything.",
+            ).replace("{site}", site))
             .title("Dozo")
             .show(|_| {});
     }

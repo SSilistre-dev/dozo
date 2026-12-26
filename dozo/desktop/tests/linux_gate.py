@@ -15,7 +15,9 @@ it may read and set, that frames have none, that bad requests change nothing, th
 switch only asks in the app's own window, which Enter cancels, which is not asked again soon and
 which Turn On carries out, that a burst is cut off, and that after Change Server the new server's
 page has the bridge. A sixth checks that a server out of reach gives the app's own "Can't reach"
-screen, whose Try again works (src/load_failed.rs). A seventh checks zoom (src/zoom.rs): Ctrl with
+screen, whose Try again works (src/load_failed.rs). A seventh, with GATE_SHOTS set to a folder,
+keeps pictures of the app's own screens under a Turkish and an English locale (src/words.rs).
+An eighth checks zoom (src/zoom.rs): Ctrl with
 =, -, 0, the number pad's keys and, on a Turkish layout, Shift+4 (+), change the page's zoom in
 steps and back, the page keeps its other keys, the level survives a restart and the app's own
 screen zooms too; screenshots go to gate-shots/ (needs ImageMagick's import).
@@ -859,6 +861,71 @@ def unreachable_gate(binary):
         wm.kill()
 
 
+def language_gate(binary):
+    """The app's own screens in the system's language (src/words.rs, ui/words.js): the server on
+    this computer that could not be downloaded, the screen to choose a server, and a server out of
+    reach, in Turkish and then in English, kept as pictures in GATE_SHOTS. Each screen must look
+    different in the two languages."""
+    shots = os.environ.get("GATE_SHOTS")
+    if not shots:
+        print("skip: the language screens (GATE_SHOTS is not set)")
+        return
+    import gi
+
+    gi.require_version("Gdk", "3.0")
+    from gi.repository import Gdk
+
+    def shot(name):
+        root = Gdk.get_default_root_window()
+        picture = Gdk.pixbuf_get_from_window(root, 0, 0, root.get_width(), root.get_height())
+        picture.savev(f"{shots}/{name}.png", "png", [], [])
+        return picture.get_pixels()
+
+    taken = socket.socket()
+    taken.bind(("127.0.0.1", 0))
+    closed = f"http://127.0.0.1:{taken.getsockname()[1]}"
+    taken.close()  # nothing listens there: the download and the server are refused
+    wm = subprocess.Popen(["openbox"], stderr=subprocess.DEVNULL)
+    seen = {}
+    app = None
+    try:
+        for locale in ["tr_TR.UTF-8", "en_US.UTF-8"]:
+            lang = locale[:2]
+
+            def launch(settings=""):
+                work, _, env = sandbox(closed, settings)
+                env.pop("LANGUAGE", None)
+                env.update(LANG=locale, LC_ALL=locale, DOZO_SERVER_MANIFEST=f"{closed}/manifest.json")
+                return subprocess.Popen([binary], env=env, stderr=(work / "app.log").open("w"))
+
+            app = launch("this_computer=true\n")
+            window = the_window()
+            time.sleep(10)  # the download has failed by now
+            seen[f"{lang}-local-failed"] = shot(f"{lang}-local-failed")
+            subprocess.run(["xdotool", "windowactivate", "--sync", window], check=False)
+            # Change server is the failed screen's second button.
+            subprocess.run(["xdotool", "key", "Tab", "Tab", "Return"], check=True)
+            time.sleep(2)
+            seen[f"{lang}-choose"] = shot(f"{lang}-choose")
+            app.kill()
+            app.wait()
+            app = launch()
+            the_window()
+            time.sleep(6)  # the load has failed by now
+            seen[f"{lang}-unreachable"] = shot(f"{lang}-unreachable")
+            app.kill()
+            app.wait()
+        for screen in ["local-failed", "choose", "unreachable"]:
+            if seen[f"tr-{screen}"] == seen[f"en-{screen}"]:
+                print(f"FAIL: the {screen} screen is the same in Turkish and English")
+                sys.exit(2)
+            print(f"ok: the {screen} screen differs in Turkish and English ({shots})")
+    finally:
+        if app:
+            app.kill()
+        wm.kill()
+
+
 def zoom_gate(binary):
     """Ctrl with =, - and 0, on the number pad too and on a Turkish layout, zooms the window's page
     in browser steps; the page keeps its other shortcuts and never sees these; the level is saved
@@ -1094,6 +1161,7 @@ setInterval(async () => {{
         bridge_gate(binary)
         drop_gate(binary)
         unreachable_gate(binary)
+        language_gate(binary)
         zoom_gate(binary)
         print("linux gate: PASS")
     finally:
