@@ -3823,6 +3823,15 @@
     },
     {
       "file": "apps/web/src/pages/shell/shell-dialogs.tsx",
+      "find": "  import(\"./command-palette\").then((module) => module.CommandPalette),\n",
+      "replace": "  import(\"./dozo-command-palette\").then((module) => module.CommandPalette),\n",
+      "requires": [
+        "apps/web/src/pages/shell/dozo-command-palette.tsx"
+      ],
+      "reason": "keyboard focus: a bot chosen in the command palette gets the focus in its composer, not BODY"
+    },
+    {
+      "file": "apps/web/src/pages/shell/shell-dialogs.tsx",
       "find": "  deleteRoutineDialogProps,\n  paletteActions,\n}: {",
       "replace": "  deleteRoutineDialogProps,\n  paletteActions,\n  forgetBot,\n}: {",
       "reason": "a deleted bot is forgotten at once (see the Shell.tsx rule)"
@@ -7467,7 +7476,7 @@
     {
       "file": "apps/api/src/routes/bots.ts",
       "find": "import type { RouterContext } from \"./context.js\";\nimport { computerContext",
-      "replace": "import type { RouterContext } from \"./context.js\"; import { botModelPicked, dozoAvatarForSave, requireBotRunEditor, requireGroupRemover, switchBotComputerWithFiles } from \"./dozo-bot-routes.js\";\nimport { computerContext",
+      "replace": "import type { RouterContext } from \"./context.js\"; import { botModelPicked, dozoAvatarForSave, dozoCreateBot, requireBotRunEditor, requireGroupRemover, switchBotComputerWithFiles } from \"./dozo-bot-routes.js\";\nimport { computerContext",
       "requires": [
         "apps/api/src/routes/dozo-bot-routes.ts"
       ],
@@ -8100,12 +8109,13 @@
     {
       "file": "apps/mobile/components/thread/thread-screen.tsx",
       "find": "          >\n            <ThreadComposer\n              key={shownThreadId ?",
-      "replace": "          >\n            <DozoQueued\n              botId={inGroup || chatId || sideThreadId ? undefined : botId}\n              running={isRunWorking(currentBotStatus)}\n              composerRef={composer.composerRef}>\n            <ThreadComposer\n              key={shownThreadId ?",
+      "replace": "          >\n            <DozoQueued\n              botId={inGroup || chatId || sideThreadId ? undefined : botId}\n              running={isRunWorking(currentBotStatus)}\n              chat={{ botId, groupId, chatId, sideThreadId }}\n              snap={snap}\n              composerRef={composer.composerRef}>\n            <ThreadComposer\n              key={shownThreadId ?",
       "requires": [
         "apps/mobile/components/thread/dozo-queued.tsx",
-        "apps/mobile/lib/dozo-chat-target.ts"
+        "apps/mobile/lib/dozo-chat-target.ts",
+        "apps/mobile/lib/dozo-stop-run.ts"
       ],
-      "reason": "queued messages on mobile: in a bot's main chat the messages the caller queued are listed above the composer, each with a native menu (edit, send now, move, remove), and while the bot's turn runs the composer can queue; a group, an extra chat or a side chat keeps today's send"
+      "reason": "queued messages on mobile: in a bot's main chat the messages the caller queued are listed above the composer, each with a native menu (edit, send now, move, remove), and while the bot's turn runs the composer can queue; a group, an extra chat or a side chat keeps today's send; while a reply runs in any chat (a bot's chat, an extra chat, a side chat or a group) it offers Stop beside Send, as the web does, sent for that chat"
     },
     {
       "file": "apps/mobile/components/thread/thread-screen.tsx",
@@ -8119,11 +8129,11 @@
     {
       "file": "apps/mobile/components/composer/thread-composer.tsx",
       "find": "import { ModelChip, TrailingControls } from \"./composer-model-chip\";\nimport { DictationBar }",
-      "replace": "import { ModelChip, TrailingControls } from \"./composer-model-chip\";\nimport { useDozoQueuePress } from \"../thread/dozo-queue-actions\";\nimport { DictationBar }",
+      "replace": "import { ModelChip, TrailingControls } from \"./composer-model-chip\";\nimport { DozoStopButton, useDozoQueuePress } from \"../thread/dozo-queue-actions\";\nimport { DictationBar }",
       "requires": [
         "apps/mobile/components/thread/dozo-queue-actions.ts"
       ],
-      "reason": "queued messages on mobile: the import of the rule below"
+      "reason": "queued messages and Stop on mobile: the import of the rules below"
     },
     {
       "file": "apps/mobile/components/composer/thread-composer.tsx",
@@ -12213,11 +12223,11 @@
     {
       "file": "apps/api/src/routes/bots.ts",
       "find": "        const bot = await repos.createBot(context.actor, request);\n",
-      "replace": "        const bot = await repos.createBot(context.actor, { ...request, color: await dozoAvatarForSave(request.color) });\n",
+      "replace": "        const bot = await dozoCreateBot(repos, context.actor, { ...request, color: await dozoAvatarForSave(request.color) });\n",
       "requires": [
         "apps/api/src/routes/dozo-bot-routes.ts"
       ],
-      "reason": "avatar uploads: a new bot's uploaded picture is stored only when its bytes are the image its header names, re-encoded by the server; the header alone let any bytes through"
+      "reason": "avatar uploads: a new bot's uploaded picture is stored only when its bytes are the image its header names, re-encoded by the server; the header alone let any bytes through; a taken id the client chose answers a conflict that says nothing about its bot"
     },
     {
       "file": "apps/api/src/routes/bots.ts",
@@ -18174,6 +18184,42 @@
     },
     {
       "file": "apps/web/src/components/messages/AskCard.tsx",
+      "find": "import { allowEverySiteLabel, alwaysAllowActionLabel } from \"@rakazo/i18n/approval-action\";\nimport { routineApprovalActionLabel }",
+      "replace": "import { allowEverySiteLabel, alwaysAllowActionLabel } from \"@rakazo/i18n/approval-action\";\nimport { DozoDenyOnlyNote } from \"./dozo-deny-only-note\";\nimport { routineApprovalActionLabel }",
+      "requires": [
+        "apps/web/src/components/messages/dozo-deny-only-note.tsx"
+      ],
+      "reason": "Space owner answers: a card the owner may only deny says why, in one line (dozo-deny-only-note.tsx)"
+    },
+    {
+      "file": "apps/web/src/components/messages/AskCard.tsx",
+      "find": "      ) : null}\n\n      {error ? (\n        <p role=\"alert\" className=\"mt-3 text-body-sm text-destructive\">",
+      "replace": "      ) : null}\n      <DozoDenyOnlyNote block={block} />\n\n      {error ? (\n        <p role=\"alert\" className=\"mt-3 text-body-sm text-destructive\">",
+      "requires": [
+        "apps/web/src/components/messages/dozo-deny-only-note.tsx"
+      ],
+      "reason": "Space owner answers: a card the owner may only deny says why, in one line (dozo-deny-only-note.tsx)"
+    },
+    {
+      "file": "apps/mobile/components/thread/message-bubble.tsx",
+      "find": "import { attachmentGroups } from \"../../lib/messages/attachment-groups\";\nimport { isInlineImageBlock }",
+      "replace": "import { attachmentGroups } from \"../../lib/messages/attachment-groups\";\nimport { dozoDenyOnlyNote } from \"../../lib/dozo-deny-only-note\";\nimport { isInlineImageBlock }",
+      "requires": [
+        "apps/mobile/lib/dozo-deny-only-note.ts"
+      ],
+      "reason": "Space owner answers: a card the owner may only deny says why, in one line (dozo-deny-only-note.tsx)"
+    },
+    {
+      "file": "apps/mobile/components/thread/message-bubble.tsx",
+      "find": "                    {t`No longer active`}\n                  </Text>\n                )}\n              </>",
+      "replace": "                    {t`No longer active`}\n                  </Text>\n                )}\n                {dozoDenyOnlyNote(askBlock) ? (\n                  <Text\n                    style={{ color: tokens.mutedForeground, marginTop: 8, ...typeScale.caption }}\n                  >\n                    {dozoDenyOnlyNote(askBlock)}\n                  </Text>\n                ) : null}\n              </>",
+      "requires": [
+        "apps/mobile/lib/dozo-deny-only-note.ts"
+      ],
+      "reason": "Space owner answers: a card the owner may only deny says why, in one line (dozo-deny-only-note.tsx)"
+    },
+    {
+      "file": "apps/web/src/components/messages/AskCard.tsx",
       "find": "import { dozoAlwaysAllowLabel } from \"../dozo-ask-label\";",
       "replace": "import { dozoAlwaysAllowLabel, dozoRunAllowLabel } from \"../dozo-ask-label\";",
       "requires": [
@@ -21768,7 +21814,7 @@
     {
       "file": "packages/contracts/src/threads/thread.ts",
       "find": "  activeRuns: z.array(RunSchema).optional(),\n  /** Group event",
-      "replace": "  activeRuns: z.array(RunSchema).optional(),\n  /** What the viewer may answer on another member's card; the clients offer only these. */\n  othersCardAnswers: z.array(z.string()).optional(),\n  /** Another member's cards the viewer may only deny, by approvalEffectId. */\n  othersDenyOnly: z.array(z.string()).optional(),\n  /** Group event",
+      "replace": "  activeRuns: z.array(RunSchema).optional(),\n  /** What the viewer may answer on another member's card; the clients offer only these. */\n  othersCardAnswers: z.array(z.string()).optional(),\n  /** Another member's cards the viewer may only deny, by approvalEffectId. */\n  othersDenyOnly: z.array(z.string()).optional(),\n  /** Those of them that pay, so the card says it is a payment. */\n  othersPayments: z.array(z.string()).optional(),\n  /** Group event",
       "reason": "Space owner answers: the snapshot names the answers the server takes from the viewer on another member's card, so the clients offer no choice it would refuse"
     },
     {
@@ -23652,6 +23698,12 @@
       "reason": "The mail viewer's To is a recipient, not the end of a date range: its own message, so Turkish reads Kime."
     },
     {
+      "file": "packages/i18n/locales/tr/messages.po",
+      "find": "msgstr \"Botun webhook anahtarını yalnızca onu oluşturan kişi görebilir.\"\n\n#: apps/mobile/app/routine.tsx\n#: apps/web/src/pages/shell/use-routine-editor.ts\nmsgid \"Only the bot's creator can set its webhook key.\"",
+      "replace": "msgstr \"Botun webhook anahtarını yalnızca onu oluşturan kişi görebilir.\"\n\n#: apps/web/src/components/messages/dozo-deny-only-note.tsx\n#: apps/mobile/lib/dozo-deny-only-note.ts\nmsgid \"Only the member who started the request can allow this action.\"\nmsgstr \"Bu işleme yalnız isteği başlatan üye izin verebilir.\"\n\n#: apps/web/src/components/messages/dozo-deny-only-note.tsx\n#: apps/mobile/lib/dozo-deny-only-note.ts\nmsgid \"Only the member who started the request can allow this payment.\"\nmsgstr \"Bu ödemeye yalnız isteği başlatan üye izin verebilir.\"\n\n#: apps/mobile/app/routine.tsx\n#: apps/web/src/pages/shell/use-routine-editor.ts\nmsgid \"Only the bot's creator can set its webhook key.\"",
+      "reason": "Space owner answers: the Turkish copy of the line on a card the owner may only deny, for a payment and for any other such action"
+    },
+    {
       "file": "packages/i18n/locales/it/messages.po",
       "find": "#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgid \"To\"\nmsgstr \"A\"\n",
       "replace": "msgid \"To\"\nmsgstr \"A\"\n\n#: apps/web/src/pages/space/mail/MailViewers.tsx\nmsgctxt \"recipient\"\nmsgid \"To\"\nmsgstr \"A\"\n",
@@ -23914,6 +23966,16 @@
       "find": "      return { ...status, access: false, state: \"none\", hasCustomer: false };",
       "replace": "      return {\n        ...status,\n        access: false,\n        state: \"none\",\n        hasCustomer: false,\n        byokTiers: [{ tier: \"pro\", monthlyPriceCents: 1000 }],\n      };",
       "reason": "upstream test on the branded tree: as the rule above, the Android owner is offered the plan picker only while a paid plan is on sale, so the test's status sells one"
+    },
+    {
+      "file": "apps/mobile/components/composer/thread-composer.tsx",
+      "find": "                sendButton\n              )}\n            </TrailingControls>",
+      "replace": "                sendButton\n              )}<DozoStopButton pillStyle={composerPillStyle} hitSlop={pillHitSlop} inset={pillInset} />\n            </TrailingControls>",
+      "requires": [
+        "apps/mobile/components/thread/dozo-queue-actions.ts",
+        "apps/mobile/components/thread/dozo-stop-button.tsx"
+      ],
+      "reason": "Stop on mobile: while a reply runs, Stop sits after Send, as on the web, so typing, sending and queueing work as before; on the line before the closing tag so the file does not grow past its line limit"
     }
   ],
   "assets": {

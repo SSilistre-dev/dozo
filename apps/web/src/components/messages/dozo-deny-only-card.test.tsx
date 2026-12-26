@@ -84,3 +84,17 @@ it("offers the owner only Deny, drawn as on any approval card", async () => {
   );
   expect(onAnswer).toHaveBeenCalledWith("deny");
 });
+
+const note = () => container.querySelector("p")?.textContent ?? null;
+
+it("tells the owner why only Deny is offered: a payment is named, anything else is an action", async () => {
+  await render({ ...payment, denyOnly: "payment" } as AskBlock);
+  expect(note()).toBe("Only the member who started the request can allow this payment.");
+  await render({ ...payment, denyOnly: "action" } as AskBlock);
+  expect(note()).toBe("Only the member who started the request can allow this action.");
+});
+
+it("says nothing on a card the viewer may allow", async () => {
+  await render(payment);
+  expect(note()).toBeNull();
+});

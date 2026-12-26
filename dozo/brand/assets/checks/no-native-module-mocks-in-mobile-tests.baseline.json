@@ -62,6 +62,7 @@
   "apps/mobile/components/settings/settings-group.test.tsx": 1,
   "apps/mobile/components/settings/space-availability.test.tsx": 1,
   "apps/mobile/components/settings/space-bots-model.test.tsx": 1,
+  "apps/mobile/components/thread/dozo-owner-card-answers.test.tsx": 1,
   "apps/mobile/components/thread/header/chat-header-title.test.tsx": 2,
   "apps/mobile/components/thread/header/chat-route-header.test.tsx": 1,
   "apps/mobile/components/thread/header/chat-title-avatar.test.tsx": 1,

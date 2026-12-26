@@ -90,7 +90,19 @@ export function DozoBulkSheet({
                   destructive: choice.remove,
                 },
               }))}
-              onPressAction={({ nativeEvent }) => onRun(nativeEvent.event, ids)}
+              onPressAction={({ nativeEvent: { event } }) => {
+                const choice = choices.find((candidate) => candidate.id === event);
+                if (!choice?.remove) return onRun(event, ids);
+                // Every row starts ticked and a removal has no undo, so it is confirmed.
+                Alert.alert(
+                  choice.title,
+                  t`${plural(count, { one: "# selected", other: "# selected" })}`,
+                  [
+                    { text: t`Cancel`, style: "cancel" },
+                    { text: choice.title, style: "destructive", onPress: () => onRun(event, ids) },
+                  ],
+                );
+              }}
             >
               <GlassSurface
                 tint={tokens.primary}

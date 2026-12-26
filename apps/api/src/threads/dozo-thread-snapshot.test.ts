@@ -62,13 +62,18 @@ describe("a chat's snapshot and the Space's owner", () => {
         { id: "adas", userId: "ada" },
       ],
       messages: [
-        { id: "m1", runId: "graces", blocks: [ask("card"), ask("login"), ask("old", "answered")] },
+        {
+          id: "m1",
+          runId: "graces",
+          blocks: [ask("card"), ask("login"), ask("page"), ask("old", "answered")],
+        },
         { id: "m2", runId: "adas", blocks: [ask("own-card")] },
       ],
     } as unknown as ThreadSnapshot;
     const effects = {
       card: { kind: "browser_act", request: { cardApproval: { card: "Visa" } } },
       login: { kind: "browser_act", request: { loginApproval: { site: "a.test" } } },
+      page: { kind: "computer_act", request: null },
       old: { kind: "paid_request", request: {} },
       "own-card": { kind: "paid_request", request: {} },
     };
@@ -85,8 +90,10 @@ describe("a chat's snapshot and the Space's owner", () => {
       } as unknown as PrismaClient,
     };
     const owned = await threadSnapshot(deps, target, "ada", async () => snapshot);
-    expect(owned.othersDenyOnly).toEqual(["card"]);
-    expect(asked).toEqual([["card", "login"]]);
+    expect(owned.othersDenyOnly).toEqual(["card", "page"]);
+    // A page action whose request cannot be read is not called a payment.
+    expect(owned.othersPayments).toEqual(["card"]);
+    expect(asked).toEqual([["card", "login", "page"]]);
     expect(await threadSnapshot(deps, target, "grace", async () => snapshot)).toEqual(snapshot);
   });
 });

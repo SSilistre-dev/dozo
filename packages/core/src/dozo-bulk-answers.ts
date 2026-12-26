@@ -20,8 +20,8 @@ type Block = {
   settingsUpdate?: unknown;
   routineUpdate?: unknown;
   emailRecipients?: unknown;
-  /** Another member's card this viewer may only deny (dozo-offered-answers.ts). */
-  denyOnly?: boolean;
+  /** Another member's card this viewer may only deny, and why (dozo-offered-answers.ts). */
+  denyOnly?: "payment" | "action";
 };
 
 type Message = { id: string; runId?: string | null; blocks: readonly Block[] };

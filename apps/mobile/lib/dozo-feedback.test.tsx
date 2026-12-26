@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { i18n } from "@lingui/core";
-import { flush } from "@rakazo/core/test-async";
+import { deferred, flush } from "@rakazo/core/test-async";
 import type { ReactNode } from "react";
 import { act } from "react";
 import type { Root } from "react-dom/client";
@@ -22,7 +22,17 @@ const ui = vi.hoisted(() => ({
   params: {} as { threadId?: string; messageId?: string },
 }));
 
+vi.mock("../components/ui/load-failure", () => ({
+  LoadFailure: ({ message, onRetry }: { message: string; onRetry: () => void }) => (
+    <button type="button" onClick={onRetry}>
+      {message}
+    </button>
+  ),
+}));
 vi.mock("react-native", () => ({
+  ActivityIndicator: ({ accessibilityLabel }: { accessibilityLabel: string }) => (
+    <progress aria-label={accessibilityLabel} />
+  ),
   Alert: { alert: ui.alert },
   Share: { share: ui.share },
   Platform: ui.platform,
@@ -231,6 +241,18 @@ describe("feedback on mobile", () => {
     await render(<DozoFeedback />);
     await act(() => flush());
     expect(container.querySelector("textarea")).toBeNull();
+  });
+
+  it("shows loading, then a failed read with a way to try again", async () => {
+    const read = deferred<never>();
+    answers["dozoFeedback/status"] = () => read.promise;
+    await render(<DozoFeedback />);
+    expect(container.querySelector("progress")).not.toBeNull();
+    await act(async () => read.reject(new Error("offline")));
+    await settle(() => expect(button("offline")).toBeDefined());
+    answers["dozoFeedback/status"] = status();
+    await act(async () => button("offline")!.click());
+    await settle(() => expect(note()).not.toBeNull());
   });
 
   it("sends the note alone unless diagnostics are switched on", async () => {
