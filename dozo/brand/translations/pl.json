@@ -267,6 +267,7 @@
  "Only the space owner can do that": "Tylko właściciel przestrzeni może to zrobić",
  "Space deletion is already in progress": "Usuwanie przestrzeni już trwa",
  "This invite link is invalid or has expired": "Ten link z zaproszeniem jest nieprawidłowy lub wygasł",
+ "{inviterName} invited you to {spaceName}": "{inviterName} zaprasza cię do {spaceName}",
  "Too many open invite links; wait for some to be used or expire": "Zbyt wiele otwartych linków z zaproszeniem. Poczekaj, aż część zostanie użyta lub wygaśnie",
  "Member not found": "Nie znaleziono członka",
  "The space owner cannot be removed": "Nie można usunąć właściciela przestrzeni",

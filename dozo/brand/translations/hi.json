@@ -267,6 +267,7 @@
  "Only the space owner can do that": "केवल स्पेस का मालिक यह कर सकता है",
  "Space deletion is already in progress": "स्पेस डिलीट होने की प्रक्रिया पहले से जारी है",
  "This invite link is invalid or has expired": "यह आमंत्रण लिंक अमान्य है या समाप्त हो चुका है",
+ "{inviterName} invited you to {spaceName}": "{inviterName} ने आपको {spaceName} में आमंत्रित किया",
  "Too many open invite links; wait for some to be used or expire": "खुले आमंत्रण लिंक बहुत ज़्यादा हैं; कुछ के उपयोग या समाप्त होने का इंतज़ार करें",
  "Member not found": "सदस्य नहीं मिला",
  "The space owner cannot be removed": "स्पेस के मालिक को हटाया नहीं जा सकता",

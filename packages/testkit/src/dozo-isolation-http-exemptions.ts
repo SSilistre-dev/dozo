@@ -177,6 +177,12 @@ export const ROUTE_DATA: readonly RouteData[] = [
       "public to whoever holds a share link, by design: only the token's hash is looked up, and every refusal is the same 404",
   },
   {
+    route: "GET /api/v1/dozo/invite-preview/:token",
+    kind: "bearer-link",
+    reason:
+      "public to whoever holds an open Space invite link, by design: only the token's hash is looked up, the answer is the Space's and inviter's names the signed-in invite page shows, and every refusal is the same 404",
+  },
+  {
     route: "GET /api/v1/dozo/shared/:token/frames/:n",
     kind: "bearer-link",
     reason:

@@ -255,6 +255,7 @@
  "Only the space owner can do that": "Это может сделать только владелец пространства",
  "Space deletion is already in progress": "Пространство уже удаляется",
  "This invite link is invalid or has expired": "Эта ссылка-приглашение недействительна или устарела",
+ "{inviterName} invited you to {spaceName}": "{inviterName} приглашает вас в {spaceName}",
  "Too many open invite links; wait for some to be used or expire": "Слишком много открытых ссылок-приглашений. Дождитесь, пока часть будет использована или истечёт",
  "Member not found": "Участник не найден",
  "The space owner cannot be removed": "Владельца пространства нельзя удалить",

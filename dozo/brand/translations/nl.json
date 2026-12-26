@@ -344,6 +344,7 @@
  "Only the space owner can do that": "Alleen de eigenaar van de Space kan dat doen",
  "Space deletion is already in progress": "De Space wordt al verwijderd",
  "This invite link is invalid or has expired": "Deze uitnodigingslink is ongeldig of verlopen",
+ "{inviterName} invited you to {spaceName}": "{inviterName} heeft je uitgenodigd voor {spaceName}",
  "Too many open invite links; wait for some to be used or expire": "Te veel open uitnodigingslinks. Wacht tot sommige zijn gebruikt of verlopen",
  "Member not found": "Lid niet gevonden",
  "The space owner cannot be removed": "De eigenaar van de Space kan niet worden verwijderd",

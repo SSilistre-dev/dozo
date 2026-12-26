@@ -5990,6 +5990,15 @@
       "reason": "plan limits: a refusal for hours is a plan state, not an error, so it is not red; Free is told its plan has no computer, Premium is offered Premium Plus, the top plan and a member who cannot manage billing get no upgrade; the busy host keeps the retry button"
     },
     {
+      "file": "apps/web/src/pages/shell/use-right-panel.ts",
+      "find": "import type { Panel, RightPanelState } from \"./right-panel-state\";\nimport {\n  panelClosesOnEscape,\n  readRightPanelState,\n  rightPanelStorageKey,\n  writeRightPanelState,\n} from \"./right-panel-state\";",
+      "replace": "import type { Panel, RightPanelState } from \"./dozo-right-panel-state\";\nimport {\n  panelClosesOnEscape,\n  readRightPanelState,\n  rightPanelStorageKey,\n  writeRightPanelState,\n} from \"./dozo-right-panel-state\";",
+      "requires": [
+        "apps/web/src/pages/shell/dozo-right-panel-state.ts"
+      ],
+      "reason": "narrow panel: below md a page load shows the chat, not the bot panel left open last time, which would cover it"
+    },
+    {
       "file": "apps/mobile/app/computer.tsx",
       "find": "import { isComputerAllowanceUsed } from \"@rakazo/contracts\";\n",
       "replace": "import { isComputerAllowanceUsed, PLAN_LIMIT_CODES } from \"@rakazo/contracts\";\n",
@@ -11152,11 +11161,20 @@
     {
       "file": "packages/logging/src/redaction.ts",
       "find": "  `${slash}(?:api${slash}v1${slash}pages${slash}shared|p)${slash}`;",
-      "replace": "  `${slash}(?:api${slash}v1${slash}(?:pages|dozo)${slash}shared|p|s)${slash}`;",
+      "replace": "  `${slash}(?:api${slash}v1${slash}(?:(?:pages|dozo)${slash}shared|dozo${slash}invite-preview)|p|s)${slash}`;",
       "requires": [
         "packages/logging/src/dozo-redaction.test.ts"
       ],
-      "reason": "share links: a link's token after /s/ (web page) or /api/v1/dozo/shared/ (API) is its only credential, so logs and monitoring scrub it as they scrub a shared page's"
+      "reason": "share links: a link's token after /s/ (web page), /api/v1/dozo/shared/ or /api/v1/dozo/invite-preview/ (API) is its only credential, so logs and monitoring scrub it as they scrub a shared page's"
+    },
+    {
+      "file": "packages/i18n/locales/tr/messages.po",
+      "find": "msgstr \"{inviterName} seni davet etti\"\n\n#: apps/web/src/pages/routines/",
+      "replace": "msgstr \"{inviterName} seni davet etti\"\n\n#: apps/web/src/pages/dozo-invite-note.tsx\nmsgid \"{inviterName} invited you to {spaceName}\"\nmsgstr \"{inviterName} seni {spaceName} alanına davet etti\"\n\n#: apps/web/src/pages/routines/",
+      "requires": [
+        "apps/web/src/pages/dozo-invite-note.tsx"
+      ],
+      "reason": "invite note: the Turkish line under the sign-in and sign-up title naming the Space an invite link leads to"
     },
     {
       "file": "scripts/checks/ratchets/state/no-json-column-cast.mjs",
@@ -21810,6 +21828,24 @@
         "apps/api/src/threads/dozo-thread-snapshot.ts"
       ],
       "reason": "Space owner answers: a chat's snapshot says when the viewer owns its Space (dozo-thread-snapshot.ts)"
+    },
+    {
+      "file": "apps/api/src/routes/spaces.ts",
+      "find": "import { otherSpaceOfBot, otherSpaceOfGroup } from \"../bots/bot-space.js\";\nimport { invitationRecipientKey",
+      "replace": "import { otherSpaceOfBot, otherSpaceOfGroup } from \"../bots/bot-space.js\";\nimport { withDistinctSpaceNames } from \"../dozo-space-names.js\";\nimport { invitationRecipientKey",
+      "requires": [
+        "apps/api/src/dozo-space-names.ts"
+      ],
+      "reason": "Space names: the import of the rule below"
+    },
+    {
+      "file": "apps/api/src/routes/spaces.ts",
+      "find": "  return avatarFiles ? withAvatarFiles(navigation) : navigation;\n}",
+      "replace": "  return withDistinctSpaceNames(\n    deps.prisma,\n    actor.userId,\n    avatarFiles ? withAvatarFiles(navigation) : navigation,\n  );\n}",
+      "requires": [
+        "apps/api/src/dozo-space-names.ts"
+      ],
+      "reason": "Space names: Spaces of one name (two Personal ones after an invite) are listed with the owner's name on the ones the member does not own, on web and mobile alike; stored names do not change"
     },
     {
       "file": "packages/contracts/src/threads/thread.ts",
