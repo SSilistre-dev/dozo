@@ -336,9 +336,13 @@ class CDP:
             with urllib.request.urlopen(f"http://127.0.0.1:{self.PORT}/json", timeout=5) as r:
                 pages = [t for t in json.loads(r.read()) if t.get("type") == "page"]
             return pages[0]["webSocketDebuggerUrl"] if pages else None
-        url = wait(target, 60)
+        url = wait(target, 90)
         if not url:
-            note("no DevTools page target"); return False
+            try:
+                note("no DevTools page target;", urllib.request.urlopen(f"http://127.0.0.1:{self.PORT}/json", timeout=5).read()[:500])
+            except Exception as e:
+                note("no DevTools page target;", repr(e))
+            return False
         self.ws = websocket.create_connection(url, timeout=60, suppress_origin=True)
         self.sid = "cdp"
         wait(main_window, 30); time.sleep(2)

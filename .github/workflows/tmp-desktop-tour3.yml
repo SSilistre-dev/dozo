@@ -42,7 +42,7 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends xvfb xdotool openbox wmctrl x11-utils imagemagick xclip \
-            python3-gi gir1.2-gtk-3.0 webkit2gtk-driver dbus-x11 "$(ls "$PWD"/pkg/*.deb | head -1)"
+            python3-gi gir1.2-gtk-3.0 webkit2gtk-driver dbus-x11 "$(find "$PWD/pkg" -name '*.deb' | head -1)"
           cargo install tauri-driver --locked -q
       - name: Offline model and two accounts
         run: bash tour3/stack-setup.sh
@@ -56,7 +56,7 @@ jobs:
           export OPENED_LOG="$PWD/fake/opened.log" DRAG_SOURCE="$PWD/dozo/desktop/tests/drag_source.py"
           export PATH="$PWD/fake:$HOME/.cargo/bin:$PATH"
           source "$RUNNER_TEMP/tour.env"
-          BIN="$(dpkg-deb -c pkg/*.deb | awk '{print $6}' | grep -m1 '^\./usr/bin/' | sed 's#^\.##')"; echo "binary: $BIN"
+          BIN="$(dpkg-deb -c "$(find pkg -name '*.deb' | head -1)" | awk '{print $6}' | grep -m1 '^\./usr/bin/' | sed 's#^\.##')"; echo "binary: $BIN"
           cat > run.sh <<'EOF'
           openbox & sleep 1
           tauri-driver --port 4444 > out/driver.log 2>&1 &
@@ -99,7 +99,7 @@ jobs:
         run: |
           sudo apt-get update -q
           sudo apt-get install -y -q --no-install-recommends xvfb xdotool openbox wmctrl x11-utils imagemagick xclip \
-            python3-gi gir1.2-gtk-3.0 python3-psutil webkit2gtk-driver dbus-x11 libssl3 "$(ls "$PWD"/pkg/*.deb | head -1)"
+            python3-gi gir1.2-gtk-3.0 python3-psutil webkit2gtk-driver dbus-x11 libssl3 "$(find "$PWD/pkg" -name '*.deb' | head -1)"
           cargo install tauri-driver --locked -q
       - name: Tour
         env:
@@ -114,7 +114,7 @@ jobs:
           export OPENED_LOG="$PWD/fake/opened.log" DRAG_SOURCE="$PWD/dozo/desktop/tests/drag_source.py"
           export PATH="$PWD/fake:$HOME/.cargo/bin:$PATH" MODEL_URL=http://127.0.0.1:8799/v1
           export DOZO_HOSTED_LOGIN_ISSUER=http://127.0.0.1:8788
-          BIN="$(dpkg-deb -c pkg/*.deb | awk '{print $6}' | grep -m1 '^\./usr/bin/' | sed 's#^\.##')"; echo "binary: $BIN"
+          BIN="$(dpkg-deb -c "$(find pkg -name '*.deb' | head -1)" | awk '{print $6}' | grep -m1 '^\./usr/bin/' | sed 's#^\.##')"; echo "binary: $BIN"
           cat > run.sh <<'EOF'
           openbox & sleep 1
           tauri-driver --port 4444 > out/driver.log 2>&1 &
@@ -171,8 +171,11 @@ jobs:
           New-Item -ItemType Directory -Force out | Out-Null
           (Get-Content dozo/e2e/model-stub.mjs) -replace '^if \(import.meta.url.*$', 'if (true)' | Set-Content "$env:RUNNER_TEMP\stub.mjs"
           $env:PORT = '8799'
-          Start-Process node -ArgumentList "`"$env:RUNNER_TEMP\stub.mjs`"" -RedirectStandardOutput stub.log -RedirectStandardError stub.err
-          Start-Process node -ArgumentList "dozo/desktop/tests/fake_issuer.mjs", '8788' -RedirectStandardOutput issuer.log -RedirectStandardError issuer.err
+          Start-Process node -WindowStyle Hidden -ArgumentList "`"$env:RUNNER_TEMP\stub.mjs`"" -RedirectStandardOutput stub.log -RedirectStandardError stub.err
+          Start-Process node -WindowStyle Hidden -ArgumentList "dozo/desktop/tests/fake_issuer.mjs", '8788' -RedirectStandardOutput issuer.log -RedirectStandardError issuer.err
+          $policy = 'HKCU:\Software\Policies\Microsoft\Edge\WebView2\AdditionalBrowserArguments'
+          New-Item $policy -Force | Out-Null
+          New-ItemProperty $policy -Name 'dozo-desktop.exe' -Value '--remote-debugging-port=9333 --remote-allow-origins=*' -Force | Out-Null
           New-Item -ItemType Directory -Force "$env:APPDATA\dev.ssilistre.dozo" | Out-Null
           Set-Content "$env:APPDATA\dev.ssilistre.dozo\server" "this_computer=true"
           python -u tour3/tour.py local "$env:LOCALAPPDATA\Dozo\dozo-desktop.exe" out
