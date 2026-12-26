@@ -71,6 +71,32 @@ test("chat: Stop ends a running reply and the next message is answered", async (
 });
 
 /**
+ * A double click on Send sends once. Sending empties the draft, so the voice button takes Send's
+ * place and Stop shows beside it: the second click must neither open voice settings nor stop the
+ * reply it just started.
+ */
+test("chat: a double click on Send sends once and keeps the reply running", async ({ page }) => {
+  const bot = await newBot(page);
+  const text = "Twice clicked [e2e-slow:15]";
+  await bot.composer.fill(text);
+  await page
+    .getByRole("group", { name: "Message composer" })
+    .getByRole("button", { name: "Send" })
+    .dblclick();
+  const bubble = page.getByTestId("message-user-bubble").filter({ hasText: text });
+  await expect(bubble).toBeVisible();
+  const stop = page.getByRole("button", { name: "Stop" });
+  await expect(stop).toBeVisible();
+  // What a stray second click would start (a settings page, a stop) shows within this time.
+  await page.waitForTimeout(1_500);
+  await expect(page).not.toHaveURL(/[?&]settings=/);
+  await expect(stop).toBeVisible();
+  await expect(bubble).toHaveCount(1);
+  await stop.click();
+  await idle(page, bot.id);
+});
+
+/**
  * The owner's answers on an approval card: Deny keeps the tool from running and the card says so;
  * "Allow in this chat" runs it and lets the same tool run again here without asking, while another
  * chat with the same bot still asks.
