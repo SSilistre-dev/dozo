@@ -504,6 +504,7 @@ mod tests {
         let outside = dir.join("Documents");
         fs::create_dir_all(outside.join("deep")).unwrap();
         fs::write(outside.join("deep/kept.dozobackup"), "a backup").unwrap();
+        fs::write(outside.join("deep/large"), vec![0u8; 20_000]).unwrap();
         // At the top of the folder and deep inside, as the Windows bundle's junctions are.
         link_to(&outside, &folder.join("linked"));
         link_to(&outside, &folder.join("versions/1/node/linked"));
@@ -521,6 +522,7 @@ mod tests {
             fs::read_to_string(outside.join("deep/kept.dozobackup")).unwrap(),
             "a backup"
         );
+        assert!(outside.join("deep/large").exists());
         let _ = fs::remove_dir_all(&dir);
     }
 
