@@ -86,6 +86,9 @@ const TURKISH: &[(&str, &str)] = &[
         "Güncelleme başlamadı; sunucu eski hâline döndü.",
     ),
     ("Reload", "Yeniden Yükle"),
+    ("Actual Size", "Gerçek Boyut"),
+    ("Zoom In", "Yakınlaştır"),
+    ("Zoom Out", "Uzaklaştır"),
     ("Connect Phone…", "Telefonu Bağla…"),
     // The Connect Phone window (`ui/phone.html`).
     ("Connect Phone", "Telefonu Bağla"),

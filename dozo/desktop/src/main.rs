@@ -52,6 +52,7 @@ mod talk;
 mod titlebar;
 mod update;
 mod words;
+mod zoom;
 
 use std::time::{Duration, Instant};
 use std::{fs, path::PathBuf, process::Command, sync::Arc, sync::Mutex};
@@ -472,6 +473,9 @@ fn run(app: &AppHandle, id: &str) {
             reveal(app);
         }
         "reload" => reload(window),
+        zoom::IN_ID => zoom::step(app, "in"),
+        zoom::OUT_ID => zoom::step(app, "out"),
+        zoom::RESET_ID => zoom::step(app, "reset"),
         OPEN_AT_LOGIN_ID | KEEP_RUNNING_ID | talk::MENU_ID | passwords_ui::MENU_ID => flip(app, id),
         device::MENU_ID => device::clicked(app),
         #[cfg(unix)]
@@ -637,6 +641,10 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
                 &[
                     &item(app, "reload", "Reload", Some("Cmd+R"))?,
                     &separator()?,
+                    &item(app, zoom::RESET_ID, "Actual Size", Some("Cmd+0"))?,
+                    &item(app, zoom::IN_ID, "Zoom In", Some("Cmd+="))?,
+                    &item(app, zoom::OUT_ID, "Zoom Out", Some("Cmd+-"))?,
+                    &separator()?,
                     &PredefinedMenuItem::fullscreen(app, words::standard("Toggle Full Screen"))?,
                 ],
             )?,
@@ -656,7 +664,7 @@ fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
 }
 
 /// Windows and Linux draw the menu inside the window, and the web view has the editing shortcuts
-/// itself: one short menu.
+/// itself: one short menu. Zoom is the keys alone, as in a browser (`zoom.rs`).
 #[cfg(not(target_os = "macos"))]
 fn menu(app: &AppHandle) -> tauri::Result<Menu<Wry>> {
     let backup_items = backup::items(app)?;
@@ -1023,7 +1031,8 @@ fn main() {
             page_bridge::confirm_question,
             page_bridge::confirm_answer,
             agent_ui::agent_question,
-            agent_ui::agent_answer
+            agent_ui::agent_answer,
+            zoom::zoom
         ])
         .menu(menu_in_app_language)
         .on_menu_event(|app, event| run(app, event.id().as_ref()))
@@ -1104,6 +1113,7 @@ fn main() {
                     }
                 })
                 .initialization_script(SHELL_MARK)
+                .initialization_script(zoom::KEYS)
                 // The app has one window: a link that asks for a new one goes to the browser.
                 .on_new_window(|url, _| {
                     if let Some(url) = outside(&url) {
@@ -1155,6 +1165,8 @@ fn main() {
                         // origin is let use the bridge (page_bridge.rs).
                         if let PageLoadEvent::Started = load.event() {
                             page_bridge::page_loading(&app, load.url());
+                            // Again on each page: a web view may keep a zoom per origin.
+                            zoom::show(&app, &window);
                         }
                         if !alerts::on_server(Some(load.url()), chosen(&app).as_ref()) {
                             alerts::show_unread(&window, 0);
