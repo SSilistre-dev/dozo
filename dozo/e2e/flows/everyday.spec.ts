@@ -26,10 +26,12 @@ async function newBot(page: Page, prefix: string) {
 async function remember(page: Page, name: string, operations: unknown[]) {
   const args = Buffer.from(JSON.stringify({ operations })).toString("base64");
   const composer = page.getByRole("combobox", { name: `Message ${name}` });
-  const done = await page.getByText(TOOL_DONE).count();
+  // The chat's own replies: the sidebar previews other bots' last replies in the same words.
+  const finished = page.getByTestId("message-bot-bubble").filter({ hasText: TOOL_DONE });
+  const done = await finished.count();
   await composer.fill(`Remember [e2e-tool:remember b64:${args}]`);
   await composer.press("Enter");
-  await expect(page.getByText(TOOL_DONE)).toHaveCount(done + 1, { timeout: 60_000 });
+  await expect(finished).toHaveCount(done + 1, { timeout: 60_000 });
 }
 
 async function openMemory(page: Page) {
