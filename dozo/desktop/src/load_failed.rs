@@ -38,47 +38,27 @@ pub fn watch(
 #[cfg(windows)]
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
 
+/// Windows: a certificate error's page lets the person decide, so it stays.
 #[cfg(windows)]
-fn unreachable(status: COREWEBVIEW2_WEB_ERROR_STATUS) -> bool {
+fn certificate(status: COREWEBVIEW2_WEB_ERROR_STATUS) -> bool {
     [
-        COREWEBVIEW2_WEB_ERROR_STATUS_CANNOT_CONNECT,
-        COREWEBVIEW2_WEB_ERROR_STATUS_HOST_NAME_NOT_RESOLVED,
-        COREWEBVIEW2_WEB_ERROR_STATUS_SERVER_UNREACHABLE,
-        COREWEBVIEW2_WEB_ERROR_STATUS_TIMEOUT,
-        COREWEBVIEW2_WEB_ERROR_STATUS_DISCONNECTED,
-        COREWEBVIEW2_WEB_ERROR_STATUS_CONNECTION_RESET,
+        COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_COMMON_NAME_IS_INCORRECT,
+        COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_EXPIRED,
+        COREWEBVIEW2_WEB_ERROR_STATUS_CLIENT_CERTIFICATE_CONTAINS_ERRORS,
+        COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_REVOKED,
+        COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_IS_INVALID,
     ]
     .contains(&status)
 }
 
+/// Calls `failed` when the window shows the web view's error page, which only a load that could
+/// not reach the server leaves (a stopped load or a download keeps the page that was there). Its
+/// status does not tell: a refused connection reports none of the "cannot connect" ones.
 #[cfg(windows)]
-pub fn watch(
-    window: &tauri::WebviewWindow,
-    failed: impl Fn() + Send + 'static,
-) -> tauri::Result<()> {
-    use webview2_com::{ExecuteScriptCompletedHandler, NavigationCompletedEventHandler};
-    window.with_webview(move |webview| unsafe {
-        let Ok(core) = webview.controller().CoreWebView2() else {
-            return;
-        };
-        let failed = std::rc::Rc::new(failed);
-        let on_completed = failed.clone();
-        let handler = NavigationCompletedEventHandler::create(Box::new(move |_, args| {
-            let Some(args) = args else {
-                return Ok(());
-            };
-            let mut status = COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN;
-            args.WebErrorStatus(&mut status)?;
-            if unreachable(status) {
-                on_completed();
-            }
-            Ok(())
-        }));
-        let mut token = 0;
-        let _ = core.add_NavigationCompleted(&handler, &mut token);
-        // The window's first load starts before this is attached, and a refused connection fails
-        // at once: the error page it left says so in its address.
-        let _ = core.ExecuteScript(
+unsafe fn on_error_page(core: &ICoreWebView2, failed: std::rc::Rc<dyn Fn()>) {
+    use webview2_com::ExecuteScriptCompletedHandler;
+    let _ = unsafe {
+        core.ExecuteScript(
             &windows_core::HSTRING::from("location.protocol"),
             &ExecuteScriptCompletedHandler::create(Box::new(move |_, protocol| {
                 if protocol == "\"chrome-error:\"" {
@@ -86,7 +66,40 @@ pub fn watch(
                 }
                 Ok(())
             })),
-        );
+        )
+    };
+}
+
+#[cfg(windows)]
+pub fn watch(
+    window: &tauri::WebviewWindow,
+    failed: impl Fn() + Send + 'static,
+) -> tauri::Result<()> {
+    use webview2_com::NavigationCompletedEventHandler;
+    window.with_webview(move |webview| unsafe {
+        let Ok(core) = webview.controller().CoreWebView2() else {
+            return;
+        };
+        let failed: std::rc::Rc<dyn Fn()> = std::rc::Rc::new(failed);
+        let on_completed = failed.clone();
+        let handler = NavigationCompletedEventHandler::create(Box::new(move |core, args| {
+            let (Some(core), Some(args)) = (core, args) else {
+                return Ok(());
+            };
+            let mut loaded = windows_core::BOOL::default();
+            args.IsSuccess(&mut loaded)?;
+            let mut status = COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN;
+            args.WebErrorStatus(&mut status)?;
+            if !loaded.as_bool() && !certificate(status) {
+                on_error_page(&core, on_completed.clone());
+            }
+            Ok(())
+        }));
+        let mut token = 0;
+        let _ = core.add_NavigationCompleted(&handler, &mut token);
+        // The window's first load starts before this is attached, and a refused connection fails
+        // at once.
+        on_error_page(&core, failed);
     })
 }
 
@@ -124,21 +137,20 @@ mod tests {
     use super::*;
 
     #[test]
-    fn only_a_server_out_of_reach_counts() {
+    fn a_certificate_error_stays_for_the_person_to_decide() {
+        for status in [
+            COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_EXPIRED,
+            COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_IS_INVALID,
+        ] {
+            assert!(certificate(status), "{status:?}");
+        }
         for status in [
             COREWEBVIEW2_WEB_ERROR_STATUS_CANNOT_CONNECT,
             COREWEBVIEW2_WEB_ERROR_STATUS_HOST_NAME_NOT_RESOLVED,
-        ] {
-            assert!(unreachable(status), "{status:?}");
-        }
-        // A navigation the app refused, a download, a certificate the person must decide on.
-        for status in [
-            COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED,
-            COREWEBVIEW2_WEB_ERROR_STATUS_CONNECTION_ABORTED,
-            COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_IS_INVALID,
+            COREWEBVIEW2_WEB_ERROR_STATUS_UNEXPECTED_ERROR,
             COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN,
         ] {
-            assert!(!unreachable(status), "{status:?}");
+            assert!(!certificate(status), "{status:?}");
         }
     }
 }
