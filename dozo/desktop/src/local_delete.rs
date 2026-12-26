@@ -491,10 +491,7 @@ mod tests {
 
     /// Makes `link` point at the folder `target`: a symbolic link, a junction on Windows.
     fn link_to(target: &Path, link: &Path) {
-        #[cfg(unix)]
-        std::os::unix::fs::symlink(target, link).unwrap();
-        #[cfg(windows)]
-        crate::stack_windows::junction(link, target).unwrap();
+        crate::stack_os::make_link(link, target, target).unwrap();
     }
 
     #[tokio::test]
