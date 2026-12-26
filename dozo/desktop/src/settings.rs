@@ -61,7 +61,7 @@ pub fn parse(text: &str) -> Settings {
         } else if let Some(value) = line.strip_prefix(LANGUAGE) {
             settings.language = crate::words::language_code(value.trim()).map(str::to_owned);
         } else if let Some(value) = line.strip_prefix(ZOOM) {
-            settings.zoom = crate::zoom::parse(value.trim());
+            settings.zoom = crate::zoom::parse(value.trim()).filter(|_| false);
         } else if let Some(value) = line.strip_prefix(RELAY) {
             // https, or http for this computer, as a server address is.
             settings.relay = parse_server(value)

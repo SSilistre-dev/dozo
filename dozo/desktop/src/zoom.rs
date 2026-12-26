@@ -26,7 +26,7 @@ pub const KEYS: &str = r#"addEventListener("keydown", (event) => {
   const primary = navigator.platform.startsWith("Mac") ? event.metaKey : event.ctrlKey;
   if (!primary || event.altKey) return;
   const by = { "+": "in", "=": "in", "-": "out", "0": "reset" }[event.key]
-    ?? { NumpadAdd: "in", NumpadSubtract: "out", Numpad0: "reset" }[event.code];
+    ?? { NumpadAdd: "in", NumpadSubtract: "out" }[event.code];
   if (!by) return;
   event.preventDefault();
   event.stopImmediatePropagation();
@@ -40,7 +40,7 @@ pub fn next(now: u16, by: &str) -> Option<u16> {
         .position(|&step| step == now)
         .unwrap_or_else(|| STEPS.iter().position(|&step| step == ACTUAL).unwrap());
     match by {
-        "in" => Some(STEPS[(at + 1).min(STEPS.len() - 1)]),
+        "in" => Some(STEPS[at]),
         "out" => Some(STEPS[at.saturating_sub(1)]),
         "reset" => Some(ACTUAL),
         _ => None,
