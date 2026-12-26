@@ -15,7 +15,10 @@ it may read and set, that frames have none, that bad requests change nothing, th
 switch only asks in the app's own window, which Enter cancels, which is not asked again soon and
 which Turn On carries out, that a burst is cut off, and that after Change Server the new server's
 page has the bridge. A sixth checks that a server out of reach gives the app's own "Can't reach"
-screen, whose Try again works (src/load_failed.rs).
+screen, whose Try again works (src/load_failed.rs). A seventh checks zoom (src/zoom.rs): Ctrl with
+=, -, 0, the number pad's keys and, on a Turkish layout, Shift+4 (+), change the page's zoom in
+steps and back, the page keeps its other keys, the level survives a restart and the app's own
+screen zooms too; screenshots go to gate-shots/ (needs ImageMagick's import).
 Exit 0 pass, 2 fail.
 """
 
@@ -856,6 +859,160 @@ def unreachable_gate(binary):
         wm.kill()
 
 
+def zoom_gate(binary):
+    """Ctrl with =, - and 0, on the number pad too and on a Turkish layout, zooms the window's page
+    in browser steps; the page keeps its other shortcuts and never sees these; the level is saved
+    and back after a restart; and the app's own screen zooms and resets the same way."""
+    shots = pathlib.Path("gate-shots")
+    shots.mkdir(exist_ok=True)
+    report = []
+
+    class Handler(http.server.BaseHTTPRequestHandler):
+        def do_GET(self):
+            path, _, query = self.path.partition("?")
+            if path == "/report":
+                report.append(urllib.parse.parse_qs(query))
+            body = PAGE if path == "/" else ""
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html")
+            self.send_header("Cache-Control", "no-store")
+            self.end_headers()
+            self.wfile.write(body.encode())
+
+        def log_message(self, *args):
+            pass
+
+    # The page reports its width in CSS pixels (the window's width over the zoom) and the keys its
+    # own handler gets.
+    PAGE = """<body style="margin:0;background:#202020;color:#eee;font:24px sans-serif">
+<h1 style="margin:40px">Zoom</h1><p style="margin:40px">The quick brown fox.</p><script>
+const report = (what) => fetch('/report?' + new URLSearchParams(what));
+setInterval(() => report({ w: innerWidth, d: devicePixelRatio }), 250);
+addEventListener('keydown', (event) => report({ key: event.key, code: event.code }));
+</script></body>"""
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    origin = f"http://127.0.0.1:{server.server_address[1]}"
+    wm = subprocess.Popen(["openbox"], stderr=subprocess.DEVNULL)
+    work, _, env = sandbox(origin)
+    settings = pathlib.Path(env["HOME"]) / ".config/dev.ssilistre.dozo/server"
+    apps = []
+
+    def start():
+        report.clear()
+        app = subprocess.Popen([binary], env=env, stderr=(work / "app.log").open("a"))
+        apps.append(app)
+        window = the_window()
+        until("the page reports its width", lambda: any("w" in r for r in report))
+        return app, window
+
+    def width():
+        return int([r for r in report if "w" in r][-1]["w"][0])
+
+    base = []
+
+    def zoomed(percent):
+        """The page is at `percent`: its width is the base width over the zoom."""
+        def check():
+            if not any("w" in r for r in report):
+                return False
+            return abs(base[0] / width() - percent / 100) < 0.02
+        return check
+
+    def press(window, *keys):
+        subprocess.run(["xdotool", "windowactivate", "--sync", window], check=False)
+        for key in keys:
+            subprocess.run(["xdotool", "key", "--clearmodifiers", key], check=True)
+            time.sleep(0.3)
+
+    def saved():
+        lines = [l for l in settings.read_text().splitlines() if l.startswith("zoom=")]
+        return lines[0] if lines else None
+
+    def shot(name):
+        subprocess.run(["import", "-window", "root", str(shots / f"{name}.png")], check=False)
+
+    try:
+        time.sleep(1)
+        app, window = start()
+        time.sleep(1)
+        base.append(width())
+        print(f"ok: the page is {base[0]} CSS pixels wide at 100% (devicePixelRatio "
+              f"{[r for r in report if 'd' in r][-1]['d'][0]})")
+        shot("zoom-100-page")
+        # The page's own handler: a key that is not zoom reaches it, the zoom keys never do.
+        press(window, "ctrl+k")
+        until("the page's own shortcut keys still reach it", lambda: any(r.get("key") == ["k"] for r in report), 10)
+        press(window, "ctrl+equal")
+        until("Ctrl+= zooms in one step (110%)", zoomed(110), 10)
+        until("and the level is saved", lambda: saved() == "zoom=110", 5)
+        press(window, "ctrl+minus", "ctrl+minus")
+        until("Ctrl+- twice zooms out two steps (90%)", zoomed(90), 10)
+        press(window, "ctrl+0")
+        until("Ctrl+0 is back to 100%", zoomed(100), 10)
+        until("and 100% is saved as no line", lambda: saved() is None, 5)
+        press(window, "ctrl+KP_Add", "ctrl+KP_Add")
+        until("the number pad's + zooms in (125%)", zoomed(125), 10)
+        press(window, "ctrl+KP_Subtract")
+        until("the number pad's - zooms out (110%)", zoomed(110), 10)
+        press(window, "ctrl+KP_0")
+        until("the number pad's 0 is back to 100%", zoomed(100), 10)
+        # A Turkish Q keyboard: + is Shift+4 and = is Shift+0; - has a key of its own.
+        subprocess.run(["setxkbmap", "tr"], check=True)
+        try:
+            press(window, "ctrl+shift+4")
+            until("on a Turkish layout Ctrl+Shift+4 (+) zooms in (110%)", zoomed(110), 10)
+            press(window, "ctrl+shift+0")
+            until("and Ctrl+Shift+0 (=) too (125%)", zoomed(125), 10)
+            press(window, "ctrl+minus")
+            until("and Ctrl+- zooms out (110%)", zoomed(110), 10)
+        finally:
+            subprocess.run(["setxkbmap", "us"], check=True)
+        if any(r.get("key", [""])[0] in ("+", "=", "-", "0") or r.get("code", [""])[0].startswith("Numpad")
+               for r in report):
+            print(f"FAIL: the page got a zoom key: {[r for r in report if 'key' in r]}")
+            sys.exit(2)
+        print("ok: the page never got a zoom key")
+        # Up to the top and no further.
+        press(window, *["ctrl+equal"] * 9)
+        until("zoom stops at 300%", zoomed(300), 10)
+        press(window, "ctrl+0", "ctrl+equal", "ctrl+equal", "ctrl+equal")
+        until("150% for the restart", zoomed(150), 10)
+        until("and 150% is saved", lambda: saved() == "zoom=150", 5)
+        shot("zoom-150-page")
+        app.kill()
+        app.wait()
+        app, window = start()
+        until("after a restart the page opens at 150%", zoomed(150), 10)
+        shot("zoom-150-after-restart")
+        app.kill()
+        app.wait()
+
+        # The app's own screen: a server that is not there gives "Can't reach", at the saved zoom.
+        taken = socket.socket()
+        taken.bind(("127.0.0.1", 0))
+        port = taken.getsockname()[1]
+        taken.close()
+        text = settings.read_text().splitlines()
+        settings.write_text("\n".join([f"http://127.0.0.1:{port}/"] + text[1:]) + "\n")
+        app = subprocess.Popen([binary], env=env, stderr=(work / "app.log").open("a"))
+        apps.append(app)
+        window = the_window()
+        time.sleep(6)  # the load has failed and the app's screen shows
+        shot("zoom-150-app-screen")
+        press(window, "ctrl+0")
+        until("Ctrl+0 on the app's own screen is back to 100%", lambda: saved() is None, 10)
+        time.sleep(1)
+        shot("zoom-100-app-screen")
+        press(window, "ctrl+equal")
+        until("and Ctrl+= there zooms in", lambda: saved() == "zoom=110", 10)
+    finally:
+        for app in apps:
+            app.kill()
+        server.shutdown()
+        wm.kill()
+
+
 def wmctrl_close():
     subprocess.run(["wmctrl", "-c", "Dozo"], check=True)
 
@@ -937,6 +1094,7 @@ setInterval(async () => {{
         bridge_gate(binary)
         drop_gate(binary)
         unreachable_gate(binary)
+        zoom_gate(binary)
         print("linux gate: PASS")
     finally:
         app.kill()
