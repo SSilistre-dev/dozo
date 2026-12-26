@@ -85,9 +85,6 @@ pub fn step(app: &AppHandle, by: &str) {
     };
     if changed {
         show(app, &window);
-        if let Err(error) = crate::persist(app) {
-            eprintln!("dozo: could not save the zoom: {error}");
-        }
     }
 }
 
