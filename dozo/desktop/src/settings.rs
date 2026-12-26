@@ -214,7 +214,10 @@ mod tests {
         assert_eq!(parse("zoom=1000\n").zoom, None);
         assert!(!render(&Settings::default()).contains("zoom"));
         // The zoom line is never taken for the address.
-        assert_eq!(parse("zoom=175\nhttps://dozo.example.com/\n").server, server());
+        assert_eq!(
+            parse("zoom=175\nhttps://dozo.example.com/\n").server,
+            server()
+        );
     }
 
     #[test]
