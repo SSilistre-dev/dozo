@@ -598,5 +598,12 @@
  "Trusted": "Vertrauenswürdig",
  "Acts without asking. Block rules still apply.": "Handelt ohne zu fragen. Sperrregeln gelten weiterhin.",
  "Only the member who started the request can allow this action.": "Nur das Mitglied, das die Anfrage gestartet hat, kann diese Aktion erlauben.",
- "Only the member who started the request can allow this payment.": "Nur das Mitglied, das die Anfrage gestartet hat, kann diese Zahlung erlauben."
+ "Only the member who started the request can allow this payment.": "Nur das Mitglied, das die Anfrage gestartet hat, kann diese Zahlung erlauben.",
+ "Backup password": "Passwort des Backups",
+ "Adds each Space in this backup as a new Space. Nothing you have now is changed or replaced.": "Fügt jeden Space aus diesem Backup als neuen Space hinzu. Nichts Vorhandenes wird geändert oder ersetzt.",
+ "Enter a valid card number.": "Gib eine gültige Kartennummer ein.",
+ "Enter the expiry as MM/YY.": "Gib das Ablaufdatum als MM/JJ ein.",
+ "This card has expired.": "Diese Karte ist abgelaufen.",
+ "Enter the 3 or 4 digits of the security code.": "Gib die 3 oder 4 Ziffern des Sicherheitscodes ein.",
+ "Choose a trigger": "Wähle einen Auslöser"
 }

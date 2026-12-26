@@ -8846,6 +8846,180 @@
       "reason": "password manager link: a vault item that was a linked login and is saved over with a value of its own stops being linked in the same write, so removing the link or the computer never deletes what the person typed"
     },
     {
+      "file": "packages/contracts/src/index.ts",
+      "find": "export * from \"./bots/bot-memory.js\";\nexport * from \"./bots/bot-secrets.js\";\nexport * from \"./bots/bot-settings-layout.js\";",
+      "replace": "export * from \"./bots/bot-memory.js\";\nexport * from \"./bots/bot-secrets.js\";\nexport * from \"./bots/dozo-card-check.js\";\nexport * from \"./bots/bot-settings-layout.js\";",
+      "requires": [
+        "packages/contracts/src/bots/dozo-card-check.ts"
+      ],
+      "reason": "card checks: which field of a typed card is wrong and whether its month has passed, one rule for web, mobile and the server (dozo-card-check.ts)"
+    },
+    {
+      "file": "packages/adapters/src/secrets/vault/vault-save.ts",
+      "find": "} from \"./vault-access.js\";\nimport { findCommandVariableConflict } from \"./vault-commands.js\";\nimport { findBotSecret } from \"./vault-items.js\";",
+      "replace": "} from \"./vault-access.js\";\nimport { dozoRefuseExpiredCard } from \"./dozo-card-expiry.js\";\nimport { findCommandVariableConflict } from \"./vault-commands.js\";\nimport { findBotSecret } from \"./vault-items.js\";",
+      "requires": [
+        "packages/adapters/src/secrets/vault/dozo-card-expiry.ts"
+      ],
+      "reason": "card checks: the import of the rule below"
+    },
+    {
+      "file": "packages/adapters/src/secrets/vault/vault-save.ts",
+      "find": "    );\n  if (keepsKey) {\n    const otp = await savedLoginKey(prisma, secretStore, existing);",
+      "replace": "    );\n  if (destination.auth.type === \"card\") {\n    const saved = existing && (() => loadSavedValue(prisma, secretStore, existing));\n    await dozoRefuseExpiredCard(plaintext, saved);\n  }\n  if (keepsKey) {\n    const otp = await savedLoginKey(prisma, secretStore, existing);",
+      "requires": [
+        "packages/adapters/src/secrets/vault/dozo-card-expiry.ts"
+      ],
+      "reason": "card checks: every card save (the editor, a chat card's answer) refuses an expiry whose month has passed everywhere; a saved card keeping its own expiry can still be edited"
+    },
+    {
+      "file": "apps/web/src/components/vault/VaultItemEditor.tsx",
+      "find": "import { passwordManagerIgnore } from \"./password-manager-ignore\";\nimport { VaultItemAccess } from \"./VaultItemAccess\";\n",
+      "replace": "import { passwordManagerIgnore } from \"./password-manager-ignore\";\nimport { useDozoCardCheck } from \"./dozo-card-check\";\nimport { VaultItemAccess } from \"./VaultItemAccess\";\n",
+      "requires": [
+        "apps/web/src/components/vault/dozo-card-check.tsx"
+      ],
+      "reason": "card checks: the import of the rules below"
+    },
+    {
+      "file": "apps/web/src/components/vault/VaultItemEditor.tsx",
+      "find": "    ...(billing ? { billing } : {}),\n  });\n  const contactValue",
+      "replace": "    ...(billing ? { billing } : {}),\n  });\n  const dozoCard = useDozoCardCheck({ number: cardDigits, expiry, cvc, saved: initial?.card, id });\n  const contactValue",
+      "requires": [
+        "apps/web/src/components/vault/dozo-card-check.tsx"
+      ],
+      "reason": "card checks: the card form's field checks, next to the card it checks"
+    },
+    {
+      "file": "apps/web/src/components/vault/VaultItemEditor.tsx",
+      "find": "    if (busy || !ready) return;\n    const saving = result();",
+      "replace": "    if (busy || dozoCard.stops(kind) || !ready) return;\n    const saving = result();",
+      "requires": [
+        "apps/web/src/components/vault/dozo-card-check.tsx"
+      ],
+      "reason": "card checks: a card save with a wrong field stops, says why on each field and focuses the first"
+    },
+    {
+      "file": "apps/web/src/components/vault/VaultItemEditor.tsx",
+      "find": "<Button type=\"submit\" data-testid=\"vault-editor-save\" disabled={!ready || busy}>",
+      "replace": "<Button\n          type=\"submit\"\n          data-testid=\"vault-editor-save\"\n          disabled={(!ready && kind !== \"card\") || busy}\n        >",
+      "requires": [
+        "apps/web/src/components/vault/dozo-card-check.tsx"
+      ],
+      "reason": "card checks: Save stays on for a card, so trying to save shows what is wrong instead of a silent disabled button"
+    },
+    {
+      "file": "apps/web/src/components/vault/VaultItemEditor.tsx",
+      "find": "                value={groupedCardNumber(cardDigits)}\n                onChange={(event) => setCardNumber(digitsOf(event.target.value, 19))}\n                className=\"pe-24 font-mono tabular-nums\"",
+      "replace": "                value={groupedCardNumber(cardDigits)}\n                onChange={(event) => setCardNumber(digitsOf(event.target.value, 19))}\n                {...dozoCard.field(\"number\")}\n                className=\"pe-24 font-mono tabular-nums\"",
+      "requires": [
+        "apps/web/src/components/vault/dozo-card-check.tsx"
+      ],
+      "reason": "card checks: the card number is checked when left and points at its message"
+    },
+    {
+      "file": "apps/web/src/components/vault/VaultItemEditor.tsx",
+      "find": "                >\n                  {brand}\n                </span>\n              ) : null}\n            </div>\n          </FormField>\n          <div className=\"grid grid-cols-2 gap-3\">",
+      "replace": "                >\n                  {brand}\n                </span>\n              ) : null}\n            </div>\n          </FormField>\n          {dozoCard.error(\"number\")}\n          <div className=\"grid grid-cols-2 gap-3\">",
+      "requires": [
+        "apps/web/src/components/vault/dozo-card-check.tsx"
+      ],
+      "reason": "card checks: the card number's message, under it"
+    },
+    {
+      "file": "apps/web/src/components/vault/VaultItemEditor.tsx",
+      "find": "{ inputMode: \"numeric\", placeholder: \"MM/YY\", autoComplete: \"cc-exp\" },",
+      "replace": "{\n                inputMode: \"numeric\",\n                placeholder: \"MM/YY\",\n                autoComplete: \"cc-exp\",\n                ...dozoCard.field(\"expiry\"),\n              },",
+      "requires": [
+        "apps/web/src/components/vault/dozo-card-check.tsx"
+      ],
+      "reason": "card checks: the expiry is checked when left and points at its message"
+    },
+    {
+      "file": "apps/web/src/components/vault/VaultItemEditor.tsx",
+      "find": "                onChange={(event) => setCvc(digitsOf(event.target.value, 4))}\n              />\n            </FormField>\n          </div>",
+      "replace": "                onChange={(event) => setCvc(digitsOf(event.target.value, 4))}\n                {...dozoCard.field(\"cvc\")}\n              />\n            </FormField>\n            {dozoCard.rowErrors()}\n          </div>",
+      "requires": [
+        "apps/web/src/components/vault/dozo-card-check.tsx"
+      ],
+      "reason": "card checks: the security code is checked when left; the expiry's and code's messages sit under their own columns"
+    },
+    {
+      "file": "apps/web/src/components/vault/VaultItemEditor.tsx",
+      "find": "{text(\"card-name\", t`Name on card`, cardName, setCardName, { autoComplete: \"cc-name\" })}",
+      "replace": "{text(\"card-name\", t`Name on card`, cardName, setCardName, {\n            autoComplete: \"cc-name\",\n            maxLength: 200,\n          })}",
+      "reason": "card checks: the name on a card stops at the 200 characters a card keeps, so an always-on Save never refuses it silently"
+    },
+    {
+      "file": "apps/mobile/components/vault/vault-item-editor.tsx",
+      "find": "import { MenuPicker } from \"../ui/menu-picker\";\nimport type { LoginFieldRow } from \"./login-fields-editor\";\nimport { LoginFieldsEditor } from \"./login-fields-editor\";\n",
+      "replace": "import { MenuPicker } from \"../ui/menu-picker\";\nimport { useDozoCardCheck } from \"../../lib/vault/dozo-card-check\";\nimport type { LoginFieldRow } from \"./login-fields-editor\";\nimport { LoginFieldsEditor } from \"./login-fields-editor\";\n",
+      "requires": [
+        "apps/mobile/lib/vault/dozo-card-check.ts"
+      ],
+      "reason": "card checks: the import of the mobile rules below"
+    },
+    {
+      "file": "apps/mobile/components/vault/vault-item-editor.tsx",
+      "find": "  ];\n  const brand = typedCardBrand(draft.number);\n  const problem = kind === \"variable\" && !item ? variableProblem(draft) : undefined;",
+      "replace": "  ];\n  const brand = typedCardBrand(draft.number);\n  const dozoCard = useDozoCardCheck(kind, draft, item?.preview?.card);\n  const problem = kind === \"variable\" && !item ? variableProblem(draft) : undefined;",
+      "requires": [
+        "apps/mobile/lib/vault/dozo-card-check.ts"
+      ],
+      "reason": "card checks: the card sheet's field checks, the web editor's rules"
+    },
+    {
+      "file": "apps/mobile/components/vault/vault-item-editor.tsx",
+      "find": "canConfirm={Boolean(save)}",
+      "replace": "canConfirm={Boolean(save) && !dozoCard.blocked}",
+      "requires": [
+        "apps/mobile/lib/vault/dozo-card-check.ts"
+      ],
+      "reason": "card checks: a card whose month has passed cannot be saved from the phone either"
+    },
+    {
+      "file": "apps/mobile/components/vault/vault-item-editor.tsx",
+      "find": "            keyboardType: \"number-pad\",\n            textContentType: \"creditCardNumber\",\n            autoComplete: \"cc-number\",",
+      "replace": "            keyboardType: \"number-pad\",\n            textContentType: \"creditCardNumber\",\n            ...dozoCard.field(\"number\"),\n            autoComplete: \"cc-number\",",
+      "requires": [
+        "apps/mobile/lib/vault/dozo-card-check.ts"
+      ],
+      "reason": "card checks: the card number is checked when left and a screen reader hears why"
+    },
+    {
+      "file": "apps/mobile/components/vault/vault-item-editor.tsx",
+      "find": "              keyboardType: \"numbers-and-punctuation\",\n              textContentType: \"creditCardExpiration\",\n              autoComplete: \"cc-exp\",",
+      "replace": "              keyboardType: \"numbers-and-punctuation\",\n              textContentType: \"creditCardExpiration\",\n              ...dozoCard.field(\"expiry\"),\n              autoComplete: \"cc-exp\",",
+      "requires": [
+        "apps/mobile/lib/vault/dozo-card-check.ts"
+      ],
+      "reason": "card checks: the expiry is checked when left and a screen reader hears why"
+    },
+    {
+      "file": "apps/mobile/components/vault/vault-item-editor.tsx",
+      "find": "              autoComplete: \"cc-csc\",\n              textContentType: \"creditCardSecurityCode\",\n              importantForAutofill: \"yes\",",
+      "replace": "              autoComplete: \"cc-csc\",\n              textContentType: \"creditCardSecurityCode\",\n              ...dozoCard.field(\"cvc\"),\n              importantForAutofill: \"yes\",",
+      "requires": [
+        "apps/mobile/lib/vault/dozo-card-check.ts"
+      ],
+      "reason": "card checks: the security code is checked when left and a screen reader hears why"
+    },
+    {
+      "file": "apps/mobile/components/vault/vault-item-editor.tsx",
+      "find": "        </View>\n      ) : null}\n\n      {kind === \"contact\" ? (",
+      "replace": "        </View>\n      ) : null}\n      {dozoCard.errors.length ? (\n        <Text accessibilityLiveRegion=\"polite\" style={styles.error}>\n          {dozoCard.errors.join(\"\\n\")}\n        </Text>\n      ) : null}\n\n      {kind === \"contact\" ? (",
+      "requires": [
+        "apps/mobile/lib/vault/dozo-card-check.ts"
+      ],
+      "reason": "card checks: the card's messages, under its fields"
+    },
+    {
+      "file": "packages/i18n/locales/tr/messages.po",
+      "find": "msgid \"Card number\"\nmsgstr \"Kart numarası\"\n\n#: apps/web/src/pages/space/Artifacts.tsx",
+      "replace": "msgid \"Card number\"\nmsgstr \"Kart numarası\"\n\n#: apps/web/src/components/vault/dozo-card-check.tsx\n#: apps/mobile/lib/vault/dozo-card-check.ts\nmsgid \"Enter a valid card number.\"\nmsgstr \"Geçerli bir kart numarası gir.\"\n\n#: apps/web/src/components/vault/dozo-card-check.tsx\n#: apps/mobile/lib/vault/dozo-card-check.ts\nmsgid \"Enter the expiry as MM/YY.\"\nmsgstr \"Son kullanma tarihini MM/YY biçiminde gir.\"\n\n#: apps/web/src/components/vault/dozo-card-check.tsx\n#: apps/mobile/lib/vault/dozo-card-check.ts\nmsgid \"This card has expired.\"\nmsgstr \"Bu kartın süresi dolmuş.\"\n\n#: apps/web/src/components/vault/dozo-card-check.tsx\n#: apps/mobile/lib/vault/dozo-card-check.ts\nmsgid \"Enter the 3 or 4 digits of the security code.\"\nmsgstr \"Güvenlik kodunun 3 ya da 4 hanesini gir.\"\n\n#: apps/web/src/pages/space/Artifacts.tsx",
+      "reason": "card checks: the Turkish copy of the card form's four field messages"
+    },
+    {
       "file": "packages/adapters/src/browser/browser-conformance.test.ts",
       "find": "    await assertBrowserConformance(provider);\n  });\n\n  it(\"returns computer_act fallback when the page tool cannot operate\", async () => {\n",
       "replace": "    await assertBrowserConformance(provider);\n  });\n\n  it(\"holds for the browser on the user's computer (offline)\", async () => {\n    const device = new DeviceBrowserProvider(fakeDeviceBrowser(seededDevicePages));\n    expect(device.describe().id).toBe(\"device\");\n    await assertBrowserConformance(device);\n  });\n\n  it(\"returns computer_act fallback when the page tool cannot operate\", async () => {\n",
@@ -9467,6 +9641,18 @@
         "apps/web/src/pages/routines/routine-editor/dozo-routine-chat.tsx"
       ],
       "reason": "routine chat: a saved routine of a bot with extra chats picks the chat it posts in; a bot without extra chats shows nothing new"
+    },
+    {
+      "file": "apps/web/src/pages/routines/RoutineEditor.tsx",
+      "find": "          <Button disabled={saving || running || !hasTriggers} onClick={onSave}>\n            {saving ? t`Saving…` : t`Save`}\n          </Button>\n        )}",
+      "replace": "          <div className=\"flex items-center gap-3\">\n            <Button\n              disabled={saving || running || !hasTriggers}\n              aria-describedby={hasTriggers ? undefined : `${fieldId}-no-trigger`}\n              onClick={onSave}\n            >\n              {saving ? t`Saving…` : t`Save`}\n            </Button>\n            {hasTriggers ? null : (\n              <p id={`${fieldId}-no-trigger`} className=\"text-body-sm text-muted-foreground\">\n                {t`Choose a trigger`}\n              </p>\n            )}\n          </div>\n        )}",
+      "reason": "routine editor: Save without a trigger says why it is off, beside it and as the button's description"
+    },
+    {
+      "file": "packages/i18n/locales/tr/messages.po",
+      "find": "msgid \"Add a trigger to run this routine.\"\nmsgstr \"Bu rutini çalıştırmak için bir tetikleyici ekleyin.\"\n\n#: apps/mobile/lib/calls/call-deps.ts",
+      "replace": "msgid \"Add a trigger to run this routine.\"\nmsgstr \"Bu rutini çalıştırmak için bir tetikleyici ekleyin.\"\n\n#: apps/web/src/pages/routines/RoutineEditor.tsx\nmsgid \"Choose a trigger\"\nmsgstr \"Bir tetikleyici seç\"\n\n#: apps/mobile/lib/calls/call-deps.ts",
+      "reason": "routine editor: the Turkish copy of why Save is off"
     },
     {
       "file": "packages/adapters/src/runs/tools/run-tools-tasks.ts",
@@ -12591,6 +12777,12 @@
         "apps/web/src/components/dozo-sealed-backup-row.tsx"
       ],
       "reason": "sealed backup: Settings > Data backs the account up as one file sealed with a password in the page, and restores it through the account import"
+    },
+    {
+      "file": "packages/i18n/locales/tr/messages.po",
+      "find": "msgid \"Confirm password\"\nmsgstr \"Parolayı doğrulayın\"\n\n#: apps/web/src/components/integrations/plugin-marketplace.tsx",
+      "replace": "msgid \"Confirm password\"\nmsgstr \"Parolayı doğrulayın\"\n\n#: apps/web/src/components/dozo-sealed-backup-dialog.tsx\nmsgid \"Backup password\"\nmsgstr \"Yedeğin parolası\"\n\n#: apps/web/src/components/dozo-sealed-backup-dialog.tsx\nmsgid \"Adds each Space in this backup as a new Space. Nothing you have now is changed or replaced.\"\nmsgstr \"Yedekteki her alan yeni bir alan olarak eklenir. Mevcut hiçbir şey değişmez, üzerine yazılmaz.\"\n\n#: apps/web/src/components/integrations/plugin-marketplace.tsx",
+      "reason": "sealed backup: the Turkish copy of the password's label and of what a restore does"
     },
     {
       "file": "packages/adapters/src/runs/tools/run-tool-gate.ts",
