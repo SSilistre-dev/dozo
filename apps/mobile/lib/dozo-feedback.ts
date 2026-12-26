@@ -19,8 +19,12 @@ export function reportLine(threadId: string, messageId: string): string {
   return `Reported message ${messageId} in chat ${threadId}`;
 }
 
+/** The read behind it, for the form's screen: it shows loading and a failure. */
+export function useFeedbackStatusRead() {
+  return useQuery({ ...rpcQuery("dozoFeedback/status"), refetchOnMount: "always" }, queryClient);
+}
+
 /** Where feedback goes on this server; nothing while it is loading or not set up. */
 export function useFeedbackStatus() {
-  return useQuery({ ...rpcQuery("dozoFeedback/status"), refetchOnMount: "always" }, queryClient)
-    .data;
+  return useFeedbackStatusRead().data;
 }

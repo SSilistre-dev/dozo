@@ -22,6 +22,7 @@ const api = vi.hoisted(() => ({
   previewInputs: [] as unknown[],
   statusEnabled: undefined as boolean | undefined,
   previewError: undefined as unknown,
+  refetch: vi.fn(),
 }));
 
 // The hub's settings rows are other features, tested on their own.
@@ -41,7 +42,17 @@ vi.mock("expo-router", () => ({
   useRouter: () => ({ push: api.push }),
   useLocalSearchParams: () => ({ botId: "bot-1", name: "Ada" }),
 }));
+vi.mock("../components/ui/load-failure", () => ({
+  LoadFailure: ({ message, onRetry }: { message: string; onRetry: () => void }) => (
+    <button type="button" onClick={onRetry}>
+      {message}
+    </button>
+  ),
+}));
 vi.mock("react-native", () => ({
+  ActivityIndicator: ({ accessibilityLabel }: { accessibilityLabel: string }) => (
+    <progress aria-label={accessibilityLabel} />
+  ),
   Alert: { alert: api.alert },
   Share: { share: api.share },
   StyleSheet: { create: <T,>(styles: T) => styles },
@@ -86,7 +97,7 @@ vi.mock("./query/screen-query", () => ({
       return api.status;
     }
     api.previewInputs.push(read.queryKey[1]);
-    return { data: api.preview, error: api.previewError };
+    return { data: api.preview, error: api.previewError, refetch: api.refetch };
   },
 }));
 vi.mock("../components/settings/settings-group", () => ({
@@ -289,10 +300,19 @@ describe("bot share screen", () => {
     for (const routine of long.routines) expect(parts).toContain(routine.prompt);
   });
 
-  it("shows nothing until the preview is read", async () => {
+  it("shows that the preview is loading", async () => {
     api.preview = undefined;
     await render();
-    expect(container.textContent).toBe("");
+    expect(container.querySelector("progress")?.getAttribute("aria-label")).toBe("Loading…");
+    expect(buttons()).toHaveLength(0);
+  });
+
+  it("says why the preview could not be read, with a way to try again", async () => {
+    api.preview = undefined;
+    api.previewError = new Error("Bot not found");
+    await render();
+    await act(async () => button("Bot not found")?.click());
+    expect(api.refetch).toHaveBeenCalled();
   });
 
   it("says which field holds hidden text when the preview is refused", async () => {
