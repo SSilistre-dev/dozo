@@ -227,7 +227,7 @@ pub fn clicked(app: &AppHandle) {
             }
             Outcome::Deleted => {}
             Outcome::Left(parts) => {
-                let parts: Vec<&str> = parts.iter().map(|part| text(*part)).collect();
+                let parts: Vec<&str> = parts.iter().copied().map(text).collect();
                 tell(
                     &app,
                     text("Some of it could not be deleted: {parts}. It is in {folder}")
