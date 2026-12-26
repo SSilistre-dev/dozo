@@ -8936,6 +8936,12 @@
       "reason": "card checks: the security code is checked when left; the expiry's and code's messages sit under their own columns"
     },
     {
+      "file": "apps/web/src/components/vault/VaultItemEditor.tsx",
+      "find": "{text(\"card-name\", t`Name on card`, cardName, setCardName, { autoComplete: \"cc-name\" })}",
+      "replace": "{text(\"card-name\", t`Name on card`, cardName, setCardName, {\n            autoComplete: \"cc-name\",\n            maxLength: 200,\n          })}",
+      "reason": "card checks: the name on a card stops at the 200 characters a card keeps, so an always-on Save never refuses it silently"
+    },
+    {
       "file": "apps/mobile/components/vault/vault-item-editor.tsx",
       "find": "import type { LoginFieldRow } from \"./login-fields-editor\";\nimport { LoginFieldsEditor } from \"./login-fields-editor\";\n",
       "replace": "import type { LoginFieldRow } from \"./login-fields-editor\";\nimport { useDozoCardCheck } from \"./dozo-card-check\";\nimport { LoginFieldsEditor } from \"./login-fields-editor\";\n",

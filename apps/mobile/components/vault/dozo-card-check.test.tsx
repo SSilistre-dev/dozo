@@ -78,11 +78,17 @@ describe("the card sheet's checks", () => {
     const draft = { number: VISA, expiry: "01/20", cvc: "123" };
     await render({ kind: "card", draft });
     expect(check.blocked).toBe(true);
-    await leave("expiry");
     expect(errors()).toBe("This card has expired.");
     expect(check.field("expiry").accessibilityHint).toBe("This card has expired.");
     await render({ kind: "card", draft, saved: { expMonth: 1, expYear: 2020 } });
     expect(check.blocked).toBe(false);
+    expect(errors()).toBeNull();
+  });
+
+  it("says nothing of an empty field, as the sheet empties the number when it saves", async () => {
+    await render({ kind: "card", draft: { number: "", expiry: "12/99", cvc: "" } });
+    await leave("number");
+    expect(check.blocked).toBe(true);
     expect(errors()).toBeNull();
   });
 

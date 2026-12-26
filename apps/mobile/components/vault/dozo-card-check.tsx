@@ -10,8 +10,8 @@ const FIELDS: DozoCardField[] = ["number", "expiry", "cvc"];
 
 /**
  * The card sheet's own checks, the web editor's rules: a field says what is wrong with it once
- * the person leaves it, and an expiry whose month has passed is refused unless the saved card
- * has it. Save stays off while any field is wrong.
+ * the person leaves it, and an expiry whose month has passed is refused, at once, unless the saved
+ * card has it. Save stays off while any field is wrong.
  */
 export function useDozoCardCheck(
   kind: string,
@@ -23,8 +23,10 @@ export function useDozoCardCheck(
   const [shown, setShown] = useState<ReadonlySet<DozoCardField>>(new Set());
   const problems = kind === "card" ? dozoCardProblems(draft, saved, new Date()) : {};
   const message = (field: DozoCardField) => {
-    const problem = shown.has(field) ? problems[field] : undefined;
-    if (!problem) return undefined;
+    const problem = problems[field];
+    // An empty field says nothing: Save is off, and the sheet empties the number and code itself
+    // when it saves or closes. A month that has passed is said at once, without leaving the field.
+    if (!problem || !draft[field] || !(shown.has(field) || problem === "expired")) return undefined;
     if (field === "number") return t`Enter a valid card number.`;
     if (field === "cvc") return t`Enter the 3 or 4 digits of the security code.`;
     return problem === "expired" ? t`This card has expired.` : t`Enter the expiry as MM/YY.`;

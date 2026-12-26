@@ -105,9 +105,10 @@ describe("the card form says which field is wrong", () => {
     expect(document.activeElement).toBe(input("Card number"));
   });
 
-  it("refuses a card whose month has passed", async () => {
+  it("refuses a card whose month has passed, saying so before Save", async () => {
     await render();
     await fill(VISA, "01/20");
+    expect(described("Expiry")).toBe("This card has expired.");
     await trySave();
     expect(onSave).not.toHaveBeenCalled();
     expect(described("Expiry")).toBe("This card has expired.");
@@ -117,6 +118,7 @@ describe("the card form says which field is wrong", () => {
   it("saves a card in date", async () => {
     await render();
     await fill(VISA, "12/99");
+    await leave("Card number");
     await trySave();
     expect(onSave).toHaveBeenCalledTimes(1);
     expect(JSON.parse(onSave.mock.calls[0]![0].value!)).toMatchObject({
@@ -124,6 +126,14 @@ describe("the card form says which field is wrong", () => {
       expMonth: 12,
       expYear: 2099,
     });
+    // The save empties the number it sent; that is not a wrong number.
+    expect(input("Card number").value).toBe("");
+    expect(described("Card number")).toBeNull();
+  });
+
+  it("keeps the name on a card to what a card holds", async () => {
+    await render();
+    expect(input("Name on card").maxLength).toBe(200);
   });
 
   it("still saves a card stored before it expired, while it keeps its expiry", async () => {

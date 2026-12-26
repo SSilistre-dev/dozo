@@ -8,7 +8,8 @@ const FIELDS: DozoCardField[] = ["number", "expiry", "cvc"];
 
 /**
  * The card form's own checks: each field says what is wrong with it once the person leaves it or
- * tries to save, and an expiry whose month has passed is refused unless the saved card has it.
+ * tries to save, and an expiry whose month has passed is refused, at once, unless the saved card
+ * has it.
  * `id` names the editor's inputs, so a message is tied to its field and a refused save focuses
  * the first wrong one.
  */
@@ -30,9 +31,9 @@ export function useDozoCardCheck({
   const problems = dozoCardProblems({ number, expiry, cvc }, saved, new Date());
   const show = (fields: DozoCardField[]) => setShown((before) => new Set([...before, ...fields]));
   const message = (field: DozoCardField) => {
-    if (!shown.has(field)) return undefined;
     const problem = problems[field];
-    if (!problem) return undefined;
+    // A month that has passed is said at once: the expiry is often the last field typed.
+    if (!problem || !(shown.has(field) || problem === "expired")) return undefined;
     if (field === "number") return t`Enter a valid card number.`;
     if (field === "cvc") return t`Enter the 3 or 4 digits of the security code.`;
     return problem === "expired" ? t`This card has expired.` : t`Enter the expiry as MM/YY.`;
@@ -69,7 +70,11 @@ export function useDozoCardCheck({
     stops: (kind: string) => {
       if (kind !== "card") return false;
       const wrong = FIELDS.filter((field) => problems[field]);
-      if (!wrong.length) return false;
+      if (!wrong.length) {
+        // The save clears the number and code next, which must not read as a wrong number.
+        setShown(new Set());
+        return false;
+      }
       show(wrong);
       document.getElementById(id(wrong[0]!))?.focus();
       return true;

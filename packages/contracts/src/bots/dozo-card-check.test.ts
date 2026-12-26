@@ -31,6 +31,12 @@ describe("dozoCardProblems", () => {
     });
   });
 
+  it("calls a year past 2100 a wrong expiry, as the saved card would refuse it", () => {
+    expect(dozoCardProblems({ number: VISA, expiry: "01/2199", cvc: "" }, undefined, now)).toEqual({
+      expiry: "invalid",
+    });
+  });
+
   it("refuses a card whose month has passed, and keeps the one a saved card already has", () => {
     const typed = { number: VISA, expiry: "01/20", cvc: "123" };
     expect(dozoCardProblems(typed, undefined, now)).toEqual({ expiry: "expired" });

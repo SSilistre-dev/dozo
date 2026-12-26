@@ -36,7 +36,8 @@ export function dozoCardProblems(
   const problems: Partial<Record<DozoCardField, DozoCardProblem>> = {};
   if (!CardNumber.safeParse(typed.number).success) problems.number = "invalid";
   const expiry = parseCardExpiry(typed.expiry);
-  if (!expiry) problems.expiry = "invalid";
+  // The saved shape takes years 2000 to 2100 only.
+  if (!expiry || expiry.expYear > 2100) problems.expiry = "invalid";
   else if (dozoCardExpiryRefused(expiry, saved, dozoCardExpiredHere(expiry, now)))
     problems.expiry = "expired";
   if (!/^(\d{3,4})?$/.test(typed.cvc.trim())) problems.cvc = "invalid";
