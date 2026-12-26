@@ -18247,6 +18247,26 @@
     },
     {
       "file": "apps/mobile/app/_layout.tsx",
+      "find": "import { useDeviceRuntime } from \"../lib/devices/device-runtime\";\nimport { bootstrapI18n",
+      "replace": "import { useDeviceRuntime } from \"../lib/devices/device-runtime\";\nimport { useDozoNavigationBar } from \"../lib/dozo-navigation-bar\";\nimport { bootstrapI18n",
+      "requires": [
+        "apps/mobile/lib/dozo-navigation-bar.ts",
+        "apps/mobile/modules/dozo-system-bars/android/src/main/java/dozo/systembars/DozoSystemBarsModule.kt"
+      ],
+      "reason": "navigation bar: the import of the rule below"
+    },
+    {
+      "file": "apps/mobile/app/_layout.tsx",
+      "find": "  const resolved = useResolvedAppearance();\n  const loadRemoteImages",
+      "replace": "  const resolved = useResolvedAppearance();\n  useDozoNavigationBar(resolved === \"light\");\n  const loadRemoteImages",
+      "requires": [
+        "apps/mobile/lib/dozo-navigation-bar.ts",
+        "apps/mobile/modules/dozo-system-bars/android/src/main/java/dozo/systembars/DozoSystemBarsModule.kt"
+      ],
+      "reason": "navigation bar: Android's button bar follows the app's Light or Dark choice like the status bar; React Native set it once from the system's mode, so a dark app on a light phone showed a near-white bar"
+    },
+    {
+      "file": "apps/mobile/app/_layout.tsx",
       "find": "<Stack.Screen name=\"sign-in\" options={{ headerShown: false }} />",
       "replace": "<Stack.Screen\n                        name=\"sign-in\"\n                        options={{ headerShown: false, animation: \"none\" }}\n                      />",
       "reason": "a signed-out launch replaces the inbox with sign-in: shown at once, not slid in over an empty screen after the splash. Every way to sign-in is a replace, so no back gesture is lost"
