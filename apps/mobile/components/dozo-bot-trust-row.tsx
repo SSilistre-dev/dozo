@@ -64,7 +64,18 @@ export function DozoBotTrustRow({ botId }: { botId: string }) {
             state: id === level ? ("on" as const) : ("off" as const),
           }))}
           onPressAction={({ nativeEvent }) => {
-            if (nativeEvent.event !== level) save.run(nativeEvent.event as DozoBotTrustLevel);
+            const next = nativeEvent.event as DozoBotTrustLevel;
+            if (next === level) return;
+            if (next !== "trusted") return save.run(next);
+            // The server still asks for purchases and saved cards in a trusted bot's runs.
+            Alert.alert(
+              t`Trust this bot?`,
+              t`For your own requests, it acts without asking, except for purchases and saved cards.`,
+              [
+                { text: t`Cancel`, style: "cancel" },
+                { text: t`Trust`, onPress: () => save.run(next) },
+              ],
+            );
           }}
         >
           {row}

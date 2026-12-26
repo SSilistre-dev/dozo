@@ -22848,8 +22848,8 @@
     {
       "file": "packages/i18n/locales/tr/messages.po",
       "find": "msgstr \"Bu cihazdaki bildirimler\"\n\n#: apps/web/src/components/dozo-quiet-hours-row.tsx",
-      "replace": "msgstr \"Bu cihazdaki bildirimler\"\n\n#: apps/mobile/components/dozo-bot-trust-row.tsx\n#: apps/web/src/pages/shell/dozo-bot-trust-row.tsx\nmsgid \"Trusted\"\nmsgstr \"Güvenilir\"\n\n#: apps/mobile/components/dozo-bot-trust-row.tsx\n#: apps/web/src/pages/shell/dozo-bot-trust-row.tsx\nmsgid \"Acts without asking. Block rules still apply.\"\nmsgstr \"Sormadan çalışır. Engelle kuralları yine geçerlidir.\"\n\n#: apps/web/src/components/dozo-quiet-hours-row.tsx",
-      "reason": "bot trust: the Turkish copy of the Trusted level and the line shown under it"
+      "replace": "msgstr \"Bu cihazdaki bildirimler\"\n\n#: apps/mobile/components/dozo-bot-trust-row.tsx\n#: apps/web/src/pages/shell/dozo-bot-trust-row.tsx\nmsgid \"Trusted\"\nmsgstr \"Güvenilir\"\n\n#: apps/mobile/components/dozo-bot-trust-row.tsx\n#: apps/web/src/pages/shell/dozo-bot-trust-row.tsx\nmsgid \"Acts without asking. Block rules still apply.\"\nmsgstr \"Sormadan çalışır. Engelle kuralları yine geçerlidir.\"\n\n#: apps/mobile/components/dozo-bot-trust-row.tsx\nmsgid \"Trust this bot?\"\nmsgstr \"Bu bota güvenilsin mi?\"\n\n#: apps/mobile/components/dozo-bot-trust-row.tsx\nmsgid \"For your own requests, it acts without asking, except for purchases and saved cards.\"\nmsgstr \"Kendi isteklerinizde, satın almalar ve kayıtlı kartlar dışında size sormadan işlem yapar.\"\n\n#: apps/mobile/components/dozo-bot-trust-row.tsx\nmsgid \"Trust\"\nmsgstr \"Güven\"\n\n#: apps/web/src/components/dozo-quiet-hours-row.tsx",
+      "reason": "bot trust: the Turkish copy of the Trusted level, the line shown under it and the confirmation before trusting a bot on mobile"
     },
     {
       "file": "packages/adapters/src/runs/assembly/run-trust.ts",
