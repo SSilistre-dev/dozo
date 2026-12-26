@@ -61,6 +61,8 @@ test("everyday: a bot's memory is shown, corrected and forgotten", async ({ page
   await expect(memory).not.toHaveValue(/Cancel drops this line/);
   await memory.fill((await memory.inputValue()).replace("Friday", "Thursday"));
   await page.getByRole("button", { name: "Save", exact: true }).click();
+  // The editor closes once the server took the change (an error keeps it open with its words).
+  await expect(memory).toBeHidden();
   await page.reload();
   memory = await openMemory(page);
   await expect(memory).toHaveValue(/weekly report goes out on Thursday/);
