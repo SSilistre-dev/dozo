@@ -34,9 +34,9 @@ final class DozoSiriShortcuts: NSObject {
 }
 
 /// The intents' requests, answering a network failure with an error Siri and Shortcuts can show.
-/// A URLError carries its URLSession task, which the system cannot send back to them: a query that
-/// threw one ended the app, as every query did on a paired phone, whose server only JavaScript's
-/// relay reaches.
+/// A URLError carries its URLSession task, which the system cannot send back to them: a query or
+/// action that threw one ended the app, as every bot query did on a paired phone, whose server only
+/// JavaScript's relay reaches. The reply feed maps its own (brand.json).
 struct DozoIntentTransport {
   let session: URLSession
 

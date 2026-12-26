@@ -13291,6 +13291,12 @@
       "reason": "Siri and Shortcuts: a network error leaves the intents as an error the system can send back; a URLError ended the app"
     },
     {
+      "file": "apps/mobile/ios-intents/RakazoIntents.swift",
+      "find": "    } catch let error as URLError where error.code == .timedOut {\n      return false\n    }\n",
+      "replace": "    } catch let error as URLError where error.code == .timedOut {\n      return false\n    } catch is URLError {\n      throw MessageBotError.server(nil)\n    }\n",
+      "reason": "Siri and Shortcuts: a reply feed that fails on the network ends the intent with an error the system can send back, as the requests above do"
+    },
+    {
       "file": "apps/mobile/native/notifications/NotificationService.swift",
       "find": "    fallback = request.content\n    let data",
       "replace": "    fallback = request.content\n    DozoWidgetPush.update(from: request.content)\n    let data",
