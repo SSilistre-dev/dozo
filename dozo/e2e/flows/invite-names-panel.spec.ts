@@ -27,8 +27,10 @@ test("invites: the signed-out link names its Space, and two Personal Spaces read
   test.setTimeout(240_000);
   const owner = await newAccount(browser, "invite-owner");
   const member = await newAccount(browser, "invite-member");
+  // Signed out for real: a new context takes the project's saved session unless told otherwise.
   const visitor = await browser.newContext({
     baseURL: BASE,
+    storageState: { cookies: [], origins: [] },
     viewport: { width: 1440, height: 900 },
   });
   try {
