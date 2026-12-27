@@ -32,3 +32,22 @@ final class DozoSiriShortcuts: NSObject {
     RakazoShortcuts.updateAppShortcutParameters()
   }
 }
+
+/// The intents' requests. A URLError carries its URLSession task, which the system cannot send
+/// back to Siri or Shortcuts: a query or action that threw one ended the app, as every bot query did
+/// on a paired phone, whose server only JavaScript's relay reaches. The same error rebuilt from its
+/// code alone keeps what callers match on (a dropped reply, a cancel). The reply feed does the same
+/// (brand.json).
+struct DozoIntentTransport {
+  let session: URLSession
+
+  init(_ session: URLSession) { self.session = session }
+
+  func data(for request: URLRequest) async throws -> (Data, URLResponse) {
+    do {
+      return try await session.data(for: request)
+    } catch let error as URLError {
+      throw URLError(error.code)
+    }
+  }
+}

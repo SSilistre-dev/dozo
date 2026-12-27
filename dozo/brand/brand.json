@@ -13284,6 +13284,19 @@
       "reason": "Siri and Shortcuts: New Chat starts a new chat with a bot; an app has one shortcuts provider, so the action joins upstream's"
     },
     {
+      "file": "apps/mobile/ios-intents/RakazoIntents.swift",
+      "find": "  private static let transport = URLSession(\n    configuration: .ephemeral, delegate: RejectRedirects(), delegateQueue: nil)",
+      "replace": "  private static let transport = DozoIntentTransport(URLSession(\n    configuration: .ephemeral, delegate: RejectRedirects(), delegateQueue: nil))",
+      "requires": ["apps/mobile/ios-intents/dozo-new-chat-intent.swift"],
+      "reason": "Siri and Shortcuts: a network error leaves the intents without its URLSession task, which the system cannot send back; it ended the app"
+    },
+    {
+      "file": "apps/mobile/ios-intents/RakazoIntents.swift",
+      "find": "    } catch let error as URLError where error.code == .timedOut {\n      return false\n    }\n",
+      "replace": "    } catch let error as URLError where error.code == .timedOut {\n      return false\n    } catch let error as URLError {\n      throw URLError(error.code)\n    }\n",
+      "reason": "Siri and Shortcuts: the reply feed's network error loses its URLSession task as the requests' does, so the system can send it back and the callers still match it"
+    },
+    {
       "file": "apps/mobile/native/notifications/NotificationService.swift",
       "find": "    fallback = request.content\n    let data",
       "replace": "    fallback = request.content\n    DozoWidgetPush.update(from: request.content)\n    let data",
