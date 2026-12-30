@@ -1,1 +1,4 @@
-[{ "part": "ios-all", "runner": "xcode-27" }]
+[
+  { "part": "ios-chat-cards", "runner": "macos-26" },
+  { "part": "ios-screens", "runner": "macos-26" }
+]

@@ -407,6 +407,51 @@ async function proof() {
   await watch("cold-start-offline");
 }
 
+async function iosSignIn() {
+  await batch("sign-in", ["ios-sign-in"]);
+  if (results.at(-1)?.startsWith("FAIL")) {
+    // Recorded above; a clean second try so the other screens still get their turn.
+    // biome-ignore lint/suspicious/noUndeclaredEnvVars: temporary tour script
+    const app = process.env.TOUR_IOS_APP ?? "";
+    await run("xcrun", ["simctl", "uninstall", "booted", APP_ID], 60_000);
+    await run("xcrun", ["simctl", "keychain", "booted", "reset"], 60_000);
+    await run("xcrun", ["simctl", "install", "booted", app], 120_000);
+    await batch("sign-in-again", ["ios-sign-in"]);
+  }
+}
+
+async function iosChatAndCards() {
+  await batch("chat", ["c01-send", "c07-stop", "c08-draft"]);
+  await run("xcrun", ["simctl", "terminate", "booted", APP_ID], 60_000);
+  await batch("bot-and-cards", ["c10-reopen-draft", "i-allow", "i-deny", "b03-settings", "b04-trusted-cancel", "b05-trusted-confirm", "b06-memory", "b07-routines", "b08-vault-card"]);
+  await post(ownerCookie, "threads/send", { botId: vars.SCOUT_ID, text: "Çığ öğüş İstanbul ılık" });
+  await post(ownerCookie, "threads/send", { botId: vars.SCOUT_ID, text: "مرحبا بالعالم שלום" });
+  await batch("sheet", ["c04-turkish-rtl", "k03-bulk", "k09-sheet-then-chat-same-space", "k10-answer-the-rest"]);
+}
+
+async function iosScreens() {
+  await batch("labs", ["n01-labs"]);
+  await labsSaved();
+  await pendingCard();
+  await batch("new-screens", NEW_SCREENS);
+  await pendingCard();
+  await batch("dashboard", DASHBOARD);
+  await batch("themes", THEMES);
+  await run("xcrun", ["simctl", "ui", "booted", "content_size", "accessibility-extra-large"], 60_000);
+  await batch("large", ["screens-large"]);
+  await run("xcrun", ["simctl", "ui", "booted", "content_size", "large"], 60_000);
+  await batch("turkish", TURKISH);
+  await batch("last", LAST);
+  await batch("auth-again", ["ios-auth-again"]);
+}
+
+async function noCrashReports() {
+  await check("the app left no crash report", async () => {
+    const count = await crashReports();
+    return count === 0 || `${count} reports`;
+  });
+}
+
 const PARTS: Record<string, () => Promise<void>> = {
   "ios-proof": proof,
   fresh: async () => {
@@ -431,39 +476,22 @@ const PARTS: Record<string, () => Promise<void>> = {
     await act("phone-english", ["shell", "cmd", "locale", "set-app-locales", APP_ID, "--locales", "en-US"]);
     await batch("last", LAST);
   },
+  // One runner does both halves; two runners take one each.
   "ios-all": async () => {
-    await batch("sign-in", ["ios-sign-in"]);
-    if (results.at(-1)?.startsWith("FAIL")) {
-      // Recorded above; a clean second try so the other screens still get their turn.
-      // biome-ignore lint/suspicious/noUndeclaredEnvVars: temporary tour script
-      const app = process.env.TOUR_IOS_APP ?? "";
-      await run("xcrun", ["simctl", "uninstall", "booted", APP_ID], 60_000);
-      await run("xcrun", ["simctl", "keychain", "booted", "reset"], 60_000);
-      await run("xcrun", ["simctl", "install", "booted", app], 120_000);
-      await batch("sign-in-again", ["ios-sign-in"]);
-    }
-    await batch("chat", ["c01-send", "c07-stop", "c08-draft"]);
-    await run("xcrun", ["simctl", "terminate", "booted", APP_ID], 60_000);
-    await batch("bot-and-cards", ["c10-reopen-draft", "i-allow", "i-deny", "b03-settings", "b04-trusted-cancel", "b05-trusted-confirm", "b06-memory", "b07-routines", "b08-vault-card", "n01-labs"]);
-    await post(ownerCookie, "threads/send", { botId: vars.SCOUT_ID, text: "Çığ öğüş İstanbul ılık" });
-    await post(ownerCookie, "threads/send", { botId: vars.SCOUT_ID, text: "مرحبا بالعالم שלום" });
-    await batch("sheet", ["c04-turkish-rtl", "k03-bulk", "k09-sheet-then-chat-same-space", "k10-answer-the-rest"]);
-    await labsSaved();
-    await pendingCard();
-    await batch("new-screens", NEW_SCREENS);
-    await pendingCard();
-    await batch("dashboard", DASHBOARD);
-    await batch("themes", THEMES);
-    await run("xcrun", ["simctl", "ui", "booted", "content_size", "accessibility-extra-large"], 60_000);
-    await batch("large", ["screens-large"]);
-    await run("xcrun", ["simctl", "ui", "booted", "content_size", "large"], 60_000);
-    await batch("turkish", TURKISH);
-    await batch("last", LAST);
-    await batch("auth-again", ["ios-auth-again"]);
-    await check("the app left no crash report", async () => {
-      const count = await crashReports();
-      return count === 0 || `${count} reports`;
-    });
+    await iosSignIn();
+    await iosChatAndCards();
+    await iosScreens();
+    await noCrashReports();
+  },
+  "ios-chat-cards": async () => {
+    await iosSignIn();
+    await iosChatAndCards();
+    await noCrashReports();
+  },
+  "ios-screens": async () => {
+    await iosSignIn();
+    await iosScreens();
+    await noCrashReports();
   },
   "ios-rest": async () => {
     await pairIos();

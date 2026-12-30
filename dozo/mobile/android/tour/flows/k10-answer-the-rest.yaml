@@ -25,8 +25,9 @@ name: the empty sheet closes and the waiting cards are answered together
 - takeScreenshot: k10-menu
 - tapOn: "Deny"
 - extendedWaitUntil:
+    # The cards are answered one after another, about three seconds each on an emulator.
     notVisible: ".* selected"
-    timeout: 20000
+    timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: k10-answered
 - assertNotVisible: "Answer several"

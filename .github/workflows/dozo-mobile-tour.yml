@@ -284,8 +284,8 @@ jobs:
         run: |
           set -euo pipefail
           t=$(mktemp -d)
-          curl -fsSL https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.6.1/maestro.zip -o "$t/maestro.zip"
-          echo "3440825f514f537c6a96bcf5de995780c2a4a7f83a43208fdc95d4f1fecfad3b  maestro.zip" | (cd "$t" && shasum -a 256 -c -)
+          curl -fsSL https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.14.0/maestro.zip -o "$t/maestro.zip"
+          echo "8ec4d45b57d8fe1cabac5063fba93fe8badd1b0768a01918be2c192b28b96500  maestro.zip" | (cd "$t" && shasum -a 256 -c -)
           unzip -q "$t/maestro.zip" -d "$t"
           mkdir -p "$HOME/.maestro" && cp -R "$t/maestro/." "$HOME/.maestro/"
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
