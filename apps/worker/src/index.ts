@@ -3,11 +3,13 @@ import type { JobPublisher, JobQueueOrder, JobWorkerHost } from "@rakazo/adapter
 import { liveModelCatalogEnabled, unwrapEnvFromKeyManager } from "@rakazo/adapters";
 import { loadRootEnv } from "@rakazo/core/node/load-root-env";
 import {
+  exitOnShutdownSignalsDuringStartup,
   STOP_WITH_COMPUTERS_SIGNAL,
   stopOnShutdownSignals,
 } from "@rakazo/core/node/shutdown-signals";
 import { startWorkerHealth, watchWorkerMemory } from "./health.js";
 
+exitOnShutdownSignalsDuringStartup();
 loadRootEnv();
 await unwrapEnvFromKeyManager();
 
@@ -39,7 +41,6 @@ import {
   createRunReconciler,
   createRunRuntime,
   createRunSandbox,
-  createTicketChangeNotifier,
   drainRunAttempts,
   emailProviderConfigFromEnv,
   GraphileJobPublisher,
@@ -78,11 +79,12 @@ import {
 } from "@rakazo/core/node/sandbox-command";
 import { resolveEncryptionKey, resolveSupervisorToken } from "@rakazo/core/node/secrets-guard";
 import {
-  createBoardEvents,
   createDb,
   databaseCapacityBackoffMs,
   databaseOutage,
+  migrateBoardsToCollections,
   parsePositiveInteger,
+  requireBillingConfiguration,
   runAsSystem,
 } from "@rakazo/db";
 import { bestEffort, SERVICE_NAMES } from "@rakazo/logging";
@@ -115,6 +117,42 @@ async function main() {
     keyProvider: contentKeyProviderFromEnv(),
   });
   const { pool } = created;
+  // Fails closed like the API, whose billing setting the worker reads: workers hold no billing keys.
+  const settings = await created.prisma.deploymentSettings.findUnique({
+    where: { id: "default" },
+    select: { modelCreditsEnabled: true },
+  });
+  requireBillingConfiguration(Boolean(settings?.modelCreditsEnabled));
+  // Migrate legacy Kanban boards into Collections once on worker boot (where content keys / KMS
+  // are available; the schema-only `migrate` container intentionally has no encryption keys).
+  // Fail startup if the copy errors so the worker retries instead of letting a later deferred
+  // drop remove uncopied tickets.
+  {
+    const client = await pool.connect();
+    let locked = false;
+    try {
+      await client.query(
+        "SELECT pg_advisory_lock(hashtext('rakazo:migrate-boards-to-collections'))",
+      );
+      locked = true;
+      const result = await runAsSystem("migrate boards to collections", () =>
+        migrateBoardsToCollections(created.prisma),
+      );
+      if (result.boardsMigrated > 0 || result.ticketsMigrated > 0) {
+        logger.info("Migrated legacy boards to collections", result);
+      }
+    } finally {
+      if (locked) {
+        await bestEffort(
+          "unlock legacy board migration advisory lock",
+          client.query(
+            "SELECT pg_advisory_unlock(hashtext('rakazo:migrate-boards-to-collections'))",
+          ),
+        );
+      }
+      client.release();
+    }
+  }
   const foundation = await startServerFoundation({
     prisma: created.prisma,
     realtime: new PostgresRealtimeFanout({
@@ -130,7 +168,6 @@ async function main() {
   const env = runRuntimeEnvFromProcess(process.env);
   // Read per request by model connections; refuse a bad value at boot like the API does.
   openAiCompatAllowPublicHosts();
-  const boardEvents = createBoardEvents(realtime);
   const runtime =
     process.env.AGENT_RUNTIME === "scripted"
       ? new ScriptedAgentRuntime()
@@ -180,12 +217,6 @@ async function main() {
     // Never poll inbound here: the API process owns the inbound sink.
     pollInboundMessages: false,
   });
-  const ticketChanges = createTicketChangeNotifier({
-    boardEvents,
-    jobs,
-    prisma,
-    deploymentLabs: env.deploymentLabs,
-  });
   // One provider instance so emulator launches and polls share the same Map.
   const cloudAgent = createCloudAgentConnection();
   const paymentWallet = await createPaymentWalletProvider();
@@ -196,6 +227,11 @@ async function main() {
     jobs,
     encryptionKey: env.encryptionKey,
     expoAccessToken: process.env.EXPO_ACCESS_TOKEN,
+    pushPreviewsEnabled: parseEnvFlag(
+      "PUSH_PREVIEWS_ENABLED",
+      process.env.PUSH_PREVIEWS_ENABLED,
+      true,
+    ),
     apnsVoip: apnsVoipConfig(process.env),
   });
   foundation.useWorkActivities(workActivities);
@@ -260,7 +296,6 @@ async function main() {
     notifications,
     jobs,
     events,
-    onTicketChange: ticketChanges,
     email,
     lifecycleEmail,
     messaging,

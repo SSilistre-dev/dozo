@@ -96,6 +96,8 @@ const ComposerBody = memo(function Composer({
   runError,
   runErrorId,
   modelSignIn,
+  modelFallback,
+  onSwitchModel,
   onRunErrorPresented,
   onDismissError,
   onRetryRun,
@@ -117,6 +119,7 @@ const ComposerBody = memo(function Composer({
   onClearReply,
   mentionTargets,
   agentSkills,
+  onMentionOpen,
   onSlashOpen,
   onSlashAction,
   hiddenSlashActions,
@@ -162,6 +165,7 @@ const ComposerBody = memo(function Composer({
   onClearReply?: () => void;
   mentionTargets?: ComposerMention[];
   agentSkills?: AgentSkillCatalogEntry[];
+  onMentionOpen?: () => void;
   onSlashOpen?: () => void;
   onSlashAction?: (action: SlashActionId) => void;
   hiddenSlashActions?: readonly SlashActionId[];
@@ -263,6 +267,7 @@ const ComposerBody = memo(function Composer({
     pendingCaret,
     markEdited,
     commitComposition,
+    onMentionOpen,
     onSlashOpen,
     onSlashAction,
     hiddenSlashActions,
@@ -667,6 +672,8 @@ const ComposerBody = memo(function Composer({
         runError={runError}
         runErrorId={runErrorId}
         modelSignIn={modelSignIn}
+        modelFallback={modelFallback}
+        onSwitchModel={onSwitchModel}
         onRunErrorPresented={onRunErrorPresented}
         onOpenModels={onOpenModels}
         onOpenConnections={onOpenConnections}

@@ -50,6 +50,7 @@ import {
   IsolationError,
   isPrivateBot,
   isUniqueViolation,
+  lockRows,
   storedMessageBlocks,
   taughtSkillChatId,
   taughtSkillVisibleWhere,
@@ -396,7 +397,7 @@ export function createTaughtSkillsService(deps: TaughtSkillsDeps) {
       let row: TaughtSkillRow;
       try {
         row = await deps.prisma.$transaction(async (tx) => {
-          await tx.$executeRaw`SELECT id FROM bots WHERE id = ${botId} FOR UPDATE`;
+          await lockRows(tx, { bots: botId });
           // The recording ends with its control, so it starts only while that control holds; the
           // lock keeps a release from ending it in between.
           const [control] = await tx.$queryRaw<Array<{ controlLeaseId: string | null }>>`
@@ -558,22 +559,12 @@ export function createTaughtSkillsService(deps: TaughtSkillsDeps) {
       const playbook = parsePlaybook(skill.playbook);
       const taskPrompt =
         prompt ?? formatSkillRunPrompt(skill.name || skill.goal.slice(0, 80), playbook, true);
-      const task = await deps.prisma.task.create({
-        data: {
-          spaceId: actor.spaceId,
-          botId: bot.id,
-          threadId,
-          userId: actor.userId,
-          prompt: taskPrompt,
-          status: "queued",
-        },
-      });
       const run = await deps.prisma.run.create({
         data: {
           spaceId: actor.spaceId,
           botId: bot.id,
           threadId,
-          taskId: task.id,
+          prompt: taskPrompt,
           userId: actor.userId,
           status: "queued",
           trigger: "skill",

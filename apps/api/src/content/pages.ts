@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHash } from "node:crypto";
 import type { AdapterContext, ArtifactStore, SecretStore } from "@rakazo/adapter-kit";
 import { forgetPageShareSecrets } from "@rakazo/adapters";
 import type {
@@ -21,6 +21,7 @@ import {
   pageWebAppUrl,
 } from "@rakazo/contracts";
 import { ClientError, escapeSearchWildcards } from "@rakazo/core";
+import { hashToken, mintToken } from "@rakazo/core/node/opaque-token";
 import type {
   PageShareSecret,
   Prisma,
@@ -36,12 +37,16 @@ import {
   lockPage,
   pageImageSource,
   pageImageStorageKeys,
+  pageOwnerIsActive,
   pageReaderIds,
   pageVersionImages,
   readPageState,
   runAsSystem,
+  setSidebarPin,
+  sidebarPinOrder,
   signalPage,
   signalPageUsers,
+  signalSidebarChange,
 } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { pageWidget, widgetValues } from "@rakazo/page-kit/compile";
@@ -50,7 +55,6 @@ import {
   pageCollectionSharing,
   signalPageAccess,
 } from "./page-collection-sharing.js";
-import { MAX_SIDEBAR_PINS, SidebarPinLimitError } from "./sidebar-pins.js";
 
 const PAGE_SHARE_SECRET_KIND = "page_share";
 const DEFAULT_LIST_LIMIT = 30;
@@ -100,10 +104,6 @@ function pageSummary(row: SummaryRow): PageSummary {
     createdAt: row.createdAt.toISOString(),
     updatedAt: row.updatedAt.toISOString(),
   };
-}
-
-function hashPageShareToken(token: string): string {
-  return createHash("sha256").update(token).digest("hex");
 }
 
 /** A page deleted between the ownership read and the write, by another tab, reads as gone. */
@@ -219,7 +219,7 @@ export async function listPages(
         ...(cursor?.pin ? { OR: afterPin(cursor.pin) } : {}),
       },
       select: { id: true, position: true, createdAt: true, page: { select } },
-      orderBy: [{ position: "asc" }, { createdAt: "asc" }, { id: "asc" }],
+      orderBy: sidebarPinOrder,
       take: limit + 1,
     });
     for (const { id, position, createdAt, page } of pins)
@@ -421,50 +421,18 @@ export async function pinPage(
     if (events) await signalPageUsers(events, [actor.userId]);
     return pageSummary(page);
   }
-  const { page, pinsChanged } = await stillThere(
+  const { page, changed } = await stillThere(
     prisma.$transaction(async (tx) => {
-      // Lock the page before its pins, in the same order as pinSidebarPage, so overlapping pins wait.
-      await tx.$queryRaw`SELECT "id" FROM "pages" WHERE "id" = ${pageId} FOR UPDATE`;
-      const current = await tx.page.findUniqueOrThrow({
-        where: { id: pageId },
+      const changed = await setSidebarPin(tx, actor, { pageId }, pinned);
+      const page = await tx.page.findUniqueOrThrow({
+        where: { id: pageId, userId: actor.userId, spaceId: actor.spaceId },
         select: summarySelect(actor.userId),
       });
-      let changed = false;
-      if (pinned && current.sidebarPins.length === 0) {
-        const count = await tx.sidebarPin.count({
-          where: { spaceId: actor.spaceId, userId: actor.userId },
-        });
-        if (count >= MAX_SIDEBAR_PINS) {
-          throw new SidebarPinLimitError();
-        }
-        const last = await tx.sidebarPin.findFirst({
-          where: { spaceId: actor.spaceId, userId: actor.userId },
-          orderBy: { position: "desc" },
-          select: { position: true },
-        });
-        await tx.sidebarPin.create({
-          data: {
-            spaceId: actor.spaceId,
-            userId: actor.userId,
-            pageId,
-            position: (last?.position ?? 0) + 1024,
-          },
-        });
-        changed = true;
-      } else if (!pinned) {
-        const deleted = await tx.sidebarPin.deleteMany({
-          where: { spaceId: actor.spaceId, userId: actor.userId, pageId },
-        });
-        changed = deleted.count > 0;
-      }
-      return { page: current, pinsChanged: changed };
+      return { page, changed };
     }),
   );
-  if (events && pinsChanged) {
-    await signalPage(prisma, events, pageId);
-    await events.publishSpaceChange?.(actor.spaceId, "pins");
-  }
-  return { ...pageSummary(page), pinned };
+  if (changed) await signalSidebarChange(events, actor, true);
+  return pageSummary(page);
 }
 
 export class PageShareConflictError extends ClientError {
@@ -629,7 +597,7 @@ export async function setPageVisibility(
         })
       : null;
   if (existing) return { visibility: "link", shareUrl: existing };
-  const token = randomBytes(32).toString("base64url");
+  const token = mintToken();
   const stored = await deps.secrets.put(token, {
     operationId: `page-share:${row.id}`,
     traceId: `page-share:${row.id}`,
@@ -643,7 +611,7 @@ export async function setPageVisibility(
       deps.prisma,
       row.id,
       {
-        tokenHash: hashPageShareToken(token),
+        tokenHash: hashToken(token),
         secret: {
           id: stored.id,
           data: {
@@ -712,7 +680,7 @@ async function sharedPageVersion(prisma: PrismaClient, token: string) {
   if (pageShareTokenFromSlug(token) !== token) return null;
   const page = await runAsSystem("page share link", () =>
     prisma.page.findUnique({
-      where: { shareTokenHash: hashPageShareToken(token) },
+      where: { shareTokenHash: hashToken(token) },
       select: {
         visibility: true,
         title: true,
@@ -727,6 +695,7 @@ async function sharedPageVersion(prisma: PrismaClient, token: string) {
   );
   // A link lives only while its sealed token does, whatever removed the token.
   if (page?.visibility !== "link" || !page.shareSecretId) return null;
+  if (!(await runAsSystem("page share link", () => pageOwnerIsActive(prisma, page)))) return null;
   const version = await runAsSystem("page share link", () =>
     prisma.pageVersion.findUnique({
       where: { pageId_version: { pageId: page.id, version: page.currentVersion } },

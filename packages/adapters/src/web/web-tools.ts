@@ -3,9 +3,10 @@ import { imageToolResult } from "../media/tool-result-image.js";
 import { clampMaxChars, clampMaxResults, clampOffset } from "./web-limits.js";
 
 export async function webSearchFromTool(
-  search: WebSearchProvider,
+  search: Pick<WebSearchProvider, "search">,
   context: AdapterContext,
   args: Record<string, unknown>,
+  reportCostUsd?: (usd: number) => void,
 ) {
   const query = String(args.query ?? "").trim();
   if (!query) return { error: "query is required" };
@@ -15,6 +16,7 @@ export async function webSearchFromTool(
         query,
         maxResults: clampMaxResults(args.maxResults),
         signal: context.signal,
+        ...(reportCostUsd && { reportCostUsd }),
       },
       context,
     );

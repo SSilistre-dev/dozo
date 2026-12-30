@@ -31,6 +31,7 @@ import type { PrismaClient } from "../database/client.js";
 import { Prisma } from "../database/client.js";
 import { isRecordNotFound } from "../database/prisma-errors.js";
 import { createRowId } from "../database/row-id.js";
+import { lockRows } from "../database/row-locks.js";
 import {
   THREAD_LOCK_TRANSACTION_OPTIONS,
   withTransactionRetry,
@@ -38,12 +39,6 @@ import {
 import { contentEncryptionOf, loadSpaceContentKeys } from "../encryption/content-encryption.js";
 import { cancelRunsInTransaction, runsForChatClear } from "../runs/cancel-runs.js";
 import { HOLDS_CHAT } from "../runs/chat-holding-runs.js";
-import type { RoutineItemNote } from "../runs/routine-items.js";
-import {
-  finalizeRoutineItems,
-  lockRoutineItemScope,
-  prepareRoutineItemCommit,
-} from "../runs/routine-items.js";
 import { deleteRunSecretsInTransaction } from "../runs/run-secrets.js";
 import { isRunResponse, readRunTimingFields } from "../runs/run-timing.js";
 import { RUN_TURN_CHECKPOINT_KIND } from "../runs/run-turn-checkpoint.js";
@@ -210,7 +205,6 @@ export type FinalizeRunInput = FinalizeRunBase &
         explicitSilence?: boolean;
         enqueueReplyBackups?: (tx: Prisma.TransactionClient) => Promise<void>;
         routineScript?: string;
-        routineItemNotes?: readonly RoutineItemNote[];
         /** The runtime's record of the turn as sent, kept with the reply's tool history. */
         transcript?: string;
         visibleTurnCache?: string;
@@ -335,7 +329,6 @@ export async function clearThread(
   realtime?: RealtimeFanout,
 ): Promise<ClearThreadResult> {
   const committed = await prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-    // Group before thread, the order every group writer uses (see lockSpaceGroup).
     if (input.groupId) {
       await tx.$queryRaw`
         SELECT id FROM chat_groups
@@ -470,20 +463,12 @@ export async function sendUserMessage(
 ): Promise<SendUserMessageResult> {
   const replay = async (): Promise<SendUserMessageResult | null> => {
     if (!input.clientNonce) return null;
-    const message = await prisma.message.findUnique({
-      where: {
-        threadId_clientNonce: {
-          threadId: input.threadId,
-          clientNonce: input.clientNonce,
-        },
-      },
-    });
+    const where = {
+      threadId_clientNonce: { threadId: input.threadId, clientNonce: input.clientNonce },
+    };
+    const message = await prisma.message.findUnique({ where });
     if (!message) {
-      const pruned = await prisma.prunedMessageNonce.findUnique({
-        where: {
-          threadId_clientNonce: { threadId: input.threadId, clientNonce: input.clientNonce },
-        },
-      });
+      const pruned = await prisma.prunedMessageNonce.findUnique({ where });
       return pruned
         ? {
             messageId: pruned.messageId,
@@ -587,25 +572,14 @@ export async function sendUserMessage(
         holdingRuns.find((run) => isConversationalRun(run.trigger)) ??
         holdingRuns[0] ??
         null;
-      let task = null;
       let run = null;
       if (createRun && !busy) {
-        task = await tx.task.create({
-          data: {
-            spaceId: input.spaceId,
-            botId: input.botId,
-            threadId: input.threadId,
-            userId: input.userId,
-            prompt: input.prompt,
-            status: "queued",
-          },
-        });
         run = await tx.run.create({
           data: {
             spaceId: input.spaceId,
             botId: input.botId,
             threadId: input.threadId,
-            taskId: task.id,
+            prompt: input.prompt,
             userId: input.userId,
             status: "queued",
             trigger: input.trigger,
@@ -683,7 +657,7 @@ export async function sendUserMessage(
           callId: callIdFromClientNonce(message.clientNonce),
         },
       });
-      return { message, task, run, busy, event };
+      return { message, run, busy, event };
     }, THREAD_LOCK_TRANSACTION_OPTIONS);
   const committed = await commit().catch(async (error) => {
     const winner = await replay();
@@ -704,7 +678,7 @@ export async function sendUserMessage(
   return {
     messageId: committed.message.id,
     seq: committed.message.seq,
-    taskId: committed.task?.id ?? null,
+    taskId: committed.run?.taskId ?? null,
     runId: committed.run?.id ?? committed.busy?.id ?? null,
   };
 }
@@ -829,11 +803,11 @@ export async function finalizeRun(
     "thread.id": input.threadId,
     "bot.id": input.botId,
   });
-  void captureRunAnalytics(prisma, analytics, input.runId, `run.${input.outcome}`);
-  return {
-    continuationRunId: committed.continuationRunId,
-    ...(committed.messageId ? { messageId: committed.messageId } : {}),
-  };
+  const outcome = `run.${input.outcome}` as const;
+  const posted = Boolean(committed.messageId);
+  void captureRunAnalytics(prisma, analytics, input.runId, outcome, posted);
+  const { continuationRunId, messageId } = committed;
+  return { continuationRunId, ...(messageId ? { messageId } : {}) };
 }
 
 // Snapshot reads can hold the thread lock for 15s, longer than Prisma's default timeout.
@@ -850,14 +824,8 @@ async function finalizeRunOnce(
   messageId?: string;
 } | null> {
   await loadSpaceContentKeys(prisma, input.spaceId);
-  const routineItems = await prepareRoutineItemCommit(
-    prisma,
-    input.spaceId,
-    input.outcome === "completed" ? input.routineItemNotes : undefined,
-  );
   return prisma.$transaction(async (tx: Prisma.TransactionClient) => {
-    const itemScope = routineItems ? await lockRoutineItemScope(tx, input.runId) : undefined;
-    await tx.$queryRaw`SELECT id FROM threads WHERE id = ${input.threadId} FOR UPDATE`;
+    await lockRows(tx, { threads: input.threadId });
     let writableRun: Awaited<ReturnType<typeof assertRunCanWriteHistory>>;
     try {
       writableRun = await assertRunCanWriteHistory(tx, input.runId);
@@ -879,6 +847,7 @@ async function finalizeRunOnce(
       },
       data: {
         status: input.outcome,
+        routineScript: input.outcome === "completed" ? input.routineScript : undefined,
         error: input.outcome === "failed" ? input.error : null,
         completedAt: now,
         leaseOwner: null,
@@ -909,15 +878,6 @@ async function finalizeRunOnce(
       },
     });
     if (attempt.count !== 1) throw new Error("Active run attempt was not available to finalize");
-
-    const task = await tx.task.updateMany({
-      where: { id: input.taskId, ...scope },
-      data: {
-        status: input.outcome,
-        routineScript: input.outcome === "completed" ? input.routineScript : undefined,
-      },
-    });
-    if (task.count !== 1) throw new Error("Run task was not available to finalize");
 
     const retryable =
       input.outcome === "failed" && (await settleFailedRunSteering(tx, input, writableRun?.userId));
@@ -963,8 +923,6 @@ async function finalizeRunOnce(
       });
       firstResponse = response.firstResponse;
     }
-    if (itemScope && routineItems)
-      await finalizeRoutineItems(tx, itemScope, routineItems, replyBlocks, now);
     const lastEvent = await appendEventInTransaction(tx, {
       ...scope,
       type: input.outcome === "completed" ? "run.completed" : "run.failed",
