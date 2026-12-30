@@ -520,7 +520,9 @@ const PARTS: Record<string, () => Promise<void>> = {
   "ios-looks": () => iosPart(iosLabs, iosLooks),
   "ios-signup": async () => {
     await iosSignIn("ios-form");
-    await iosSignUp();
+    await batch("sign-up", ["a08-sign-up"]);
+    if (results.at(-1)?.startsWith("FAIL")) throw new Error("no account was opened");
+    await batch("home", ["ios-open-link-new", "a09-home-look"]);
     await noCrashReports();
   },
   "ios-rest": async () => {

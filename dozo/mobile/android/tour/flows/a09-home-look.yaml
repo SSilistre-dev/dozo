@@ -1,0 +1,24 @@
+appId: dev.ssilistre.dozo
+name: the new account's home in the light and the dark theme
+---
+- runFlow: theme-light.yaml
+- openLink: "dozo:///"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible: "Dozo, .*"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: a09-home-light
+- assertNotVisible: ".*(Chief|[Rr]akazo).*"
+- runFlow: theme-dark.yaml
+- openLink: "dozo:///"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible: "Dozo, .*"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: a09-home-dark

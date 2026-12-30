@@ -1,0 +1,17 @@
+appId: dev.ssilistre.dozo
+name: the first link lands on the new account
+---
+- tapOn:
+    text: "Not Now"
+    optional: true
+- openLink: "dozo:///"
+- tapOn:
+    text: "Open"
+    optional: true
+- tapOn:
+    text: "Not Now"
+    optional: true
+- extendedWaitUntil:
+    visible: "Dozo, .*"
+    timeout: 60000
+- takeScreenshot: ios-first-link-new

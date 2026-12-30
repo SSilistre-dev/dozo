@@ -53,7 +53,20 @@ name: a new account starts with its first bot, named Dozo
       - waitForAnimationToEnd
 - inputText: ${PASSWORD}
 - waitForAnimationToEnd
+# The eye shows what really reached the field; letters lost to the sheet are typed once more.
+- tapOn: "Show password"
+- waitForAnimationToEnd
 - takeScreenshot: a08-filled
+- runFlow:
+    when:
+      notVisible: ${PASSWORD}
+    commands:
+      - takeScreenshot: a08-letters-lost
+      - eraseText: 40
+      - inputText: ${PASSWORD}
+      - waitForAnimationToEnd
+      - takeScreenshot: a08-typed-again
+- assertVisible: ${PASSWORD}
 - assertNotVisible: "Pair with computer"
 - assertVisible: "Create account"
 - tapOn: "Create account"
@@ -63,27 +76,9 @@ name: a new account starts with its first bot, named Dozo
 - tapOn:
     text: "DON.T ALLOW|Don.t [Aa]llow"
     optional: true
-# When the sheet swallowed the letters all the same, the app says so and the person types again.
-- runFlow:
-    when:
-      visible: "Password must be at least.*"
-    commands:
-      - takeScreenshot: a08-too-short
-      - tapOn: "Show password"
-      - tapOn:
-          point: "40%,53%"
-      - waitForAnimationToEnd
-      - eraseText: 40
-      - inputText: ${PASSWORD}
-      - waitForAnimationToEnd
-      - takeScreenshot: a08-typed-again
-      - tapOn: "Create account"
-      - tapOn:
-          text: "Not Now"
-          optional: true
 - extendedWaitUntil:
     notVisible: "Create your account"
-    timeout: 60000
+    timeout: 30000
 - tapOn:
     text: "Not Now"
     optional: true
