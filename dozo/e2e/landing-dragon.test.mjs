@@ -101,15 +101,16 @@ test("the pages carry the generator's eyes over each awake head", () => {
 // sets it apart; it still never matches either theme's page, so it never reads as a hole onto it.
 test("the eyes are cream, at least 4.5:1 against the night-blue visor, which stands out from head and page", () => {
   const css = read("landing.css");
-  assert.match(css, new RegExp(`\\.deye\\{fill:${EYE}\\}`));
-  assert.doesNotMatch(css, /\.deye\{--logo|:is\([^)]*\.deye/, "the eyes do not follow the theme");
-  const theme = (sel) => {
-    const at = css.indexOf(`${sel}{`);
-    assert.ok(at >= 0, sel);
-    return css.slice(at, css.indexOf("}", at));
-  };
-  const page = [":root", ':root[data-theme="light"]'].map(
-    (sel) => theme(sel).match(/--bg:(#[0-9a-fA-F]{6})/)?.[1],
+  const fill = css.match(/^\.deye\s*\{\s*fill:\s*(#[0-9a-fA-F]{6})\s*;?\s*\}/m);
+  assert.equal(fill?.[1].toUpperCase(), EYE);
+  assert.doesNotMatch(
+    css,
+    /\.deye\s*\{\s*--logo|:is\([^)]*\.deye/,
+    "the eyes do not follow the theme",
+  );
+  const page = [/^:root\s*\{([^}]*)\}/m, /^:root\[data-theme="light"\]\s*\{([^}]*)\}/m].map(
+    (selector) =>
+      css.match(selector)?.[1].match(/(?:^|;)\s*--bg:\s*(#[0-9a-fA-F]{6})\s*(?:;|$)/)?.[1],
   );
   const lum = (h) => {
     const [r, g, b] = [1, 3, 5].map((i) => {

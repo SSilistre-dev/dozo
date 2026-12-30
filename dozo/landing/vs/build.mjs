@@ -226,7 +226,7 @@ function shell({ lang, slug, title, description, sprite = "", heading, main }) {
 ${sprite}<a class="skip" href="#main">${w.skip}</a>
 
 <header><div class="wrap top">
-  <a class="lock" href="${home}" aria-label="Dozo">${logo}</a>
+  <a class="lock" href="${home}"><span class="vh">Dozo</span>${logo}</a>
   <nav class="nav" aria-label="${w.menu}">
     <button class="tgl" id="theme" type="button" aria-label="${w.theme}">${moon}${sun}</button>
     <span class="langs">${switcher}</span>
@@ -247,7 +247,7 @@ ${main(home)}
 
 <footer><div class="wrap">
   <div class="fin">
-    <span class="foot"><a class="lock" href="#main" aria-label="${w.top}">${footLogo}</a><span class="kana" lang="ja" aria-hidden="true">どうぞ</span></span>
+    <span class="foot"><a class="lock" href="#main"><span class="vh">${w.top}</span>${footLogo}</a><span class="kana" lang="ja" aria-hidden="true">どうぞ</span></span>
     <nav aria-label="${w.footer}"><a class="link" href="${repo}/tree/main/dozo#readme" rel="noopener">${selfHost}</a><a class="link" href="${repo}" rel="noopener">${github}</a><a class="link" href="${repo}/blob/main/dozo/NOTICE" rel="noopener">${licence}</a><a class="link" href="${home}privacy/">${privacy}</a><a class="link" href="${home}terms/">${terms}</a><a class="link" href="${home}refunds/">${refunds}</a></nav>
   </div>
   <p class="credit">${w.credit}</p>

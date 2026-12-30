@@ -302,10 +302,15 @@ test("every home page has one primary action, a readable hero scene and none of 
   const js = read("landing.js");
   const css = read("landing.css");
   // The hero's web app link shows on a phone only.
-  assert.match(css, /\n\.web\{display:none\}\n/, "landing.css: the web app link is hidden");
   assert.match(
     css,
-    /@media \(max-width:639px\)\{[^@]*\n \.self,#get\{display:none\}\n \.web\{display:block\}\n/,
+    /^\.web\s*\{\s*display:\s*none\s*;?\s*\}/m,
+    "landing.css: the web app link is hidden",
+  );
+  const phone = css.match(/@media\s+\(max-width:\s*639px\)\s*\{((?:[^{}]|\{[^{}]*\})*)\}/);
+  assert.match(
+    phone?.[1] ?? "",
+    /^\s*\.self\s*,\s*#get\s*\{\s*display:\s*none\s*;?\s*\}\s*\.web\s*\{\s*display:\s*block\s*;?\s*\}/m,
     "landing.css: the web app link shows on a phone",
   );
   // Every word the script shows comes from the page, so each language's page carries its own.
