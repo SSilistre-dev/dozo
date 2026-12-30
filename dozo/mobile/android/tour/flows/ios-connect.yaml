@@ -1,0 +1,35 @@
+appId: dev.ssilistre.dozo
+name: iOS pairing link opened, its question answered
+---
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible: "Pairing code"
+    timeout: 60000
+- extendedWaitUntil:
+    visible: "Connect to this computer?"
+    timeout: 20000
+    optional: true
+# Evidence and a way on when the link opened the screen without its question: the same link typed.
+- runFlow:
+    when:
+      notVisible: "Connect to this computer?"
+    commands:
+      - takeScreenshot: ios-no-question
+      - tapOn: "Pairing code"
+      - inputText: ${QR}
+      - tapOn:
+          text: "Connect"
+          above: "Pairing code"
+      - extendedWaitUntil:
+          visible: "Connect to this computer?"
+          timeout: 30000
+- takeScreenshot: ios-question
+- tapOn:
+    text: "Connect"
+    below: "Connect to this computer\\?"
+- extendedWaitUntil:
+    visible: "Approve this phone on your computer."
+    timeout: 60000
+- takeScreenshot: ios-code

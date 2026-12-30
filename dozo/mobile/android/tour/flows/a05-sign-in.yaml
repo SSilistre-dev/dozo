@@ -1,0 +1,19 @@
+appId: dev.ssilistre.dozo
+name: right password signs in and lists the bots
+---
+- runFlow:
+    file: creds.yaml
+    env:
+      MAIL: ${EMAIL}
+      PASS: ${PASSWORD}
+- extendedWaitUntil:
+    visible: "Scout|ALLOW"
+    timeout: 45000
+- tapOn:
+    text: "DON.T ALLOW|Don.t allow"
+    optional: true
+- extendedWaitUntil:
+    visible: "Scout"
+    timeout: 45000
+- assertVisible: "Guard"
+- takeScreenshot: a05-home

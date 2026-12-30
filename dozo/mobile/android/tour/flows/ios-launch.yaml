@@ -1,0 +1,19 @@
+appId: dev.ssilistre.dozo
+name: iOS app opened with notifications denied, as after a person's Don't Allow
+---
+- launchApp:
+    permissions:
+      notifications: deny
+- extendedWaitUntil:
+    visible: "Sign (up for|in to) Dozo"
+    timeout: 120000
+# Seen on fresh installs: evidence, then the screen's own Retry.
+- runFlow:
+    when:
+      visible: "Could not load sign-in options"
+    commands:
+      - takeScreenshot: ios-options-error
+      - tapOn: "Retry"
+      - extendedWaitUntil:
+          notVisible: "Could not load sign-in options"
+          timeout: 20000

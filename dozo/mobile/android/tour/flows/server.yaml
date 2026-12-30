@@ -1,0 +1,22 @@
+appId: dev.ssilistre.dozo
+---
+- runFlow:
+    when:
+      visible: "Sign up for Dozo"
+    commands:
+      - tapOn: "Sign in"
+- runFlow:
+    when:
+      notVisible:
+        id: "server-address"
+    commands:
+      - tapOn: "Use a custom server|Custom server.*"
+- tapOn:
+    id: "server-address"
+- eraseText
+- inputText: ${URL}
+- pressKey: Enter
+- extendedWaitUntil:
+    notVisible:
+      id: "server-address"
+    timeout: 15000

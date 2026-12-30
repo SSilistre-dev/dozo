@@ -1,0 +1,16 @@
+appId: dev.ssilistre.dozo
+name: a long message is sent whole and wraps
+---
+- runFlow: open-scout.yaml
+- tapOn: "Message Scout"
+- inputText: "Long start. Lorem ipsum dolor sit amet consectetur adipiscing elit sed do eiusmod tempor incididunt ut labore et dolore "
+- inputText: "magna aliqua. Ut enim ad minim veniam quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat."
+- inputText: " Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint o"
+- inputText: "ccaecat cupidatat non proident sunt in culpa qui officia deserunt mollit anim id est laborum. Long end."
+- takeScreenshot: c03-composer-long
+- tapOn: "Send"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "(?s)Long start\\..*Long end\\."
+    timeout: 15000
+- takeScreenshot: c03-sent-long

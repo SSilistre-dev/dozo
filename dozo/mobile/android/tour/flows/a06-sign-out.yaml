@@ -1,0 +1,28 @@
+appId: dev.ssilistre.dozo
+name: sign out returns to sign-in and the bots are gone
+---
+- openLink: "dozo:///account"
+- tapOn:
+    text: "Open"
+    optional: true
+- scrollUntilVisible:
+    element: "Sign out"
+    direction: DOWN
+- takeScreenshot: a06-account
+- tapOn: "Sign out"
+- runFlow:
+    when:
+      visible: "Sign out\\?|Are you sure.*"
+    commands:
+      - takeScreenshot: a06-confirm
+      - tapOn:
+          id: "android:id/button1"
+- extendedWaitUntil:
+    visible: "Sign in to Dozo|Sign up for Dozo"
+    timeout: 20000
+- takeScreenshot: a06-signed-out
+- assertNotVisible: "Scout"
+- back
+- waitForAnimationToEnd
+- takeScreenshot: a06-back-after-sign-out
+- assertNotVisible: "Scout"

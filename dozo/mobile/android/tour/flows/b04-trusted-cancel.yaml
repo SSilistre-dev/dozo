@@ -1,0 +1,17 @@
+appId: dev.ssilistre.dozo
+name: picking Trusted asks first, Cancel keeps the old level
+---
+- tapOn: "Approvals"
+- waitForAnimationToEnd
+- takeScreenshot: b04-menu
+- tapOn: "Trusted"
+- extendedWaitUntil:
+    visible: "Trust this bot?"
+    timeout: 10000
+- takeScreenshot: b04-alert
+- assertVisible: "For your own requests, it acts without asking, except for purchases and saved cards."
+- tapOn: "Cancel"
+- waitForAnimationToEnd
+- takeScreenshot: b04-cancelled
+- assertVisible: "Default"
+- assertNotVisible: "Trust this bot?"

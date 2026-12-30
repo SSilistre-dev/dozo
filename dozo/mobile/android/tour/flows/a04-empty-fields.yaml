@@ -1,0 +1,14 @@
+appId: dev.ssilistre.dozo
+name: sign in with empty fields does not go on
+---
+- tapOn: "Email"
+- eraseText: 60
+- tapOn: "Password"
+- eraseText: 60
+- hideKeyboard
+- tapOn:
+    text: "Sign in"
+    index: 0
+- waitForAnimationToEnd
+- takeScreenshot: a04-empty
+- assertVisible: "Sign in to Dozo"

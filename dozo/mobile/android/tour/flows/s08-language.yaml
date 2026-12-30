@@ -1,0 +1,28 @@
+appId: dev.ssilistre.dozo
+name: switching to Turkish changes the interface, with correct letters
+---
+- openLink: "dozo:///language"
+- tapOn:
+    text: "Open"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot: s08-language
+- tapOn: "Türkçe.*|Turkish.*"
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: s08-turkish
+- openLink: "dozo:///general"
+- tapOn:
+    text: "Open"
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: s08-general-tr
+- openLink: "dozo:///thread?botId=${SCOUT_ID}&name=Scout"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible: "Scout için mesaj"
+    timeout: 20000
+- takeScreenshot: s08-thread-tr

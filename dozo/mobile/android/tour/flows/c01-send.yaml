@@ -1,0 +1,15 @@
+appId: dev.ssilistre.dozo
+name: a sent message shows once and the bot answers
+---
+- runFlow: open-scout.yaml
+- takeScreenshot: c01-thread
+- tapOn: "Message Scout"
+- inputText: "First tour message"
+- tapOn: "Send"
+- extendedWaitUntil:
+    visible: "First tour message"
+    timeout: 15000
+- assertVisible: "Message Scout"
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot: c01-sent

@@ -1,0 +1,20 @@
+appId: dev.ssilistre.dozo
+name: the bot's routines list the seeded one and open it
+---
+- openLink: "dozo:///routines?botId=${SCOUT_ID}&name=Scout"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible: "Morning summary"
+    timeout: 15000
+- takeScreenshot: b07-routines
+- tapOn: "Morning summary"
+- waitForAnimationToEnd
+- takeScreenshot: b07-routine
+- back
+- tapOn:
+    text: "New routine"
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: b07-new-routine

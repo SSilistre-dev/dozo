@@ -1,0 +1,22 @@
+appId: dev.ssilistre.dozo
+name: iOS approval card, allow
+---
+- openLink: "dozo:///thread?botId=${GUARD_ID}&name=Guard"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible: "Message Guard"
+    timeout: 30000
+- tapOn: "Message Guard"
+- inputText: "Fetch approval card"
+- tapOn: "Send"
+- extendedWaitUntil:
+    visible: "Allow once"
+    timeout: 60000
+- takeScreenshot: i-allow-card
+- tapOn: "Allow once"
+- extendedWaitUntil:
+    visible: ".*Allowed once.*"
+    timeout: 30000
+- takeScreenshot: i-allow-done

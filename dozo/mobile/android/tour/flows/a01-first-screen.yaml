@@ -1,0 +1,13 @@
+appId: dev.ssilistre.dozo
+name: fresh install opens on sign-up or sign-in with a custom server choice
+---
+- runFlow: launch.yaml
+- takeScreenshot: a01-first
+- runFlow:
+    when:
+      visible: "Sign up for Dozo"
+    commands:
+      - tapOn: "Sign in"
+- assertVisible: "Sign in to Dozo"
+- assertVisible: "Use a custom server|Custom server.*"
+- takeScreenshot: a01-sign-in

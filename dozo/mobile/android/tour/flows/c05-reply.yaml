@@ -1,0 +1,21 @@
+appId: dev.ssilistre.dozo
+name: replying quotes the message and sends with it
+---
+- runFlow: open-scout.yaml
+- scrollUntilVisible:
+    element: "First tour message"
+    direction: UP
+    timeout: 30000
+- longPressOn: "First tour message"
+- takeScreenshot: c05-actions
+- tapOn: "Reply"
+- assertVisible: "Cancel reply"
+- takeScreenshot: c05-replying
+- tapOn: "Message Scout"
+- inputText: "This is a reply"
+- tapOn: "Send"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "This is a reply"
+    timeout: 15000
+- takeScreenshot: c05-reply-sent

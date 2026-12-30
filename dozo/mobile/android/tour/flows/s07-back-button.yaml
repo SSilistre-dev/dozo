@@ -1,0 +1,42 @@
+appId: dev.ssilistre.dozo
+name: system back leaves each screen to the one before, never out of the app from inside
+---
+- runFlow: open-scout.yaml
+- back
+- waitForAnimationToEnd
+- takeScreenshot: s07-back-from-thread
+- assertVisible: "Scout"
+- openLink: "dozo:///bot-settings?botId=${SCOUT_ID}"
+- tapOn:
+    text: "Open"
+    optional: true
+- waitForAnimationToEnd
+- back
+- waitForAnimationToEnd
+- takeScreenshot: s07-back-from-bot-settings
+- openLink: "dozo:///general"
+- tapOn:
+    text: "Open"
+    optional: true
+- waitForAnimationToEnd
+- back
+- waitForAnimationToEnd
+- takeScreenshot: s07-back-from-general
+- openLink: "dozo:///new-bot"
+- tapOn:
+    text: "Open"
+    optional: true
+- waitForAnimationToEnd
+- tapOn: "Name.*"
+- back
+- back
+- waitForAnimationToEnd
+- takeScreenshot: s07-back-from-new-bot
+- openLink: "dozo:///vault"
+- tapOn:
+    text: "Open"
+    optional: true
+- waitForAnimationToEnd
+- back
+- waitForAnimationToEnd
+- takeScreenshot: s07-back-from-vault

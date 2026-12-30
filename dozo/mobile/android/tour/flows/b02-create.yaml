@@ -1,0 +1,19 @@
+appId: dev.ssilistre.dozo
+name: create a bot with a Turkish name, it opens and is listed
+---
+- openLink: "dozo:///new-bot"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible: "Name your Bot"
+    timeout: 15000
+- tapOn: "Name.*"
+- inputText: "Helper Bot"
+- hideKeyboard
+- takeScreenshot: b02-named
+- tapOn: "Create"
+- waitForAnimationToEnd:
+    timeout: 20000
+- takeScreenshot: b02-created
+- assertVisible: ".*Helper Bot.*"

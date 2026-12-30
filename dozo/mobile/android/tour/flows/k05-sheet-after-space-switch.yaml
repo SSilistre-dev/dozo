@@ -1,0 +1,38 @@
+appId: dev.ssilistre.dozo
+name: the Answer several sheet does not come back empty after switching Space
+---
+- openLink: "dozo:///thread?botId=${GUARD_ID}&name=Guard"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible: "Message Guard"
+    timeout: 20000
+- tapOn: "Message Guard"
+- inputText: "Fetch approval card three"
+- tapOn: "Send"
+- extendedWaitUntil:
+    visible: "Allow once"
+    timeout: 45000
+- tapOn: "Message Guard"
+- inputText: "Fetch approval card four"
+- tapOn: "Send"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "Answer several"
+    timeout: 45000
+- tapOn: "Answer several"
+- extendedWaitUntil:
+    visible: "2 selected"
+    timeout: 10000
+- openLink: "dozo:///spaces"
+- tapOn:
+    text: "Open"
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: k05-spaces
+- tapOn: "Team"
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: k05-after-switch
+- assertNotVisible: "0 selected"

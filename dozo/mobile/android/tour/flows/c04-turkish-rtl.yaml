@@ -1,0 +1,12 @@
+appId: dev.ssilistre.dozo
+name: Turkish and right-to-left text keep their letters (sent through the API)
+---
+- runFlow: open-scout.yaml
+- extendedWaitUntil:
+    visible: "Çığ öğüş İstanbul ılık"
+    timeout: 20000
+- extendedWaitUntil:
+    visible: "مرحبا بالعالم שלום"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: c04-turkish-rtl

@@ -1,0 +1,32 @@
+appId: dev.ssilistre.dozo
+name: Trust saves Trusted; Default is one tap back
+---
+- tapOn: "Approvals|Default"
+- tapOn: "Trusted"
+- extendedWaitUntil:
+    visible: "Trust this bot?"
+    timeout: 10000
+- tapOn: "Trust"
+- waitForAnimationToEnd
+- takeScreenshot: b05-trusted
+- assertVisible: "Trusted"
+- back
+- openLink: "dozo:///bot-settings?botId=${SCOUT_ID}"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible: "Scout"
+    timeout: 15000
+- tapOn: "Advanced"
+- scrollUntilVisible:
+    element: "Approvals"
+    direction: DOWN
+    timeout: 20000
+- takeScreenshot: b05-trusted-after-reopen
+- assertVisible: "Trusted"
+- tapOn: "Trusted"
+- tapOn: "Default"
+- assertNotVisible: "Trust this bot?"
+- waitForAnimationToEnd
+- takeScreenshot: b05-default-again

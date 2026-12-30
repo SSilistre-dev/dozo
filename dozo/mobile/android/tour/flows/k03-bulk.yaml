@@ -1,0 +1,38 @@
+appId: dev.ssilistre.dozo
+name: two waiting cards offer Answer several, one answer settles both
+---
+- openLink: "dozo:///thread?botId=${GUARD_ID}&name=Guard"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible: "Message Guard"
+    timeout: 20000
+- tapOn: "Message Guard"
+- inputText: "Fetch approval card one"
+- tapOn: "Send"
+- extendedWaitUntil:
+    visible: "Allow once"
+    timeout: 45000
+- tapOn: "Message Guard"
+- inputText: "Fetch approval card two"
+- tapOn: "Send"
+- hideKeyboard
+- waitForAnimationToEnd:
+    timeout: 20000
+- takeScreenshot: k03-two-cards
+- extendedWaitUntil:
+    visible: "Answer several"
+    timeout: 45000
+- tapOn: "Answer several"
+- waitForAnimationToEnd
+- takeScreenshot: k03-sheet
+- tapOn: "Answer"
+- waitForAnimationToEnd
+- takeScreenshot: k03-answer-menu
+- tapOn: "Deny"
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot: k03-answered
+- assertNotVisible: "Allow once"
+- assertNotVisible: "Answer several"

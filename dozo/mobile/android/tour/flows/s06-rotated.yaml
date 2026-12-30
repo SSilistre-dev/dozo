@@ -1,0 +1,17 @@
+appId: dev.ssilistre.dozo
+name: landscape keeps the chat and the composer usable
+---
+- runFlow: open-scout.yaml
+- takeScreenshot: s06-thread-landscape
+- tapOn: "Message Scout"
+- inputText: "Typed in landscape"
+- takeScreenshot: s06-keyboard-landscape
+- tapOn:
+    text: "DONE|Done"
+    optional: true
+- tapOn: "Send"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "Typed in landscape"
+    timeout: 15000
+- takeScreenshot: s06-sent-landscape

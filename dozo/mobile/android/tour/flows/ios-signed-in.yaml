@@ -1,0 +1,14 @@
+appId: dev.ssilistre.dozo
+name: iOS signed in by pairing; the notification question once
+---
+- extendedWaitUntil:
+    visible: "Scout|Don.t Allow|Allow"
+    timeout: 60000
+- takeScreenshot: ios-after-approve
+- tapOn:
+    text: "Don.t Allow"
+    optional: true
+- extendedWaitUntil:
+    visible: "Scout"
+    timeout: 30000
+- takeScreenshot: ios-home

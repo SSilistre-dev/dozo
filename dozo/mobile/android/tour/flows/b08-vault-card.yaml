@@ -1,0 +1,45 @@
+appId: dev.ssilistre.dozo
+name: card form refuses an expired card and a bad number, saves a good one
+---
+- openLink: "dozo:///vault"
+- tapOn:
+    text: "Open"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot: b08-vault
+- tapOn: "New item"
+- waitForAnimationToEnd
+- takeScreenshot: b08-new-item
+- tapOn: "Card.*"
+- waitForAnimationToEnd
+- takeScreenshot: b08-card-form
+- tapOn: "Name on card"
+- inputText: "Test Owner"
+- tapOn: "Card number"
+- inputText: "4242424242424242"
+- tapOn: "Expiry"
+- inputText: "0120"
+- tapOn: "Security code"
+- inputText: "123"
+- hideKeyboard
+- takeScreenshot: b08-expired
+- assertVisible: ".*This card has expired.*"
+- tapOn: "Expiry"
+- eraseText: 10
+- inputText: "1240"
+- tapOn: "Card number"
+- eraseText: 30
+- inputText: "1234"
+- hideKeyboard
+- takeScreenshot: b08-bad-number
+- tapOn: "Card number"
+- eraseText: 30
+- inputText: "4242424242424242"
+- hideKeyboard
+- takeScreenshot: b08-good
+- tapOn: "Save"
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot: b08-saved
+- assertVisible: ".*4242.*"

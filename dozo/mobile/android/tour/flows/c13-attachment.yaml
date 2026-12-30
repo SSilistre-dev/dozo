@@ -1,0 +1,30 @@
+appId: dev.ssilistre.dozo
+name: attach a file from the device and send it
+---
+- runFlow: open-scout.yaml
+- tapOn: "Attach file"
+- takeScreenshot: c13-attach-menu
+- tapOn: "File"
+- runFlow:
+    when:
+      notVisible: "tour-fixture.pdf"
+    commands:
+      - tapOn:
+          text: "Show roots"
+          optional: true
+      - tapOn:
+          text: "Downloads"
+          optional: true
+- extendedWaitUntil:
+    visible: "tour-fixture.pdf"
+    timeout: 15000
+- tapOn: "tour-fixture.pdf"
+- extendedWaitUntil:
+    visible: "Remove tour-fixture.pdf"
+    timeout: 15000
+- takeScreenshot: c13-attached
+- tapOn: "Send"
+- extendedWaitUntil:
+    visible: ".*tour-fixture.pdf"
+    timeout: 30000
+- takeScreenshot: c13-sent

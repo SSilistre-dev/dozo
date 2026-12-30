@@ -1,0 +1,12 @@
+appId: dev.ssilistre.dozo
+---
+- tapOn: "Email"
+- eraseText: 60
+- inputText: ${MAIL}
+- tapOn: "Password"
+- eraseText: 60
+- inputText: ${PASS}
+- hideKeyboard
+- tapOn:
+    text: "Sign in"
+    index: 0

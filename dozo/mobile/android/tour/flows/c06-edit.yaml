@@ -1,0 +1,25 @@
+appId: dev.ssilistre.dozo
+name: editing my message changes that message only
+---
+- runFlow: open-scout.yaml
+- scrollUntilVisible:
+    element: "This is a reply"
+    direction: UP
+    timeout: 30000
+- longPressOn: "This is a reply"
+- takeScreenshot: c06-actions
+- tapOn: "Edit.*"
+- waitForAnimationToEnd
+- takeScreenshot: c06-editor
+- eraseText: 40
+- inputText: "This reply was edited"
+- runFlow:
+    when:
+      visible: "Save|Done|Send"
+    commands:
+      - tapOn: "Save|Done|Send"
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: c06-edited
+- assertVisible: "This reply was edited"
+

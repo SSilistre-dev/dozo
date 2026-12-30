@@ -1,0 +1,24 @@
+appId: dev.ssilistre.dozo
+name: an approval card waits for me, Allow once lets the run go on
+---
+- openLink: "dozo:///thread?botId=${GUARD_ID}&name=Guard"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible: "Message Guard"
+    timeout: 20000
+- tapOn: "Message Guard"
+- inputText: "Fetch approval card"
+- tapOn: "Send"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "Allow once"
+    timeout: 45000
+- takeScreenshot: k01-card
+- assertVisible: "Deny"
+- tapOn: "Allow once"
+- waitForAnimationToEnd:
+    timeout: 15000
+- takeScreenshot: k01-allowed
+- assertNotVisible: "Allow once"

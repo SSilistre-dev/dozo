@@ -1,0 +1,25 @@
+appId: dev.ssilistre.dozo
+name: Stop during a run ends it and the composer is usable again
+---
+- runFlow: open-scout.yaml
+- tapOn: "Message Scout"
+- inputText: "Keep working until I stop you."
+- tapOn: "Send"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "Stop"
+    timeout: 30000
+- takeScreenshot: c07-running
+- tapOn: "Stop"
+- extendedWaitUntil:
+    notVisible: "Stop"
+    timeout: 30000
+- takeScreenshot: c07-stopped
+- tapOn: "Message Scout"
+- inputText: "After stop"
+- tapOn: "Send"
+- hideKeyboard
+- extendedWaitUntil:
+    visible: "After stop"
+    timeout: 15000
+- takeScreenshot: c07-after-stop

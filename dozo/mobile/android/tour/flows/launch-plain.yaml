@@ -1,0 +1,6 @@
+appId: dev.ssilistre.dozo
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Sign (up for|in to) Dozo"
+    timeout: 120000

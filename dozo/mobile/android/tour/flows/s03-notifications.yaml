@@ -1,0 +1,19 @@
+appId: dev.ssilistre.dozo
+name: notification settings open from General
+---
+- openLink: "dozo:///general"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible: "Dark"
+    timeout: 15000
+- takeScreenshot: s03-general
+- scrollUntilVisible:
+    element: "Notification settings"
+    direction: DOWN
+- takeScreenshot: s03-notifications-row
+- tapOn: "Notification settings"
+- waitForAnimationToEnd
+- takeScreenshot: s03-notifications
+- back

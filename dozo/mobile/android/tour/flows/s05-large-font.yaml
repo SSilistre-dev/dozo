@@ -1,0 +1,17 @@
+appId: dev.ssilistre.dozo
+name: with large system font, text is not cut off
+---
+- runFlow: open-scout.yaml
+- takeScreenshot: s05-thread-large
+- openLink: "dozo:///bot-settings?botId=${SCOUT_ID}"
+- tapOn:
+    text: "Open"
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: s05-bot-settings-large
+- openLink: "dozo:///account"
+- tapOn:
+    text: "Open"
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: s05-account-large
