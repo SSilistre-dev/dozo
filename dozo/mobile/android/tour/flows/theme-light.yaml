@@ -1,0 +1,18 @@
+appId: dev.ssilistre.dozo
+name: Light theme picked in General
+---
+- openLink: "dozo:///general"
+- tapOn:
+    text: "Open"
+    optional: true
+- scrollUntilVisible:
+    element: "Appearance"
+    direction: UP
+    timeout: 15000
+- tapOn:
+    below: "Appearance"
+- waitForAnimationToEnd
+- takeScreenshot: theme-picker-light
+- tapOn: "Light"
+- waitForAnimationToEnd
+- takeScreenshot: theme-light

@@ -6,7 +6,7 @@ name: create a bot with a Turkish name, it opens and is listed
     text: "Open"
     optional: true
 - extendedWaitUntil:
-    visible: "Name your Bot"
+    visible: "Name your bot"
     timeout: 15000
 - tapOn: "Name.*"
 - inputText: "Helper Bot"

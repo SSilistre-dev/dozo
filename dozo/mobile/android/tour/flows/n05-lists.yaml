@@ -1,0 +1,42 @@
+appId: dev.ssilistre.dozo
+name: a list and a record are made and shown
+---
+- openLink: "dozo:///collections"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible: "No lists yet"
+    timeout: 20000
+- takeScreenshot: n05-empty
+- tapOn: "New list"
+- extendedWaitUntil:
+    visible: "Include status field"
+    timeout: 20000
+- inputText: "Contacts"
+- takeScreenshot: n05-new-list
+- tapOn: "Create"
+- extendedWaitUntil:
+    visible: "No records yet"
+    timeout: 20000
+- takeScreenshot: n05-list
+- tapOn: "New record"
+- extendedWaitUntil:
+    visible: "Save"
+    timeout: 20000
+- takeScreenshot: n05-new-record
+- tapOn:
+    text: "Title"
+    index: 0
+- inputText: "Ada Example"
+- takeScreenshot: n05-record-typed
+- tapOn: "Save"
+- extendedWaitUntil:
+    visible: "Ada Example"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: n05-record
+- assertNotVisible: "Could not save record"
+- tapOn: "List options"
+- waitForAnimationToEnd
+- takeScreenshot: n05-options

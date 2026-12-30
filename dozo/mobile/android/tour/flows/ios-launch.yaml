@@ -5,7 +5,7 @@ name: iOS app opened with notifications denied, as after a person's Don't Allow
     permissions:
       notifications: deny
 - extendedWaitUntil:
-    visible: "Sign (up for|in to) Dozo"
+    visible: "Create your account|Sign in to Dozo"
     timeout: 120000
 # Seen on fresh installs: evidence, then the screen's own Retry.
 - runFlow:

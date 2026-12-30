@@ -1,0 +1,22 @@
+appId: dev.ssilistre.dozo
+name: settings list the switched-on apps and Labs
+---
+- openLink: "dozo:///account"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible: "General"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: n09-account-top
+- scrollUntilVisible:
+    element: "Labs"
+    direction: DOWN
+    timeout: 30000
+- takeScreenshot: n09-account-labs
+- scrollUntilVisible:
+    element: "Sign out"
+    direction: DOWN
+    timeout: 30000
+- takeScreenshot: n09-account-end

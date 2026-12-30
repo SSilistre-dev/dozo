@@ -1,0 +1,16 @@
+appId: dev.ssilistre.dozo
+name: the language goes back to English
+---
+- openLink: "dozo:///language"
+- tapOn:
+    text: "Open"
+    optional: true
+- waitForAnimationToEnd
+- tapOn: "English.*"
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: s09-english
+- openLink: "dozo:///general"
+- extendedWaitUntil:
+    visible: "Appearance"
+    timeout: 20000

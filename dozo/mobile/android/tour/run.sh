@@ -19,5 +19,6 @@ logcat=$!
 trap 'kill $logcat 2> /dev/null' EXIT
 DOZO_WORKSPACE="$TREE" timeout --signal=INT --kill-after=30s 50m \
   node "$TREE/node_modules/tsx/dist/cli.mjs" "$HERE/tour.mts" "$PART" "$OUT" 2>&1 | tee "$OUT/run.log"
-grep -E 'FATAL EXCEPTION|AndroidRuntime: |ReactNativeJS: .*(Error|Warning)' "$OUT/logcat.txt" | head -n 40 > "$OUT/errors.txt" || true
-exit 0
+status=$?
+grep -E 'FATAL EXCEPTION|ANR in |Fatal signal|AndroidRuntime: |ReactNativeJS: .*(Error|Warning)' "$OUT/logcat.txt" | head -n 40 > "$OUT/errors.txt" || true
+exit "$status"

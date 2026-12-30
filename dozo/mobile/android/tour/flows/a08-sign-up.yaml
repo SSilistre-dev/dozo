@@ -1,0 +1,63 @@
+appId: dev.ssilistre.dozo
+name: a new account starts with its first bot, named Dozo
+---
+- launchApp:
+    stopApp: false
+- openLink: "dozo:///account"
+- tapOn:
+    text: "Open"
+    optional: true
+- scrollUntilVisible:
+    element: "Sign out"
+    direction: DOWN
+    timeout: 30000
+- tapOn: "Sign out"
+- runFlow:
+    when:
+      visible: "Sign out\\?|Are you sure.*"
+    commands:
+      - tapOn: "Sign out"
+- extendedWaitUntil:
+    visible: "Sign in to Dozo|Create your account|Welcome back"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "Sign in to Dozo|Welcome back"
+    commands:
+      - tapOn: "Sign up"
+- extendedWaitUntil:
+    visible: "Create your account"
+    timeout: 20000
+- takeScreenshot: a08-form
+- tapOn: "Name"
+- inputText: "New Person"
+- tapOn: "Email"
+- inputText: "newcomer@example.test"
+- tapOn: "Password"
+- inputText: ${PASSWORD}
+- hideKeyboard
+- takeScreenshot: a08-filled
+- tapOn: "Create account"
+- tapOn:
+    text: "Not Now"
+    optional: true
+- tapOn:
+    text: "DON.T ALLOW|Don.t [Aa]llow"
+    optional: true
+- extendedWaitUntil:
+    notVisible: "Create your account"
+    timeout: 45000
+- waitForAnimationToEnd
+- takeScreenshot: a08-home
+- assertNotVisible: ".*(Chief|Rakazo).*"
+- assertNotVisible: "Scout"
+- runFlow:
+    when:
+      notVisible: "Message Dozo"
+    commands:
+      - tapOn: "Dozo"
+- extendedWaitUntil:
+    visible: "Message Dozo"
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: a08-first-bot

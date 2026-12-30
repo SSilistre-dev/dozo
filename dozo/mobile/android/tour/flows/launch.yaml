@@ -5,7 +5,7 @@ appId: dev.ssilistre.dozo
     permissions:
       notifications: deny
 - extendedWaitUntil:
-    visible: "Sign (up for|in to) Dozo|.*isn't responding"
+    visible: "Create your account|Sign in to Dozo|.*isn't responding"
     timeout: 120000
 - runFlow:
     when:
@@ -13,5 +13,5 @@ appId: dev.ssilistre.dozo
     commands:
       - tapOn: "Close app|Wait"
 - extendedWaitUntil:
-    visible: "Sign (up for|in to) Dozo"
+    visible: "Create your account|Sign in to Dozo"
     timeout: 60000

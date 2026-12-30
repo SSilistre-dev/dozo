@@ -1,0 +1,26 @@
+appId: dev.ssilistre.dozo
+name: Labs switches turn Dashboard, Mail and Calendar on
+---
+- openLink: "dozo:///labs"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible: "Dashboard"
+    timeout: 20000
+- takeScreenshot: n01-labs-off
+- tapOn:
+    text: "Dashboard"
+    rightOf: "Review and answer pending.*"
+- waitForAnimationToEnd
+- tapOn:
+    text: "Mail"
+    rightOf: "Read, reply to, and approve.*"
+- waitForAnimationToEnd
+- tapOn:
+    text: "Calendar"
+    rightOf: "A unified calendar.*"
+- waitForAnimationToEnd
+- waitForAnimationToEnd
+- takeScreenshot: n01-labs-on
+- assertNotVisible: "Could not save"

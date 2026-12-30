@@ -1,0 +1,30 @@
+appId: dev.ssilistre.dozo
+name: the calendar lists the routine and a new event
+---
+- openLink: "dozo:///calendar"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible: "New event"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: n06-calendar
+- tapOn: "New event"
+- extendedWaitUntil:
+    visible: "All day"
+    timeout: 20000
+- inputText: "Dentist"
+- takeScreenshot: n06-new-event
+- tapOn: "Add"
+- extendedWaitUntil:
+    visible: ".*Dentist.*"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: n06-event
+- tapOn: ".*Dentist.*"
+- waitForAnimationToEnd
+- takeScreenshot: n06-event-actions
+- tapOn:
+    text: "Close"
+    optional: true

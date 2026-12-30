@@ -1,0 +1,123 @@
+appId: dev.ssilistre.dozo
+name: each screen opens and settles
+---
+- openLink: "dozo:///"
+- tapOn:
+    text: "Open"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 8000
+- extendedWaitUntil:
+    notVisible: "Loading…|Yükleniyor…"
+    timeout: 15000
+- takeScreenshot: ${TAG}-home
+- openLink: "dozo:///thread?botId=${SCOUT_ID}&name=Scout"
+- tapOn:
+    text: "Open"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 8000
+- extendedWaitUntil:
+    notVisible: "Loading…|Yükleniyor…"
+    timeout: 15000
+- takeScreenshot: ${TAG}-thread
+- openLink: "dozo:///bot-profile?botId=${SCOUT_ID}&name=Scout"
+- tapOn:
+    text: "Open"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 8000
+- extendedWaitUntil:
+    notVisible: "Loading…|Yükleniyor…"
+    timeout: 15000
+- takeScreenshot: ${TAG}-profile
+- openLink: "dozo:///bot-settings?botId=${SCOUT_ID}"
+- tapOn:
+    text: "Open"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 8000
+- extendedWaitUntil:
+    notVisible: "Loading…|Yükleniyor…"
+    timeout: 15000
+- takeScreenshot: ${TAG}-bot-settings
+- openLink: "dozo:///dashboard"
+- tapOn:
+    text: "Open"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 8000
+- extendedWaitUntil:
+    notVisible: "Loading…|Yükleniyor…"
+    timeout: 15000
+- takeScreenshot: ${TAG}-dashboard
+- openLink: "dozo:///mail"
+- tapOn:
+    text: "Open"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 8000
+- extendedWaitUntil:
+    notVisible: "Loading…|Yükleniyor…"
+    timeout: 15000
+- takeScreenshot: ${TAG}-mail
+- openLink: "dozo:///calendar"
+- tapOn:
+    text: "Open"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 8000
+- extendedWaitUntil:
+    notVisible: "Loading…|Yükleniyor…"
+    timeout: 15000
+- takeScreenshot: ${TAG}-calendar
+- openLink: "dozo:///collections"
+- tapOn:
+    text: "Open"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 8000
+- extendedWaitUntil:
+    notVisible: "Loading…|Yükleniyor…"
+    timeout: 15000
+- takeScreenshot: ${TAG}-lists
+- openLink: "dozo:///labs"
+- tapOn:
+    text: "Open"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 8000
+- extendedWaitUntil:
+    notVisible: "Loading…|Yükleniyor…"
+    timeout: 15000
+- takeScreenshot: ${TAG}-labs
+- openLink: "dozo:///account"
+- tapOn:
+    text: "Open"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 8000
+- extendedWaitUntil:
+    notVisible: "Loading…|Yükleniyor…"
+    timeout: 15000
+- takeScreenshot: ${TAG}-account
+- openLink: "dozo:///general"
+- tapOn:
+    text: "Open"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 8000
+- extendedWaitUntil:
+    notVisible: "Loading…|Yükleniyor…"
+    timeout: 15000
+- takeScreenshot: ${TAG}-general
+- openLink: "dozo:///vault"
+- tapOn:
+    text: "Open"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 8000
+- extendedWaitUntil:
+    notVisible: "Loading…|Yükleniyor…"
+    timeout: 15000
+- takeScreenshot: ${TAG}-vault

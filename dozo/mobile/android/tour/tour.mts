@@ -6,11 +6,11 @@
 // not stop the part. Usage: tsx tour.mts <part> <out-dir>, DOZO_WORKSPACE and DATABASE_URL set.
 import { execFile, execFileSync, spawn } from "node:child_process";
 import { randomBytes } from "node:crypto";
-import { mkdtemp } from "node:fs/promises";
+import { cp, mkdtemp } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { readdir } from "node:fs/promises";
 import { createInterface } from "node:readline";
-import { mkdir, writeFile } from "node:fs/promises";
+import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createRequire } from "node:module";
 import path from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
@@ -99,6 +99,63 @@ async function flow(name: string) {
   say(line);
   if (!ok) say((result.stdout ?? "").split("\n").filter((l) => /FAILED|Assertion|not found|Element/.test(l)).slice(0, 5).join(" | "));
 }
+
+/** Several flows in one Maestro run, in order: one driver start instead of one per flow (about a
+ * minute each on the macOS runner). A flow Maestro does not report as passed counts as failed. */
+async function batch(tag: string, names: string[]) {
+  n += 1;
+  const id = `${String(n).padStart(2, "0")}-${tag}`;
+  const dir = path.join(out, "workspaces", id);
+  await cp(flows, dir, { recursive: true });
+  const titles = new Map<string, string>();
+  for (const file of await readdir(dir)) {
+    const text = await readFile(path.join(dir, file), "utf8");
+    // iOS asks "Open in Dozo?" for the first link only (ios-sign-in answers it).
+    if (IOS && file !== "ios-sign-in.yaml")
+      await writeFile(path.join(dir, file), text.replaceAll('- tapOn:\n    text: "Open"\n    optional: true\n', ""));
+    titles.set(file.replace(/\.yaml$/, ""), /^name: (.*)$/m.exec(text)?.[1] ?? "");
+  }
+  const list = names.map((name) => `  - ${name}.yaml`).join("\n");
+  const order = names.map((name) => `    - ${JSON.stringify(titles.get(name) || name)}`).join("\n");
+  await writeFile(path.join(dir, "config.yaml"), `flows:\n${list}\nexecutionOrder:\n  continueOnFailure: true\n  flowsOrder:\n${order}\n`);
+  const args = ["test", "--no-ansi", "--flatten-debug-output", "--debug-output", path.join(out, "maestro", id)];
+  args.push("--format", "junit", "--output", path.join(out, `${id}.xml`));
+  for (const [key, value] of Object.entries(vars)) args.push("-e", `${key}=${value}`);
+  args.push(dir);
+  say(`batch ${id}: ${names.join(" ")}`);
+  const result = await run("maestro", args, 45 * 60_000, { cwd: out });
+  const text = `${result.stdout}\n${result.stderr}`;
+  await writeFile(path.join(out, `${id}.log`), text);
+  await shot(tag);
+  for (const name of names) {
+    const row = text.split("\n").find((line) => line.includes(`] ${titles.get(name)} (`)) ?? "not reported";
+    const line = `${row.includes("[Passed]") ? "PASS" : "FAIL"} ${id}/${name} ${row.slice(0, 300)}`;
+    results.push(line);
+    say(line);
+  }
+}
+
+/** A fact read from the server, beside what the screen shows. */
+async function check(name: string, test: () => Promise<string | true>) {
+  const answer = await test().catch((error) => String(error));
+  const line = answer === true ? `PASS check ${name}` : `FAIL check ${name}: ${answer}`;
+  results.push(line);
+  say(line);
+}
+const labsSaved = () =>
+  check("labs saved on the account", async () => {
+    const labs = (await post(ownerCookie, "me", undefined)).labs;
+    return JSON.stringify(labs) === '["dashboard","mail","calendar"]' || `labs ${JSON.stringify(labs)}`;
+  });
+/** One card waiting for the owner, for the dashboard. */
+const pendingCard = () =>
+  post(ownerCookie, "threads/send", { botId: vars.GUARD_ID, text: "Fetch approval card" }).then(
+    () => sleep(5000),
+    (error) => say(`pending card: ${error}`),
+  );
+const NEW_SCREENS = ["n02-apps-menu", "n03-dashboard", "n04-mail", "n05-lists", "n06-calendar", "n07-bot-profile", "n08-new-chat-link", "n09-account"];
+const THEMES = ["theme-light", "screens-light", "theme-dark", "screens-dark"];
+const LAST = ["s08-language", "screens-tr", "s09-english", "a08-sign-up"];
 
 async function act(name: string, ...cmds: string[][]) {
   for (const cmd of cmds) await adb(...cmd);
@@ -341,6 +398,45 @@ async function proof() {
 
 const PARTS: Record<string, () => Promise<void>> = {
   "ios-proof": proof,
+  fresh: async () => {
+    await flow("sign-in");
+    await flow("n01-labs");
+    await labsSaved();
+    await pendingCard();
+    await batch("new-screens", NEW_SCREENS);
+    await batch("themes", THEMES);
+    await act("font-largest", ["shell", "settings", "put", "system", "font_scale", "2.0"]);
+    await batch("large", ["screens-large"]);
+    await act("font-back", ["shell", "settings", "put", "system", "font_scale", "1.0"]);
+    await batch("last", LAST);
+  },
+  "ios-all": async () => {
+    await batch("sign-in", ["ios-sign-in"]);
+    if (results.at(-1)?.startsWith("FAIL")) {
+      // Recorded above; a clean second try so the other screens still get their turn.
+      // biome-ignore lint/suspicious/noUndeclaredEnvVars: temporary tour script
+      const app = process.env.TOUR_IOS_APP ?? "";
+      await run("xcrun", ["simctl", "uninstall", "booted", APP_ID], 60_000);
+      await run("xcrun", ["simctl", "keychain", "booted", "reset"], 60_000);
+      await run("xcrun", ["simctl", "install", "booted", app], 120_000);
+      await batch("sign-in-again", ["ios-sign-in"]);
+    }
+    await batch("chat", ["c01-send", "c07-stop", "c08-draft"]);
+    await run("xcrun", ["simctl", "terminate", "booted", APP_ID], 60_000);
+    await batch("bot-and-cards", ["c10-reopen-draft", "i-allow", "i-deny", "b03-settings", "b04-trusted-cancel", "b05-trusted-confirm", "b06-memory", "b07-routines", "b08-vault-card", "n01-labs"]);
+    await labsSaved();
+    await pendingCard();
+    await batch("new-screens", NEW_SCREENS);
+    await batch("themes", THEMES);
+    await run("xcrun", ["simctl", "ui", "booted", "content_size", "accessibility-extra-large"], 60_000);
+    await batch("large", ["screens-large"]);
+    await run("xcrun", ["simctl", "ui", "booted", "content_size", "large"], 60_000);
+    await batch("last", LAST);
+    await check("the app left no crash report", async () => {
+      const count = await crashReports();
+      return count === 0 || `${count} reports`;
+    });
+  },
   "ios-rest": async () => {
     await pairIos();
     await flow("b03-settings");
@@ -488,7 +584,7 @@ async function main() {
     await seed();
     if (!IOS) await adb("reverse", `tcp:${API_PORT}`, `tcp:${API_PORT}`);
     // biome-ignore lint/suspicious/noUndeclaredEnvVars: temporary tour script
-    if (IOS && part !== "ios-signin10" && !(part === "ios-proof" && process.env.TOUR_SIGNIN !== "paired")) {
+    if (IOS && part !== "ios-all" && part !== "ios-signin10" && !(part === "ios-proof" && process.env.TOUR_SIGNIN !== "paired")) {
       const { startDevRelay } = await import(from("packages/adapters/src/dozo-relay-dev-relay.ts"));
       relayHandle = await startDevRelay({ port: RELAY_PORT });
     }
@@ -506,7 +602,8 @@ async function main() {
 }
 
 main().then(
-  () => process.exit(0),
+  // A step that failed fails the job: earlier rounds showed green with failed flows inside.
+  () => process.exit(results.some((line) => line.startsWith("FAIL")) ? 1 : 0),
   (error: unknown) => {
     console.error(error);
     process.exit(2);

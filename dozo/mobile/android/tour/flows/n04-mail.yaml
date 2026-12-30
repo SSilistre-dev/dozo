@@ -1,0 +1,12 @@
+appId: dev.ssilistre.dozo
+name: Mail with no mailbox says so
+---
+- openLink: "dozo:///mail"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible: "No bot mailboxes yet"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: n04-mail

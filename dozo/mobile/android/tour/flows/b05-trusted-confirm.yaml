@@ -10,7 +10,11 @@ name: Trust saves Trusted; Default is one tap back
 - waitForAnimationToEnd
 - takeScreenshot: b05-trusted
 - assertVisible: "Trusted"
-- back
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
 - openLink: "dozo:///bot-settings?botId=${SCOUT_ID}"
 - tapOn:
     text: "Open"

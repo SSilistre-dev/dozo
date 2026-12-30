@@ -18,7 +18,7 @@ name: sign out returns to sign-in and the bots are gone
       - tapOn:
           id: "android:id/button1"
 - extendedWaitUntil:
-    visible: "Sign in to Dozo|Sign up for Dozo"
+    visible: "Sign in to Dozo|Create your account|Welcome back"
     timeout: 20000
 - takeScreenshot: a06-signed-out
 - assertNotVisible: "Scout"

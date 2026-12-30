@@ -2,7 +2,7 @@ appId: dev.ssilistre.dozo
 ---
 - runFlow:
     when:
-      visible: "Sign up for Dozo"
+      visible: "Create your account"
     commands:
       - tapOn: "Sign in"
 - runFlow:

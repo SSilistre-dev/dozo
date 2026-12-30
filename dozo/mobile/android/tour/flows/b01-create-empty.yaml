@@ -6,7 +6,7 @@ name: a bot without a name cannot be created
     text: "Open"
     optional: true
 - extendedWaitUntil:
-    visible: "Name your Bot"
+    visible: "Name your bot"
     timeout: 15000
 - takeScreenshot: b01-new-bot
 - tapOn:
@@ -14,4 +14,4 @@ name: a bot without a name cannot be created
     optional: true
 - waitForAnimationToEnd
 - takeScreenshot: b01-empty-create
-- assertVisible: "Name your Bot"
+- assertVisible: "Name your bot"

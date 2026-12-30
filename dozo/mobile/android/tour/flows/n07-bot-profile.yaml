@@ -1,0 +1,39 @@
+appId: dev.ssilistre.dozo
+name: the bot profile menu starts a new chat apart from the main one
+---
+- openLink: "dozo:///bot-profile?botId=${SCOUT_ID}&name=Scout"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible: "Computer"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: n07-profile
+- tapOn: "Bot actions"
+- waitForAnimationToEnd
+- takeScreenshot: n07-menu
+- assertVisible: "Export"
+- tapOn: "New chat"
+- extendedWaitUntil:
+    visible: "Message Scout"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: n07-new-chat
+- tapOn: "Message Scout"
+- inputText: "Extra chat hello"
+- tapOn: "Send"
+- extendedWaitUntil:
+    visible: ".*handled: Extra chat hello"
+    timeout: 60000
+- takeScreenshot: n07-answered
+- tapOn: "Chats"
+- waitForAnimationToEnd
+- takeScreenshot: n07-switcher
+- tapOn: "Scout"
+- waitForAnimationToEnd
+- extendedWaitUntil:
+    visible: "Message Scout"
+    timeout: 20000
+- takeScreenshot: n07-main-chat
+- assertNotVisible: "Extra chat hello"

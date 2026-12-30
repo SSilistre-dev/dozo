@@ -3,11 +3,11 @@ name: sign in again after sign out, on the custom server kept
 ---
 - launchApp
 - extendedWaitUntil:
-    visible: "Sign (up for|in to) Dozo"
+    visible: "Create your account|Sign in to Dozo"
     timeout: 30000
 - runFlow:
     when:
-      visible: "Sign up for Dozo"
+      visible: "Create your account"
     commands:
       - tapOn: "Sign in"
 - takeScreenshot: a07-server-kept

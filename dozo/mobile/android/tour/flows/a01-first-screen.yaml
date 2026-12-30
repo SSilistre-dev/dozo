@@ -5,7 +5,7 @@ name: fresh install opens on sign-up or sign-in with a custom server choice
 - takeScreenshot: a01-first
 - runFlow:
     when:
-      visible: "Sign up for Dozo"
+      visible: "Create your account"
     commands:
       - tapOn: "Sign in"
 - assertVisible: "Sign in to Dozo"

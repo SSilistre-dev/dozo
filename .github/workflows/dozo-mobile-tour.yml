@@ -90,7 +90,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [auth, chat, cards, bot, settings]
+        part: [auth, chat, cards, bot, settings, fresh]
     services:
       postgres:
         image: postgres:18-alpine
@@ -230,7 +230,7 @@ jobs:
     if: ${{ always() && !contains(github.event.head_commit.message, '[build]') && needs.ios-stage.result == 'success' && (needs.ios-app.result == 'success' || needs.ios-app.result == 'skipped') }}
     # Standard macOS runners run side by side; the xcode-27 pool gives one at a time.
     runs-on: ${{ matrix.runner || 'macos-26' }}
-    timeout-minutes: 60
+    timeout-minutes: 120
     strategy:
       fail-fast: false
       matrix:
@@ -290,7 +290,7 @@ jobs:
           mkdir -p "$HOME/.maestro" && cp -R "$t/maestro/." "$HOME/.maestro/"
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
       - name: Tour
-        timeout-minutes: 45
+        timeout-minutes: 95
         env:
           DATABASE_URL: postgres://dozo@127.0.0.1:5433/dozo
           TOUR_IOS: "1"
@@ -298,13 +298,16 @@ jobs:
           TOUR_SIGNIN: ${{ matrix.signin }}
           DOZO_WORKSPACE: dozo/mobile/.build/stage/src
         run: |
+          set +e -o pipefail
           mkdir -p "$RUNNER_TEMP/tour"
           node dozo/mobile/.build/stage/src/node_modules/tsx/dist/cli.mjs dozo/mobile/android/tour/tour.mts ${{ matrix.part }} "$RUNNER_TEMP/tour" 2>&1 | tee "$RUNNER_TEMP/tour/run.log"
+          status=$?
           xcrun simctl spawn booted log show --last 50m --predicate 'process == "Dozo" AND NOT (subsystem BEGINSWITH "com.apple.dt") AND NOT (subsystem == "com.apple.securityd")' --style compact > "$RUNNER_TEMP/tour/ios-app.log" 2>&1 || true
           xcrun simctl spawn booted log show --last 50m --predicate 'eventMessage CONTAINS[c] "dev.ssilistre.dozo" AND (eventMessage CONTAINS[c] "terminat" OR eventMessage CONTAINS[c] "crash" OR eventMessage CONTAINS[c] "exit")' --style compact > "$RUNNER_TEMP/tour/ios-lifecycle.log" 2>&1 || true
           mkdir -p "$RUNNER_TEMP/tour/crash"
           cp ~/Library/Logs/DiagnosticReports/*Dozo* "$RUNNER_TEMP/tour/crash/" 2> /dev/null || true
           find ~/Library/Developer/CoreSimulator/Devices -path '*DiagnosticReports*' -name '*Dozo*' -exec cp {} "$RUNNER_TEMP/tour/crash/" \; 2> /dev/null || true
+          exit "$status"
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:

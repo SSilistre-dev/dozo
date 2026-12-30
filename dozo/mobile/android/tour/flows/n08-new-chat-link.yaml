@@ -1,0 +1,18 @@
+appId: dev.ssilistre.dozo
+name: the New chat screen offers the bots and opens a chat
+---
+- openLink: "dozo:///dozo-new-chat"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible: "Guard"
+    timeout: 20000
+- takeScreenshot: n08-pick
+- assertVisible: "Scout"
+- tapOn: "Guard"
+- extendedWaitUntil:
+    visible: "Message Guard"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: n08-chat

@@ -1,0 +1,58 @@
+appId: dev.ssilistre.dozo
+name: a fresh install signs in with the password
+---
+- launchApp:
+    permissions:
+      notifications: deny
+- extendedWaitUntil:
+    visible: "Create your account|Sign in to Dozo|Could not load sign-in options"
+    timeout: 120000
+- runFlow:
+    when:
+      visible: "Could not load sign-in options"
+    commands:
+      - takeScreenshot: ios-options-error
+      - tapOn: "Retry"
+- extendedWaitUntil:
+    visible: "Create your account|Sign in to Dozo"
+    timeout: 30000
+- takeScreenshot: ios-first
+- runFlow:
+    when:
+      visible: "Create your account"
+    commands:
+      - tapOn: "Sign in"
+- extendedWaitUntil:
+    visible: "Sign in to Dozo"
+    timeout: 15000
+- takeScreenshot: ios-sign-in-form
+- runFlow:
+    file: creds.yaml
+    env:
+      MAIL: ${EMAIL}
+      PASS: ${PASSWORD}
+- extendedWaitUntil:
+    visible: "Scout|Not Now|Don.t Allow"
+    timeout: 60000
+- tapOn:
+    text: "Not Now"
+    optional: true
+- tapOn:
+    text: "Don.t Allow"
+    optional: true
+- extendedWaitUntil:
+    visible: "Scout"
+    timeout: 30000
+- assertVisible: "Guard"
+- takeScreenshot: ios-home
+- openLink: "dozo:///"
+- tapOn:
+    text: "Open"
+    optional: true
+- tapOn:
+    text: "Don.t Allow"
+    optional: true
+- extendedWaitUntil:
+    visible: "Scout"
+    timeout: 20000
+- takeScreenshot: ios-home-link

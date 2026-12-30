@@ -1,0 +1,7 @@
+appId: dev.ssilistre.dozo
+name: screens, tr
+---
+- runFlow:
+    file: screens.yaml
+    env:
+      TAG: tr

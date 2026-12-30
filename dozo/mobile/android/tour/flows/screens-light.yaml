@@ -1,0 +1,7 @@
+appId: dev.ssilistre.dozo
+name: screens, light
+---
+- runFlow:
+    file: screens.yaml
+    env:
+      TAG: light

@@ -1,0 +1,34 @@
+appId: dev.ssilistre.dozo
+name: the dashboard shows the waiting card and answers it
+---
+- openLink: "dozo:///dashboard"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible: "Pending \\(1\\)"
+    timeout: 30000
+- takeScreenshot: n03-pending
+- tapOn: "Guard"
+- extendedWaitUntil:
+    visible: "Allow once"
+    timeout: 20000
+- takeScreenshot: n03-card
+- tapOn: "Allow once"
+- extendedWaitUntil:
+    notVisible: "Allow once"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: n03-answered
+- openLink: "dozo:///dashboard"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible: "Resolved"
+    timeout: 20000
+- tapOn: "Resolved"
+- extendedWaitUntil:
+    visible: "Guard"
+    timeout: 20000
+- takeScreenshot: n03-resolved

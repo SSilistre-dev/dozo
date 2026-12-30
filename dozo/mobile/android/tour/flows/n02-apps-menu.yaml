@@ -1,0 +1,22 @@
+appId: dev.ssilistre.dozo
+name: the home Apps menu lists the switched-on apps and opens one
+---
+- openLink: "dozo:///"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible: "Apps"
+    timeout: 20000
+- takeScreenshot: n02-home
+- tapOn: "Apps"
+- waitForAnimationToEnd
+- takeScreenshot: n02-menu
+- assertVisible: "Dashboard"
+- assertVisible: "Mail"
+- assertVisible: "Calendar"
+- tapOn: "Dashboard"
+- extendedWaitUntil:
+    visible: "Resolved"
+    timeout: 20000
+- takeScreenshot: n02-dashboard
