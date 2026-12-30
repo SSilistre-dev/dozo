@@ -3,7 +3,8 @@ name: dozo-mobile-tour
 # Temporary (branch tmp/mobile-tour-sync only): a hands-on tour of the Android app on emulators, one
 # job per part sharing one APK. dozo/mobile/android/tour/apk-run names an earlier run whose APK
 # is reused; empty builds a new one. app-run does the same for the iOS app. Tags in the commit
-# message: [ios] runs the iOS half, [no-android] leaves the Android half out, [build] only builds.
+# message: [ios] runs the iOS half, [no-android] leaves the Android half out, [build] only builds,
+# [swap] puts this tree's JavaScript into app-run's app (for a change that touches no native file).
 on:
   push:
     branches:
@@ -37,9 +38,12 @@ jobs:
         with:
           persist-credentials: false
       - id: pick
+        env:
+          SWAP: ${{ contains(github.event.head_commit.message, '[swap]') && github.run_id || '' }}
         run: |
           run=$(tr -d '[:space:]' < dozo/mobile/android/tour/apk-run || true)
-          echo "run=${run:-$GITHUB_RUN_ID}" >> "$GITHUB_OUTPUT"
+          echo "base=$run" >> "$GITHUB_OUTPUT"
+          echo "run=${SWAP:-${run:-$GITHUB_RUN_ID}}" >> "$GITHUB_OUTPUT"
           echo "build=$([ -z "$run" ] && echo yes || echo no)" >> "$GITHUB_OUTPUT"
       - if: steps.pick.outputs.build == 'yes'
         run: |
@@ -171,6 +175,7 @@ jobs:
     timeout-minutes: 20
     outputs:
       app-run: ${{ steps.pick.outputs.run }}
+      base-run: ${{ steps.pick.outputs.base }}
       matrix: ${{ steps.pick.outputs.matrix }}
       build: ${{ steps.pick.outputs.build }}
     steps:
@@ -178,9 +183,12 @@ jobs:
         with:
           persist-credentials: false
       - id: pick
+        env:
+          SWAP: ${{ contains(github.event.head_commit.message, '[swap]') && github.run_id || '' }}
         run: |
           run=$(tr -d '[:space:]' < dozo/mobile/android/tour/app-run 2>/dev/null || true)
-          echo "run=${run:-$GITHUB_RUN_ID}" >> "$GITHUB_OUTPUT"
+          echo "base=$run" >> "$GITHUB_OUTPUT"
+          echo "run=${SWAP:-${run:-$GITHUB_RUN_ID}}" >> "$GITHUB_OUTPUT"
           echo "build=$([ -z "$run" ] && echo yes || echo no)" >> "$GITHUB_OUTPUT"
           echo "matrix=$(jq -c . dozo/mobile/android/tour/ios-matrix.json)" >> "$GITHUB_OUTPUT"
       - env:
@@ -224,10 +232,75 @@ jobs:
           path: ${{ runner.temp }}/Dozo.app.zip
           retention-days: 7
 
+  ios-swap:
+    name: iOS app with this tree's JavaScript
+    needs: ios-stage
+    if: ${{ contains(github.event.head_commit.message, '[swap]') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: tour-ios-stage
+          path: ${{ runner.temp }}/new
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: tour-ios-app
+          path: ${{ runner.temp }}/base
+          run-id: ${{ needs.ios-stage.outputs.base-run }}
+          github-token: ${{ github.token }}
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24.24.0
+      - name: Bundle as Xcode's script does, and put it into the app
+        env:
+          EXPO_PUBLIC_API_URL: http://127.0.0.1:3110
+          EXPO_PUBLIC_DOZO_STORE_BUILD: "0"
+          EXPO_OFFLINE: "1"
+        run: |
+          set -euo pipefail
+          npm install --global --no-fund --no-audit pnpm@12.18.0 > /dev/null
+          cd "$RUNNER_TEMP"
+          mkdir tree app js check
+          tar -C tree -xzf new/stage.tgz
+          unzip -q base/Dozo.app.zip -d app
+          cd tree/src
+          pnpm install --frozen-lockfile --filter "@rakazo/mobile..."
+          cd apps/mobile
+          pnpm exec expo export:embed --entry-file index.ts --platform ios --dev false --minify false --reset-cache \
+            --bundle-output "$RUNNER_TEMP/js/index.js" --assets-dest "$RUNNER_TEMP/js/dest"
+          rn=$(node -p 'require("node:path").dirname(require.resolve("react-native/package.json"))')
+          hc=$(RN="$rn" node -p 'require("node:path").dirname(require.resolve("hermes-compiler/package.json", { paths: [process.env.RN] }))')
+          "$hc/hermesc/linux64-bin/hermesc" -emit-binary -max-diagnostic-width=80 -O -out "$RUNNER_TEMP/js/main.jsbundle" "$RUNNER_TEMP/js/index.js"
+          cat > "$RUNNER_TEMP/check/check.py" << 'PY'
+          import os, sys
+          app, js = sys.argv[1:]
+          old, new = (open(p, "rb").read() for p in (app + "/main.jsbundle", js + "/main.jsbundle"))
+          head = lambda b: (b[:8].hex(), int.from_bytes(b[8:12], "little"))
+          mark = "rakazo://pair?…".encode("utf-16-le")
+          print("old", head(old), len(old), "placeholder", old.count(mark))
+          print("new", head(new), len(new), "placeholder", new.count(mark))
+          assert head(old) == head(new), "another bytecode version: the app would not start"
+          assert not new.count(mark), "the new bundle still has the old placeholder"
+          files = lambda root: {os.path.relpath(os.path.join(d, f), root) for d, _, fs in os.walk(root) for f in fs}
+          have = files(app + "/assets")
+          want = files(js + "/dest/assets") if os.path.isdir(js + "/dest/assets") else set()
+          print("assets", len(have), len(want), "only new", sorted(want - have)[:5], "only old", sorted(have - want)[:5])
+          PY
+          python3 -I "$RUNNER_TEMP/check/check.py" "$RUNNER_TEMP/app/Dozo.app" "$RUNNER_TEMP/js"
+          cp "$RUNNER_TEMP/js/main.jsbundle" "$RUNNER_TEMP/app/Dozo.app/main.jsbundle"
+          [ ! -d "$RUNNER_TEMP/js/dest" ] || cp -R "$RUNNER_TEMP/js/dest/." "$RUNNER_TEMP/app/Dozo.app/"
+          cd "$RUNNER_TEMP/app" && zip -qry "$RUNNER_TEMP/Dozo.app.zip" Dozo.app
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: tour-ios-app
+          path: ${{ runner.temp }}/Dozo.app.zip
+          retention-days: 7
+
   ios:
     name: iOS ${{ matrix.part }}
-    needs: [ios-stage, ios-app]
-    if: ${{ always() && !contains(github.event.head_commit.message, '[build]') && needs.ios-stage.result == 'success' && (needs.ios-app.result == 'success' || needs.ios-app.result == 'skipped') }}
+    needs: [ios-stage, ios-app, ios-swap]
+    if: ${{ always() && !contains(github.event.head_commit.message, '[build]') && needs.ios-stage.result == 'success' && (needs.ios-app.result == 'success' || needs.ios-app.result == 'skipped') && (needs.ios-swap.result == 'success' || needs.ios-swap.result == 'skipped') }}
     # Standard macOS runners run side by side; the xcode-27 pool gives one at a time.
     runs-on: ${{ matrix.runner || 'macos-26' }}
     timeout-minutes: 120

@@ -1,0 +1,7 @@
+appId: dev.ssilistre.dozo
+name: dashboard list and card below the header, dark
+---
+- runFlow:
+    file: dash-card.yaml
+    env:
+      TAG: dark

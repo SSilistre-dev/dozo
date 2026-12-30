@@ -31,21 +31,48 @@ name: a fresh install signs in with the password
     env:
       MAIL: ${EMAIL}
       PASS: ${PASSWORD}
-- extendedWaitUntil:
-    visible: "Scout(, .*)?|Not Now|Don.t Allow|Could not reach the server"
-    timeout: 60000
-- tapOn:
-    text: "Not Now"
-    optional: true
-- tapOn:
-    text: "Don.t Allow"
-    optional: true
-- runFlow:
-    when:
-      visible: "Could not reach the server"
+# The tour's server shares a slow runner: a first request can run out of time. Every such try is
+# kept as a screenshot, and the button a person would press is pressed again.
+- repeat:
+    times: 4
+    while:
+      notVisible: "Scout, .*"
     commands:
-      - takeScreenshot: ios-no-server
-      - tapOn: "Try again"
+      - extendedWaitUntil:
+          visible: "Scout(, .*)?|Not Now|Don.t Allow|Could not reach the server|Request timed out|Enter a valid email"
+          timeout: 60000
+      - tapOn:
+          text: "Not Now"
+          optional: true
+      - tapOn:
+          text: "Don.t Allow"
+          optional: true
+      - runFlow:
+          when:
+            visible: "Request timed out"
+          commands:
+            - takeScreenshot: ios-timed-out
+            - tapOn:
+                text: "Sign in"
+                index: 0
+      - runFlow:
+          when:
+            visible: "Enter a valid email"
+          commands:
+            - takeScreenshot: ios-email-lost
+            - runFlow:
+                file: creds.yaml
+                env:
+                  MAIL: ${EMAIL}
+                  PASS: ${PASSWORD}
+      - runFlow:
+          when:
+            visible: "Could not reach the server"
+          commands:
+            - takeScreenshot: ios-no-server
+            - tapOn:
+                text: "Try again"
+                optional: true
 - extendedWaitUntil:
     visible: "Scout, .*"
     timeout: 60000

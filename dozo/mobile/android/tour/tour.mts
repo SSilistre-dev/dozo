@@ -111,7 +111,7 @@ async function batch(tag: string, names: string[]) {
   for (const file of await readdir(dir)) {
     const text = await readFile(path.join(dir, file), "utf8");
     // iOS asks "Open in Dozo?" for the first link only (ios-sign-in answers it).
-    if (IOS && !/^ios-(sign-in|open-link)/.test(file))
+    if (IOS && !/^(ios-(sign-in|open-link)|signed-out)/.test(file))
       await writeFile(path.join(dir, file), text.replaceAll('- tapOn:\n    text: "Open"\n    optional: true\n', '- runFlow:\n    when:\n      visible: "Open in .*"\n    commands:\n      - tapOn: "Open"\n'));
     titles.set(file.replace(/\.yaml$/, ""), /^name: (.*)$/m.exec(text)?.[1] ?? "");
   }
@@ -154,9 +154,9 @@ const pendingCard = () =>
     (error) => say(`pending card: ${error}`),
   );
 const NEW_SCREENS = ["n02-apps-menu", "n03-dashboard", "n04-mail", "n05-lists", "n06-calendar", "n07-bot-profile", "n08-new-chat-link", "n09-account"];
-const THEMES = ["theme-light", "screens-light", "theme-dark", "screens-dark"];
+const THEMES = ["theme-light", "dash-light", "screens-light", "theme-dark", "dash-dark", "screens-dark"];
 const DASHBOARD = ["n10-dashboard-back", "n11-dashboard-list-buttons"];
-const TURKISH = ["s08-language", "screens-tr"];
+const TURKISH = ["s08-language", "tr-away", "screens-tr"];
 const LAST = ["s09-english", "a08-sign-up"];
 
 async function act(name: string, ...cmds: string[][]) {
@@ -447,12 +447,17 @@ async function iosNew() {
 }
 
 async function iosLooks() {
+  await pendingCard();
   await batch("themes", THEMES);
   await run("xcrun", ["simctl", "ui", "booted", "content_size", "accessibility-extra-large"], 60_000);
   await batch("large", ["screens-large"]);
   await run("xcrun", ["simctl", "ui", "booted", "content_size", "large"], 60_000);
-  await batch("turkish", TURKISH);
-  await batch("last", LAST);
+  await batch("turkish", [...TURKISH, "s09-english"]);
+}
+
+/** Signing up, the pairing sheet and signing in again: their own part, nothing else waits on them. */
+async function iosSignUp() {
+  await batch("sign-up", ["p01-pair-sheet", "a08-sign-up"]);
   await batch("auth-again", ["ios-auth-again"]);
 }
 
@@ -482,7 +487,6 @@ const PARTS: Record<string, () => Promise<void>> = {
     await pendingCard();
     // By itself, so a failure leaves the screen's tree behind.
     await flow("n05-lists");
-    await flow("n12-list-options");
     await batch("new-screens", NEW_SCREENS.filter((name) => name !== "n05-lists"));
     await pendingCard();
     await batch("dashboard", DASHBOARD);
@@ -498,12 +502,14 @@ const PARTS: Record<string, () => Promise<void>> = {
     await batch("last", LAST);
   },
   // One runner can do every part; standard runners take one each, side by side.
-  "ios-all": () => iosPart(iosChat, iosCards, iosBot, iosNew, iosLooks),
+  "ios-all": () => iosPart(iosChat, iosCards, iosBot, iosNew, iosLooks, iosSignUp),
   "ios-chat": () => iosPart(iosChat),
+  "ios-chat-bot": () => iosPart(iosBot, iosChat),
   "ios-cards": () => iosPart(iosCards),
   "ios-bot": () => iosPart(iosBot),
   "ios-new": () => iosPart(iosNew),
   "ios-looks": () => iosPart(iosLabs, iosLooks),
+  "ios-signup": () => iosPart(iosSignUp),
   "ios-rest": async () => {
     await pairIos();
     await flow("b03-settings");

@@ -40,3 +40,18 @@ name: a list and a record are made and shown
 - tapOn: "List options"
 - waitForAnimationToEnd
 - takeScreenshot: n05-options
+- assertVisible: "Pin to sidebar"
+- assertVisible: "Delete list"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+      - assertNotVisible: "Pin to sidebar"
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - tapOn:
+          point: "20%,85%"
+      - assertNotVisible: "Pin to sidebar"

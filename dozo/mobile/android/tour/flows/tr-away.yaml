@@ -1,0 +1,12 @@
+appId: dev.ssilistre.dozo
+name: the When you're away row shows its whole value in Turkish
+---
+- openLink: "dozo:///account"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible: "Siz yokken.*"
+    timeout: 30000
+- waitForAnimationToEnd
+- takeScreenshot: tr-away

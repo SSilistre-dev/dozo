@@ -1,25 +1,7 @@
 appId: dev.ssilistre.dozo
 name: a new account starts with its first bot, named Dozo
 ---
-- launchApp:
-    stopApp: false
-- openLink: "dozo:///account"
-- tapOn:
-    text: "Open"
-    optional: true
-- scrollUntilVisible:
-    element: "Sign out"
-    direction: DOWN
-    timeout: 30000
-- tapOn: "Sign out"
-- runFlow:
-    when:
-      visible: "Sign out\\?|Are you sure.*"
-    commands:
-      - tapOn: "Sign out"
-- extendedWaitUntil:
-    visible: "Sign in to Dozo|Create your account|Welcome back"
-    timeout: 30000
+- runFlow: signed-out.yaml
 - runFlow:
     when:
       visible: "Sign in to Dozo|Welcome back"
@@ -29,14 +11,35 @@ name: a new account starts with its first bot, named Dozo
     visible: "Create your account"
     timeout: 20000
 - takeScreenshot: a08-form
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible: "Pair with computer"
+- assertVisible: "(Use a c|C)ustom server.*"
 - tapOn: "Name"
 - inputText: "New Person"
 - tapOn: "Email"
 - inputText: "newcomer@example.test"
+- waitForAnimationToEnd
+- takeScreenshot: a08-keyboard-open
+- assertNotVisible: "Pair with computer"
+- assertNotVisible: "(Use a c|C)ustom server.*"
+- tapOn: "Create your account"
+- waitForAnimationToEnd
+- takeScreenshot: a08-keyboard-closed
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - assertVisible: "Pair with computer"
+- assertVisible: "(Use a c|C)ustom server.*"
 - tapOn: "Password"
 - inputText: ${PASSWORD}
-- hideKeyboard
+- waitForAnimationToEnd
 - takeScreenshot: a08-filled
+- assertNotVisible: "Pair with computer"
+- assertVisible: "Create account"
 - tapOn: "Create account"
 - tapOn:
     text: "Not Now"
@@ -46,10 +49,13 @@ name: a new account starts with its first bot, named Dozo
     optional: true
 - extendedWaitUntil:
     notVisible: "Create your account"
-    timeout: 45000
+    timeout: 60000
+- tapOn:
+    text: "Not Now"
+    optional: true
 - waitForAnimationToEnd
 - takeScreenshot: a08-home
-- assertNotVisible: ".*(Chief|Rakazo).*"
+- assertNotVisible: ".*(Chief|[Rr]akazo).*"
 - assertNotVisible: "Scout(, .*)?"
 - runFlow:
     when:

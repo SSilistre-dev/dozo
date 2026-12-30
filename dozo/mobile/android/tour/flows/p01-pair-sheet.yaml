@@ -1,0 +1,17 @@
+appId: dev.ssilistre.dozo
+name: the pairing sheet opens from the first screen and names no other product
+---
+- runFlow: signed-out.yaml
+- waitForAnimationToEnd
+- tapOn: "Pair with computer"
+- extendedWaitUntil:
+    visible: "Pairing link"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: p01-pair
+- assertNotVisible: ".*[Rr]akazo.*"
+- tapOn: "Cancel"
+- extendedWaitUntil:
+    notVisible: "Pairing link"
+    timeout: 15000
+- assertVisible: "Pair with computer"
