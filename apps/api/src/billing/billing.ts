@@ -36,10 +36,9 @@ import {
   computerHourPriceMicros,
   createBillingAccount,
   creditAccount,
-  ensureUnifiedPlanAllowance,
   evictReadCache,
   expireModelCredits,
-  fundableCreditMicros,
+  fundableComputerAllowance,
   hasBillingAccess,
   hasModelAccess,
   holdsUnspentCreditGrant,
@@ -67,6 +66,7 @@ import { bestEffort, getLogger, runWithLogContext } from "@rakazo/logging";
 import { applyAccessGrants, grantCreditCode } from "../auth/access-grants.js";
 import type { ScheduleLifecycleEmail } from "../email/lifecycle-email.js";
 import { activateByokPlan } from "./activate-byok-plan.js";
+import { notifyCreditsAdded, refreshOrganizationCredits } from "./billing-credits-refresh.js";
 import type { BillingService } from "./billing-service.js";
 import { createByokPlanChanger } from "./byok-plan-changes.js";
 import {
@@ -119,6 +119,7 @@ export function createBillingService(deps: {
   experiments?: Experiments;
   partnerProgram?: PartnerProgram;
   scheduleLifecycleEmail?: ScheduleLifecycleEmail;
+  onCreditsAdded?: (organizationId: string) => Promise<void> | void;
 }): BillingService {
   const { prisma, provider } = deps;
   const appUrl = `${deps.webOrigin}/app`;
@@ -210,11 +211,13 @@ export function createBillingService(deps: {
           where: { ...funded, mode: null },
           data,
         });
-        if (added)
+        if (added) {
           await prisma.modelCreditAccount.updateMany({
             where: { ...funded, pendingCreditCheckout: true },
             data,
           });
+          await notifyCreditsAdded(account.organizationId, deps.onCreditsAdded);
+        }
         if (first.count > 0)
           await bestEffort(
             "credits connect analytics",
@@ -680,22 +683,20 @@ export function createBillingService(deps: {
     async status(actor) {
       if (modelCredits) {
         const { organizationId, isOwner } = await organization(actor);
-        if (isOwner)
-          await applyAccessGrants(prisma, { ...actor, organizationId }).catch((error) =>
-            getLogger().error("access grant failed", error),
-          );
+        await refreshOrganizationCredits(prisma, actor, organizationId, {
+          isOwner,
+          managedModelsAvailable: deps.managedModelsAvailable,
+          onCreditsAdded: deps.onCreditsAdded,
+        });
         const sized = supportsComputerSizing();
         const media = deps.mediaGeneration;
-        if (deps.managedModelsAvailable !== false) {
-          await ensureUnifiedPlanAllowance(prisma, organizationId);
-        }
         const hourMicros = deps.sandbox
           ? sandboxDisplayedHourMicros(deps.sandbox)
           : (computerHourPriceMicros(undefined) ?? 0);
         const [
           credits,
           account,
-          computerFunds,
+          computerAllowance,
           mediaLimits,
           days,
           hadTrial,
@@ -706,7 +707,7 @@ export function createBillingService(deps: {
           unexpiredCreditAccount(prisma, organizationId),
           billingAccountForOrganization(prisma, organizationId),
           deps.sandbox && hourMicros > 0
-            ? fundableCreditMicros(prisma, "computer", organizationId, actor.userId)
+            ? fundableComputerAllowance(prisma, organizationId, actor.userId)
             : null,
           media && (media.prices.imageMicros > 0 || media.prices.videoMicros > 0)
             ? includedKindLimits(prisma, organizationId, ["image", "video"])
@@ -819,11 +820,11 @@ export function createBillingService(deps: {
           currentPeriodEndsAt: account?.currentPeriodEndsAt?.toISOString() ?? null,
           cancelAtPeriodEnd: account?.cancelAtPeriodEnd ?? false,
           hasCustomer: Boolean(account),
-          // How long the credits this member may spend run a computer.
-          computerHoursLeft:
-            computerFunds === null ? null : sandboxHoursLeft(Number(computerFunds), hourMicros),
+          computerHoursLeft: computerAllowance
+            ? sandboxHoursLeft(Number(computerAllowance.fundsMicros), hourMicros)
+            : null,
           ...(sized && { standardComputerHours: true as const }),
-          computerHoursResetAt: null,
+          computerHoursResetAt: computerAllowance?.resetsAt?.toISOString() ?? null,
           ...(mediaLimit > 0n && {
             media: {
               // A cent is 10,000 micros; a part-spent cent shows as spent.
