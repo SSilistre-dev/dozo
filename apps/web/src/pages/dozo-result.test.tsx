@@ -76,6 +76,20 @@ it("the OAuth page gives the provider's reason under the failure heading", () =>
   expect(link()?.getAttribute("href")).toBe("/app");
 });
 
+it("keeps the native return action as the only way forward when a browser redirect stalls", () => {
+  const resume = vi.fn();
+  show(
+    <McpOAuthResult error={null} done={false}>
+      <button type="button" onClick={resume}>
+        Resume
+      </button>
+    </McpOAuthResult>,
+  );
+  expect(link()).toBeNull();
+  container.querySelector("button")?.click();
+  expect(resume).toHaveBeenCalledOnce();
+});
+
 it("the OAuth page names its other two states without a reason line", () => {
   show(<McpOAuthResult error={null} done />);
   expect(container.querySelector("h1")?.textContent).toBe("Connected");

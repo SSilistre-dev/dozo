@@ -1,4 +1,6 @@
 import { randomUUID } from "node:crypto";
+import type { OutgoingDraft } from "@rakazo/contracts";
+import { outgoingDraftAnswer } from "@rakazo/contracts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import type { Prisma, PrismaClient } from "./database/client.js";
 import { createDb } from "./database/client.js";
@@ -39,6 +41,7 @@ describePostgres("the Space owner's answer (PostgreSQL)", () => {
       kind: "send_email",
       request: { to: "team@example.test", subject: "Menu", body: "Soup today" },
     },
+    outgoingDraft?: OutgoingDraft,
   ) {
     const userId = await user("Ada");
     const createdAt = new Date();
@@ -113,23 +116,13 @@ describePostgres("the Space owner's answer (PostgreSQL)", () => {
     const thread = await system.thread.create({
       data: { spaceId, userId: runUserId, botId: bot.id },
     });
-    const task = await system.task.create({
-      data: {
-        spaceId,
-        userId: runUserId,
-        botId: bot.id,
-        threadId: thread.id,
-        prompt: "Fill in the form",
-        status: "waiting_input",
-      },
-    });
     const run = await system.run.create({
       data: {
         spaceId,
         userId: runUserId,
         botId: bot.id,
         threadId: thread.id,
-        taskId: task.id,
+        prompt: "Fill in the form",
         status: "waiting_input",
         trigger: "user",
       },
@@ -157,6 +150,7 @@ describePostgres("the Space owner's answer (PostgreSQL)", () => {
           text: `Review before ${call.kind}`,
           status: "pending",
           ...(recipients ? { emailRecipients: recipients } : {}),
+          ...(outgoingDraft ? { outgoingDraft } : {}),
           actions: [
             { id: "allow", label: "Allow once" },
             { id: "always", label: "Always allow this tool" },
@@ -243,6 +237,29 @@ describePostgres("the Space owner's answer (PostgreSQL)", () => {
     expect(await card.allowedRecipients()).toEqual(["new@example.test"]);
     // The tool itself is not allowed by it.
     expect(await card.rules()).toBe(0);
+  });
+
+  it("only lets an owner send another member's unchanged draft once", async () => {
+    const request = { to: "team@example.test", subject: "Menu", body: "Soup today" };
+    const values = { kind: "email", ...request } as const;
+    const card = await approvalCard(
+      [request.to],
+      { kind: "send_email", request },
+      {
+        source: "Email",
+        keys: { to: "to", subject: "subject", body: "body" },
+        values,
+      },
+    );
+    const forever = outgoingDraftAnswer(values, { always: true });
+    const edited = outgoingDraftAnswer({ ...values, to: "other@example.test" });
+    expect(await card.answer(card.ownerId, forever)).toBeFalsy();
+    expect(await card.answer(card.ownerId, edited)).toBeFalsy();
+    expect(await card.effectStatus()).toBe("intended");
+    expect(await card.allowedRecipients()).toEqual([]);
+    expect(await card.answer(card.ownerId, outgoingDraftAnswer(values))).toBe(true);
+    expect(await card.effectStatus()).toBe("approved");
+    expect(await card.allowedRecipients()).toEqual([]);
   });
 
   it("approves no recipient for good while the organization allows no permanent approvals", async () => {

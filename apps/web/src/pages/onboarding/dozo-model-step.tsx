@@ -37,7 +37,7 @@ export function dozoProviderChoices(options: OnboardingModel["providerOptions"])
   rest: Option[];
   first: Option | undefined;
 } {
-  const all = [...options.main, ...options.rest];
+  const all = [...options.main, ...options.rest.map((option) => ({ ...option, signIn: false }))];
   const featured = DOZO_FEATURED_MODEL_OPTIONS.flatMap((value) =>
     all.filter((option) => option.value === value),
   );
@@ -78,7 +78,8 @@ export function ModelStep({
   useEffect(() => {
     if (preselected.current || !first) return;
     preselected.current = true;
-    if (providerValue === null && !credits) chooseProvider(first);
+    // Choosing an explicit subscription starts OAuth. Only a user click can request that.
+    if (providerValue === null && !credits && !first.endsWith(":sign-in")) chooseProvider(first);
   }, [first, providerValue, credits, chooseProvider]);
 
   const rejected = model.error === MODEL_KEY_REJECTED_ERROR;

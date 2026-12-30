@@ -16,7 +16,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { GroupSeats } from "../thread/header/group-seats";
 import type { DozoBotArt as DozoBotArtType } from "./dozo-bot-art";
-import { DozoBotArt } from "./dozo-bot-art";
+import { DozoBotArt, FrozenDozoBotArt } from "./dozo-bot-art";
 import { dozoSeatArt } from "./dozo-bot-shapes";
 
 const INK = "#141414";
@@ -88,6 +88,7 @@ vi.mock("react-native-svg", () => {
           "data-rule": props.fillRule,
           "data-stroke": props.stroke,
           "data-width": props.strokeWidth,
+          "data-scale": Array.isArray(props.matrix) ? props.matrix[3] : undefined,
           "data-accessible": String(props.accessible),
         },
         children,
@@ -131,24 +132,26 @@ describe("DozoBotArt", () => {
     motion.timings.length = 0;
   });
 
-  function render(props: Partial<Parameters<typeof DozoBotArtType>[0]> = {}) {
+  function mount(art: ReactNode) {
     vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
     container = document.createElement("div");
     document.body.append(container);
     root = createRoot(container);
-    act(() =>
-      root?.render(
-        <DozoBotArt
-          color="#3EC5A8"
-          identity="bot-1"
-          size={42}
-          activity="idle"
-          motion="static"
-          {...props}
-        />,
-      ),
-    );
+    act(() => root?.render(art));
     return container;
+  }
+
+  function render(props: Partial<Parameters<typeof DozoBotArtType>[0]> = {}) {
+    return mount(
+      <DozoBotArt
+        color="#3EC5A8"
+        identity="bot-1"
+        size={42}
+        activity="idle"
+        motion="static"
+        {...props}
+      />,
+    );
   }
 
   const heads = (view: HTMLElement) =>
@@ -156,6 +159,19 @@ describe("DozoBotArt", () => {
   const clockStarts = () => motion.timings.filter((ms) => ms >= 1000);
   const eyeScales = () =>
     motion.props.map((sample) => sample().matrix[3]).filter((scale) => scale !== 1);
+
+  it("keeps a frozen face and its sleeping eyes off the animation clock", () => {
+    const color = botLookWithShape("#3EC5A8", 5);
+    const view = mount(<FrozenDozoBotArt color={color} size={42} activity="idle" />);
+    const paths = heads(view);
+    expect(paths.length).toBeGreaterThan(0);
+    expect(Number(view.querySelector("g[data-scale]")?.getAttribute("data-scale"))).toBeLessThan(1);
+    act(() => root?.render(<FrozenDozoBotArt color={color} size={42} activity="working" />));
+    expect(heads(view)).toEqual(paths);
+    expect(view.querySelector("g[data-scale]")?.getAttribute("data-scale")).toBe("1");
+    expect(motion.props).toEqual([]);
+    expect(clockStarts()).toEqual([]);
+  });
 
   it.each(DOZO_CHARACTERS.map((name, index) => [name, index] as const))(
     "draws %s from a shape value, with that character's own head",

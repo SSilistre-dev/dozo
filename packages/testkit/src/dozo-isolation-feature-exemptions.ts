@@ -17,7 +17,7 @@ export const FEATURE_EXEMPTIONS: readonly IsolationExemption[] = [
     kind: "unreached",
     variant: "bot: all ids",
     verifiedByCode:
-      'apps/api/src/dozo-share-links.ts:185 "if (kindOf(kinds, input.kind)?.featureOnly) throw new IsolationError();" — a bot link comes only from its reviewed publish',
+      'apps/api/src/dozo-share-links.ts:182 "if (kindOf(kinds, input.kind)?.featureOnly) throw new IsolationError();" — a bot link comes only from its reviewed publish',
     reason:
       "The generic create refuses a bot link to everyone, its owner too, before any target is looked up: only `dozoBotShares/publish`, after the owner's review, makes one. Another member's bot is tried through that publish and the kind's own `canShare`.",
   },
@@ -29,20 +29,11 @@ export const FEATURE_EXEMPTIONS: readonly IsolationExemption[] = [
       "A random id the client makes for one copy, so a retry returns the same bot: it names nothing anyone keeps; the link is named by its token.",
   },
   {
-    path: "routines/mcpEventTypes",
-    kind: "unreached",
-    variant: "all ids",
-    verifiedByCode:
-      'packages/adapters/src/mcp/events/event-client.ts:279 "const server = await this.prisma.mcpServer.findFirst({ where: { ...(await availableServers(this.prisma, scope)), id: serverId }," — the server is read among those available to the caller and the bot, after the bot is found in their scope',
-    reason:
-      "The world's tool server has no assignment to its bot, so its owner is told the server is unavailable to the bot (400).",
-  },
-  {
     path: "mcp/assignments/approve",
     kind: "unreached",
     variant: "all ids",
     verifiedByCode:
-      "apps/api/src/integrations/mcp-approval.ts:77 \"where: { id: input.serverId, ...mcpServerIn(actor) }, select: { id: true }, }); if (!server) return [];\" — the server must be the caller's own or their organization's",
+      "apps/api/src/integrations/mcp-approval.ts:78 \"where: { id: input.serverId, ...mcpServerIn(actor) }, select: { id: true }, }); if (!server) return [];\" — the server must be the caller's own or their organization's",
     reason:
       "The world has no open tool-server card in the bot's chat, so its owner is told it is not found (404).",
   },
@@ -51,7 +42,7 @@ export const FEATURE_EXEMPTIONS: readonly IsolationExemption[] = [
     kind: "unreached",
     variant: "all ids",
     verifiedByCode:
-      "apps/api/src/integrations/mcp-approval.ts:77 \"where: { id: input.serverId, ...mcpServerIn(actor) }, select: { id: true }, }); if (!server) return [];\" — the server must be the caller's own or their organization's",
+      "apps/api/src/integrations/mcp-approval.ts:78 \"where: { id: input.serverId, ...mcpServerIn(actor) }, select: { id: true }, }); if (!server) return [];\" — the server must be the caller's own or their organization's",
     reason:
       "The world has no open tool-server card in the bot's chat, so its owner is told it is not found (404).",
   },

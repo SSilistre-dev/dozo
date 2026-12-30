@@ -1,3 +1,4 @@
+import type { RpcInput } from "@rakazo/contracts";
 import { createContext, useContext } from "react";
 
 /**
@@ -124,10 +125,10 @@ export function useDozoChatId(): string | undefined {
 
 /** The helper stop request names the chat the helper's card is in. */
 export function dozoHelperTarget(
-  helper: { botId: string; messageId: string },
+  helper: RpcInput<"threads/stopHelper">,
   chatId: string | undefined,
-): { botId: string; messageId: string } | { chatBotId: string; chatId: string; messageId: string } {
-  if (!chatId) return helper;
+): RpcInput<"threads/stopHelper"> {
+  if (!chatId || !helper.botId || helper.groupId || helper.sideThreadId) return helper;
   const { botId, messageId } = helper;
   return { chatBotId: botId, chatId, messageId };
 }

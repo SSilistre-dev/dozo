@@ -163,9 +163,9 @@ export class DeviceBrowserProvider extends DeviceBrowserPage implements BrowserP
       context.signal.throwIfAborted();
       if (completed > 0 && siteOf((await this.where()).url) !== site)
         return stop(MOVED_SITE, false);
-      const node = refNode(step.ref);
       if (step.kind !== "click" && step.kind !== "fill" && step.kind !== "type")
         return stop(UNSUPPORTED_STEP, false);
+      const node = refNode(step.ref);
       if (node === undefined) return stop(`Unknown element ref ${String(step.ref)}.`, false);
       if (step.kind !== "click" && step.origin) {
         const { url } = await this.where();

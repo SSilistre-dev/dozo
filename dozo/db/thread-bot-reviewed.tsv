@@ -6,17 +6,19 @@ apps/api/src/content/search.ts	AND ((t."botId" IS NOT NULL AND b."conversationMo
 apps/api/src/content/search.ts	INNER JOIN bots b ON b.id = COALESCE(t."botId", t."memberBotId") AND b."spaceId" = t."spaceId"
 apps/api/src/content/search.ts	AND ((t."botId" IS NOT NULL AND b."conversationMode" = 'shared')
 apps/api/src/integrations/mcp-approval.ts	const eventBotId = message.botId ?? thread.botId ?? input.botId;
+apps/api/src/threads/dashboard.ts	lockedMessage.botId ?? lockedRun?.botId ?? message.thread.botId ?? message.thread.memberBotId;
+apps/web/src/lib/cache/local-cache.ts	return Boolean(thread.botId) && gone(me.spaceId, { botId: thread.botId! });
 apps/web/src/lib/chat/first-frame.ts	(seed?.thread?.botId === bot.id ? seed.thread : undefined);
 packages/adapters/src/mcp/mcp-server-removal.ts	const eventBotId = message.botId ?? message.thread?.botId;
 packages/adapters/src/meetings/meeting-chat.ts	thread.botId === run.botId &&
 packages/adapters/src/memory/conversation-memory.ts	if (!thread || thread.spaceId !== run.spaceId || (thread.botId !== run.botId && !thread.groupId))
 packages/adapters/src/memory/conversation-submission.ts	threadBotId: thread.botId,
-packages/adapters/src/runs/assembly/run-assembly-records.ts	(thread.botId ?? thread.memberBotId) === botId
+packages/adapters/src/memory/live-memory.ts	thread.botId === run.botId &&
 packages/adapters/src/runs/lifecycle/run-complete.ts	botMessageOutcome?.intent === "result" && thread.botId === bot.id
 packages/adapters/src/runs/lifecycle/run-complete.ts	thread.botId !== bot.id ||
 packages/adapters/src/runtime/context/history-compaction.ts	thread.botId ?? thread.memberBotId ?? anchor?.thread.botId ?? anchor?.thread.memberBotId;
 packages/adapters/src/threads/linked-chat-thread.ts	if (thread.botId === target.botId)
-packages/db/src/bots/member-threads.ts	AND EXISTS (SELECT 1 FROM threads t WHERE t.id = r."threadId" AND t."botId" = ${botId})))`;
+packages/db/src/bots/member-threads.ts	AND EXISTS (SELECT 1 FROM threads t WHERE t.id = r."threadId" AND t."botId" = ${botId})
 packages/db/src/history/content-export.ts	const foreign = Boolean(botId) && thread.botId !== botId;
 packages/db/src/history/history-retrieval.ts	? Prisma.sql`COALESCE(t."botId", t."memberBotId", ${scope.botId})`
 packages/db/src/history/history-retrieval.ts	SELECT 1 FROM bots b WHERE b.id = t."botId" AND b."spaceId" = ${scope.spaceId}
@@ -25,5 +27,4 @@ packages/db/src/history/history-retrieval.ts	AND (t."botId" = ${scope.botId} OR 
 packages/db/src/history/history-retrieval.ts	? Prisma.sql`AND (t."botId" = ${input.botId} OR t."memberBotId" = ${input.botId} OR EXISTS (
 packages/db/src/history/history-retrieval.ts	LEFT JOIN bots b ON b.id = COALESCE(t."botId", t."memberBotId")
 packages/db/src/history/history-retrieval.ts	SELECT ${columns}, COALESCE(t."botId", t."memberBotId") AS "botId"
-packages/db/src/runs/routine-items.ts	(run.thread.botId ?? run.thread.memberBotId) !== run.botId ||
 packages/db/src/threads/unread-inbox-chats.ts	EXISTS (SELECT 1 FROM bots b WHERE b.id = t."botId"

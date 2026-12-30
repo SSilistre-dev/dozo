@@ -7,6 +7,7 @@ import {
   organizationLibrarySql,
   preferOwnSkills,
   readOrganizationLibrary,
+  readRunSpace,
   SkillInAnotherLibraryError,
   SkillNamedLikeBuiltinError,
   shareSkillWithOrganization,
@@ -72,6 +73,36 @@ const row = (skillId: string, hidden = false): Row => ({
 });
 
 describe("the organization library read", () => {
+  it("keeps a solo member's personal plugins and never reuses a missing or failed run scope", async () => {
+    const db = {
+      $queryRaw: vi
+        .fn()
+        .mockResolvedValueOnce([
+          {
+            organizationId: "org-1",
+            allowPersonalPlugins: true,
+            memberIds: ["me"],
+            library: [],
+            hidden: ["Private", "PRIVATE"],
+            labs: [],
+            timezone: null,
+            composerModelPicker: false,
+          },
+        ])
+        .mockResolvedValueOnce([])
+        .mockRejectedValueOnce(new Error("scope read failed")),
+    };
+    const run = { ...scope, threadId: "thread-1" };
+    const first = await readRunSpace(db as never, run);
+    expect(first?.memberships).toEqual([{ id: "me" }]);
+    expect(first?.user).toEqual({ labs: [], timezone: null, composerModelPicker: false });
+    expect(first?.skills.NOT).toBeUndefined();
+    expect(first?.skills.OR).toHaveLength(2);
+    expect(first?.hidden).toEqual(new Set(["private"]));
+    expect(await readRunSpace(db as never, run)).toBeUndefined();
+    await expect(readRunSpace(db as never, run)).rejects.toThrow("scope read failed");
+  });
+
   it("holds every condition on each read, the sharer's ownership included", () => {
     const sql = organizationLibrarySql(scope);
     const query = text(sql);

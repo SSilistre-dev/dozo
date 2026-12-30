@@ -1,3 +1,4 @@
+import { AI_DISCLOSURE_VERSION } from "@rakazo/contracts";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { runBackupModels } from "./dozo-bot-model-backups.js";
 import { effectiveModelRole } from "./models/model-roles.js";
@@ -54,7 +55,7 @@ const spaceRows = [
 
 function prisma(options: { spaceOverride?: boolean; runnersConnections?: string[] } = {}) {
   return {
-    aiDataDecline: { findMany: vi.fn(async () => []) },
+    aiDataDecision: { findMany: vi.fn(async () => []) },
     userModelRoleChoice: { findMany: vi.fn(async () => memberRows) },
     spaceModelRoleChoice: { findMany: vi.fn(async () => spaceRows) },
     spaceSettingOverride: {
@@ -184,7 +185,30 @@ describe("a run's backups (run-model-start.ts through its rule)", () => {
 
   it("loads the bot's own backups for a run of that bot", async () => {
     fake.read.mockResolvedValue([{ provider: "q", modelId: "bot-backup" }]);
-    expect(await start(prisma()).load()).toEqual([{ provider: "q", modelId: "bot-backup" }]);
+    const db = prisma();
+    expect(await start(db).load()).toEqual([{ provider: "q", modelId: "bot-backup" }]);
+    expect(db.aiDataDecision.findMany).toHaveBeenCalledExactlyOnceWith({
+      where: {
+        userId: run.userId,
+        spaceId: run.spaceId,
+        version: AI_DISCLOSURE_VERSION,
+        decision: "DECLINED",
+      },
+      select: { recipientKey: true },
+    });
+  });
+
+  it("does not send a run to any backup when the runner's consent cannot be read", async () => {
+    fake.read.mockResolvedValue([{ provider: "q", modelId: "bot-backup" }]);
+    const db = prisma();
+    const error = new Error("database unavailable");
+    db.aiDataDecision.findMany.mockRejectedValueOnce(error);
+    expect(await start(db).load()).toEqual([]);
+    expect(logger.warn).toHaveBeenCalledWith("Backup models could not be loaded", {
+      runId: "run-1",
+      reason: "load_failed",
+      error,
+    });
   });
 
   it("loads the runner's backups for a bot without its own, and none for a scripted run", async () => {

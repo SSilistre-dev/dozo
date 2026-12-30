@@ -1,7 +1,7 @@
 /** The auth plugins of the hosted account's two sides: the issuer and the local verifier. */
 
 import type { KeyObject } from "node:crypto";
-import { createHash, randomBytes } from "node:crypto";
+import { hashToken, mintToken } from "@rakazo/core/node/opaque-token";
 import type { BetterAuthPlugin } from "better-auth";
 import {
   APIError,
@@ -50,8 +50,7 @@ const NONCE_COOKIE = "dozo_hosted_login";
 const NONCE_PREFIX = "dozo-hosted-login:";
 const NONCE = /^[A-Za-z0-9_-]{43}$/;
 
-const nonceIdentifier = (nonce: string) =>
-  `${NONCE_PREFIX}${createHash("sha256").update(nonce).digest("hex")}`;
+const nonceIdentifier = (nonce: string) => `${NONCE_PREFIX}${hashToken(nonce)}`;
 
 export type HostedLoginDeps = {
   prisma: HostedLoginPrisma;
@@ -177,7 +176,7 @@ export function verifierPlugin(
               { field: "expiresAt", operator: "lt", value: now },
             ],
           });
-          const nonce = randomBytes(32).toString("base64url");
+          const nonce = mintToken();
           await ctx.context.internalAdapter.createVerificationValue({
             identifier: nonceIdentifier(nonce),
             value: purpose,

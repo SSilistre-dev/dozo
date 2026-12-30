@@ -71,16 +71,17 @@ afterEach(() => {
 });
 
 const option = (value: string, label = value) => ({ value, label });
+const mainOption = (value: string, signIn = false, label = value) => ({ value, label, signIn });
 // Upstream's shape: its own short list (credits last when offered), then everyone else by name.
 const upstreamOptions = (credits: boolean) => ({
   main: [
-    option("openai-codex"),
-    option("anthropic:sign-in"),
-    option("openai"),
-    option("anthropic:key"),
-    option("openrouter"),
-    option("google"),
-    ...(credits ? [option("__credits__", "Credits")] : []),
+    mainOption("openai-codex", true),
+    mainOption("anthropic:sign-in", true),
+    mainOption("openai"),
+    mainOption("anthropic:key"),
+    mainOption("openrouter"),
+    mainOption("google"),
+    ...(credits ? [mainOption("__credits__", false, "Credits")] : []),
   ],
   rest: [option("amazon-bedrock"), option("groq"), option("openai-compatible"), option("zai")],
 });
@@ -100,17 +101,17 @@ function fakeModel(overrides: Partial<OnboardingModel> = {}): OnboardingModel {
   } as unknown as OnboardingModel;
 }
 
-type Props = Omit<ComponentProps<typeof ModelStep>, "classic"> & { classic?: boolean };
+type Props = ComponentProps<typeof ModelStep>;
 
 function render(props: Props) {
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
-  act(() => root?.render(<ModelStep classic={false} {...props} />));
+  act(() => root?.render(<ModelStep {...props} />));
 }
 
 function rerender(props: Props) {
-  act(() => root?.render(<ModelStep classic={false} {...props} />));
+  act(() => root?.render(<ModelStep {...props} />));
 }
 
 const lastModel = (): OnboardingModel => mocks.upstream.mock.lastCall?.[0].model;
@@ -158,6 +159,11 @@ describe("dozoProviderChoices", () => {
       "openai-compatible",
     ]);
     expect(values(choices.rest)).toEqual(["amazon-bedrock", "groq", "zai"]);
+    expect(values(choices.main.filter((entry) => entry.signIn))).toEqual([
+      "openai-codex",
+      "anthropic:sign-in",
+    ]);
+    expect(choices.main.at(-1)).toMatchObject({ value: "openai-compatible", signIn: false });
     expect(choices.first?.value).toBe("openai-codex");
   });
 
@@ -194,8 +200,17 @@ describe("ModelStep", () => {
 
   it("hands upstream its other props as they came", () => {
     const onRetryCatalog = vi.fn();
-    render({ model: fakeModel(), fieldId: "f", classic: true, onRetryCatalog });
-    expect(mocks.upstream.mock.lastCall?.[0]).toMatchObject({ classic: true, onRetryCatalog });
+    render({ model: fakeModel(), fieldId: "f", onRetryCatalog });
+    expect(mocks.upstream.mock.lastCall?.[0]).toMatchObject({ fieldId: "f", onRetryCatalog });
+  });
+
+  it("waits for the user when the first choice would immediately start OAuth", () => {
+    const chooseProvider = vi.fn();
+    const providerOptions = { main: [mainOption("anthropic:sign-in", true)], rest: [] };
+    render({ model: fakeModel({ chooseProvider, providerOptions }), fieldId: "f" });
+    expect(chooseProvider).not.toHaveBeenCalled();
+    lastModel().chooseProvider("anthropic:sign-in");
+    expect(chooseProvider).toHaveBeenCalledExactlyOnceWith("anthropic:sign-in");
   });
 
   it("preselects the first featured way once, and never over a choice already made", () => {

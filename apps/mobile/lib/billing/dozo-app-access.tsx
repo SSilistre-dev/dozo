@@ -12,6 +12,7 @@ import {
   AccessGate as UpstreamAccessGate,
   useAppAccess as useUpstreamAppAccess,
 } from "./access-gate";
+import { accessRefused } from "./dozo-access-refusal";
 
 export { AppAccess } from "./access-gate";
 
@@ -25,6 +26,7 @@ export function useAppAccess(): ReturnType<typeof useUpstreamAppAccess> {
   const access = useUpstreamAppAccess();
   const session = useSavedSession();
   if (access.state === "allowed" || access.state === "blocked") return access;
+  if (access.state === "error" && accessRefused(access.error)) return access;
   if (session.data) return { state: "allowed" };
   return session.isPending ? { state: "loading" } : access;
 }

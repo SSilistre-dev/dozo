@@ -12,6 +12,8 @@ type Db = Pick<PrismaClient, "spaceMember" | "chatGroup">;
 const RUN_SETTINGS = [
   "instructions",
   "dailyCheckIns",
+  "isPrimary",
+  "proactiveEnabled",
   "fleetManagement",
   "crossSpaceCommunication",
   "teamChatAmbientEnabled",

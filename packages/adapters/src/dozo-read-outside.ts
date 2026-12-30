@@ -1,6 +1,31 @@
 import type { AgentRunRequest } from "@rakazo/adapter-kit";
 import type { RunContext, RunState } from "./runs/assembly/run-context.js";
-import { historyReplaysOutsideContent } from "./runs/turn/tool-step-calls.js";
+import { RESULT_NOT_KEPT } from "./runs/turn/tool-step-calls.js";
+import { turnTranscriptResults } from "./runtime/pi/pi-runtime-transcript.js";
+
+/**
+ * Whether replayed history hands the model any kept result or screenshot. Such text could carry
+ * injected instructions, even from a tool that reads the bot's own state (a saved page holds what
+ * an earlier run copied in), so the run starts as one that has read outside content. Upstream
+ * dropped it.
+ */
+export function historyReplaysOutsideContent(history: AgentRunRequest["history"]): boolean {
+  return history.some(
+    (entry) =>
+      Boolean(turnTranscriptResults(entry.transcript)?.length) ||
+      entry.segments?.some(
+        (segment) =>
+          "steps" in segment &&
+          segment.steps.some((step) =>
+            step.calls?.some(
+              (call) =>
+                (call.result !== undefined && call.result !== RESULT_NOT_KEPT) ||
+                call.image !== undefined,
+            ),
+          ),
+      ),
+  );
+}
 
 /** Attempts, by their run state, whose model took in outside content. */
 const readStates = new WeakSet<RunState>();

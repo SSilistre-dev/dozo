@@ -67,22 +67,12 @@ describePostgres("messages queued in a bot's chat (PostgreSQL)", () => {
       data: { spaceId: id, userId: id, name: "Chef", color: "test" },
     });
     const thread = await system.thread.create({ data: { spaceId: id, userId: id, botId: bot.id } });
-    const task = await system.task.create({
-      data: {
-        spaceId: id,
-        botId: bot.id,
-        threadId: thread.id,
-        userId: id,
-        prompt: "Hi",
-        status: "running",
-      },
-    });
     const run = await system.run.create({
       data: {
         spaceId: id,
         botId: bot.id,
         threadId: thread.id,
-        taskId: task.id,
+        prompt: "Hi",
         userId: id,
         status: "running",
         trigger: "user",

@@ -1,4 +1,3 @@
-import { createHash, timingSafeEqual } from "node:crypto";
 import {
   enterPortPreview,
   listPortPreviews,
@@ -27,6 +26,8 @@ import {
   portPreviewUrl,
   sealPortPreviewGrant,
 } from "@rakazo/core/node/dozo-port-preview";
+import { sha256Hex } from "@rakazo/core/node/opaque-token";
+import { secretEquals } from "@rakazo/core/node/secret-equals";
 import type { PrismaClient } from "@rakazo/db";
 import { runAsSystem } from "@rakazo/db";
 import type { Context, Hono, MiddlewareHandler } from "hono";
@@ -134,12 +135,7 @@ function fromWebServer(c: Context, secret: string) {
   const supplied = Buffer.from(c.req.header("authorization") ?? "");
   const expected = Buffer.from(`Bearer ${secret}`);
   return (
-    Boolean(secret) &&
-    supplied.length > 0 &&
-    timingSafeEqual(
-      createHash("sha256").update(supplied).digest(),
-      createHash("sha256").update(expected).digest(),
-    )
+    Boolean(secret) && supplied.length > 0 && secretEquals(sha256Hex(supplied), sha256Hex(expected))
   );
 }
 

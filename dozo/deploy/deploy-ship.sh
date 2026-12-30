@@ -134,6 +134,42 @@ ship_order_check() {
     die "the host already runs $running, which $tag does not contain (a newer or another line of work); nothing was replaced. Deploy a commit that contains it, or go back on purpose with deploy.sh rollback $tag"
 }
 
+ship_deferred_migrations() {
+  local paths
+  paths=$(git -C "$repo" grep -l '^-- deferred' "$@" -- 'packages/db/prisma/migrations/*/migration.sql') ||
+    [ "$?" = 1 ] || return 1
+  printf '%s\n' "$paths" | sed -n 's|^.*/migrations/\([a-zA-Z0-9_]*\)/migration.sql$|\1|p' | sort -u
+}
+
+# Consume the marker before changing the panel. A failed rollback followed by a failed deploy
+# can otherwise put the old tag back in the panel while an older server still handles requests.
+ship_prepare_migrations() {
+  local running=$1 healthy names
+  healthy=$(remote "set -e; if test -f $remote_dir/.last-healthy; then cat $remote_dir/.last-healthy; fi; rm -f $remote_dir/.last-healthy") ||
+    die "could not clear the previous health marker"
+  [[ "$running" =~ ^[0-9a-f]{12,40}$ ]] || return 0
+  [ "$healthy" = "$running" ] || return 0
+  names=$(ship_deferred_migrations "$healthy" 2>/dev/null | paste -sd, -) || return 0
+  printf '%s\n' "$names"
+}
+
+# A rollback cannot undo a committed drop. Refuse a target that predates it.
+ship_rollback_check() {
+  local running=$1 target=$2 applied=$3 known deferred name
+  [[ "$running" =~ ^[0-9a-f]{12,40}$ && "$target" =~ ^[0-9a-f]{12,40}$ ]] || die "unknown rollback revision"
+  known=$(git -C "$repo" ls-tree -d --name-only "$target:packages/db/prisma/migrations") ||
+    die "cannot verify the rollback target's migrations"
+  deferred=$(ship_deferred_migrations "$running" HEAD) || die "cannot list deferred migrations"
+  while IFS= read -r name; do
+    [ -n "$name" ] && grep -Fxq "$name" <<<"$applied" || continue
+    grep -Fxq "$name" <<<"$known" || die "rollback refused: $target predates applied migration $name"
+  done <<<"$deferred"
+}
+
+ship_mark_healthy() {
+  printf '%s\n' "$1" | remote "cat >$remote_dir/.last-healthy.new && mv $remote_dir/.last-healthy.new $remote_dir/.last-healthy"
+}
+
 # ship_build_run <tag> <platform>: the four builds. No -q: off a terminal a build then prints every
 # step's output, which ship_build keeps and shows only when a step fails (its last $build_tail
 # lines, each with a prefix: the host's script in deploy-build-limit.sh says why). The build takes no secret (one build

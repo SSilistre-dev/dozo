@@ -4,6 +4,7 @@ import {
   appendEventInTransaction,
   createThreadMessageInTransaction,
   isUniqueViolation,
+  lockRows,
   spaceTakesWork,
   storedMessageBlocks,
   THREAD_LOCK_TRANSACTION_OPTIONS,
@@ -87,7 +88,7 @@ export async function commitHandoff(
     return await withTransactionRetry(() =>
       deps.prisma.$transaction(async (tx): Promise<Committed> => {
         for (const threadId of [run.threadId, targetThreadId].sort()) {
-          await tx.$queryRaw`SELECT id FROM threads WHERE id = ${threadId} FOR UPDATE`;
+          await lockRows(tx, { threads: threadId });
         }
         const refused = await refusal(tx, ctx, input);
         if (refused) return refused;
@@ -125,22 +126,12 @@ export async function commitHandoff(
           botId: block.toBotId,
           clientNonce: deliveryKey,
         });
-        const task = await tx.task.create({
-          data: {
-            spaceId: run.spaceId,
-            botId: block.toBotId,
-            threadId: targetThreadId,
-            userId: run.userId,
-            prompt: input.taskPrompt,
-            status: "queued",
-          },
-        });
         const nextRun = await tx.run.create({
           data: {
             spaceId: run.spaceId,
             botId: block.toBotId,
             threadId: targetThreadId,
-            taskId: task.id,
+            prompt: input.taskPrompt,
             userId: run.userId,
             status: "queued",
             trigger: "follow_up",

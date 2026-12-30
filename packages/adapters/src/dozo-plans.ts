@@ -44,6 +44,8 @@ export async function planRunServices<T extends { mediaGeneration?: unknown }>(
   services: T,
   hold: { deps: BillingDeps; run: { userId: string; spaceId: string } },
 ): Promise<T> {
+  // No paid service to withhold on a server without a media provider.
+  if (services.mediaGeneration === undefined) return services;
   return (await operatorPaysFor(hold.deps, hold.run))
     ? services
     : { ...services, mediaGeneration: undefined };

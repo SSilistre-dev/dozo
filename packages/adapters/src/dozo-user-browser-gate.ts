@@ -176,7 +176,8 @@ export async function userBrowserGate(
   name: string,
   args: Record<string, unknown>,
 ): Promise<"deny" | "allow" | "ask"> {
-  if (blocked || (await runCameByToken(ctx))) return "deny";
+  // A script reaches every site and tab of the browser at once, so no site's consent covers it.
+  if (blocked || name === "browser_run" || (await runCameByToken(ctx))) return "deny";
   const route = await userBrowserRoute(ctx);
   if (!route) return "ask";
   // Asked first, in every thread. The consents go first, then the computer is told, so a step

@@ -3,20 +3,11 @@ import { whenEngaged, whenIdle } from "./dozo-boot";
 
 type Updates = ReturnType<typeof import("./platform/client-update").clientUpdates>;
 let loaded: Updates | undefined;
-let voiceWork: (() => boolean) | undefined;
-
-/**
- * Whether a call, a meeting or dictation is running, for the chunk recovery that must not reload
- * over one. The call code loads at the first idle moment; until then the answer is no.
- */
-export function voiceWorkInProgress(): boolean {
-  return voiceWork?.() ?? false;
-}
 
 /**
  * The update watcher of `platform/client-update.ts`, started once the browser is idle: its code
- * (and the call code it imports) is not needed to paint the first screen. On an auth page it waits
- * for a first touch or key, or a long pause, because that page is short and quiet.
+ * is not needed to paint the first screen. Voice checks use the runtime hooks from startup.
+ * On an auth page the watcher waits for a first touch or key, or a long pause.
  */
 export function clientUpdates(): Pick<Updates, "install" | "navigated"> {
   return {
@@ -25,11 +16,7 @@ export function clientUpdates(): Pick<Updates, "install" | "navigated"> {
       let stop = () => {};
       const wait = authPath(window.location.pathname) ? whenEngaged : whenIdle;
       wait(window, async () => {
-        const [{ clientUpdates: watcher }, calls] = await Promise.all([
-          import("./platform/client-update"),
-          import("./calls/call-activity"),
-        ]);
-        voiceWork = calls.voiceWorkInProgress;
+        const { clientUpdates: watcher } = await import("./platform/client-update");
         loaded = watcher();
         if (!stopped) stop = loaded.install();
       });

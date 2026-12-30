@@ -16,12 +16,12 @@ export async function dozoChatBotId(db: Db, threadId: string): Promise<string | 
   return row?.botId ?? null;
 }
 
-/** The bot of the extra chat a run is in, or null when the run's thread is not an extra chat. */
-export async function dozoRunChatBotId(db: Db, runId: string): Promise<string | null> {
-  const [row] = await db.$queryRaw<{ botId: string }[]>`
-    SELECT dc."botId" FROM dozo_bot_chats dc
-    JOIN runs r ON r."threadId" = dc."threadId" WHERE r.id = ${runId}`;
-  return row?.botId ?? null;
+/** A shared extra chat closes with the main chat when its bot switches to private mode. */
+export async function isHiddenExtraChat(db: Db, threadId: string): Promise<boolean> {
+  const rows = await db.$queryRaw<{ id: string }[]>`
+    SELECT b.id FROM dozo_bot_chats c JOIN bots b ON b.id = c."botId"
+    WHERE c."threadId" = ${threadId} AND b."conversationMode" = 'private'`;
+  return rows.length > 0;
 }
 
 /** The bot of the extra chat a side chat was opened in, or null for any other thread. */

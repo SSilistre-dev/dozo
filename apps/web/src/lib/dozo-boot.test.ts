@@ -2,6 +2,7 @@
 
 import { flush } from "@rakazo/core/test-async";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { initialBootstrapTarget } from "./bootstrap-target";
 
 type SessionState = { isPending: boolean; data: unknown };
 const { session, fetchAuthCapabilities, overlays } = vi.hoisted(() => {
@@ -143,6 +144,22 @@ describe("startBootReads", () => {
     expect(startBootReads("/app/bot_1", false)).toBe(true);
     expect(session.listen).toHaveBeenCalledTimes(1);
     expect(fetchAuthCapabilities).toHaveBeenCalledTimes(1);
+  });
+
+  it("primes other app routes without warming chat menus or requesting a fictitious bot", () => {
+    const routes = [
+      "/app/collections/a",
+      "/app/dashboard",
+      "/app/calendar",
+      "/app/mail",
+      "/app/c/a",
+    ];
+    for (const path of routes) {
+      expect(initialBootstrapTarget(path, false)).toEqual({ botId: undefined, groupId: undefined });
+      expect(startBootReads(path, false)).toBe(false);
+    }
+    expect(fetchAuthCapabilities).toHaveBeenCalledTimes(routes.length);
+    expect(startBootReads("/app/g/one", false)).toBe(true);
   });
 
   it("stops listening to the session at its first answer", () => {

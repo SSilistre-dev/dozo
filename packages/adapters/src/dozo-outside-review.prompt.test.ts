@@ -4,8 +4,11 @@ import {
   buildAutoReviewPrompt,
 } from "./approvals/auto-review.prompt.js";
 import {
+  DOZO_BROWSER_SCRIPT_REVIEW,
   DOZO_FILE_WRITE_REVIEW,
+  DOZO_NEW_SITE_REVIEW,
   DOZO_OUTSIDE_CONTENT_REVIEW,
+  DOZO_SAVED_CONTEXT_REVIEW,
   DOZO_SCREEN_INPUT_REVIEW,
   DOZO_SHELL_REVIEW,
   DOZO_TASK_FROM_OUTSIDE_REVIEW,
@@ -15,7 +18,12 @@ import {
 
 const request = (
   toolName: string,
-  facts: { outsideContent?: boolean; taskFromOutside?: boolean },
+  facts: {
+    outsideContent?: boolean;
+    taskFromOutside?: boolean;
+    newSite?: boolean;
+    savedContextWrite?: boolean;
+  },
 ) => ({
   toolName,
   connectorKind: "builtin",
@@ -77,5 +85,23 @@ describe("the reviewer's lines for a file written on the bot's computer", () => 
     expect(autoReviewDecisionQuestion(request("write_file", {})).instructions).toContain(
       DOZO_FILE_WRITE_REVIEW,
     );
+  });
+});
+
+describe("the reviewer's lines for what outside content could steer", () => {
+  it("say what a browser script can reach", () => {
+    const outside = buildAutoReviewPrompt(request("browser_run", { outsideContent: true }));
+    expect(outside).toContain(DOZO_BROWSER_SCRIPT_REVIEW);
+    expect(outside).toContain(DOZO_OUTSIDE_CONTENT_REVIEW);
+    expect(outside).not.toContain(DOZO_SHELL_REVIEW);
+  });
+
+  it.each([
+    ["web_fetch", { newSite: true }, DOZO_NEW_SITE_REVIEW],
+    ["remember", { savedContextWrite: true }, DOZO_SAVED_CONTEXT_REVIEW],
+  ] as const)("say what to look for in %s", (toolName, facts, line) => {
+    expect(buildAutoReviewPrompt(request(toolName, facts))).toContain(line);
+    expect(autoReviewDecisionQuestion(request(toolName, facts)).instructions).toContain(line);
+    expect(buildAutoReviewPrompt(request(toolName, {}))).not.toContain(line);
   });
 });

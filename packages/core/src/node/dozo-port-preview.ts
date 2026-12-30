@@ -1,8 +1,9 @@
-import { createHash, hkdfSync, randomBytes } from "node:crypto";
+import { hkdfSync, randomBytes } from "node:crypto";
 import { isIP } from "node:net";
 import { isPrivateNetworkAddress } from "@rakazo/contracts/network-host";
 import { openAesGcm, sealAesGcm } from "@rakazo/core/node/aes-gcm";
 import { isPortPreviewLabel } from "@rakazo/core/node/dozo-port-preview-origin";
+import { hashToken, mintToken, sha256Hex } from "@rakazo/core/node/opaque-token";
 
 /**
  * Port previews: a web server a bot runs on its computer, opened in the person's browser at an
@@ -93,7 +94,7 @@ export function isPortPreviewPath(path: unknown): path is string {
 
 /** The hash a grant is bound to. */
 export function portPreviewBindHash(bind: string) {
-  return createHash("sha256").update(`dozo-port-preview-bind:${bind}`).digest("hex");
+  return sha256Hex(`dozo-port-preview-bind:${bind}`);
 }
 
 /** A key for preview grants alone, derived from the screen proxy secret. */
@@ -151,11 +152,11 @@ export function openPortPreviewGrant(
 
 /** A session token as the database keeps it: only its hash. */
 export function portPreviewTokenHash(token: string) {
-  return createHash("sha256").update(token).digest("hex");
+  return hashToken(token);
 }
 
 export function newPortPreviewToken() {
-  return randomBytes(32).toString("base64url");
+  return mintToken();
 }
 
 export function isPortPreviewToken(token: unknown): token is string {
@@ -200,8 +201,5 @@ export function isPortPreviewTarget(value: unknown): value is PortPreviewTarget 
 
 /** The name the proxy counts one person's connections under; never the person's id itself. */
 export function portPreviewHolder(userId: string) {
-  return createHash("sha256")
-    .update(`dozo-port-preview-holder:${userId}`)
-    .digest("hex")
-    .slice(0, 32);
+  return sha256Hex(`dozo-port-preview-holder:${userId}`).slice(0, 32);
 }

@@ -1,5 +1,7 @@
 import { abortableDelay, errorStatus, jitterMs, retry } from "@rakazo/core";
 import { getLogger } from "@rakazo/logging";
+import { MESSAGING_SEND_TIMEOUT_MS } from "../../../messaging/messaging-platform-descriptor.js";
+import { providerHttpJson } from "../../../network/provider-http.js";
 
 /** GUILD_MESSAGES | DIRECT_MESSAGES. No privileged intent: Discord still sends the content of DMs and of messages that mention the bot. */
 export const DISCORD_GATEWAY_INTENTS = (1 << 9) | (1 << 12);
@@ -43,7 +45,6 @@ const MAX_BACKOFF_MS = 60_000;
 export class DiscordGateway {
   private readonly options: DiscordGatewayOptions;
   private readonly connect: (url: string) => DiscordSocket;
-  private readonly fetch: typeof globalThis.fetch;
   private readonly apiBaseUrl: string;
   private readonly stopping = new AbortController();
   private started = false;
@@ -58,7 +59,6 @@ export class DiscordGateway {
   constructor(options: DiscordGatewayOptions) {
     this.options = options;
     this.connect = options.connect ?? ((url) => new WebSocket(url));
-    this.fetch = options.fetch ?? ((input, init) => fetch(input, init));
     this.apiBaseUrl = options.apiBaseUrl ?? "https://discord.com/api/v10";
   }
 
@@ -96,16 +96,14 @@ export class DiscordGateway {
   private gatewayUrl(signal: AbortSignal): Promise<string> {
     return retry(
       async () => {
-        const response = await this.fetch(`${this.apiBaseUrl}/gateway/bot`, {
+        const { url } = await providerHttpJson<{ url: string }>({
+          url: `${this.apiBaseUrl}/gateway/bot`,
           headers: { Authorization: `Bot ${this.options.token}` },
           signal,
+          timeoutMs: MESSAGING_SEND_TIMEOUT_MS,
+          fetch: this.options.fetch,
         });
-        if (!response.ok) {
-          throw Object.assign(new Error(`gateway lookup failed (${response.status})`), {
-            status: response.status,
-          });
-        }
-        return ((await response.json()) as { url: string }).url;
+        return url;
       },
       {
         attempts: Number.POSITIVE_INFINITY,

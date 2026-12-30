@@ -78,23 +78,13 @@ describePostgres("a routine's runs as a bot reads them (PostgreSQL)", () => {
     status: "completed" | "failed",
     reply?: string,
   ) {
-    const task = await system.task.create({
-      data: {
-        spaceId: owner.spaceId,
-        userId: owner.userId,
-        botId: owner.botId,
-        threadId: owner.threadId,
-        prompt: "Summarize",
-        status: "completed",
-      },
-    });
     const run = await system.run.create({
       data: {
         spaceId: owner.spaceId,
         userId: owner.userId,
         botId: owner.botId,
         threadId: owner.threadId,
-        taskId: task.id,
+        prompt: "Summarize",
         routineId,
         status,
         trigger: "routine",

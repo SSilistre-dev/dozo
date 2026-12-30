@@ -154,6 +154,7 @@ it("a server with registration closed opens on sign-in, with no way to sign-up",
   await render();
   expect(text()).toContain("Sign in to Dozo");
   expect(text()).not.toContain("Sign up");
+  expect(text()).not.toContain("Create your account");
   expect(text()).not.toContain("Don’t have an account?");
   expect(host.querySelector('input[aria-label="Name"]')).toBeNull();
   // The way to the reset form and back stays.
@@ -162,6 +163,7 @@ it("a server with registration closed opens on sign-in, with no way to sign-up",
   await act(async () => button("Back to sign in")!.click());
   expect(text()).toContain("Sign in to Dozo");
   expect(text()).not.toContain("Sign up");
+  expect(text()).not.toContain("Create your account");
 });
 
 it("a paired computer gets no password form", async () => {
@@ -178,6 +180,7 @@ it("a closed server never shows the sign-up title while its answer is on the way
   vi.mocked(passwordResetCapabilities).mockReturnValue(pending.promise);
   await render();
   expect(text()).not.toContain("Sign up");
+  expect(text()).not.toContain("Create your account");
   expect(host.querySelector('[role="progressbar"]')).not.toBeNull();
   await act(async () => pending.resolve(answer({ signupsOpen: false })));
   expect(text()).toContain("Sign in to Dozo");
@@ -191,20 +194,36 @@ it.each([
   async (_name, extra) => {
     vi.mocked(passwordResetCapabilities).mockResolvedValue(answer(extra));
     await render();
-    expect(text()).toContain("Sign up for Dozo");
+    expect(text()).toContain("Create your account");
+    expect(button("Create account")).toBeDefined();
     expect(host.querySelector('input[aria-label="Name"]')).not.toBeNull();
     await act(async () => button("Sign in")!.click());
     expect(text()).toContain("Sign in to Dozo");
     expect(text()).toContain("Don’t have an account?");
     await act(async () => button("Sign up")!.click());
-    expect(text()).toContain("Sign up for Dozo");
+    expect(text()).toContain("Create your account");
   },
 );
+
+it("starts with a code when offered, and lets only sign-in switch to a password", async () => {
+  vi.mocked(passwordResetCapabilities).mockResolvedValue(answer({ emailCode: true }));
+  await render();
+  const password = () => host.querySelector('input[aria-label="Password"]');
+  expect(button("Continue")).toBeDefined();
+  expect(password()).toBeNull();
+  expect(button("Use a password instead")).toBeUndefined();
+  await act(async () => button("Sign in")!.click());
+  expect(password()).toBeNull();
+  await act(async () => button("Use a password instead")!.click());
+  expect(password()).not.toBeNull();
+  await act(async () => button("Sign up")!.click());
+  expect(password()).toBeNull();
+});
 
 it("a failed capabilities request keeps upstream's title and retry", async () => {
   vi.mocked(passwordResetCapabilities).mockRejectedValue(new Error("offline"));
   await render();
-  expect(text()).toContain("Sign up for Dozo");
+  expect(text()).toContain("Create your account");
   expect(button("Retry")).toBeDefined();
 });
 
@@ -215,7 +234,7 @@ it("reads the answer again when the server changes", async () => {
   server.base = "https://two.example.invalid";
   vi.mocked(passwordResetCapabilities).mockResolvedValue(answer({}));
   await act(async () => server.refocus());
-  expect(text()).toContain("Sign up for Dozo");
+  expect(text()).toContain("Create your account");
   expect(button("Sign in")).toBeDefined();
 });
 

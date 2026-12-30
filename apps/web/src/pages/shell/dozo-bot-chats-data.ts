@@ -80,6 +80,7 @@ export const OPEN_CHAT_REQUESTS: ReadonlySet<string> = new Set([
   "skipImage",
   "createReplyPage",
   "diagnose",
+  "replies",
   "pins",
   "setPin",
   "cart",

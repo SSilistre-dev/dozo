@@ -29,7 +29,7 @@ import {
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createBillingService } from "./billing/billing.js";
 import { createReferrals } from "./billing/referrals.js";
-import { PlanComingSoonError, PlanNotOfferedError } from "./dozo-billing.js";
+import { PlanComingSoonError, PlanNotOfferedError, statusServiceBalances } from "./dozo-billing.js";
 
 // Runs on the branded tree only: the plans exist once the brand rules are applied.
 
@@ -127,7 +127,8 @@ vi.mock("./billing/checkout-lease.js", async (original) => ({
     work: (underLease: <R>(write: (tx: never) => Promise<R>) => Promise<R>) => Promise<unknown>,
   ) => work((write) => write({} as never)),
 }));
-vi.mock("./auth/access-grants.js", () => ({ applyAccessGrants: async () => undefined }));
+const applyGrant = vi.hoisted(() => vi.fn(async () => false));
+vi.mock("./auth/access-grants.js", () => ({ applyAccessGrants: applyGrant }));
 
 /** Computer hours run this period, as the usage query answers. */
 const runs: { kind: string; hours: number }[] = [];
@@ -177,7 +178,7 @@ const prisma = {
     // Whether the organization ever paid for a plan, which decides the credit amounts it may buy.
     findFirst: async () => (store.account?.paidAt ? store.account : null),
   },
-  modelCreditEntry: { findFirst: async () => null },
+  billingEntry: { findFirst: async () => null, findUnique: async () => null },
   dozoPlanGrant: { findUnique: async () => store.grant },
   modelCreditAccount: {
     update: async ({ data }: { data: object }) => Object.assign(store.credits, data),
@@ -198,10 +199,10 @@ const prisma = {
   accessGrant: {
     aggregate: async () => ({ _sum: { creditCents: null }, _min: { appliedAt: null } }),
   },
-  computerAllowanceGrant: { aggregate: async () => ({ _sum: { amountCents: null } }) },
+  billingAuditEvent: { findMany: async () => [] },
   referral: { findUnique: async () => null },
   dozoPlanQuota: { findMany: async () => store.quotas },
-  member: { count: async () => 1 },
+  member: { count: async () => 1, findUnique: async () => null },
   // Two questions reach the database raw: the bytes of the organization's files, and its
   // computer hours.
   $queryRaw: async (query: { sql?: string }) =>
@@ -218,13 +219,14 @@ const prisma = {
 const sandbox = { describe: () => ({ id: "docker" }) } as SandboxProvider;
 const hostedComputer = { spaceId: "space-1", kind: "docker" };
 
-function setup() {
+function setup(onCreditsAdded?: (organizationId: string) => void) {
   const provider = new BillingEmulator({ modelCredits: true });
   const billing = createBillingService({
     prisma,
     provider,
     sandbox,
     managedModelsAvailable: false,
+    onCreditsAdded,
     webOrigin: "https://app.example.test",
   });
   return { provider, billing };
@@ -255,6 +257,29 @@ async function subscribedEarlier(
   provider.completeByokCheckout(customerId);
   await billing.syncForActor(actor);
 }
+
+describe("displayed allowances", () => {
+  it("uses the provider's hour unit, preserves the last fraction, and never rounds up media", () => {
+    const resetsAt = new Date("2030-07-12T00:00:00Z");
+    expect(
+      statusServiceBalances(
+        { fundsMicros: 1n, resetsAt },
+        { limitMicros: 1_000_000n, leftMicros: 999_999n },
+        50_000,
+        true,
+      ),
+    ).toEqual({
+      computerHoursLeft: 1 / 50_000,
+      standardComputerHours: true,
+      computerHoursResetAt: resetsAt.toISOString(),
+      media: { limitCents: 100, leftCents: 99 },
+    });
+    expect(statusServiceBalances(null, { limitMicros: 0n, leftMicros: 0n }, 200_000, false)).toEqual({
+      computerHoursLeft: null,
+      computerHoursResetAt: null,
+    });
+  });
+});
 
 describe("plans that are not on sale", () => {
   it("offers Premium alone and sells no paid plan yet", () => {
@@ -379,6 +404,26 @@ describe("plans that are not on sale", () => {
     expect(plus.provider.subscriptions[0]).toMatchObject({ byokInterval: "month" });
   });
 
+  it("refuses an early charge and a cancelled trial renewal on an unsold plan", async () => {
+    const context = setup();
+    await subscribedEarlier(context, "pro");
+    const subscription = context.provider.subscriptions[0]!;
+    subscription.status = "trialing";
+    subscription.trialEndsAt = new Date(Date.now() + 86_400_000);
+    await context.billing.syncForActor(actor);
+    const status = await context.billing.status(actor);
+    expect(status.canEndTrial).toBeUndefined();
+    expect(status.canRenewByokTrial).toBeUndefined();
+    expect(status.canChangeByokPlan).toBeUndefined();
+    await expect(context.billing.endTrial(actor)).rejects.toBeInstanceOf(PlanComingSoonError);
+    expect(subscription.status).toBe("trialing");
+    subscription.cancelAtPeriodEnd = true;
+    await expect(context.billing.renewTrial(actor, "pro", "month")).rejects.toBeInstanceOf(
+      PlanComingSoonError,
+    );
+    expect(subscription).toMatchObject({ cancelAtPeriodEnd: true, status: "trialing" });
+  });
+
   it("keeps an earlier Premium Plus subscriber's plan, price, hours and size through a sync", async () => {
     const context = setup();
     await subscribedEarlier(context, "max");
@@ -397,6 +442,7 @@ describe("plans that are not on sale", () => {
 afterEach(() => vi.unstubAllEnvs());
 
 beforeEach(() => {
+  applyGrant.mockReset();
   store.account = null;
   store.isOwner = true;
   store.credits = { organizationId: "org-1", mode: null, balanceMicros: 0n, byokFreeUntil: null };
@@ -410,6 +456,22 @@ beforeEach(() => {
 });
 
 describe("Dozo plans", () => {
+  it("resumes routines only on a newly applied owner grant, without starting a purchase", async () => {
+    const notify = vi.fn();
+    const { billing } = setup(notify);
+    store.isOwner = false;
+    await billing.status(actor);
+    expect(applyGrant).not.toHaveBeenCalled();
+    expect(notify).not.toHaveBeenCalled();
+    store.isOwner = true;
+    applyGrant.mockResolvedValueOnce(true);
+    await billing.status(actor);
+    await billing.status(actor);
+    expect(notify).toHaveBeenCalledExactlyOnceWith("org-1");
+    expect(store.account).toBeNull();
+    expect(store.trialHolds).toBe(0);
+  });
+
   it("names the tiers and keeps their ids", () => {
     expect(Object.keys(BYOK_TIERS)).toEqual(["standard", "pro", "max"]);
     expect(Object.values(BYOK_TIERS).map((terms) => terms.name)).toEqual([

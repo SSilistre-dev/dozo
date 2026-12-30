@@ -1,7 +1,7 @@
 // What each Space of the isolation world holds: one of every kind of thing a person keeps, made
 // through the public API where one exists, every one named with a canary.
 import { randomBytes, randomUUID } from "node:crypto";
-import { createConnection, createSecretStore } from "@rakazo/adapters";
+import { createConnection, createSecretStore, wakeRun } from "@rakazo/adapters";
 import { CREDENTIAL_PROVIDER_LIMIT } from "@rakazo/contracts";
 import { callRequestClientNonce } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
@@ -309,15 +309,6 @@ export async function seedTarget(
   const stored = await db.artifact.findUniqueOrThrow({ where: { id: artifact.id } });
   // The first version's own id is its family's id.
   ids.artifactFamilyId = artifact.familyId ?? stored.rootArtifactId ?? artifact.id;
-  const board = await call<{ id: string }>("boards/get", {});
-  ids.boardId = board.id;
-  const ticket = await call<{ id: string }>("tickets/create", {
-    boardId: board.id,
-    title: mark("ticket"),
-    assigneeBotId: bot.id,
-  });
-  ids.ticketId = ticket.id;
-
   // No public procedure records usage, audit entries or a waiting run on demand: system inserts.
   const system = asSystem(db);
   await system.usageRecord.create({
@@ -340,22 +331,12 @@ export async function seedTarget(
   notes.push(
     "audit record: inserted through the system client (audit rows are written by other actions)",
   );
-  const task = await system.task.create({
-    data: {
-      spaceId,
-      botId: bot.id,
-      threadId: thread.id,
-      userId: owner.userId,
-      prompt: mark("queued"),
-      status: "queued",
-    },
-  });
   const queued = await system.run.create({
     data: {
       spaceId,
       botId: bot.id,
       threadId: thread.id,
-      taskId: task.id,
+      prompt: mark("queued"),
       userId: owner.userId,
       status: "queued",
       trigger: "routine",
@@ -363,9 +344,18 @@ export async function seedTarget(
     },
   });
   ids.runId = queued.id;
-  notes.push(
-    "queue item: a queued run inserted through the system client (a real one needs a run held open for the whole sweep)",
-  );
+  // A bare queued row would be picked up by the 30s recovery scan in the middle of a foreign
+  // caller's snapshot. Finish the real scripted reply here. seedWaitingRun keeps a separate
+  // queued turn for the cancellation checks.
+  await wakeRun(world.handles.jobs, queued.id);
+  if (!world.handles.awaitIdle) throw new Error("isolation requires the in-memory job queue");
+  await world.handles.awaitIdle();
+  const { status } = await system.run.findUniqueOrThrow({
+    where: { id: queued.id },
+    select: { status: true },
+  });
+  if (status !== "completed") throw new Error(`${label}'s routine seed ended in ${status}`);
+  notes.push("routine run: its scripted reply was saved before the isolation snapshots");
 
   return { label, spaceId, organizationId: space.organizationId, ids, canaries, notes, kinds };
 }
@@ -481,7 +471,7 @@ export async function seedExtras(
     // The message the owner sends now waits in a chat of its own: no turn ends there to start it.
     ids.queueBotId = (await quietBot("queuebot")).id;
     await seedHeldMessage(db, owner, target);
-    // Until a test seeds a fresh one, the queued run the base seed left names a waiting run.
+    // The input inventory needs a real id. The cancellation checks replace it with a waiting run.
     ids.waitingRunId = ids.runId;
   });
   notes(target, "waiting work: a held message on a bot no one talks to, system insert");
@@ -836,22 +826,12 @@ export async function seedWaitingRun(db: PrismaClient, owner: Person, target: Ta
     update: holder,
   });
   const thread = await system.thread.findUniqueOrThrow({ where: { botId } });
-  const task = await system.task.create({
-    data: {
-      spaceId,
-      botId,
-      threadId: thread.id,
-      userId: owner.userId,
-      prompt: "iso waiting task",
-      status: "queued",
-    },
-  });
   const run = await system.run.create({
     data: {
       spaceId,
       botId,
       threadId: thread.id,
-      taskId: task.id,
+      prompt: "iso waiting task",
       userId: owner.userId,
       status: "queued",
       trigger: "user",

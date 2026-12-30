@@ -3,7 +3,7 @@ import { DEV_SANDBOX_TOOL } from "./computers/dev-sandboxes/dev-sandbox.tool-def
 import {
   sandboxAllowance,
   sandboxHourlyCostMicros,
-} from "./computers/sandbox/sandbox-allowance.js";
+} from "./computers/sandbox/dozo-sandbox-allowance.js";
 import { BROWSER_SIGN_IN_TOOL } from "./dozo-browser-sign-in.tool-definition.js";
 import { noComputerFilesInstruction } from "./dozo-no-computer.prompt.js";
 import { PHONE_TOOL_NAMES } from "./dozo-phone.tool-definition.js";
@@ -32,6 +32,7 @@ export const CLOUD_COMPUTER_TOOL_NAMES: ReadonlySet<string> = new Set([
   "browser_navigate",
   "browser_snapshot",
   "browser_act",
+  "browser_run",
   "request_takeover",
   // A dev sandbox is started on the same hours.
   DEV_SANDBOX_TOOL,
@@ -51,7 +52,7 @@ const withheldComputers = new WeakSet<object>();
 /**
  * Why the organization of this Space has no computer hours left (or none at all), or null when it has some or the
  * server does not bill. The same allowance the computer's start checks, plus the billing status
- * read beside it, to tell an overdue payment (which closes the allowance) from spent hours.
+ * read only for a closed allowance, to tell an overdue payment from spent hours.
  */
 async function hoursMissing(
   deps: AllowanceDeps,
@@ -63,14 +64,12 @@ async function hoursMissing(
     select: { organizationId: true },
   });
   if (!space) return null;
-  const [allowance, organization] = await Promise.all([
-    sandboxAllowance(deps, space.organizationId),
-    deps.prisma.organization.findUnique({
-      where: { id: space.organizationId },
-      select: { billing: { select: { status: true } } },
-    }),
-  ]);
+  const allowance = await sandboxAllowance(deps, space.organizationId);
   if (allowance === null || allowance.usedMicros < allowance.limitMicros) return null;
+  const organization = await deps.prisma.organization.findUnique({
+    where: { id: space.organizationId },
+    select: { billing: { select: { status: true } } },
+  });
   if (organization?.billing?.status === "past_due") return "payment";
   return allowance.limitMicros <= 0 ? "plan" : "hours";
 }

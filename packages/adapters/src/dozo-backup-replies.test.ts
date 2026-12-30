@@ -17,6 +17,17 @@ beforeEach(() => {
 });
 
 describe("runStartedOn", () => {
+  it("skips only clearing an absent mark on the first chat attempt", async () => {
+    const first = { ...run, freshChat: true };
+    const main = { provider: "p", id: "main" };
+    await runStartedOn(prisma, first, main, main);
+    expect(db.record).not.toHaveBeenCalled();
+    await runStartedOn(prisma, first, main, { provider: "q", id: "backup" });
+    expect(db.record).toHaveBeenCalledWith(prisma, first, { provider: "q", modelId: "backup" });
+    await runStartedOn(prisma, { ...run, freshChat: false }, main, main);
+    expect(db.record).toHaveBeenLastCalledWith(prisma, { ...run, freshChat: false }, null);
+  });
+
   it("records a run that starts on a backup, and clears one that starts on its chosen model", async () => {
     await runStartedOn(prisma, run, { provider: "p", id: "main" }, { provider: "q", id: "backup" });
     expect(db.record).toHaveBeenLastCalledWith(prisma, run, { provider: "q", modelId: "backup" });

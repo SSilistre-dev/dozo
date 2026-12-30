@@ -9,6 +9,7 @@ import {
   signInCodeEmail,
   verificationEmail,
 } from "./email.js";
+import { hasWelcomeServices } from "./email-copy/deployment-copy.js";
 import { writeEmailCopyDir } from "./email-copy/email-copy.test-support.js";
 import { welcomeEmail } from "./welcome-email.js";
 
@@ -101,12 +102,18 @@ describe("branded account mail", () => {
   });
 
   it("keeps the unsubscribe link and header of a marketing mail", async () => {
+    expect(hasWelcomeServices()).toBe(true);
     const mail = await welcomeEmail(
       { email: "ada@example.com", name: "Ada" },
       "https://app.example.com/unsubscribe",
     );
     expect(mail.text).toContain("Unsubscribe https://app.example.com/unsubscribe");
     expect(mail.headers?.["List-Unsubscribe"]).toBe("<https://app.example.com/unsubscribe>");
+    expect(mail.headers?.["List-Unsubscribe-Post"]).toBe("List-Unsubscribe=One-Click");
+    expect(mail.html).not.toContain("calendar.app.google");
+    expect(mail.html).not.toContain("/services/");
+    expect(mail.html).not.toContain("discord.gg/");
+    expect(mail.text).toContain("Test closing");
   });
 
   it("loads no image from anywhere: every image is inside the mail", async () => {

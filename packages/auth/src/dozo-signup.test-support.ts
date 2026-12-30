@@ -135,6 +135,9 @@ export function fixture({
       deleteMany: vi.fn(async () => ({ count: 0 })),
       updateMany: vi.fn(async () => ({ count: 0 })),
     },
+    oauthConsent: { deleteMany: vi.fn(async () => ({ count: 0 })) },
+    oauthRefreshToken: { deleteMany: vi.fn(async () => ({ count: 0 })) },
+    oauthAccessToken: { deleteMany: vi.fn(async () => ({ count: 0 })) },
     userDevice: { updateMany: devices },
     organization: { deleteMany: vi.fn(async () => ({ count: 0 })) },
   };

@@ -1,4 +1,4 @@
-import { createHash, randomBytes } from "node:crypto";
+import { hashToken, mintToken } from "@rakazo/core/node/opaque-token";
 import type { PrismaClient } from "./database/client.js";
 import { Prisma } from "./database/client.js";
 
@@ -69,7 +69,7 @@ export type DozoAccessTokenOwner = {
 
 /** The hash a token is stored and found under. The token itself is never stored. */
 export function dozoAccessTokenHash(token: string): string {
-  return createHash("sha256").update(token, "utf8").digest("hex");
+  return hashToken(token);
 }
 
 /** Whether a string has the shape of a token, checked before anything is looked up. */
@@ -86,7 +86,7 @@ export async function createDozoAccessToken(
   member: Member,
   input: { name: string; botId: string | null; expiresAt: Date | null },
 ): Promise<{ token: string; row: DozoAccessTokenRow } | null> {
-  const token = `${DOZO_ACCESS_TOKEN_PREFIX}${randomBytes(32).toString("base64url")}`;
+  const token = mintToken(DOZO_ACCESS_TOKEN_PREFIX);
   const hint = token.slice(-4);
   const rows = await db.$queryRaw<{ id: string; createdAt: Date }[]>`
     INSERT INTO dozo_access_tokens ("userId", "spaceId", "botId", name, "tokenHash", hint, "expiresAt")

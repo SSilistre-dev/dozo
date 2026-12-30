@@ -2,16 +2,23 @@
  * The live run's fence: which RPC calls it lets through, and which network failures it tries
  * again (guardFlaps, below). No imports, so Node's test runner checks
  * it offline against the contracts (`canli-fence.test.mjs`, run by `make olc`): every procedure of
- * the fenced namespaces must be listed here as a read or a write, so a procedure added to the
+ * the fenced namespaces must be classified here, so a procedure added to the
  * contract fails `make olc` until someone classifies it. The contracts carry no read/write mark
- * (every RPC is a POST), so the lists are the one place that says it. At run time a procedure in
- * neither list is refused, the safe side.
+ * (every RPC is a POST). At run time an unclassified procedure in those namespaces is refused.
  */
 
-/** Namespaces whose calls an admin or an account changing thing could make. */
-export const FENCED_NAMESPACES = ["dozoAdmin", "dozoSiteSettings", "accessGrants", "marketplace"];
+/** Protect administration, personal connections, interactive cards and computers. */
+export const FENCED_NAMESPACES = [
+  "dozoAdmin",
+  "dozoSiteSettings",
+  "accessGrants",
+  "marketplace",
+  "dashboard",
+  "computer",
+  "models",
+];
 
-/** Procedures that only read; the admin pages call them when they open. */
+/** Reads, including the catalogs and status indicators the settings pages open. */
 export const READS = new Set([
   "dozoAdmin/users",
   "dozoAdmin/user",
@@ -29,9 +36,31 @@ export const READS = new Set([
   "marketplace/submissions",
   "marketplace/submissionCounts",
   "marketplace/skillDirectorySearch",
+  "dashboard/list",
+  "computer/status",
+  "computer/updates",
+  "computer/homeVersions",
+  "computer/files",
+  "computer/readFile",
+  "computer/downloadFile",
+  "computer/commands",
+  "computer/preview",
+  "models/organizationConnections/available",
+  "models/organizationConnections/list",
+  "models/forRole",
+  "models/role",
+  "models/media",
+  "models/list",
+  "models/credentials",
+  "models/backups",
+  "models/disconnectPreview",
+  "models/deployment/get",
 ]);
 
-/** Procedures that change something: refused on the live run, whoever is signed in. */
+/** The Free plan scenario must observe the server refusing a boot. This is not a read. */
+export const BOOT_PROBE = "computer/boot";
+
+/** Writes, control sessions and calls that can use a saved key or run a local command. */
 export const WRITES = new Set([
   "dozoAdmin/rename",
   "dozoAdmin/endSessions",
@@ -48,21 +77,65 @@ export const WRITES = new Set([
   "accessGrants/create",
   "accessGrants/revoke",
   "marketplace/review",
+  "dashboard/dismiss",
+  "computer/keepAwake",
+  "computer/stop",
+  "computer/erase",
+  "computer/reset",
+  "computer/recover",
+  "computer/restart",
+  "computer/restoreHomeVersion",
+  "computer/update",
+  "computer/releaseInterrupted",
+  "computer/dismissUpdate",
+  "computer/dismissDiskWarning",
+  "computer/takeover",
+  "computer/release",
+  "computer/input",
+  "computer/uploadFile",
+  "computer/terminalUrl",
+  "computer/screenUrl",
+  "computer/heartbeat",
+  "models/organizationConnections/select",
+  "models/organizationConnections/create",
+  "models/organizationConnections/remove",
+  "models/setRole",
+  "models/replaceFallback",
+  "models/setMedia",
+  "models/setBackups",
+  "models/connect",
+  "models/probeOpenAiCompatible",
+  "models/probeCatalog",
+  "models/probeCli",
+  "models/beginOAuth",
+  "models/submitOAuthCode",
+  "models/completeOAuth",
+  "models/finishOAuth",
+  "models/cancelOAuth",
+  "models/setDefault",
+  "models/rename",
+  "models/saveModelSettings",
+  "models/testCompatibleModel",
+  "models/disconnect",
+  "models/deployment/update",
 ]);
 
-/** Outside the fenced namespaces, these change billing or what everyone on the server gets. */
 const OTHER_WRITES = new Set(["billing/portal", "updater/apply", "bots/reviewTemplateShare"]);
 
 export type FenceVerdict = { pass: boolean; reason: string };
 
 /** What the fence does with a request to `pathname` (`/rpc/<procedure>`). */
 export function fenceVerdict(pathname: string): FenceVerdict {
-  if (!pathname.startsWith("/rpc/")) return { pass: true, reason: "not an RPC" };
-  const procedure = pathname.slice("/rpc/".length).replace(/\/+$/, "");
+  const path = pathname.replace(/\/{2,}/g, "/");
+  if (!path.startsWith("/rpc/")) return { pass: true, reason: "not an RPC" };
+  // Contract keys are plain identifiers. Refuse encoded paths before the router decodes them.
+  if (path.includes("%")) return { pass: false, reason: "encoded RPC path" };
+  const procedure = path.slice("/rpc/".length).replace(/\/$/, "");
   if (OTHER_WRITES.has(procedure)) return { pass: false, reason: `${procedure} changes something` };
   const namespace = procedure.split("/")[0] ?? "";
   if (!FENCED_NAMESPACES.includes(namespace)) return { pass: true, reason: "outside the fence" };
   if (READS.has(procedure)) return { pass: true, reason: "a read" };
+  if (procedure === BOOT_PROBE) return { pass: true, reason: "Free plan boot probe" };
   if (WRITES.has(procedure)) return { pass: false, reason: `${procedure} changes something` };
   return {
     pass: false,

@@ -16,8 +16,12 @@ import { SCHEDULE_RUNS_DEFAULT, SCHEDULE_RUNS_MAX } from "./dozo-routine-runs.to
 import { reachesManagedRoutines } from "./routines/routine-target.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
 import type { ToolCall } from "./runs/tools/run-tool-gate.js";
-import { prepareToolRequest, type ToolRequest } from "./runs/tools/run-tool-request.js";
-import { BUILTIN_AGENT_TOOL_NAMES, READ_ONLY_AGENT_TOOLS } from "./runs/tools/run-tool-selection.js";
+import type { ToolRequest } from "./runs/tools/run-tool-request.js";
+import { prepareToolRequest } from "./runs/tools/run-tool-request.js";
+import {
+  BUILTIN_AGENT_TOOL_NAMES,
+  READ_ONLY_AGENT_TOOLS,
+} from "./runs/tools/run-tool-selection.js";
 import { CORE_BUILTIN_TOOL_NAMES } from "./tools/builtin-tool-bridge.js";
 import { SCHEDULE_TOOL_NAMES } from "./tools/schedule-tools.js";
 
@@ -149,13 +153,25 @@ describe("schedule_runs", () => {
 
   it("reads a group's runs in the group only, and a private chat's own chats", async () => {
     const db = database([]);
-    await listRoutineRunsForBot(db as never, { ...scope, groupThreadId: "group" }, "routine-1", 5, []);
+    await listRoutineRunsForBot(
+      db as never,
+      { ...scope, groupThreadId: "group" },
+      "routine-1",
+      5,
+      [],
+    );
     expect(db.routine.findFirst.mock.calls[0]![0]).toMatchObject({
       where: { threadId: "group", bot: { archivedAt: null } },
     });
     expect(db.run.findMany.mock.calls[0]![0]).toMatchObject({ where: { threadId: "group" } });
     expect(db.message.findMany).not.toHaveBeenCalled();
-    await listRoutineRunsForBot(db as never, { ...scope, memberUserId: "member" }, "routine-1", 5, []);
+    await listRoutineRunsForBot(
+      db as never,
+      { ...scope, memberUserId: "member" },
+      "routine-1",
+      5,
+      [],
+    );
     expect(db.run.findMany.mock.calls[1]![0]).toMatchObject({
       where: { thread: { OR: [{ memberUserId: null }, { memberUserId: "member" }] } },
     });
@@ -202,7 +218,7 @@ describe("schedule_runs handler", () => {
     const db = database([]);
     await expect(
       routineRunHandlers.schedule_runs!(context(db), call({ routineId: "r", bot_id: "gone" })),
-    ).resolves.toEqual({ error: 'No bot with id "gone". Call list_fleet for ids.' });
+    ).resolves.toEqual({ error: 'No bot with id "gone". Call list_bots for ids.' });
     db.bot.findMany.mockResolvedValueOnce([{ id: "other", name: "Other" }]);
     await routineRunHandlers.schedule_runs!(context(db), call({ routineId: "r", bot_id: "other" }));
     expect(db.routine.findFirst.mock.calls[0]![0]).toMatchObject({ where: { botId: "other" } });

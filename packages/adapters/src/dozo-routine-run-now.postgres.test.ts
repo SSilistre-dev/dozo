@@ -95,7 +95,7 @@ describePostgres("a bot starting a routine now (PostgreSQL)", () => {
     expect(first.threadId).toBe(owner.threadId);
     const run = await system.run.findUniqueOrThrow({
       where: { id: first.id },
-      include: { task: true },
+      omit: { prompt: false },
     });
     expect(run).toMatchObject({
       userId: owner.userId,
@@ -105,7 +105,10 @@ describePostgres("a bot starting a routine now (PostgreSQL)", () => {
       modelProvider: "provider",
       modelId: "model",
       modelPinned: true,
-      task: { prompt: "Summarize the inbox", status: "queued", threadId: owner.threadId },
+      prompt: "Summarize the inbox",
+      routinePromptSnapshot: true,
+      routinePromptPluginFree: true,
+      threadId: owner.threadId,
     });
     expect(enqueued).toHaveLength(1);
 

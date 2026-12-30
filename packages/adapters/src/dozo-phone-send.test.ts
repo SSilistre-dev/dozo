@@ -64,7 +64,10 @@ vi.mock("./runs/lifecycle/run-effects.js", async (importOriginal) => ({
 }));
 
 import { createApprovedEffectReplayQueue } from "./approvals/approval-effect.js";
-import { PHONE_CONTACTS_SEARCH_TOOL } from "./dozo-phone.tool-definition.js";
+import {
+  PHONE_CONTACTS_SEARCH_TOOL,
+  phoneContactsSearchTool,
+} from "./dozo-phone.tool-definition.js";
 import { gateToolCall } from "./runs/tools/run-tool-gate.js";
 import type { ToolRequest } from "./runs/tools/run-tool-request.js";
 import { applyTool } from "./runs/tools/run-tools.js";
@@ -113,7 +116,7 @@ function context(mode: Mode) {
     computer: { graphical: false },
     thread: { id: "thread-1", spaceId: "space-1", groupId: null },
     tools: {
-      offered: [],
+      offered: [phoneContactsSearchTool],
       connector: new Map(),
       connectedPlugins: [],
       disabled: new Set<string>(),

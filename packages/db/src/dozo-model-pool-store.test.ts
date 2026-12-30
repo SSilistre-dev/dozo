@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { Prisma } from "./database/client.js";
 import {
   endAccountWaits,
   holdParkedRunForChat,
@@ -171,8 +172,11 @@ describe("account waits", () => {
     expect(
       await queueRunForAccount(db as never, run, { workerId: "w", fence: 1 }, now, plan),
     ).toBeUndefined();
-    expect(tx.$queryRaw.mock.calls[0]?.[0].join("?")).toContain("FOR UPDATE");
-    expect(tx.$queryRaw.mock.calls[0]?.slice(1)).toEqual(["thread-1"]);
+    const lock = Prisma.sql(...tx.$queryRaw.mock.calls[0]!);
+    expect(lock.sql).toMatch(/FROM "threads" WHERE\s+"id" = ANY\(\?::text\[\]\)/);
+    expect(lock.sql).toContain("FOR UPDATE");
+    expect(lock.values).toEqual([["thread-1"]]);
+    expect(tx.$queryRaw).toHaveBeenCalledBefore(tx.steeringMessage.findFirst);
     expect(tx.steeringMessage.findFirst).toHaveBeenCalledWith(
       expect.objectContaining({
         where: { botId: "bot-1", claimedAt: null, message: { threadId: "thread-1" } },

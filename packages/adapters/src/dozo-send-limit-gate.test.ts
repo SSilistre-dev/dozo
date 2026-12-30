@@ -40,7 +40,10 @@ function gate(
   name: string,
   options: { readOnly?: boolean; approved?: boolean; token?: boolean; ask?: boolean } = {},
 ) {
-  const args = { to: "someone@example.test", text: "hello" };
+  const args =
+    name === "user_computer_shell"
+      ? { command: "npm run build" }
+      : { to: "someone@example.test", text: "hello" };
   const executionId = JSON.stringify(["pi-tool", "main", "call-1"]);
   const request: ToolRequest = {
     name,
@@ -63,10 +66,11 @@ function gate(
   };
   const ctx = {
     deps: {
-      // No message sent with an access token reached this run (dozo-token-run.ts).
+      // Only the token lookup returns a row. The member has no saved command rules.
       prisma: {
         attempt: { count: async () => 1 },
-        $queryRaw: async () => [{ sourced: options.token === true }],
+        $queryRaw: async (query: TemplateStringsArray) =>
+          query.join("").includes("AS sourced") ? [{ sourced: options.token === true }] : [],
       },
     },
     run: { id: "run-1", userId: "user-1", spaceId: "space-1", trigger: "user" },
@@ -142,7 +146,7 @@ describe("gateToolCall: the daily send limit", () => {
 
   it("puts what the user's own computer decides, its browser's page tools included, through the limit too", async () => {
     // The page tools of the user's own browser are approved by their own gate; the limit counts on top.
-    await gate("user_computer_shell", { approved: true, ask: true }).catch(() => undefined);
+    expect(await gate("user_computer_shell", { approved: true, ask: true })).toBe("recorded");
     expect(limit.calls[0]).toEqual({
       call: expect.objectContaining({
         name: "user_computer_shell",

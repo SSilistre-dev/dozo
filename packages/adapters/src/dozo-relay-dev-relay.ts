@@ -1,4 +1,4 @@
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
@@ -8,6 +8,8 @@ import {
   RelayRegisterRequestSchema,
   RelaySetAppRequestSchema,
 } from "@rakazo/contracts";
+import { hashToken } from "@rakazo/core/node/opaque-token";
+import { secretEquals } from "@rakazo/core/node/secret-equals";
 import type { WebSocket } from "ws";
 import { WebSocketServer } from "ws";
 
@@ -166,9 +168,9 @@ async function readJson(request: IncomingMessage) {
 /** The SHA-256 of the bearer token, as the relay stores it. */
 function verifierOf(request: IncomingMessage) {
   const token = /^Bearer (.+)$/.exec(request.headers.authorization ?? "")?.[1];
-  return token ? createHash("sha256").update(token).digest("base64url") : null;
+  return token ? Buffer.from(hashToken(token), "hex").toString("base64url") : null;
 }
 
 function same(a: string, b: string | null) {
-  return b !== null && a.length === b.length && timingSafeEqual(Buffer.from(a), Buffer.from(b));
+  return secretEquals(b, a);
 }

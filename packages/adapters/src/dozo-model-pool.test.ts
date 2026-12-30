@@ -115,9 +115,28 @@ beforeEach(() => {
 });
 
 describe("loadRunModelPool", () => {
+  it("does not read pool settings or open secrets for a single visible connection", async () => {
+    const single = {
+      prisma: {
+        userModelCredential: {
+          findMany: vi.fn(async () => [{ id: "a", secretId: "secret-a" }]),
+        },
+      },
+      secretStore: { load: vi.fn() },
+    };
+    expect(await loadRunModelPool(single as never, run, selected(), now)).toBeUndefined();
+    expect(single.prisma.userModelCredential.findMany).toHaveBeenCalledWith(
+      expect.objectContaining({ where: personalModelIn(run, "provider-a") }),
+    );
+    expect(db.modelPoolsTurnedOff).not.toHaveBeenCalled();
+    expect(single.secretStore.load).not.toHaveBeenCalled();
+  });
+
   it("has no pool where the person turned it off, for a pinned run or the deployment's model", async () => {
     db.off = new Set(["provider-a"]);
-    expect(await loadRunModelPool(deps(), run, selected(), now)).toBeUndefined();
+    const disabled = deps() as { secretStore: { load: ReturnType<typeof vi.fn> } };
+    expect(await loadRunModelPool(disabled as never, run, selected(), now)).toBeUndefined();
+    expect(disabled.secretStore.load).not.toHaveBeenCalled();
     db.off = new Set();
     expect(
       await loadRunModelPool(deps(), { ...run, modelPinned: true }, selected(), now),

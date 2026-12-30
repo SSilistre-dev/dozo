@@ -121,7 +121,7 @@ function prismaFor(plan: NonNullable<Setup["plan"]>) {
         return { count: data.length };
       }),
     },
-    modelCreditEntry: { findUnique: vi.fn(async () => null) },
+    billingEntry: { findUnique: vi.fn(async () => null) },
   };
   return {
     usageRecord: { count },

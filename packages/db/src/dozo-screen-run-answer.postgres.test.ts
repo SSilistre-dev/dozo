@@ -69,23 +69,13 @@ describePostgres("Allow for this run (PostgreSQL)", () => {
       data: { spaceId, userId, name: "Chef", color: "slate" },
     });
     const thread = await system.thread.create({ data: { spaceId, userId, botId: bot.id } });
-    const task = await system.task.create({
-      data: {
-        spaceId,
-        userId,
-        botId: bot.id,
-        threadId: thread.id,
-        prompt: "Fill in the form",
-        status: "waiting_input",
-      },
-    });
     const run = await system.run.create({
       data: {
         spaceId,
         userId,
         botId: bot.id,
         threadId: thread.id,
-        taskId: task.id,
+        prompt: "Fill in the form",
         status: "waiting_input",
         trigger: "user",
       },

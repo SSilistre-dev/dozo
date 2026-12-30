@@ -32,6 +32,7 @@ async function initiallyTainted(recalledMemory: string, ownerStartedRun = true) 
     runId: "r",
   } as unknown as Input[1];
   const parts = {
+    media: {},
     saved: { checkpointLoadError: undefined, turnCheckpoint: undefined },
     records: {
       bot: { id: "b", userId: "u", disabledBuiltinTools: [] },
@@ -55,11 +56,12 @@ async function initiallyTainted(recalledMemory: string, ownerStartedRun = true) 
         { role: "assistant" as const, content: "earlier answer" },
       ],
       semanticMemoryEnabled: true,
-      recalledMemory,
+      recalledMemories: recalledMemory ? [{ memory: recalledMemory, score: 1 }] : [],
     },
     capabilities: {
       disabledBuiltinTools: new Set<string>(),
       ownerStartedRun,
+      directOwnerChatRun: ownerStartedRun,
       sourceMessage: { id: "m", role: "user", blocks: [] },
     },
   } as unknown as Input[2];

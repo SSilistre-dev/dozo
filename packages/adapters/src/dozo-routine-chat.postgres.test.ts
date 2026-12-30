@@ -4,15 +4,20 @@ import { DOZO_QUIET_DAYS } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import {
   asSystem,
+  ChatMovedError,
   createDb,
+  ensureMemberThread,
+  IsolationError,
+  lockRows,
   provisionMessagingIdentity,
   runAsSystem,
   runAsTenant,
 } from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { saveDozoDailyDigest } from "./dozo-daily-digest.js";
+import { dozoSendDailyDigest, saveDozoDailyDigest } from "./dozo-daily-digest.js";
 import { DOZO_ROUTINE_CATCH_UP_MS, saveDozoQuietHours } from "./dozo-quiet-hours.js";
 import { dozoRoutineChatNote } from "./dozo-routine-chat.js";
+import { startRoutineRunNow } from "./dozo-routine-run-now.js";
 import { dozoSendLimitGate } from "./dozo-send-limit.js";
 import { dozoCreateSchedule } from "./dozo-wait.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
@@ -136,7 +141,7 @@ describePostgres("the chat a routine posts in (PostgreSQL)", () => {
   const runsOf = (routineId: string) =>
     system.run.findMany({
       where: { routineId },
-      select: { id: true, threadId: true, status: true },
+      select: { id: true, threadId: true, userId: true, status: true },
       orderBy: { createdAt: "asc" },
     });
   const notesIn = (threadId: string) =>
@@ -144,6 +149,194 @@ describePostgres("the chat a routine posts in (PostgreSQL)", () => {
       where: { threadId, role: "system", clientNonce: { startsWith: "dozo-routine-chat:" } },
       select: { blocks: true, clientNonce: true },
     });
+
+  async function makePrivate(who: Awaited<ReturnType<typeof owner>>) {
+    const other = await owner(false);
+    await system.member.create({
+      data: {
+        id: randomUUID(),
+        organizationId: who.spaceId,
+        userId: other.userId,
+        role: "member",
+        createdAt: new Date(),
+      },
+    });
+    await system.bot.update({ where: { id: who.botId }, data: { conversationMode: "private" } });
+    const theirs = await ensureMemberThread(system, { ...who, userId: other.userId });
+    const mine = await ensureMemberThread(system, who);
+    return { mine, theirs, otherUserId: other.userId, otherSpaceChat: other.mainId };
+  }
+
+  it.each([false, true])(
+    "wakes only in the creator's member chat after going private (archived %s)",
+    async (archived) => {
+      const who = await owner();
+      const { id, dueAt } = await routine(who, who.chatId);
+      if (archived) await archive(who.chatId!, true);
+      const { mine, theirs } = await makePrivate(who);
+      await wake(id, dueAt);
+      expect(await runsOf(id)).toEqual([
+        expect.objectContaining({ threadId: mine, userId: who.userId }),
+      ]);
+      expect(await notesIn(mine)).toEqual([]);
+      expect(
+        await system.message.count({
+          where: { threadId: { in: [who.mainId, who.chatId!, theirs] } },
+        }),
+      ).toBe(0);
+      expect((await system.routine.findUniqueOrThrow({ where: { id } })).threadId).toBe(who.chatId);
+    },
+  );
+
+  it("starts now in the creator's private chat and never gives another caller that run", async () => {
+    const who = await owner();
+    const { id } = await routine(who, who.chatId);
+    const row = await system.routine.findUniqueOrThrow({ where: { id } });
+    const { mine, otherUserId } = await makePrivate(who);
+    const nonce = `routine-run:${who.userId}:${randomUUID()}`;
+    const start = (userId: string) =>
+      runAsTenant({ spaceId: who.spaceId, userId }, () =>
+        startRoutineRunNow(deps, { routine: row, userId, nonce, callingRoutineId: null }),
+      );
+    await expect(start(otherUserId)).resolves.toEqual({ error: "Schedule not found." });
+    const made = await start(who.userId);
+    expect(made).toMatchObject({ threadId: mine });
+    if ("error" in made) throw new Error(made.error);
+    await system.run.update({ where: { id: made.id }, data: { status: "completed" } });
+    await expect(start(otherUserId)).resolves.toEqual({ error: "Schedule not found." });
+    await expect(
+      runAsSystem("stale caller replay", () =>
+        startRoutineRunNow(deps, {
+          routine: row,
+          userId: otherUserId,
+          nonce,
+          callingRoutineId: null,
+        }),
+      ),
+    ).resolves.toEqual({ error: "Schedule not found." });
+    expect(await runsOf(id)).toEqual([
+      expect.objectContaining({ threadId: mine, userId: who.userId }),
+    ]);
+  });
+
+  it("does not return or repeat a Run now call in a chat that became hidden", async () => {
+    const who = await owner();
+    const { id } = await routine(who, who.chatId);
+    const row = await system.routine.findUniqueOrThrow({ where: { id } });
+    const input = { routine: row, userId: who.userId, nonce: randomUUID(), callingRoutineId: null };
+    const start = () => runAsTenant(who, () => startRoutineRunNow(deps, input));
+    const made = await start();
+    if ("error" in made) throw new Error(made.error);
+    expect(made.threadId).toBe(who.chatId);
+    await system.run.update({ where: { id: made.id }, data: { status: "completed" } });
+    await makePrivate(who);
+    await expect(start()).rejects.toBeInstanceOf(ChatMovedError);
+    expect(await runsOf(id)).toEqual([
+      expect.objectContaining({ id: made.id, status: "completed" }),
+    ]);
+  });
+
+  it.each(["Run now", "wake"])(
+    "locks the %s chat before reading its mode, through the run insert",
+    async (path) => {
+      const who = await owner();
+      const { id, dueAt } = await routine(who, who.chatId);
+      // Recurring timer coalescing takes its own stronger lock. A one-shot must be safe without it.
+      const row = await system.routine.update({ where: { id }, data: { crons: ["@once"] } });
+      const observed: string[][] = [];
+      const probe = async () => {
+        observed.push(
+          await system.$transaction(async (tx) => {
+            // A second connection can still edit the chat but cannot switch modes (FOR UPDATE).
+            const rows = { threads: who.chatId };
+            expect(await lockRows(tx, rows, { mode: "noKeyUpdate", wait: "skipLocked" })).toEqual([
+              who.chatId,
+            ]);
+            return lockRows(tx, rows, { wait: "skipLocked" });
+          }),
+        );
+      };
+      const prisma = db.prisma.$extends({
+        query: {
+          thread: {
+            async findUnique({ args, query }) {
+              if (args.where.id === who.chatId && args.select?.memberBot) await probe();
+              return query(args);
+            },
+          },
+          run: {
+            async create({ args, query }) {
+              await probe();
+              return query(args);
+            },
+          },
+        },
+      });
+      const observedDeps = { ...deps, prisma: prisma as unknown as PrismaClient };
+      if (path === "Run now") {
+        await runAsTenant(who, () =>
+          startRoutineRunNow(observedDeps, {
+            routine: row,
+            userId: who.userId,
+            nonce: randomUUID(),
+            callingRoutineId: null,
+          }),
+        );
+      } else {
+        await runAsSystem("routine wake during switch", () =>
+          wakeRoutine(observedDeps, id, dueAt.toISOString()),
+        );
+      }
+      expect(await runsOf(id)).toEqual([expect.objectContaining({ threadId: who.chatId })]);
+      expect(observed).toEqual([[], []]);
+      await probe();
+      expect(observed.at(-1)).toEqual([who.chatId]);
+    },
+  );
+
+  it("rejects stale or foreign daily digest targets and retries in the owner's private chat", async () => {
+    const who = await owner();
+    await saveDozoDailyDigest(deps, who.userId, {
+      botId: who.botId,
+      minute: 8 * 60,
+      spaceId: who.spaceId,
+    });
+    const { id } = await system.routine.findFirstOrThrow({ where: { botId: who.botId } });
+    const dueAt = new Date(Math.floor((Date.now() - 5 * MINUTE) / MINUTE) * MINUTE);
+    const digest = await system.routine.update({
+      where: { id },
+      data: { threadId: who.chatId, nextRunAt: dueAt },
+    });
+    const { mine, theirs, otherSpaceChat } = await makePrivate(who);
+    await system.run.create({
+      data: {
+        spaceId: who.spaceId,
+        botId: who.botId,
+        userId: who.userId,
+        threadId: mine,
+        prompt: "Ask",
+        status: "waiting_input",
+        trigger: "user",
+      },
+    });
+    const send = (threadId: string) =>
+      runAsSystem("stale daily digest", () =>
+        dozoSendDailyDigest(deps, digest, { id: who.botId }, { id: threadId }, dueAt),
+      );
+    await expect(send(who.chatId!)).rejects.toBeInstanceOf(ChatMovedError);
+    await expect(send(theirs)).rejects.toBeInstanceOf(IsolationError);
+    await expect(send(otherSpaceChat)).rejects.toBeInstanceOf(ChatMovedError);
+    expect((await system.routine.findUniqueOrThrow({ where: { id } })).nextRunAt).toEqual(dueAt);
+    await wake(id, dueAt);
+    await wake(id, dueAt);
+    expect(
+      await system.message.findMany({
+        where: { threadId: { in: [who.mainId, who.chatId!, mine, theirs] } },
+        select: { threadId: true, role: true },
+      }),
+    ).toEqual([{ threadId: mine, role: "bot" }]);
+    expect(await runsOf(id)).toHaveLength(0);
+  });
 
   it("runs in the main chat, as before, for a bot without extra chats", async () => {
     const who = await owner(false);
@@ -160,7 +353,7 @@ describePostgres("the chat a routine posts in (PostgreSQL)", () => {
     const { id, dueAt } = await routine(who, who.chatId);
     await wake(id, dueAt);
     expect(await runsOf(id)).toEqual([expect.objectContaining({ threadId: who.chatId })]);
-    expect(await system.task.count({ where: { threadId: who.mainId } })).toBe(0);
+    expect(await system.run.count({ where: { threadId: who.mainId } })).toBe(0);
     expect(await notesIn(who.mainId)).toEqual([]);
   });
 
@@ -267,22 +460,26 @@ describePostgres("the chat a routine posts in (PostgreSQL)", () => {
     expect(await system.message.count({ where: { threadId: who.chatId! } })).toBe(0);
   });
 
-  it("keeps a group's routine in the group, for a bot that also has an extra chat", async () => {
-    const who = await owner();
-    const group = await system.chatGroup.create({
-      data: { spaceId: who.spaceId, userId: who.userId, name: "Team" },
-    });
-    await system.chatGroupMember.create({ data: { groupId: group.id, botId: who.botId } });
-    const groupThread = await system.thread.create({
-      data: { spaceId: who.spaceId, userId: who.userId, groupId: group.id },
-    });
-    const { id, dueAt } = await routine(who, groupThread.id);
-    await wake(id, dueAt);
-    expect(await runsOf(id)).toEqual([expect.objectContaining({ threadId: groupThread.id })]);
-    expect(
-      await system.task.count({ where: { threadId: { in: [who.mainId, who.chatId!] } } }),
-    ).toBe(0);
-  });
+  it.each(["shared", "private"])(
+    "keeps a group's routine in the group in %s mode",
+    async (conversationMode) => {
+      const who = await owner();
+      const group = await system.chatGroup.create({
+        data: { spaceId: who.spaceId, userId: who.userId, name: "Team" },
+      });
+      await system.chatGroupMember.create({ data: { groupId: group.id, botId: who.botId } });
+      const groupThread = await system.thread.create({
+        data: { spaceId: who.spaceId, userId: who.userId, groupId: group.id },
+      });
+      const { id, dueAt } = await routine(who, groupThread.id);
+      await system.bot.update({ where: { id: who.botId }, data: { conversationMode } });
+      await wake(id, dueAt);
+      expect(await runsOf(id)).toEqual([expect.objectContaining({ threadId: groupThread.id })]);
+      expect(
+        await system.run.count({ where: { threadId: { in: [who.mainId, who.chatId!] } } }),
+      ).toBe(0);
+    },
+  );
 
   it("never runs in another bot's chat that a routine names, nor writes a note for it", async () => {
     const who = await owner();
@@ -296,7 +493,7 @@ describePostgres("the chat a routine posts in (PostgreSQL)", () => {
     const { id, dueAt } = await routine(who, theirs);
     await wake(id, dueAt);
     expect(await runsOf(id)).toEqual([expect.objectContaining({ threadId: who.mainId })]);
-    expect(await system.task.count({ where: { threadId: theirs } })).toBe(0);
+    expect(await system.run.count({ where: { threadId: theirs } })).toBe(0);
     expect(await notesIn(who.mainId)).toEqual([]);
   });
 
@@ -334,7 +531,7 @@ describePostgres("the chat a routine posts in (PostgreSQL)", () => {
     const missed = await routine(who, who.chatId, DOZO_ROUTINE_CATCH_UP_MS + HOUR, true);
     await wake(missed.id, missed.dueAt);
     expect(await runsOf(missed.id)).toEqual([]);
-    expect(await system.task.count({ where: { threadId: who.mainId } })).toBe(0);
+    expect(await system.run.count({ where: { threadId: who.mainId } })).toBe(0);
   });
 
   it("folds a tick into the one still queued in its chat, as it does in the main chat", async () => {
@@ -351,6 +548,26 @@ describePostgres("the chat a routine posts in (PostgreSQL)", () => {
     ]);
   });
 
+  it("never retries a failed run in a shared extra chat hidden by private mode", async () => {
+    const who = await owner();
+    const { id, dueAt } = await routine(who, who.chatId);
+    await wake(id, dueAt);
+    const [failed] = await runsOf(id);
+    await system.run.update({ where: { id: failed!.id }, data: { status: "failed" } });
+    await system.routine.update({
+      where: { id },
+      data: { nextRunAt: new Date(Date.now() + 6 * HOUR) },
+    });
+    await makePrivate(who);
+    const notifications = { send: vi.fn(async () => undefined) } as never;
+    await runAsSystem("routine retry after switch", () =>
+      retryRoutineRun({ ...deps, notifications }, failed!.id),
+    );
+    expect(await runsOf(id)).toEqual([
+      expect.objectContaining({ threadId: who.chatId, status: "failed" }),
+    ]);
+  });
+
   it("retries a failed run in its open chat, and not in an archived one", async () => {
     const who = await owner();
     const { id, dueAt } = await routine(who, who.chatId);
@@ -360,12 +577,27 @@ describePostgres("the chat a routine posts in (PostgreSQL)", () => {
     // The next occurrence is far enough away for a retry to be worth it.
     await system.routine.update({
       where: { id },
-      data: { nextRunAt: new Date(Date.now() + 6 * HOUR) },
+      data: { nextRunAt: new Date(Date.now() + 6 * HOUR), prompt: "Edited after failure" },
     });
     await runAsSystem("routine retry", () => retryRoutineRun(deps, failed!.id));
     const runs = await runsOf(id);
     expect(runs).toHaveLength(2);
     expect(runs[1]).toMatchObject({ threadId: who.chatId });
+    const retried = await system.run.findUniqueOrThrow({
+      where: { id: runs[1]!.id },
+      select: {
+        prompt: true,
+        retryOfRunId: true,
+        routinePromptPluginFree: true,
+        routinePromptLength: true,
+      },
+    });
+    expect(retried).toEqual({
+      prompt: "Summarize",
+      retryOfRunId: failed!.id,
+      routinePromptPluginFree: true,
+      routinePromptLength: "Summarize".length,
+    });
 
     const later = await owner();
     const second = await routine(later, later.chatId);
@@ -382,7 +614,7 @@ describePostgres("the chat a routine posts in (PostgreSQL)", () => {
       () => undefined,
     );
     expect(await runsOf(second.id)).toHaveLength(1);
-    expect(await system.task.count({ where: { threadId: later.mainId } })).toBe(0);
+    expect(await system.run.count({ where: { threadId: later.mainId } })).toBe(0);
   });
 
   it("counts a bot's sends from every chat against the one daily limit", async () => {

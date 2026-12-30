@@ -1,7 +1,6 @@
-import { ORPCError } from "@orpc/server";
 import { dozoStartQueued, queueStartJob, wakeRun } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
-import { MODEL_REQUIRED_SEND_ERROR } from "@rakazo/core";
+import { ClientError, MODEL_REQUIRED_SEND_ERROR } from "@rakazo/core";
 import {
   createPendingSteeringRun,
   editQueuedMessage,
@@ -16,6 +15,12 @@ import { assertTeachingSendAllowed } from "../bots/taught-skills.js";
 import { resolveThreadTarget } from "../threads/thread-target.js";
 import type { RouterContext } from "./context.js";
 import { botsRunOwnModels, modelSetup } from "./shared.js";
+
+class QueuedMessageModelRequiredError extends ClientError {
+  constructor() {
+    super("BAD_REQUEST", MODEL_REQUIRED_SEND_ERROR);
+  }
+}
 
 /**
  * The caller's queued messages in a bot's chat. Every change is announced on the Space's runs
@@ -34,7 +39,7 @@ export function queuedMessageRoutes(ctx: RouterContext) {
   async function assertSendable(actor: Actor, botId: string) {
     const setup = await modelSetup(deps, actor);
     if (setup.needsModel && !(await botsRunOwnModels(deps, actor, [botId])))
-      throw new ORPCError("BAD_REQUEST", { message: MODEL_REQUIRED_SEND_ERROR });
+      throw new QueuedMessageModelRequiredError();
     await assertTeachingSendAllowed(deps.prisma, actor, botId);
   }
 

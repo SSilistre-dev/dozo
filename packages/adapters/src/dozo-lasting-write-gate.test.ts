@@ -246,6 +246,29 @@ const LASTING_WRITES = ["skill_manage", "skill_delete", "schedule_create", "sche
 // Upstream asks a person for every skill_delete and saves no Always allow rule for it.
 const ALLOWABLE_WRITES = LASTING_WRITES.filter((name) => name !== "skill_delete");
 
+// A routine keeps running after the conversation. Even with no outside input its instructions
+// need approval in Ask, and in Auto when there is no reviewer configured.
+async function expectOwnerWrite(
+  name: string,
+  mode: Mode,
+  source: Pick<NonNullable<Parameters<typeof gate>[1]>, "starter" | "trigger"> = {},
+) {
+  seen.plans.length = 0;
+  const blocks = seen.blocks.length;
+  const outcome = await gate(name, { ...source, mode });
+  if (mode !== "never" && name !== "skill_manage") {
+    expect(seen.plans).toEqual(["ask"]);
+    expect(outcome).not.toHaveProperty("call");
+    expect(seen.blocks).toHaveLength(blocks + 1);
+    expect(actionIds()).toContain("allow");
+    expect(actionIds()).toContain("deny");
+    return;
+  }
+  expect(seen.plans).toEqual(["allow"]);
+  expect(outcome).toEqual({ call: expect.objectContaining({ name }) });
+  expect(seen.blocks).toHaveLength(blocks);
+}
+
 describe("gateToolCall: a lasting write in a tainted run", () => {
   it.each(ALLOWABLE_WRITES)(
     "%s asks a person, offering Always allow to the bot's owner",
@@ -315,11 +338,8 @@ describe("gateToolCall: a lasting write in the owner's clean run", () => {
     LASTING_WRITES.filter((name) => name !== "skill_delete").flatMap((name) =>
       (["ask", "auto", "never"] as const).map((mode): [string, Mode] => [name, mode]),
     ),
-  )("%s runs freely in %s", async (name, mode) => {
-    const outcome = await gate(name, { mode });
-    expect(seen.plans).toEqual(["allow"]);
-    expect(outcome).toEqual({ call: expect.objectContaining({ name }) });
-    expect(seen.blocks).toEqual([]);
+  )("%s follows the owner's approval mode in %s", async (name, mode) => {
+    await expectOwnerWrite(name, mode);
   });
 
   it("runs a long skill without a card or a length refusal", async () => {
@@ -461,12 +481,9 @@ describe("gateToolCall: whose input started the run", () => {
     }
   });
 
-  it.each(MODES)("lets the owner's own connected chat app run freely in %s", async (mode) => {
+  it.each(MODES)("keeps the owner's mode for their connected chat app in %s", async (mode) => {
     for (const name of ["skill_manage", "schedule_create"]) {
-      seen.plans.length = 0;
-      const outcome = await gate(name, { trigger: "messaging", mode });
-      expect(seen.plans).toEqual(["allow"]);
-      expect(outcome).toEqual({ call: expect.objectContaining({ name }) });
+      await expectOwnerWrite(name, mode, { trigger: "messaging" });
     }
   });
 
@@ -483,12 +500,10 @@ describe("gateToolCall: whose input started the run", () => {
 });
 
 describe("gateToolCall: create_child_routine", () => {
-  // Upstream no longer asks for it by default (a routine counts as the owner's words); the hold
-  // after outside content below is the fork's.
-  it("runs in the owner's clean run, as an Always allow rule or Never ask also pass it", async () => {
+  it("asks by default in the owner's clean run and honors Always allow and Never ask", async () => {
     await gate("create_child_routine");
     await gate("create_child_routine", { alwaysAllow: true });
-    expect(seen.plans).toEqual(["allow", "allow"]);
+    expect(seen.plans).toEqual(["ask", "allow"]);
     expect(await gate("create_child_routine", { mode: "never" })).toEqual({
       call: expect.objectContaining({ name: "create_child_routine" }),
     });
@@ -519,12 +534,9 @@ describe("gateToolCall: a message from someone other than the bot's owner", () =
     },
   );
 
-  it.each(MODES)("lets the bot's owner's own message write in %s", async (mode) => {
+  it.each(MODES)("keeps the owner's mode for their own message in %s", async (mode) => {
     for (const name of ["skill_manage", "schedule_create"]) {
-      seen.plans.length = 0;
-      const outcome = await gate(name, { starter: "owner", mode });
-      expect(seen.plans).toEqual(["allow"]);
-      expect(outcome).toEqual({ call: expect.objectContaining({ name }) });
+      await expectOwnerWrite(name, mode, { starter: "owner" });
     }
   });
 

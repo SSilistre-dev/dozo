@@ -642,6 +642,7 @@ describe("dozoTeachWiring", () => {
 describe("typeTeachKeys", () => {
   const held = {
     id: "computer-1",
+    spaceId: "space-1",
     homeKey: "home",
     kind: "docker",
     providerRef: "ref",
@@ -661,6 +662,7 @@ describe("typeTeachKeys", () => {
     const act = vi.fn(async () => ({ completed: 3 }));
     const updateMany = vi.fn(async () => ({ count: 1 }));
     const enqueue = vi.fn(async () => undefined);
+    const releaseUserControl = vi.fn(async () => true);
     const recordKeys = vi.fn(async () => outcome as "recorded" | "idle" | "stale");
     const run = (actor: Actor = teacher, order?: { page: string; seq: number; after?: number }) =>
       typeTeachKeys(
@@ -672,6 +674,7 @@ describe("typeTeachKeys", () => {
                   id: "bot-1",
                   spaceId: "space-1",
                   userId: "ada",
+                  spaceRole: "user",
                   conversationMode: own ? "private" : "shared",
                   computer,
                 }),
@@ -683,7 +686,8 @@ describe("typeTeachKeys", () => {
               computer: { updateMany, findUnique: async () => own ?? null },
             },
             sandbox: { act },
-            jobs: { enqueue, cancel: vi.fn() },
+            events: { releaseUserControl },
+            jobs: { enqueue, cancel: vi.fn(async () => undefined) },
           } as never,
           taughtSkills: { recordKeys },
         },
@@ -692,8 +696,23 @@ describe("typeTeachKeys", () => {
         ["a", "b", "Enter"],
         order,
       );
-    return { run, act, updateMany, recordKeys };
+    return { run, act, updateMany, recordKeys, releaseUserControl };
   }
+
+  it("releases a viewer's old control lease before recording or typing any keys", async () => {
+    const viewer = typing({ ...held, controlUserId: member.userId }, "idle");
+    await expect(viewer.run(member)).rejects.toMatchObject({ kind: "FORBIDDEN" });
+    expect(viewer.releaseUserControl).toHaveBeenCalledWith({
+      spaceId: "space-1",
+      computerId: "computer-1",
+      botId: "bot-1",
+      leaseId: "lease-1",
+      reason: "released",
+    });
+    expect(viewer.recordKeys).not.toHaveBeenCalled();
+    expect(viewer.act).not.toHaveBeenCalled();
+    expect(viewer.updateMany).not.toHaveBeenCalled();
+  });
 
   it("records the keys while teaching, in one call, and keeps the computer awake", async () => {
     const { run, act, updateMany, recordKeys } = typing(held);

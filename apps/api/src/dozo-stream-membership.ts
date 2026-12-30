@@ -1,9 +1,9 @@
 import { setImmediate } from "node:timers";
-import { ORPCError } from "@orpc/server";
 import type { Actor, ProductEvent } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { dozoAccessTokenStillValid, Prisma, runAsSystem } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
+import { dozoStreamAccessLost } from "./rpc-errors.js";
 
 /** Who an open stream answers to, and what they signed in with. */
 export type DozoStreamCaller = {
@@ -48,7 +48,7 @@ function read<T>(prisma: Db, query: Prisma.Sql) {
  * rare event, such as a chat alert, checked before each one.
  */
 export async function dozoEnsureStreamCaller(prisma: Db, caller: DozoStreamCaller): Promise<void> {
-  if (!(await stillAllowed(prisma, caller))) throw new ORPCError("UNAUTHORIZED");
+  if (!(await stillAllowed(prisma, caller))) throw dozoStreamAccessLost();
 }
 
 async function stillAllowed(prisma: Db, caller: DozoStreamCaller) {
@@ -72,7 +72,7 @@ const oneTurn = () => new Promise<typeof NOT_READY>((resolve) => setImmediate(re
 
 /**
  * A live stream's frames for as long as the caller may still read its Space, for frames with no
- * chat sequence to check against: board changes, roster and Space change signals, chat alerts.
+ * chat sequence to check against: collection changes, roster and Space change signals, chat alerts.
  * Before passing a frame on it takes every frame the source already holds behind it, then checks
  * once and passes them all, so a burst costs one query. Each frame it passes was there before a
  * check that found the caller allowed; one that arrives during the check waits for the next. A
@@ -123,7 +123,7 @@ export function dozoWhileAllowed<T>(
         ended = { done: true, value: undefined };
         // Not awaited: closing waits behind a read still in flight.
         void bestEffort("close a stream whose caller lost access", frames.return(undefined));
-        throw new ORPCError("UNAUTHORIZED");
+        throw dozoStreamAccessLost();
       }
       checked = batch.slice(1);
       return { done: false, value: batch[0] as T };
@@ -176,7 +176,7 @@ export function dozoWhileMember(
       if (next.done || next.value.seq <= checkedThrough) return next;
       if (await stillMember(next.value)) return next;
       await events.return(undefined);
-      throw new ORPCError("UNAUTHORIZED");
+      throw dozoStreamAccessLost();
     },
     return: (value) => events.return(value),
     throw: (error) => events.throw(error),

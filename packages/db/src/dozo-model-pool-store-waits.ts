@@ -5,6 +5,7 @@
 
 import type { PrismaClient } from "./database/client.js";
 import { Prisma } from "./database/client.js";
+import { lockRows } from "./database/row-locks.js";
 import { THREAD_LOCK_TRANSACTION_OPTIONS } from "./database/transaction-retry.js";
 import type { Db } from "./dozo-model-pool-store-db.js";
 
@@ -47,7 +48,7 @@ export async function queueRunForAccount(
   plan: (since: Date) => { wakeAt: Date; known: boolean } | undefined,
 ): Promise<{ wakeAt: Date; since: Date } | undefined> {
   return db.$transaction(async (tx) => {
-    await tx.$queryRaw`SELECT id FROM threads WHERE id = ${run.threadId} FOR UPDATE`;
+    await lockRows(tx, { threads: run.threadId });
     if (await unreadSteering(tx, run)) return undefined;
     const [earlier] = await tx.$queryRaw<Array<{ since: Date; opensAt: Date }>>`
       SELECT "since" AT TIME ZONE 'UTC' AS "since", "opensAt" AT TIME ZONE 'UTC' AS "opensAt"

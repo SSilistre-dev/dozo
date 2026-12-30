@@ -1,11 +1,12 @@
 import { randomBytes } from "node:crypto";
 import type { SecretStore } from "@rakazo/adapter-kit";
-import { VAULT_ITEM_LIMIT } from "@rakazo/contracts";
+import { PAIRED_DEVICE_KIND, VAULT_ITEM_LIMIT } from "@rakazo/contracts";
 import { ClientError, retry } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
-import { runAsSystem } from "@rakazo/db";
+import { lockRows, runAsSystem } from "@rakazo/db";
 import { readDeviceCapabilities } from "./dozo-device-capabilities.js";
 import { encodeDeviceLogin } from "./dozo-device-login.js";
+import { PHONE_PLATFORMS } from "./dozo-phone-protocol.js";
 import { newVaultItemName } from "./secrets/bot-secrets.js";
 import { persistPreparedSecret } from "./secrets/secret-persistence.js";
 import { sealVaultValue } from "./secrets/vault/vault-values.js";
@@ -33,13 +34,16 @@ function isUniqueViolation(error: unknown): boolean {
 }
 
 /** The name of the item this computer's handle is linked to, if it is. */
-async function linkedName(prisma: PrismaClient, deviceId: string, handle: string) {
+async function linkedName(prisma: PrismaClient, device: Device, handle: string) {
   const rows = await runAsSystem(
     "read a linked login's name",
     () =>
       prisma.$queryRaw<{ name: string }[]>`
       SELECT v.name AS name FROM dozo_device_logins l JOIN vault_credentials v ON v.id = l."credentialId"
-      WHERE l."deviceId" = ${deviceId} AND l.handle = ${handle}`,
+      JOIN user_devices d ON d.id = l."deviceId"
+      WHERE l."deviceId" = ${device.id} AND l.handle = ${handle}
+        AND v."userId" = ${device.userId} AND d."userId" = v."userId" AND d."revokedAt" IS NULL
+        AND d.kind = ${PAIRED_DEVICE_KIND.computer} AND d.platform <> ALL(${[...PHONE_PLATFORMS]}::text[])`,
   );
   return rows[0]?.name;
 }
@@ -54,7 +58,7 @@ export async function createDeviceLogin(
   device: Device,
   input: { title: string; origin: string; handle: string },
 ): Promise<{ name: string; created: boolean }> {
-  const known = await linkedName(prisma, device.id, input.handle);
+  const known = await linkedName(prisma, device, input.handle);
   if (known) return { name: known, created: false };
   const scope = { userId: device.userId, spaceId: "", vault: "account" as const };
   // Each try picks a free name again; only a collision on the unique name is tried again.
@@ -82,10 +86,12 @@ export async function createDeviceLogin(
           runAsSystem("save a linked login", () =>
             prisma.$transaction(async (tx) => {
               // The vault's own order for a write: the owner's row, then the count under it.
-              await tx.$queryRaw`SELECT id FROM "user" WHERE id = ${device.userId} FOR UPDATE`;
+              await lockRows(tx, { user: device.userId });
               // A computer disconnected meanwhile has already had its links removed.
               const live = await tx.$queryRaw<{ id: string }[]>`
-              SELECT id FROM user_devices WHERE id = ${device.id} AND "revokedAt" IS NULL FOR SHARE`;
+              SELECT id FROM user_devices WHERE id = ${device.id} AND "userId" = ${device.userId}
+                AND "revokedAt" IS NULL AND kind = ${PAIRED_DEVICE_KIND.computer}
+                AND platform <> ALL(${[...PHONE_PLATFORMS]}::text[]) FOR SHARE`;
               if (!live.length)
                 throw new ClientError(
                   "UNAUTHORIZED",
@@ -118,7 +124,7 @@ export async function createDeviceLogin(
       } catch (error) {
         if (!isUniqueViolation(error)) throw error;
         // The same handle saved by a request that raced this one, or the name taken meanwhile.
-        const raced = await linkedName(prisma, device.id, input.handle);
+        const raced = await linkedName(prisma, device, input.handle);
         if (raced) return { name: raced, created: false };
         throw error;
       }

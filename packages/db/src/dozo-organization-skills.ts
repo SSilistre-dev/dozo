@@ -1,10 +1,10 @@
 import { ClientError, skillNameKey } from "@rakazo/core";
-import { isOwnerRole } from "./billing/billing.js";
+import { GUEST_ROLE, isOwnerRole } from "./billing/billing.js";
 import type { PrismaClient } from "./database/client.js";
 import { Prisma } from "./database/client.js";
 import { IsolationError } from "./database/scope.js";
 import { availableInSpace } from "./spaces/availability.js";
-import { availableSkillsIn } from "./spaces/organization-items.js";
+import { agentListFiltersFor, availableSkillsIn } from "./spaces/organization-items.js";
 
 type Scope = { spaceId: string; userId: string };
 type Raw = Pick<PrismaClient, "$queryRaw">;
@@ -64,6 +64,52 @@ export async function organizationLibrarySkillIds(db: Raw, scope: Scope): Promis
 }
 
 /**
+ * One read for the thread's speaker labels and the runner's preferences and catalog. The
+ * non-guest check is sharingContext's, including LIVE_ORGANIZATION. The owner's library has its own rules
+ * for invited guests. A missing or retiring Space takes the regular relation reads.
+ */
+export async function readRunSpace(db: Raw, scope: Scope & { threadId: string }) {
+  const [row] = await db.$queryRaw<
+    {
+      organizationId: string | null;
+      allowPersonalPlugins: boolean;
+      memberIds: string[];
+      library: string[];
+      hidden: string[];
+      labs: string[];
+      timezone: string | null;
+      composerModelPicker: boolean | null;
+    }[]
+  >(Prisma.sql`
+    SELECT CASE WHEN m.role <> ${GUEST_ROLE} THEN o.id END AS "organizationId",
+      o."allowPersonalPlugins",
+      ARRAY(SELECT sm.id FROM space_members sm WHERE sm."spaceId" = s.id LIMIT 2) AS "memberIds",
+      ARRAY(SELECT k."skillId" FROM (${organizationLibrarySql(scope)}) k) AS library,
+      COALESCE(u."hiddenBuiltinSkills", ARRAY[]::text[]) AS hidden,
+      COALESCE(u.labs, ARRAY[]::text[]) AS labs, u.timezone, u."composerModelPicker"
+    FROM spaces s
+    JOIN threads t ON t."spaceId" = s.id AND t.id = ${scope.threadId}
+    JOIN organization o ON o.id = s."organizationId"
+    JOIN "user" u ON u.id = ${scope.userId}
+    LEFT JOIN member m ON m."organizationId" = o.id AND m."userId" = u.id
+    WHERE s.id = ${scope.spaceId} AND EXISTS (
+      SELECT 1 FROM spaces home WHERE home."organizationId" = o.id
+        AND home."isDefault" AND home."deletingAt" IS NULL
+    )`);
+  if (!row) return undefined;
+  const { connections, skills } = agentListFiltersFor(scope, row);
+  return {
+    spaceId: scope.spaceId,
+    userId: scope.userId,
+    user: { labs: row.labs, timezone: row.timezone, composerModelPicker: row.composerModelPicker },
+    connections,
+    skills: withLibrarySkills(skills, row.library),
+    hidden: new Set(row.hidden.map((name) => name.toLowerCase())),
+    memberships: row.memberIds.map((id) => ({ id })),
+  };
+}
+
+/**
  * The skills a person reads in a Space: upstream's `availableSkillsIn` (their own and their
  * organization's, under its rule on personal plugins), and the organization library's. For reading
  * only: changing a skill keeps the owner's lookup, so only the owner ever changes a library skill.
@@ -78,6 +124,13 @@ export async function skillsReadableInSpace(
     own ?? availableSkillsIn(db, scope),
     organizationLibrarySkillIds(db, scope),
   ]);
+  return withLibrarySkills(available, library);
+}
+
+function withLibrarySkills(
+  available: Prisma.AgentSkillWhereInput & { OR: Prisma.AgentSkillWhereInput[] },
+  library: string[],
+) {
   return {
     ...available,
     OR: library.length ? [...available.OR, { source: "user", id: { in: library } }] : available.OR,

@@ -150,11 +150,11 @@ describePostgres("one-time waits (PostgreSQL)", () => {
     await runAsSystem("one-time wait wake", () =>
       wakeRoutine(deps as unknown as ExecutorDeps, id, deadline.toISOString()),
     );
-    const runs = await system.run.findMany({ where: { routineId: id }, include: { task: true } });
+    const runs = await system.run.findMany({ where: { routineId: id }, omit: { prompt: false } });
     expect(runs).toEqual([
       expect.objectContaining({ threadId: owner.threadId, trigger: "routine" }),
     ]);
-    expect(runs[0]?.task.prompt).toMatch(/one-time wait on HTTPS endpoint ended after 45 minutes/);
+    expect(runs[0]?.prompt).toMatch(/one-time wait on HTTPS endpoint ended after 45 minutes/);
     expect(await system.routine.findUnique({ where: { id } })).toMatchObject({
       active: false,
       nextRunAt: null,

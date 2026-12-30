@@ -5,6 +5,7 @@ import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import RoutineDetail from "../../app/routine";
+import { accountRpcQuery, queryClient } from "../query/query";
 
 const state = vi.hoisted(() => ({
   useBotRoutines: vi.fn(),
@@ -29,28 +30,27 @@ vi.mock("./routine-store", () => ({
 }));
 vi.mock("../native/native-controls", () => ({ iosAtLeast: () => false }));
 vi.mock("../api/api", () => ({
-  rpc: vi.fn(),
+  captureApiRequestContext: async () => ({
+    apiBase: "http://api.test",
+    headers: {},
+    sessionGeneration: 1,
+    selectionGeneration: 0,
+  }),
+  rpc: async (method: string) => {
+    if (method === "me") return { timezone: "Pacific/Auckland" };
+    if (method === "messaging/status") return { identities: [], providers: [] };
+    if (method === "messaging/installations/list") return { installations: [] };
+    throw new Error(`Unexpected request: ${method}`);
+  },
   currentApiBase: () => "http://api.test",
   selectedSpaceId: () => "space-1",
 }));
 vi.mock("../api/session", () => ({ currentSessionGeneration: () => 1 }));
 vi.mock("../native/native", () => ({ native: {}, useMobileTokens: () => ({}) }));
-vi.mock("./cron", () => ({ cronLabels: () => ({}) }));
 vi.mock("../layout/side-insets", () => ({ useSideInsets: () => ({}) }));
 vi.mock("../api/user-error", () => ({
   errorText: (cause: unknown, fallback: string) =>
     cause instanceof Error && cause.message ? cause.message : fallback,
-}));
-vi.mock("./routine", () => ({
-  deviceTimeZone: () => "UTC",
-  routineTriggerRows: (routine: { webhookEnabled?: boolean }) => [
-    "Every day at 9:00 AM",
-    ...(routine.webhookEnabled ? ["Webhook"] : []),
-  ],
-  routineWebTriggers: (routine: { webhookEnabled?: boolean; messageProvider?: string | null }) => [
-    ...(routine.webhookEnabled ? [{ key: "webhookEnabled", label: "Webhook" }] : []),
-    ...(routine.messageProvider ? [{ key: "messageProvider", label: "Chat" }] : []),
-  ],
 }));
 vi.mock("../../components/settings/settings-group", () => ({
   SettingsGroup: ({ children, footer }: { children?: ReactNode; footer?: string }) =>
@@ -170,6 +170,7 @@ let container: HTMLDivElement;
 
 beforeEach(async () => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  await queryClient.fetchQuery(accountRpcQuery("me"));
   state.saveBotRoutine.mockReset().mockImplementation(async () => ({ id: "routine-2" }));
   state.useBotRoutines.mockReset().mockReturnValue({ routines: [], failedSinceShown: false });
   container = document.createElement("div");
@@ -180,6 +181,7 @@ beforeEach(async () => {
 
 afterEach(() => {
   act(() => root.unmount());
+  queryClient.clear();
   container.remove();
   vi.unstubAllGlobals();
 });
@@ -204,7 +206,13 @@ it("keeps Save off on a named new routine until a trigger is chosen, and says wh
   await press("Save");
   expect(state.saveBotRoutine).toHaveBeenCalledWith(
     "bot-1",
-    { create: expect.objectContaining({ name: "Daily report", crons: [expect.any(String)] }) },
+    {
+      create: expect.objectContaining({
+        name: "Daily report",
+        crons: [expect.any(String)],
+        timezone: "Pacific/Auckland",
+      }),
+    },
     { addsWebhook: false },
   );
 });

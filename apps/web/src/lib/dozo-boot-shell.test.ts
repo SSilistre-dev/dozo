@@ -54,6 +54,20 @@ describe("app preload", () => {
     expect(preloads()).toEqual(["/assets/app.js", "/assets/a.js", "/assets/b.js"]);
   });
 
+  it.each([
+    "/app/artifacts/a",
+    "/app/board",
+    "/app/c/ask",
+    "/app/calendar",
+    "/app/collections/items",
+    "/app/dashboard",
+    "/app/mail",
+    "/app/x/link",
+  ])("leaves the chat shell off %s for returning visitors", (path) => {
+    expect(runAt(path, 1280, { [SIGNED_IN_BEFORE_KEY]: "1" }).chat).toBeUndefined();
+    expect(preloads()).toEqual(["/assets/app.js"]);
+  });
+
   it("asks for the app's file on every page but the sign-in ones, and for the shell's on no other", () => {
     runAt("/app");
     expect(preloads()).toEqual(["/assets/app.js"]);

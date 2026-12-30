@@ -7,6 +7,12 @@ import {
   HTTP_ROUTE_EXEMPTIONS,
   ROUTE_DATA,
 } from "./dozo-isolation-http-exemptions.js";
+import type { MatrixTarget } from "./dozo-isolation-inputs.test-support.js";
+import {
+  contractProcedures,
+  generateInputs,
+  mixedVariants,
+} from "./dozo-isolation-inputs.test-support.js";
 import {
   DESIGNED_SHARING,
   DESIGNED_SHARING_SOMETIMES,
@@ -19,6 +25,97 @@ import { UNREACHED_EXEMPTIONS } from "./dozo-isolation-unreached-exemptions.js";
 // (dozo-isolation-*.postgres.test.ts); a row that cannot mean anything is caught here, offline.
 
 const repeated = (keys: string[]) => keys.filter((key, at) => keys.indexOf(key) !== at);
+
+describe("isolation inputs", () => {
+  const target = (label: "P" | "B"): MatrixTarget => ({
+    label,
+    spaceId: label,
+    organizationId: label,
+    canaries: [],
+    notes: [],
+    ids: {
+      botId: `${label}-bot`,
+      messageId: `${label}-main`,
+      groupId: `${label}-group`,
+      groupMessageId: `${label}-group-message`,
+      sideThreadId: `${label}-side`,
+      sideMessageId: `${label}-side-message`,
+      waitBotId: `${label}-idle`,
+      eraseComputerId: `${label}-computer`,
+      cardMessageId: `${label}-card`,
+      eventServerId: `${label}-server`,
+      routineId: `${label}-routine`,
+      probeCredentialId: `${label}-key`,
+      probeModelId: `${label}-model`,
+    },
+  });
+  const foreign = target("P");
+  const own = target("B");
+  const procedures = contractProcedures();
+  const inputs = (path: string) => {
+    const procedure = procedures.find((entry) => entry.path === path);
+    if (!procedure) throw new Error(`missing procedure ${path}`);
+    expect(
+      ISOLATION_EXEMPTIONS.filter(
+        (row) =>
+          row.path === path && (row.kind !== "no-target" || row.fields?.includes("serverId")),
+      ),
+      path,
+    ).toEqual([]);
+    return generateInputs(procedure, (key) => foreign.ids[key]) ?? [];
+  };
+  const mixed = (path: string) =>
+    inputs(path).flatMap((variant) =>
+      mixedVariants(variant, foreign, own).map((other) => other.input),
+    );
+
+  it("addresses the same private card and the correct messages in each chat", () => {
+    expect(inputs("dashboard/list").map((v) => v.input)).toContainEqual({ botId: "P-idle" });
+    expect(inputs("dashboard/dismiss").map((v) => v.input)).toContainEqual({
+      messageId: "P-card",
+      blockIndex: 0,
+    });
+    expect(inputs("threads/replies").map((v) => v.input)).toEqual(
+      expect.arrayContaining([
+        { botId: "P-bot", messageId: "P-main" },
+        { groupId: "P-group", messageId: "P-group-message" },
+        { botId: "P-bot", sideThreadId: "P-side", messageId: "P-side-message" },
+      ]),
+    );
+  });
+
+  it("can borrow one foreign id while keeping the caller's other ids", () => {
+    expect(mixed("computer/erase")).toEqual(
+      expect.arrayContaining([
+        { botId: "B-idle", expectedComputerId: "P-computer" },
+        { botId: "P-idle", expectedComputerId: "B-computer" },
+      ]),
+    );
+    expect(mixed("models/testCompatibleModel")).toContainEqual({
+      credentialId: "P-key",
+      modelId: "B-model",
+    });
+    expect(mixed("routines/mcpEventTypes")).toContainEqual({
+      botId: "B-bot",
+      serverId: "P-server",
+    });
+    for (const [path, owner] of [
+      ["routines/create", { botId: "B-bot" }],
+      ["routines/update", { routineId: "B-routine" }],
+    ] as const) {
+      expect(mixed(path)).toContainEqual(
+        expect.objectContaining({
+          ...owner,
+          crons: [],
+          watch: { kind: "mcp", mcpEvent: { serverId: "P-server", name: "change" } },
+        }),
+      );
+      expect(
+        inputs(path).some(({ input }) => (input as { crons: string[] }).crons.length > 0),
+      ).toBe(true);
+    }
+  });
+});
 
 describe("isolation exemptions", () => {
   it("list each case once, with a reason", () => {

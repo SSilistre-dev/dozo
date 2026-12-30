@@ -125,22 +125,12 @@ export async function reviseInTransaction(
       author: await loadMessageAuthor(tx, actor.userId),
     });
   }
-  const task = await tx.task.create({
-    data: {
-      spaceId: actor.spaceId,
-      botId,
-      threadId,
-      userId: actor.userId,
-      prompt: revision.kind === "edit" ? buildSendPrompt(revision.text, []) : target.run.taskPrompt,
-      status: "queued",
-    },
-  });
   const run = await tx.run.create({
     data: {
       spaceId: actor.spaceId,
       botId,
       threadId,
-      taskId: task.id,
+      prompt: revision.kind === "edit" ? buildSendPrompt(revision.text, []) : target.run.prompt,
       userId: actor.userId,
       status: "queued",
       trigger: "user",

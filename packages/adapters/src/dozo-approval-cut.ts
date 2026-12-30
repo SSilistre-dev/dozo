@@ -6,9 +6,14 @@ export function approvalCuts(): number {
   return cuts;
 }
 
+/** Upstream's `fitDetail` cut a card's detail, which it says on the card; that is a cut too. */
+export function dozoNoteCut(): void {
+  cuts++;
+}
+
 /**
  * Upstream's `truncate` (approval-ask.ts calls this), which also counts each cut. A card's text
- * is only ever cut here, so a count that did not move means the card shows everything.
+ * is only ever cut here or noted by dozoNoteCut, so a count that did not move means the card shows everything.
  */
 export function dozoTruncate(
   value: string,

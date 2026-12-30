@@ -61,6 +61,7 @@ export function preloadFiles(
   }
   const app = filesOf(bundle, "/src/dozo-full-app.tsx", loaded);
   const shell = filesOf(bundle, "/pages/dozo-signed-in.tsx", new Set([...loaded, ...app]));
+  shell.push(...filesOf(bundle, "/pages/dozo-shell.tsx", new Set([...loaded, ...app, ...shell])));
   return { entry, app, shell };
 }
 

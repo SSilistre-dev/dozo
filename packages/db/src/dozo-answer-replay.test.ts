@@ -47,7 +47,6 @@ function pendingApprovalCard() {
       }),
       findUnique: vi.fn(async () => ({ status: state.runStatus })),
     },
-    task: { update: vi.fn(async () => ({ id: "task-1" })) },
     // bot-1 is bot-owner's (dozo-space-owner-answers.ts).
     bot: {
       count: vi.fn(async ({ where }: { where: { id: string; userId: string } }) =>
@@ -142,7 +141,9 @@ describe("who answers an approval card", () => {
     const { prisma, state } = pendingApprovalCard();
     const second = first === "user-1" ? "bot-owner" : "user-1";
 
-    await expect(answerRunInput(prisma, { ...answer, answeredByUserId: first })).resolves.toBe(true);
+    await expect(answerRunInput(prisma, { ...answer, answeredByUserId: first })).resolves.toBe(
+      true,
+    );
     await expect(
       answerRunInput(prisma, { ...answer, answeredByUserId: second, answer: "deny" }),
     ).resolves.toBe(false);

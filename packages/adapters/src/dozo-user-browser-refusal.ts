@@ -11,6 +11,9 @@ const CHANGED =
 export const MOVED = "The browser shows another site than the one the user approved. Ask again.";
 const TOKEN_RUN = "The browser on the user's computer is not used for a message sent with a token.";
 
+const SCRIPT =
+  "Scripts do not run in the browser on the user's computer. Use browser_navigate, browser_snapshot and browser_act.";
+
 /**
  * Why a call to the user's browser may not run, after it records what its approval allowed; or
  * nothing. Only a call this browser's approval saw runs: one that reached the user's computer
@@ -18,6 +21,7 @@ const TOKEN_RUN = "The browser on the user's computer is not used for a message 
  * runs only on the site its card named (kept with its effect), and only on that computer.
  */
 export async function refusal(ctx: RunContext, call: ToolCall, route: Route) {
+  if (call.name === "browser_run") return call.finish({ error: SCRIPT });
   if (await runCameByToken(ctx)) return call.finish({ error: TOKEN_RUN });
   const asked = userBrowserAsk(call.args);
   if (!asked) return call.finish({ error: CHANGED });

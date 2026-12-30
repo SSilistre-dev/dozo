@@ -91,23 +91,13 @@ describePostgres("a bot's stats (PostgreSQL)", () => {
     owner: { id: string; threadId: string },
     more: { status: string; trigger: string; completedAt?: Date; by?: Actor },
   ) {
-    const task = await system.task.create({
-      data: {
-        spaceId: actor.spaceId,
-        userId: (more.by ?? actor).userId,
-        botId: owner.id,
-        threadId: owner.threadId,
-        prompt: "Private prompt text",
-        status: more.status,
-      },
-    });
     await system.run.create({
       data: {
         spaceId: actor.spaceId,
         userId: (more.by ?? actor).userId,
         botId: owner.id,
         threadId: owner.threadId,
-        taskId: task.id,
+        prompt: "Private prompt text",
         status: more.status,
         trigger: more.trigger,
         completedAt: more.completedAt,

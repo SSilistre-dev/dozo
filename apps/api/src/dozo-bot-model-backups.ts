@@ -1,6 +1,11 @@
 import type { ModelRoleChoice } from "@rakazo/contracts";
 import { canonicalPiProviderId, modelRoleChoiceKey } from "@rakazo/contracts";
-import { assertCanChangeBot, readBotModelBackups, writeBotModelBackups } from "@rakazo/db";
+import {
+  assertCanChangeBot,
+  lockRows,
+  readBotModelBackups,
+  writeBotModelBackups,
+} from "@rakazo/db";
 import type { RouterContext } from "./routes/context.js";
 
 /**
@@ -22,7 +27,7 @@ export function dozoBotModelBackupsRoutes(ctx: RouterContext) {
         await assertCanChangeBot(deps.prisma, context.actor, bot);
         // One save at a time per bot: the saved list it keeps rows from is the one it replaces.
         const backups = await deps.prisma.$transaction(async (tx) => {
-          await tx.$queryRaw`SELECT 1 FROM "bots" WHERE "id" = ${bot.id} FOR UPDATE`;
+          await lockRows(tx, { bots: bot.id });
           // A row another member pinned to their own connection stays as they saved it while it
           // is unchanged, so anyone may add, move or remove the others. Only rows of this bot's
           // saved list count: a new or changed row is checked as the saver's own.

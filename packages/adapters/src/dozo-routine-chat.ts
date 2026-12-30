@@ -1,16 +1,22 @@
-import type { PrismaClient, ThreadEvents } from "@rakazo/db";
+import type { Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   appendEventInTransaction,
+  assertBotChatOpen,
+  assertThreadVisible,
+  ChatMovedError,
   createThreadMessageInTransaction,
   dozoBotChatOf,
+  isHiddenExtraChat,
+  isPrivateBot,
   isUniqueViolation,
+  lockRows,
   THREAD_LOCK_TRANSACTION_OPTIONS,
 } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
 
 /**
  * Where a bot's routine posts: the chat it was made in or pointed at (`routines.threadId`), when
- * that is one of the bot's extra chats (`dozo_bot_chats`). Schedules, one-time waits, change
+ * that is one of the shared bot's extra chats (`dozo_bot_chats`). Schedules, one-time waits, change
  * triggers, the daily digest, retries and Run now all go through here, so quiet hours, the 12-hour
  * catch-up, the daily send limit and the queue meet the same chat. Without a chat, or one that is
  * not the bot's, it is the bot's main chat, as before.
@@ -29,10 +35,15 @@ export type DozoRoutineThread = { id: string; dozoArchivedChat?: DozoArchivedRou
 export async function dozoRoutineThread(
   deps: { prisma: Pick<PrismaClient, "$queryRaw"> },
   routine: { threadId: string | null; spaceId: string },
-  bot: { id: string; thread: { id: string } },
-  /** The thread upstream already accepted: the bot's main chat or one of its groups. */
+  bot: { id: string; conversationMode: string; thread: { id: string } },
+  /** The main, member or group chat accepted by routineHomeThreadId. */
   found: { id: string } | null,
 ): Promise<DozoRoutineThread> {
+  // A private bot hides every shared chat, including its name and archive state.
+  if (isPrivateBot(bot)) {
+    if (!found) throw new ChatMovedError();
+    return found;
+  }
   // A routine pointed at one of the bot's extra chats runs there, whatever upstream resolved as
   // its home thread (for an extra chat it falls back to the main chat); a group or the main chat
   // already resolved correctly and needs no lookup.
@@ -46,10 +57,30 @@ export async function dozoRoutineThread(
     if (chat?.archived)
       return {
         id: found?.id ?? bot.thread.id,
-        dozoArchivedChat: { chatId: routine.threadId, name: chat.name, archivedAt: chat.archivedAt },
+        dozoArchivedChat: {
+          chatId: routine.threadId,
+          name: chat.name,
+          archivedAt: chat.archivedAt,
+        },
       };
   }
   return found ?? { id: bot.thread.id };
+}
+
+/** Hold off a mode switch until the run or message commits. A switch that won means retry. */
+export async function lockDozoRoutineChat(
+  tx: Prisma.TransactionClient,
+  actor: { spaceId: string; userId: string },
+  threadId: string,
+): Promise<void> {
+  const [locked] = await lockRows(
+    tx,
+    { threads: threadId },
+    { mode: "keyShare", spaceId: actor.spaceId },
+  );
+  if (!locked) throw new ChatMovedError();
+  await assertThreadVisible(tx, actor, threadId);
+  await assertBotChatOpen(tx, threadId);
 }
 
 /** True when `threadId` is an open extra chat of the bot: a retry or test run may post there. */
@@ -59,7 +90,13 @@ export async function dozoOpenRoutineChat(
 ): Promise<boolean> {
   if (!input.threadId) return false;
   const chat = await dozoBotChatOf(db, { ...input, threadId: input.threadId });
-  return chat !== null && !chat.archived;
+  if (!chat || chat.archived) return false;
+  const [locked] = await lockRows(
+    db,
+    { threads: input.threadId },
+    { mode: "keyShare", spaceId: input.spaceId },
+  );
+  return Boolean(locked) && !(await isHiddenExtraChat(db, input.threadId));
 }
 
 /** What the main chat shows, in the routine owner's language, for a routine of an archived chat. */
@@ -108,6 +145,8 @@ export async function dozoNoteRoutineChat(
         blocks,
         clientNonce,
       });
+      // The message now holds a reference to the main chat. Discard the note if it was hidden.
+      await assertBotChatOpen(tx, threadId);
       const event = await appendEventInTransaction(tx, {
         spaceId: routine.spaceId,
         threadId,

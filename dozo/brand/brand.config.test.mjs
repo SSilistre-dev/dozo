@@ -265,12 +265,16 @@ describe("shipped brand.json", () => {
     }
     for (const entry of shipped.literals) assert.equal(entry.file, undefined, entry.find);
     const signIn = shipped.anchored.filter((rule) => rule.reason.startsWith("sign-in label"));
-    assert.deepEqual([...new Set(signIn.map((rule) => rule.file))].sort(), [
+    // Each screen needs the import and its label. Onboarding also labels the provider picker.
+    assert.deepEqual(signIn.map((rule) => rule.file).sort(), [
+      "apps/mobile/components/models/model-sign-in-action.tsx",
       "apps/mobile/components/models/model-sign-in-action.tsx",
       "apps/web/src/pages/model-settings/connection-controls.tsx",
+      "apps/web/src/pages/model-settings/connection-controls.tsx",
+      "apps/web/src/pages/onboarding/use-onboarding-model.ts",
+      "apps/web/src/pages/onboarding/use-onboarding-model.ts",
       "apps/web/src/pages/onboarding/use-onboarding-model.ts",
     ]);
-    assert.equal(signIn.length, 6);
     const anchored = shipped.anchored.map((rule) => `${rule.file}\0${rule.find}`);
     assert.equal(new Set(anchored).size, anchored.length);
     const texts = shipped.allow.text.map((e) => `${e.file}\0${e.text}`);

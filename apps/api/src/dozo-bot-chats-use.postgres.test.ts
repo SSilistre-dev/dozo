@@ -24,6 +24,7 @@ import {
   createThreadEvents,
   createThreadMessageInTransaction,
   dozoSideChatBotId,
+  IsolationError,
   readAccountExport,
   runAsTenant,
   searchHistory,
@@ -33,6 +34,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { markAppConnected } from "./account/onboarding.js";
 import { createOwnedArtifact } from "./content/artifacts.js";
 import { dozoImportChat } from "./dozo-bot-chats.js";
+import { dozoOwnSideChat } from "./dozo-chat-target.js";
 import { queueMcpConnectedRun } from "./integrations/mcp-approval.js";
 import type { RouterDeps } from "./router.js";
 import { createRouter } from "./router.js";
@@ -221,6 +223,119 @@ describePostgres("using a bot's extra chat (PostgreSQL)", () => {
     await call(mine.actor, "dozoChats/archive", { chatId: mine.chatId, archived: true });
     expect((await record(mine.actor, mine.botId, mine.chatId)).status).not.toBe(200);
     expect(await system.message.count({ where: { threadId: mine.chatId, role: "user" } })).toBe(1);
+  });
+
+  it("refuses stale extra chat sends, meetings and side chats after a switch to private mode", async () => {
+    const { actor, botId, chatId, mainId } = await setup();
+    await botSays(chatId, botId, actor.spaceId, "Anchor");
+    const { id: messageId } = await system.message.findFirstOrThrow({
+      where: { threadId: chatId },
+    });
+    const start = () =>
+      call(actor, "threads/startSideChat", { botId, messageId, clientNonce: randomUUID() });
+    const started = await start();
+    expect(started.status).toBe(200);
+    const sideThreadId = started.json.id as string;
+    const ownSide = () =>
+      runAsTenant(actor, () => dozoOwnSideChat(prisma, actor, botId, sideThreadId));
+    expect(await ownSide()).toBe(true);
+    const stored = randomUUID();
+    const remove = vi.fn(async () => undefined);
+    const put = vi.fn(async () => {
+      // The audience changed after preflight but before the row could be committed.
+      await system.bot.update({ where: { id: botId }, data: { conversationMode: "private" } });
+      return { id: stored };
+    });
+    const upload = () =>
+      runAsTenant(actor, () =>
+        createOwnedArtifact({ prisma, artifacts: { put, remove } as never }, actor, {
+          botId,
+          expectedThreadId: sideThreadId,
+          name: "stale.txt",
+          mimeType: "text/plain",
+          contentBase64: Buffer.from("private").toString("base64"),
+        }),
+      );
+    await expect(upload()).rejects.toBeInstanceOf(IsolationError);
+    expect(remove).toHaveBeenCalledWith(stored, expect.anything());
+    expect(await system.artifact.count({ where: { botId } })).toBe(0);
+    await expect(ownSide()).rejects.toBeInstanceOf(IsolationError);
+    put.mockClear();
+    await expect(upload()).rejects.toBeInstanceOf(IsolationError);
+    expect(put).not.toHaveBeenCalled();
+    expect((await start()).status).toBe(404);
+    expect((await call(actor, "threads/get", { botId, sideThreadId })).status).toBe(404);
+    expect((await send(actor, { botId, sideThreadId }, "Old side")).status).toBe(404);
+    expect((await send(actor, { chatBotId: botId, chatId }, "Old extra")).status).toBe(404);
+    const meeting = await call(actor, "threads/send", {
+      botId,
+      expectedThreadId: chatId,
+      meetingTranscript: "Old meeting",
+      clientNonce: randomUUID(),
+    });
+    expect(meeting.status).toBe(409);
+    const own = await snapshot(actor, { botId });
+    expect(own.messages).toEqual([]);
+    expect((await send(actor, { botId, expectedThreadId: own.threadId }, "Private")).status).toBe(
+      200,
+    );
+    expect(await system.run.findMany({ where: { botId }, select: { threadId: true } })).toEqual([
+      { threadId: own.threadId },
+    ]);
+    expect(
+      await system.message.count({
+        where: { threadId: { in: [chatId, sideThreadId, mainId] }, role: "user" },
+      }),
+    ).toBe(0);
+  });
+
+  async function routineAfterPrivateSwitch() {
+    const { actor, botId, chatId } = await setup();
+    const created = await call(actor, "routines/create", {
+      botId,
+      name: "Digest",
+      prompt: "Summarize",
+      crons: ["0 9 * * *"],
+    });
+    expect(created.status).toBe(200);
+    const routineId = created.json.id as string;
+    const set = (id: string | null) =>
+      call(actor, "dozoChats/setRoutineChat", { routineId, chatId: id });
+    expect((await set(chatId)).status).toBe(200);
+    await system.bot.update({ where: { id: botId }, data: { conversationMode: "private" } });
+    return { actor, botId, chatId, routineId, set };
+  }
+
+  it("hides a routine's shared destination in private mode without losing it", async () => {
+    const { actor, botId, chatId, routineId, set } = await routineAfterPrivateSwitch();
+    const read = () => call(actor, "dozoChats/routineChat", { routineId });
+    expect(await read()).toEqual({ status: 200, json: { chatId: null, editable: false } });
+    expect((await set(chatId)).status).toBe(404);
+    expect((await set(null)).status).toBe(404);
+    await system.bot.update({ where: { id: botId }, data: { conversationMode: "shared" } });
+    expect((await read()).json).toEqual({ chatId, editable: true });
+  });
+
+  it("refuses a routine mention without text in a now private bot's old extra chat", async () => {
+    const { actor, botId, chatId, routineId } = await routineAfterPrivateSwitch();
+    const mention = await call(actor, "threads/sendWithRoutines", {
+      chatBotId: botId,
+      chatId,
+      routineIds: [routineId],
+      clientNonce: randomUUID(),
+    });
+    expect(mention.status).toBe(404);
+    expect(await system.run.count({ where: { botId } })).toBe(0);
+  });
+
+  it("runs Run now in the member's main chat after the bot becomes private", async () => {
+    const { actor, botId, routineId } = await routineAfterPrivateSwitch();
+    const own = await snapshot(actor, { botId });
+    const manual = await call(actor, "routines/testRun", { routineId, clientNonce: randomUUID() });
+    expect(manual.status).toBe(200);
+    expect(await system.run.findMany({ where: { botId }, select: { threadId: true } })).toEqual([
+      { threadId: own.threadId },
+    ]);
   });
 
   it("keeps two chats of one bot working side by side", async () => {
@@ -466,13 +581,10 @@ describePostgres("using a bot's extra chat (PostgreSQL)", () => {
         data: { spaceId: actor.spaceId, userId: actor.userId, helperBotId: botId },
       });
       const owner = { spaceId: actor.spaceId, userId: actor.userId, botId, threadId: thread.id };
-      const task = await system.task.create({
-        data: { ...owner, prompt: text, status: "running" },
-      });
       const run = await system.run.create({
         data: {
           ...owner,
-          taskId: task.id,
+          prompt: text,
           trigger: BACKGROUND_HELPER_TRIGGER,
           sourceMessageId: source.id,
           status: "running",
@@ -587,6 +699,9 @@ describePostgres("using a bot's extra chat (PostgreSQL)", () => {
           },
         }),
       );
+    await system.bot.update({ where: { id: botId }, data: { conversationMode: "private" } });
+    await expect(imported(new Date().toISOString())).rejects.toBeInstanceOf(IsolationError);
+    await system.bot.update({ where: { id: botId }, data: { conversationMode: "shared" } });
     await expect(imported(null)).rejects.toMatchObject({ code: DOZO_BOT_CHATS_LIMIT_CODE });
     expect(await imported(new Date().toISOString())).toEqual(expect.any(String));
     const chats = await system.$queryRaw<{ threadId: string }[]>`

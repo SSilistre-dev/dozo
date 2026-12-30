@@ -262,10 +262,11 @@ describePostgres("editing a message and regenerating a reply (PostgreSQL)", () =
     expect(events.map((e) => [e.type, (e.payload as { blocks?: unknown }).blocks])).toEqual([
       ["thread.message.updated", [{ kind: "text", text: "Plan lunch" }]],
     ]);
-    const task = await system.task.findFirstOrThrow({
-      where: { runs: { some: { id: edited.json.runId as string } } },
+    const run = await system.run.findUniqueOrThrow({
+      where: { id: edited.json.runId as string },
+      select: { prompt: true },
     });
-    expect(task.prompt).toBe("Plan lunch");
+    expect(run.prompt).toBe("Plan lunch");
   });
 
   it("refuses once the reply called a tool, and changes nothing", async () => {
@@ -375,10 +376,11 @@ describePostgres("editing a message and regenerating a reply (PostgreSQL)", () =
     });
     expect(regenerated.status).toBe(200);
     expect((await messagesOf(first.threadId)).map((m) => m.id)).toEqual([first.askId]);
-    const task = await system.task.findFirstOrThrow({
-      where: { runs: { some: { id: regenerated.json.runId as string } } },
+    const run = await system.run.findUniqueOrThrow({
+      where: { id: regenerated.json.runId as string },
+      select: { prompt: true },
     });
-    expect(task.prompt).toBe("Plan dinner");
+    expect(run.prompt).toBe("Plan dinner");
   });
 
   it.each([["memory.revised"], ["routine.created"], ["agent.tool.called"]])(

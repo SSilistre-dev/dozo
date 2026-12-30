@@ -168,6 +168,22 @@ describe("your own bubble", () => {
     expect(dozoUserBubble(darkTokens, undefined)).toBe(darkTokens);
   });
 
+  it("reuses a palette across rows without keeping the bot color after a switch", async () => {
+    const { setDozoBubble, setDozoTheme, tokensForAppearance } = await load();
+    const { withUserBubble } = await import("./messages/user-bubble");
+    setDozoTheme("washi");
+    const tokens = tokensForAppearance("light");
+    const colored = withUserBubble(tokens, bot);
+    expect(colored.chatUser).toBe(bot.background);
+    expect(withUserBubble(tokens, { ...bot })).toBe(colored);
+    setDozoBubble("neutral");
+    const neutral = withUserBubble(tokens, bot);
+    expect(neutral.chatUser).toBe(tokens.foreground);
+    expect(withUserBubble(tokens, undefined)).toBe(neutral);
+    setDozoBubble("bot");
+    expect(withUserBubble(tokens, bot)).toBe(colored);
+  });
+
   it("with Neutral ignores the bot's color: the plain palette's, the theme's, or the ink in a light theme", async () => {
     const { dozoUserBubble, setDozoBubble, setDozoTheme, tokensForAppearance } = await load();
     setDozoBubble("neutral");

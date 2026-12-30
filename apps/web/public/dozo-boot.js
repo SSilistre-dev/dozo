@@ -60,6 +60,9 @@
 // test of this file holds equal.
 (() => {
   const path = location.pathname;
+  // These app routes have their own screens. They never render the conversation shell.
+  if (/^\/app\/(?:artifacts|board|c|calendar|collections|dashboard|mail|x)(?:\/|$)/i.test(path))
+    return;
   const chat =
     path === "/app" || path.startsWith("/app/") || (Boolean(window.rakazoDesktop) && path === "/");
   if (!chat) return;

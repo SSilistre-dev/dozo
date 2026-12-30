@@ -11,6 +11,7 @@ import {
   RelayUnreachableError,
   readPairingOffer,
 } from "./dozo-relay-connection";
+import { relayAttachmentMaxBytes } from "./dozo-relay-endpoint";
 import {
   adoptRelayConnection,
   installRelayFetch,
@@ -130,7 +131,7 @@ describe("the chat over the relay", { timeout: 60_000 }, () => {
     expect(await live.next()).toBe(SIGNAL);
     expect(await me.list()).toEqual([]);
 
-    const photo = randomBytes(ATTACHMENT_MAX_BYTES);
+    const photo = randomBytes(relayAttachmentMaxBytes(me.origin, ATTACHMENT_MAX_BYTES));
     const sent = await me.rpc<{ attachments: { sha256: string }[] }>("send", {
       text: SECRET,
       attachments: [{ name: "holiday.jpg", contentBase64: photo.toString("base64") }],

@@ -71,6 +71,8 @@ function instance(
     {
       id: "bot-1",
       name: "Scout",
+      userId: "ada",
+      spaceRole: "user",
       spaceId: "space-ada",
       computer: botComputer,
       conversationMode: options.conversationMode,
@@ -80,6 +82,7 @@ function instance(
   const deleteReplies = [...(options.deleteReplies ?? [])];
   const prisma = {
     space: { findUnique: async () => null },
+    spaceMember: { findUnique: async () => ({ role: "member" }) },
     // On a private bot: the member's own chat, and no computer of their own yet.
     thread: {
       findMany: async () => [{ id: "thread-ada", memberBotId: "bot-1" }],
@@ -140,6 +143,24 @@ beforeEach(() => {
 });
 
 describe("who may see and end a bot's sessions", () => {
+  it.each([
+    ["a viewer of a shared bot", "bea", "bot"],
+    ["a bot owner on a Team Computer without Space ownership", "ada", "team"],
+  ])("keeps browser sessions from %s", async (_role, userId, scope) => {
+    const { as, scripts } = instance(computer({ scope }));
+    const client = as(userId, "space-ada");
+    const input = { botId: "bot-1" };
+    await expect(client.list(input)).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(client.signOut(input)).rejects.toMatchObject({ code: "FORBIDDEN" });
+    await expect(client.signIn({ ...input, url: "example.com" })).rejects.toMatchObject({
+      code: "FORBIDDEN",
+    });
+    expect(scripts).toEqual([]);
+    expect(spies.lease).not.toHaveBeenCalled();
+    expect(spies.take).not.toHaveBeenCalled();
+    expect(spies.audit).not.toHaveBeenCalled();
+  });
+
   it("refuses a bot of another Space before its computer is asked anything", async () => {
     const { as, scripts } = instance();
     const outsider = as("eve");
@@ -365,6 +386,8 @@ describe("signing in", () => {
       expect.objectContaining({ userId: "ada" }),
       expect.objectContaining({ id: "computer-1" }),
       "bot-1",
+      "released",
+      "lease-1",
     );
   });
 

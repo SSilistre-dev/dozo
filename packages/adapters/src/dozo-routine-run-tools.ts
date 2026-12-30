@@ -46,6 +46,12 @@ async function runNowRoutine(
   ctx: RunContext,
   args: Record<string, unknown>,
 ): Promise<RunNowRoutine | { error: string }> {
+  if (
+    ctx.run.trigger === "routine" ||
+    !ctx.trust.directOwnerChatRun ||
+    ctx.source.messagingChannelRun
+  )
+    return { error: "Only the owner's own chat can start a schedule now." };
   const scope = await routineScope(ctx, SCHEDULE_RUN_NOW_TOOL, args);
   if ("error" in scope) return scope;
   return findRunNowRoutine(ctx.deps.prisma, scope, {

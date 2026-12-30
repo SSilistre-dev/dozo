@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { deferred } from "@rakazo/core/test-async";
 import type { ComponentProps, ReactNode } from "react";
 import { act, Component } from "react";
 import { createRoot } from "react-dom/client";
@@ -18,6 +19,7 @@ const parts = vi.hoisted(() => ({
   fullApp: vi.fn(),
   authPageBroken: false,
   identify: vi.fn(),
+  setQueryUser: vi.fn(),
   marks: [] as string[],
 }));
 vi.mock("./lib/auth/auth", () => ({
@@ -29,6 +31,7 @@ vi.mock("./lib/auth/auth", () => ({
   },
 }));
 vi.mock("./lib/platform/monitoring", () => ({ identifyMonitoringUser: parts.identify }));
+vi.mock("./lib/query/query", () => ({ setQueryUser: parts.setQueryUser }));
 vi.mock("./lib/platform/performance", () => ({
   markOnce: (name: string) => parts.marks.push(name),
   markAfterPaint: (name: string) => parts.marks.push(`${name} after paint`),
@@ -55,8 +58,10 @@ vi.mock("./pages/dozo-auth", () => ({
 }));
 vi.mock("./dozo-app-stage-contracts", () => ({}));
 vi.mock("./dozo-app-stage-markdown", () => ({}));
+const fullAppReady = deferred();
 vi.mock("./dozo-full-app", () => {
   parts.fullApp();
+  fullAppReady.resolve();
   return { default: () => <p>full app</p> };
 });
 
@@ -94,6 +99,7 @@ it("shows a signed-out visitor the auth page without loading the app", async () 
   expect(container.querySelector("[data-rakazo-app-state=ready]")).not.toBeNull();
   expect(parts.fullApp).not.toHaveBeenCalled();
   expect(parts.identify).toHaveBeenCalledWith(false);
+  expect(parts.setQueryUser).toHaveBeenCalledExactlyOnceWith(null);
   expect(parts.marks).toEqual([
     "rk:renderer:session-committed",
     "rk:renderer:session-painted after paint",
@@ -114,12 +120,14 @@ it("waits for the session answer, and keeps the page across a later refetch", as
   expect(text()).toBe("loading");
   expect(container.querySelector("[data-rakazo-app-state=session-pending]")).not.toBeNull();
   expect(parts.marks).toEqual([]);
+  expect(parts.setQueryUser).not.toHaveBeenCalled();
   parts.session = { data: null, isPending: false, error: null };
   await show("/sign-in");
   await vi.waitFor(() => expect(text()).toBe("auth in"));
   parts.session = { data: null, isPending: true, error: null };
   await show("/sign-in");
   expect(text()).toBe("auth in");
+  expect(parts.setQueryUser).toHaveBeenCalledExactlyOnceWith(null);
 });
 
 it.each([
@@ -128,8 +136,10 @@ it.each([
 ])("starts the whole app for %s", async (_name, session) => {
   parts.session = session;
   await show("/sign-in");
+  await act(() => fullAppReady.promise);
   await vi.waitFor(() => expect(text()).toBe("full app"));
   expect(parts.identify).not.toHaveBeenCalled();
+  expect(parts.setQueryUser).not.toHaveBeenCalled();
 });
 
 it("starts the whole app, and reads no session itself, at any other address", async () => {

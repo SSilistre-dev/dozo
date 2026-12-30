@@ -1,4 +1,4 @@
-import { randomBytes, timingSafeEqual } from "node:crypto";
+import { randomBytes } from "node:crypto";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import type { Server, Socket } from "node:net";
 import { createServer } from "node:net";
@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createInterface } from "node:readline";
 import type { ConnectorTool } from "@rakazo/adapter-kit";
+import { secretEquals } from "@rakazo/core/node/secret-equals";
 
 /**
  * The bridge from an agent to Dozo's own tools. The agent starts a small stdio MCP server (the
@@ -88,7 +89,7 @@ export async function startAgentBridge(): Promise<AgentBridge> {
   const sockets = new Set<Socket>();
   const keyMatches = (value: unknown) => {
     if (typeof value !== "string" || !/^[0-9a-f]{64}$/.test(value)) return false;
-    return timingSafeEqual(Buffer.from(value, "hex"), key);
+    return secretEquals(Buffer.from(value, "hex"), key);
   };
   const server: Server = createServer((socket) => {
     sockets.add(socket);

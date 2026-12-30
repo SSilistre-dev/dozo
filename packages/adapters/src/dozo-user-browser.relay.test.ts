@@ -4,13 +4,11 @@ import { writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { join } from "node:path";
 import type { Actor } from "@rakazo/contracts";
+import { hashToken } from "@rakazo/core/node/opaque-token";
 import type { PrismaClient } from "@rakazo/db";
 import { asSystem, createDb, createRepos, runAsTenant } from "@rakazo/db";
 import { afterAll, describe, expect, it, vi } from "vitest";
-import {
-  createUserDeviceToken,
-  hashUserDeviceToken,
-} from "./computers/host/user-device-gateway.js";
+import { createUserDeviceToken } from "./computers/host/user-device-gateway.js";
 import type { DeclaredUserDevice } from "./dozo-device-capabilities.js";
 import { recordConsent, userBrowserGate } from "./dozo-user-browser-gate.js";
 import { UserDeviceHub, UserDevices } from "./dozo-user-device-gateway.js";
@@ -93,7 +91,7 @@ describeRelay("the bot's browser over the real relay", () => {
         userId: id,
         name: "Laptop",
         platform: "linux",
-        tokenHash: hashUserDeviceToken(token),
+        tokenHash: hashToken(token),
         sessionId: session.id,
       },
     });

@@ -80,7 +80,7 @@ function upstreamLiteral(step: string): string | null {
 }
 
 /**
- * The values a skill saved by an older release keeps verbatim in its steps (`Type "…".` and
+ * The values a saved skill keeps verbatim in its steps (`Type "…".` and
  * `Paste or type: ….`, read by their form alone), each step given a `{{value N}}` placeholder
  * numbered after any the steps hold, so `applyValueDecisions` decides about them as about a
  * draft's. None for a skill with no such step.

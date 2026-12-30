@@ -1,6 +1,11 @@
 import { deferred } from "@rakazo/core/test-async";
 import { describe, expect, it, vi } from "vitest";
-import { BOOT_SCRIPTS, installServiceWorker, NETWORK_WAIT_MS } from "./dozo-service-worker";
+import {
+  BOOT_SCRIPTS,
+  installServiceWorker,
+  NETWORK_WAIT_MS,
+  networkUnlessHung,
+} from "./dozo-service-worker";
 import type { ServiceWorkerScope } from "./service-worker.js";
 import { SKIP_WAITING } from "./service-worker.js";
 
@@ -149,6 +154,30 @@ describe("dozo service worker", () => {
     network = offline;
     expect(await sw.fetch("/t/1", {}, "navigate")).toBe("v1 /");
     expect(await sw.fetch("/assets/index-abc.js")).toBe("v1 /assets/index-abc.js");
+  });
+
+  it("uses a late network response without waiting for a slower cache read", async () => {
+    vi.useFakeTimers();
+    try {
+      const response = deferred<Response>();
+      const cache = deferred<Response>();
+      const read = vi.fn(() => cache.promise);
+      const answer = networkUnlessHung(
+        { fetch: () => response.promise },
+        new Request(ORIGIN),
+        read,
+      );
+      await vi.advanceTimersByTimeAsync(NETWORK_WAIT_MS - 1);
+      expect(read).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(read).toHaveBeenCalledOnce();
+      response.resolve(new Response("fresh"));
+      await vi.advanceTimersByTimeAsync(0);
+      cache.resolve(new Response("stale"));
+      expect(await (await answer).text()).toBe("fresh");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("answers from the cache when the network hangs, and waits for it when nothing is cached", async () => {

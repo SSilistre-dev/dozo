@@ -104,6 +104,13 @@
     "afterLink": "и выберите «Пригласить друзей», чтобы получить ссылку.",
     "signature": "Dozo"
   },
+  "th": {
+    "subject": "ชวนเพื่อน",
+    "body": "ชวนเพื่อนมาใช้ Dozo เพื่อนจะได้ใช้ฟรี {weeks} สัปดาห์ และคุณจะได้ใช้ฟรี 1 เดือนเมื่อเพื่อนสมัครแผนที่เข้าเงื่อนไขด้วยบัตรใบใหม่",
+    "link": "เปิด Dozo",
+    "afterLink": "แล้วเลือกชวนเพื่อนเพื่อรับลิงก์ของคุณ",
+    "signature": "Dozo"
+  },
   "tr": {
     "subject": "Bir arkadaşınızı davet edin",
     "body": "Bir arkadaşınızı Dozo’ya davet edin: {weeks} hafta ücretsiz kullanır, yeni bir kartla uygun bir aboneliğe başladığında da siz bir ay ücretsiz kazanırsınız.",
@@ -116,6 +123,13 @@
     "body": "Запросіть друга до Dozo: він отримає {weeks} тижні безкоштовно, а ви — безкоштовний місяць, коли він оформить відповідну підписку з новою карткою.",
     "link": "Відкрийте Dozo",
     "afterLink": "і виберіть «Запросити друзів», щоб отримати посилання.",
+    "signature": "Dozo"
+  },
+  "vi": {
+    "subject": "Mời bạn bè",
+    "body": "Mời một người bạn dùng Dozo. Họ được dùng miễn phí {weeks} tuần và bạn được tặng một tháng khi họ đăng ký gói đủ điều kiện bằng thẻ mới.",
+    "link": "Mở Dozo",
+    "afterLink": "rồi chọn Mời bạn bè để lấy liên kết của bạn.",
     "signature": "Dozo"
   },
   "zh-CN": {

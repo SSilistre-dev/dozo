@@ -1,4 +1,4 @@
-import type { DozoBotTrustLevel, MessageBlock } from "@rakazo/contracts";
+import type { ApprovalMode, DozoBotTrustLevel, MessageBlock } from "@rakazo/contracts";
 import type { ActionApprovalRule } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { organizationPolicyForSpace, readDozoBotTrust } from "@rakazo/db";
@@ -10,7 +10,7 @@ import type { RunContext } from "./runs/assembly/run-context.js";
  * its approval preference and rules (anchored rules in run-trust.ts), so every gate reads it there.
  */
 
-type Preference = { enabled: boolean; skipApprovals: boolean };
+type Preference = { enabled: boolean; skipApprovals: boolean; awayMode?: ApprovalMode | null };
 
 /** Preferences that stand for a bot that always asks, told apart by identity. */
 const alwaysAsking = new WeakSet<Preference>();
@@ -45,9 +45,9 @@ export function dozoBotTrustPreference(
   level: DozoBotTrustLevel,
   preference: Preference,
 ): Preference {
-  if (level === "trusted") return { enabled: false, skipApprovals: true };
+  if (level === "trusted") return { ...preference, enabled: false, skipApprovals: true };
   if (level !== "always_ask") return preference;
-  const ask = { enabled: false, skipApprovals: false };
+  const ask: Preference = { enabled: false, skipApprovals: false, awayMode: "ask" };
   alwaysAsking.add(ask);
   return ask;
 }

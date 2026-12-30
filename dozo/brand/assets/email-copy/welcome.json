@@ -194,6 +194,19 @@
     "closing": "Есть вопросы? Просто ответьте. Я читаю каждое письмо.",
     "signature": "Dozo"
   },
+  "th": {
+    "subject": "ยินดีต้อนรับสู่ Dozo",
+    "intro": "ยินดีต้อนรับสู่ Dozo",
+    "appsTitle": "ดาวน์โหลดแอป",
+    "apps": "Dozo ใช้งานได้บน {platforms} บอตจึงติดต่อคุณได้ทุกที่",
+    "communityTitle": "เข้าร่วมชุมชน",
+    "community": "ดูว่าคนอื่นกำลังสร้างอะไร ขอความช่วยเหลือ และบอกเราว่าอยากให้เราพัฒนาอะไรต่อได้ที่ {discord}",
+    "starTitle": "ให้ดาวเราบน GitHub",
+    "star": "{star} ช่วยให้คนรู้จัก Dozo มากขึ้น",
+    "starLink": "การให้ดาวบน GitHub",
+    "closing": "มีคำถามไหม? ตอบกลับอีเมลนี้ได้เลย เราอ่านทุกฉบับ",
+    "signature": "Dozo"
+  },
   "tr": {
     "subject": "Dozo’ya hoş geldiniz",
     "intro": "Dozo’ya hoş geldiniz.",
@@ -218,6 +231,19 @@
     "star": "{star} допомагає більшій кількості людей знайти Dozo.",
     "starLink": "Зірка на GitHub",
     "closing": "Маєте запитання? Просто дайте відповідь. Я читаю кожен лист.",
+    "signature": "Dozo"
+  },
+  "vi": {
+    "subject": "Chào mừng bạn đến với Dozo",
+    "intro": "Chào mừng bạn đến với Dozo.",
+    "appsTitle": "Tải ứng dụng",
+    "apps": "Dozo hoạt động trên {platforms} nên các bot có thể liên lạc với bạn dù bạn ở đâu.",
+    "communityTitle": "Tham gia cộng đồng",
+    "community": "Xem mọi người đang xây dựng gì, nhận trợ giúp nhanh và đề xuất tính năng tiếp theo trên {discord}.",
+    "starTitle": "Gắn sao cho chúng tôi trên GitHub",
+    "star": "{star} giúp nhiều người biết đến Dozo hơn.",
+    "starLink": "Một ngôi sao trên GitHub",
+    "closing": "Bạn có thắc mắc? Hãy trả lời email này. Tôi đọc tất cả thư phản hồi.",
     "signature": "Dozo"
   },
   "zh-CN": {

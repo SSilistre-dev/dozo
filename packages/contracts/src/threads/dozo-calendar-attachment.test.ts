@@ -5,7 +5,12 @@ import {
   isAllowedAttachmentMimeType,
   isAttachmentImageMimeType,
 } from "./attachments.js";
-import { DOZO_FILE_EXTENSIONS, DOZO_FILE_TYPES, dozoDownloadMimeType } from "./dozo-file-types.js";
+import {
+  DOZO_FILE_EXTENSIONS,
+  DOZO_FILE_TYPES,
+  dozoDownloadMimeType,
+  dozoFileCheck,
+} from "./dozo-file-types.js";
 
 describe("the fork's added attachment types", () => {
   it("are all allowed, and none is an image the app renders inline", () => {
@@ -20,6 +25,14 @@ describe("the fork's added attachment types", () => {
     for (const extension of [".docm", ".xlsm", ".pptm", ".doc", ".ppt"]) {
       expect(DOZO_FILE_EXTENSIONS).not.toContain(extension);
     }
+  });
+
+  it("keeps one TSV type and the text safety checks after upstream added TSV", () => {
+    const tsv = "text/tab-separated-values";
+    expect(ATTACHMENT_ALLOWED_MIME_TYPES.filter((type) => type === tsv)).toHaveLength(1);
+    expect(DOZO_FILE_EXTENSIONS).not.toContain(".tsv");
+    expect(dozoFileCheck(tsv)).toBe("text");
+    expect(dozoDownloadMimeType(tsv)).toBe("text/plain; charset=utf-8");
   });
 
   it("preview as text only when they are text; a calendar, a contact and the rest open elsewhere", () => {

@@ -1,4 +1,3 @@
-import { isOwnerRole } from "./billing/billing.js";
 import type { Prisma } from "./database/client.js";
 
 /** What an owner may answer on another member's approval card; the chat's snapshot sends it. */
@@ -26,13 +25,9 @@ export async function dozoAnswersFor(
     where: { id: run.botId, spaceId: input.spaceId, userId: input.answeredByUserId },
   });
   if (ownsBot > 0) return true;
-  // spaces/space-members.ts's isSpaceOwner, which this file cannot import: that module reaches
-  // threads/thread-ask.ts, which imports this one.
-  const member = await tx.spaceMember.findUnique({
-    where: { spaceId_userId: { spaceId: input.spaceId, userId: input.answeredByUserId } },
-    select: { role: true },
-  });
-  return Boolean(member && isOwnerRole(member.role));
+  // A static import would lead back here through events.ts and thread-ask.ts.
+  const { isSpaceOwner } = await import("./spaces/space-members.js");
+  return isSpaceOwner(tx, { spaceId: input.spaceId, userId: input.answeredByUserId });
 }
 
 /** Tools whose every call spends the member's money. */
@@ -58,16 +53,15 @@ export function dozoMemberAllowsOnly(effect: {
   return (cardApproval != null || purchaseApproval != null) && "payment";
 }
 
-/** Whether `answer` on this card is refused: another person's anything but Deny on a card or payment. */
+/** Check the decoded decision too. A submitted draft can carry an Always allow request. */
 export function dozoOthersAllowRefused(
   run: { userId: string },
   answeredByUserId: string,
   answer: string,
   effect: { kind: string; request: unknown },
 ): boolean {
-  return (
-    run.userId !== answeredByUserId && answer !== "deny" && dozoMemberAllowsOnly(effect) !== false
-  );
+  if (run.userId === answeredByUserId || answer === "deny") return false;
+  return answer !== "allow" || dozoMemberAllowsOnly(effect) !== false;
 }
 
 /** The draft the owner let go ahead is the one the bot wrote, word for word. */

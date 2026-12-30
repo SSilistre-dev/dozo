@@ -67,7 +67,7 @@ async function skillToChange(tx: Prisma.TransactionClient, actor: Actor, skillId
 
 /**
  * Upstream's taught-skills service under the same name, with three changes: reading skills first
- * forgets what is typed in any the previous release left with it (`forgetOldTeachTyping`),
+ * removes typed values from any unsanitized recording (`forgetOldTeachTyping`),
  * teaching on a plan with no computer time left is refused before any of the person's runs is
  * cancelled, and every save, in one transaction, applies the teacher's decisions to the values
  * typed, says in each kept click's step what it hit, forgets the values and the clicks'
@@ -216,7 +216,7 @@ export function createTaughtSkillsService(deps: TaughtSkillsDeps) {
     },
 
     /**
-     * Decides about the values a skill saved by an older release keeps verbatim in its steps,
+     * Decides about values stored verbatim in a saved skill's steps,
      * as the teacher of a draft does: an input, a hidden input, text kept as typed, or removed.
      * Whoever may edit the skill may (and then owns it, as upstream's edit does); its steps are
      * already shown to all of them. `steps` are those the person saw: a skill changed since is

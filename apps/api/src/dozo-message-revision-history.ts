@@ -59,7 +59,7 @@ export async function loadRevisionHistory(
         trigger: true,
         userId: true,
         messagingMirroredAt: true,
-        task: { select: { prompt: true } },
+        prompt: true,
       },
     }),
     db.message.findMany({
@@ -94,7 +94,7 @@ export async function loadRevisionHistory(
       message: { ...ask, ...said(ask) },
       runs: own.map((run) => ({
         id: run.id,
-        taskPrompt: run.task.prompt,
+        prompt: run.prompt,
         status: run.status,
         trigger: run.trigger,
         userId: run.userId,

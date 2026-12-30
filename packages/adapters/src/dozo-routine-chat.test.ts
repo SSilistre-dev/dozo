@@ -1,5 +1,6 @@
 import type * as Db from "@rakazo/db";
 import type { PrismaClient } from "@rakazo/db";
+import { ChatMovedError } from "@rakazo/db";
 import type * as Logging from "@rakazo/logging";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -26,13 +27,15 @@ import {
 
 const MAIN = { id: "main-1" };
 const ARCHIVED_AT = new Date("2026-11-21T08:00:00.000Z");
-const bot = { id: "bot-1", thread: MAIN };
+const bot = { id: "bot-1", conversationMode: "shared", thread: MAIN };
 
 /** A database whose dozo_bot_chats holds `chats`, by thread. */
 function fakeDb(
   chats: Record<string, { botId: string; spaceId: string; name: string; archived: boolean }>,
 ) {
-  const $queryRaw = vi.fn(async (_strings: TemplateStringsArray, ...values: unknown[]) => {
+  const $queryRaw = vi.fn(async (strings: TemplateStringsArray, ...values: unknown[]) => {
+    if (strings.join("").includes("FOR KEY SHARE"))
+      return (values[2] as string[]).map((id) => ({ id }));
     const [threadId, botId, spaceId] = values as [string, string, string];
     const chat = chats[threadId];
     return chat && chat.botId === botId && chat.spaceId === spaceId
@@ -61,6 +64,18 @@ beforeEach(() => {
 });
 
 describe("where a routine's run posts", () => {
+  it("keeps only the resolved member or group chat in private mode, without reading shared chats", async () => {
+    const prisma = fakeDb(chats);
+    const privateBot = { ...bot, conversationMode: "private" };
+    const routine = { threadId: "chat-1", spaceId: "space-1" };
+    const member = { id: "member-1" };
+    expect(await dozoRoutineThread({ prisma }, routine, privateBot, member)).toBe(member);
+    await expect(dozoRoutineThread({ prisma }, routine, privateBot, null)).rejects.toBeInstanceOf(
+      ChatMovedError,
+    );
+    expect(prisma.$queryRaw).not.toHaveBeenCalled();
+  });
+
   it("keeps the thread upstream found, and the main chat without a chat, reading nothing", async () => {
     const prisma = fakeDb(chats);
     const group = { id: "group-thread" };
@@ -118,6 +133,9 @@ describe("the note for a routine whose chat is archived", () => {
   /** A transaction that finds the note already written when `written`, and the owner's locale. */
   function prismaWith(written: boolean, locale: string | null = "en") {
     const tx = {
+      thread: {
+        findUnique: async () => ({ bot: { conversationMode: "shared" }, memberBot: null }),
+      },
       message: { findUnique: vi.fn(async () => (written ? { id: "m-0" } : null)) },
       user: { findUnique: vi.fn(async () => ({ locale })) },
     };

@@ -1,5 +1,12 @@
 import type { IsolationExemption } from "./dozo-isolation-exemptions.js";
 
+const ADMIN_CHECK =
+  'apps/api/src/auth/admins.ts:80 "if (!(await isAdmin(deps, userId))) throw" — `requireAdmin` refuses a caller who is not a server admin';
+const BOT_SPACE_CHECK =
+  'packages/db/src/bots/bot-repository.ts:593 "async getBot( actor: Actor, botId: string, options: { includeArchived?: boolean; includeComputer?: boolean } = {}, ) { const row = await prisma.bot.findFirst({ where: { id: botId, spaceId: actor.spaceId," — the bot is read only in the caller\'s Space';
+const SPACE_MEMBER_CHECK =
+  'apps/api/src/routes/spaces.ts:73 "if ( !(await isSpaceMember(prisma, { spaceId, userId: actor.userId }, { includeDeleting: true })) ) { throw new SpaceNotFoundError();" — `asMemberOf` requires the caller to belong to the named Space before entering its tenant scope';
+
 /**
  * The exemptions of kind `unreached`, kept apart from the rest because each carries the code that
  * keeps foreigners out (`verifiedByCode`); the kinds and fields are those of `IsolationExemption`,
@@ -10,7 +17,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "models/connect",
     kind: "unreached",
     verifiedByCode:
-      'apps/api/src/models/model-credentials.ts:123 "const credential = await deps.prisma.userModelCredential.findFirst({ where: { id: credentialId, userId: actor.userId," — a named connection is looked up by the caller\'s account',
+      'apps/api/src/models/model-credentials.ts:129 "const credential = await deps.prisma.userModelCredential.findFirst({ where: { id: credentialId, userId: actor.userId," — a named connection is looked up by the caller\'s account',
     reason:
       "The world's model connection is a stored row the generated provider does not match, so its owner is told it is not found (404).",
   },
@@ -26,7 +33,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "organizations/vault/signIn",
     kind: "unreached",
     verifiedByCode:
-      'apps/api/src/routes/organization-vault.ts:135 "const login = await tx.organizationLogin.findFirst({ where: { id: input.loginId, organizationId }," — the login is looked up in the organization the caller manages',
+      'apps/api/src/routes/organization-vault.ts:142 "const login = await tx.organizationLogin.findFirst({ where: { id: input.loginId, organizationId }," — the login is looked up in the organization the caller manages',
     reason:
       "The handler found the organization's login for its admin; no protected browser is configured in tests, so the owner is refused after that (400).",
   },
@@ -34,54 +41,48 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "security/events",
     kind: "unreached",
     verifiedByCode:
-      'apps/api/src/routes/account.ts:281 "events: authed.security.events.handler(() => { throw new ORPCError(" \u2014 answers FORBIDDEN to every caller before reading its input',
+      'apps/api/src/routes/account.ts:434 "events: authed.security.events.handler(() => { throw" — unconditionally refuses every caller before reading any input',
     reason: "Answers FORBIDDEN to every app account (403); it has no handler that reads its input.",
   },
   {
     path: "dozoAdmin/user",
     kind: "unreached",
-    verifiedByCode:
-      'apps/api/src/auth/admins.ts:80 "if (!(await isAdmin(deps, userId))) throw new ORPCError("FORBIDDEN", { message: "Admins only" });" — every admin procedure refuses a caller who is not a server admin',
+    verifiedByCode: ADMIN_CHECK,
     reason:
       "A server admin's procedure: no person in the world is a server admin, so the owner is refused at the admin check too (403), before the account is looked up.",
   },
   {
     path: "dozoAdmin/rename",
     kind: "unreached",
-    verifiedByCode:
-      'apps/api/src/auth/admins.ts:80 "if (!(await isAdmin(deps, userId))) throw new ORPCError("FORBIDDEN", { message: "Admins only" });" — every admin procedure refuses a caller who is not a server admin',
+    verifiedByCode: ADMIN_CHECK,
     reason:
       "A server admin's procedure: no person in the world is a server admin, so the owner is refused at the admin check too (403), before the account is looked up.",
   },
   {
     path: "dozoAdmin/setPlan",
     kind: "unreached",
-    verifiedByCode:
-      'apps/api/src/auth/admins.ts:80 "if (!(await isAdmin(deps, userId))) throw new ORPCError("FORBIDDEN", { message: "Admins only" });" — every admin procedure refuses a caller who is not a server admin',
+    verifiedByCode: ADMIN_CHECK,
     reason:
       "A server admin's procedure: no person in the world is a server admin, so the owner is refused at the admin check too (403), before the account is looked up.",
   },
   {
     path: "dozoAdmin/endSessions",
     kind: "unreached",
-    verifiedByCode:
-      'apps/api/src/auth/admins.ts:80 "if (!(await isAdmin(deps, userId))) throw new ORPCError("FORBIDDEN", { message: "Admins only" });" — every admin procedure refuses a caller who is not a server admin',
+    verifiedByCode: ADMIN_CHECK,
     reason:
       "A server admin's procedure: no person in the world is a server admin, so the owner is refused at the admin check too (403), before the account is looked up.",
   },
   {
     path: "dozoAdmin/setSuspended",
     kind: "unreached",
-    verifiedByCode:
-      'apps/api/src/auth/admins.ts:80 "if (!(await isAdmin(deps, userId))) throw new ORPCError("FORBIDDEN", { message: "Admins only" });" — every admin procedure refuses a caller who is not a server admin',
+    verifiedByCode: ADMIN_CHECK,
     reason:
       "A server admin's procedure: no person in the world is a server admin, so the owner is refused at the admin check too (403), before the account is looked up.",
   },
   {
     path: "dozoAdmin/deleteUser",
     kind: "unreached",
-    verifiedByCode:
-      'apps/api/src/auth/admins.ts:80 "if (!(await isAdmin(deps, userId))) throw new ORPCError("FORBIDDEN", { message: "Admins only" });" — every admin procedure refuses a caller who is not a server admin',
+    verifiedByCode: ADMIN_CHECK,
     reason:
       "A server admin's procedure: no person in the world is a server admin, so the owner is refused at the admin check too (403), before the account is looked up.",
   },
@@ -89,8 +90,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "dozoAdmin/ban",
     kind: "unreached",
     variant: "option 0",
-    verifiedByCode:
-      'apps/api/src/auth/admins.ts:80 "if (!(await isAdmin(deps, userId))) throw new ORPCError("FORBIDDEN", { message: "Admins only" });" — every admin procedure refuses a caller who is not a server admin',
+    verifiedByCode: ADMIN_CHECK,
     reason:
       "A server admin's procedure: no person in the world is a server admin, so the owner is refused at the admin check too (403), before the account is looked up.",
   },
@@ -99,7 +99,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     kind: "unreached",
     variant: "groupId",
     verifiedByCode:
-      'packages/db/src/spaces/groups.ts:451 "async getGroupTarget(actor: Actor, groupId: string) { const group = await prisma.chatGroup.findFirst({ where: { id: groupId, spaceId: actor.spaceId," — the group is read only in the caller\'s Space',
+      'packages/db/src/spaces/groups.ts:520 "async getGroupTarget(actor: Actor, groupId: string) { const group = await prisma.chatGroup.findFirst({ where: { id: groupId, spaceId: actor.spaceId," — the group is read only in the caller\'s Space',
     reason:
       "P's artifact belongs to the bot's own chat, so named through the group it is not found for its owner either (404); the botId input reaches it.",
   },
@@ -108,7 +108,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     kind: "unreached",
     variant: "chatBotId+chatId",
     verifiedByCode:
-      'apps/api/src/routes/content.ts:79 "get: authed.artifacts.get.handler(async ({ context, input }) => { dozoBotOrGroupOnly(input);" \u2014 an extra chat is refused before any lookup',
+      'apps/api/src/routes/content.ts:92 "get: authed.artifacts.get.handler(async ({ context, input }) => { dozoBotOrGroupOnly(input);" \u2014 an extra chat is refused before any lookup',
     reason:
       "Refused by design before any lookup (400 dozo_extra_chat_not_a_target): an extra chat is not a target here.",
   },
@@ -117,7 +117,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     kind: "unreached",
     variant: "groupId",
     verifiedByCode:
-      "apps/api/src/content/artifacts.ts:445 \"const row = await prisma.artifact.findFirst({ where: { id: input.artifactId, spaceId: actor.spaceId,\" — the picture is looked up in the caller's Space and, named with a group, in that group's chat (`findClientArtifact`)",
+      "apps/api/src/content/artifacts.ts:464 \"const row = await prisma.artifact.findFirst({ where: { id: input.artifactId, spaceId: actor.spaceId,\" — the picture is looked up in the caller's Space and, named with a group, in that group's chat (`findClientArtifact`)",
     reason:
       "P's picture belongs to the bot's own chat, so named through the group it is not found for its owner either (404); the botId input reaches it.",
   },
@@ -126,7 +126,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     kind: "unreached",
     variant: "chatBotId+chatId",
     verifiedByCode:
-      'apps/api/src/routes/content.ts:114 "markUp: authed.artifacts.markUp.handler(async ({ context, input }) => { dozoBotOrGroupOnly(input);" \u2014 an extra chat is refused before any lookup',
+      'apps/api/src/routes/content.ts:115 "markUp: authed.artifacts.markUp.handler(async ({ context, input }) => { dozoBotOrGroupOnly(input);" \u2014 an extra chat is refused before any lookup',
     reason:
       "Refused by design before any lookup (400 dozo_extra_chat_not_a_target): an extra chat is not a target here.",
   },
@@ -135,7 +135,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     kind: "unreached",
     variant: "chatBotId+chatId",
     verifiedByCode:
-      'apps/api/src/routes/content.ts:60 "create: authed.artifacts.create.handler(async ({ context, input }) => { dozoBotOrGroupOnly(input);" \u2014 an extra chat is refused before any lookup',
+      'apps/api/src/routes/content.ts:71 "create: authed.artifacts.create.handler(async ({ context, input }) => { dozoBotOrGroupOnly(input);" \u2014 an extra chat is refused before any lookup',
     reason:
       "Refused by design before any lookup (400 dozo_extra_chat_not_a_target): an extra chat is not a target here.",
   },
@@ -144,7 +144,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     kind: "unreached",
     variant: "chatBotId+chatId",
     verifiedByCode:
-      'apps/api/src/routes/threads.ts:325 "clear: authed.threads.clear.handler(async ({ context, input }) => { const target = await resolveThreadTarget(deps.prisma, context.actor, input);" \u2014 the chat is resolved in the caller\'s Space',
+      'apps/api/src/routes/threads.ts:592 "clear: authed.threads.clear.handler(async ({ context, input }) => { const target = await resolveThreadTarget(deps.prisma, context.actor, input);" \u2014 the chat is resolved in the caller\'s Space',
     reason:
       "Refused by design before any lookup (400 dozo_extra_chat_unsupported): clearing works in a bot's main chat only.",
   },
@@ -153,7 +153,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     kind: "unreached",
     variant: "groupId",
     verifiedByCode:
-      'packages/db/src/spaces/groups.ts:451 "async getGroupTarget(actor: Actor, groupId: string) { const group = await prisma.chatGroup.findFirst({ where: { id: groupId, spaceId: actor.spaceId," — the group is read only in the caller\'s Space',
+      'packages/db/src/spaces/groups.ts:520 "async getGroupTarget(actor: Actor, groupId: string) { const group = await prisma.chatGroup.findFirst({ where: { id: groupId, spaceId: actor.spaceId," — the group is read only in the caller\'s Space',
     reason:
       "P's messages live in the bot's chats, none in the group's, so the message is not found for its owner either (404); the botId and chat inputs reach it.",
   },
@@ -163,7 +163,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
       kind: "unreached",
       variant: "groupId",
       verifiedByCode:
-        'packages/db/src/spaces/groups.ts:451 "async getGroupTarget(actor: Actor, groupId: string) { const group = await prisma.chatGroup.findFirst({ where: { id: groupId, spaceId: actor.spaceId," — the group is read only in the caller\'s Space',
+        'packages/db/src/spaces/groups.ts:520 "async getGroupTarget(actor: Actor, groupId: string) { const group = await prisma.chatGroup.findFirst({ where: { id: groupId, spaceId: actor.spaceId," — the group is read only in the caller\'s Space',
       reason:
         "The input's only words are a quote of P's message, which lives in the bot's chat, none in the group's: the quote is left out, so the send carries nothing for its owner either (400); the botId input reaches it.",
     }),
@@ -173,44 +173,40 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     kind: "unreached",
     variant: "groupId+messageId",
     verifiedByCode:
-      'packages/db/src/spaces/groups.ts:451 "async getGroupTarget(actor: Actor, groupId: string) { const group = await prisma.chatGroup.findFirst({ where: { id: groupId, spaceId: actor.spaceId," — the group is read only in the caller\'s Space',
+      'packages/db/src/spaces/groups.ts:520 "async getGroupTarget(actor: Actor, groupId: string) { const group = await prisma.chatGroup.findFirst({ where: { id: groupId, spaceId: actor.spaceId," — the group is read only in the caller\'s Space',
     reason:
       "P's messages live in the bot's chats, none in the group's, so the message is not found for its owner either (404); the botId input reaches it.",
   },
   {
     path: "spaces/remove",
     kind: "unreached",
-    verifiedByCode:
-      'apps/api/src/routes/spaces.ts:69 "const member = await prisma.spaceMember.findFirst({ where: { spaceId, userId: actor.userId }," — only a member of the named Space gets past (`asMemberOf`)',
+    verifiedByCode: SPACE_MEMBER_CHECK,
     reason: "P is A's default Space, which cannot be deleted (400).",
   },
   {
     path: "spaces/members/remove",
     kind: "unreached",
-    verifiedByCode:
-      'apps/api/src/routes/spaces.ts:69 "const member = await prisma.spaceMember.findFirst({ where: { spaceId, userId: actor.userId }," — only a member of the named Space gets past (`asMemberOf`)',
+    verifiedByCode: SPACE_MEMBER_CHECK,
     reason: "P's only member is A, its owner, who cannot be removed (400).",
   },
   {
     path: "spaces/members/leave",
     kind: "unreached",
-    verifiedByCode:
-      'apps/api/src/routes/spaces.ts:69 "const member = await prisma.spaceMember.findFirst({ where: { spaceId, userId: actor.userId }," — only a member of the named Space gets past (`asMemberOf`)',
+    verifiedByCode: SPACE_MEMBER_CHECK,
     reason: "A owns P, and an owner cannot leave (400).",
   },
   {
     path: "bots/create",
     kind: "unreached",
     verifiedByCode:
-      'apps/api/src/routes/bots.ts:412 "const bot = await dozoCreateBot(repos, context.actor, {" \u2014 the bot is made in the caller\'s own Space',
+      'apps/api/src/routes/bots.ts:311 "const bot = await dozoCreateBot(repos, context.actor, {" \u2014 the bot is made in the caller\'s own Space',
     reason:
       "Its id is the new bot's own; P's bot id is taken, so the owner's create answers 409 too.",
   },
   {
     path: "bots/claimEmailAddress",
     kind: "unreached",
-    verifiedByCode:
-      'packages/db/src/bots/bot-repository.ts:571 "async getBot(actor: Actor, botId: string, options: { includeArchived?: boolean } = {}) { const row = await prisma.bot.findFirst({ where: { id: botId, spaceId: actor.spaceId," — the bot is read only in the caller\'s Space',
+    verifiedByCode: BOT_SPACE_CHECK,
     reason:
       "The test server receives no email, so every caller is refused before the bot is looked up (400).",
   },
@@ -218,7 +214,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "messaging/installations/start",
     kind: "unreached",
     verifiedByCode:
-      'packages/adapters/src/messaging/messaging-installations.ts:54 "where: { id: botId, ...ownBotsWhere(actor.userId) }," — a chosen bot must be the caller\'s own, in a Space they belong to',
+      'packages/adapters/src/messaging/messaging-installations.ts:61 "where: { id: botId, ...ownBotsWhere(actor.userId) }," — a chosen bot must be the caller\'s own, in a Space they belong to',
     reason:
       "No messaging app installation provider is configured in tests, so every caller is refused before the bot is looked up (400).",
   },
@@ -244,8 +240,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "dozoBotModelBackups/set",
     kind: "unreached",
 
-    verifiedByCode:
-      'packages/db/src/bots/bot-repository.ts:571 "async getBot(actor: Actor, botId: string, options: { includeArchived?: boolean } = {}) { const row = await prisma.bot.findFirst({ where: { id: botId, spaceId: actor.spaceId," — the bot is read only in the caller\'s Space',
+    verifiedByCode: BOT_SPACE_CHECK,
     reason:
       "The world's model connection has no provider set up, so the owner's backup row is refused (400), as for `models/setRole`.",
   },
@@ -254,7 +249,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     kind: "unreached",
 
     verifiedByCode:
-      'apps/api/src/routes/models.ts:307 "where: { userId: context.actor.userId, provider: OPENAI_COMPATIBLE_PROVIDER_ID }," \u2014 connections are read for the caller\'s own account',
+      'apps/api/src/routes/models.ts:399 "where: { userId: context.actor.userId, provider: OPENAI_COMPATIBLE_PROVIDER_ID }," \u2014 connections are read for the caller\'s own account',
     reason: "Probing needs a reachable base URL, which a test with no network has not (400).",
   },
   {
@@ -262,7 +257,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     kind: "unreached",
 
     verifiedByCode:
-      'apps/api/src/models/model-credentials.ts:123 "const credential = await deps.prisma.userModelCredential.findFirst({ where: { id: credentialId, userId: actor.userId," — a named connection is looked up by the caller\'s account',
+      'apps/api/src/models/model-credentials.ts:129 "const credential = await deps.prisma.userModelCredential.findFirst({ where: { id: credentialId, userId: actor.userId," — a named connection is looked up by the caller\'s account',
     reason:
       "The world's model connection is not one an outside sign-in can renew (404 for its owner too).",
   },
@@ -280,7 +275,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     kind: "unreached",
 
     verifiedByCode:
-      'apps/api/src/models/model-credentials.ts:413 "const credential = await deps.prisma.userModelCredential.findFirst({ where: { id: input.credentialId, userId: actor.userId }," — the connection is looked up by the caller\'s account',
+      'apps/api/src/models/model-credentials.ts:419 "const credential = await deps.prisma.userModelCredential.findFirst({ where: { id: input.credentialId, userId: actor.userId }," — the connection is looked up by the caller\'s account',
     reason:
       "The world's model connection holds a placeholder secret the secret store cannot read (500 for its owner too).",
   },
@@ -289,7 +284,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     kind: "unreached",
 
     verifiedByCode:
-      'apps/api/src/routes/bots.ts:330 "createImportedBot( agentImportServices, context.actor, input," \u2014 the import runs as the caller in the caller\'s Space',
+      'apps/api/src/routes/bots.ts:323 "createImportedBot( agentImportServices, context.actor, input," \u2014 the import runs as the caller in the caller\'s Space',
     reason:
       "An import needs the files its preview read; a generated selection does not match them (400).",
   },
@@ -298,7 +293,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     kind: "unreached",
 
     verifiedByCode:
-      'apps/api/src/integrations/plugin-installs.ts:447 "const existing = await deps.prisma.capabilityInstall.findFirst({ where: { ...personalOrOrganizationItemIn(actor), id: input.id, kind: "plugin", }, });" — the install is looked up among those of the caller\'s Space and of the caller\'s organization',
+      'apps/api/src/integrations/plugin-installs.ts:533 "const existing = await deps.prisma.capabilityInstall.findFirst({ where: { ...personalOrOrganizationItemIn(actor), id: input.id, kind: "plugin", }, });" — the install is looked up among those of the caller\'s Space and of the caller\'s organization',
     reason:
       "The world's capability is a stored row, not a plugin whose parts were read from a repository (404).",
   },
@@ -307,7 +302,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     kind: "unreached",
     variant: "option 0",
     verifiedByCode:
-      'apps/api/src/routes/mcp.ts:207 "const existing = await tx.mcpServer.findFirst({ where: { id: input.id, ...managed }, });" — the server is looked up among those of the caller\'s Space and, for an admin, of the organization the caller manages',
+      'apps/api/src/routes/mcp.ts:241 "const existing = await tx.mcpServer.findFirst({ where: { id: input.id, ...managed }, });" — the server is looked up among those of the caller\'s Space and, for an admin, of the organization the caller manages',
     reason: "The generated remote endpoint has no address in a test with no network (400).",
   },
   {
@@ -315,7 +310,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     kind: "unreached",
 
     verifiedByCode:
-      'packages/adapters/src/mcp/oauth/mcp-oauth.ts:256 "const server = await this.prisma.mcpServer.findFirst({ where: { id: input.serverId, ...mcpServerIn(input), enabled: true, }, }); if (!server) throw new McpOAuthRefusedError("MCP server endpoint is required for OAuth");" — the server is one of the caller\'s own or their organization\'s',
+      'packages/adapters/src/mcp/oauth/mcp-oauth.ts:258 "const server = await this.prisma.mcpServer.findFirst({ where: { id: input.serverId, ...mcpServerIn(input), enabled: true, }, }); if (!server) throw new McpOAuthRefusedError("MCP server endpoint is required for OAuth");" — the server is one of the caller\'s own or their organization\'s',
     reason:
       "Beginning a sign-in reaches the tool server's address, which a test with no network has not (400).",
   },
@@ -324,7 +319,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     kind: "unreached",
 
     verifiedByCode:
-      "packages/adapters/src/mcp/oauth/mcp-oauth.ts:461 \"const session = await this.prisma.mcpOAuthSession.findFirst({ where: { id: input.sessionId, spaceId: input.spaceId, userId: input.userId,\" — the sign-in session is the caller's own, in the caller's Space",
+      "packages/adapters/src/mcp/oauth/mcp-oauth.ts:467 \"const session = await this.prisma.mcpOAuthSession.findFirst({ where: { id: input.sessionId, spaceId: input.spaceId, userId: input.userId,\" — the sign-in session is the caller's own, in the caller's Space",
     reason: "The world's sign-in session holds a placeholder the server cannot open (400).",
   },
   {
@@ -332,7 +327,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     kind: "unreached",
 
     verifiedByCode:
-      'packages/db/src/messaging/messaging.ts:217 "space: { memberships: { some: { userId } } }, OR: [ { userId }, { conversationMode: "private"," — the bot must be in a Space the caller is in, and the caller\'s own or a private one they may use (`messagingLinkableBotsWhere`)',
+      'packages/db/src/messaging/messaging.ts:220 "space: { memberships: { some: { userId } } }, OR: [ { userId }, { conversationMode: "private"," — the bot must be in a Space the caller is in, and the caller\'s own or a private one they may use (`messagingLinkableBotsWhere`)',
     reason:
       "The world already linked the bot to a messaging identity, so its owner is told to unlink it first (400).",
   },
@@ -348,8 +343,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "dozoAdmin/stopComputer",
     kind: "unreached",
 
-    verifiedByCode:
-      'apps/api/src/auth/admins.ts:80 "if (!(await isAdmin(deps, userId))) throw new ORPCError("FORBIDDEN", { message: "Admins only" });" — every admin procedure refuses a caller who is not a server admin',
+    verifiedByCode: ADMIN_CHECK,
     reason: "A server admin's procedure: no person in the world is a server admin (403).",
   },
   {
@@ -379,7 +373,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     kind: "unreached",
     variant: "modelCredentialId",
     verifiedByCode:
-      'packages/db/src/models/model-credentials.ts:323 "where: { id: credentialId, ...personalModelIn(scope, provider), }," — the connection is one of the caller\'s own',
+      'packages/db/src/models/model-credentials.ts:334 "where: { id: credentialId, ...personalModelIn(scope, provider), }," — the connection is one of the caller\'s own',
     reason:
       "The handler found the owner's model connection; the world's connection reaches no endpoint that lists models, so the generated model is refused after that (400 \"Unknown model for that provider\").",
   },
@@ -388,7 +382,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     kind: "unreached",
 
     verifiedByCode:
-      'packages/adapters/src/messaging/messaging-installations.ts:314 "where: { id, userId: actor.userId }, }); if (installation) await this.removeOwned(installation);" — only the caller\'s own workspace is found and removed',
+      'packages/adapters/src/messaging/messaging-installations.ts:319 "where: { id, userId: actor.userId }, }); if (installation) await this.removeOwned(installation);" — only the caller\'s own workspace is found and removed',
     reason:
       "No messaging app installation provider is configured in tests, so every caller is refused before the installation is looked up (400).",
   },
@@ -396,15 +390,14 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "messaging/installations/setBot",
     kind: "unreached",
     verifiedByCode:
-      'packages/adapters/src/messaging/messaging-installations.ts:285 "where: { id, userId: actor.userId, space: { memberships: { some: { userId: actor.userId } } }, }," — the workspace is looked up under the caller\'s own account',
+      'packages/adapters/src/messaging/messaging-installations.ts:290 "where: { id, userId: actor.userId, space: { memberships: { some: { userId: actor.userId } } }, }," — the workspace is looked up under the caller\'s own account',
     reason:
       "No messaging app installation provider is configured in tests, so every caller is refused before the installation is looked up (400).",
   },
   {
     path: "computer/restoreHomeVersion",
     kind: "unreached",
-    verifiedByCode:
-      'packages/db/src/bots/bot-repository.ts:571 "async getBot(actor: Actor, botId: string, options: { includeArchived?: boolean } = {}) { const row = await prisma.bot.findFirst({ where: { id: botId, spaceId: actor.spaceId," — the bot is read only in the caller\'s Space',
+    verifiedByCode: BOT_SPACE_CHECK,
     reason:
       "The handler found the bot and its computer in the caller's Space; the world's computer keeps no earlier versions of its home, so the owner is refused after that (400).",
   },
@@ -420,7 +413,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "mcp/servers/connect",
     kind: "unreached",
     verifiedByCode:
-      'apps/api/src/routes/mcp-server-accounts.ts:355 "where: { id: account.id, ...personalOrOrganizationItemIn(actor), userId: actor.userId, enabled: true, }," — a named server account must be the caller\'s own; the generated address is refused before any new server is matched',
+      'apps/api/src/routes/mcp-server-accounts.ts:356 "where: { id: account.id, ...personalOrOrganizationItemIn(actor), userId: actor.userId, enabled: true, }," — a named server account must be the caller\'s own; the generated address is refused before any new server is matched',
     reason:
       "The generated server address names a host that does not exist, so every caller is refused when the address is checked (400), before any stored server is looked up.",
   },
@@ -428,7 +421,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "mcp/servers/createForBots",
     kind: "unreached",
     verifiedByCode:
-      'apps/api/src/routes/mcp.ts:145 "where: { spaceId: owner.spaceId, id: { in: requested } }," — the bots named are looked up in the caller\'s Space (`chooseMcpServerBots`)',
+      'apps/api/src/routes/mcp.ts:147 "where: { spaceId: owner.spaceId, id: { in: requested } }," — the bots named are looked up in the caller\'s Space (`chooseMcpServerBots`)',
     reason:
       "The generated server address names a host that does not exist, so every caller is refused when the address is checked (400), before the bots are looked up.",
   },
@@ -436,7 +429,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "mcp/servers/addAccount",
     kind: "unreached",
     verifiedByCode:
-      "apps/api/src/routes/mcp-server-accounts.ts:109 \"const ownParent = { id: input.id, ...personalOrOrganizationItemIn(actor), userId: actor.userId, };\" — the server is looked up among the caller's own in the caller's Space or organization, before its address is checked",
+      "apps/api/src/routes/mcp-server-accounts.ts:194 \"const ownParent = { id: input.id, ...personalOrOrganizationItemIn(actor), userId: actor.userId, };\" — the server is looked up among the caller's own in the caller's Space or organization, before its address is checked",
     reason:
       "The handler found the owner's server; its address names a host that does not exist in a test with no network, so the new account is refused when that address is checked (400).",
   },
@@ -444,7 +437,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "mail/send",
     kind: "unreached",
     verifiedByCode:
-      "packages/adapters/src/providers/mail/bot/bot-mail-provider.ts:448 \"where: { id: mailboxId, spaceId: actor.spaceId, userId: actor.userId, archivedAt: null, },\" — the mailbox is a bot of the caller's own in the caller's Space; the email replied to is then read for that bot only",
+      "packages/adapters/src/providers/mail/bot/bot-mail-provider.ts:447 \"where: { id: mailboxId, spaceId: actor.spaceId, userId: actor.userId, archivedAt: null, },\" — the mailbox is a bot of the caller's own in the caller's Space; the email replied to is then read for that bot only",
     reason:
       "The handler found the owner's mailbox; no outgoing email is configured in tests, so the send is refused before the email replied to is looked up (400).",
   },
@@ -452,39 +445,35 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "mcp/servers/save",
     kind: "unreached",
     verifiedByCode:
-      "apps/api/src/routes/mcp.ts:239 \"const existing = await tx.mcpServer.findFirst({ where: { id: input.id, ...managed }, });\" — the server is found among those available in the caller's Space and, for an admin, the organization's",
+      "apps/api/src/routes/mcp.ts:241 \"const existing = await tx.mcpServer.findFirst({ where: { id: input.id, ...managed }, });\" — the server is found among those available in the caller's Space and, for an admin, the organization's",
     reason:
       "The handler found the owner's server; the generated address names a host that does not exist, so the save is refused when the address is checked (400).",
   },
   {
     path: "meetingCalendar/begin",
     kind: "unreached",
-    verifiedByCode:
-      'packages/db/src/bots/bot-repository.ts:571 "async getBot(actor: Actor, botId: string, options: { includeArchived?: boolean } = {}) { const row = await prisma.bot.findFirst({ where: { id: botId, spaceId: actor.spaceId," — the bot is read only in the caller\'s Space',
+    verifiedByCode: BOT_SPACE_CHECK,
     reason:
       "The handler found the bot in the caller's Space; no calendar provider is configured in tests, so the owner is refused after that (404).",
   },
   {
     path: "meetingCalendar/select",
     kind: "unreached",
-    verifiedByCode:
-      'packages/db/src/bots/bot-repository.ts:571 "async getBot(actor: Actor, botId: string, options: { includeArchived?: boolean } = {}) { const row = await prisma.bot.findFirst({ where: { id: botId, spaceId: actor.spaceId," — the bot is read only in the caller\'s Space',
+    verifiedByCode: BOT_SPACE_CHECK,
     reason:
       "The handler found the bot in the caller's Space; no calendar provider is configured in tests, so the owner is refused after that (404).",
   },
   {
     path: "meetingCalendar/skip",
     kind: "unreached",
-    verifiedByCode:
-      'packages/db/src/bots/bot-repository.ts:571 "async getBot(actor: Actor, botId: string, options: { includeArchived?: boolean } = {}) { const row = await prisma.bot.findFirst({ where: { id: botId, spaceId: actor.spaceId," — the bot is read only in the caller\'s Space',
+    verifiedByCode: BOT_SPACE_CHECK,
     reason:
       "The handler found the bot in the caller's Space; no calendar provider is configured in tests, so the owner is refused after that (404).",
   },
   {
     path: "meetingCalendar/removeSeries",
     kind: "unreached",
-    verifiedByCode:
-      'packages/db/src/bots/bot-repository.ts:571 "async getBot(actor: Actor, botId: string, options: { includeArchived?: boolean } = {}) { const row = await prisma.bot.findFirst({ where: { id: botId, spaceId: actor.spaceId," — the bot is read only in the caller\'s Space',
+    verifiedByCode: BOT_SPACE_CHECK,
     reason:
       "The handler found the bot in the caller's Space; no calendar provider is configured in tests, so the owner is refused after that (404).",
   },
@@ -492,7 +481,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "meetings/ask",
     kind: "unreached",
     verifiedByCode:
-      'packages/adapters/src/meetings/meeting-service.ts:786 "where: { id, spaceId: actor.spaceId, userId: actor.userId }," — a meeting is read only by the person whose it is, in that Space',
+      'packages/adapters/src/meetings/meeting-service.ts:909 "where: { id, spaceId: actor.spaceId, userId: actor.userId }," — a meeting is read only by the person whose it is, in that Space',
     reason:
       "The handler read the owner's meeting transcript; answering needs a connected model, which the world's owner has none of for this (400).",
   },
@@ -500,7 +489,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "meetings/join",
     kind: "unreached",
     verifiedByCode:
-      'packages/adapters/src/meetings/meeting-service.ts:777 "where: { id: botId, spaceId: actor.spaceId, archivedAt: null }," — the bot is looked up in the caller\'s Space',
+      'packages/adapters/src/meetings/meeting-service.ts:900 "where: { id: botId, spaceId: actor.spaceId, archivedAt: null }," — the bot is looked up in the caller\'s Space',
     reason:
       "Meetings are not enabled for any Space in tests, so every caller is refused before the bot is looked up (403).",
   },
@@ -524,7 +513,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "mcp/servers/tools",
     kind: "unreached",
     verifiedByCode:
-      'apps/api/src/integrations/mcp-servers.ts:645 "const server = await deps.prisma.mcpServer.findFirst({ where: { id, ...personalOrManagedOrganizationItemIn(" — the server is looked up among the caller\'s own and those of the organization the caller manages, before it is asked for its tools',
+      'apps/api/src/integrations/mcp-servers.ts:646 "const server = await deps.prisma.mcpServer.findFirst({ where: { id, ...personalOrManagedOrganizationItemIn(" — the server is looked up among the caller\'s own and those of the organization the caller manages, before it is asked for its tools',
     reason:
       "The handler found the owner's server; its address names a host that does not exist in a test with no network, so asking it for its tools fails for its owner too (503).",
   },
@@ -533,7 +522,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     kind: "unreached",
     variant: "groupId",
     verifiedByCode:
-      'packages/db/src/spaces/groups.ts:451 "async getGroupTarget(actor: Actor, groupId: string) { const group = await prisma.chatGroup.findFirst({ where: { id: groupId, spaceId: actor.spaceId," — the group is read only in the caller\'s Space',
+      'packages/db/src/spaces/groups.ts:520 "async getGroupTarget(actor: Actor, groupId: string) { const group = await prisma.chatGroup.findFirst({ where: { id: groupId, spaceId: actor.spaceId," — the group is read only in the caller\'s Space',
     reason:
       "The owner's picture is in the bot's main chat, none in the group's, so it is not found for its owner either (404); the botId input reaches it.",
   },
@@ -542,7 +531,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     kind: "unreached",
     variant: "chatBotId+chatId",
     verifiedByCode:
-      'apps/api/src/threads/thread-images.ts:22 "const message = await tx.message.findFirst({ where: { id: input.messageId, threadId: target.threadId, role: "user", authorUserId: actor.userId, }," — the message is one the caller wrote, in the chat resolved for the caller',
+      'apps/api/src/threads/thread-images.ts:23 "const message = await tx.message.findFirst({ where: { id: input.messageId, threadId: target.threadId, role: "user", authorUserId: actor.userId, }," — the message is one the caller wrote, in the chat resolved for the caller',
     reason:
       "The owner's picture is in the bot's main chat, none in the extra chat, so it is not found for its owner either (404); the botId input reaches it.",
   },
@@ -551,7 +540,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     kind: "unreached",
     variant: "botId+sideThreadId",
     verifiedByCode:
-      'apps/api/src/threads/thread-images.ts:22 "const message = await tx.message.findFirst({ where: { id: input.messageId, threadId: target.threadId, role: "user", authorUserId: actor.userId, }," — the message is one the caller wrote, in the chat resolved for the caller',
+      'apps/api/src/threads/thread-images.ts:23 "const message = await tx.message.findFirst({ where: { id: input.messageId, threadId: target.threadId, role: "user", authorUserId: actor.userId, }," — the message is one the caller wrote, in the chat resolved for the caller',
     reason:
       "The owner's picture is in the bot's main chat, none in the side chat, so it is not found for its owner either (404); the botId input reaches it.",
   },
@@ -567,7 +556,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "organizations/members/remove",
     kind: "unreached",
     verifiedByCode:
-      'packages/db/src/spaces/organization-members.ts:176 "where: { organizationId, userId, role: { not: GUEST_ROLE }, organization: LIVE_ORGANIZATION }," — the caller\'s own role in the named organization decides (`requireOrganizationManager`)',
+      'packages/db/src/spaces/organization-members.ts:177 "where: { organizationId, userId, role: { not: GUEST_ROLE }, organization: LIVE_ORGANIZATION }," — the caller\'s own role in the named organization decides (`requireOrganizationManager`)',
     reason:
       "The only person of the owner's organization the inputs can name is the owner, who cannot remove themselves (403).",
   },
@@ -575,7 +564,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "organizations/members/setRole",
     kind: "unreached",
     verifiedByCode:
-      'packages/db/src/spaces/organization-members.ts:176 "where: { organizationId, userId, role: { not: GUEST_ROLE }, organization: LIVE_ORGANIZATION }," — the caller\'s own role in the named organization decides (`requireOrganizationManager`)',
+      'packages/db/src/spaces/organization-members.ts:177 "where: { organizationId, userId, role: { not: GUEST_ROLE }, organization: LIVE_ORGANIZATION }," — the caller\'s own role in the named organization decides (`requireOrganizationManager`)',
     reason:
       "The handler found the organization and the caller's role in it; the only person the inputs can name is its owner, whose role cannot change (400).",
   },
@@ -583,7 +572,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "pageReviews/draft",
     kind: "unreached",
     verifiedByCode:
-      'apps/api/src/content/page-collaboration.ts:47 "where: { id: pageId, OR: ownerOnly ? [owner] : [owner, reviewWhere(userId)] }," — the page is found only for its owner or a reader it was shared with',
+      'apps/api/src/content/page-collaboration.ts:66 "where: { id: pageId, OR: ownerOnly ? [owner] : [owner, reviewWhere(userId)] }," — the page is found only for its owner or a reader it was shared with',
     reason:
       "The handler found the owner's page; the request id names no revision draft, as the world has none (404).",
   },
@@ -591,7 +580,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "pageReviews/publish",
     kind: "unreached",
     verifiedByCode:
-      'apps/api/src/content/page-collaboration.ts:47 "where: { id: pageId, OR: ownerOnly ? [owner] : [owner, reviewWhere(userId)] }," — the page is found only for its owner or a reader it was shared with',
+      'apps/api/src/content/page-collaboration.ts:66 "where: { id: pageId, OR: ownerOnly ? [owner] : [owner, reviewWhere(userId)] }," — the page is found only for its owner or a reader it was shared with',
     reason:
       "The handler found the owner's page; the request id names no revision draft, as the world has none (404).",
   },
@@ -599,7 +588,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "pageReviews/image",
     kind: "unreached",
     verifiedByCode:
-      'apps/api/src/content/page-collaboration.ts:47 "where: { id: pageId, OR: ownerOnly ? [owner] : [owner, reviewWhere(userId)] }," — the page is found only for its owner or a reader it was shared with',
+      'apps/api/src/content/page-collaboration.ts:66 "where: { id: pageId, OR: ownerOnly ? [owner] : [owner, reviewWhere(userId)] }," — the page is found only for its owner or a reader it was shared with',
     reason:
       "The handler found the owner's page; the image id names no picture of that version, as the world's page has none (404).",
   },
@@ -607,23 +596,21 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "pages/readSource",
     kind: "unreached",
     verifiedByCode:
-      'apps/api/src/content/page-collaboration.ts:64 "where: { id: pageId, OR: ownerOnly ? [owner] : [owner, reviewWhere(userId)] }," — the page is found only for its owner or a reader it was shared with',
+      'apps/api/src/content/page-collaboration.ts:66 "where: { id: pageId, OR: ownerOnly ? [owner] : [owner, reviewWhere(userId)] }," — the page is found only for its owner or a reader it was shared with',
     reason:
       "The handler found the owner's page; the world's page declares no live source, so its owner is refused with the same code as a foreigner (403 PAGE_SOURCE_FORBIDDEN).",
   },
   {
     path: "threads/retry",
     kind: "unreached",
-    verifiedByCode:
-      'packages/db/src/bots/bot-repository.ts:571 "async getBot(actor: Actor, botId: string, options: { includeArchived?: boolean } = {}) { const row = await prisma.bot.findFirst({ where: { id: botId, spaceId: actor.spaceId," — the bot is read only in the caller\'s Space',
+    verifiedByCode: BOT_SPACE_CHECK,
     reason:
       "The handler resolved the owner's chat; the world's run did not fail, so it cannot be retried (409), and it is not a run of the extra chat or the group at all (404).",
   },
   {
     path: "dozoChatContext/compact",
     kind: "unreached",
-    verifiedByCode:
-      'packages/db/src/bots/bot-repository.ts:571 "async getBot(actor: Actor, botId: string, options: { includeArchived?: boolean } = {}) { const row = await prisma.bot.findFirst({ where: { id: botId, spaceId: actor.spaceId," — the bot is read only in the caller\'s Space',
+    verifiedByCode: BOT_SPACE_CHECK,
     reason:
       "The handler resolved the owner's chat; the world's chat has nothing after its summary to compact, so its owner is refused (400 dozo_nothing_to_compact).",
   },
@@ -631,15 +618,14 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "bots/shareTemplate",
     kind: "unreached",
     verifiedByCode:
-      'apps/api/src/bots/bot-template-shares.ts:62 "where: { id: botId, spaceId: actor.spaceId," — the bot is found only in the caller\'s Space, and only its maker may share it',
+      'apps/api/src/bots/bot-template-shares.ts:64 "where: { id: botId, spaceId: actor.spaceId," — the bot is found only in the caller\'s Space, and only its maker may share it',
     reason:
       "A conflict for the owner too (409): the world names no server admin to review a shared bot, and the generated fingerprint is not the one the owner's sharing state would give.",
   },
   {
     path: "bots/reviewTemplateShare",
     kind: "unreached",
-    verifiedByCode:
-      'apps/api/src/auth/admins.ts:80 "if (!(await isAdmin(deps, userId))) throw new ORPCError("FORBIDDEN", { message: "Admins only" });" — every admin procedure refuses a caller who is not a server admin',
+    verifiedByCode: ADMIN_CHECK,
     reason:
       "A server admin's procedure: no person in the world is a server admin, so the owner is refused at the admin check too (403). Its id names a share request, a server-wide record; the generator fills it with the bot's id.",
   },
@@ -649,7 +635,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
       kind: "unreached",
       variant: "pointSources",
       verifiedByCode:
-        'apps/api/src/threads/point-chat.ts:41 "where: { id: threadId, spaceId, memberBotId: botId, }, select: { memberUserId: true }, }); if ( thread?.memberUserId !== userId ||" — what was picked on screen goes only to the caller\'s own private chat with the bot',
+        'apps/api/src/threads/point-chat.ts:46 "where: { id: threadId, spaceId, memberBotId: botId, }, select: { memberUserId: true }, }); if (thread?.memberUserId !== userId || !(await isSpaceMember(db, { spaceId, userId }))) throw" — screen picks require the caller\'s own chat with that bot and current Space membership',
       reason:
         "The bot's main chat is not a private one of its person's, so its owner is refused too (400); the other inputs reach the chat without it.",
     }),
@@ -660,7 +646,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
       kind: "unreached",
       variant,
       verifiedByCode:
-        'apps/api/src/content/reply-page.ts:59 "where: { threadId, id: messageId, role: "bot" }," — the answer is looked up in the chat resolved for the caller',
+        'apps/api/src/content/reply-page.ts:60 "where: { threadId, id: messageId, role: "bot" }," — the answer is looked up in the chat resolved for the caller',
       reason:
         "The bot's answer is in its main chat, none in this one, so it is not found for its owner either (404); the botId input reaches it.",
     }),
@@ -669,7 +655,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "threads/addCartItem",
     kind: "unreached",
     verifiedByCode:
-      'apps/api/src/threads/thread-cart.ts:108 "const where = { id: input.messageId, threadId };" — the message is looked up in the chat resolved for the caller',
+      'apps/api/src/threads/thread-cart.ts:109 "const where = { id: input.messageId, threadId };" — the message is looked up in the chat resolved for the caller',
     reason:
       "The handler found the owner's message; it lists no product to buy, so the owner is refused after that (400).",
   },
@@ -677,7 +663,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "spaces/members/setEnrollment",
     kind: "unreached",
     verifiedByCode:
-      'packages/db/src/spaces/space-members.ts:103 "where: { spaceId_userId: { spaceId: ref.spaceId, userId: ref.userId } }," — only the owner of the Space the input names gets past (`requireSpaceOwner`)',
+      'packages/db/src/spaces/space-enrollment.ts:43 "await lockSpaceDeletion(tx, spaceId); await requireSpaceOwner(tx, input);" — after locking the named Space, `setSpaceEnrollment` requires its owner',
     reason:
       "P is its organization's default Space, which every member joins by itself, so its owner is told the setting is not available for it.",
   },
@@ -686,15 +672,14 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     kind: "unreached",
     verifiedByCode:
       // biome-ignore lint/suspicious/noTemplateCurlyInString: quotes the source line as it is written
-      'packages/db/src/bots/member-threads.ts:271 "WHERE id = ${botId} AND "spaceId" = ${actor.spaceId} FOR UPDATE" — the bot is looked up in the caller\'s Space (`lockBotForSettings`)',
+      'packages/db/src/bots/member-threads.ts:277 "FROM bots WHERE id = ${botId} AND "spaceId" = ${actor.spaceId}" — `lockBotForSettings` selects only a bot in the caller\'s Space',
     reason:
       "The handler found the owner's bot; the person named is already in the Space, so the owner is told that sharing changed (409).",
   },
   {
     path: "computer/keepAwake",
     kind: "unreached",
-    verifiedByCode:
-      'packages/db/src/bots/bot-repository.ts:571 "async getBot(actor: Actor, botId: string, options: { includeArchived?: boolean } = {}) { const row = await prisma.bot.findFirst({ where: { id: botId, spaceId: actor.spaceId," — the bot is read only in the caller\'s Space',
+    verifiedByCode: BOT_SPACE_CHECK,
     reason:
       "The handler found the owner's bot and its computer; the tests' computers do not bill while they run, so a timed wake is unavailable for the owner too (400).",
   },
@@ -702,7 +687,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "routines/runFromPage",
     kind: "unreached",
     verifiedByCode:
-      "apps/api/src/content/page-routine-action.ts:42 \"where: { id: input.routineId, botId: page.botId, spaceId: actor.spaceId, userId: actor.userId, },\" — the routine must be the caller's own, of the bot of the caller's own page",
+      "apps/api/src/content/page-routine-action.ts:43 \"where: { id: input.routineId, botId: page.botId, spaceId: actor.spaceId, userId: actor.userId, },\" — the routine must be the caller's own, of the bot of the caller's own page",
     reason:
       "The handler found the owner's page and routine; the generated input does not carry the routine as the page last showed it, so the owner is told it changed (409).",
   },
@@ -717,8 +702,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
   {
     path: "meetingCalendar/connectAccount",
     kind: "unreached",
-    verifiedByCode:
-      'packages/db/src/bots/bot-repository.ts:571 "async getBot(actor: Actor, botId: string, options: { includeArchived?: boolean } = {}) { const row = await prisma.bot.findFirst({ where: { id: botId, spaceId: actor.spaceId," — the bot is read only in the caller\'s Space',
+    verifiedByCode: BOT_SPACE_CHECK,
     reason:
       "The handler found the owner's bot; no calendar provider is configured in tests, so the owner is refused after that (404).",
   },
@@ -734,7 +718,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "mcp/servers/organizationTools",
     kind: "unreached",
     verifiedByCode:
-      'apps/api/src/integrations/mcp-servers.ts:691 "where: { id: input.id, organizationId, revision: input.expectedRevision }," — only a server of the organization the caller manages is changed',
+      'apps/api/src/integrations/mcp-servers.ts:692 "where: { id: input.id, organizationId, revision: input.expectedRevision }," — only a server of the organization the caller manages is changed',
     reason:
       "P's server is the owner's own, not the organization's, so the owner is told it changed too (409).",
   },
@@ -742,7 +726,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "messaging/personal/save",
     kind: "unreached",
     verifiedByCode:
-      'packages/adapters/src/messaging/personal-linq-installations.ts:222 "if (existing && (existing.userId !== actor.userId || existing.provider !== input.provider)) {" — an existing line is changed only by the person whose it is',
+      'packages/adapters/src/messaging/personal-linq-installations.ts:225 "if (existing && (existing.userId !== actor.userId || existing.provider !== input.provider)) {" — an existing line is changed only by the person whose it is',
     reason:
       "Personal messaging lines are not configured in tests, so every caller is refused before the line is looked up (400).",
   },
@@ -750,7 +734,7 @@ export const UNREACHED_EXEMPTIONS: readonly IsolationExemption[] = [
     path: "messaging/personal/remove",
     kind: "unreached",
     verifiedByCode:
-      'packages/adapters/src/messaging/personal-linq-installations.ts:304 "where: { id, userId: actor.userId, provider: { in: [...PERSONAL_LINQ_PROVIDERS] }, }," — only the caller\'s own line is found',
+      'packages/adapters/src/messaging/personal-linq-installations.ts:307 "where: { id, userId: actor.userId, provider: { in: [...PERSONAL_LINQ_PROVIDERS] }, }," — only the caller\'s own line is found',
     reason:
       "Personal messaging lines are not configured in tests, so every caller is refused before the line is looked up (400).",
   },

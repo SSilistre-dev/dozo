@@ -7,7 +7,8 @@ import { expect, it, vi } from "vitest";
 
 vi.hoisted(() => window.history.replaceState(null, "", "/sign-in"));
 
-const parts = vi.hoisted(() => ({ fullApp: vi.fn() }));
+const parts = vi.hoisted(() => ({ fullApp: vi.fn(), setQueryUser: vi.fn() }));
+vi.mock("./lib/query/query", () => ({ setQueryUser: parts.setQueryUser }));
 vi.mock("./lib/auth/auth", () => ({
   authClient: { useSession: () => ({ data: null, isPending: false, error: null }) },
 }));
@@ -41,6 +42,7 @@ it("asks the boot shell for its retry when the auth page's code does not load", 
     ),
   );
   await vi.waitFor(() => expect(dozoBootUnreachable).toHaveBeenCalledOnce());
+  expect(parts.setQueryUser).toHaveBeenCalledExactlyOnceWith(null);
   expect(parts.fullApp).not.toHaveBeenCalled();
   act(() => root.unmount());
   Reflect.deleteProperty(window, "dozoBootUnreachable");

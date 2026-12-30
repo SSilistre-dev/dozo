@@ -4,29 +4,42 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const loaded = vi.hoisted(() => ({ signedIn: vi.fn() }));
+const loaded = vi.hoisted(() => ({ signedIn: vi.fn(), chat: vi.fn(), calls: vi.fn() }));
 vi.mock("./dozo-signed-in", () => {
   loaded.signedIn();
-  const page = (name: string) => () => <p>{name}</p>;
   const frame =
     (name: string) =>
     ({ children }: { children?: ReactNode }) => (
-      <p>
+      <div>
         {name}
         {children}
-      </p>
+      </div>
     );
   return {
     SubscriptionGate: frame("gate"),
-    CallLayout: frame("calls"),
     AppRailLayout: frame("rail"),
-    ShellPage: page("shell"),
-    IntegrationSetupPage: page("integration setup"),
-    McpOAuthCallbackPage: page("mcp callback"),
-    SlackInstallCallbackPage: page("slack callback"),
-    ComputerSignInCallbackPage: page("computer callback"),
   };
 });
+vi.mock("./dozo-shell", () => {
+  loaded.chat();
+  return { ShellPage: () => <p>shell</p> };
+});
+vi.mock("../components/call/CallLayout", () => {
+  loaded.calls();
+  return { CallLayout: () => <p>calls</p> };
+});
+vi.mock("./integrations/IntegrationSetup", () => ({
+  IntegrationSetupPage: () => <p>integration setup</p>,
+}));
+vi.mock("./integrations/McpOAuthCallback", () => ({
+  McpOAuthCallbackPage: () => <p>mcp callback</p>,
+}));
+vi.mock("./integrations/SlackInstallCallback", () => ({
+  SlackInstallCallbackPage: () => <p>slack callback</p>,
+}));
+vi.mock("./settings/ComputerSignInCallback", () => ({
+  ComputerSignInCallbackPage: () => <p>computer callback</p>,
+}));
 vi.mock("./SharedPage", () => ({ SharedPagePage: () => <p>shared page</p> }));
 
 import {
@@ -55,8 +68,21 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+it("opens the native OAuth return and the shared page without loading chat or calls", async () => {
+  await act(async () => root.render(<McpOAuthCallbackPage />));
+  await vi.waitFor(() => expect(container.textContent).toBe("mcp callback"));
+  await act(async () => root.render(<SharedPagePage />));
+  await vi.waitFor(() => expect(container.textContent).toBe("shared page"));
+  expect(loaded.signedIn).not.toHaveBeenCalled();
+  expect(loaded.chat).not.toHaveBeenCalled();
+  expect(loaded.calls).not.toHaveBeenCalled();
+});
+
 it("loads the signed-in app only when one of its routes renders, and passes children through", async () => {
   expect(loaded.signedIn).not.toHaveBeenCalled();
+  await act(async () => root.render(<AppRailLayout apps={[]} />));
+  await vi.waitFor(() => expect(container.textContent).toBe("rail"));
+  expect(loaded.chat).not.toHaveBeenCalled();
   await act(async () =>
     root.render(
       <SubscriptionGate fallback={null}>
@@ -66,9 +92,11 @@ it("loads the signed-in app only when one of its routes renders, and passes chil
   );
   await vi.waitFor(() => expect(container.textContent).toBe("gateshell"));
   expect(loaded.signedIn).toHaveBeenCalledTimes(1);
+  expect(loaded.chat).toHaveBeenCalledTimes(1);
+  expect(loaded.calls).not.toHaveBeenCalled();
 });
 
-it("serves every route of the signed-in chunk", async () => {
+it("serves every lazy route", async () => {
   const pages = [
     [<CallLayout key="a" />, "calls"],
     [<AppRailLayout key="b" apps={[]} />, "rail"],

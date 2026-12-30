@@ -85,7 +85,8 @@ function fakeDatabase() {
           ? [{ locale: users.get(userId)?.locale ?? null }]
           : [];
       }
-      if (text.includes('FROM "user" WHERE id = ? FOR UPDATE')) return [{ id: values[0] }];
+      if (text.includes("FOR UPDATE") || text.includes("FOR KEY SHARE"))
+        return (values[2] as string[]).map((id) => ({ id }));
       if (text.includes("JOIN routines r ON r.id")) {
         const routine = routines.get(digests.get(values[0] as string) ?? "");
         if (!routine || routine.userId !== values[1]) return [];
@@ -133,6 +134,10 @@ function fakeDatabase() {
           return bot ? [bot] : [];
         }),
       ),
+    },
+    thread: {
+      findFirst: async () => ({ memberUserId: null }),
+      findUnique: async () => ({ bot: { conversationMode: "shared" }, memberBot: null }),
     },
     run: { groupBy },
     routine: {

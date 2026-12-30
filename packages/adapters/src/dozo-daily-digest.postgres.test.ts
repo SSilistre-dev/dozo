@@ -106,22 +106,12 @@ describePostgres("daily digest (PostgreSQL)", () => {
     expect(enqueued).toHaveLength(1);
 
     // One run waiting for an answer.
-    const task = await system.task.create({
-      data: {
-        spaceId: actor.spaceId,
-        botId: bot.id,
-        threadId: thread.id,
-        userId: actor.userId,
-        prompt: "Ask",
-        status: "queued",
-      },
-    });
     await system.run.create({
       data: {
         spaceId: actor.spaceId,
         botId: bot.id,
         threadId: thread.id,
-        taskId: task.id,
+        prompt: "Ask",
         userId: actor.userId,
         status: "waiting_input",
         trigger: "user",
@@ -137,7 +127,7 @@ describePostgres("daily digest (PostgreSQL)", () => {
         spaceId: actor.spaceId,
         botId: bot.id,
         threadId: thread.id,
-        taskId: task.id,
+        prompt: "Ask",
         userId: other.userId,
         status: "waiting_input",
         trigger: "user",

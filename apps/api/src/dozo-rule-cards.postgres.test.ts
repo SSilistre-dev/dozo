@@ -44,7 +44,12 @@ describePostgres("a saved rule approves the cards it passes (PostgreSQL)", () =>
     await system.member.create({
       data: { id: `m-${id}`, organizationId: id, userId: id, role: "owner", createdAt },
     });
-    return { userId: id, spaceId: await space(id, id), email: `${id}@example.test`, isDeploymentOwner: false };
+    return {
+      userId: id,
+      spaceId: await space(id, id),
+      email: `${id}@example.test`,
+      isDeploymentOwner: false,
+    };
   }
 
   async function space(organizationId: string, userId: string) {
@@ -75,23 +80,13 @@ describePostgres("a saved rule approves the cards it passes (PostgreSQL)", () =>
     const thread = await system.thread.create({
       data: { spaceId: at.spaceId, userId, botId: bot.id },
     });
-    const task = await system.task.create({
-      data: {
-        spaceId: at.spaceId,
-        userId,
-        botId: bot.id,
-        threadId: thread.id,
-        prompt: "Send the report",
-        status: "waiting_input",
-      },
-    });
     const run = await system.run.create({
       data: {
         spaceId: at.spaceId,
         userId,
         botId: bot.id,
         threadId: thread.id,
-        taskId: task.id,
+        prompt: "Send the report",
         status: "waiting_input",
         trigger: "user",
       },
@@ -233,7 +228,11 @@ describePostgres("a saved rule approves the cards it passes (PostgreSQL)", () =>
 
   it("approves nothing for a rule that does not allow", async () => {
     const owner = await person();
-    const waiting = await card({ spaceId: owner.spaceId, ownerId: owner.userId }, owner.userId, "gmail_send");
+    const waiting = await card(
+      { spaceId: owner.spaceId, ownerId: owner.userId },
+      owner.userId,
+      "gmail_send",
+    );
     expect(
       await call(owner, "approvalRules/set", {
         effect: "require_approval",
@@ -272,7 +271,11 @@ describePostgres("a saved rule approves the cards it passes (PostgreSQL)", () =>
 
   it("approves each card once when saves race", async () => {
     const owner = await person();
-    const waiting = await card({ spaceId: owner.spaceId, ownerId: owner.userId }, owner.userId, "gmail_send");
+    const waiting = await card(
+      { spaceId: owner.spaceId, ownerId: owner.userId },
+      owner.userId,
+      "gmail_send",
+    );
     await system.userActionApprovalRule.create({
       data: {
         userId: owner.userId,

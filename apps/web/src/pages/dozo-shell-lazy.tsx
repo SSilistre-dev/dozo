@@ -2,27 +2,27 @@ import { lazyComponent } from "../lib/platform/preload-recovery";
 
 export { NavigateKeepingPlan } from "./dozo-navigate-keeping-plan";
 
-// The signed-in app (shell, gates, layouts and callback pages) is one chunk that loads when a
-// route needs it, so the sign-in page and the other signed-out pages do not download and run the
-// sidebar, transcript, composer and call code first. `dozo-boot.ts` starts the same import for
-// someone who has signed in here before.
+// Only chat routes need the transcript and composer. The early preload for a returning chat
+// visitor covers both the common gate and the chat shell (server/dozo-shell-preload.ts).
 const signedIn = () => import("./dozo-signed-in");
 
 export const SubscriptionGate = lazyComponent(() => signedIn().then((m) => m.SubscriptionGate));
-export const CallLayout = lazyComponent(() => signedIn().then((m) => m.CallLayout));
 export const AppRailLayout = lazyComponent(() => signedIn().then((m) => m.AppRailLayout));
-export const ShellPage = lazyComponent(() => signedIn().then((m) => m.ShellPage));
+export const ShellPage = lazyComponent(() => import("./dozo-shell").then((m) => m.ShellPage));
+export const CallLayout = lazyComponent(() =>
+  import("../components/call/CallLayout").then((m) => m.CallLayout),
+);
 export const IntegrationSetupPage = lazyComponent(() =>
-  signedIn().then((m) => m.IntegrationSetupPage),
+  import("./integrations/IntegrationSetup").then((m) => m.IntegrationSetupPage),
 );
 export const McpOAuthCallbackPage = lazyComponent(() =>
-  signedIn().then((m) => m.McpOAuthCallbackPage),
+  import("./integrations/McpOAuthCallback").then((m) => m.McpOAuthCallbackPage),
 );
 export const SlackInstallCallbackPage = lazyComponent(() =>
-  signedIn().then((m) => m.SlackInstallCallbackPage),
+  import("./integrations/SlackInstallCallback").then((m) => m.SlackInstallCallbackPage),
 );
 export const ComputerSignInCallbackPage = lazyComponent(() =>
-  signedIn().then((m) => m.ComputerSignInCallbackPage),
+  import("./settings/ComputerSignInCallback").then((m) => m.ComputerSignInCallbackPage),
 );
 
 /** A shared page opens signed out too, so it is its own chunk, not part of the signed-in one. */

@@ -4,7 +4,12 @@ import { dozoPageSubmits } from "./dozo-page-submit-gate.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
 
 /** Built-ins that send something to someone other than the owner. */
-const SENDING_BUILTIN_TOOLS: ReadonlySet<string> = new Set(["send_email", "message_agent"]);
+const SENDING_BUILTIN_TOOLS: ReadonlySet<string> = new Set([
+  "send_email",
+  "message_agent",
+  // Answers a customer in the owner's Telegram Business chat, in the owner's name.
+  "reply_business_chat",
+]);
 
 /** Calls held for the daily limit, with the number the card names. */
 const limitAsks = new WeakMap<Record<string, unknown>, number>();
@@ -60,6 +65,12 @@ export function dozoSendLimitCard(
     onceOnly: true,
     reviewReason: `Over the daily limit: this bot may make ${dailySends} sends a day without asking.`,
   };
+}
+
+/** Carries a call's mark to the copy of its arguments its card is built from. */
+export function copyDozoSendLimit(from: Record<string, unknown>, to: Record<string, unknown>) {
+  const dailySends = limitAsks.get(from);
+  if (dailySends !== undefined) limitAsks.set(to, dailySends);
 }
 
 /** Whether the call asks only because it would pass the daily limit. */

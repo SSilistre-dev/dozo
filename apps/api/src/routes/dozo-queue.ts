@@ -12,6 +12,7 @@ import {
   clearEndedRunState,
   createPendingSteeringRun,
   createThreadMessageInTransaction,
+  lockRows,
   THREAD_LOCK_TRANSACTION_OPTIONS,
   transientRunEventsWhere,
 } from "@rakazo/db";
@@ -69,7 +70,7 @@ export function dozoQueueRoutes(ctx: RouterContext) {
     });
     if (!run) throw notFound();
     const done = await deps.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM threads WHERE id = ${run.threadId} FOR UPDATE`;
+      await lockRows(tx, { threads: run.threadId });
       const cancelled = await tx.run.updateManyAndReturn({
         where: { id: runId, spaceId: actor.spaceId, userId: actor.userId, status: "queued" },
         data: { status: "cancelled", completedAt: new Date() },
@@ -126,7 +127,7 @@ export function dozoQueueRoutes(ctx: RouterContext) {
     if (!message) throw notFound();
     const holds = { messageId, userId: actor.userId, runId: null, claimedAt: null };
     const eventSeq = await deps.prisma.$transaction(async (tx) => {
-      await tx.$queryRaw`SELECT id FROM threads WHERE id = ${message.threadId} FOR UPDATE`;
+      await lockRows(tx, { threads: message.threadId });
       const [first] = await tx.steeringMessage.findMany({
         where: holds,
         select: { id: true, botId: true },

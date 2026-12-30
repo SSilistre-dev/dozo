@@ -1,8 +1,11 @@
-import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
+import { createHmac, randomUUID } from "node:crypto";
 import type { TransactionalEmailProvider } from "@rakazo/adapter-kit";
+import { sha256Hex } from "@rakazo/core/node/opaque-token";
+import { secretEquals } from "@rakazo/core/node/secret-equals";
 import type { PrismaClient } from "@rakazo/db";
 import type { BetterAuthPlugin } from "better-auth";
 import { createAuthEndpoint } from "better-auth/api";
+import { sendVerificationEmailOrWarn } from "./account-security.js";
 import { emailBanned } from "./dozo-operator.js";
 import type { EmailLocaleOf } from "./email.js";
 import { verificationEmail } from "./email.js";
@@ -46,8 +49,8 @@ export function readLinkMark(secret: string, mark: string, now = Date.now()): st
   const [id = "", expires = "", signature = ""] = parts;
   const given = Buffer.from(signature, "base64url");
   const wanted = sign(secret, `${id}.${expires}`);
-  if (given.length !== wanted.length || !timingSafeEqual(given, wanted)) return null;
-  if (!/^\d+$/.test(expires) || Number(expires) * 1000 < now) return null;
+  if (!secretEquals(given, wanted)) return null;
+  if (!/^\d+$/.test(expires) || Number(expires) * 1000 <= now) return null;
   return Buffer.from(id, "base64url").toString() || null;
 }
 
@@ -76,7 +79,7 @@ export async function takeVerificationMail(
   email: string,
   now = Date.now(),
 ): Promise<boolean> {
-  const key = `dozo-verification-mail:${createHash("sha256").update(email.trim().toLowerCase()).digest("hex")}`;
+  const key = `dozo-verification-mail:${sha256Hex(email.trim().toLowerCase())}`;
   const windowStart = BigInt(now - HOUR_MS);
   const at = BigInt(now);
   const rows = await prisma.$queryRaw<{ count: number }[]>`
@@ -120,7 +123,8 @@ export async function sendVerificationMail(
       verificationCallbackUrl(deps.webOrigin, deps.secret, user.id),
     );
     const locale = await deps.localeOf({ id: user.id }, headers);
-    await deps.email.send(await verificationEmail(user.email, link.href, locale));
+    const message = await verificationEmail(user.email, link.href, locale);
+    await sendVerificationEmailOrWarn(deps.email, message, deps.onError);
   } catch (error) {
     deps.onError?.(error);
   }

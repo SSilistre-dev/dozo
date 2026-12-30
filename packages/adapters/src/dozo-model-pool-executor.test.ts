@@ -78,7 +78,7 @@ async function runTurn() {
     id: "run-1",
     botId: "bot-1",
     threadId: "thread-1",
-    taskId: "task-1",
+    prompt: "hello",
     spaceId: "space-1",
     userId: USER_ID,
     status: "queued",
@@ -161,7 +161,6 @@ async function runTurn() {
         findUnique: vi.fn(async () => null),
         findFirst: vi.fn(async () => null),
       },
-      task: { findUniqueOrThrow: vi.fn(async () => ({ id: "task-1", prompt: "hello" })) },
       computer: {
         updateMany: vi.fn(async () => ({ count: 1 })),
         findUniqueOrThrow: vi.fn(async () => ({ scope: "dedicated", state: "running" })),

@@ -114,16 +114,30 @@ restore_compose() {
 
 # run_tag <tag> [merged compose file]: point the panel at the tag, deploy, wait, check health.
 run_tag() {
-  local tag=$1 file=${2:-} current env before status project
+  local tag=$1 file=${2:-} current env before status project migrations=""
   project=$(project_name)
   # The environment holds secrets: it stays in memory and in pipes, never in an argument or a file.
   current=$(compose_json)
   env=$(printf '%s' "$current" | jq -r '.env // ""')
   previous=$(printf '%s\n' "$env" | sed -n 's/^DOZO_IMAGE_TAG=//p')
   before=$(printf '%s' "$current" | jq -r '[.deployments[]?.createdAt] | max // ""')
+  if [ -z "$file" ]; then
+    local applied
+    applied=$(remote bash -s -- "$project" <<'EOF'
+set -euo pipefail
+pg=$(docker ps -q -f "label=com.docker.compose.project=$1" -f label=com.docker.compose.service=postgres)
+docker exec "$pg" sh -c 'exec psql -XqAt -v ON_ERROR_STOP=1 -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "
+  SELECT migration_name FROM _prisma_migrations WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL"'
+EOF
+    ) || die "cannot verify the database migration history before rollback"
+    ship_rollback_check "$previous" "$tag" "$applied"
+  fi
+  migrations=$(ship_prepare_migrations "$previous")
+  [ -n "$file" ] || migrations=""
   env=$(
-    printf '%s\n' "$env" | sed '/^DOZO_IMAGE_TAG=/d'
+    printf '%s\n' "$env" | sed '/^DOZO_IMAGE_TAG=/d; /^RAKAZO_DEPLOYED_MIGRATIONS=/d'
     printf 'DOZO_IMAGE_TAG=%s\n' "$tag"
+    printf 'RAKAZO_DEPLOYED_MIGRATIONS=%s\n' "$migrations"
   )
   printf '%s\n' "$env" |
     if [ -n "$file" ]; then
@@ -259,6 +273,7 @@ EOF
   [ "$resource" = "$mcp" ] || die "$metadata does not answer the MCP endpoint's metadata (resource '${resource:-none}')"
   say "site: $metadata names $mcp"
   stop_probe
+  ship_mark_healthy "$tag" || say "WARNING: health marker missing, the next deploy will hold deferred migrations"
   local longest warn=${DOZO_DEPLOY_OUTAGE_WARN:-5}
   longest=$(sed -n 's/^\[probe\] longest outage \([0-9.]*\)s.*/\1/p' "$probe_dir/summary")
   if awk -v seen="${longest:-0}" -v limit="$warn" 'BEGIN { exit !(seen > limit) }'; then

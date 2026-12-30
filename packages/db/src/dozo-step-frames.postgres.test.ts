@@ -55,11 +55,8 @@ describePostgres("replay frames (PostgreSQL)", () => {
 
   async function run(who: Owner, status = "completed") {
     const base = { spaceId: who.spaceId, userId: who.userId, botId: who.botId };
-    const task = await system.task.create({
-      data: { ...base, threadId: who.threadId, prompt: "go", status },
-    });
     const row = await system.run.create({
-      data: { ...base, threadId: who.threadId, taskId: task.id, trigger: "user", status },
+      data: { ...base, threadId: who.threadId, prompt: "go", trigger: "user", status },
     });
     return row.id;
   }

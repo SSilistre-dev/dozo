@@ -43,13 +43,16 @@ const prisma = {
   $queryRaw: async (strings: TemplateStringsArray, ...values: unknown[]) => {
     if (strings.join("?").includes("dozo_group_leaders"))
       return state.leader ? [{ botId: state.leader }] : [];
-    return state.groups.has(String(values[0])) ? [{ id: values[0] }] : [];
+    const [rows, , ids] = values as [Prisma.Sql, Prisma.Sql, string[]];
+    if (!rows.sql.includes('FROM "chat_groups"') || !strings.join("?").includes("FOR NO KEY UPDATE"))
+      throw new Error("expected a group lock");
+    return ids.filter((id) => state.groups.get(id)?.spaceId === rows.values[0]).map((id) => ({ id }));
   },
   $executeRaw: async (strings: TemplateStringsArray, ...values: unknown[]) => {
     state.leader = strings.join("?").includes("INSERT") ? String(values[1]) : null;
     return 1;
   },
-  $transaction: async (work: (tx: unknown) => Promise<unknown>) => work(prisma),
+  $transaction: async (work: (tx: unknown) => Promise<unknown>) => work({ ...prisma }),
   chatGroup: {
     findFirst: async ({
       where,

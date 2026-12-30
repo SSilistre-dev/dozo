@@ -444,6 +444,27 @@ building later must not put an older or another line of work over a newer releas
 fetched) stops the run too, and a panel that does not answer stops it before anything changes.
 `rollback <tag>` is the way back on purpose and is not checked.
 
+After the host and public health checks pass, deploy and rollback atomically record the tag in
+`$DOZO_DEPLOY_DIR/.last-healthy`. A deploy passes the deferred migration names from that commit
+to the migration service in `RAKAZO_DEPLOYED_MIGRATIONS` only if the panel still lists the same tag.
+An unknown history, a failed rollout with a different tag, or a rollback sends an empty list.
+The marker is cleared before each panel change, so a failed rollback and retry cannot reuse it.
+That keeps deferred drops on hold while the previous release may still serve traffic. Before a
+rollback, the script checks the database migration history and refuses a target that predates an
+applied deferred migration.
+
+If the rollback check cannot reach PostgreSQL, restore database connectivity first.
+Verify the migration history and retry the rollback with a compatible tag. If the
+target needs a table that has already been retired, roll forward with a fix or restore
+the matching database and files together from a [verified backup](#backups).
+
+For the upgrade from boards to Collections, stop the old writers and let the new worker
+finish the [import](../SYNC.md#access-keys-and-board-imports). Take and verify a backup
+before deploying again. A late edit can stop the final drop. On the next attempt the
+runner checks that all three source tables remain, the failed file matches its checksum
+and the error came from the copy guard or a lock conflict. Only then can it retry.
+Leave other failed migrations for inspection.
+
 - `DOZO_DEPLOY_LOCK_WAIT`: seconds to wait for a running deploy (default 1800); 0 fails at once.
 - `DOZO_DEPLOY_LOCK_STALE`: seconds after which a lock is taken as left behind and broken
   (default 7200; keep it above the longest deploy, a build and the panel's waits included).
@@ -825,6 +846,9 @@ ssh <host> 'systemctl list-timers "dozo-*"; journalctl -u dozo-backup.service -n
 `verify` checks the checksums, restores the dump into a throwaway Postgres container with no
 network and compares the row count of every table with the live database, which it only reads.
 It prints `VERIFY PASS`, or the tables that differ (rows written since the backup do) and exits 1.
+
+Keep security events and personal access keys in the same restore point. Replaying old
+password changes or session revocations into a running database revokes current keys.
 
 To restore, on the host as root, one line at a time: stop at the first one that fails. The
 database step is what `verify` exercises; the whole sequence follows upstream's

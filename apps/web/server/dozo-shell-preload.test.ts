@@ -40,6 +40,25 @@ it("names the app's chunk, and the signed-in chunk with what only it needs, depe
   });
 });
 
+it("preloads the split chat shell after the gate, once per shared dependency", () => {
+  const split = {
+    ...bundle,
+    "assets/chat.js": chunk(
+      "assets/chat.js",
+      ["assets/panel.js", "assets/react.js", "assets/editor.js"],
+      "/src/pages/dozo-shell.tsx",
+    ),
+    "assets/editor.js": chunk("assets/editor.js"),
+  };
+  expect(preloadFiles(split, "assets/index.js").shell).toEqual([
+    "assets/grid.js",
+    "assets/panel.js",
+    "assets/shell.js",
+    "assets/editor.js",
+    "assets/chat.js",
+  ]);
+});
+
 it("names nothing when the build has neither chunk", () => {
   expect(preloadFiles({ "assets/index.js": chunk("assets/index.js") }, "assets/index.js")).toEqual({
     entry: [],

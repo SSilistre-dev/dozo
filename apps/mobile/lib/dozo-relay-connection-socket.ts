@@ -1,6 +1,7 @@
 // One paired computer's relay socket: opened on demand, a client for each session on it.
 import type { RelayClient, RelayKeyPair, RelaySocket } from "@rakazo/core";
 import {
+  cancelResponseBody,
   decodeRelayBytes,
   encodeRelayBytes,
   openAppChannel,
@@ -80,7 +81,7 @@ export class RelayConnection {
       if (!REDIRECTS.has(response.status) || options.redirect === "manual") return response;
       const location = response.headers.get("location");
       if (!location) return response;
-      await response.body?.cancel();
+      cancelResponseBody(response);
       const next = new URL(location, url);
       if (options.redirect === "error" || next.origin !== this.origin || hops >= MAX_REDIRECTS) {
         throw new TypeError(`redirect to ${next.origin} not followed`);

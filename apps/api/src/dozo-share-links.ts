@@ -1,4 +1,4 @@
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { randomUUID } from "node:crypto";
 import type { Actor, DozoShared, DozoShareLink } from "@rakazo/contracts";
 import {
   DOZO_SHARE_LINK_API_PREFIX,
@@ -7,6 +7,7 @@ import {
   looksLikeDozoShareToken,
 } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
+import { hashToken, mintToken } from "@rakazo/core/node/opaque-token";
 import type { PrismaClient } from "@rakazo/db";
 import { IsolationError, Prisma, runAsSystem, runAsTenant } from "@rakazo/db";
 import type { Context, Hono } from "hono";
@@ -59,10 +60,6 @@ function kindOf(kinds: DozoShareKinds, kind: string): DozoShareKind | undefined 
   return Object.hasOwn(kinds, kind) ? kinds[kind] : undefined;
 }
 
-function hashToken(token: string): string {
-  return createHash("sha256").update(token).digest("hex");
-}
-
 function linkDto(row: Row): DozoShareLink {
   return {
     id: row.id,
@@ -99,7 +96,7 @@ export async function createShareLink(
 ): Promise<{ link: DozoShareLink; token: string }> {
   const kind = kindOf(kinds, input.kind);
   if (!kind || !(await kind.canShare(prisma, actor, input.targetId))) throw new IsolationError();
-  const token = randomBytes(32).toString("base64url");
+  const token = mintToken();
   const expiresAt = new Date(Date.now() + input.days * DAY_MS);
   const [row] = await prisma.$queryRaw<Row[]>`
     INSERT INTO dozo_share_links ("id", "userId", "spaceId", "kind", "targetId", "tokenHash", "expiresAt")

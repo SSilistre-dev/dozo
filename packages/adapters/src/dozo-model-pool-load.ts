@@ -79,16 +79,15 @@ async function readRunModelPool(
 ): Promise<RunModelPool | undefined> {
   const { credential, provider, modelId } = selected;
   const { prisma } = deps;
-  // On by default for two or more connections of a provider, until the person turns it off
-  // (dozo-model-pool-settings.ts). Reading it writes nothing.
-  if ((await modelPoolsTurnedOff(prisma, run.userId)).includes(canonicalPiProviderId(provider)))
-    return undefined;
   const connections = await prisma.userModelCredential.findMany({
     where: personalModelIn(run, provider),
     select: { id: true, secretId: true },
     orderBy: [{ createdAt: "asc" }, { id: "asc" }],
   });
   if (connections.length < 2) return undefined;
+  // Only a pool can be switched off. Check that before opening any connection's secret.
+  if ((await modelPoolsTurnedOff(prisma, run.userId)).includes(canonicalPiProviderId(provider)))
+    return undefined;
   const found = await livePoolConnections(deps, run.userId, connections);
   // The first five a pool may hold, as settings offer them; a chosen one past those is no pool's.
   const live = found.live.slice(0, DOZO_MODEL_POOL_MAX);

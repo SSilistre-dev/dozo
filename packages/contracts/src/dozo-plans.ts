@@ -1,8 +1,25 @@
-import type { ByokTier, ByokTierTerms } from "./billing/billing.js";
+import type { ByokInterval, ByokTier } from "./billing/billing.js";
+import type { ComputerSize, DevSandboxSize } from "./computers/computer.js";
+
+/** A computer hour on a provider without size reporting counts as the largest size. */
+export const SANDBOX_HOURLY_COST_MICROS = 200_000;
+export const SANDBOX_SIZE_HOURLY_COST_MICROS = {
+  standard: 50_000,
+  large: 100_000,
+  xlarge: SANDBOX_HOURLY_COST_MICROS,
+} satisfies Record<ComputerSize, number>;
+export const DEV_SANDBOX_SIZE_HOURLY_COST_MICROS = {
+  small: 25_000,
+  ...SANDBOX_SIZE_HOURLY_COST_MICROS,
+} satisfies Record<DevSandboxSize, number>;
+
+export const TRIAL_SANDBOX_ALLOWANCE_CENTS = 100;
+export const CREDITS_SANDBOX_ALLOWANCE_PERCENT = 20;
+export const SPEECH_ALLOWANCE_PERCENT = 20;
+export const MEDIA_ALLOWANCE_CENTS = 100;
 
 /**
- * Dozo's plans, laid over upstream's own-model tiers. Tier ids and price lookup keys stay
- * upstream's (`standard`, `pro`, `max`); only what each tier is called and offers changes here.
+ * Dozo's own-model plans. Tier ids and price lookup keys stay upstream's.
  *
  * Free is permanent and takes no card: bots run on the member's own model connection and there is
  * no hosted computer. Premium and Premium Plus keep upstream's Pro and Max terms, except that
@@ -31,7 +48,18 @@ import type { ByokTier, ByokTierTerms } from "./billing/billing.js";
  * is the Team Computer its bots share, with no computer of a bot's own. Free has none to count
  * (it has no hosted computer), so its limit is whatever the site sets.
  */
-type DozoTerms = Partial<ByokTierTerms> & { sharedSpaceBytes: number; computers: number };
+export interface ByokTierTerms {
+  name: string;
+  monthlyPriceCents: number | null;
+  annualPriceCents: number | null;
+  computerAllowanceCents: number;
+  computerSize: ComputerSize;
+  includedCreditCents: number;
+  aiUsageMultiple: number;
+  sharedSpaceBytes: number;
+  computers: number;
+}
+
 const MB = 1024 * 1024;
 const noHostedAi = { includedCreditCents: 0, aiUsageMultiple: 1 };
 const free = {
@@ -39,26 +67,37 @@ const free = {
   monthlyPriceCents: null,
   annualPriceCents: null,
   computerAllowanceCents: 0,
+  computerSize: "standard",
   ...noHostedAi,
   sharedSpaceBytes: 500 * MB,
   computers: 0,
-} satisfies DozoTerms;
+} satisfies ByokTierTerms;
 const premium = {
   name: "Premium",
   monthlyPriceCents: 4900,
   annualPriceCents: null,
+  computerAllowanceCents: 2000,
+  computerSize: "large",
   ...noHostedAi,
   sharedSpaceBytes: 2 * 1024 * MB,
   computers: 1,
-} satisfies DozoTerms;
+} satisfies ByokTierTerms;
 const premiumPlus = {
   name: "Premium Plus",
   monthlyPriceCents: 9900,
   annualPriceCents: 94800,
+  computerAllowanceCents: 4000,
+  computerSize: "xlarge",
   ...noHostedAi,
   sharedSpaceBytes: 5 * 1024 * MB,
   computers: 3,
-} satisfies DozoTerms;
+} satisfies ByokTierTerms;
+
+export const BYOK_TIERS = {
+  standard: free,
+  pro: premium,
+  max: premiumPlus,
+} satisfies Record<ByokTier, ByokTierTerms>;
 
 /** The paid plans offered, in Billing and on the landing page. */
 export const DOZO_PLANS_OFFERED: readonly ByokTier[] = ["pro"] as const;
@@ -76,9 +115,8 @@ export function planOnSale(tier: ByokTier): boolean {
   return planOffered(tier) && DOZO_PLANS_ON_SALE.includes(tier);
 }
 
-/** Rewrites upstream's tiers in place, before anything reads them. */
-export function applyDozoPlans(tiers: Record<ByokTier, ByokTierTerms>): void {
-  Object.assign(tiers.standard, free);
-  Object.assign(tiers.pro, premium);
-  Object.assign(tiers.max, premiumPlus);
+/** A listed price does not authorize a sale. An existing subscription keeps its own price. */
+export function byokTierPriceCents(tier: ByokTier, interval: ByokInterval): number | null {
+  const terms = BYOK_TIERS[tier];
+  return interval === "year" ? terms.annualPriceCents : terms.monthlyPriceCents;
 }

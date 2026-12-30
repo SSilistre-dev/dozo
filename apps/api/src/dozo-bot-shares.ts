@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import type { Actor, BotTemplate, DozoBotDefinition } from "@rakazo/contracts";
 import {
   DOZO_BOT_SHARE_DAYS,
@@ -6,6 +5,7 @@ import {
   DOZO_SHARE_LINK_WEB_PREFIX,
 } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
+import { hashToken } from "@rakazo/core/node/opaque-token";
 import type { PrismaClient } from "@rakazo/db";
 import { IsolationError, runAsSystem } from "@rakazo/db";
 import type { AgentImportServices } from "./bots/agent-import.js";
@@ -119,10 +119,6 @@ function asTemplate(definition: DozoBotDefinition): BotTemplate {
   };
 }
 
-function tokenHash(token: string): string {
-  return createHash("sha256").update(token).digest("hex");
-}
-
 /** Signed-in reads of whole definitions one person may make a minute, as signed-out reads are limited. */
 const OPENS_PER_USER_PER_MINUTE = 60;
 
@@ -158,7 +154,7 @@ export async function cloneBotShare<PreparedKey>(
     {
       importKey: `${CLONE_KEY_PREFIX}${input.requestId}`,
       // The same request id with another link is refused, never answered with the first copy.
-      digest: requestDigest({ requestId: input.requestId, link: tokenHash(input.token) }),
+      digest: requestDigest({ requestId: input.requestId, link: hashToken(input.token) }),
       name: definition.name,
       description: definition.description,
       color: definition.avatar.color ?? undefined,

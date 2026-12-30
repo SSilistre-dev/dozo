@@ -98,6 +98,19 @@ describe("the browser on the user's computer", () => {
       uncertain: false,
       error: UNSUPPORTED_STEP,
     });
+    for (const action of [
+      { kind: "press", key: "Enter" },
+      { kind: "wait", ms: 20 },
+      { kind: "scroll", direction: "down" },
+    ] as const) {
+      const denied = await provider.act(computer, { actions: [action] }, context());
+      expect(denied).toMatchObject({
+        ok: false,
+        completed: 0,
+        uncertain: false,
+        error: UNSUPPORTED_STEP,
+      });
+    }
     const unknown = await provider.act(
       computer,
       { actions: [{ kind: "click", ref: "x1" }] },
@@ -119,6 +132,7 @@ describe("the browser on the user's computer", () => {
     expect(gone.error).toContain("No node with given id");
     const sent = device.commands.slice(before).map((command) => command.method);
     expect(sent).not.toContain("Input.dispatchMouseEvent");
+    expect(sent).not.toContain("Input.dispatchKeyEvent");
     expect(sent).not.toContain("Input.insertText");
   });
 

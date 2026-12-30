@@ -62,9 +62,10 @@ export function releaseBootShell(
  * language catalog and the session.
  */
 export function startBootReads(pathname: string, desktop: boolean): boolean {
-  if (!initialBootstrapTarget(pathname, desktop)) return false;
+  const target = initialBootstrapTarget(pathname, desktop);
+  if (!target) return false;
   readSessionAndCapabilities();
-  return true;
+  return Boolean(target.botId || target.groupId || /^\/(?:app\/?)?$/.test(pathname));
 }
 
 /** The sign-in and sign-up addresses, with the email step of each. */

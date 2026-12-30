@@ -1,6 +1,7 @@
 import { COMPUTERS_BUSY_MESSAGE, PLAN_LIMIT_CODES } from "@rakazo/contracts";
 import { ClientError, deadlineSignal } from "@rakazo/core";
 import { resolveSupervisorToken } from "@rakazo/core/node/secrets-guard";
+import { supervisorUrlFromEnv } from "./dozo-supervisor-url.js";
 
 export { COMPUTERS_BUSY_MESSAGE };
 export const COMPUTERS_BUSY_CODE = PLAN_LIMIT_CODES.computersBusy;
@@ -8,7 +9,6 @@ export const COMPUTERS_BUSY_CODE = PLAN_LIMIT_CODES.computersBusy;
 /** The supervisor's refusal text. The supervisor keeps its own copy; a test in each holds the line. */
 const SUPERVISOR_BUDGET_FULL = "Computer memory budget reached";
 
-const SUPERVISOR_DEFAULT_URL = "http://127.0.0.1:7091";
 const READ_DEADLINE_MS = 3_000;
 const GB = 1024 ** 3;
 
@@ -32,7 +32,7 @@ export async function hostComputerMemory(
   env: NodeJS.ProcessEnv = process.env,
   fetchFn: typeof fetch = fetch,
 ): Promise<{ usedGb: number; totalGb: number } | undefined> {
-  const base = (env.SANDBOX_SUPERVISOR_URL ?? SUPERVISOR_DEFAULT_URL).replace(/\/$/, "");
+  const base = supervisorUrlFromEnv(env).replace(/\/$/, "");
   const res = await fetchFn(`${base}/computer-memory`, {
     headers: { authorization: `Bearer ${resolveSupervisorToken(env)}` },
     signal: deadlineSignal(READ_DEADLINE_MS),

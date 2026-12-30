@@ -1,3 +1,4 @@
+import { settleWithTimeout } from "@rakazo/core/async";
 import type { ServiceWorkerScope } from "./service-worker";
 import {
   SKIP_WAITING,
@@ -43,12 +44,8 @@ export async function networkUnlessHung(
     (response): Settled => ({ response }),
     (error: unknown): Settled => ({ error }),
   );
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<Response | undefined>((resolve) => {
-    timer = setTimeout(() => resolve(cached()), NETWORK_WAIT_MS);
-  });
-  const first = await Promise.race([network, late]);
-  clearTimeout(timer);
+  const waited = await settleWithTimeout(network, NETWORK_WAIT_MS);
+  const first = waited === "done" ? await network : await Promise.race([network, cached()]);
   if (first instanceof Response) return first;
   const settled = first ?? (await network);
   if ("error" in settled) throw settled.error;

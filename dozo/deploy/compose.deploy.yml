@@ -72,6 +72,8 @@ services:
     build: !reset null
     image: dozo/app:${DOZO_IMAGE_TAG:?Set DOZO_IMAGE_TAG}
     pull_policy: never
+    environment:
+      RAKAZO_DEPLOYED_MIGRATIONS: ${RAKAZO_DEPLOYED_MIGRATIONS:-}
 
   api:
     build: !reset null

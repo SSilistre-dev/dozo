@@ -97,17 +97,18 @@ const useBlocked = () => useSyncExternalStore(subscribe, () => blocked);
  * The messages to show: those of people this phone hides are left out, and a chat found holding
  * one is remembered, so its inbox preview stays hidden too.
  */
-export function useWithoutBlocked<T extends MobileMessage>(messages: T[]): T[] {
+export function useWithoutBlocked<T extends MobileMessage>(messages: readonly T[]): readonly T[] {
   const { people, chats } = useBlocked();
-  const shown = useMemo(
-    () =>
-      people.size ? messages.filter((message) => !fromBlockedPerson(message, people)) : messages,
-    [messages, people],
-  );
-  const threadId =
-    shown.length < messages.length
-      ? messages.find((message) => fromBlockedPerson(message, people))?.threadId
-      : undefined;
+  const { shown, threadId } = useMemo(() => {
+    if (!people.size) return { shown: messages };
+    let hiddenThread: string | undefined;
+    const visible = messages.filter((message) => {
+      if (!fromBlockedPerson(message, people)) return true;
+      hiddenThread ??= message.threadId;
+      return false;
+    });
+    return { shown: visible, threadId: hiddenThread };
+  }, [messages, people]);
   useEffect(() => {
     if (threadId && !chats.has(threadId))
       remember({ people: blocked.people, chats: new Set([...blocked.chats, threadId]) });

@@ -18,21 +18,24 @@ import {
   markCommandAsk,
 } from "./dozo-command-gate.js";
 import { isPhoneTool, phoneCard, phoneGate } from "./dozo-phone.js";
-import { dozoSendLimitCard, dozoSendLimitHeld } from "./dozo-send-limit.js";
+import { copyDozoSendLimit, dozoSendLimitCard, dozoSendLimitHeld } from "./dozo-send-limit.js";
 import { isUserBrowserTool, userBrowserAsk, userBrowserGate } from "./dozo-user-browser-gate.js";
+import { userComputerCard } from "./dozo-user-computer.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
 import {
+  userComputerGate as spaceComputerGate,
   USER_COMPUTER_SHELL_TOOL,
-  userComputerGate as upstreamUserComputerGate,
+  USER_COMPUTER_TOOLS,
 } from "./runs/tools/run-tools-user-computer.js";
 
 export { isPhoneTool } from "./dozo-phone.js";
 export { routesToUserBrowser } from "./dozo-user-browser-gate.js";
 
 /**
- * The user's own computer, as upstream gates it, and then each command: a block rule refuses it in
- * every mode, also before the Space allows the computer. Once the Space allows it, a command that
- * only reads, or that the member allows this bot to run in that folder, goes ahead; any other asks.
+ * The user's own computer, first for the Space (dozo-user-computer.ts), and then each command: a
+ * block rule refuses it in every mode, also before the Space allows the computer. Once the Space
+ * allows it, a command that only reads, or that the member allows this bot to run in that folder,
+ * goes ahead; any other asks.
  * Never ask keeps the Space-wide approval alone.
  */
 export async function userComputerGate(
@@ -47,7 +50,7 @@ export async function userComputerGate(
   if (isPhoneTool(name)) return phoneGate(ctx, blocked, name, args);
   // The page tools reach this gate only when they go to the user's own browser.
   if (isUserBrowserTool(name)) return userBrowserGate(ctx, blocked, name, args);
-  const plan = await upstreamUserComputerGate(ctx, blocked, name, args, mode, checkerConfigured);
+  const plan = await spaceComputerGate(ctx, blocked, name, args, mode, checkerConfigured);
   if (plan === "deny" || name !== USER_COMPUTER_SHELL_TOOL) return plan;
   const ruled = await commandRuleMatch(ctx, args, "user");
   if (ruled === "block") return "deny";
@@ -60,8 +63,22 @@ export async function userComputerGate(
 }
 
 /**
- * Upstream's card, except for a command asked about on its own, and for every command on the bot's
- * computer: Allow once, Deny, and Always allow this command when the card shows the whole command as
+ * What a card for the user's own computer is built from: upstream's copy of the call's arguments
+ * (the computer named, nothing the call ignores), with the marks the fork gates put on the call.
+ */
+export function dozoCardArgs(
+  args: Record<string, unknown>,
+  shown: Record<string, unknown>,
+): Record<string, unknown> {
+  if (commandAsked(args)) markCommandAsk(shown);
+  copyDozoSendLimit(args, shown);
+  return shown;
+}
+
+/**
+ * Upstream's card, except for the user's own computer (dozo-user-computer.ts), for a command asked
+ * about on its own, and for every command on the bot's computer: Allow once, Deny, and Always allow
+ * this command when the card shows the whole command as
  * it will be saved. A send held for the daily limit says so (dozo-send-limit.ts). Any other card
  * that offers Always allow also offers Allow in this chat (dozo-chat-allow.ts). A bot that always
  * asks offers neither (dozo-bot-trust.ts).
@@ -76,13 +93,22 @@ export function buildApprovalAskBlock(
   if (browserAsk && !dozoSendLimitHeld(args))
     return userBrowserCard(effectId, toolName, args, secrets, browserAsk);
   const hosted = toolName === HOSTED_SHELL_TOOL;
-  const block = hosted
-    ? // Written as upstream writes a command for the user's own computer, under its own question.
+  const limited = dozoSendLimitCard(args, options);
+  const block: MessageBlock = hosted
+    ? // Written as a command for the user's own computer is, under its own question.
       {
-        ...buildUpstreamAskBlock(effectId, USER_COMPUTER_SHELL_TOOL, args, secrets),
+        ...userComputerCard(
+          effectId,
+          USER_COMPUTER_SHELL_TOOL,
+          { command: args.command, cwd: args.cwd },
+          secrets,
+          false,
+        ),
         text: "Run on the bot's computer?",
       }
-    : buildUpstreamAskBlock(effectId, toolName, args, secrets, dozoSendLimitCard(args, options));
+    : USER_COMPUTER_TOOLS.has(toolName)
+      ? userComputerCard(effectId, toolName, args, secrets, limited?.onceOnly === true)
+      : buildUpstreamAskBlock(effectId, toolName, args, secrets, limited);
   if (
     block.kind !== "ask" ||
     !(hosted || (toolName === USER_COMPUTER_SHELL_TOOL && commandAsked(args)))

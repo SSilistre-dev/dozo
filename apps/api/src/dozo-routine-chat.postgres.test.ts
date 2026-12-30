@@ -5,7 +5,7 @@ import { onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
-import { asSystem, createDb, createThreadEvents } from "@rakazo/db";
+import { asSystem, createDb, createThreadEvents, lockRows } from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { RouterDeps } from "./router.js";
 import { createRouter } from "./router.js";
@@ -28,6 +28,10 @@ describePostgres("the chat a routine posts in, through the app (PostgreSQL)", ()
     prisma = db.prisma;
     system = asSystem(prisma);
     dataDir = await mkdtemp(join(process.cwd(), ".dozo-routine-chat-"));
+    handler = handlerFor(prisma);
+  });
+
+  function handlerFor(prisma: PrismaClient): RPCHandler<Record<string, unknown>> {
     const deps = {
       prisma,
       env: {
@@ -44,12 +48,12 @@ describePostgres("the chat a routine posts in, through the app (PostgreSQL)", ()
       memoryProviders: { resolve: async () => null },
       dataDir,
     } as unknown as RouterDeps;
-    handler = new RPCHandler(createRouter(deps), {
+    return new RPCHandler(createRouter(deps), {
       clientInterceptors: [
         onError((error, { path, signal }) => handleRpcError(error, path, signal)),
       ],
     });
-  });
+  }
 
   afterAll(async () => {
     if (prisma) {
@@ -61,8 +65,8 @@ describePostgres("the chat a routine posts in, through the app (PostgreSQL)", ()
     if (dataDir) await rm(dataDir, { recursive: true, force: true });
   });
 
-  async function call(actor: Actor, path: string, input: unknown) {
-    const { response } = await handler.handle(
+  async function call(actor: Actor, path: string, input: unknown, client = handler) {
+    const { response } = await client.handle(
       new Request(`http://127.0.0.1/rpc/${path}`, {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -169,7 +173,7 @@ describePostgres("the chat a routine posts in, through the app (PostgreSQL)", ()
     expect(run.threadId).toBe(garden);
     // Pressed again while that run works, Run now leads back to it in the extra chat.
     expect((await call(actor, "routines/testRun", { routineId })).json.runId).toBe(run.id);
-    expect(await system.task.count({ where: { threadId: chef.mainId } })).toBe(0);
+    expect(await system.run.count({ where: { threadId: chef.mainId } })).toBe(0);
     // The phone sends only what it changed: its switch, or its editor's fields. Neither moves it.
     const phone = [
       { routineId, active: true },
@@ -182,6 +186,36 @@ describePostgres("the chat a routine posts in, through the app (PostgreSQL)", ()
     }
     await call(actor, "dozoChats/setRoutineChat", { routineId, chatId: null });
     expect(await threadOf(routineId)).toBeNull();
+  });
+
+  it("holds the extra chat against a mode switch at the API's final Run now check", async () => {
+    const { actor, garden, routineId } = await setup();
+    expect(
+      (await call(actor, "dozoChats/setRoutineChat", { routineId, chatId: garden })).status,
+    ).toBe(200);
+    const locks: string[][] = [];
+    const probe = () =>
+      system.$transaction((tx) => lockRows(tx, { threads: garden }, { wait: "skipLocked" }));
+    const observed = prisma.$extends({
+      query: {
+        thread: {
+          async findUnique({ args, query }) {
+            if (args.where.id === garden && args.select?.memberBot) locks.push(await probe());
+            return query(args);
+          },
+        },
+      },
+    });
+    const client = handlerFor(observed as unknown as PrismaClient);
+    const run = await call(
+      actor,
+      "routines/testRun",
+      { routineId, clientNonce: randomUUID() },
+      client,
+    );
+    expect(run.status).toBe(200);
+    expect(locks).toEqual([[]]);
+    expect(await probe()).toEqual([garden]);
   });
 
   it("runs Run now in the main chat while the routine's chat is archived, and shows the main chat", async () => {
@@ -233,6 +267,25 @@ describePostgres("the chat a routine posts in, through the app (PostgreSQL)", ()
       expect(sent.status).toBe(404);
     }
     expect(await system.run.count({ where: { routineId } })).toBe(0);
+  });
+
+  it("checks the source of a textless mention even when only another bot's routine is named", async () => {
+    const { actor, chef, scout, trails, routineId } = await setup();
+    const mention = () =>
+      call(actor, "threads/sendWithRoutines", {
+        chatBotId: scout.botId,
+        chatId: trails,
+        clientNonce: randomUUID(),
+        routineIds: [routineId],
+      });
+    await system.bot.update({ where: { id: scout.botId }, data: { conversationMode: "private" } });
+    expect((await mention()).status).toBe(404);
+    expect(await system.run.count({ where: { routineId } })).toBe(0);
+    await system.bot.update({ where: { id: scout.botId }, data: { conversationMode: "shared" } });
+    expect((await mention()).status).toBe(200);
+    expect(await system.run.findMany({ where: { routineId }, select: { threadId: true } })).toEqual(
+      [{ threadId: chef.mainId }],
+    );
   });
 
   it("refuses every chat that cannot take the routine as not found, changing nothing", async () => {

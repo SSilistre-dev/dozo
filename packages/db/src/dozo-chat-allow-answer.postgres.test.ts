@@ -73,23 +73,13 @@ describePostgres("Allow in this chat (PostgreSQL)", () => {
     const thread = await system.thread.create({
       data: { spaceId, userId: ownerId, botId: bot.id },
     });
-    const task = await system.task.create({
-      data: {
-        spaceId,
-        userId: memberId,
-        botId: bot.id,
-        threadId: thread.id,
-        prompt: "Tidy the inbox",
-        status: "waiting_input",
-      },
-    });
     const run = await system.run.create({
       data: {
         spaceId,
         userId: memberId,
         botId: bot.id,
         threadId: thread.id,
-        taskId: task.id,
+        prompt: "Tidy the inbox",
         status: "waiting_input",
         trigger: "user",
       },

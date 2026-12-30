@@ -328,6 +328,11 @@ describe("a sign-in code on an account that never proved its address", () => {
     expect(f.prisma.account.deleteMany).toHaveBeenCalled();
     expect(f.prisma.messagingIdentity.deleteMany).toHaveBeenCalled();
     expect(f.prisma.messagingLinkCode.deleteMany).toHaveBeenCalled();
+    const where = { userId: f.stored()?.id };
+    expect(f.prisma.pageApp.deleteMany).toHaveBeenCalledWith({ where });
+    expect(f.prisma.oauthConsent.deleteMany).toHaveBeenCalledWith({ where });
+    expect(f.prisma.oauthRefreshToken.deleteMany).toHaveBeenCalledWith({ where });
+    expect(f.prisma.oauthAccessToken.deleteMany).toHaveBeenCalledWith({ where });
     expect(f.devices).toHaveBeenCalled();
   });
 

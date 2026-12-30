@@ -1,4 +1,5 @@
 import { RelayHttpError } from "./dozo-relay-host-types.js";
+import { cancelResponseBody } from "./primitives/http-response.js";
 import { parseRetryAfter } from "./primitives/retry-policy.js";
 
 // The relay's HTTP calls and the error text the computer's relay end reports (dozo-relay-host.ts).
@@ -20,7 +21,7 @@ export async function relayHttp(
     body: body === undefined ? undefined : JSON.stringify(body),
   });
   if (!response.ok) {
-    await response.body?.cancel();
+    cancelResponseBody(response);
     throw new RelayHttpError(response.status, parseRetryAfter(response.headers.get("retry-after")));
   }
   return response;

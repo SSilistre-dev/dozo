@@ -518,7 +518,6 @@ describe("a wait woken by its routine", () => {
           return { count: 1 };
         },
       },
-      task: { create: async () => ({ id: "task-1" }) },
       run: {
         create: async ({ data }: { data: Record<string, unknown> }) => {
           runs.push(data);

@@ -131,11 +131,11 @@ jobs:
         run: dozo/docker/gate.sh unit
 
       # The web startup budget (scripts/checks/bundle-size.mjs) on the branded web build: the
-      # Dockerfile's build stage only (the same web build `make qa` measures in the dozo-web image,
+      # Dockerfile's build-web stage only (the same web build `make qa` measures in the dozo-web image,
       # without the runtime image or the other services), then the step `make qa` runs after build.
       # Red (exit 2) over the limit; the log always has the `web-startup:` line.
       - name: Branded web build and startup budget
         if: ${{ !cancelled() && steps.brand.outcome == 'success' }}
         run: |
-          docker build --target build -t dozo-budget-web -f infra/compose/Dockerfile dozo/.stage/src
+          docker build --target build-web -t dozo-budget-web -f infra/compose/Dockerfile dozo/.stage/src
           DOZO_BUDGET_IMAGE=dozo-budget-web dozo/docker/gate.sh budget

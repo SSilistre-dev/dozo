@@ -2,6 +2,7 @@ import { EventEmitter, once } from "node:events";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { USER_DEVICE_CONNECT_PATH } from "@rakazo/contracts";
+import { hashToken } from "@rakazo/core/node/opaque-token";
 import { deferred } from "@rakazo/core/test-async";
 import type { PrismaClient } from "@rakazo/db";
 import { describe, expect, it, vi } from "vitest";
@@ -14,12 +15,7 @@ import {
   pairedComputerOffers,
   parseDeviceCapabilities,
 } from "./dozo-device-capabilities.js";
-import {
-  hashUserDeviceToken,
-  UserDeviceHub,
-  UserDevices,
-  userDeviceForwardSecret,
-} from "./dozo-user-device-gateway.js";
+import { UserDeviceHub, UserDevices, userDeviceForwardSecret } from "./dozo-user-device-gateway.js";
 
 const TOKEN = "a".repeat(64);
 
@@ -31,7 +27,7 @@ function fakePrisma(platform = "darwin") {
     name: "Laptop",
     platform,
     createdAt: new Date(0),
-    tokenHash: hashUserDeviceToken(TOKEN),
+    tokenHash: hashToken(TOKEN),
     revokedAt: null,
     revokedBy: null,
     sessionId: null,

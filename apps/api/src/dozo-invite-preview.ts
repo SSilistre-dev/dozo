@@ -1,6 +1,6 @@
-import { createHash } from "node:crypto";
 import type { DozoInvitePreview } from "@rakazo/contracts";
 import { DOZO_INVITE_PREVIEW_API_PREFIX, looksLikeDozoShareToken } from "@rakazo/contracts";
+import { hashToken } from "@rakazo/core/node/opaque-token";
 import type { PrismaClient } from "@rakazo/db";
 import { runAsSystem } from "@rakazo/db";
 import type { Context, Hono } from "hono";
@@ -27,7 +27,7 @@ export async function readInvitePreview(
   if (!looksLikeDozoShareToken(token)) return null;
   const invite = await runAsSystem("an invite link's Space, for its holder", () =>
     prisma.spaceInvite.findUnique({
-      where: { tokenHash: createHash("sha256").update(token).digest("hex") },
+      where: { tokenHash: hashToken(token) },
       select: {
         acceptedAt: true,
         expiresAt: true,

@@ -1,4 +1,5 @@
-import type { ByokTier, ComputerSize } from "@rakazo/contracts";
+import { sandboxAllowance, sandboxHoursLeft } from "@rakazo/adapters";
+import type { BillingStatus, ByokTier, ComputerSize } from "@rakazo/contracts";
 import {
   BYOK_TIERS,
   PLAN_LIMIT_CODES,
@@ -7,7 +8,7 @@ import {
   sandboxAllowanceHours,
 } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
-import type { PrismaClient } from "@rakazo/db";
+import type { PlanLimitsByTier, PrismaClient } from "@rakazo/db";
 import { readPlanLimits, sharedSpaceUsage } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import { withComputerSpecs } from "./dozo-computer-size.js";
@@ -51,12 +52,51 @@ export function soldPlan<Plan extends { tier: ByokTier; amountCents: number }>(
   return plan;
 }
 
+/** Do not move to a smaller allowance than the hosted time already used this month. */
+export async function assertPlanUsageFits(
+  prisma: PrismaClient,
+  organizationId: string,
+  from: ByokTier,
+  to: ByokTier,
+) {
+  if (from === to) return;
+  const limits = await readPlanLimits(prisma);
+  const cents = limits[to].computerAllowanceCents;
+  if (cents >= limits[from].computerAllowanceCents) return;
+  const usage = await sandboxAllowance({ prisma }, organizationId, new Date(), limits);
+  if (usage && usage.usedMicros > cents * 10_000) {
+    throw new ClientError("CONFLICT", "This month's computer use exceeds the smaller plan's hours.");
+  }
+}
+
 /**
  * The plan's name and shared space in use, as the billing status carries them; nothing where files
  * have no limit. Only shown, so a count that fails leaves it out and the status still answers.
  */
 export async function statusSharedSpace(...read: Parameters<typeof sharedSpaceUsage>) {
   return (await bestEffort("shared space usage", sharedSpaceUsage(...read))) ?? undefined;
+}
+
+/** Status and usage share the plan's hour unit. A part-spent cent of media counts as spent. */
+export function statusServiceBalances(
+  computer: { fundsMicros: bigint; resetsAt: Date | null } | null,
+  media: { limitMicros: bigint; leftMicros: bigint } | null,
+  hourMicros: number,
+  sized: boolean | undefined,
+): Pick<BillingStatus, "computerHoursLeft" | "standardComputerHours" | "computerHoursResetAt" | "media"> {
+  return {
+    computerHoursLeft: computer
+      ? sandboxHoursLeft(Number(computer.fundsMicros), hourMicros)
+      : null,
+    ...(sized && { standardComputerHours: true as const }),
+    computerHoursResetAt: computer?.resetsAt?.toISOString() ?? null,
+    ...(media && media.limitMicros > 0n && {
+      media: {
+        leftCents: Number(media.leftMicros / 10_000n),
+        limitCents: Number(media.limitMicros / 10_000n),
+      },
+    }),
+  };
 }
 
 /**
@@ -67,8 +107,9 @@ export async function withPlanHours<Offer extends { tier: ByokTier; computerHour
   prisma: Pick<PrismaClient, "dozoPlanQuota">,
   offers: Offer[],
   hourMicros?: number,
+  quotas?: PlanLimitsByTier,
 ): Promise<Offer[]> {
-  const limits = await readPlanLimits(prisma);
+  const limits = quotas ?? (await readPlanLimits(prisma));
   return offers.map((offer) => ({
     ...offer,
     computerHours: sandboxAllowanceHours(limits[offer.tier].computerAllowanceCents, hourMicros),
@@ -86,9 +127,10 @@ export async function withPlanOffers<
   sandbox: Parameters<typeof withComputerSpecs>[1],
   offers: Offer[],
   hourMicros?: number,
+  quotas?: PlanLimitsByTier,
 ) {
   const offered = offers.filter((offer) => planOffered(offer.tier));
-  const sized = await withPlanHours(prisma, withComputerSpecs(offered, sandbox), hourMicros);
+  const sized = await withPlanHours(prisma, withComputerSpecs(offered, sandbox), hourMicros, quotas);
   return sized.map((offer) =>
     planOnSale(offer.tier) ? offer : { ...offer, comingSoon: true as const },
   );

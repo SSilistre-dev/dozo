@@ -28,7 +28,7 @@ const asking = Object.fromEntries(
 
 /**
  * Names the chat on screen through `dozoChatTarget` (or, for a helper's card, `dozoHelperTarget`; the
- * cart takes the target the screen built).
+ * cart and reply chain take the target the screen built).
  */
 const MIGRATED: Record<string, string> = {
   "lib/thread/thread-read.ts": "dozoChatTarget(",
@@ -40,13 +40,16 @@ const MIGRATED: Record<string, string> = {
   "lib/thread/send/thread-send.ts": "dozoChatTarget(",
   "lib/thread/thread-answer.ts": "dozoChatTarget(",
   "app/peer-chat.tsx": "dozoChatTarget(",
+  "app/dashboard/index.tsx": "dozoChatTarget(",
   "components/cards/OutgoingDraftCard.tsx": "dozoChatTarget(",
   "components/cards/ToolQuestionCard.tsx": "dozoChatTarget(",
   "components/thread/thread-run-error.ts": "dozoChatTarget(",
   "components/thread/thread-pins.ts": "dozoChatTarget(",
   "lib/dozo-stop-run.ts": "dozoChatTarget(",
   "components/thread/thread-cart.ts": "target: DozoChatTarget",
+  "components/thread/use-mobile-replies.ts": 'rpcQuery("threads/replies", { ...input,',
   "components/thread/special-message-card.tsx": "dozoHelperTarget(",
+  "lib/dozo-chat-target.ts": "return { chatBotId: botId, chatId, messageId }",
 };
 
 /** Not about a chat on screen, or about a bot's main chat only. Why, per file. */
@@ -71,6 +74,8 @@ const MAIN_ONLY: Record<string, string> = {
   "lib/inbox/preload-chats.ts": "the inbox lists bots and groups, whose chat is the main one",
   "lib/inbox/use-inbox-chat-actions.ts":
     "the inbox lists bots and groups, whose chat is the main one",
+  "components/inbox/account-inbox-actions.ts":
+    "the parked account's rows are bots and groups only, never an active account's extra chats",
   "lib/bots/bot-lifecycle.ts":
     "clearing works in a bot's main chat only; an extra chat is archived",
   "app/bot-settings.tsx": "clearing works in a bot's main chat only; an extra chat is archived",
@@ -98,13 +103,29 @@ it("counts every place the app asks about a chat, each migrated or main-chat-onl
   );
 });
 
-it("skips an image, makes a page and fills the cart in the chat on screen, an extra chat's own", () => {
+it("uses the chat on screen for images, pages, the cart and reply chains", () => {
   const target = String.raw`dozoChatTarget\(\{ botId, groupId, chatId, sideThreadId \}\)`;
   expect(asking[SCREEN]).toMatch(new RegExp(String.raw`"threads/skipImage", \{\s*\.\.\.${target}`));
   expect(asking[SCREEN]).toMatch(
     new RegExp(String.raw`"threads/createReplyPage", \{\s*\.\.\.${target}`),
   );
   expect(call("useThreadCart")).toMatch(new RegExp(`target: ${target}`));
+  expect(asking[SCREEN]).toMatch(new RegExp(String.raw`useMobileReplies\(\s*\{ \.\.\.${target}`));
+  expect(asking[SCREEN]).toMatch(/\.\.\.\(chatId \? \{ chatId \} : \{\}\),\s*readOnly: readOnlyParam,\s*chainId: id/);
+  expect(asking["components/thread/use-mobile-replies.ts"]).toContain(
+    'queryKey: rpcQuery("threads/replies", input).queryKey',
+  );
+});
+
+it("reads and answers a dashboard card in the same verified chat as its child cards", () => {
+  const dashboard = asking["app/dashboard/index.tsx"];
+  expect(dashboard).toContain("<DozoDashboardChatScope");
+  expect(dashboard).toContain("const chatId = useDozoChatId()");
+  expect(dashboard).toContain("const requestTarget = dozoChatTarget({ ...target, chatId })");
+  expect(dashboard).toMatch(/"threads\/messages", \{\s*\.\.\.requestTarget,/);
+  expect(dashboard).toMatch(/"threads\/answer", \{\s*\.\.\.requestTarget,/);
+  expect(dashboard).toContain("if (!item.canAnswer || !item.runId)");
+  expect(dashboard).toContain("useWithoutBlocked(contextMessages)");
 });
 
 it.each(Object.entries(MIGRATED))("names the chat through the helper in %s", (file, helper) => {

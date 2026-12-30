@@ -1,3 +1,4 @@
+import { MOBILE_SSO_RETURN_URLS } from "@rakazo/contracts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   challengeCookie,
@@ -26,6 +27,7 @@ vi.mock("@rakazo/db", async () => {
     bootstrapSessionSpace: vi.fn(async () => ({ spaceId: "space-1" })),
     leaveInvitedSpaces: vi.fn(async () => ({ ownedOrganizationIds: [] })),
     recordSecurityEvent: vi.fn(async () => undefined),
+    runAsSystem: vi.fn(async (_reason: string, run: () => unknown) => run()),
   };
 });
 
@@ -131,10 +133,15 @@ describe("auth cookies over https", () => {
   it("are expired under the __Host- name on sign-out", async () => {
     const f = fixture(https);
     const { jar } = await signedIn(f);
+    const current = await f.auth.api.getSession({ headers: new Headers({ cookie: jar }) });
+    expect(current).not.toBeNull();
 
     const response = await f.call("/sign-out", {}, jar);
 
     expect(response.status).toBe(200);
+    expect(f.prisma.pageApp.deleteMany).toHaveBeenCalledWith({
+      where: { sessionId: current?.session.id },
+    });
     expect(setCookies(response).get(SESSION)).toMatch(/^[^=]+=; Max-Age=0; Path=\/;.*Secure/);
     expect(await f.user(jar)).toBeNull();
   });
@@ -190,38 +197,54 @@ describe("auth cookies over plain http (local development)", () => {
 });
 
 describe("a browser sign-in finished in the phone app", () => {
-  const app = "rakazo://sign-in";
-  // What phone builds from before the __Host- name read from the app link's cookie list.
-  const olderPhone = /(?:^|,\s*)(?:__Secure-)?better-auth\.session_token=([^;,]*)/;
+  const [app] = MOBILE_SSO_RETURN_URLS;
 
-  async function phoneSignIn(cookie = "") {
-    const f = fixture({ ...https, oidc: true, signups: "true" });
-    const started = await f.startProvider("oidc", providerClaims(), { callbackURL: app });
+  async function phoneSignIn(f: ReturnType<typeof fixture>, callbackURL: string, cookie = "") {
+    const started = await f.startProvider("oidc", providerClaims(), { callbackURL });
     const jar = [started.cookie, cookie].filter(Boolean).join("; ");
     const response = await f.call(started.callback, undefined, jar);
     const link = new URL(response.headers.get("location") as string);
     expect(`${link.protocol}//${link.host}`).toBe(app);
-    const session = /__Host-better-auth\.session_token=([^;]+)/.exec(
-      setCookies(response).get(SESSION) as string,
-    )?.[1];
-    return { f, list: link.searchParams.get("cookie") as string, session, response };
+    expect(link.searchParams.has("cookie")).toBe(false);
+    expect(link.hash).toBe("");
+    const session = setCookies(response).get(SESSION);
+    expect(session).toBeTruthy();
+    return { link, session, response };
   }
 
-  it("hands the session under the old name too, for phone builds from before", async () => {
-    const { f, list, session } = await phoneSignIn();
-
-    expect(session).toBeTruthy();
-    expect(list).toContain(`${SESSION}=${session}`);
-    const older = olderPhone.exec(list)?.[1] as string;
-    expect(older).toBe(session);
-    expect(await f.user(`${SESSION}=${older}`)).toMatchObject({ email });
+  it("never hands the browser session to an app link without a challenge", async () => {
+    const f = fixture({ ...https, oidc: true, signups: "true" });
+    const { link } = await phoneSignIn(f, app);
+    expect(link.href).toBe(app);
   });
 
-  it("keeps the old cookie's expiry out of the app link", async () => {
-    const { list, response } = await phoneSignIn(`${LEGACY_SESSION}=stale`);
-
+  it("exchanges the code once for the host session and expires the old name only in the browser", async () => {
+    const f = fixture({ ...https, oidc: true, signups: "true" });
+    const attempt = await f.call("/exact-sign-in/start", {});
+    expect(attempt.status).toBe(200);
+    const { verifier, challenge } = (await attempt.json()) as {
+      verifier: string;
+      challenge: string;
+    };
+    const { link, response, session } = await phoneSignIn(
+      f,
+      `${app}?${new URLSearchParams({ challenge })}`,
+      `${LEGACY_SESSION}=stale`,
+    );
+    expect([...link.searchParams.keys()]).toEqual(["code"]);
     expect(setCookies(response).get(LEGACY_SESSION)).toMatch(/Max-Age=0/);
-    expect(list).not.toContain("__Secure-");
+    const code = link.searchParams.get("code");
+    const redeem = () => f.call("/exact-sign-in/exchange", { code, verifier });
+    const exchanged = await redeem();
+    expect(exchanged.status).toBe(200);
+    const body = (await exchanged.json()) as { token: string; setCookies: string[] };
+    expect(body.setCookies).toContain(session);
+    expect(body.setCookies.some((set) => set.startsWith(`${LEGACY_SESSION}=`))).toBe(false);
+    const current = await f.call("/get-session", undefined, undefined, {
+      authorization: `Bearer ${body.token}`,
+    });
+    expect(await current.json()).toMatchObject({ user: { email } });
+    expect((await redeem()).status).toBe(400);
   });
 });
 

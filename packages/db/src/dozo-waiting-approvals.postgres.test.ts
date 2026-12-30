@@ -58,23 +58,13 @@ describePostgres("the approval cards waiting for a person (PostgreSQL)", () => {
     const thread = await system.thread.create({
       data: { spaceId, userId: grace.id, botId: bot.id },
     });
-    const task = await system.task.create({
-      data: {
-        spaceId,
-        userId: grace.id,
-        botId: bot.id,
-        threadId: thread.id,
-        prompt: "Send the menu",
-        status: "waiting_input",
-      },
-    });
     const run = await system.run.create({
       data: {
         spaceId,
         userId: grace.id,
         botId: bot.id,
         threadId: thread.id,
-        taskId: task.id,
+        prompt: "Send the menu",
         status: "waiting_input",
         trigger: "user",
       },

@@ -1,3 +1,4 @@
+import { ATTACHMENT_MAX_BASE64_LENGTH, RELAY_MAX_REQUEST_BODY } from "@rakazo/contracts";
 import { describe, expect, it } from "vitest";
 import { RelayRequest, RelayResponse, RelayUnsupportedBodyError } from "./dozo-relay-web";
 
@@ -6,6 +7,14 @@ async function read(stream: ReadableStream<Uint8Array> | null) {
 }
 
 describe("RelayRequest", () => {
+  it("rejects a queued 50 MiB attachment and checks UTF-8 bytes even when fewer characters fit", () => {
+    const post = (body: string) =>
+      new RelayRequest("https://x.invalid/a", { method: "POST", body });
+    const refused = expect.objectContaining({ name: "RelayUnsupportedBodyError", status: 413 });
+    expect(() => post("A".repeat(ATTACHMENT_MAX_BASE64_LENGTH))).toThrow(refused);
+    expect(() => post("ü".repeat(RELAY_MAX_REQUEST_BODY / 2 + 1))).toThrow(refused);
+  });
+
   it("streams each body kind the app sends, with the type it implies", async () => {
     const text = new RelayRequest("https://x.invalid/a", { method: "post", body: "hi" });
     expect(text.method).toBe("POST");

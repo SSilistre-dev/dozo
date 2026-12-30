@@ -1,4 +1,11 @@
-import { deadlineSignal, OFFICIAL_REPO_URL, parseRetryAfter, withAbort } from "@rakazo/core";
+import { ATTACHMENT_MAX_BYTES } from "@rakazo/contracts";
+import {
+  deadlineSignal,
+  OFFICIAL_REPO_URL,
+  parseRetryAfter,
+  readResponseWithin,
+  withAbort,
+} from "@rakazo/core";
 import { getLogger } from "@rakazo/logging";
 import type {
   Adapter,
@@ -27,6 +34,11 @@ import {
   MESSAGING_SEND_TIMEOUT_MS,
   stringField,
 } from "../../../messaging/messaging-platform-descriptor.js";
+import {
+  ProviderHttpError,
+  providerHttp,
+  providerHttpJson,
+} from "../../../network/provider-http.js";
 import type { DiscordGatewayOptions } from "./dozo-discord-gateway.js";
 import { DISCORD_GATEWAY_INTENTS, DiscordGateway } from "./dozo-discord-gateway.js";
 
@@ -128,11 +140,9 @@ export class DozoDiscordAdapter implements Adapter<DiscordThreadId, DiscordMessa
   private addressLookup: Promise<string | undefined> | undefined;
   private nextAddressLookupAt = 0;
   private readonly apiBaseUrl: string;
-  private readonly fetch: typeof globalThis.fetch;
 
   constructor(private readonly config: DozoDiscordAdapterConfig) {
     this.apiBaseUrl = config.apiBaseUrl ?? DEFAULT_API_BASE_URL;
-    this.fetch = config.fetch ?? ((input, init) => fetch(input, init));
   }
 
   get userName(): string {
@@ -152,7 +162,7 @@ export class DozoDiscordAdapter implements Adapter<DiscordThreadId, DiscordMessa
       token: this.config.botToken,
       intents: DISCORD_GATEWAY_INTENTS,
       onDispatch: (type, data) => this.dispatch(type, data),
-      fetch: this.fetch,
+      fetch: this.config.fetch,
       apiBaseUrl: this.apiBaseUrl,
     });
     this.gateway.start();
@@ -411,16 +421,23 @@ export class DozoDiscordAdapter implements Adapter<DiscordThreadId, DiscordMessa
       size: file.size,
       // Discord's CDN links are signed; the bot token is never sent there.
       fetchData: async () => {
-        const response = await this.fetch(file.url, {
-          signal: deadlineSignal(ATTACHMENT_DOWNLOAD_MS),
-        });
-        if (!response.ok) {
+        const signal = deadlineSignal(ATTACHMENT_DOWNLOAD_MS);
+        try {
+          const response = await providerHttp({ url: file.url, signal, fetch: this.config.fetch });
+          const bytes = await readResponseWithin(response, {
+            maxBytes: ATTACHMENT_MAX_BYTES,
+            signal,
+          });
+          return Buffer.from(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+        } catch (error) {
+          if (!(error instanceof ProviderHttpError)) throw error;
           throw new DiscordApiError(
-            `Discord file download failed (${response.status})`,
-            response.status,
+            `Discord file download failed (${error.status})`,
+            error.status,
+            undefined,
+            error.retryAfterMs ? error.retryAfterMs / 1000 : undefined,
           );
         }
-        return Buffer.from(await response.arrayBuffer());
       },
     };
   }
@@ -435,22 +452,27 @@ export class DozoDiscordAdapter implements Adapter<DiscordThreadId, DiscordMessa
   }
 
   private async request(method: string, path: string, body?: unknown): Promise<unknown> {
-    const headers: Record<string, string> = {
-      Authorization: `Bot ${this.config.botToken}`,
-      "User-Agent": USER_AGENT,
-    };
-    const form = body instanceof FormData;
-    if (body !== undefined && !form) headers["Content-Type"] = "application/json";
-    const response = await this.fetch(`${this.apiBaseUrl}${path}`, {
-      method,
-      headers,
-      body: body === undefined ? null : form ? body : JSON.stringify(body),
-      signal: deadlineSignal(MESSAGING_SEND_TIMEOUT_MS),
-    });
-    const text = await response.text();
-    const payload = parseJson(text);
-    if (!response.ok) throw apiError(response, payload);
-    return payload;
+    let response: Response | undefined;
+    try {
+      return await providerHttpJson({
+        url: `${this.apiBaseUrl}${path}`,
+        method,
+        headers: { Authorization: `Bot ${this.config.botToken}`, "User-Agent": USER_AGENT },
+        ...(body instanceof FormData ? { rawBody: body } : { body }),
+        timeoutMs: MESSAGING_SEND_TIMEOUT_MS,
+        fetch: this.config.fetch,
+        emptyValue: null,
+        readErrorBody: true,
+        // Keep a permanent refusal even when its body is unreadable or over the byte limit.
+        onResponse: (received) => {
+          response = received;
+        },
+      });
+    } catch (error) {
+      if (response && !response.ok) throw apiError(response, error, this.config.botToken);
+      if (response && error instanceof SyntaxError) return null;
+      throw error;
+    }
   }
 }
 
@@ -492,13 +514,17 @@ function parseJson(text: string): unknown {
 }
 
 /** Discord's own short message only: never the request, its token, or the body beyond it. */
-function apiError(response: Response, payload: unknown): DiscordApiError {
-  const body = asRecord(payload);
+function apiError(response: Response, error: unknown, token: string): DiscordApiError {
+  const body = error instanceof ProviderHttpError ? asRecord(parseJson(error.bodyText)) : null;
   const code = typeof body?.code === "number" ? body.code : undefined;
-  const detail = body ? stringField(body, "message")?.slice(0, 200) : undefined;
+  const message = body && stringField(body, "message");
+  const detail = message && !message.includes(token) ? message.slice(0, 200) : undefined;
   const bodyRetry =
     typeof body?.retry_after === "number" && body.retry_after > 0 ? body.retry_after : undefined;
-  const headerMs = parseRetryAfter(response.headers.get("retry-after"));
+  const headerMs =
+    error instanceof ProviderHttpError
+      ? error.retryAfterMs
+      : parseRetryAfter(response.headers.get("retry-after"));
   const retryAfter = bodyRetry ?? (headerMs ? headerMs / 1000 : undefined);
   return new DiscordApiError(
     `Discord API error ${response.status}${detail ? `: ${detail}` : ""}`,

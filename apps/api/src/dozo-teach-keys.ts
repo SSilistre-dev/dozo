@@ -5,7 +5,7 @@ import { ClientError } from "@rakazo/core";
 import {
   expireStaleComputerControl,
   getComputerBot,
-  holdsComputerControl,
+  holdsControlWithRight,
 } from "./computers/computer-control.js";
 import type { TaughtSkills } from "./dozo-teach-types.js";
 import type { RouterDeps } from "./router.js";
@@ -27,7 +27,7 @@ export async function typeTeachKeys(
 ): Promise<{ ok: true }> {
   const bot = await getComputerBot(ctx.deps, actor, botId);
   const computer = bot.computer;
-  if (!computer || !holdsComputerControl(computer, bot.id, actor)) {
+  if (!computer || !(await holdsControlWithRight(ctx.deps, actor, bot))) {
     await expireStaleComputerControl(ctx.deps, computer);
     throw new ClientError("FORBIDDEN", "You are not controlling this computer");
   }

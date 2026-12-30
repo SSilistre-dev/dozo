@@ -22,6 +22,7 @@ import {
   dozoHeldInputOnceOnly,
   dozoHostedCommandGate,
   dozoHostedCommandHold,
+  dozoHostedReviewFacts,
   dozoRunStartedFromOutside,
 } from "./dozo-command-gate.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
@@ -356,5 +357,55 @@ describe("dozoAlwaysCannotPass", () => {
   it("offers no Always allow where the gate asks whatever the rules say", () => {
     expect(dozoAlwaysCannotPass({ ...none, unattendedWatch: true })).toBe(true);
     expect(dozoAlwaysCannotPass({ ...none, ignoresAllowRules: true })).toBe(true);
+  });
+});
+
+describe("a browser script (browser_run)", () => {
+  const plain = { code: "print(page.title())" };
+  const code = { code: "import os\nos.remove('a')" };
+
+  it("is free while it works the page in a clean run, and reviewed once outside content came in", async () => {
+    expect(await dozoHostedCommandHold(context(), "browser_run", plain)).toBeUndefined();
+    const tainted = context("auto", "user-1", true);
+    expect(await dozoHostedCommandHold(tainted, "browser_run", plain)).toBe("review");
+    expect(await dozoHostedReviewFacts(tainted, "browser_run")).toMatchObject({
+      outsideContent: true,
+    });
+  });
+
+  it("is held like a command when it runs other code", async () => {
+    expect(await dozoHostedCommandHold(context(), "browser_run", code)).toBe("review");
+    db.hostedAsks.mockResolvedValue(true);
+    expect(await dozoHostedCommandHold(context(), "browser_run", code)).toBe("person");
+  });
+
+  it("asks a person in a run outside text started", async () => {
+    const webhook = context("auto", "user-1", true, "webhook");
+    for (const args of [plain, code])
+      expect(await dozoHostedCommandHold(webhook, "browser_run", args)).toBe("person");
+  });
+
+  it("offers no Always allow, which would pass every later script", () => {
+    expect(dozoHeldInputOnceOnly("browser_run", code, "review")).toBe(true);
+    expect(dozoHeldInputOnceOnly("browser_run", plain, undefined)).toBe(false);
+  });
+});
+
+describe("a rule for a command's first words", () => {
+  it("holds a stored prefix for a program that can run arbitrary scripts, even in a clean run", async () => {
+    db.rules.mockResolvedValue([rule(["npm", "run"], "allow_prefix")]);
+    expect(await dozoHostedCommandHold(context(), "shell", { command: "npm run build" })).toBe(
+      "review",
+    );
+  });
+
+  it("passes it only while no outside content entered the run", async () => {
+    db.rules.mockResolvedValue([rule(["grep", "-r"], "allow_prefix")]);
+    const hold = (tainted: boolean) =>
+      dozoHostedCommandHold(context("ask", "user-1", tainted), "shell", {
+        command: "grep -r TODO src",
+      });
+    expect(await hold(false)).toBeUndefined();
+    expect(await hold(true)).toBe("review");
   });
 });

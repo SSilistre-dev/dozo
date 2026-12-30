@@ -4,7 +4,8 @@ import {
   TRIAL_SANDBOX_ALLOWANCE_CENTS,
 } from "@rakazo/contracts";
 import { describe, expect, it, vi } from "vitest";
-import { planComputerSize, sandboxAllowancePlan } from "./billing/sandbox-allowance.js";
+import { planComputerSize } from "./billing/computer-sizes.js";
+import { sandboxAllowancePlan } from "./billing/dozo-allowance.js";
 import type { PrismaClient } from "./database/client.js";
 import {
   DOZO_PLAN_GRANT_SELECT,
@@ -191,7 +192,7 @@ function organization(
   };
   const prisma = {
     dozoPlanQuota: { findMany: async () => state.quotas },
-    computerAllowanceGrant: { aggregate: async () => ({ _sum: { amountCents: null } }) },
+    billingAuditEvent: { findMany: async () => [] },
     deploymentSettings: { findUnique: async () => ({ modelCreditsEnabled: true }) },
     organization: {
       findUnique: async () => ({

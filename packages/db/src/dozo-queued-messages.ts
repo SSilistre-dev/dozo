@@ -16,6 +16,7 @@ import {
   QUEUE_HOLDING_RUN_STATUSES,
 } from "@rakazo/core";
 import type { Prisma, PrismaClient } from "./database/client.js";
+import { lockRows } from "./database/row-locks.js";
 import { THREAD_LOCK_TRANSACTION_OPTIONS } from "./database/transaction-retry.js";
 import { ciphertextKeyId, decryptText, encryptText } from "./encryption/content-crypto.js";
 import { contentEncryptionOf, loadSpaceContentKeys } from "./encryption/content-encryption.js";
@@ -57,7 +58,7 @@ async function open(db: Db, row: Row): Promise<Row> {
 }
 
 const lockThread = (tx: Prisma.TransactionClient, threadId: string) =>
-  tx.$queryRaw`SELECT id FROM threads WHERE id = ${threadId} FOR UPDATE`;
+  lockRows(tx, { threads: threadId });
 
 /** The writer's own queued messages in the chat, in the order they are sent. */
 export async function listQueuedMessages(

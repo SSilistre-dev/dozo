@@ -1,6 +1,12 @@
 import { refNode } from "./dozo-device-browser.js";
 import type { DomNode, Step } from "./dozo-page-submit.js";
-import { couldSubmit, notedPageSubmits, sendingSteps, submitsIn } from "./dozo-page-submit.js";
+import {
+  couldSubmit,
+  notedPageSubmits,
+  scriptSubmits,
+  sendingSteps,
+  submitsIn,
+} from "./dozo-page-submit.js";
 import type { Route } from "./dozo-user-browser-gate.js";
 import { userBrowserRoute } from "./dozo-user-browser-gate.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
@@ -75,6 +81,7 @@ export async function dozoPageSubmits(
   name: string,
   args: Record<string, unknown>,
 ): Promise<number> {
+  if (name === "browser_run") return scriptSubmits(args.code);
   if (name !== "browser_act" || !Array.isArray(args.actions)) return 0;
   if (ctx.source?.userComputerOwner) {
     const route = await userBrowserRoute(ctx);

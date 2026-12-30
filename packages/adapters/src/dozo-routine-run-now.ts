@@ -1,12 +1,18 @@
 import type { JobPublisher } from "@rakazo/adapter-kit";
-import { ACTIVE_RUN_STATUSES, expandSkillReferencesInPrompt } from "@rakazo/core";
+import {
+  ACTIVE_RUN_STATUSES,
+  formatSkillRunPrompt,
+  promptInvokesSkill,
+  routineSkillSnapshot,
+} from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
-import { assertBotChatOpen, isUniqueViolation } from "@rakazo/db";
-import { dozoRoutineThread } from "./dozo-routine-chat.js";
+import { isPrivateBot, isUniqueViolation, THREAD_LOCK_TRANSACTION_OPTIONS } from "@rakazo/db";
+import { parsePlaybook } from "./bots/teaching-session.js";
+import { dozoRoutineThread, lockDozoRoutineChat } from "./dozo-routine-chat.js";
 import type { RoutineScope } from "./dozo-routine-runs.js";
 import { scopedRoutineWhere } from "./dozo-routine-runs.js";
 import { routineRunModelPin } from "./models/model-selection.js";
-import { routineHomeThreadId } from "./routines/routine-thread.js";
+import { routineGroupThreadId, routineHomeThreadId } from "./routines/routine-thread.js";
 import { wakeRun } from "./runs/wakeups/wake-run.js";
 import { listAgentSkillRecords } from "./tools/skill-tools.js";
 
@@ -66,7 +72,7 @@ export async function runNowRefusal(
 
 /**
  * One run of the routine now, as the person's Run now makes it: in the chat its next scheduled run
- * would use, skills expanded, its model pinned, task and run committed together with trigger
+ * would use, skills captured with their plugin provenance, its model pinned, committed with trigger
  * "routine", then woken. The nonce makes a replayed call return the run it already made; it keeps
  * the person's Run now key shape, so the Space's unique nonce index covers both.
  */
@@ -76,11 +82,21 @@ export async function startRoutineRunNow(
 ): Promise<{ id: string; threadId: string } | { error: string }> {
   const { prisma } = deps;
   const { routine, userId, nonce } = input;
-  const made = () =>
-    prisma.run.findFirst({
-      where: { spaceId: routine.spaceId, routineId: routine.id, clientNonce: nonce },
+  const actor = { spaceId: routine.spaceId, userId };
+  const made = async () => {
+    const run = await prisma.run.findFirst({
+      where: { ...actor, botId: routine.botId, routineId: routine.id, clientNonce: nonce },
       select: { id: true, threadId: true },
     });
+    // A replay must not reveal the previous chat after a mode switch.
+    if (run) {
+      await prisma.$transaction(
+        (tx) => lockDozoRoutineChat(tx, actor, run.threadId),
+        THREAD_LOCK_TRANSACTION_OPTIONS,
+      );
+    }
+    return run;
+  };
   const earlier = await made();
   if (earlier) return earlier;
   const refused = await runNowRefusal(prisma, routine.id, input.callingRoutineId);
@@ -90,41 +106,76 @@ export async function startRoutineRunNow(
     select: { id: true, conversationMode: true, thread: { select: { id: true } } },
   });
   if (!bot?.thread) return { error: "Schedule not found." };
-  const home = await routineHomeThreadId(prisma, routine, bot);
+  // A formerly shared schedule can still name another member. Only a live group may remain
+  // shared in private mode. Never open or create that member's private chat for the caller.
+  const otherMember = isPrivateBot(bot) && (routine.memberUserId ?? routine.userId) !== userId;
+  const home = otherMember
+    ? await routineGroupThreadId(prisma, routine, bot.id, true)
+    : await routineHomeThreadId(prisma, routine, bot);
+  if (otherMember && (routine.memberUserId || !home)) return { error: "Schedule not found." };
   // A member's routine on a bot that is shared again waits, unseen, until the bot is private.
   if (!home) return { error: "This schedule's chat is hidden while the bot is shared." };
   const { id: threadId } = await dozoRoutineThread(
     deps,
     routine,
-    { id: bot.id, thread: bot.thread },
+    { id: bot.id, conversationMode: bot.conversationMode, thread: bot.thread },
     { id: home },
   );
-  const skills = await listAgentSkillRecords(prisma, { spaceId: routine.spaceId, userId });
+  // A manual snapshot skips assembly's skill expansion. Capture the caller's taught skill too,
+  // with the same private-chat boundary as manualRoutineInstructions.
+  const [skills, taught] = await Promise.all([
+    listAgentSkillRecords(prisma, { spaceId: routine.spaceId, userId }),
+    prisma.taughtSkill.findMany({
+      where: {
+        spaceId: routine.spaceId,
+        botId: bot.id,
+        userId,
+        status: "saved",
+        OR: [
+          { memberUserId: null },
+          {
+            memberUserId: userId,
+            space: { threads: { some: { id: threadId, memberUserId: userId } } },
+          },
+        ],
+      },
+      select: { name: true, goal: true, playbook: true },
+      orderBy: { id: "asc" },
+    }),
+  ]);
   const run = await prisma
     .$transaction(async (tx) => {
+      await lockDozoRoutineChat(tx, actor, threadId);
       const current = await tx.routine.findUnique({
-        where: { id: routine.id },
+        where: {
+          id: routine.id,
+          spaceId: routine.spaceId,
+          botId: bot.id,
+          userId: routine.userId,
+          memberUserId: routine.memberUserId,
+          threadId: routine.threadId,
+        },
         select: { prompt: true, modelProvider: true, modelId: true, thinkingLevel: true },
       });
       if (!current) return null;
-      const task = await tx.task.create({
-        data: {
-          spaceId: routine.spaceId,
-          botId: bot.id,
-          threadId,
-          userId,
-          prompt: expandSkillReferencesInPrompt(current.prompt, skills),
-          status: "queued",
-        },
-      });
-      // The bot may have switched chats since the thread was chosen.
-      await assertBotChatOpen(tx, threadId);
+      const snapshot = routineSkillSnapshot(current.prompt, skills);
+      const match = taught.find((skill) =>
+        promptInvokesSkill(current.prompt, skill.name || skill.goal),
+      );
+      if (match) {
+        const instructions = formatSkillRunPrompt(
+          match.name || match.goal.slice(0, 80),
+          parsePlaybook(match.playbook),
+        );
+        snapshot.prompt = `${instructions}\n\n${snapshot.prompt}`;
+      }
       return tx.run.create({
         data: {
           spaceId: routine.spaceId,
           botId: bot.id,
           threadId,
-          taskId: task.id,
+          ...snapshot,
+          routinePromptSnapshot: true,
           userId,
           status: "queued",
           trigger: "routine",
@@ -134,7 +185,7 @@ export async function startRoutineRunNow(
         },
         select: { id: true, threadId: true },
       });
-    })
+    }, THREAD_LOCK_TRANSACTION_OPTIONS)
     .catch(async (error: unknown) => {
       // A concurrent replay of the same call committed first.
       const raced = isUniqueViolation(error) ? await made() : null;

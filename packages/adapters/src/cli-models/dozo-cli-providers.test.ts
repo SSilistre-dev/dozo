@@ -7,8 +7,11 @@ import { builtinModels } from "@earendil-works/pi-ai/providers/all";
 import type { AgentRuntime } from "@rakazo/adapter-kit";
 import type { PrismaClient } from "@rakazo/db";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { claudeCodeDriver } from "../providers/cli-model/claude-code/dozo-driver.js";
-import { listPiCatalog } from "../runtime/pi/models/pi-models.js";
+import {
+  claudeCodeDriver,
+  claudeCodeModel,
+} from "../providers/cli-model/claude-code/dozo-driver.js";
+import { catalogModelServesAgents, listPiCatalog } from "../runtime/pi/models/pi-models.js";
 import { scopedRuntimeModels } from "../runtime/pi/pi-runtime-scope.js";
 import {
   cliAccountEnv,
@@ -28,6 +31,9 @@ import {
   registerLocalProvider,
 } from "./dozo-cli-providers.js";
 import { cliModelRuntime } from "./dozo-cli-runtime.js";
+
+// Start with a fresh host catalog before the CLI driver and its lazy stream share an account scope.
+vi.hoisted(() => vi.resetModules());
 
 const FAKE_CLI = fileURLToPath(
   new URL("../providers/cli-model/claude-code/fake-cli.test-support.mjs", import.meta.url),
@@ -76,6 +82,21 @@ function localModels(access: () => Promise<string | undefined> = async () => und
   const models = registerLocalCliProviders(builtinModels() as MutableModels, access);
   return { models, model: models.getModel(PROVIDER, MODEL_ID)! };
 }
+
+it("keeps CLI aliases usable before the bundled catalog knows their limits", () => {
+  const models = builtinModels();
+  const alias = "local-model-not-in-catalog";
+  expect(claudeCodeModel(alias, models)).toMatchObject({
+    id: alias,
+    name: alias,
+    provider: PROVIDER,
+    input: ["text", "image"],
+    reasoning: true,
+    contextWindow: 200_000,
+    maxTokens: 32_000,
+    cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0 },
+  });
+});
 
 describe.skipIf(process.platform === "win32")("CLI models on the person's own computer", () => {
   beforeEach(() => {
@@ -236,12 +257,16 @@ describe.skipIf(process.platform === "win32")("CLI models on the person's own co
 
   it("gives the runtime the person's tools there, and keeps a deployment's own CLI model", async () => {
     personsComputer("reply");
-    let seen: unknown;
+    let seen: string[] | undefined;
     const runtime: AgentRuntime = {
       describe: () => ({}) as ReturnType<AgentRuntime["describe"]>,
       abort: vi.fn(),
       run() {
-        seen = scopedRuntimeModels()?.getProvider(PROVIDER);
+        seen = scopedRuntimeModels()
+          ?.getProvider(PROVIDER)
+          ?.getModels()
+          .map((model) => model.id)
+          .sort();
         return (async function* () {})();
       },
     };
@@ -252,18 +277,27 @@ describe.skipIf(process.platform === "win32")("CLI models on the person's own co
       deps,
     );
     for await (const _ of local.run({ model: { provider: "openrouter" } } as never, {} as never));
-    expect(seen).toBeDefined();
-    const deployment = cliModelRuntime(
-      { defaultProvider: PROVIDER, defaultModel: MODEL_ID, deploymentModelConfigured: true },
-      runtime,
-      deps,
-    );
-    seen = undefined;
-    for await (const _ of deployment.run(
-      { model: { provider: "openrouter" } } as never,
-      {} as never,
-    ));
-    expect((seen as { getModels(): unknown[] } | undefined)?.getModels()).toHaveLength(1);
+    expect(seen).toContain(MODEL_ID);
+    const catalog = listPiCatalog()
+      .filter(
+        ({ provider, id }) =>
+          provider === "anthropic" && catalogModelServesAgents({ provider, id }),
+      )
+      .map((entry) => entry.id);
+    // The deployment keeps the full agent catalog plus its own model, even an unlisted alias.
+    for (const defaultModel of [MODEL_ID, "deployment-only-alias"]) {
+      const deployment = cliModelRuntime(
+        { defaultProvider: PROVIDER, defaultModel, deploymentModelConfigured: true },
+        runtime,
+        deps,
+      );
+      seen = undefined;
+      for await (const _ of deployment.run(
+        { model: { provider: "openrouter" } } as never,
+        {} as never,
+      ));
+      expect(seen).toEqual([...new Set([...catalog, defaultModel])].sort());
+    }
   });
 
   it("probes the tool's own subcommands without a shell, and knows a missing one", async () => {

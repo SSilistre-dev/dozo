@@ -30,6 +30,25 @@ export function dozoNotePageSubmits(
     found.set(args.actions, submits);
 }
 
+/** A call in a browser script that could submit a form: a press, a key, or an event or script it fires. */
+const SCRIPT_PRESS =
+  /\.\s*(?:click|dblclick|tap|press|press_sequentially|down|check|uncheck|set_checked|type|insert_text|dispatch_event|evaluate|evaluate_all|evaluate_handle|eval_on_selector|eval_on_selector_all)\b/g;
+/** What can run one such call more than once, or under another name. */
+const SCRIPT_REPEATS = /\b(?:for|while|def|lambda|map|getattr|exec|eval)\b/;
+/** More than any day's number, so a script whose presses cannot be counted asks. */
+const UNCOUNTED = 1_000_000;
+
+/**
+ * How many submits a browser script (browser_run) could make. The page is not looked at, so every
+ * press counts as one, and presses in a loop or a function count past any limit.
+ */
+export function scriptSubmits(code: unknown): number {
+  const text = typeof code === "string" ? code.normalize("NFKC") : "";
+  const presses = text.match(SCRIPT_PRESS)?.length ?? 0;
+  if (!SCRIPT_REPEATS.test(text)) return presses;
+  return presses > 0 || /\b(?:getattr|exec|eval)\b/.test(text) ? UNCOUNTED : 0;
+}
+
 /** A node of the user's browser page, as its DOM commands answer it. */
 export interface DomNode {
   backendNodeId?: number;

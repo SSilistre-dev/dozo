@@ -74,6 +74,10 @@ const revokedUnproven = (f: Fixture) => {
   });
   expect(f.prisma.messagingIdentity.deleteMany).toHaveBeenCalledWith({ where: { userId } });
   expect(f.prisma.messagingLinkCode.deleteMany).toHaveBeenCalledWith({ where: { userId } });
+  expect(f.prisma.pageApp.deleteMany).toHaveBeenCalledWith({ where: { userId } });
+  expect(f.prisma.oauthConsent.deleteMany).toHaveBeenCalledWith({ where: { userId } });
+  expect(f.prisma.oauthRefreshToken.deleteMany).toHaveBeenCalledWith({ where: { userId } });
+  expect(f.prisma.oauthAccessToken.deleteMany).toHaveBeenCalledWith({ where: { userId } });
   expect(f.devices).toHaveBeenCalledWith({
     where: { userId, revokedAt: null },
     data: { revokedAt: expect.any(Date) },

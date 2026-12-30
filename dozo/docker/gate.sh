@@ -103,7 +103,7 @@ node_image() {
 coverage_misses() { # stdin = tool output
   awk -F'|' -v min="${1:-$COV_MIN}" '
     /does not meet|threshold/ { print; next }
-    NF >= 4 { for (i = 2; i < NF; i++) if ($i ~ /[0-9]/ && $i + 0 < min) { print; break } }'
+    NF >= 4 { for (i = 2; i < NF; i++) if ($i ~ /^[[:space:]]*[0-9]+([.][0-9]+)?[[:space:]]*$/ && $i + 0 < min) { print; break } }'
 }
 
 # Names ($@) that no row of the coverage table on stdin lists: a source file that no test imports
@@ -517,6 +517,7 @@ selftest() {
   node=$'ℹ file        | line % | branch % | funcs % | uncovered lines\nℹ ------------------------------\nℹ dozo        |        |          |         | \nℹ  brand      |        |          |         | \nℹ   v2.mjs    | 100.00 |   100.00 |  100.00 | \nℹ   fine.mjs  | 100.00 |   100.00 |  100.00 | 1-2\nℹ   edge.mjs  | 100.00 |    97.00 |  100.00 | \nℹ   lib.mjs   | 100.00 |    96.99 |  100.00 | 3-4\nℹ   two.mjs   |  80.00 |    70.00 |  100.00 | \nℹ   only.mjs  |  50.00 |   100.00 |  100.00 | \nℹ   short.mjs |  50.00 |   100.00 |  100.00\nℹ all files   | 100.00 |    98.89 |  100.00 | '
   expect_misses "node table" 97 "$node" $'ℹ   lib.mjs   | 100.00 |    96.99 |  100.00 | 3-4\nℹ   two.mjs   |  80.00 |    70.00 |  100.00 | \nℹ   only.mjs  |  50.00 |   100.00 |  100.00 | \nℹ   short.mjs |  50.00 |   100.00 |  100.00' || ok=0
   # Each of the tool's own messages is printed on its own; a log line with a few pipes is not a row.
+  expect_misses "source frames" 90 '106 |   if (!i18n.locale || !label || hidden) return;' "" || ok=0
   expect_misses "threshold messages" 90 $'a does not meet it\nb threshold missed\nnote | 5 | x\nplain line' $'a does not meet it\nb threshold missed' || ok=0
   edge=$'x.mjs | 89.99 | 100 | 100 | '
   expect_misses "just under the floor" 90 "$edge" "$edge" || ok=0
@@ -762,7 +763,7 @@ unit_tests() {
 # kept under a tag of what it is made of, so the run itself needs no network. It is in qa and CI,
 # not in olc.
 CHECKS_RECIPE="RUN apt-get -o Acquire::Retries=5 update -qq && apt-get -o Acquire::Retries=5 install -y -qq --no-install-recommends git && rm -rf /var/lib/apt/lists/*
-RUN npm install --prefix /deps --no-audit --no-fund --loglevel=error yaml@2.9.1 @lingui/cli@6.12.0 @lingui/conf@6.12.0 @lingui/format-po@6.12.0 lucide-react@1.70.0 jscpd@5.4.4 tla-ts@0.0.24"
+RUN npm install --prefix /deps --no-audit --no-fund --loglevel=error yaml@2.9.1 @lingui/cli@6.13.0 @lingui/conf@6.13.0 @lingui/format-po@6.13.0 @lingui/vite-plugin@6.13.0 vite@8.4.4 lucide-react@1.70.0 jscpd@5.4.4 tla-ts@0.0.24"
 CHECKS_IMAGE="dozo-checks:$(printf '%s\n%s' "$NODE_IMAGE" "$CHECKS_RECIPE" | cksum | cut -d" " -f1)"
 checks_image() {
   docker image inspect "$CHECKS_IMAGE" >/dev/null 2>&1 && return 0
@@ -789,6 +790,8 @@ repo_checks() {
       mkdir /w; tar -C /src --exclude=./node_modules --exclude="*/node_modules" -cf - . | tar -C /w -xf -
       git config --global --add safe.directory /w  # the copy is owned by the host user, git runs as root
       cd /w; git init -q; git add -A
+      # The generic artifacts ignore rule also matches these tracked database sources.
+      git add -f -- packages/db/src/artifacts
       ln -s /deps/node_modules /w/node_modules  # after git add: the checks that load yaml, Lingui, the Exact token script and the formal models need them, nothing else does
       mkdir -p /deps/node_modules/@rakazo; ln -s /w/packages/ui-tokens /deps/node_modules/@rakazo/ui-tokens  # the Exact token check imports the workspace package
       node --test scripts/checks/*.test.mjs > /tmp/checks.log 2>&1 && rc=0 || rc=$?
@@ -810,15 +813,18 @@ repo_checks() {
 
 # The web startup budget (upstream's scripts/checks/bundle-size.mjs and its budgets file) on the
 # branded web build inside an image built from the staged tree: by default `dozo-web`, which `build`
-# just made; DOZO_BUDGET_IMAGE names another (CI builds the Dockerfile's `build` stage only). The
-# image carries the tree's own check and budgets; only the fork's wrapper (web-budget.mjs, the web
-# bundle alone, exit 2 over the limit) is mounted. It always prints the `web-startup:` line.
+# just made; DOZO_BUDGET_IMAGE names another (CI builds just the build-web stage). Both images
+# carry the bundle. The check and the budgets come from the same branded stage as the build.
 web_budget() {
   local image="${DOZO_BUDGET_IMAGE:-dozo-web}" created
+  local checks="$STAGE/src/scripts/checks"
+  [ -f "$checks/bundle-size.mjs" ] && [ -f "$checks/bundle-size.budgets.json" ] \
+    || { fail "budget: missing staged bundle checks, run stage and brand before building"; return 1; }
   created=$(docker image inspect -f '{{.Created}}' "$image" 2>/dev/null) \
     || { fail "budget: no image $image; run dozo/docker/build.sh build first"; return 1; }
   echo "[budget] $image, built $created"
-  if drun budget -v "$ROOT/dozo/docker/web-budget.mjs:/dozo/web-budget.mjs:ro" --entrypoint node "$image" /dozo/web-budget.mjs /app; then
+  if drun budget -v "$ROOT/dozo/docker/web-budget.mjs:/dozo/web-budget.mjs:ro" \
+    -v "$checks:/app/scripts/checks:ro" --entrypoint node "$image" /dozo/web-budget.mjs /app; then
     echo "[budget] web startup within its budget"
   else fail "budget: web startup over its budget (scripts/checks/bundle-size.budgets.json) or not measurable"; return 1; fi
 }

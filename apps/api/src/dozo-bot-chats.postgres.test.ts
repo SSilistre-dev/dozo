@@ -9,9 +9,19 @@ import {
   DOZO_BOT_CHATS_TOTAL_MAX,
 } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
-import { asSystem, createDb, createRepos, createThreadEvents, runAsTenant } from "@rakazo/db";
+import {
+  asSystem,
+  createDb,
+  createGroupRepos,
+  createRepos,
+  createThreadEvents,
+  createThreadMessage,
+  IsolationError,
+  runAsTenant,
+} from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { dozoImportChat } from "./dozo-bot-chats.js";
+import { dozoOwnSideChat } from "./dozo-chat-target.js";
 import type { RouterDeps } from "./router.js";
 import { createRouter } from "./router.js";
 import { handleRpcError } from "./rpc-errors.js";
@@ -70,7 +80,21 @@ describePostgres("a bot's extra chats (PostgreSQL)", () => {
     return { botId: created.id, mainThreadId: main.id };
   }
 
-  async function call(actor: Actor, path: string, input: unknown) {
+  async function join(owner: Actor, other: Actor): Promise<Actor> {
+    const membership = {
+      organizationId: owner.userId,
+      userId: other.userId,
+      role: "member",
+      createdAt: new Date(),
+    };
+    await system.member.create({ data: { ...membership, id: randomUUID() } });
+    await system.spaceMember.create({
+      data: { ...membership, id: randomUUID(), spaceId: owner.spaceId },
+    });
+    return { ...other, spaceId: owner.spaceId };
+  }
+
+  async function call(actor: Actor | undefined, path: string, input: unknown) {
     const { response } = await handler.handle(
       new Request(`http://127.0.0.1/rpc/${path}`, {
         method: "POST",
@@ -201,6 +225,32 @@ describePostgres("a bot's extra chats (PostgreSQL)", () => {
     expect(await call(me, "threads/get", { botId })).toEqual(getBefore);
   });
 
+  it("checks selected bot access on each send even without loading its computer", async () => {
+    const owner = await person();
+    const member = await join(owner, await person());
+    const { botId, mainThreadId } = await bot(owner);
+    await system.bot.update({ where: { id: botId }, data: { access: "selected" } });
+    const sendTarget = (actor: Actor) =>
+      runAsTenant(actor, () =>
+        resolveThreadTarget(prisma, actor, { botId }, { includeComputer: false }),
+      );
+    const snapshot = await runAsTenant(owner, () => resolveThreadTarget(prisma, owner, { botId }));
+    expect(snapshot).toMatchObject({
+      threadId: mainThreadId,
+      bot: { computer: { id: expect.any(String) } },
+    });
+    expect(await sendTarget(owner)).toMatchObject({
+      threadId: mainThreadId,
+      bot: { computer: null },
+    });
+    await expect(sendTarget(member)).rejects.toThrow(IsolationError);
+    const grant = { spaceId: owner.spaceId, botId, userId: member.userId };
+    await system.botMember.create({ data: grant });
+    expect((await sendTarget(member)).threadId).toBe(mainThreadId);
+    await system.botMember.deleteMany({ where: grant });
+    await expect(sendTarget(member)).rejects.toThrow(IsolationError);
+  });
+
   it("lets a route that takes a chat id reach an extra chat for its Space only", async () => {
     const me = await person();
     const stranger = await person();
@@ -208,6 +258,228 @@ describePostgres("a bot's extra chats (PostgreSQL)", () => {
     const input = { threadId: (await create(me, botId)).chat.id };
     expect((await call(me, "dozoMessages/revisable", input)).status).toBe(200);
     expect((await call(stranger, "dozoMessages/revisable", input)).status).toBe(404);
+    await system.bot.update({ where: { id: botId }, data: { conversationMode: "private" } });
+    expect((await call(me, "dozoMessages/revisable", input)).status).toBe(404);
+  });
+
+  it("hides every shared extra chat in private mode, even from its creator and the Space owner", async () => {
+    const owner = await person();
+    const member = await join(owner, await person());
+    const { botId, mainThreadId } = await bot(owner);
+    const open = (await create(member, botId)).chat.id;
+    const old = (await create(owner, botId, "Old")).chat.id;
+    expect((await archive(owner, old)).status).toBe(200);
+    const read = (actor: Actor, chatId: string) =>
+      call(actor, "threads/get", { chatBotId: botId, chatId });
+    const all = (actor: Actor) => chatCall(actor, "list", { includeArchived: true });
+    expect((await read(member, open)).json.threadId).toBe(open);
+    expect((await read(member, old)).json.threadId).toBe(old);
+    await system.bot.update({ where: { id: botId }, data: { conversationMode: "private" } });
+
+    for (const actor of [owner, member]) {
+      expect(await list(actor, botId, true)).toEqual([]);
+      expect(await all(actor)).toEqual({ status: 200, json: { chats: [] } });
+      expect((await read(actor, open)).status).toBe(404);
+      expect((await read(actor, old)).status).toBe(404);
+      expect((await read(actor, mainThreadId)).status).toBe(404);
+      expect((await create(actor, botId)).status).toBe(404);
+      expect((await chatCall(actor, "rename", { chatId: open, name: "Hidden" })).status).toBe(404);
+      expect((await archive(actor, open)).status).toBe(404);
+      expect((await archive(actor, old, false)).status).toBe(404);
+    }
+    const own = await call(member, "threads/get", { botId });
+    expect(own.status).toBe(200);
+    const privateThread = await system.thread.findUniqueOrThrow({
+      where: { id: own.json.threadId as string },
+    });
+    expect(privateThread).toMatchObject({ memberBotId: botId, memberUserId: member.userId });
+    expect((await read(member, privateThread.id)).json.threadId).toBe(privateThread.id);
+    expect((await read(owner, privateThread.id)).status).toBe(404);
+
+    await system.bot.update({ where: { id: botId }, data: { conversationMode: "shared" } });
+    expect((await list(member, botId)).map((chat) => chat.name)).toEqual(["Garden"]);
+    expect((await read(member, open)).json.threadId).toBe(open);
+    expect((await read(member, old)).json.threadId).toBe(old);
+    expect((await read(member, privateThread.id)).status).toBe(404);
+    await system.bot.update({ where: { id: botId }, data: { access: "selected" } });
+    expect((await all(member)).json.chats).toEqual([]);
+    expect((await read(member, open)).status).toBe(404);
+    expect((await archive(member, open)).status).toBe(404);
+    expect((await read(owner, open)).json.threadId).toBe(open);
+  });
+
+  it("lists a member's side chat only while its shared parent is visible", async () => {
+    const owner = await person();
+    const member = await join(owner, await person());
+    const { botId } = await bot(owner);
+    const chatId = (await create(owner, botId)).chat.id;
+    const anchor = await createThreadMessage(system, {
+      threadId: chatId,
+      role: "bot",
+      botId,
+      blocks: [{ kind: "text", text: "Garden" }],
+    });
+    const side = await call(member, "threads/startSideChat", { botId, messageId: anchor.id });
+    expect(side.status).toBe(200);
+    const threadId = side.json.id as string;
+    await createThreadMessage(system, {
+      threadId,
+      role: "user",
+      authorUserId: member.userId,
+      blocks: [{ kind: "text", text: "Which herbs?" }],
+    });
+    const sides = async () => (await call(member, "threads/sideChats", { botId })).json;
+    const own = (actor: Actor) =>
+      runAsTenant(actor, () => dozoOwnSideChat(prisma, actor, botId, threadId));
+    const visible = [expect.objectContaining({ id: threadId, messageId: anchor.id })];
+    expect(await sides()).toEqual(visible);
+    expect(await own(member)).toBe(true);
+    expect(await own(owner)).toBe(false);
+    await expect(
+      runAsTenant(member, () => dozoOwnSideChat(prisma, member, "other-bot", threadId)),
+    ).rejects.toBeInstanceOf(IsolationError);
+    await system.bot.update({ where: { id: botId }, data: { access: "selected" } });
+    await expect(own(member)).rejects.toBeInstanceOf(IsolationError);
+    await system.bot.update({ where: { id: botId }, data: { access: "space" } });
+    expect((await archive(owner, chatId)).status).toBe(200);
+    expect(await sides()).toEqual(visible);
+    await expect(own(member)).rejects.toBeInstanceOf(IsolationError);
+    await system.bot.update({ where: { id: botId }, data: { conversationMode: "private" } });
+    expect(await sides()).toEqual([]);
+    await system.bot.update({ where: { id: botId }, data: { conversationMode: "shared" } });
+    expect(await sides()).toEqual(visible);
+    expect((await archive(owner, chatId, false)).status).toBe(200);
+    expect(await own(member)).toBe(true);
+  });
+
+  it("lists and dismisses a card without a run in its open extra chat only", async () => {
+    const me = await person();
+    const stranger = await person();
+    const { botId, mainThreadId } = await bot(me);
+    const { chat } = await create(me, botId);
+    const post = (threadId: string) =>
+      createThreadMessage(system, {
+        threadId,
+        role: "bot",
+        blocks: [
+          {
+            kind: "app_connect",
+            provider: "google",
+            name: "Google Drive",
+            description: "Read files",
+            logo: null,
+            status: "pending",
+          },
+        ],
+      });
+    const message = await post(chat.id);
+    const cards = async (actor: Actor, status = "pending") => {
+      const answer = await call(actor, "dashboard/list", { status, botId });
+      expect(answer.status).toBe(200);
+      return answer.json.items;
+    };
+    const dismiss = (actor: Actor) =>
+      call(actor, "dashboard/dismiss", { messageId: message.id, blockIndex: 0 });
+    const card = expect.objectContaining({
+      messageId: message.id,
+      threadId: chat.id,
+      chatId: chat.id,
+      botId,
+      botName: "Chef",
+      runId: null,
+    });
+    expect(await cards(me)).toEqual([card]);
+    expect(await cards(stranger)).toEqual([]);
+    expect((await dismiss(stranger)).status).toBe(404);
+
+    const member = await join(me, stranger);
+    expect(await cards(member)).toEqual([card]);
+    await system.bot.update({ where: { id: botId }, data: { access: "selected" } });
+    expect(await cards(member)).toEqual([]);
+    expect((await dismiss(member)).status).toBe(404);
+    await system.bot.update({ where: { id: botId }, data: { conversationMode: "private" } });
+    expect(await cards(me)).toEqual([]);
+    expect((await dismiss(me)).status).toBe(404);
+    await system.bot.update({
+      where: { id: botId },
+      data: { conversationMode: "shared", archivedAt: new Date() },
+    });
+    expect(await cards(me)).toEqual([]);
+    expect((await dismiss(me)).status).toBe(404);
+    await system.bot.update({ where: { id: botId }, data: { archivedAt: null } });
+    expect((await archive(me, chat.id)).status).toBe(200);
+    expect(await cards(me)).toEqual([]);
+    expect((await dismiss(me)).status).toBe(404);
+    expect((await archive(me, chat.id, false)).status).toBe(200);
+
+    expect((await dismiss(me)).json).toEqual({ ok: true, status: "dismissed" });
+    expect((await dismiss(me)).json).toEqual({ ok: true, status: "already_resolved" });
+    expect(await cards(me)).toEqual([]);
+    expect(await cards(me, "resolved")).toEqual([card]);
+    expect(
+      await system.event.findMany({
+        where: { threadId: chat.id, type: "thread.message.updated" },
+        select: { botId: true, payload: true },
+      }),
+    ).toEqual([{ botId, payload: expect.objectContaining({ messageId: message.id }) }]);
+    const mainMessage = await post(mainThreadId);
+    const pending = await cards(me);
+    expect(pending).toEqual([
+      expect.objectContaining({ messageId: mainMessage.id, threadId: mainThreadId, botId }),
+    ]);
+    expect(pending).not.toHaveProperty("0.chatId");
+  });
+
+  it("keeps run ownership and distinguishes a group from an extra chat of the same bot", async () => {
+    const me = await person();
+    const member = await join(me, await person());
+    const { botId } = await bot(me);
+    const peer = await bot(me);
+    const { chat } = await create(me, botId);
+    const group = await runAsTenant(me, () =>
+      createGroupRepos(prisma).createGroup(me, { name: "Team", botIds: [botId, peer.botId] }),
+    );
+    const ask = async (threadId: string) => {
+      const run = await system.run.create({
+        data: {
+          spaceId: me.spaceId,
+          userId: me.userId,
+          botId,
+          threadId,
+          prompt: "Pick a date",
+          status: "waiting_input",
+          trigger: "user",
+        },
+      });
+      return createThreadMessage(system, {
+        threadId,
+        role: "bot",
+        botId,
+        runId: run.id,
+        blocks: [{ kind: "ask", text: "Tomorrow?", status: "pending" }],
+      });
+    };
+    const extra = await ask(chat.id);
+    const team = await ask(group.threadId!);
+    const list = (actor: Actor) => call(actor, "dashboard/list", { status: "pending", botId });
+    const dismiss = (actor: Actor) =>
+      call(actor, "dashboard/dismiss", { messageId: extra.id, blockIndex: 0 });
+    expect(await list(member)).toMatchObject({ status: 200, json: { items: [], pendingCount: 0 } });
+    expect((await dismiss(member)).status).toBe(403);
+    const result = await list(me);
+    expect(result.status).toBe(200);
+    expect(result.json.pendingCount).toBe(2);
+    const items = result.json.items as { messageId: string }[];
+    expect(items.find((item) => item.messageId === extra.id)).toMatchObject({
+      chatId: chat.id,
+      botId,
+      canAnswer: true,
+    });
+    const groupCard = items.find((item) => item.messageId === team.id);
+    expect(groupCard).toMatchObject({ groupId: group.id, threadId: group.threadId, botId });
+    expect(groupCard).not.toHaveProperty("chatId");
+    expect((await dismiss(me)).json).toEqual({ ok: true, status: "dismissed" });
+    expect((await list(me)).json.items).toEqual([groupCard]);
   });
 
   it("keeps chats to the bot's Space", async () => {
@@ -215,11 +487,15 @@ describePostgres("a bot's extra chats (PostgreSQL)", () => {
     const stranger = await person();
     const { botId } = await bot(me);
     const extra = (await create(me, botId)).chat;
+    const target = { chatBotId: botId, chatId: extra.id };
+    expect((await call(undefined, "dozoChats/list", { botId })).status).toBe(401);
+    expect((await call(undefined, "threads/get", target)).status).toBe(401);
+    const rename = { chatId: extra.id, name: "Mine" };
+    expect((await call(undefined, "dozoChats/rename", rename)).status).toBe(401);
+    expect((await call(stranger, "threads/get", target)).status).toBe(404);
     expect((await chatCall(stranger, "list", { botId })).status).toBe(404);
     expect((await create(stranger, botId)).status).toBe(404);
-    expect((await chatCall(stranger, "rename", { chatId: extra.id, name: "Mine" })).status).toBe(
-      404,
-    );
+    expect((await chatCall(stranger, "rename", rename)).status).toBe(404);
     expect((await archive(stranger, extra.id)).status).toBe(404);
     // Row security holds it too, without the route's checks.
     const seen = await runAsTenant(
@@ -262,9 +538,20 @@ describePostgres("a bot's extra chats (PostgreSQL)", () => {
     const { botId } = await bot(me);
     const extra = (await create(me, botId)).chat;
     await system.bot.update({ where: { id: botId }, data: { archivedAt: new Date() } });
-    expect((await list(me, botId)).map((chat) => chat.id)).toEqual([extra.id]);
+    const archived = await list(me, botId);
+    expect(archived.map((chat) => chat.id)).toEqual([extra.id]);
+    expect(archived[0]).toMatchObject({ canChange: false });
     expect((await create(me, botId)).status).toBe(404);
     expect((await archive(me, extra.id)).status).toBe(404);
+    await system.bot.update({ where: { id: botId }, data: { conversationMode: "private" } });
+    expect(await list(me, botId, true)).toEqual([]);
+    expect((await call(me, "threads/get", { chatBotId: botId, chatId: extra.id })).status).toBe(
+      404,
+    );
+    await system.bot.update({ where: { id: botId }, data: { archivedAt: null } });
+    expect(await list(me, botId, true)).toEqual([]);
+    await system.bot.update({ where: { id: botId }, data: { conversationMode: "shared" } });
+    expect(await list(me, botId)).toMatchObject([{ id: extra.id, canChange: true }]);
   });
 
   it("still gives every thread one owner: a bot chat's row counts, nothing else is let through", async () => {
