@@ -368,6 +368,8 @@ jobs:
         env:
           DATABASE_URL: postgres://dozo@127.0.0.1:5433/dozo
           TOUR_IOS: "1"
+          # The driver of the simulator needs longer than its two minutes on a busy runner.
+          MAESTRO_DRIVER_STARTUP_TIMEOUT: "420000"
           TOUR_IOS_APP: ${{ runner.temp }}/app/Dozo.app
           TOUR_SIGNIN: ${{ matrix.signin }}
           DOZO_WORKSPACE: dozo/mobile/.build/stage/src

@@ -409,8 +409,8 @@ async function proof() {
 
 async function iosSignIn() {
   await batch("sign-in", ["ios-sign-in"]);
-  if (results.at(-1)?.startsWith("FAIL")) {
-    // Recorded above; a clean second try so the other screens still get their turn.
+  // Every failed try stays in the results; a clean new one gives the other screens their turn.
+  for (let left = 3; left > 0 && results.at(-1)?.startsWith("FAIL"); left -= 1) {
     // biome-ignore lint/suspicious/noUndeclaredEnvVars: temporary tour script
     const app = process.env.TOUR_IOS_APP ?? "";
     await run("xcrun", ["simctl", "uninstall", "booted", APP_ID], 60_000);
@@ -418,6 +418,8 @@ async function iosSignIn() {
     await run("xcrun", ["simctl", "install", "booted", app], 120_000);
     await batch("sign-in-again", ["ios-sign-in"]);
   }
+  // Signed out, every screen after this would fail for the same reason and say nothing.
+  if (results.at(-1)?.startsWith("FAIL")) throw new Error("never signed in: the other screens were not looked at");
 }
 
 async function iosChat() {
