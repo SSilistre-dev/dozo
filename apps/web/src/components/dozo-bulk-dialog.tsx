@@ -1,7 +1,8 @@
 import { plural, t } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import type { DozoEachResult } from "@rakazo/core";
-import { dozoEachCounts, dozoStillSelected } from "@rakazo/core";
+import type { DozoBulkChoice, DozoBulkRow, DozoEachResult } from "@rakazo/core";
+import { dozoStillSelected } from "@rakazo/core";
+import { dozoBulkResultParts } from "@rakazo/i18n/dozo-bulk-result";
 import {
   Button,
   Checkbox,
@@ -15,16 +16,6 @@ import {
 } from "@rakazo/ui-web";
 import { Trash2 } from "lucide-react";
 import { useState } from "react";
-
-export type DozoBulkRow = { id: string; label: string; detail?: string };
-
-/** One press over the chosen rows; `offered` says whether it can act on the rows chosen. */
-export type DozoBulkChoice = {
-  id: string;
-  label: string;
-  offered: (rowIds: readonly string[]) => boolean;
-  remove?: true;
-};
 
 /**
  * Several rows chosen with a checkbox each, every one at first, and one action for all of them.
@@ -140,18 +131,8 @@ function Rows({
 
 /** One toast for a whole batch: what was done, and what was not and why. */
 export function dozoBulkToast(results: readonly DozoEachResult[]) {
-  const { done, skipped, closed, refused, failed } = dozoEachCounts(results);
-  if (done === results.length) return void toast.success(t`Done`);
-  const parts = [
-    done ? plural(done, { one: "# done", other: "# done" }) : "",
-    skipped ? plural(skipped, { one: "# didn't offer this", other: "# didn't offer this" }) : "",
-    closed
-      ? plural(closed, { one: "# was no longer waiting", other: "# were no longer waiting" })
-      : "",
-    refused ? plural(refused, { one: "# was refused", other: "# were refused" }) : "",
-    failed
-      ? plural(failed, { one: "# could not be changed", other: "# could not be changed" })
-      : "",
-  ].filter(Boolean);
-  (failed || refused ? toast.error : toast)(parts.join(", "));
+  const parts = dozoBulkResultParts(results);
+  if (!parts.length) return void toast.success(t`Done`);
+  const wrong = results.includes("failed") || results.includes("refused");
+  (wrong ? toast.error : toast)(parts.join(", "));
 }

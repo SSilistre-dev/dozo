@@ -32,7 +32,7 @@ vi.mock("react-native", async () => {
       onPress?: () => void;
       onLongPress?: () => void;
       numberOfLines?: number;
-      accessibilityState?: { expanded?: boolean };
+      accessibilityState?: { expanded?: boolean; disabled?: boolean };
       accessibilityRole?: string;
       accessibilityLabel?: string;
       ref?: Ref<unknown>;
@@ -48,6 +48,7 @@ vi.mock("react-native", async () => {
           ),
           "data-number-of-lines": numberOfLines,
           "aria-expanded": accessibilityState?.expanded,
+          "aria-disabled": accessibilityState?.disabled,
           role: accessibilityRole,
           "aria-label": accessibilityLabel,
           onClick: onPress,
@@ -291,6 +292,19 @@ it("answers every question of a card with one Send", async () => {
   );
   expect(option("Staff")).toBeNull();
   expect(send()).toBeUndefined();
+});
+
+it("retires Send and disables the choices when answer permission is lost", async () => {
+  const message = questionsCard({ detail: undefined });
+  show(undefined, message, { onAnswer: vi.fn(async () => undefined) });
+  await tap("Mon");
+  await tap("Sales");
+  expect(send()?.disabled).toBe(false);
+
+  show(undefined, message);
+  expect(send()).toBeUndefined();
+  expect(option("Tue")?.getAttribute("aria-disabled")).toBe("true");
+  expect(option("Costs")?.getAttribute("aria-disabled")).toBe("true");
 });
 
 it("keeps the card open when its answer did not go through", async () => {

@@ -1,8 +1,9 @@
 import { MenuView } from "@expo/ui/community/menu";
 import { plural } from "@lingui/core/macro";
 import { useLingui } from "@lingui/react/macro";
-import type { DozoEachResult } from "@rakazo/core";
-import { dozoEachCounts, dozoStillSelected } from "@rakazo/core";
+import type { DozoBulkChoice, DozoBulkRow, DozoEachResult } from "@rakazo/core";
+import { dozoStillSelected } from "@rakazo/core";
+import { dozoBulkResultParts } from "@rakazo/i18n/dozo-bulk-result";
 import { fontWeight, typeScale } from "@rakazo/ui-tokens";
 import { useState } from "react";
 import { ActivityIndicator, Alert, Modal, ScrollView, Text, View } from "react-native";
@@ -13,16 +14,6 @@ import { GlassSurface } from "./native/glass-surface";
 import { NativeSymbol } from "./native/native-symbol";
 import { SheetBar, SheetBarClose } from "./native/sheet-bar";
 import { SettingsGroup, SettingsRow } from "./settings/settings-group";
-
-export type DozoBulkSheetRow = { id: string; title: string; detail?: string };
-
-/** One press over the chosen rows; `offered` says whether it can act on the rows chosen. */
-export type DozoBulkSheetChoice = {
-  id: string;
-  title: string;
-  offered: (rowIds: readonly string[]) => boolean;
-  remove?: true;
-};
 
 /**
  * A sheet of rows, each ticked on or off (every one at first), and one native menu of what to do
@@ -36,8 +27,8 @@ export function DozoBulkSheet({
   onRun,
   onClose,
 }: {
-  rows: readonly DozoBulkSheetRow[];
-  choices: readonly DozoBulkSheetChoice[];
+  rows: readonly DozoBulkRow[];
+  choices: readonly DozoBulkChoice[];
   /** The verb on the sheet's menu button, as Answer or Edit. */
   menuTitle: string;
   busy: boolean;
@@ -84,7 +75,7 @@ export function DozoBulkSheet({
               title={menuTitle}
               actions={choices.map((choice) => ({
                 id: choice.id,
-                title: choice.title,
+                title: choice.label,
                 attributes: {
                   disabled: busy || !choice.offered(ids),
                   destructive: choice.remove,
@@ -95,11 +86,11 @@ export function DozoBulkSheet({
                 if (!choice?.remove) return onRun(event, ids);
                 // Every row starts ticked and a removal has no undo, so it is confirmed.
                 Alert.alert(
-                  choice.title,
+                  choice.label,
                   t`${plural(count, { one: "# selected", other: "# selected" })}`,
                   [
                     { text: t`Cancel`, style: "cancel" },
-                    { text: choice.title, style: "destructive", onPress: () => onRun(event, ids) },
+                    { text: choice.label, style: "destructive", onPress: () => onRun(event, ids) },
                   ],
                 );
               }}
@@ -151,7 +142,7 @@ export function DozoBulkSheet({
               <SettingsRow
                 key={row.id}
                 testID="dozo-bulk-row"
-                title={row.title}
+                title={row.label}
                 detail={row.detail}
                 leading={tick(selected.has(row.id))}
                 accessibilityRole="checkbox"
@@ -169,18 +160,7 @@ export function DozoBulkSheet({
 
 /** One alert for a whole batch that did not all go through: what was done, and what was not. */
 export function dozoBulkAlert(results: readonly DozoEachResult[]) {
-  const { done, skipped, closed, refused, failed } = dozoEachCounts(results);
-  if (done === results.length) return hapticSuccess();
-  const parts = [
-    done ? plural(done, { one: "# done", other: "# done" }) : "",
-    skipped ? plural(skipped, { one: "# didn't offer this", other: "# didn't offer this" }) : "",
-    closed
-      ? plural(closed, { one: "# was no longer waiting", other: "# were no longer waiting" })
-      : "",
-    refused ? plural(refused, { one: "# was refused", other: "# were refused" }) : "",
-    failed
-      ? plural(failed, { one: "# could not be changed", other: "# could not be changed" })
-      : "",
-  ].filter(Boolean);
+  const parts = dozoBulkResultParts(results);
+  if (!parts.length) return hapticSuccess();
   Alert.alert(parts.join("\n"));
 }

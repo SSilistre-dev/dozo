@@ -2,9 +2,9 @@ import { useLingui } from "@lingui/react/macro";
 import type { DozoBulkAnswer } from "@rakazo/core";
 import {
   answerableAskMessageIds,
+  dozoAnswerCards,
   dozoBulkApprovalCards,
   dozoCommonAnswers,
-  dozoEach,
   dozoOfferedAnswers,
 } from "@rakazo/core";
 import { useMemo, useState } from "react";
@@ -41,11 +41,7 @@ export function DozoBulkApprovals({
   }, [snap, userId, readOnly]);
   const save = useSave({
     save: ({ choice, ids }: { choice: DozoBulkAnswer; ids: string[] }) =>
-      dozoEach(
-        cards.filter((card) => ids.includes(card.id)),
-        (card) => card.answers.includes(choice),
-        (card) => answer(card.message, choice),
-      ),
+      dozoAnswerCards(cards, ids, choice, answer),
     onSaved: (results) => {
       setOpen(false);
       dozoBulkAlert(results);
@@ -65,11 +61,11 @@ export function DozoBulkApprovals({
       />
       {open ? (
         <DozoBulkSheet
-          rows={cards.map((card) => ({ id: card.id, title: card.label, detail: card.detail }))}
+          rows={cards}
           choices={[
-            { id: "allow", title: t`Allow once`, offered: offers("allow") },
-            { id: "always", title: t`Always allow`, offered: offers("always") },
-            { id: "deny", title: t`Deny`, offered: offers("deny") },
+            { id: "allow", label: t`Allow once`, offered: offers("allow") },
+            { id: "always", label: t`Always allow`, offered: offers("always") },
+            { id: "deny", label: t`Deny`, offered: offers("deny") },
           ]}
           menuTitle={t`Answer`}
           busy={save.pending}
