@@ -1,21 +1,18 @@
-<h1 align="center"><a href="https://dozo.bot/"><img src="/dozo/brand/assets/readme/logo.png" alt="Dozo" width="180"></a></h1>
+**[Try Dozo free → app.dozo.bot](https://app.dozo.bot/sign-up?lang=en)** · [Download](https://github.com/SSilistre-dev/dozo/releases/latest) · [Self-host](#run-it-yourself)
 
-<p align="center"><strong>AI bots that can use a computer and run tasks on a schedule.</strong></p>
+# AI bots with their own computer. They ask before they act.
 
-<p align="center">
-  <a href="https://app.dozo.bot/sign-up?lang=en">Try on the web</a> ·
-  <a href="https://github.com/SSilistre-dev/dozo/releases/latest">Download for desktop</a> ·
-  <a href="https://apps.apple.com/app/dozo-bot/id6837702832">Get the iPhone app</a> ·
-  <a href="#run-it-yourself">Self-host</a>
-</p>
+**Asks before it sends, pays or signs in · Backup models take over when one runs out · Your own model key, on our server, yours or your desktop**
 
-> Every Monday, check `signups.csv` for new customers and draft an email about the pricing change. Let me review it before you send it.
+![A chat with a bot in Dozo: the bot plans an email, drafts it and waits for approval](/dozo/brand/assets/readme/chat.png)
 
-![Sora finds 14 signups, revises the email after a request for a less formal tone, and waits for approval in the chat.](/dozo/brand/assets/readme/routines.png)
+If you want this kind of bot on your own server, a ⭐ helps other people find it.
 
 ## How it works
 
-- **Give your bot a job.** Choose a model, describe the task in chat, and add the files it needs. For recurring work, set a schedule and review each run in the conversation.
+> Every Monday, check `signups.csv` for new customers and draft an email about the pricing change. Let me review it before you send it.
+
+- **Give your bot a job.** Choose a model, describe the task in chat, and add the files it needs. For recurring work, [set a schedule](/dozo/brand/assets/readme/routines.png) and review each run in the conversation.
 - **Watch it work.** Each Space can have a [computer with a browser, files, and a terminal](/dozo/brand/assets/readme/computer.png). Take over to sign in or handle a step yourself, then hand it back.
 - **Bring in your team.** [Group chats](/dozo/brand/assets/readme/group.png) let people and bots work in the same conversation. A teammate can review a draft and ask for changes right there.
 
@@ -27,7 +24,7 @@
 | [Desktop](https://github.com/SSilistre-dev/dozo/releases/latest) | Download Dozo for macOS (Apple silicon), Windows (x64), or Linux (AppImage or `.deb`). Choose the local server to keep chats and files on your machine. |
 | [iPhone](https://apps.apple.com/app/dozo-bot/id6837702832) | Follow runs and review your bot’s work on the go. |
 
-On the free plan, connect your own model. Your provider receives model requests and may charge for usage. You can chat without giving bots computer access. To let them work on your machine, turn on **Let Bots Use This Computer** in the desktop app.
+On the [free plan](https://dozo.bot/#plans), connect your own model. Your provider receives model requests and may charge for usage. You can chat without giving bots computer access. To let them work on your machine, turn on **Let Bots Use This Computer** in the desktop app.
 
 ## Run it yourself
 
