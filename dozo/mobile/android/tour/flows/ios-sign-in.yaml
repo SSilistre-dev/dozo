@@ -7,14 +7,23 @@ name: a fresh install signs in with the password
 - extendedWaitUntil:
     visible: "Create your account|Sign in to Dozo|Could not load sign-in options"
     timeout: 120000
-- runFlow:
-    when:
-      visible: "Could not load sign-in options"
+# The title is there with the error too, so the form itself is awaited.
+- repeat:
+    times: 5
+    while:
+      notVisible: "Email"
     commands:
-      - takeScreenshot: ios-options-error
-      - tapOn: "Retry"
+      - runFlow:
+          when:
+            visible: "Could not load sign-in options"
+          commands:
+            - takeScreenshot: ios-options-error
+            - tapOn: "Retry"
+      - extendedWaitUntil:
+          visible: "Email|Could not load sign-in options"
+          timeout: 30000
 - extendedWaitUntil:
-    visible: "Create your account|Sign in to Dozo"
+    visible: "Email"
     timeout: 30000
 - takeScreenshot: ios-first
 - runFlow:

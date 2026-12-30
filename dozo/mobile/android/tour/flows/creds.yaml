@@ -6,7 +6,19 @@ appId: dev.ssilistre.dozo
 - tapOn: "Password"
 - eraseText: 60
 - inputText: ${PASS}
-- hideKeyboard
+# On iOS the button is pressed with the keyboard up, as a person does. Maestro closes the keyboard
+# with a short drag from the middle of the screen, which lands on "Forgot password?" there.
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - waitForAnimationToEnd
+      - takeScreenshot: ios-keyboard-form
 - tapOn:
     text: "Sign in"
     index: 0
