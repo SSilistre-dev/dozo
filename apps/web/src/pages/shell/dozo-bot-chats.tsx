@@ -57,7 +57,7 @@ export function DozoChatAddress({ chatId, children }: { chatId: string; children
 
 /**
  * Next to the chat header's name: the bot's chats and New chat. With an extra chat open it shows
- * that chat's name, so the header says which chat this is. A private bot has no New chat.
+ * that chat's name, so the header says which chat this is.
  */
 export function DozoChatSwitcher({ bot }: { bot: Pick<Bot, "id" | "name" | "conversationMode"> }) {
   const { id: botId, name: botName } = bot;

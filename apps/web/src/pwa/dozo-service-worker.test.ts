@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { deferred } from "@rakazo/core/test-async";
 import { describe, expect, it, vi } from "vitest";
 import {
@@ -263,7 +265,14 @@ describe("dozo service worker", () => {
     }
   });
 
-  it("answers the head's blocking scripts from the cache when the network hangs", async () => {
+  it("knows every script the page runs before the app's code", () => {
+    const html = readFileSync(fileURLToPath(new URL("../../index.html", import.meta.url)), "utf8");
+    const scripts = [...html.matchAll(/<script(?! type="module")[^>]* src="([^"]+)"/g)];
+    expect(scripts.length).toBeGreaterThan(1);
+    for (const [, path] of scripts) expect(BOOT_SCRIPTS).toContain(path);
+  });
+
+  it("answers the head's own scripts from the cache when the network hangs", async () => {
     vi.useFakeTimers();
     try {
       network = async (request) => new Response(`v1 ${new URL(request.url).pathname}`);

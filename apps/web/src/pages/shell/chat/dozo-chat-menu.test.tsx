@@ -3,31 +3,42 @@
 import { i18n } from "@lingui/core";
 import { I18nProvider } from "@lingui/react";
 import type { SpaceBot } from "@rakazo/contracts";
-import type { ComponentProps } from "react";
+import type { ComponentProps, ReactNode } from "react";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
-const shown = vi.hoisted(() => ({ menu: null as { dozoTrust?: { extraChats?: boolean } } | null }));
-
 vi.mock("../../../lib/query/rpc", () => ({ rpcForSpace: () => ({}) }));
-vi.mock("./bot-context-menu", () => ({
-  BotContextMenu: (props: NonNullable<typeof shown.menu>) => {
-    shown.menu = props;
-    return null;
-  },
+vi.mock("../dozo-chat-export-menu", () => ({ DozoChatExportMenu: () => null }));
+vi.mock("../dozo-trust-bot", () => ({ DozoTrustBotItem: () => null }));
+vi.mock("../dozo-bot-chats", () => ({
+  DozoNewChatItem: ({ botId }: { botId: string }) => <div>New chat with {botId}</div>,
 }));
+// The menu's parts need an open menu around them; what the menu lists does not.
+vi.mock("@rakazo/ui-web", async (importOriginal) => {
+  const Part = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
+  return {
+    ...(await importOriginal<object>()),
+    ContextMenuContent: Part,
+    ContextMenuItem: Part,
+    ContextMenuSeparator: () => null,
+    ContextMenuSub: Part,
+    ContextMenuSubContent: Part,
+    ContextMenuSubTrigger: Part,
+  };
+});
 
 import { ChatContextMenu } from "./chat-context-menu";
 
+let container: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   i18n.load("en", {});
   i18n.activate("en");
-  shown.menu = null;
-  root = createRoot(document.createElement("div"));
+  container = document.createElement("div");
+  root = createRoot(container);
 });
 afterEach(() => {
   act(() => root.unmount());
@@ -37,7 +48,7 @@ afterEach(() => {
 it.each([
   ["shared", true],
   ["private", false],
-] as const)("tells a %s bot's row menu whether it offers New chat: %s", async (mode, offered) => {
+] as const)("offers New chat in a %s bot's row menu: %s", async (mode, offered) => {
   const props = {
     bot: { id: "bot-1", spaceId: "space-1", name: "Ada", conversationMode: mode } as SpaceBot,
     sections: [],
@@ -53,5 +64,7 @@ it.each([
       </I18nProvider>,
     ),
   );
-  await vi.waitFor(() => expect(shown.menu?.dozoTrust?.extraChats).toBe(offered));
+  // The menu loads on first use.
+  await vi.waitFor(() => expect(container.textContent).toContain("Pin"));
+  expect(container.textContent?.includes("New chat with bot-1")).toBe(offered);
 });

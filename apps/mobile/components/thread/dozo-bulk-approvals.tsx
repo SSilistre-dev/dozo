@@ -17,19 +17,21 @@ import { NativeActionButton } from "../native/native-action-button";
  * Above the composer while several approval cards wait on this person: opens them in one sheet to
  * answer together, with only the answers every chosen card offers (on another member's card the
  * answers the server takes, dozoOfferedAnswers). Each card is still answered on its own through
- * `answer`, the call its own buttons make, so the server checks every one.
+ * `answer`, the call its own buttons make, so the server checks every one. The sheet belongs to
+ * `chat`: a link that opens another chat on the same screen leaves it behind.
  */
-export function DozoBulkApprovals({
-  snap,
-  userId,
-  readOnly,
-  answer,
-}: {
+export function DozoBulkApprovals({ chat, ...props }: Props & { chat: string }) {
+  return <ChatApprovals key={chat} {...props} />;
+}
+
+type Props = {
   snap: MobileSnapshot | null;
   userId: string;
   readOnly: boolean;
   answer: (message: MobileMessage, answer: string) => Promise<unknown>;
-}) {
+};
+
+function ChatApprovals({ snap, userId, readOnly, answer }: Props) {
   const { t } = useLingui();
   const [open, setOpen] = useState(false);
   const cards = useMemo(() => {
@@ -47,6 +49,8 @@ export function DozoBulkApprovals({
       dozoBulkAlert(results);
     },
   });
+  // Answered elsewhere: nothing is left to choose from.
+  if (open && cards.length === 0) setOpen(false);
   if (cards.length < 2 && !open) return null;
   const offers = (choice: DozoBulkAnswer) => (ids: readonly string[]) =>
     dozoCommonAnswers(cards, ids).includes(choice);

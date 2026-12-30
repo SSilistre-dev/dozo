@@ -23,7 +23,9 @@ const MAX_WAIT_FOR_LOAD = 20_000;
 const log = (text) => process.stderr.write(`hiz: ${text}\n`);
 
 const chromeDir = readdirSync("/ms-playwright").find((d) => d.startsWith("chromium-"));
-const executablePath = `/ms-playwright/${chromeDir}/chrome-linux64/chrome`;
+// chrome-linux64 on x64, chrome-linux on arm64.
+const buildDir = readdirSync(`/ms-playwright/${chromeDir}`).find((d) => d.startsWith("chrome-linux"));
+const executablePath = `/ms-playwright/${chromeDir}/${buildDir}/chrome`;
 const chromium = execFileSync(executablePath, ["--version"])
   .toString()
   .trim()

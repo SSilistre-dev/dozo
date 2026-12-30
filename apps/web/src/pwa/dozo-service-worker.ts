@@ -19,11 +19,12 @@ type FetchEvent = {
 export const NETWORK_WAIT_MS = 4000;
 
 /**
- * The scripts `index.html` runs before first paint (the brand rule's head). They block the parser,
- * and a browser paints nothing while one hangs, not even markup placed before it, so the worker
- * keeps a copy and answers with it when the network hangs, like a precached asset.
+ * The scripts `index.html` runs before the app's code (the brand rule's head). A browser paints
+ * nothing while the theme or the boot shell hangs, not even markup placed before it, and runs none
+ * of the app while the deferred polyfills hang, so the worker keeps a copy of each and answers with
+ * it when the network hangs, like a precached asset.
  */
-export const BOOT_SCRIPTS = ["/theme.js", "/dozo-boot.js"];
+export const BOOT_SCRIPTS = ["/theme.js", "/url-polyfills.js", "/dozo-boot.js"];
 
 /** What upstream's navigation reads: never a waiting version, so it never waits for one. */
 const NOTHING_WAITING = { waiting: null };
@@ -56,7 +57,7 @@ export async function networkUnlessHung(
  * worker's cache first made every warm load slower. The worker's cache answers when the network
  * fails or hangs for `NETWORK_WAIT_MS`, and first for a page it opened from the cached shell while
  * offline. A navigation that hangs that long gets upstream's offline answer, the cached shell.
- * The head's blocking scripts are precached and answered the same way.
+ * The head's own scripts are precached and answered the same way.
  *
  * Updates: upstream answers a navigation only after asking a waiting version to take over and
  * waiting up to 3 seconds for it, but that version cannot activate while this worker is still

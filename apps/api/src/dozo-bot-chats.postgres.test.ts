@@ -283,19 +283,24 @@ describePostgres("a bot's extra chats (PostgreSQL)", () => {
       ),
     );
     expect((await create(owner, botId!)).status).toBe(200);
-    // Only a private bot can be the primary one.
+    // Only a private bot can be the primary one, and a bot for selected people has no place on the
+    // Team Computer, whose files every bot there reads.
     expect(
       await system.bot.findUniqueOrThrow({
         where: { id: botId! },
         select: {
           conversationMode: true,
           primaryForUserId: true,
+          access: true,
+          dailyCheckIns: true,
           computer: { select: { scope: true } },
         },
       }),
     ).toEqual({
       conversationMode: "shared",
       primaryForUserId: null,
+      access: "space",
+      dailyCheckIns: true,
       computer: { scope: "team" },
     });
   });
@@ -325,6 +330,21 @@ describePostgres("a bot's extra chats (PostgreSQL)", () => {
       expect((await archive(actor, open)).status).toBe(404);
       expect((await archive(actor, old, false)).status).toBe(404);
     }
+    await expect(
+      runAsTenant(owner, () =>
+        dozoImportChat(prisma, {
+          spaceId: owner.spaceId,
+          userId: owner.userId,
+          botId,
+          chat: { name: "Imported", archivedAt: null },
+          thread: {
+            historyCompactedUpToSeq: null,
+            historyCompactionSummary: null,
+            createdAt: new Date().toISOString(),
+          },
+        }),
+      ),
+    ).rejects.toThrow(IsolationError);
     const own = await call(member, "threads/get", { botId });
     expect(own.status).toBe(200);
     const privateThread = await system.thread.findUniqueOrThrow({

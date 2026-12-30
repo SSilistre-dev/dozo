@@ -125,7 +125,6 @@
   "apps/web/src/pages/settings/PaymentWalletSettingsPanel.tsx:PAYMENT_WALLET_POLL_MS",
   "apps/web/src/pages/shell/bots/avatar-studio-popover.tsx:AvatarStudioPopoverProps",
   "apps/web/src/pages/shell/bots/bot-panel.tsx:BotPanelView",
-  "apps/web/src/pages/shell/chat/chat-context-menu.tsx:ChatContextMenu",
   "apps/web/src/pages/shell/chat/use-thread-state.ts:PinnedAround",
   "apps/web/src/pages/shell/computers/dozo-computer-wall.tsx:DozoWallTile",
   "apps/web/src/pages/shell/dozo-bot-extensions.tsx:DozoBotSettingsRowProps",
