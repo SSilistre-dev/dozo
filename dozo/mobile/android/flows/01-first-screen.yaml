@@ -5,5 +5,5 @@ name: Dozo Android first screen
 - launchApp:
     clearState: true
 - extendedWaitUntil:
-    visible: "Sign (up for|in to) Dozo"
+    visible: "Create your account|Sign in to Dozo"
     timeout: 120000
