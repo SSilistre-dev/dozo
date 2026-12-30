@@ -363,6 +363,17 @@ jobs:
           unzip -q "$t/maestro.zip" -d "$t"
           mkdir -p "$HOME/.maestro" && cp -R "$t/maestro/." "$HOME/.maestro/"
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+      # A simulator's first minutes (indexing, first-boot work) starve the driver and the server.
+      - name: Wait until the runner is quiet
+        run: |
+          sudo mdutil -a -i off > /dev/null 2>&1 || true
+          for i in $(seq 1 30); do
+            load=$(sysctl -n vm.loadavg | awk '{print $2}')
+            echo "$(date -u +%T) load $load"
+            awk -v l="$load" 'BEGIN { exit !(l < 5) }' && break
+            sleep 10
+          done
+          ps -Aro pcpu,comm | head -8
       - name: Tour
         timeout-minutes: 95
         env:
