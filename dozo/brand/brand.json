@@ -10923,8 +10923,20 @@
     {
       "file": "packages/auth/src/oidc.test.ts",
       "find": "  const prisma: Record<string, unknown> = {\n    deploymentSettings: {\n",
-      "replace": "  const prisma: Record<string, unknown> = {\n    $queryRaw: vi.fn(async (sql: TemplateStringsArray) =>\n      sql.join(\"\").includes('\"rateLimit\"') ? [{ count: 1 }] : [],\n    ),\n    deploymentSettings: {\n",
-      "reason": "upstream test fixture: the fork's auth reads its own tables (bans, site settings, the verification-mail limit) with raw SQL, which this fake database lacks; they are given empty here, and a rate-limit upsert answers its first count, as Postgres would"
+      "replace": "  const prisma: Record<string, unknown> = {\n    $queryRaw: vi.fn(async (sql: TemplateStringsArray) =>\n      sql.join(\"\").includes('\"rateLimit\"') ? [{ count: 1 }] : [],\n    ),\n    // Revoking an account's access keys (dozo_access_tokens) finds none.\n    $executeRaw: vi.fn(async () => 0),\n    deploymentSettings: {\n",
+      "reason": "upstream test fixture: the fork's auth reads its own tables (bans, site settings, the verification-mail limit) with raw SQL, which this fake database lacks; they are given empty here, and a rate-limit upsert answers its first count, as Postgres would; revoking an account's access keys deletes none"
+    },
+    {
+      "file": "apps/api/src/account/account-status.test.ts",
+      "find": "      prisma: {\n        session: { deleteMany: step(\"sessions\", true) },\n",
+      "replace": "      prisma: {\n        $executeRaw: vi.fn(async () => 0),\n        session: { deleteMany: step(\"sessions\", true) },\n",
+      "reason": "upstream test fixture: ending an account's access also deletes its access keys with raw SQL (the account-security.ts rule), which this fake database lacks; it has none to delete"
+    },
+    {
+      "file": "apps/api/src/account/account-status.test.ts",
+      "find": "        user: { updateMany: vi.fn(async () => ({ count: 1 })) },\n        session: { deleteMany: sessionDeleteMany },\n",
+      "replace": "        user: { updateMany: vi.fn(async () => ({ count: 1 })) },\n        $executeRaw: vi.fn(async () => 0),\n        session: { deleteMany: sessionDeleteMany },\n",
+      "reason": "upstream test fixture: ending an account's access also deletes its access keys with raw SQL (the account-security.ts rule), which this fake database lacks; it has none to delete"
     },
     {
       "file": "packages/auth/src/oidc.test.ts",
@@ -12385,11 +12397,9 @@
     {
       "file": "packages/adapters/src/runs/executor/executor-loop-guard.test.ts",
       "find": "  const prisma = {\n    // Ask: these cover loop guards and redaction, not what the approval model checks.\n    userActionAutoReviewPreference: { findUnique: vi.fn(async () => ({ enabled: false })) },",
-      "replace": "  const prisma = {\n    // The token gate's question (dozo-token-run.ts): is a message sent with a token in the chat?\n    // The fork's account-wait SQL (dozo-model-pool-store.ts) finds no waiting run here.\n    $queryRaw: async (sql: unknown) =>\n      token && !String(sql).includes(\"dozo_run_account_waits\") ? [{ sourced: true }] : [],\n    // Ask: these cover loop guards and redaction, not what the approval model checks.\n    userActionAutoReviewPreference: { findUnique: vi.fn(async () => ({ enabled: false })) },",
-      "requires": [
-        "packages/adapters/src/dozo-token-run.ts"
-      ],
-      "reason": "token gate: upstream's run loop fake answers the token gate's question when the test asks it to"
+      "replace": "  const prisma = {\n    // The token gate's question (dozo-token-run.ts): is a message sent with a token in the chat?\n    // The fork's account-wait SQL (dozo-model-pool-store.ts) finds no waiting run here.\n    $queryRaw: async (sql: unknown) =>\n      // Nor does its one read of the run's Space (dozo-organization-skills.ts) find a row.\n      token &&\n      !/dozo_run_account_waits|hiddenBuiltinSkills/.test(\n        (sql as { sql?: string }).sql ?? String(sql),\n      )\n        ? [{ sourced: true }]\n        : [],\n    // Ask: these cover loop guards and redaction, not what the approval model checks.\n    userActionAutoReviewPreference: { findUnique: vi.fn(async () => ({ enabled: false })) },",
+      "requires": ["packages/adapters/src/dozo-token-run.ts"],
+      "reason": "token gate: upstream's run loop fake answers the token gate's question when the test asks it to; the fork's one read of a run's Space (readRunSpace in dozo-organization-skills.ts) finds no row, so the run takes the reads this test fakes"
     },
     {
       "file": "packages/adapters/src/routines/strategic-initiative-run.test.ts",
@@ -12833,11 +12843,9 @@
     {
       "file": "packages/core/src/index.ts",
       "find": "export * from \"./routines/routine-draft.js\";\nexport * from \"./routines/routine-mention-batcher.js\";",
-      "replace": "export * from \"./routines/routine-draft.js\";\nexport * from \"./dozo-quiet-days.js\";\nexport * from \"./routines/routine-mention-batcher.js\";",
-      "requires": [
-        "packages/core/src/dozo-quiet-days.ts"
-      ],
-      "reason": "quiet hours: the default range and the named day sets, shared by the web and mobile settings rows"
+      "replace": "export * from \"./routines/routine-draft.js\";\nexport * from \"./dozo-quiet-days.js\";\nexport * from \"./dozo-preferences.js\";\nexport * from \"./routines/routine-mention-batcher.js\";",
+      "requires": ["packages/core/src/dozo-quiet-days.ts", "packages/core/src/dozo-preferences.ts"],
+      "reason": "settings: share quiet days, times, digest bot choices and approval levels between web and mobile"
     },
     {
       "file": "packages/core/package.json",
@@ -21389,6 +21397,13 @@
       "reason": "port previews: the address pattern, the single-use grant and the session token, shared by the api, the web server and the supervisor"
     },
     {
+      "file": "packages/core/package.json",
+      "find": "      \"default\": \"./src/agent-import/selection.ts\"\n    },\n    \"./usage-model-labels\": {",
+      "replace": "      \"default\": \"./src/agent-import/selection.ts\"\n    },\n    \"./dozo-account-settings\": {\n      \"types\": \"./src/dozo-account-settings.ts\",\n      \"development\": \"./src/dozo-account-settings.ts\",\n      \"default\": \"./src/dozo-account-settings.ts\"\n    },\n    \"./usage-model-labels\": {",
+      "reason": "Share model rest times and usage display across web and mobile settings without loading them through the core entry point.",
+      "requires": ["packages/core/src/dozo-account-settings.ts"]
+    },
+    {
       "file": "packages/adapter-kit/src/computers.ts",
       "find": "  readStoppedFiles?: boolean;\n  /** Largest file one transfer",
       "replace": "  readStoppedFiles?: boolean;\n  /**\n   * Where a port a bot runs a web server on is reached, read without starting, resuming or\n   * extending the computer; absent where the provider cannot serve port previews.\n   */\n  portTarget?: (\n    computer: { providerRef: string; homeKey: string; spaceId: string },\n    port: number,\n  ) => Promise<\n    | { state: \"open\"; hostname: string }\n    | { state: \"loopback\" | \"closed\" | \"stopped\" | \"reserved\" | \"unavailable\" }\n  >;\n  /** Largest file one transfer",
@@ -21780,38 +21795,30 @@
     {
       "file": "packages/adapters/src/runs/executor/executor-mcp-session.test.ts",
       "find": "    $queryRaw: vi.fn(async () => [{ id: \"row-1\", scope: \"dedicated\" }]),",
-      "replace": "    $queryRaw: vi.fn(async (sql: unknown) =>\n      // The fork's account-wait SQL (dozo-model-pool-store.ts) finds no waiting run here.\n      String(sql).includes(\"dozo_run_account_waits\") ? [] : [{ id: \"row-1\", scope: \"dedicated\" }],\n    ),",
-      "requires": [
-        "packages/db/src/dozo-model-pool-store.ts"
-      ],
-      "reason": "upstream test fixture: a claim reads whether a resumed run waits for a model account (dozo-chat-hold.ts), which this test's one fake answer for every raw query would misread; the fork's query finds no waiting run here"
+      "replace": "    $queryRaw: vi.fn(async (sql: unknown) =>\n      // The fork's account-wait SQL (dozo-model-pool-store.ts) finds no waiting run here, and its\n      // one read of a run's Space (dozo-organization-skills.ts) no row, so the reads below answer.\n      (sql as { sql?: string }).sql?.includes(\"hiddenBuiltinSkills\") ||\n      String(sql).includes(\"dozo_run_account_waits\") ? [] : [{ id: \"row-1\", scope: \"dedicated\" }],\n    ),",
+      "requires": ["packages/db/src/dozo-model-pool-store.ts"],
+      "reason": "upstream test fixture: a claim reads whether a resumed run waits for a model account (dozo-chat-hold.ts), which this test's one fake answer for every raw query would misread; the fork's query finds no waiting run here; the fork's one read of a run's Space (readRunSpace in dozo-organization-skills.ts) finds no row, so the run takes the reads this test fakes"
     },
     {
       "file": "packages/adapters/src/runs/executor/executor-user-progress.test.ts",
       "find": "    $queryRaw: vi.fn(async () => [{ id: \"row-1\", scope: \"dedicated\" }]),",
-      "replace": "    $queryRaw: vi.fn(async (sql: unknown) =>\n      // The fork's account-wait SQL (dozo-model-pool-store.ts) finds no waiting run here.\n      String(sql).includes(\"dozo_run_account_waits\") ? [] : [{ id: \"row-1\", scope: \"dedicated\" }],\n    ),",
-      "requires": [
-        "packages/db/src/dozo-model-pool-store.ts"
-      ],
-      "reason": "upstream test fixture: a claim reads whether a resumed run waits for a model account (dozo-chat-hold.ts), which this test's one fake answer for every raw query would misread; the fork's query finds no waiting run here"
+      "replace": "    $queryRaw: vi.fn(async (sql: unknown) =>\n      // The fork's account-wait SQL (dozo-model-pool-store.ts) finds no waiting run here, and its\n      // one read of a run's Space (dozo-organization-skills.ts) no row, so the reads below answer.\n      (sql as { sql?: string }).sql?.includes(\"hiddenBuiltinSkills\") ||\n      String(sql).includes(\"dozo_run_account_waits\") ? [] : [{ id: \"row-1\", scope: \"dedicated\" }],\n    ),",
+      "requires": ["packages/db/src/dozo-model-pool-store.ts"],
+      "reason": "upstream test fixture: a claim reads whether a resumed run waits for a model account (dozo-chat-hold.ts), which this test's one fake answer for every raw query would misread; the fork's query finds no waiting run here; the fork's one read of a run's Space (readRunSpace in dozo-organization-skills.ts) finds no row, so the run takes the reads this test fakes"
     },
     {
       "file": "packages/adapters/src/runs/executor/executor-one-time-code.test.ts",
       "find": "        $queryRaw: async () => [{ locked: 1 }],",
-      "replace": "        $queryRaw: async (sql: unknown) =>\n          // The fork's own SQL finds no run waiting for a model account and no command rule here.\n          /dozo_run_account_waits|dozo_command_policies/.test(String(sql)) ? [] : [{ locked: 1 }],",
-      "requires": [
-        "packages/db/src/dozo-model-pool-store.ts"
-      ],
-      "reason": "upstream test fixture: this test's one fake answer for every raw query would pass for a run waiting for a model account (dozo-chat-hold.ts) and for a saved command rule without words (dozo-command-rules.ts); the fork's queries find neither here"
+      "replace": "        $queryRaw: async (sql: unknown) =>\n          // The fork's own SQL finds no run waiting for a model account and no command rule here.\n          // Its one read of a run's Space (dozo-organization-skills.ts) finds no row.\n          /dozo_run_account_waits|dozo_command_policies|hiddenBuiltinSkills/.test(\n            (sql as { sql?: string }).sql ?? String(sql),\n          )\n            ? []\n            : [{ locked: 1 }],",
+      "requires": ["packages/db/src/dozo-model-pool-store.ts"],
+      "reason": "upstream test fixture: this test's one fake answer for every raw query would pass for a run waiting for a model account (dozo-chat-hold.ts) and for a saved command rule without words (dozo-command-rules.ts); the fork's queries find neither here; the fork's one read of a run's Space (readRunSpace in dozo-organization-skills.ts) finds no row, so the run takes the reads this test fakes"
     },
     {
       "file": "packages/adapters/src/runs/executor/executor-run-login.test.ts",
       "find": "      $queryRaw: async () => [{ locked: 1 }],",
-      "replace": "      $queryRaw: async (sql: unknown) =>\n        // The fork's own SQL finds no run waiting for a model account and no command rule here.\n        /dozo_run_account_waits|dozo_command_policies/.test(String(sql)) ? [] : [{ locked: 1 }],",
-      "requires": [
-        "packages/db/src/dozo-model-pool-store.ts"
-      ],
-      "reason": "upstream test fixture: this test's one fake answer for every raw query would pass for a run waiting for a model account (dozo-chat-hold.ts) and for a saved command rule without words (dozo-command-rules.ts); the fork's queries find neither here"
+      "replace": "      $queryRaw: async (sql: unknown) =>\n        // The fork's own SQL finds no run waiting for a model account and no command rule here.\n        // Its one read of a run's Space (dozo-organization-skills.ts) finds no row.\n        /dozo_run_account_waits|dozo_command_policies|hiddenBuiltinSkills/.test(\n          (sql as { sql?: string }).sql ?? String(sql),\n        )\n          ? []\n          : [{ locked: 1 }],",
+      "requires": ["packages/db/src/dozo-model-pool-store.ts"],
+      "reason": "upstream test fixture: this test's one fake answer for every raw query would pass for a run waiting for a model account (dozo-chat-hold.ts) and for a saved command rule without words (dozo-command-rules.ts); the fork's queries find neither here; the fork's one read of a run's Space (readRunSpace in dozo-organization-skills.ts) finds no row, so the run takes the reads this test fakes"
     },
     {
       "file": "packages/core/src/messages/attachments.ts",
@@ -21863,6 +21870,12 @@
       "find": "    $executeRaw: vi.fn().mockResolvedValue(1),\n    space: { findUnique: vi.fn().mockResolvedValue({}) },",
       "replace": "    $executeRaw: vi.fn().mockResolvedValue(1),\n    deploymentSettings: { findUnique: vi.fn(async () => null) },\n    space: { findUnique: vi.fn().mockResolvedValue({}) },",
       "reason": "upstream test fixture: the fork holds new files to the organization's shared space when the server bills (deployment_settings.modelCreditsEnabled); this fake database has no settings row, which reads as a server that does not bill, so no limit applies"
+    },
+    {
+      "file": "apps/api/src/content/artifact-routes.test.ts",
+      "find": "vi.mocked(prisma.$queryRaw).mockResolvedValue([{ conversationMode: \"private\" }]);",
+      "replace": "vi.mocked(prisma.$queryRaw).mockImplementation((async (sql: unknown) =>\n      // The fork's read of a bot's extra chat (dozo-chat-target.ts) finds none here.\n      String(sql).includes(\"FROM bots WHERE id\")\n        ? [{ conversationMode: \"private\" }]\n        : []) as never);",
+      "reason": "upstream test fixture: an upload to a side chat also asks whether its chat is one of the bot's extra chats (dozo-chat-target.ts), which this test's one fake answer for every raw query would misread; it finds none here"
     },
     {
       "file": "apps/web/src/pages/shell/computers/computer-overlay.tsx",
@@ -23376,7 +23389,7 @@
     {
       "file": "packages/i18n/locales/tr/messages.po",
       "find": "msgid \"Answered\"\nmsgstr \"Yanıtlandı\"\n\n#: apps/mobile/components/cards/SettledApprovalRow.tsx",
-      "replace": "msgid \"Answered\"\nmsgstr \"Yanıtlandı\"\n\n#: apps/web/src/components/messages/dozo-bulk-approvals.tsx\n#: apps/mobile/components/thread/dozo-bulk-approvals.tsx\nmsgid \"Answer several\"\nmsgstr \"Birkaçını birden yanıtla\"\n\n#: apps/web/src/components/dozo-bulk-dialog.tsx\n#: apps/mobile/components/dozo-bulk-sheet.tsx\nmsgid \"{done, plural, one {# done} other {# done}}\"\nmsgstr \"{done, plural, one {# tamamlandı} other {# tamamlandı}}\"\n\n#: apps/web/src/components/dozo-bulk-dialog.tsx\n#: apps/mobile/components/dozo-bulk-sheet.tsx\nmsgid \"{skipped, plural, one {# didn't offer this} other {# didn't offer this}}\"\nmsgstr \"{skipped, plural, one {# bunu sunmuyordu} other {# bunu sunmuyordu}}\"\n\n#: apps/web/src/components/dozo-bulk-dialog.tsx\n#: apps/mobile/components/dozo-bulk-sheet.tsx\nmsgid \"{closed, plural, one {# was no longer waiting} other {# were no longer waiting}}\"\nmsgstr \"{closed, plural, one {# artık beklemiyordu} other {# artık beklemiyordu}}\"\n\n#: apps/web/src/components/dozo-bulk-dialog.tsx\n#: apps/mobile/components/dozo-bulk-sheet.tsx\nmsgid \"{refused, plural, one {# was refused} other {# were refused}}\"\nmsgstr \"{refused, plural, one {# reddedildi} other {# reddedildi}}\"\n\n#: apps/web/src/components/dozo-bulk-dialog.tsx\n#: apps/mobile/components/dozo-bulk-sheet.tsx\nmsgid \"{failed, plural, one {# could not be changed} other {# could not be changed}}\"\nmsgstr \"{failed, plural, one {# değiştirilemedi} other {# değiştirilemedi}}\"\n\n#: apps/mobile/components/cards/SettledApprovalRow.tsx",
+      "replace": "msgid \"Answered\"\nmsgstr \"Yanıtlandı\"\n\n#: apps/web/src/components/messages/dozo-bulk-approvals.tsx\n#: apps/mobile/components/thread/dozo-bulk-approvals.tsx\nmsgid \"Answer several\"\nmsgstr \"Birkaçını birden yanıtla\"\n\n#: packages/i18n/src/dozo-bulk-result.ts\nmsgid \"{done, plural, one {# done} other {# done}}\"\nmsgstr \"{done, plural, one {# tamamlandı} other {# tamamlandı}}\"\n\n#: packages/i18n/src/dozo-bulk-result.ts\nmsgid \"{skipped, plural, one {# didn't offer this} other {# didn't offer this}}\"\nmsgstr \"{skipped, plural, one {# bunu sunmuyordu} other {# bunu sunmuyordu}}\"\n\n#: packages/i18n/src/dozo-bulk-result.ts\nmsgid \"{closed, plural, one {# was no longer waiting} other {# were no longer waiting}}\"\nmsgstr \"{closed, plural, one {# artık beklemiyordu} other {# artık beklemiyordu}}\"\n\n#: packages/i18n/src/dozo-bulk-result.ts\nmsgid \"{refused, plural, one {# was refused} other {# were refused}}\"\nmsgstr \"{refused, plural, one {# reddedildi} other {# reddedildi}}\"\n\n#: packages/i18n/src/dozo-bulk-result.ts\nmsgid \"{failed, plural, one {# could not be changed} other {# could not be changed}}\"\nmsgstr \"{failed, plural, one {# değiştirilemedi} other {# değiştirilemedi}}\"\n\n#: apps/mobile/components/cards/SettledApprovalRow.tsx",
       "reason": "answer several at once and change several rules at once: the Turkish copy of the new button, Select and the messages that sum up a batch"
     },
     {
@@ -24838,6 +24851,16 @@
         "packages/chat-ui/src/dozo-use-timeout.ts"
       ],
       "reason": "web startup budget: the timeout hook on its own path, as hooks.ts brings the call, approval and message code along"
+    },
+    {
+      "file": "packages/chat-ui/package.json",
+      "find": "    \"./tool-question\": \"./src/use-tool-question.ts\",\n    \"./page-comment\":",
+      "replace": "    \"./tool-question\": \"./src/use-tool-question.ts\",\n    \"./dozo-use-ask-questions\": \"./src/dozo-use-ask-questions.ts\",\n    \"./dozo-use-avatar-draft\": \"./src/dozo-use-avatar-draft.ts\",\n    \"./page-comment\":",
+      "requires": [
+        "packages/chat-ui/src/dozo-use-ask-questions.ts",
+        "packages/chat-ui/src/dozo-use-avatar-draft.ts"
+      ],
+      "reason": "Share question selection and avatar prompt state across web and mobile through dedicated React entry points."
     },
     {
       "file": "apps/web/src/components/DesktopUpdates.tsx",
@@ -26902,6 +26925,20 @@
       "find": "  const { organizationId, allowPersonalPlugins } = await sharingContext(db, scope);\n  const connections = {",
       "replace": "  return agentListFiltersFor(scope, await sharingContext(db, scope));\n}\n\nexport function agentListFiltersFor(\n  scope: Scope,\n  { organizationId, allowPersonalPlugins }: Awaited<ReturnType<typeof sharingContext>>,\n) {\n  const connections = {",
       "reason": "chat send: use one filter builder for the run's joined Space read and the regular catalog. Both keep the same personal plugin restriction and guest boundary."
+    },
+    {
+      "file": "packages/i18n/package.json",
+      "find": "    \"./activity\": \"./src/activity.ts\",\n    \"./activity-preview\": \"./src/activity-preview.ts\",",
+      "replace": "    \"./activity\": \"./src/activity.ts\",\n    \"./dozo-activity-action\": \"./src/dozo-activity-action.ts\",\n    \"./activity-preview\": \"./src/activity-preview.ts\",",
+      "reason": "Use the same Lingui action descriptors for the web and mobile activity logs.",
+      "requires": ["packages/i18n/src/dozo-activity-action.ts"]
+    },
+    {
+      "file": "packages/i18n/package.json",
+      "find": "    \"./cron\": \"./src/cron.ts\",\n    \"./image-skip\"",
+      "replace": "    \"./cron\": \"./src/cron.ts\",\n    \"./dozo-bulk-result\": \"./src/dozo-bulk-result.ts\",\n    \"./image-skip\"",
+      "requires": ["packages/i18n/src/dozo-bulk-result.ts"],
+      "reason": "answer several at once and change several rules at once: one summary of a batch for web and mobile (dozo-bulk-result.ts)"
     }
   ],
   "assets": {
