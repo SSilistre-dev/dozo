@@ -215,6 +215,9 @@ packages/contracts/src/dozo-relay.ts	module	const LOOPBACK_HOSTS = new Set(["loc
 packages/contracts/src/dozo-relay.ts	module	export const RelayKey = Base64Url(32);	global-safe	schema of a public id format
 packages/contracts/src/dozo-relay.ts	module	export const RelayChannelId = Base64Url(16);	global-safe	schema of a public id format
 packages/contracts/src/dozo-without-links.ts	module	const COMMON_TLDS = new Set([	global-safe	constant set of fixed words, never changed after load
+packages/core/src/dozo-account-settings.ts	fn dozoUsageDisplay	const count = new Intl.NumberFormat(locale);	local	number format of one usage display, made anew on each call; holds no person data
+packages/core/src/dozo-account-settings.ts	fn dozoUsageDisplay	const usd = new Intl.NumberFormat(locale, { style: "currency", currency: "USD" });	local	money format of one usage display, made anew on each call; holds no person data
+packages/core/src/dozo-account-settings.ts	fn dozoUsageDisplay	const dayFormat =	local	date format of one usage display, made anew on each call; holds no person data
 packages/core/src/dozo-avatar-art-layout.ts	module	const layouts = new Map<DozoCharacter, readonly DozoAvatarGroup[]>();	global-safe	drawing layout per character (six fixed keys), derived from constant art; holds no person data
 packages/core/src/dozo-command-rule-match.ts	module	const PREFIX_PROGRAMS: ReadonlySet<string> = /* @__PURE__ */ new Set([	global-safe	constant set of fixed words, never changed after load
 packages/core/src/dozo-lasting-write-approval.ts	module	const LASTING_WRITE_TOOLS = new Set([	global-safe	constant set of fixed words, never changed after load
@@ -283,6 +286,7 @@ packages/core/src/dozo-teach-playbook.ts	fn scrubTeachRecordingEvents	const inde
 packages/db/src/dozo-site-settings.ts	fn followSiteChanges	const latch = new ChangeLatch();	local	per-call local, dies with the call
 packages/db/src/dozo-site-settings.ts	fn followSiteChanges	let pending = true;	local	per-call local, dies with the call
 packages/db/src/dozo-teach-values.ts	fn keepTeachValues	const images: TeachClickImage[] = [];	local	per-call local, dies with the call
+packages/i18n/src/dozo-activity-action.ts	module	const ACTION_LABELS = new Map<string, MessageDescriptor>([	global-safe	constant label per activity action, never changed after load
 packages/i18n/src/dozo-server-text.ts	module	export const SERVER_SENTENCES: ReadonlySet<string> = new Set([	global-safe	constant set of fixed words, never changed after load
 packages/i18n/src/dozo-server-text.ts	module	export const SERVER_SENTENCE_PREFIXES: ReadonlySet<string> = new Set([	global-safe	constant set of fixed words, never changed after load
 packages/i18n/src/dozo-server-text.ts	module	export const SIGN_IN_LABELS: ReadonlySet<string> = new Set([	global-safe	constant set of fixed words, never changed after load
