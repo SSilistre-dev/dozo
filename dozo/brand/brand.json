@@ -26800,6 +26800,72 @@
     },
     {
       "file": "apps/mobile/app/dashboard/index.tsx",
+      "find": "import { errorText } from \"../../lib/api/user-error\";\nimport { useSideInsets } from \"../../lib/layout/side-insets\";\n",
+      "replace": "import { errorText } from \"../../lib/api/user-error\";\nimport { useTopBarInset } from \"../../lib/layout/floating-header\";\nimport { useSideInsets } from \"../../lib/layout/side-insets\";\n",
+      "reason": "Dashboard: import for the space under the floating header (rules below)"
+    },
+    {
+      "file": "apps/mobile/app/dashboard/index.tsx",
+      "find": "  const insets = useSafeAreaInsets();\n  const focused = useIsFocused();\n",
+      "replace": "  const insets = useSafeAreaInsets();\n  const topBarInset = useTopBarInset();\n  const focused = useIsFocused();\n",
+      "reason": "Dashboard: the height iOS 26's header floats over (0 on Android and before iOS 26)"
+    },
+    {
+      "file": "apps/mobile/app/dashboard/index.tsx",
+      "find": "          styles.segmentedWrap,\n          {\n            paddingLeft:",
+      "replace": "          styles.segmentedWrap,\n          {\n            marginTop: topBarInset,\n            paddingLeft:",
+      "reason": "Dashboard: Pending and Resolved start below the floating header; they lay under the clock and the battery"
+    },
+    {
+      "file": "apps/mobile/app/dashboard/index.tsx",
+      "find": "      <ScrollView\n        contentContainerStyle={[\n          styles.detailBody,\n",
+      "replace": "      <ScrollView\n        contentInsetAdjustmentBehavior=\"automatic\"\n        contentContainerStyle={[\n          styles.detailBody,\n",
+      "reason": "Dashboard: a card starts below the floating header, as Mail, Calendar and Lists do"
+    },
+    {
+      "file": "apps/mobile/app/pair.tsx",
+      "find": "placeholder=\"rakazo://pair?…\"",
+      "replace": "placeholder={t`Pairing link`}",
+      "reason": "pairing: the field shows its own name instead of the link's scheme, which carries the upstream name (the scheme itself stays: the parser and older computers use it)"
+    },
+    {
+      "file": "apps/mobile/app/sign-in.tsx",
+      "find": "import { DozoAuthBackdrop, DozoAuthMark, DozoPasswordToggleSlot } from \"../components/dozo-auth-mark\";\nimport { SocialSignInButtons }",
+      "replace": "import { DozoAuthBackdrop, DozoAuthMark, DozoPasswordToggleSlot } from \"../components/dozo-auth-mark\";\nimport { DozoKeyboardAside } from \"../components/dozo-keyboard-scroll\";\nimport { SocialSignInButtons }",
+      "requires": [
+        "apps/mobile/components/dozo-keyboard-scroll.tsx"
+      ],
+      "reason": "sign-in with the keyboard up: the import of the rules below"
+    },
+    {
+      "file": "apps/mobile/app/sign-in.tsx",
+      "find": "            </ScrollView>\n            {returnTo ? (\n",
+      "replace": "            </ScrollView>\n            <DozoKeyboardAside>\n            {returnTo ? (\n",
+      "requires": [
+        "apps/mobile/components/dozo-keyboard-scroll.tsx"
+      ],
+      "reason": "sign-in with the keyboard up: the links under the form step aside, so Create account is seen while the password is typed; Pair with computer stood in its place"
+    },
+    {
+      "file": "apps/mobile/app/sign-in.tsx",
+      "find": "            </Pressable>\n          </View>\n        </TouchableWithoutFeedback>\n",
+      "replace": "            </Pressable>\n            </DozoKeyboardAside>\n          </View>\n        </TouchableWithoutFeedback>\n",
+      "requires": [
+        "apps/mobile/components/dozo-keyboard-scroll.tsx"
+      ],
+      "reason": "sign-in with the keyboard up: the closing tag of the rule above"
+    },
+    {
+      "file": "apps/mobile/lib/auth/sign-in.test.tsx",
+      "find": "vi.mock(\"../../components/ui/app-mark\", () => ({ AppMark: () => null }));\nvi.mock(\"../native/native\"",
+      "replace": "vi.mock(\"../../components/ui/app-mark\", () => ({ AppMark: () => null }));\nvi.mock(\"../../components/dozo-keyboard-scroll\", () => ({\n  DozoKeyboardAside: ({ children }: { children?: ReactNode }) => children,\n}));\nvi.mock(\"../native/native\"",
+      "requires": [
+        "apps/mobile/components/dozo-keyboard-scroll.tsx"
+      ],
+      "reason": "upstream test of sign-in: the links under the form read the native keyboard module, which this test does not load; dozo-keyboard-scroll.test.tsx covers them"
+    },
+    {
+      "file": "apps/mobile/app/dashboard/index.tsx",
       "find": "import { useSpaceChanges } from \"../../lib/api/roster-signals\";\nimport { errorText }",
       "replace": "import { DozoDashboardChatScope } from \"../../components/dozo-chat-scope\";\nimport { useSpaceChanges } from \"../../lib/api/roster-signals\";\nimport { useWithoutBlocked } from \"../../lib/dozo-blocked-people\";\nimport { dozoChatTarget, useDozoChatId } from \"../../lib/dozo-chat-target\";\nimport { errorText }",
       "requires": [
