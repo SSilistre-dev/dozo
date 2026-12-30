@@ -50,12 +50,21 @@ name: a new account starts with its first bot, named Dozo
 - waitForAnimationToEnd
 - takeScreenshot: a08-home
 - assertNotVisible: ".*(Chief|Rakazo).*"
-- assertNotVisible: "Scout"
+- assertNotVisible: "Scout(, .*)?"
 - runFlow:
     when:
       notVisible: "Message Dozo"
     commands:
-      - tapOn: "Dozo"
+      - runFlow:
+          when:
+            platform: iOS
+          commands:
+            - tapOn: "Dozo, .*"
+      - runFlow:
+          when:
+            platform: Android
+          commands:
+            - tapOn: "Dozo"
 - extendedWaitUntil:
     visible: "Message Dozo"
     timeout: 30000

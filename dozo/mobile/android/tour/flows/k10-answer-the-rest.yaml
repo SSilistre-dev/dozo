@@ -3,7 +3,7 @@ name: the empty sheet closes and the waiting cards are answered together
 ---
 - runFlow:
     when:
-      visible: ".* selected"
+      visible: ".* selected.*"
     commands:
       - tapOn: "Cancel"
 - openLink: "dozo:///"
@@ -17,7 +17,7 @@ name: the empty sheet closes and the waiting cards are answered together
     timeout: 30000
 - tapOn: "Answer several"
 - extendedWaitUntil:
-    visible: "[1-9][0-9]* selected"
+    visible: "(.*[^0-9])?[1-9][0-9]* selected.*"
     timeout: 10000
 - takeScreenshot: k10-sheet
 - tapOn: "Answer"
@@ -26,7 +26,7 @@ name: the empty sheet closes and the waiting cards are answered together
 - tapOn: "Deny"
 - extendedWaitUntil:
     # The cards are answered one after another, about three seconds each on an emulator.
-    notVisible: ".* selected"
+    notVisible: ".* selected.*"
     timeout: 60000
 - waitForAnimationToEnd
 - takeScreenshot: k10-answered

@@ -6,11 +6,11 @@ name: the New chat screen offers the bots and opens a chat
     text: "Open"
     optional: true
 - extendedWaitUntil:
-    visible: "Guard"
+    visible: "Guard.*"
     timeout: 20000
 - takeScreenshot: n08-pick
-- assertVisible: "Scout"
-- tapOn: "Guard"
+- assertVisible: "Scout.*"
+- tapOn: "Guard.*"
 - extendedWaitUntil:
     visible: "Message Guard"
     timeout: 20000

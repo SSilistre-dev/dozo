@@ -111,8 +111,8 @@ async function batch(tag: string, names: string[]) {
   for (const file of await readdir(dir)) {
     const text = await readFile(path.join(dir, file), "utf8");
     // iOS asks "Open in Dozo?" for the first link only (ios-sign-in answers it).
-    if (IOS && file !== "ios-sign-in.yaml")
-      await writeFile(path.join(dir, file), text.replaceAll('- tapOn:\n    text: "Open"\n    optional: true\n', ""));
+    if (IOS && !/^ios-(sign-in|open-link)/.test(file))
+      await writeFile(path.join(dir, file), text.replaceAll('- tapOn:\n    text: "Open"\n    optional: true\n', '- runFlow:\n    when:\n      visible: "Open in .*"\n    commands:\n      - tapOn: "Open"\n'));
     titles.set(file.replace(/\.yaml$/, ""), /^name: (.*)$/m.exec(text)?.[1] ?? "");
   }
   const list = names.map((name) => `  - ${name}.yaml`).join("\n");
@@ -420,22 +420,33 @@ async function iosSignIn() {
   }
 }
 
-async function iosChatAndCards() {
+async function iosChat() {
   await batch("chat", ["c01-send", "c07-stop", "c08-draft"]);
   await run("xcrun", ["simctl", "terminate", "booted", APP_ID], 60_000);
-  await batch("bot-and-cards", ["c10-reopen-draft", "i-allow", "i-deny", "b03-settings", "b04-trusted-cancel", "b05-trusted-confirm", "b06-memory", "b07-routines", "b08-vault-card"]);
+  await batch("draft", ["c10-reopen-draft"]);
   await post(ownerCookie, "threads/send", { botId: vars.SCOUT_ID, text: "Çığ öğüş İstanbul ılık" });
   await post(ownerCookie, "threads/send", { botId: vars.SCOUT_ID, text: "مرحبا بالعالم שלום" });
-  await batch("sheet", ["c04-turkish-rtl", "k03-bulk", "k09-sheet-then-chat-same-space", "k10-answer-the-rest"]);
+  await batch("letters", ["c04-turkish-rtl"]);
 }
 
-async function iosScreens() {
+async function iosCards() {
+  await batch("cards", ["i-allow", "i-deny", "k03-bulk", "k09-sheet-then-chat-same-space", "k10-answer-the-rest"]);
+}
+
+async function iosBot() {
+  await batch("bot", ["b03-settings", "b04-trusted-cancel", "b05-trusted-confirm", "b06-memory", "b07-routines", "b08-vault-card"]);
+}
+
+async function iosNew() {
   await batch("labs", ["n01-labs"]);
   await labsSaved();
   await pendingCard();
   await batch("new-screens", NEW_SCREENS);
   await pendingCard();
   await batch("dashboard", DASHBOARD);
+}
+
+async function iosLooks() {
   await batch("themes", THEMES);
   await run("xcrun", ["simctl", "ui", "booted", "content_size", "accessibility-extra-large"], 60_000);
   await batch("large", ["screens-large"]);
@@ -450,6 +461,16 @@ async function noCrashReports() {
     const count = await crashReports();
     return count === 0 || `${count} reports`;
   });
+}
+
+const iosLabs = () => batch("labs", ["n01-labs"]);
+
+async function iosPart(...parts: (() => Promise<void>)[]) {
+  await iosSignIn();
+  // By itself: every later link would wait behind an unanswered "Open in Dozo?".
+  await batch("open-link", ["ios-open-link"]);
+  for (const part of parts) await part();
+  await noCrashReports();
 }
 
 const PARTS: Record<string, () => Promise<void>> = {
@@ -476,23 +497,13 @@ const PARTS: Record<string, () => Promise<void>> = {
     await act("phone-english", ["shell", "cmd", "locale", "set-app-locales", APP_ID, "--locales", "en-US"]);
     await batch("last", LAST);
   },
-  // One runner does both halves; two runners take one each.
-  "ios-all": async () => {
-    await iosSignIn();
-    await iosChatAndCards();
-    await iosScreens();
-    await noCrashReports();
-  },
-  "ios-chat-cards": async () => {
-    await iosSignIn();
-    await iosChatAndCards();
-    await noCrashReports();
-  },
-  "ios-screens": async () => {
-    await iosSignIn();
-    await iosScreens();
-    await noCrashReports();
-  },
+  // One runner can do every part; standard runners take one each, side by side.
+  "ios-all": () => iosPart(iosChat, iosCards, iosBot, iosNew, iosLooks),
+  "ios-chat": () => iosPart(iosChat),
+  "ios-cards": () => iosPart(iosCards),
+  "ios-bot": () => iosPart(iosBot),
+  "ios-new": () => iosPart(iosNew),
+  "ios-looks": () => iosPart(iosLabs, iosLooks),
   "ios-rest": async () => {
     await pairIos();
     await flow("b03-settings");

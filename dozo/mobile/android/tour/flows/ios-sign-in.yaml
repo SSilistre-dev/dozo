@@ -32,7 +32,7 @@ name: a fresh install signs in with the password
       MAIL: ${EMAIL}
       PASS: ${PASSWORD}
 - extendedWaitUntil:
-    visible: "Scout|Not Now|Don.t Allow"
+    visible: "Scout(, .*)?|Not Now|Don.t Allow|Could not reach the server"
     timeout: 60000
 - tapOn:
     text: "Not Now"
@@ -40,10 +40,16 @@ name: a fresh install signs in with the password
 - tapOn:
     text: "Don.t Allow"
     optional: true
+- runFlow:
+    when:
+      visible: "Could not reach the server"
+    commands:
+      - takeScreenshot: ios-no-server
+      - tapOn: "Try again"
 - extendedWaitUntil:
-    visible: "Scout"
-    timeout: 30000
-- assertVisible: "Guard"
+    visible: "Scout, .*"
+    timeout: 60000
+- assertVisible: "Guard, .*"
 - takeScreenshot: ios-home
 - openLink: "dozo:///"
 - tapOn:
@@ -53,6 +59,6 @@ name: a fresh install signs in with the password
     text: "Don.t Allow"
     optional: true
 - extendedWaitUntil:
-    visible: "Scout"
+    visible: "Scout, .*"
     timeout: 20000
 - takeScreenshot: ios-home-link

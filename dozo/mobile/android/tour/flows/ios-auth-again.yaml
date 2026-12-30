@@ -28,12 +28,12 @@ name: sign out, a wrong password is refused, the right one signs in
       MAIL: ${EMAIL}
       PASS: ${PASSWORD}
 - extendedWaitUntil:
-    visible: "Scout|Not Now"
+    visible: "Scout(, .*)?|Not Now"
     timeout: 60000
 - tapOn:
     text: "Not Now"
     optional: true
 - extendedWaitUntil:
-    visible: "Scout"
+    visible: "Scout, .*"
     timeout: 30000
 - takeScreenshot: ios-signed-in-again

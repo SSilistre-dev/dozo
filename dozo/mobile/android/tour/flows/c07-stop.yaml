@@ -20,6 +20,6 @@ name: Stop during a run ends it and the composer is usable again
 - tapOn: "Send"
 - hideKeyboard
 - extendedWaitUntil:
-    visible: "After stop"
+    visible: ".*After stop.*"
     timeout: 15000
 - takeScreenshot: c07-after-stop

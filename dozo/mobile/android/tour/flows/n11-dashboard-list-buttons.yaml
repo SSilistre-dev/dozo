@@ -7,7 +7,7 @@ name: what the buttons left over the dashboard list do (screenshots)
 - extendedWaitUntil:
     visible: "Pending \\(1\\)"
     timeout: 30000
-- tapOn: "Guard"
+- tapOn: "Guard.*"
 - extendedWaitUntil:
     visible: "Allow once"
     timeout: 20000

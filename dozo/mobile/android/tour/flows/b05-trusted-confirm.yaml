@@ -1,7 +1,7 @@
 appId: dev.ssilistre.dozo
 name: Trust saves Trusted; Default is one tap back
 ---
-- tapOn: "Approvals|Default"
+- tapOn: "Approvals(, .*)?|Default"
 - tapOn: "Trusted"
 - extendedWaitUntil:
     visible: "Trust this bot?"
@@ -9,7 +9,7 @@ name: Trust saves Trusted; Default is one tap back
 - tapOn: "Trust"
 - waitForAnimationToEnd
 - takeScreenshot: b05-trusted
-- assertVisible: "Trusted"
+- assertVisible: "(Approvals, )?Trusted"
 - runFlow:
     when:
       platform: Android
@@ -24,12 +24,12 @@ name: Trust saves Trusted; Default is one tap back
     timeout: 15000
 - tapOn: "Advanced"
 - scrollUntilVisible:
-    element: "Approvals"
+    element: "Approvals(, .*)?"
     direction: DOWN
     timeout: 20000
 - takeScreenshot: b05-trusted-after-reopen
-- assertVisible: "Trusted"
-- tapOn: "Trusted"
+- assertVisible: "(Approvals, )?Trusted"
+- tapOn: "(Approvals, )?Trusted"
 - tapOn: "Default"
 - assertNotVisible: "Trust this bot?"
 - waitForAnimationToEnd

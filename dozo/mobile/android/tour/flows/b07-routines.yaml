@@ -6,13 +6,23 @@ name: the bot's routines list the seeded one and open it
     text: "Open"
     optional: true
 - extendedWaitUntil:
-    visible: "Morning summary"
+    visible: "Morning summary.*"
     timeout: 15000
 - takeScreenshot: b07-routines
-- tapOn: "Morning summary"
+- tapOn: "Morning summary.*"
 - waitForAnimationToEnd
 - takeScreenshot: b07-routine
-- back
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - openLink: "dozo:///routines?botId=${SCOUT_ID}&name=Scout"
+      - waitForAnimationToEnd
 - tapOn:
     text: "New routine"
     optional: true

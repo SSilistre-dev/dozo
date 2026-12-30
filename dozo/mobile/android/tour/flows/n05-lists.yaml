@@ -11,7 +11,7 @@ name: a list and a record are made and shown
 - takeScreenshot: n05-empty
 - tapOn: "New list"
 - extendedWaitUntil:
-    visible: "Include status field"
+    visible: "Include status field.*"
     timeout: 20000
 - inputText: "Contacts"
 - takeScreenshot: n05-new-list
@@ -32,7 +32,7 @@ name: a list and a record are made and shown
 - takeScreenshot: n05-record-typed
 - tapOn: "Save"
 - extendedWaitUntil:
-    visible: "Ada Example"
+    visible: "Ada Example.*"
     timeout: 20000
 - waitForAnimationToEnd
 - takeScreenshot: n05-record

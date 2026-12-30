@@ -1,0 +1,11 @@
+appId: dev.ssilistre.dozo
+name: the first link asks to open the app, then lands on home
+---
+- openLink: "dozo:///"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible: "Scout, .*"
+    timeout: 60000
+- takeScreenshot: ios-first-link

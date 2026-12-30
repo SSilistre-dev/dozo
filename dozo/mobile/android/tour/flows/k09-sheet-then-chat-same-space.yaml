@@ -3,7 +3,7 @@ name: with the Answer several sheet open, a link to another chat in the same Spa
 ---
 - runFlow:
     when:
-      visible: ".* selected"
+      visible: ".* selected.*"
     commands:
       - tapOn: "Cancel"
 - openLink: "dozo:///thread?botId=${GUARD_ID}&name=Guard"
@@ -32,7 +32,7 @@ name: with the Answer several sheet open, a link to another chat in the same Spa
     timeout: 60000
 - tapOn: "Answer several"
 - extendedWaitUntil:
-    visible: "[1-9][0-9]* selected"
+    visible: "(.*[^0-9])?[1-9][0-9]* selected.*"
     timeout: 10000
 - takeScreenshot: k09-sheet
 - openLink: "dozo:///thread?botId=${SCOUT_ID}&name=Scout"
@@ -42,5 +42,5 @@ name: with the Answer several sheet open, a link to another chat in the same Spa
 - waitForAnimationToEnd:
     timeout: 10000
 - takeScreenshot: k09-after-link
-- assertNotVisible: "0 selected"
+- assertNotVisible: "(.*[^0-9])?0 selected.*"
 - assertVisible: "Message Scout"

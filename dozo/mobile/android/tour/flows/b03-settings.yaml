@@ -13,7 +13,7 @@ name: bot settings open with name, notifications and advanced
 - waitForAnimationToEnd
 - takeScreenshot: b03-advanced
 - scrollUntilVisible:
-    element: "Approvals"
+    element: "Approvals(, .*)?"
     direction: DOWN
     timeout: 20000
 - takeScreenshot: b03-approvals-row

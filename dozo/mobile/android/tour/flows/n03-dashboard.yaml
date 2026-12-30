@@ -9,7 +9,7 @@ name: the dashboard shows the waiting card and answers it
     visible: "Pending \\(1\\)"
     timeout: 30000
 - takeScreenshot: n03-pending
-- tapOn: "Guard"
+- tapOn: "Guard.*"
 - extendedWaitUntil:
     visible: "Allow once"
     timeout: 20000
@@ -29,6 +29,6 @@ name: the dashboard shows the waiting card and answers it
     timeout: 20000
 - tapOn: "Resolved"
 - extendedWaitUntil:
-    visible: "Guard"
+    visible: "Guard.*"
     timeout: 20000
 - takeScreenshot: n03-resolved
