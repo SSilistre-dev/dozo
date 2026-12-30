@@ -23,7 +23,7 @@ const CHAT_PREFIX = "chat:";
 /**
  * The menu's rows: the bot's main chat, each open extra chat (the open one marked), then New chat
  * on its own, as web's header menu lists them, then how full the open chat's context is and
- * Compact context, each only when the server backs it. A private bot has no New chat. `open` is the extra chat on screen, none for
+ * Compact context, each only when the server backs it. `open` is the extra chat on screen, none for
  * the main chat.
  */
 export function dozoChatSwitcherActions(
