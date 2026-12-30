@@ -7658,15 +7658,15 @@
     },
     {
       "file": "apps/api/src/account/first-bot.ts",
-      "find": "    computerMode: \"dedicated\",\n    conversationMode: \"private\",\n",
+      "find": "    dailyCheckIns: false,\n    computerMode: \"dedicated\",\n    conversationMode: \"private\",\n",
       "replace": "    conversationMode: \"shared\",\n",
-      "reason": "bot chats: an account's first bot keeps extra chats and the Team Computer, as before; upstream's private one has neither, and its own computer counts against the plan's"
+      "reason": "bot chats: an account's first bot keeps extra chats, the Team Computer and its check-ins, as before; upstream's private one has no extra chats, checks in as the primary bot only, and its own computer counts against the plan's"
     },
     {
       "file": "packages/db/src/bots/bot-repository.ts",
-      "find": "              primaryForUserId: spawnKey === FIRST_BOT_SPAWN_KEY ? actor.userId : undefined,\n",
-      "replace": "              primaryForUserId:\n                spawnKey === FIRST_BOT_SPAWN_KEY && input.conversationMode === \"private\"\n                  ? actor.userId\n                  : undefined,\n",
-      "reason": "bot chats: only a private bot can be the primary one, and the first bot above is not private"
+      "find": "              primaryForUserId: spawnKey === FIRST_BOT_SPAWN_KEY ? actor.userId : undefined,\n              access: spawnKey === FIRST_BOT_SPAWN_KEY ? \"selected\" : undefined,\n",
+      "replace": "              ...(spawnKey === FIRST_BOT_SPAWN_KEY && input.conversationMode === \"private\"\n                ? { primaryForUserId: actor.userId, access: \"selected\" as const }\n                : {}),\n",
+      "reason": "bot chats: only a private bot can be the primary one, and a bot for selected people cannot sit on the Team Computer, whose files every bot there reads; the first bot above is a shared one on it, open to its Space as before"
     },
     {
       "file": "packages/db/src/bots/bot-repository.ts",
@@ -8281,6 +8281,12 @@
         "apps/mobile/components/dozo-group-chat-actions.tsx"
       ],
       "reason": "group chat export on mobile: Export with its period"
+    },
+    {
+      "file": "apps/mobile/lib/bots/bot-profile.test.tsx",
+      "find": "vi.mock(\"../api/session\", () => ({\n  loadSessionToken: async () => \"token\",\n",
+      "replace": "vi.mock(\"../api/session\", () => ({\n  subscribeSessionGeneration: () => () => undefined,\n  loadSessionToken: async () => \"token\",\n",
+      "reason": "bot chats: the bot profile's menu reads the bot from the inbox to leave New chat out of a private one, and the inbox follows the session"
     },
     {
       "file": "apps/mobile/lib/bots/bot-profile.test.tsx",
