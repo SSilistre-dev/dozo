@@ -44,6 +44,8 @@ export function DozoBulkApprovals({
       dozoBulkToast(results);
     },
   });
+  // Answered elsewhere, or another chat opened: nothing is left to choose from.
+  if (open && cards.length === 0) setOpen(false);
   const lastEffectId = cards.length > 1 ? cards.at(-1)!.approvalEffectId : "";
   const value = useMemo(() => ({ lastEffectId, open: () => setOpen(true) }), [lastEffectId]);
   return (

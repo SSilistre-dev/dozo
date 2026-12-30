@@ -1140,7 +1140,9 @@ describe("several at once on mobile", () => {
       viewerAnswersApprovals: true,
       othersCardAnswers: ["allow", "deny"],
     } as unknown as MobileSnapshot;
-    await render(<DozoBulkApprovals snap={chat} userId="me" readOnly={false} answer={answer} />);
+    await render(
+      <DozoBulkApprovals chat="one" snap={chat} userId="me" readOnly={false} answer={answer} />,
+    );
     await press("Answer several");
     expect(text()).toContain("3 selected");
     expect(disabled("Answer")).toEqual(["always"]);
@@ -1159,7 +1161,9 @@ describe("several at once on mobile", () => {
     const answer = vi.fn(async () => {});
     const messages = [card("a", "run-a"), card("b", "run-b", ["allow", "deny"])];
     const chat = snap(["run-a", "run-b"], messages);
-    await render(<DozoBulkApprovals snap={chat} userId="me" readOnly={false} answer={answer} />);
+    await render(
+      <DozoBulkApprovals chat="one" snap={chat} userId="me" readOnly={false} answer={answer} />,
+    );
     await press("Answer several");
     expect(disabled("Answer")).toEqual(["always"]);
     await press("2 selected");
@@ -1187,7 +1191,9 @@ describe("several at once on mobile", () => {
       throw new Error("offline");
     });
     const chat = snap(["run-a", "run-b"], [card("a", "run-a"), card("b", "run-b")]);
-    await render(<DozoBulkApprovals snap={chat} userId="me" readOnly={false} answer={answer} />);
+    await render(
+      <DozoBulkApprovals chat="one" snap={chat} userId="me" readOnly={false} answer={answer} />,
+    );
     await press("Answer several");
     await pick("Answer", "allow");
     expect(text()).toContain("busy");
@@ -1198,11 +1204,31 @@ describe("several at once on mobile", () => {
     await settle(() => expect(ui.alert).toHaveBeenCalledWith("2 could not be changed"));
   });
 
+  it("closes with the last card and with its chat, and does not open again by itself", async () => {
+    const answer = vi.fn();
+    const two = snap(["run-a", "run-b"], [card("a", "run-a"), card("b", "run-b")]);
+    const show = (chat: string, shown: MobileSnapshot) =>
+      render(
+        <DozoBulkApprovals chat={chat} snap={shown} userId="me" readOnly={false} answer={answer} />,
+      );
+    await show("one", two);
+    await press("Answer several");
+    await show("one", snap([], []));
+    expect(text()).toBe("");
+    await show("one", two);
+    expect(text()).toBe("Answer several");
+    await press("Answer several");
+    expect(text()).toContain("2 selected");
+    await show("two", snap(["run-c", "run-d"], [card("c", "run-c"), card("d", "run-d")]));
+    expect(text()).toBe("Answer several");
+  });
+
   it("stays out of the way with one waiting card, in a read-only chat, or before the chat loads", async () => {
     const answer = vi.fn();
     const two = snap(["run-a", "run-b"], [card("a", "run-a"), card("b", "run-b")]);
     await render(
       <DozoBulkApprovals
+        chat="one"
         snap={snap(["run-a"], [card("a", "run-a")])}
         userId="me"
         readOnly={false}
@@ -1210,20 +1236,30 @@ describe("several at once on mobile", () => {
       />,
     );
     expect(text()).toBe("");
-    await render(<DozoBulkApprovals snap={two} userId="me" readOnly answer={answer} />);
+    await render(<DozoBulkApprovals chat="one" snap={two} userId="me" readOnly answer={answer} />);
     expect(text()).toBe("");
-    await render(<DozoBulkApprovals snap={null} userId="me" readOnly={false} answer={answer} />);
+    await render(
+      <DozoBulkApprovals chat="one" snap={null} userId="me" readOnly={false} answer={answer} />,
+    );
     expect(text()).toBe("");
     const noRuns = { messages: [card("a", "run-a"), card("b", "run-b")], run: null };
     await render(
-      <DozoBulkApprovals snap={noRuns as never} userId="me" readOnly={false} answer={answer} />,
+      <DozoBulkApprovals
+        chat="one"
+        snap={noRuns as never}
+        userId="me"
+        readOnly={false}
+        answer={answer}
+      />,
     );
     expect(text()).toBe("");
     const single = {
       messages: [card("a", "run-a"), card("b", "run-a")],
       run: { id: "run-a", status: "waiting_input", userId: "me" },
     } as unknown as MobileSnapshot;
-    await render(<DozoBulkApprovals snap={single} userId="me" readOnly={false} answer={answer} />);
+    await render(
+      <DozoBulkApprovals chat="one" snap={single} userId="me" readOnly={false} answer={answer} />,
+    );
     expect(text()).toBe("Answer several");
   });
 

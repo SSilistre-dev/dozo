@@ -166,6 +166,15 @@ it("shows a refusal alone as an error too", async () => {
   expect(document.body.textContent).not.toContain("2 selected");
 });
 
+it("closes once no card waits any more, and stays closed for the next ones", async () => {
+  const answer = await render();
+  await click(button("Answer several"));
+  await render(answer, []);
+  await vi.waitFor(() => expect(document.body.textContent).not.toContain("selected"));
+  await render(answer);
+  expect(document.body.textContent).not.toContain("selected");
+});
+
 it("closes without answering", async () => {
   const answer = await render();
   await click(button("Answer several"));

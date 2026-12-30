@@ -23365,7 +23365,7 @@
     {
       "file": "apps/mobile/components/thread/thread-screen.tsx",
       "find": "  const dockNotice = useMemo(\n    () => (\n      <ThreadFetchErrorNotice",
-      "replace": "  const dockNotice = useMemo(\n    () => (\n      <>\n      <DozoBulkApprovals snap={shownSnapshot} userId={userId} readOnly={readOnly} answer={composer.answer} />\n      <ThreadFetchErrorNotice",
+      "replace": "  const dockNotice = useMemo(\n    () => (\n      <>\n      <DozoBulkApprovals chat={`${threadKey}:${shownThreadId}`} snap={shownSnapshot} userId={userId} readOnly={readOnly} answer={composer.answer} />\n      <ThreadFetchErrorNotice",
       "requires": [
         "apps/mobile/components/thread/dozo-bulk-approvals.tsx"
       ],
@@ -23374,7 +23374,7 @@
     {
       "file": "apps/mobile/components/thread/thread-screen.tsx",
       "find": "      />\n    ),\n    [error, showingSaved, errorFromFetch, showRetry, retryRefresh.run, retryRefresh.pending],",
-      "replace": "      />\n      </>\n    ),\n    [shownSnapshot, userId, readOnly, composer.answer, error, showingSaved, errorFromFetch, showRetry, retryRefresh.run, retryRefresh.pending],",
+      "replace": "      />\n      </>\n    ),\n    [threadKey, shownThreadId, shownSnapshot, userId, readOnly, composer.answer, error, showingSaved, errorFromFetch, showRetry, retryRefresh.run, retryRefresh.pending],",
       "requires": [
         "apps/mobile/components/thread/dozo-bulk-approvals.tsx"
       ],
@@ -26761,6 +26761,42 @@
         "apps/mobile/plugins/dozo-home-screen.js"
       ],
       "reason": "Expo: the optional minimal iOS development build omits the plugin that writes into the widget and notification targets it removes"
+    },
+    {
+      "file": "apps/mobile/app/dashboard/index.tsx",
+      "find": "      <Stack.Screen options={{ title: t`Dashboard` }} />\n",
+      "replace": "      <Stack.Screen\n        options={{ title: t`Dashboard`, headerLeft: undefined, headerRight: undefined }}\n      />\n",
+      "reason": "Dashboard: the list takes back its own header after a card; the card's Back, Dismiss and Chat stayed over it, and Dismiss closed a card nobody had open"
+    },
+    {
+      "file": "apps/mobile/app/dashboard/index.tsx",
+      "find": "  BackHandler,\n  FlatList,\n  Pressable,\n",
+      "replace": "  BackHandler,\n  FlatList,\n  Platform,\n  Pressable,\n",
+      "reason": "Dashboard: import for the space after the card's Back (rule below)"
+    },
+    {
+      "file": "apps/mobile/app/dashboard/index.tsx",
+      "find": "<Text style={[styles.headerAction, { color: tokens.foreground }]}>{t`Back`}</Text>",
+      "replace": "<Text\n                style={[\n                  styles.headerAction,\n                  { color: tokens.foreground },\n                  Platform.OS === \"android\" && { marginEnd: 16 },\n                ]}\n              >{t`Back`}</Text>",
+      "reason": "Dashboard: Android puts the title right after the header's left side, so Back ran into the bot's name"
+    },
+    {
+      "file": "apps/mobile/components/settings/settings-group.tsx",
+      "find": "          style={[styles.value, !stacked && styles.inlineValue]}\n",
+      "replace": "          style={[\n            styles.value,\n            !stacked && styles.inlineValue,\n            value.length <= 12 && { flexShrink: 0 },\n          ]}\n",
+      "reason": "settings rows: a short value is never cut; the layout shrank it together with a long detail, so Auto beside When you're away read \"A…\". A longer value still gives way to the title"
+    },
+    {
+      "file": "apps/mobile/components/native/header-filter-menu.tsx",
+      "find": "        style={{ paddingHorizontal: 8, paddingVertical: 4 }}\n      >\n        <NativeSymbol ios=\"line.3.horizontal.decrease.circle\"",
+      "replace": "        style={{ paddingHorizontal: 8, paddingVertical: 4 }}\n        accessible\n      >\n        <NativeSymbol ios=\"line.3.horizontal.decrease.circle\"",
+      "reason": "screen readers: the header's filter menu says its name; a view that is not accessible keeps its label to itself"
+    },
+    {
+      "file": "apps/mobile/components/native/header-filter-menu.tsx",
+      "find": "        style={{ paddingHorizontal: 8, paddingVertical: 4 }}\n      >\n        <NativeSymbol ios=\"ellipsis.circle\"",
+      "replace": "        style={{ paddingHorizontal: 8, paddingVertical: 4 }}\n        accessible\n      >\n        <NativeSymbol ios=\"ellipsis.circle\"",
+      "reason": "screen readers: the header's more menu says its name (List options, Mail options), as the filter menu above"
     },
     {
       "file": "apps/mobile/app/dashboard/index.tsx",
