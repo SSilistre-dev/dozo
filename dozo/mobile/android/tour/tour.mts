@@ -457,6 +457,12 @@ async function iosLooks() {
   await batch("turkish", [...TURKISH, "s09-english"]);
 }
 
+/** The short one: the Dashboard's list and card below the header, in both themes. */
+async function iosDash() {
+  await pendingCard();
+  await batch("dash", ["theme-light", "dash-light", "theme-dark", "dash-dark"]);
+}
+
 /** Signing up, the pairing sheet and signing in again: their own part, nothing else waits on them. */
 async function iosSignUp() {
   await batch("sign-up", ["p01-pair-sheet", "a08-sign-up"]);
@@ -510,6 +516,7 @@ const PARTS: Record<string, () => Promise<void>> = {
   "ios-cards": () => iosPart(iosCards),
   "ios-bot": () => iosPart(iosBot),
   "ios-new": () => iosPart(iosNew),
+  "ios-dash": () => iosPart(iosLabs, iosDash),
   "ios-looks": () => iosPart(iosLabs, iosLooks),
   "ios-signup": () => iosPart(iosSignUp),
   "ios-rest": async () => {
