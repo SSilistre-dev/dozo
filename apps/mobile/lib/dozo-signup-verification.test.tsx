@@ -102,6 +102,9 @@ vi.mock("../components/settings/social-sign-in-buttons", () => ({
   SocialSignInButtons: () => null,
 }));
 vi.mock("./native/native", () => ({ useMobileTokens: () => tokensForAppearance("dark") }));
+vi.mock("../components/dozo-keyboard-scroll", () => ({
+  DozoKeyboardAside: ({ children }: { children?: ReactNode }) => children,
+}));
 vi.mock("../components/dozo-auth-mark", () => ({
   DozoAuthMark: () => <div data-testid="dozo-mark" />,
   DozoAuthBackdrop: ({ children }: { children: ReactNode }) => children,
