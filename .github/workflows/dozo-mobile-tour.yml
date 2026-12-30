@@ -86,7 +86,7 @@ jobs:
           retention-days: 7
 
   tour:
-    name: Tour ${{ matrix.part }}
+    name: Tour ${{ matrix.part }} ${{ matrix.try }}
     needs: apk
     if: ${{ !contains(github.event.head_commit.message, '[build]') }}
     runs-on: ubuntu-latest
@@ -94,7 +94,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [fresh]
+        part: [cards]
+        try: [1, 2, 3]
     services:
       postgres:
         image: postgres:18-alpine
@@ -163,7 +164,7 @@ jobs:
       - if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: tour-${{ matrix.part }}
+          name: tour-${{ matrix.part }}-${{ matrix.try }}
           path: ${{ runner.temp }}/tour
           retention-days: 7
           if-no-files-found: ignore
