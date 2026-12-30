@@ -17,7 +17,11 @@ name: two waiting cards offer Answer several, one answer settles both
 - tapOn: "Message Guard"
 - inputText: "Fetch approval card two"
 - tapOn: "Send"
-- hideKeyboard
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
 - waitForAnimationToEnd:
     timeout: 20000
 - takeScreenshot: k03-two-cards

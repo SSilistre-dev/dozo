@@ -1,0 +1,19 @@
+appId: dev.ssilistre.dozo
+name: the list's "•••" menu opens (tapped by position, its button has no name on Android)
+---
+- openLink: "dozo:///"
+- waitForAnimationToEnd
+- openLink: "dozo:///collections"
+- extendedWaitUntil:
+    visible: "Ada Example"
+    timeout: 20000
+- waitForAnimationToEnd
+- tapOn:
+    point: "81%,8%"
+- extendedWaitUntil:
+    visible: "Pin to sidebar"
+    timeout: 10000
+- assertVisible: "Delete list"
+- takeScreenshot: n12-options
+- back
+- waitForAnimationToEnd

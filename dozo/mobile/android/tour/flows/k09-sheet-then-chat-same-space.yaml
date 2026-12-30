@@ -1,0 +1,46 @@
+appId: dev.ssilistre.dozo
+name: with the Answer several sheet open, a link to another chat in the same Space shows that chat
+---
+- runFlow:
+    when:
+      visible: ".* selected"
+    commands:
+      - tapOn: "Cancel"
+- openLink: "dozo:///thread?botId=${GUARD_ID}&name=Guard"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible: "Message Guard"
+    timeout: 30000
+- tapOn: "Message Guard"
+- inputText: "Fetch approval card C"
+- tapOn: "Send"
+- extendedWaitUntil:
+    visible: "Allow once"
+    timeout: 60000
+- tapOn: "Message Guard"
+- inputText: "Fetch approval card D"
+- tapOn: "Send"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - hideKeyboard
+- extendedWaitUntil:
+    visible: "Answer several"
+    timeout: 60000
+- tapOn: "Answer several"
+- extendedWaitUntil:
+    visible: "[1-9][0-9]* selected"
+    timeout: 10000
+- takeScreenshot: k09-sheet
+- openLink: "dozo:///thread?botId=${SCOUT_ID}&name=Scout"
+- tapOn:
+    text: "Open"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 10000
+- takeScreenshot: k09-after-link
+- assertNotVisible: "0 selected"
+- assertVisible: "Message Scout"

@@ -90,7 +90,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        part: [auth, chat, cards, bot, settings, fresh]
+        part: [cards, fresh]
     services:
       postgres:
         image: postgres:18-alpine

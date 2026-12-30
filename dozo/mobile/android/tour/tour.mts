@@ -416,6 +416,7 @@ const PARTS: Record<string, () => Promise<void>> = {
     await pendingCard();
     // By itself, so a failure leaves the screen's tree behind.
     await flow("n05-lists");
+    await flow("n12-list-options");
     await batch("new-screens", NEW_SCREENS.filter((name) => name !== "n05-lists"));
     await pendingCard();
     await batch("dashboard", DASHBOARD);
@@ -444,6 +445,9 @@ const PARTS: Record<string, () => Promise<void>> = {
     await batch("chat", ["c01-send", "c07-stop", "c08-draft"]);
     await run("xcrun", ["simctl", "terminate", "booted", APP_ID], 60_000);
     await batch("bot-and-cards", ["c10-reopen-draft", "i-allow", "i-deny", "b03-settings", "b04-trusted-cancel", "b05-trusted-confirm", "b06-memory", "b07-routines", "b08-vault-card", "n01-labs"]);
+    await post(ownerCookie, "threads/send", { botId: vars.SCOUT_ID, text: "Çığ öğüş İstanbul ılık" });
+    await post(ownerCookie, "threads/send", { botId: vars.SCOUT_ID, text: "مرحبا بالعالم שלום" });
+    await batch("sheet", ["c04-turkish-rtl", "k03-bulk", "k09-sheet-then-chat-same-space", "k10-answer-the-rest"]);
     await labsSaved();
     await pendingCard();
     await batch("new-screens", NEW_SCREENS);
@@ -521,6 +525,8 @@ const PARTS: Record<string, () => Promise<void>> = {
     await flow("k06-sheet-after-space-switch-again");
     await flow("k07-sheet-then-other-chat");
     await flow("k08-sheet-then-other-chat");
+    await flow("k09-sheet-then-chat-same-space");
+    await flow("k10-answer-the-rest");
   },
   bot: async () => {
     await flow("sign-in");

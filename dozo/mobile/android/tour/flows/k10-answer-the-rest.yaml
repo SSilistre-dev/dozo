@@ -1,0 +1,33 @@
+appId: dev.ssilistre.dozo
+name: the empty sheet closes and the waiting cards are answered together
+---
+- runFlow:
+    when:
+      visible: ".* selected"
+    commands:
+      - tapOn: "Cancel"
+- openLink: "dozo:///"
+- tapOn:
+    text: "Open"
+    optional: true
+- waitForAnimationToEnd
+- openLink: "dozo:///thread?botId=${GUARD_ID}&name=Guard"
+- extendedWaitUntil:
+    visible: "Answer several"
+    timeout: 30000
+- tapOn: "Answer several"
+- extendedWaitUntil:
+    visible: "[1-9][0-9]* selected"
+    timeout: 10000
+- takeScreenshot: k10-sheet
+- tapOn: "Answer"
+- waitForAnimationToEnd
+- takeScreenshot: k10-menu
+- tapOn: "Deny"
+- extendedWaitUntil:
+    notVisible: ".* selected"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: k10-answered
+- assertNotVisible: "Answer several"
+- assertNotVisible: "Allow once"
