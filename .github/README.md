@@ -31,7 +31,7 @@ On the free plan, connect your own model. Your provider receives model requests 
 
 ## Run it yourself
 
-You'll need Git, Make, and Docker with Docker Compose v2.24.4 or later.
+You'll need Git, Make, and Docker with Compose v2.24.4 or later. Check that the [host tools](/dozo/docker/README.md#host-requirements) are available too (`bash`, `tar`, `rsync`, `nc`, `openssl`, and `curl`). The first build needs internet access and several GB of RAM.
 
 ```sh
 git clone https://github.com/SSilistre-dev/dozo.git

@@ -1,12 +1,19 @@
 <!-- dozo:fork-notice:start -->
+# [Dozo](https://dozo.bot/)
+
+AI bots that can use a computer and run tasks on a schedule.
+
+[Try on the web](https://app.dozo.bot/sign-up?lang=en) · [Download for desktop](https://github.com/SSilistre-dev/dozo/releases/latest) · [Get the iPhone app](https://apps.apple.com/app/dozo-bot/id6837702832) · [Self-host](.github/README.md#run-it-yourself)
+
+[![Dozo shows a draft email for approval alongside the bot’s scheduled routines.](dozo/brand/assets/readme/routines.png)](.github/README.md)
+
+Dozo is an independent fork of [Rakazo](https://github.com/elie222/rakazo) and is not affiliated with or endorsed by the Rakazo project.
+
+Dozo is source available. The [Elastic License 2.0](dozo/LICENSE) covers Dozo's own files. Upstream code retains its [Apache License 2.0](LICENSE). See the [notice](dozo/NOTICE).
+
 > [!IMPORTANT]
-> **Looking for Dozo?** [Start with the Dozo README](.github/README.md) · [Try Dozo on the web](https://app.dozo.bot/sign-up?lang=en) · [Download the desktop app](https://github.com/SSilistre-dev/dozo/releases/latest) · [Get the iPhone app](https://apps.apple.com/app/dozo-bot/id6837702832)
->
-> To run Dozo from this checkout, use `make up` and open the local URL it prints. See the [Dozo Docker guide](dozo/docker/README.md). The instructions below install Rakazo.
->
-> Dozo is source available. Dozo's own files are covered by the [Elastic License 2.0](dozo/LICENSE). Upstream code retains its [Apache License 2.0](LICENSE). See the [notice](dozo/NOTICE).
->
-> Dozo is an independent fork of [Rakazo](https://github.com/elie222/rakazo) and is not affiliated with or endorsed by the Rakazo project.
+> The downloads and setup instructions below are for Rakazo. See the [Dozo README](.github/README.md) for downloads or [run Dozo locally](.github/README.md#run-it-yourself) with `make up`.
+
 <!-- dozo:fork-notice:end -->
 
 # Rakazo
