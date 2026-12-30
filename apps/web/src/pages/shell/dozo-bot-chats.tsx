@@ -1,4 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
+import type { Bot } from "@rakazo/contracts";
+import { dozoOffersExtraChats } from "@rakazo/contracts";
 import {
   Button,
   DropdownMenu,
@@ -55,9 +57,10 @@ export function DozoChatAddress({ chatId, children }: { chatId: string; children
 
 /**
  * Next to the chat header's name: the bot's chats and New chat. With an extra chat open it shows
- * that chat's name, so the header says which chat this is.
+ * that chat's name, so the header says which chat this is. A private bot has no New chat.
  */
-export function DozoChatSwitcher({ botId, botName }: { botId: string; botName: string }) {
+export function DozoChatSwitcher({ bot }: { bot: Pick<Bot, "id" | "name" | "conversationMode"> }) {
+  const { id: botId, name: botName } = bot;
   const { t } = useLingui();
   const navigate = useNavigate();
   const chats = useDozoBotChats().filter((chat) => chat.botId === botId && !chat.archivedAt);
@@ -98,11 +101,15 @@ export function DozoChatSwitcher({ botId, botName }: { botId: string; botName: s
             {chat.id === open ? <Check className="ms-auto" /> : null}
           </DropdownMenuItem>
         ))}
-        <DropdownMenuSeparator />
-        <DropdownMenuItem disabled={create.pending} onClick={() => create.run(undefined)}>
-          <Plus />
-          {t`New chat`}
-        </DropdownMenuItem>
+        {dozoOffersExtraChats(bot) ? (
+          <>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem disabled={create.pending} onClick={() => create.run(undefined)}>
+              <Plus />
+              {t`New chat`}
+            </DropdownMenuItem>
+          </>
+        ) : null}
         <DozoChatContextItems botId={botId} chatId={open} />
       </DropdownMenuContent>
     </DropdownMenu>

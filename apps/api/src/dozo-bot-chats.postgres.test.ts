@@ -17,9 +17,11 @@ import {
   createThreadEvents,
   createThreadMessage,
   IsolationError,
+  personalOrganizationSlug,
   runAsTenant,
 } from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { ensureFirstBot } from "./account/first-bot.js";
 import { dozoImportChat } from "./dozo-bot-chats.js";
 import { dozoOwnSideChat } from "./dozo-chat-target.js";
 import type { RouterDeps } from "./router.js";
@@ -260,6 +262,42 @@ describePostgres("a bot's extra chats (PostgreSQL)", () => {
     expect((await call(stranger, "dozoMessages/revisable", input)).status).toBe(404);
     await system.bot.update({ where: { id: botId }, data: { conversationMode: "private" } });
     expect((await call(me, "dozoMessages/revisable", input)).status).toBe(404);
+  });
+
+  it("makes a new account's first bot one that can have extra chats, on the Team Computer", async () => {
+    const owner = await person();
+    await system.organization.update({
+      where: { id: owner.userId },
+      data: { slug: personalOrganizationSlug(owner.userId) },
+    });
+    await system.space.update({ where: { id: owner.spaceId }, data: { isDefault: true } });
+    const { botId } = await runAsTenant(owner, () =>
+      ensureFirstBot(
+        {
+          prisma,
+          createBot: (actor, input) => createRepos(prisma).createBot(actor, input),
+          introduce: async () => undefined,
+          promptFocus: async () => undefined,
+        },
+        owner,
+      ),
+    );
+    expect((await create(owner, botId!)).status).toBe(200);
+    // Only a private bot can be the primary one.
+    expect(
+      await system.bot.findUniqueOrThrow({
+        where: { id: botId! },
+        select: {
+          conversationMode: true,
+          primaryForUserId: true,
+          computer: { select: { scope: true } },
+        },
+      }),
+    ).toEqual({
+      conversationMode: "shared",
+      primaryForUserId: null,
+      computer: { scope: "team" },
+    });
   });
 
   it("hides every shared extra chat in private mode, even from its creator and the Space owner", async () => {

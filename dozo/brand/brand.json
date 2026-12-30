@@ -7657,6 +7657,18 @@
       "reason": "own computer: the apps show the switch read-only to a member who may not move the bot's files"
     },
     {
+      "file": "apps/api/src/account/first-bot.ts",
+      "find": "    computerMode: \"dedicated\",\n    conversationMode: \"private\",\n",
+      "replace": "    conversationMode: \"shared\",\n",
+      "reason": "bot chats: an account's first bot keeps extra chats and the Team Computer, as before; upstream's private one has neither, and its own computer counts against the plan's"
+    },
+    {
+      "file": "packages/db/src/bots/bot-repository.ts",
+      "find": "              primaryForUserId: spawnKey === FIRST_BOT_SPAWN_KEY ? actor.userId : undefined,\n",
+      "replace": "              primaryForUserId:\n                spawnKey === FIRST_BOT_SPAWN_KEY && input.conversationMode === \"private\"\n                  ? actor.userId\n                  : undefined,\n",
+      "reason": "bot chats: only a private bot can be the primary one, and the first bot above is not private"
+    },
+    {
       "file": "packages/db/src/bots/bot-repository.ts",
       "find": "    async getBot(actor: Actor, botId: string, options: { includeArchived?: boolean } = {}) {",
       "replace": "    async getBot(\n      actor: Actor,\n      botId: string,\n      options: { includeArchived?: boolean; includeComputer?: boolean } = {},\n    ) {",
@@ -12494,7 +12506,7 @@
     {
       "file": "apps/web/src/pages/shell/chat/chat-context-menu.tsx",
       "find": "        name: chat.name,\n        onClose,\n      }}\n      onClear={",
-      "replace": "        name: chat.name,\n        onClose,\n      }}\n      dozoTrust={bot && inCurrentSpace ? { rpc, botId: bot.id, onClose } : undefined}\n      onClear={",
+      "replace": "        name: chat.name,\n        onClose,\n      }}\n      dozoTrust={\n        bot && inCurrentSpace\n          ? { rpc, botId: bot.id, onClose, extraChats: bot.conversationMode !== \"private\" }\n          : undefined\n      }\n      onClear={",
       "requires": [
         "apps/web/src/pages/shell/dozo-trust-bot.tsx"
       ],
@@ -14311,7 +14323,7 @@
     {
       "file": "apps/web/src/pages/shell/chat/bot-context-menu.tsx",
       "find": "      className=\"max-h-[min(420px,calc(100vh-16px))] w-[264px] overflow-y-auto\"\n    >\n      <ContextMenuItem onClick={onTogglePinned}>\n",
-      "replace": "      className=\"max-h-[min(420px,calc(100vh-16px))] w-[264px] overflow-y-auto\"\n    >\n      {dozoTrust ? (\n        <>\n          <DozoNewChatItem botId={dozoTrust.botId} onClose={dozoTrust.onClose} />\n          <ContextMenuSeparator />\n        </>\n      ) : null}\n      <ContextMenuItem onClick={onTogglePinned}>\n",
+      "replace": "      className=\"max-h-[min(420px,calc(100vh-16px))] w-[264px] overflow-y-auto\"\n    >\n      {dozoTrust?.extraChats ? (\n        <>\n          <DozoNewChatItem botId={dozoTrust.botId} onClose={dozoTrust.onClose} />\n          <ContextMenuSeparator />\n        </>\n      ) : null}\n      <ContextMenuItem onClick={onTogglePinned}>\n",
       "requires": [
         "apps/web/src/pages/shell/dozo-bot-chats.tsx"
       ],
@@ -14338,7 +14350,7 @@
     {
       "file": "apps/web/src/pages/shell/chat/chat-header.tsx",
       "find": "        </Button>\n      ) : (\n        <div />",
-      "replace": "        </Button>\n        {!inGroup && active ? <DozoChatSwitcher botId={active.id} botName={active.name} /> : null}\n        </div>\n      ) : (\n        <div />",
+      "replace": "        </Button>\n        {!inGroup && active ? <DozoChatSwitcher bot={active} /> : null}\n        </div>\n      ) : (\n        <div />",
       "requires": [
         "apps/web/src/pages/shell/dozo-bot-chats.tsx"
       ],

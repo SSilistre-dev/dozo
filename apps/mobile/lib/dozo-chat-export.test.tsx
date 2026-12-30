@@ -16,6 +16,7 @@ const api = vi.hoisted(() => ({
   newChat: vi.fn(),
   upstream: vi.fn(),
   trust: [] as { id: string; text: string; onPress: () => void }[],
+  bot: undefined as { conversationMode: string } | undefined,
 }));
 
 vi.mock("@lingui/react/macro", () => ({
@@ -37,6 +38,7 @@ vi.mock("../components/dozo-computer-files-action", () => ({
   useDozoComputerFilesActions: () => [],
 }));
 vi.mock("./dozo-trust-bot", () => ({ useDozoTrustActions: () => api.trust }));
+vi.mock("./search/search-inbox", () => ({ useInboxBot: () => api.bot }));
 vi.mock("./dozo-bot-chats", () => ({ useDozoNewChat: () => ({ run: api.newChat }) }));
 vi.mock("./api/user-error", () => ({
   errorText: (error: unknown, fallback: string) =>
@@ -90,6 +92,7 @@ beforeEach(() => {
   api.upstream.mockReturnValue([clear]);
   api.share.mockResolvedValue({ action: "sharedAction" });
   api.trust = [];
+  api.bot = undefined;
   container = document.createElement("div");
   root = createRoot(container);
 });
@@ -189,6 +192,12 @@ describe("the bot profile's menu", () => {
     expect(api.sheet).toHaveBeenCalledOnce();
     expect(api.newChat).not.toHaveBeenCalled();
     expect(botProfileMenuOptions).toBeTypeOf("function");
+  });
+
+  it("has no New chat for a private bot, which the API refuses one", async () => {
+    api.bot = { conversationMode: "private" };
+    await render(<Profile />);
+    expect(actions.map((action) => action.text)).toEqual(["Export", "Clear conversation"]);
   });
 
   it("makes a chat of the bot from New chat", async () => {

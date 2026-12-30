@@ -1,4 +1,5 @@
 import { useLingui } from "@lingui/react/macro";
+import { dozoOffersExtraChats } from "@rakazo/contracts";
 import { useQuery } from "@tanstack/react-query";
 import { useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -30,7 +31,8 @@ function StartChat({ botId, name, onFailed }: { botId: string; name: string; onF
 
 /**
  * A new chat from outside the app (a quick action, Siri, a link): with the bot it names, straight
- * into the chat, in its Space; otherwise a pick of the selected Space's bots, none when one is all.
+ * into the chat, in its Space; otherwise a pick of the selected Space's bots that can have one, none
+ * when one is all.
  */
 export default function DozoNewChat() {
   const { botId, spaceId } = useLocalSearchParams<{ botId?: string; spaceId?: string }>();
@@ -52,9 +54,10 @@ export default function DozoNewChat() {
     };
   }, [space, spaceId]);
   const bots = useQuery({ ...rpcQuery("bots/list"), enabled: space === "ready" }, queryClient);
+  const offered = bots.data?.filter(dozoOffersExtraChats);
   const [picked, setPicked] = useState<string>();
   const [failed, setFailed] = useState(false);
-  const only = bots.data?.length === 1 ? bots.data[0]?.id : undefined;
+  const only = offered?.length === 1 ? offered[0]?.id : undefined;
   const chosen = failed ? picked : (picked ?? botId ?? only);
   const onFailed = useCallback(() => {
     setPicked(undefined);
@@ -79,11 +82,11 @@ export default function DozoNewChat() {
             name={bots.data?.find((bot) => bot.id === chosen)?.name ?? ""}
             onFailed={onFailed}
           />
-        ) : bots.data?.length === 0 ? (
+        ) : offered?.length === 0 ? (
           <SettingsFooter>{t`No bots`}</SettingsFooter>
         ) : (
           <SettingsGroup>
-            {bots.data?.map((bot) => (
+            {offered?.map((bot) => (
               <SettingsRow
                 key={bot.id}
                 title={bot.name}

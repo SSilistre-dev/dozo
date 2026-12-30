@@ -176,10 +176,14 @@ export const routes: Surface[] = [
         for (const app of ["dashboard", "mail", "calendar"]) {
           const toggle = page.getByTestId(`lab-${app}-toggle`);
           await expect(toggle).toBeVisible();
-          if ((await toggle.getAttribute("aria-checked")) !== String(on)) await toggle.click();
-          await expect(toggle).toHaveAttribute("aria-checked", String(on));
-          // The switch flips at once; the save is done when the switches are enabled again.
+          if ((await toggle.getAttribute("aria-checked")) !== String(on)) {
+            // The switch flips before the save ends, and a click during a save does nothing.
+            const saved = page.waitForResponse((r) => r.url().includes("/rpc/preferences/update"));
+            await toggle.click();
+            expect((await saved).ok()).toBe(true);
+          }
           await expect(toggle).toBeEnabled();
+          await expect(toggle).toHaveAttribute("aria-checked", String(on));
         }
         await page.getByRole("button", { name: "Close user settings" }).click();
       };

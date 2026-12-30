@@ -254,15 +254,20 @@ test("the colour picked for a new bot is the one its preview, its row and its ch
   await page.getByTestId("create-new-bot").click();
   const dialog = page.getByTestId("create-bot-dialog");
   const preview = dialog.locator(".dozo-avatar").first();
-  const swatches = dialog.getByRole("button", { name: /^Color #/ });
+  const swatches = dialog.locator('button[aria-pressed][style*="background-color"]');
   await expect(swatches).toHaveCount(11);
-  for (const label of await swatches.evaluateAll((all) => all.map((el) => el.ariaLabel ?? ""))) {
-    const hex = label.replace("Color ", "");
-    await dialog.getByRole("button", { name: label, exact: true }).click();
+  const hexes = await swatches.evaluateAll((all) =>
+    all.map((el) => {
+      const rgb = (el as HTMLElement).style.backgroundColor.match(/\d+/g) ?? [];
+      return `#${rgb.map((part) => Number(part).toString(16).padStart(2, "0")).join("")}`;
+    }),
+  );
+  for (const [index, hex] of hexes.entries()) {
+    await swatches.nth(index).click();
     await expect.poll(() => tile(preview)).toBe(wanted(hex));
     await dialog.screenshot({ path: outDirFile(`new-bot-${theme}-${hex.slice(1)}.png`) });
   }
-  const picked = (await swatches.nth(9).getAttribute("aria-label"))?.replace("Color ", "") ?? "";
+  const picked = hexes[9] ?? "";
   await swatches.nth(9).click();
   const name = `Hue ${Math.random().toString(36).slice(2, 7)}`;
   await dialog.getByPlaceholder("Name your Bot").fill(name);

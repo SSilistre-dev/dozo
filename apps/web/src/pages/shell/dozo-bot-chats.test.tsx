@@ -556,6 +556,13 @@ describe("New chat", () => {
 });
 
 describe("the header's chats", () => {
+  const chef = { id: "bot-1", name: "Chef", conversationMode: "shared" } as const;
+
+  it("has no New chat for a private bot, which the API refuses one", async () => {
+    await render(<DozoChatSwitcher bot={{ ...chef, conversationMode: "private" }} />);
+    expect(items()).toEqual(["Chef"]);
+  });
+
   it("lists the main chat and the bot's open extra chats, ticks the open one, and switches", async () => {
     api.list.mockResolvedValue({
       chats: [
@@ -565,7 +572,7 @@ describe("the header's chats", () => {
       ],
     });
     api.create.mockResolvedValue({ chat: chat({ id: "chat-9" }) });
-    await render(<DozoChatSwitcher botId="bot-1" botName="Chef" />, "/app/bot-1?chat=chat-1");
+    await render(<DozoChatSwitcher bot={chef} />, "/app/bot-1?chat=chat-1");
     await vi.waitFor(() => expect(items()).toContain("Garden"));
     expect(items()).toEqual(["Chef", "Garden", "New chat"]);
     expect(container.querySelector('[data-testid="dozo-chat-switcher"]')).not.toBeNull();
@@ -577,7 +584,7 @@ describe("the header's chats", () => {
   it("on the main chat, names the menu Chats and opens an extra chat or a new one", async () => {
     api.list.mockResolvedValue({ chats: [chat()] });
     api.create.mockResolvedValue({ chat: chat({ id: "chat-9" }) });
-    await render(<DozoChatSwitcher botId="bot-1" botName="Chef" />);
+    await render(<DozoChatSwitcher bot={chef} />);
     await vi.waitFor(() => expect(items()).toContain("Garden"));
     expect(
       container.querySelector('[data-testid="dozo-chat-switcher"]')?.getAttribute("aria-label"),

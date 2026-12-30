@@ -15,6 +15,8 @@ export type DozoTrustBotItemProps = {
   rpc: ReturnType<typeof createSpaceRpc>;
   botId: string;
   onClose: () => void;
+  /** Whether the menu's New chat is there: the bot can have extra chats. */
+  extraChats?: boolean;
 };
 
 /**
