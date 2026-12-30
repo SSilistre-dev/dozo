@@ -142,6 +142,21 @@ it.each([
   expect(parts.setQueryUser).not.toHaveBeenCalled();
 });
 
+it("keeps a warm sign-in module behind the session gate for a returning account", async () => {
+  const route = "/sign-in?next=%2Fapp%2Fbot";
+  await import("./pages/dozo-auth");
+  parts.session = { data: null, isPending: true, error: null };
+  await show(route);
+  expect(text()).toBe("loading");
+  expect(container.querySelector("[data-rakazo-app-state=session-pending]")).not.toBeNull();
+  parts.session = { data: { user: { id: "returning" } }, isPending: false, error: null };
+  await show(route);
+  await act(() => fullAppReady.promise);
+  await vi.waitFor(() => expect(text()).toBe("full app"));
+  expect(parts.setQueryUser).not.toHaveBeenCalled();
+  expect(parts.identify).not.toHaveBeenCalled();
+});
+
 it("starts the whole app, and reads no session itself, at any other address", async () => {
   await show("/app");
   await vi.waitFor(() => expect(text()).toBe("full app"));
