@@ -6,6 +6,98 @@
 
 ![A chat with a bot in Dozo: the bot plans an email, drafts it and waits for approval](/dozo/brand/assets/readme/chat.png)
 
+<details>
+<summary>Try the draft in chat · Türkçe · 简体中文 · 日本語 · ไทย · Tiếng Việt</summary>
+
+[Open Dozo](https://app.dozo.bot) or [run it locally](#run-it-yourself). Connect a model, open
+your first bot's chat and try this. You can leave your inbox disconnected.
+
+> Our pricing changes on April 1. Draft a two-sentence email that points readers to the pricing
+> page. Keep the draft in this chat.
+
+Now ask _“Can you make it less formal?”_ You can [pin the version you like](/dozo/README.md#pinned-messages).
+If you later connect an inbox, check **Approvals** in the bot's settings. As the bot's owner,
+choose [Always ask](/dozo/README.md#a-bots-trust-level) to review each email before the bot sends
+it, even if you previously allowed that tool.
+
+**[Türkçe](https://dozo.bot/tr/)**
+
+[Dozo’yu açın](https://app.dozo.bot) veya [yerel kurulumda](#run-it-yourself) `make up` komutunun
+gösterdiği adrese gidin. Bir model bağlayın ve ilk botunuza şunu yazın.
+
+> 1 Nisan’daki fiyat değişikliğini iki cümlelik bir e-postayla duyur. Okurları fiyat sayfasına
+> yönlendir. Taslak sohbette kalsın.
+
+**简体中文**
+
+[打开 Dozo](https://app.dozo.bot)，或[在本机部署](#run-it-yourself)后打开 `make up` 显示的网址。
+连接模型后，试着给第一个机器人发送这条消息。
+
+> 请用两句话起草一封邮件，通知大家价格将于 4 月 1 日调整，并引导读者查看价格页面。草稿只留在对话里。
+
+**日本語**
+
+[Dozo を開く](https://app.dozo.bot)か、[ローカルで起動](#run-it-yourself)して `make up` が表示した URL を開きます。
+モデルを接続し、最初のボットにこう頼んでみてください。
+
+> 4 月 1 日の料金変更を知らせるメールを 2 文で書いて。料金ページを案内して、下書きはこのチャットに残して。
+
+**ไทย**
+
+[เปิด Dozo](https://app.dozo.bot) หรือ[ติดตั้งในเครื่อง](#run-it-yourself) แล้วเปิดลิงก์ที่คำสั่ง `make up` แสดงในเทอร์มินัล
+เชื่อมต่อโมเดลแล้วลองส่งข้อความนี้ให้บอตตัวแรก
+
+> ช่วยร่างอีเมลสองประโยคเพื่อแจ้งการปรับราคาในวันที่ 1 เมษายน ชวนผู้อ่านไปดูหน้าราคา แล้วเก็บฉบับร่างไว้ในแชตนี้
+
+**Tiếng Việt**
+
+[Mở Dozo](https://app.dozo.bot) hoặc [cài đặt trên máy](#run-it-yourself) rồi mở địa chỉ mà lệnh `make up` hiển thị.
+Kết nối một mô hình rồi gửi tin nhắn sau cho trợ lý đầu tiên.
+
+> Soạn email hai câu thông báo thay đổi giá từ ngày 1 tháng 4 và mời người đọc xem trang giá. Giữ bản nháp trong cuộc trò chuyện này.
+
+</details>
+
+<details>
+<summary>Export the conversation as Markdown from the terminal</summary>
+
+In the checkout, run `node dozo/cli/dozo.mjs help` with Node.js 20 or newer. The CLI needs no
+package installation.
+
+Create a token under **Settings → General → Security → Access tokens** on the server where you
+wrote the draft. With macOS Keychain or Linux `secret-tool`, paste it at the `login` prompt.
+For a local server, substitute the address printed by `make up`. Replace `Sora` with a name or
+ID from `bots`.
+
+```sh
+node dozo/cli/dozo.mjs login --server https://app.dozo.bot
+node dozo/cli/dozo.mjs bots
+node dozo/cli/dozo.mjs export Sora
+```
+
+`export` prints the bot's main chat as Markdown. The token can only reach bots you own in that
+Space. The [CLI guide](/dozo/cli/README.md) covers other chats and systems without a keychain.
+
+</details>
+
+<details>
+<summary>How a message reaches your bot</summary>
+
+The [React web app](/apps/web), [Tauri desktop app](/dozo/desktop/README.md) and
+[Expo mobile app](/dozo/mobile/README.md) share a Hono and oRPC backend. When you send a message,
+the API checks permissions, saves it in PostgreSQL and [starts the run](/docs/run-execution.md).
+A worker can pick up interrupted work. After a write commits, the server signals the clients
+to fetch changes.
+
+The desktop app opens the hosted service by default. Choose **Change Server…** and then
+**Use the server on this computer** to [run a local server](/dozo/desktop/README.md#the-server-on-this-computer)
+without Docker. Chats and files stay on that machine. A remote model provider still receives
+the input you send to its model.
+
+[Trace an API request](/docs/architecture.md#one-call-end-to-end) · [Bot API reference](/dozo/api/openapi.yaml) · [How Dozo builds on Rakazo](/dozo/README.md#principle)
+
+</details>
+
 If you want this kind of bot on your own server, a ⭐ helps other people find it.
 
 Dozo gives you bots that stay around. Each one keeps its conversation, its memory and its routines,
