@@ -1,17 +1,12 @@
-<p align="center">
-  <img src="/dozo/brand/assets/readme/logo.png" alt="Dozo" width="240">
-</p>
+**[Try Dozo free → app.dozo.bot](https://app.dozo.bot/sign-up?lang=en)** · [Download](https://github.com/SSilistre-dev/dozo/releases/latest) · [Self-host](#run-it-yourself)
 
-<p align="center">Persistent AI bots, each with its own computer.</p>
+# AI bots with their own computer. They ask before they act.
 
-<p align="center">
-  <a href="https://dozo.bot">Hosted</a> ·
-  <a href="https://github.com/SSilistre-dev/dozo/releases/latest">Desktop app</a> ·
-  <a href="#run-it-yourself">Run it yourself</a> ·
-  <a href="/dozo/NOTICE">Licence</a>
-</p>
+**Asks before it sends, pays or signs in · Backup models take over when one runs out · Your own model key, on our server, yours or your desktop**
 
 ![A chat with a bot in Dozo: the bot plans an email, drafts it and waits for approval](/dozo/brand/assets/readme/chat.png)
+
+If you want this kind of bot on your own server, a ⭐ helps other people find it.
 
 Dozo gives you bots that stay around. Each one keeps its conversation, its memory and its routines,
 and works on a computer of its own. You talk to them like teammates, alone or in a group, and they
