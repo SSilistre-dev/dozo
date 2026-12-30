@@ -1,0 +1,27 @@
+appId: dev.ssilistre.dozo
+name: a fresh install reaches the sign-up form
+---
+- launchApp:
+    permissions:
+      notifications: deny
+- extendedWaitUntil:
+    visible: "Create your account|Sign in to Dozo|Could not load sign-in options"
+    timeout: 120000
+# The title is there with the error too, so the form itself is awaited.
+- repeat:
+    times: 5
+    while:
+      notVisible: "Email"
+    commands:
+      - runFlow:
+          when:
+            visible: "Could not load sign-in options"
+          commands:
+            - takeScreenshot: ios-options-error
+            - tapOn: "Retry"
+      - extendedWaitUntil:
+          visible: "Email|Could not load sign-in options"
+          timeout: 30000
+- extendedWaitUntil:
+    visible: "Email"
+    timeout: 30000

@@ -35,6 +35,22 @@ name: a new account starts with its first bot, named Dozo
       - assertVisible: "Pair with computer"
 - assertVisible: "(Use a c|C)ustom server.*"
 - tapOn: "Password"
+# iOS offers its own strong password in place of the keyboard and swallows what is typed over it:
+# its cross is pressed, as a person who wants an own password does.
+- runFlow:
+    when:
+      platform: iOS
+    commands:
+      - waitForAnimationToEnd
+      - takeScreenshot: a08-strong-password
+      - tapOn:
+          point: "91%,58%"
+      - waitForAnimationToEnd
+      - takeScreenshot: a08-strong-password-closed
+      - tapOn:
+          text: "Password"
+          optional: true
+      - waitForAnimationToEnd
 - inputText: ${PASSWORD}
 - waitForAnimationToEnd
 - takeScreenshot: a08-filled
@@ -47,6 +63,24 @@ name: a new account starts with its first bot, named Dozo
 - tapOn:
     text: "DON.T ALLOW|Don.t [Aa]llow"
     optional: true
+# When the sheet swallowed the letters all the same, the app says so and the person types again.
+- runFlow:
+    when:
+      visible: "Password must be at least.*"
+    commands:
+      - takeScreenshot: a08-too-short
+      - tapOn: "Show password"
+      - tapOn:
+          point: "40%,53%"
+      - waitForAnimationToEnd
+      - eraseText: 40
+      - inputText: ${PASSWORD}
+      - waitForAnimationToEnd
+      - takeScreenshot: a08-typed-again
+      - tapOn: "Create account"
+      - tapOn:
+          text: "Not Now"
+          optional: true
 - extendedWaitUntil:
     notVisible: "Create your account"
     timeout: 60000

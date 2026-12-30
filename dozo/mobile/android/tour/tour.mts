@@ -407,8 +407,8 @@ async function proof() {
   await watch("cold-start-offline");
 }
 
-async function iosSignIn() {
-  await batch("sign-in", ["ios-sign-in"]);
+async function iosSignIn(first = "ios-sign-in") {
+  await batch("sign-in", [first]);
   // Every failed try stays in the results; a clean new one gives the other screens their turn.
   for (let left = 3; left > 0 && results.at(-1)?.startsWith("FAIL"); left -= 1) {
     // biome-ignore lint/suspicious/noUndeclaredEnvVars: temporary tour script
@@ -416,7 +416,7 @@ async function iosSignIn() {
     await run("xcrun", ["simctl", "uninstall", "booted", APP_ID], 60_000);
     await run("xcrun", ["simctl", "keychain", "booted", "reset"], 60_000);
     await run("xcrun", ["simctl", "install", "booted", app], 120_000);
-    await batch("sign-in-again", ["ios-sign-in"]);
+    await batch("sign-in-again", [first]);
   }
   // Signed out, every screen after this would fail for the same reason and say nothing.
   if (results.at(-1)?.startsWith("FAIL")) throw new Error("never signed in: the other screens were not looked at");
@@ -518,7 +518,11 @@ const PARTS: Record<string, () => Promise<void>> = {
   "ios-new": () => iosPart(iosNew),
   "ios-dash": () => iosPart(iosLabs, iosDash),
   "ios-looks": () => iosPart(iosLabs, iosLooks),
-  "ios-signup": () => iosPart(iosSignUp),
+  "ios-signup": async () => {
+    await iosSignIn("ios-form");
+    await iosSignUp();
+    await noCrashReports();
+  },
   "ios-rest": async () => {
     await pairIos();
     await flow("b03-settings");
