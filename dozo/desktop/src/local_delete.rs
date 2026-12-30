@@ -247,6 +247,7 @@ pub fn clicked(app: &AppHandle) {
 /// "Use the server on this computer" among it.
 async fn forget(app: &AppHandle) {
     let was = {
+        let _turn = crate::SETTINGS_WRITE.lock().unwrap();
         let state = app.state::<crate::Config>();
         let mut config = state.0.lock().unwrap();
         let was = config.this_computer;

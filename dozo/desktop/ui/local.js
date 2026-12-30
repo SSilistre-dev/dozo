@@ -64,14 +64,16 @@ async function setUp() {
   let seen = null;
   for (;;) {
     const status = await invoke("local_progress", { seen });
-    seen = status;
     if (status.state === "ready") return connect(status.url);
     if (status.state === "off") return chooseServer(await invoke("current_server"));
     if (status.state === "failed") {
       el("failure").textContent = status.message;
       return show("failed");
     }
-    el("step").textContent = STEPS[status.state](status);
+    const step = el("step");
+    step.setAttribute("aria-live", status.state === seen?.state ? "off" : "polite");
+    step.textContent = STEPS[status.state](status);
+    seen = status;
   }
 }
 
@@ -80,7 +82,8 @@ async function useThisComputer() {
     await invoke("use_this_computer");
     setUp();
   } catch (reason) {
-    el("invalid").textContent = reason;
+    const alert = el("failed").hidden ? el("invalid") : el("failure");
+    alert.textContent = reason;
   }
 }
 

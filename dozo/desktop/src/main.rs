@@ -85,15 +85,45 @@ fn settings_file(app: &AppHandle) -> tauri::Result<PathBuf> {
     Ok(app.path().app_config_dir()?.join(settings::FILE))
 }
 
-/// Saves what the user chose, as it is when this turn comes: changes made at the same moment on
-/// other threads are written in order, and the choices themselves are never locked while the
-/// file is written.
-fn persist(app: &AppHandle) -> Result<(), String> {
-    static TURN: Mutex<()> = Mutex::new(());
-    let _turn = TURN.lock().unwrap();
-    let snapshot = app.state::<Config>().0.lock().unwrap().clone();
+// Take this before Config when changing a server or writing settings. Never hold Config
+// across a file write or either lock across an await.
+static SETTINGS_WRITE: Mutex<()> = Mutex::new(());
+
+fn write_settings(app: &AppHandle, snapshot: &Settings) -> Result<(), String> {
     let file = settings_file(app).map_err(|error| error.to_string())?;
-    settings::save(&file, &snapshot).map_err(|error| error.to_string())
+    settings::save(&file, snapshot).map_err(|error| error.to_string())
+}
+
+fn persist(app: &AppHandle) -> Result<(), String> {
+    let _turn = SETTINGS_WRITE.lock().unwrap();
+    let snapshot = app.state::<Config>().0.lock().unwrap().clone();
+    write_settings(app, &snapshot)
+}
+
+fn choose_server(app: &AppHandle, remote: Option<Url>) -> Result<bool, String> {
+    save_choice(&app.state::<Config>(), remote, |next| {
+        write_settings(app, next)
+    })
+}
+
+/// A missing remote address chooses this computer. Its address follows once it is ready.
+/// Keep the old choice visible until the write succeeds, even to a concurrent settings read.
+fn save_choice(
+    config: &Config,
+    remote: Option<Url>,
+    save: impl FnOnce(&Settings) -> Result<(), String>,
+) -> Result<bool, String> {
+    let _turn = SETTINGS_WRITE.lock().unwrap();
+    let mut next = config.0.lock().unwrap().clone();
+    let was_local = next.this_computer;
+    next.this_computer = remote.is_none();
+    next.server = remote.or(next.server);
+    save(&next)?;
+    // Zoom and other switches may have changed during the write.
+    let mut current = config.0.lock().unwrap();
+    current.this_computer = next.this_computer;
+    current.server = next.server;
+    Ok(was_local)
 }
 
 /// The file that says the app is restarting for an update, and so must open its window.
@@ -256,6 +286,7 @@ fn adopt_local(app: &AppHandle, url: &str) {
         return;
     };
     let changed = {
+        let _turn = SETTINGS_WRITE.lock().unwrap();
         let state = app.state::<Config>();
         let mut config = state.0.lock().unwrap();
         let changed = config.this_computer && config.server.as_ref() != Some(&server);
@@ -276,8 +307,7 @@ fn adopt_local(app: &AppHandle, url: &str) {
 /// `local_progress`. Off the main thread: a stop still under way is waited for first.
 #[tauri::command]
 async fn use_this_computer(app: AppHandle) -> Result<(), String> {
-    app.state::<Config>().0.lock().unwrap().this_computer = true;
-    persist(&app).map_err(|error| {
+    choose_server(&app, None).map_err(|error| {
         words::text("Could not save the choice: {error}").replace("{error}", &error.to_string())
     })?;
     let layout = local_layout(&app).map_err(|error| error.to_string())?;
@@ -314,20 +344,7 @@ fn current_server(app: AppHandle) -> Option<String> {
 #[tauri::command]
 async fn set_server(app: AppHandle, address: String) -> Result<String, String> {
     let server = parse_server(&address).map_err(words::text)?;
-    let (previous, was_this_computer) = {
-        let state = app.state::<Config>();
-        let mut config = state.0.lock().unwrap();
-        let previous = config.server.replace(server.clone());
-        (
-            previous,
-            std::mem::replace(&mut config.this_computer, false),
-        )
-    };
-    persist(&app).map_err(|error| {
-        let state = app.state::<Config>();
-        let mut config = state.0.lock().unwrap();
-        config.server = previous;
-        config.this_computer = was_this_computer;
+    let was_this_computer = choose_server(&app, Some(server.clone())).map_err(|error| {
         words::text("Could not save the address: {error}").replace("{error}", &error.to_string())
     })?;
     if was_this_computer {
@@ -1339,7 +1356,55 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-    use super::OPEN_SETTINGS_IN_PAGE;
+    use super::{Config, OPEN_SETTINGS_IN_PAGE, Settings, Url, save_choice};
+    use std::sync::Mutex;
+
+    fn failed_choice(was_local: bool, remote: Option<Url>) {
+        let old = Settings {
+            server: Some(Url::parse("https://old.example/").unwrap()),
+            this_computer: was_local,
+            ..Settings::default()
+        };
+        let config = Config(Mutex::new(old.clone()));
+        let mut during = None;
+        let result = save_choice(&config, remote, |_| {
+            during = Some(config.0.try_lock().unwrap().clone());
+            Err("disk full".into())
+        });
+        assert_eq!(result.unwrap_err(), "disk full");
+        assert_eq!(*config.0.lock().unwrap(), old);
+        assert_eq!(during.as_ref(), Some(&old));
+    }
+
+    #[test]
+    fn a_failed_local_choice_keeps_the_previous_server() {
+        failed_choice(false, None);
+        failed_choice(true, None);
+    }
+
+    #[test]
+    fn a_failed_remote_choice_is_never_visible_to_other_threads() {
+        failed_choice(true, Some(Url::parse("https://new.example/").unwrap()));
+    }
+
+    #[test]
+    fn a_saved_choice_preserves_changes_made_during_the_write() {
+        let config = Config(Mutex::new(Settings::default()));
+        let server = Url::parse("https://new.example/").unwrap();
+        assert!(!save_choice(&config, None, |_| Ok(())).unwrap());
+        let was_local = save_choice(&config, Some(server.clone()), |next| {
+            assert!(!next.this_computer);
+            assert_eq!(next.server.as_ref(), Some(&server));
+            config.0.try_lock().unwrap().zoom = Some(110);
+            Ok(())
+        })
+        .unwrap();
+        assert!(was_local);
+        let current = config.0.lock().unwrap();
+        assert!(!current.this_computer);
+        assert_eq!(current.server.as_ref(), Some(&server));
+        assert_eq!(current.zoom, Some(110));
+    }
 
     #[test]
     fn settings_open_in_the_page_without_a_reload_and_without_losing_other_overlays_params() {
