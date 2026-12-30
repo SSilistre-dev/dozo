@@ -158,8 +158,8 @@ export function dozoEachCounts(results: readonly DozoEachResult[]) {
 /** What one press does to several approval rules. */
 export type DozoRuleChoice = ActionApprovalRule["effect"] | "remove";
 
-/** What one press does to several commands. */
-export type DozoCommandChoice = DozoCommandRule["effect"] | "remove";
+/** What one press does to several commands. Allowing arguments is chosen on the command's own row. */
+export type DozoCommandChoice = "allow" | "block" | "remove";
 
 /** Whether one press over several approval rules acts on this rule: a removal always does. */
 export function dozoApprovalRuleOffers(rule: ActionApprovalRule, choice: DozoRuleChoice): boolean {
@@ -255,7 +255,7 @@ export function dozoChangeCommands(
   choice: DozoCommandChoice,
   calls: {
     remove: (id: string) => Promise<unknown>;
-    update: (id: string, effect: DozoCommandRule["effect"]) => Promise<unknown>;
+    update: (id: string, effect: Exclude<DozoCommandChoice, "remove">) => Promise<unknown>;
   },
 ): Promise<DozoEachResult[]> {
   return dozoEach(
