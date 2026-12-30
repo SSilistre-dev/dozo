@@ -38,7 +38,7 @@ test("plan screen: Premium at the server's price, coming soon, and nothing to su
   expect(premium?.onSale, "Premium is not on sale yet").toBe(false);
   expect(plans.find((p) => p.tier === "max")?.offered, "no Premium Plus offer").toBe(false);
   const billing = await fakeBilling(page, plans);
-  await openBot(page, readWorld().chiefId, "Chief");
+  await openBot(page, readWorld().chiefId, "Dozo");
   await page.goto("/app?settings=billing");
   const settings = page.getByTestId("user-settings");
   await expectComingSoon(settings, premium);
@@ -75,7 +75,7 @@ test("?billing=canceled: back from the payment page, Billing opens again", async
   browser,
 }) => {
   await fakeBilling(page, await serverPlans(browser));
-  await openBot(page, readWorld().chiefId, "Chief");
+  await openBot(page, readWorld().chiefId, "Dozo");
   await page.goto("/app?billing=canceled");
   await expect(page).toHaveURL(/settings=billing/);
   await expect(page).not.toHaveURL(/billing=canceled/);
@@ -101,7 +101,7 @@ test("plan limit: a full shared space refuses the upload and says so", async ({
           })
         : route.fallback(),
   );
-  await openBot(page, readWorld().chiefId, "Chief");
+  await openBot(page, readWorld().chiefId, "Dozo");
   await page
     .locator('input[type="file"]')
     .first()
@@ -110,7 +110,7 @@ test("plan limit: a full shared space refuses the upload and says so", async ({
       mimeType: "text/plain",
       buffer: Buffer.from("e2e"),
     });
-  const composer = page.getByRole("combobox", { name: "Message Chief" });
+  const composer = page.getByRole("combobox", { name: "Message Dozo" });
   await composer.fill("With a file");
   await composer.press("Enter");
   await expect(page.getByText(/^Shared space is full/).first()).toBeVisible();

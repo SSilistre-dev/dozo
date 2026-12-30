@@ -71,8 +71,8 @@ test("model pool: a run moves to the next connection when one runs out", async (
     const toggle = settings.getByRole("switch", { name: SWITCH });
     await expect(toggle).toBeChecked();
 
-    await openBot(page, botId, "Chief");
-    const composer = page.getByRole("combobox", { name: "Message Chief" });
+    await openBot(page, botId, "Dozo");
+    const composer = page.getByRole("combobox", { name: "Message Dozo" });
     const asked = `Hello again ${Math.random().toString(36).slice(2, 7)}`;
     await composer.fill(asked);
     await composer.press("Enter");

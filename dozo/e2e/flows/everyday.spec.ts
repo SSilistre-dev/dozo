@@ -120,7 +120,7 @@ test("everyday: a saved login is made, changed after confirming it's you, and re
   test.setTimeout(180_000);
   const world = readWorld();
   const site = `shop-${Math.random().toString(36).slice(2, 7)}.example.test`;
-  await openBot(page, world.chiefId, "Chief");
+  await openBot(page, world.chiefId, "Dozo");
   await openUserSettings(page, "vault");
   const settings = page.getByTestId("user-settings");
 

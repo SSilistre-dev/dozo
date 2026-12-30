@@ -7,7 +7,7 @@ export const bots: Surface[] = [
     name: "bot panel: profile, computer card, routines",
     group: "bot",
     async reach({ page, world }) {
-      await openBot(page, world.chiefId, "Chief");
+      await openBot(page, world.chiefId, "Dozo");
       await openBotPanel(page);
       await expect(page.getByTestId("routine-create-button")).toBeVisible();
     },
@@ -16,7 +16,7 @@ export const bots: Surface[] = [
     name: "bot panel: more actions (export, clear conversation)",
     group: "bot",
     async reach({ page, world, scan, scanDownload }) {
-      await openBot(page, world.chiefId, "Chief");
+      await openBot(page, world.chiefId, "Dozo");
       await openBotPanel(page);
       await page.getByRole("button", { name: "More actions" }).click();
       await expect(page.getByRole("menuitem", { name: "Export" })).toBeVisible();
@@ -38,7 +38,7 @@ export const bots: Surface[] = [
     name: "bot panel: avatar studio",
     group: "bot",
     async reach({ page, world, scan }) {
-      await openBot(page, world.chiefId, "Chief");
+      await openBot(page, world.chiefId, "Dozo");
       await openBotPanel(page);
       await page.getByTestId("avatar-studio-trigger").click();
       await expect(page.getByTestId("avatar-studio")).toBeVisible();
@@ -56,7 +56,7 @@ export const bots: Surface[] = [
     name: "bot panel: edit name",
     group: "bot",
     async reach({ page, world }) {
-      await openBot(page, world.chiefId, "Chief");
+      await openBot(page, world.chiefId, "Dozo");
       await openBotPanel(page);
       await page.getByRole("button", { name: "Edit name" }).click();
       await expect(
@@ -68,7 +68,7 @@ export const bots: Surface[] = [
     name: "bot panel: settings (every section unfolded)",
     group: "bot",
     async reach({ page, world, scan }) {
-      await openBot(page, world.chiefId, "Chief");
+      await openBot(page, world.chiefId, "Dozo");
       await openBotSettings(page);
       await scan("settings open");
       await expandAll(page.getByTestId("bot-settings"));
@@ -78,7 +78,7 @@ export const bots: Surface[] = [
     name: "bot panel: new routine editor",
     group: "bot",
     async reach({ page, world, scan }) {
-      await openBot(page, world.chiefId, "Chief");
+      await openBot(page, world.chiefId, "Dozo");
       await openBotPanel(page);
       await page.getByTestId("routine-create-button").click();
       await expect(page.getByRole("button", { name: "Add trigger" })).toBeVisible();

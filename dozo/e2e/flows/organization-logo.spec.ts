@@ -39,7 +39,7 @@ test("organization logo: upload in settings, shown in the sidebar header, remove
 }) => {
   const world = readWorld();
   await page.addInitScript((key) => localStorage.setItem(key, "dark"), APPEARANCE_KEY);
-  await openBot(page, world.chiefId, "Chief");
+  await openBot(page, world.chiefId, "Dozo");
   await expect(page.getByTestId("organization-mark")).toHaveCount(0);
 
   const settings = await openUserSettings(page, "organization");
@@ -60,7 +60,7 @@ test("organization logo: upload in settings, shown in the sidebar header, remove
 
   await page.evaluate((key) => localStorage.setItem(key, "light"), APPEARANCE_KEY);
   await page.addInitScript((key) => localStorage.setItem(key, "light"), APPEARANCE_KEY);
-  await openBot(page, world.chiefId, "Chief");
+  await openBot(page, world.chiefId, "Dozo");
   await expect(sidebarLogo(page)).toBeVisible();
   await shot(page, "3-sidebar-light");
   const again = await openUserSettings(page, "organization");

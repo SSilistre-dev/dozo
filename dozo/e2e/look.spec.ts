@@ -46,7 +46,7 @@ function tokenColor(page: Page, token: string) {
 }
 
 test("the theme file is loaded and follows the chosen appearance", async ({ page, theme }) => {
-  await openBot(page, readWorld().chiefId, "Chief");
+  await openBot(page, readWorld().chiefId, "Dozo");
   await expect(page.locator("html")).toHaveAttribute("data-theme", theme);
   const response = await page.request.get("/instance-theme.css");
   expect(response.ok(), `instance theme answered ${response.status()}`).toBe(true);
@@ -63,7 +63,7 @@ test("the sidebar shows Dozo characters in two-line rows under the wordmark and 
   page,
 }) => {
   const world = readWorld();
-  await openBot(page, world.chiefId, "Chief");
+  await openBot(page, world.chiefId, "Dozo");
   const rows = page.locator(ROW);
   await expect(rows.first()).toBeVisible();
   expect(await rows.count()).toBeGreaterThanOrEqual(3);
@@ -104,7 +104,7 @@ test("a bot's extra chats sit under its row, lined up with its name, in the rows
   theme,
 }) => {
   const world = readWorld();
-  await openBot(page, world.chiefId, "Chief");
+  await openBot(page, world.chiefId, "Dozo");
   const { chat } = await rpc<{ chat: { id: string } }>(page, "dozoChats/create", {
     botId: world.chiefId,
     name: "Look",
@@ -141,7 +141,7 @@ test("a bot's extra chats sit under its row, lined up with its name, in the rows
 test("the collapsed sidebar stacks its two equal buttons above the bots, without overlap", async ({
   page,
 }) => {
-  await openBot(page, readWorld().chiefId, "Chief");
+  await openBot(page, readWorld().chiefId, "Dozo");
   const header = page.locator(HEADER);
   await header.hover();
   await page.getByTestId("minimize-bots-sidebar").click();
@@ -189,7 +189,7 @@ test("the collapsed sidebar stacks its two equal buttons above the bots, without
 test("the chat is a narrow column of tonal bubbles with a one-pill composer in the bot's colour", async ({
   page,
 }) => {
-  await openBot(page, readWorld().chiefId, "Chief");
+  await openBot(page, readWorld().chiefId, "Dozo");
   const bubble = page.getByTestId("message-bot-bubble").first();
   await expect(bubble).toBeVisible();
   expect(await bubble.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe(CLEAR);
@@ -210,7 +210,7 @@ test("the chat is a narrow column of tonal bubbles with a one-pill composer in t
   );
 
   // The send button wears the bot's identity colour, one value per theme, as your bubbles do.
-  const draft = page.getByRole("combobox", { name: "Message Chief" });
+  const draft = page.getByRole("combobox", { name: "Message Dozo" });
   await draft.fill("hello");
   const send = page.getByRole("button", { name: "Send", exact: true });
   await expect(send).toBeEnabled();
@@ -219,7 +219,7 @@ test("the chat is a narrow column of tonal bubbles with a one-pill composer in t
 });
 
 test("the chat header and the bot panel show the bot's character", async ({ page }) => {
-  await openBot(page, readWorld().chiefId, "Chief");
+  await openBot(page, readWorld().chiefId, "Dozo");
   const trigger = page.getByTestId("bot-settings-trigger");
   await expect(trigger.locator(".dozo-avatar")).toBeVisible();
   await expect(trigger).toHaveCSS("height", "39px");
@@ -245,7 +245,7 @@ test("the colour picked for a new bot is the one its preview, its row and its ch
     avatar.evaluate((el) => (el as HTMLElement).style.getPropertyValue("--dozo-tile"));
   const wanted = (hex: string) =>
     hex.toLowerCase() === "#ffffff" ? "var(--dozo-body)" : hex.toLowerCase();
-  await openBot(page, readWorld().chiefId, "Chief");
+  await openBot(page, readWorld().chiefId, "Dozo");
   await page
     .getByTestId("create-menu-trigger")
     .or(page.getByRole("button", { name: "Create" }))
@@ -373,7 +373,7 @@ test("a chat whose history is still on its way never shows the empty chat's drag
     await page.waitForTimeout(2_500);
     await route.continue();
   });
-  await openBot(page, world.chiefId, "Chief");
+  await openBot(page, world.chiefId, "Dozo");
   await page.locator(`[data-roster-bot-id="${world.scoutId}"]`).click();
   await expect(page).toHaveURL(new RegExp(`/app/${world.scoutId}`));
   const dragon = page.locator(".dozo-dragon-asleep");
@@ -502,7 +502,7 @@ test("tables, files and questions in the thread share the card surface", async (
 });
 
 test("settings sit on one tonal sheet with the nav in three groups", async ({ page }) => {
-  await openBot(page, readWorld().chiefId, "Chief");
+  await openBot(page, readWorld().chiefId, "Dozo");
   const settings = await openUserSettings(page);
   await expect(settings).toHaveCSS("border-radius", "14px");
   await expect(settings).toHaveCSS("background-color", await tokenColor(page, "--background"));
@@ -521,7 +521,7 @@ test("settings sit on one tonal sheet with the nav in three groups", async ({ pa
 });
 
 test("menus share one surface and a destructive item is a red word", async ({ page }) => {
-  await openBot(page, readWorld().chiefId, "Chief");
+  await openBot(page, readWorld().chiefId, "Dozo");
   const popover = await tokenColor(page, "--popover");
   const account = await openAccountMenu(page);
   await expect(account).toHaveCSS("border-radius", "16px");
@@ -613,7 +613,7 @@ test.describe("on a 2x screen", () => {
     page,
     theme,
   }) => {
-    await openBot(page, readWorld().chiefId, "Chief");
+    await openBot(page, readWorld().chiefId, "Dozo");
     const row = page.locator(`${ROW}[aria-current="page"]`);
     const surfaces: Record<string, Locator> = {};
 
@@ -655,7 +655,7 @@ test.describe("on a 2x screen", () => {
     } finally {
       await rpc(page, "dozoChats/archive", { chatId: chat.id, archived: true });
     }
-    await openBot(page, world.chiefId, "Chief");
+    await openBot(page, world.chiefId, "Dozo");
 
     const account = await openAccountMenu(page);
     state.popover = await scrollState(account);
@@ -717,7 +717,7 @@ async function tabTo(page: Page, selector: string) {
 }
 
 test("keyboard focus and errors stay visible in the quiet controls", async ({ page }) => {
-  await openBot(page, readWorld().chiefId, "Chief");
+  await openBot(page, readWorld().chiefId, "Dozo");
   const settings = await openUserSettings(page);
   const focusRing = async () =>
     page.evaluate(() => {
@@ -744,7 +744,7 @@ test("keyboard focus and errors stay visible in the quiet controls", async ({ pa
 });
 
 test("a selected option keeps the room upstream leaves for its tick", async ({ page }) => {
-  await openBot(page, readWorld().chiefId, "Chief");
+  await openBot(page, readWorld().chiefId, "Dozo");
   const settings = await openUserSettings(page);
   await settings.locator('[data-slot="select-trigger"]').first().click();
   const item = page.locator('[data-slot="select-item"][data-selected]').first();
@@ -767,7 +767,7 @@ test("a selected option keeps the room upstream leaves for its tick", async ({ p
 test("full-screen dialogs and ones with their own corners keep upstream's shape", async ({
   page,
 }) => {
-  await openBot(page, readWorld().chiefId, "Chief");
+  await openBot(page, readWorld().chiefId, "Dozo");
   // The classes upstream gives the plan wall, a peer conversation, and a dialog with its own
   // corners, on a dialog element: none of them is turned into the 14px tonal sheet.
   const shapes = await page.evaluate(() => {
@@ -795,7 +795,7 @@ test("full-screen dialogs and ones with their own corners keep upstream's shape"
 });
 
 test("a popover filled edge to edge keeps its edge (the model picker)", async ({ page }) => {
-  await openBot(page, readWorld().chiefId, "Chief");
+  await openBot(page, readWorld().chiefId, "Dozo");
   await openBotSettings(page);
   await page
     .getByTestId("side-panel")

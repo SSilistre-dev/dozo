@@ -76,8 +76,8 @@ test("backup replies: a resting main model says when it opens again", async ({
       backups: [choice(good)],
     });
 
-    await openBot(page, botId, "Chief");
-    const composer = page.getByRole("combobox", { name: "Message Chief" });
+    await openBot(page, botId, "Dozo");
+    const composer = page.getByRole("combobox", { name: "Message Dozo" });
     const asked = `Hello again ${Math.random().toString(36).slice(2, 7)}`;
     await composer.fill(asked);
     await composer.press("Enter");
@@ -93,7 +93,7 @@ test("backup replies: a resting main model says when it opens again", async ({
         ([key, value]) => localStorage.setItem(key, value),
         [APPEARANCE_KEY, theme],
       );
-      await openBot(page, botId, "Chief");
+      await openBot(page, botId, "Dozo");
       const settings = await openUserSettings(page, "models");
       const main = settings.getByTestId("model-role-main").getByTestId("model-role-row-1");
       await expect(main).toContainText(/Opens at /);

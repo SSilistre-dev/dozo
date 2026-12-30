@@ -45,7 +45,7 @@ test("messages sent while the first is on its way go out after it, in the order 
   page,
 }) => {
   const world = readWorld();
-  await openBot(page, world.chiefId, "Chief");
+  await openBot(page, world.chiefId, "Dozo");
   const sends = await holdSends(page);
   const stamp = Date.now();
   const words = [`First ${stamp}`, `Second ${stamp}`, `Third ${stamp}`];
@@ -80,7 +80,7 @@ test("messages sent while the first is on its way go out after it, in the order 
     )
     .toBe(false);
   // Stored, each once, still in order, and none of them is left in the composer.
-  await openBot(page, world.chiefId, "Chief");
+  await openBot(page, world.chiefId, "Dozo");
   await expect(composerField(page)).toHaveValue("");
   for (const text of words)
     await expect(transcript.getByText(text, { exact: true })).toHaveCount(1);
@@ -94,7 +94,7 @@ test("when the first message fails, the ones behind it are not sent and come bac
 }) => {
   guard.allow(/rpc\/threads\/send/, "the scenario makes the server refuse the first message");
   const world = readWorld();
-  await openBot(page, world.chiefId, "Chief");
+  await openBot(page, world.chiefId, "Dozo");
   const sends = await holdSends(page);
   const stamp = Date.now();
   const first = `Will fail ${stamp}`;

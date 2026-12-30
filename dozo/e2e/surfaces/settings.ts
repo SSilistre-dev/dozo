@@ -126,7 +126,7 @@ export const settings: Surface[] = SETTINGS.map((id) => ({
   group: "settings",
   covers: [`settings:${id}`],
   async reach(ctx) {
-    await openBot(ctx.page, ctx.world.chiefId, "Chief");
+    await openBot(ctx.page, ctx.world.chiefId, "Dozo");
     await openUserSettings(ctx.page, id);
     await expect(ctx.page.getByTestId("user-settings")).toBeVisible();
     await ctx.scan("page");
@@ -170,7 +170,7 @@ export const hiddenSections: Surface = {
         if (body.json) body.json.enabled = true;
       }),
     );
-    await openBot(page, world.chiefId, "Chief");
+    await openBot(page, world.chiefId, "Dozo");
     for (const id of ["wallet", "messaging", "computer", "billing"] as const) {
       await openUserSettings(page, id);
       await scan(`section ${id}`);

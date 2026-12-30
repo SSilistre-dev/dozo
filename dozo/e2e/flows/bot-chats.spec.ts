@@ -47,7 +47,7 @@ async function archive(page: Page, row: string, botId: string) {
 test("bot chats: a second chat with a bot, from its row to archive", async ({ page }) => {
   const world = readWorld();
   await page.addInitScript((key) => localStorage.setItem(key, "light"), APPEARANCE_KEY);
-  await openBot(page, world.chiefId, "Chief");
+  await openBot(page, world.chiefId, "Dozo");
   await expect(page.locator(`[data-dozo-bot-chats="${world.chiefId}"]`)).toHaveCount(0);
   const mainReplies = await page.getByTestId("message-bot-bubble").count();
 
@@ -55,7 +55,7 @@ test("bot chats: a second chat with a bot, from its row to archive", async ({ pa
   // Named by when it began, so it reads apart from the action that made it.
   await expect(page.getByTestId("dozo-chat-switcher")).not.toContainText("New chat");
   await expect(page.locator(row)).toContainText(/\d/);
-  const composer = page.getByRole("combobox", { name: "Message Chief" });
+  const composer = page.getByRole("combobox", { name: "Message Dozo" });
   const replies = page.getByTestId("message-bot-bubble");
   await expect(replies).toHaveCount(0);
   await composer.fill("Plan the garden");
@@ -104,7 +104,7 @@ test("bot chats: a second chat with a bot, from its row to archive", async ({ pa
   for (const chat of ["no-such-chat", chatId]) {
     await page.goto(`/app/${world.chiefId}?chat=${chat}`);
     await expect(page).toHaveURL(new RegExp(`/app/${world.chiefId}$`));
-    await expect(page.getByRole("combobox", { name: "Message Chief" })).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "Message Dozo" })).toBeVisible();
   }
 });
 
@@ -113,9 +113,9 @@ test("bot chats: the sidebar, the header's chats and a chat's menu in the dark",
 }) => {
   const world = readWorld();
   await page.addInitScript((key) => localStorage.setItem(key, "dark"), APPEARANCE_KEY);
-  await openBot(page, world.chiefId, "Chief");
+  await openBot(page, world.chiefId, "Dozo");
   const { row } = await newChat(page, world.chiefId);
-  const composer = page.getByRole("combobox", { name: "Message Chief" });
+  const composer = page.getByRole("combobox", { name: "Message Dozo" });
   await composer.fill("Plan the garden");
   await composer.press("Enter");
   await expect(page.getByTestId("message-bot-bubble")).toHaveCount(1, { timeout: 60_000 });
@@ -124,7 +124,7 @@ test("bot chats: the sidebar, the header's chats and a chat's menu in the dark",
   // The header's chats: the bot's main chat, this one, and New chat.
   await page.getByTestId("dozo-chat-switcher").click();
   const chats = page.getByRole("menu");
-  await expect(chats.getByRole("menuitem", { name: "Chief" })).toBeVisible();
+  await expect(chats.getByRole("menuitem", { name: "Dozo" })).toBeVisible();
   await expect(chats.getByRole("menuitem", { name: "New chat" }).last()).toBeVisible();
   await shot(page, "app-chats-new-dark");
   await page.keyboard.press("Escape");

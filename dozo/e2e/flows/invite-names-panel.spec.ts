@@ -76,16 +76,16 @@ test("bot panel: a page load at phone width shows the chat, not the panel left o
 }) => {
   const world = readWorld();
   const profile = page.getByTestId("bot-settings").getByTestId("bot-profile-header");
-  await openBot(page, world.chiefId, "Chief");
+  await openBot(page, world.chiefId, "Dozo");
   await openBotPanel(page);
-  await openBot(page, world.chiefId, "Chief");
+  await openBot(page, world.chiefId, "Dozo");
   await expect(profile).toBeVisible();
 
   await page.setViewportSize({ width: 390, height: 844 });
-  await openBot(page, world.chiefId, "Chief");
+  await openBot(page, world.chiefId, "Dozo");
   // The saved panel came back right after the chat drew; give it that moment before judging.
   await page.waitForTimeout(2_000);
   await expect(profile).toBeHidden();
-  await expect(page.getByPlaceholder("Message Chief")).toBeVisible();
+  await expect(page.getByPlaceholder("Message Dozo")).toBeVisible();
   await shot(page, "narrow-chat");
 });

@@ -31,7 +31,7 @@ async function shot(page: Page, name: string) {
  */
 test("calendar file: sent in a chat, shown as its event, one tap to download", async ({ page }) => {
   const world = readWorld();
-  await openBot(page, world.chiefId, "Chief");
+  await openBot(page, world.chiefId, "Dozo");
   await page
     .getByTestId("composer-bar")
     .locator('input[type="file"]')
@@ -40,7 +40,7 @@ test("calendar file: sent in a chat, shown as its event, one tap to download", a
       mimeType: "text/calendar",
       buffer: Buffer.from(EVENT),
     });
-  const message = page.getByPlaceholder("Message Chief");
+  const message = page.getByPlaceholder("Message Dozo");
   await message.fill("Hotel reservation");
   await page.keyboard.press("Enter");
 

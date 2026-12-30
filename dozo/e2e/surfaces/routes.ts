@@ -156,10 +156,11 @@ export const routes: Surface[] = [
     },
   },
   {
-    name: "workspace apps: mail, calendar, board, collections (after switching them on in Labs)",
+    name: "workspace apps: dashboard, mail, calendar (after switching them on in Labs), collections",
     group: "routes",
     once: true,
     covers: [
+      "route:/app/dashboard",
       "route:/app/mail",
       "route:/app/calendar",
       "route:/app/board",
@@ -167,12 +168,12 @@ export const routes: Surface[] = [
       "route:/app/collections/:collectionId",
     ],
     async reach({ page, world, scan }) {
-      await openBot(page, world.chiefId, "Chief");
+      await openBot(page, world.chiefId, "Dozo");
       // The apps are switched on for the visit and back off at the end, so later screens start from
       // the surface a new account has.
       const switchApps = async (on: boolean) => {
         await gotoStable(page, `/app/${world.chiefId}?settings=labs`);
-        for (const app of ["mail", "calendar", "board", "collections"]) {
+        for (const app of ["dashboard", "mail", "calendar"]) {
           const toggle = page.getByTestId(`lab-${app}-toggle`);
           await expect(toggle).toBeVisible();
           if ((await toggle.getAttribute("aria-checked")) !== String(on)) await toggle.click();
@@ -185,6 +186,10 @@ export const routes: Surface[] = [
       const heading = (name: string) => page.getByRole("heading", { name, exact: true });
       await switchApps(true);
       try {
+        await gotoStable(page, "/app/dashboard");
+        await expect(page.getByTestId("dashboard-page")).toBeVisible();
+        await expect(page.getByRole("button", { name: "Resolved" })).toBeVisible();
+        await scan("dashboard");
         await gotoStable(page, "/app/mail");
         await expect(page.getByTestId("mail-page")).toBeVisible();
         await scan("mail");
@@ -192,9 +197,8 @@ export const routes: Surface[] = [
         await expect(heading("Calendar")).toBeVisible();
         await scan("calendar");
         await gotoStable(page, "/app/board");
-        await expect(page).toHaveURL(/\/app\/board/);
-        await scan("board");
-        await gotoStable(page, "/app/collections");
+        // Boards became lists: the old address opens the page of all lists.
+        await expect(page).toHaveURL(/\/app\/collections$/);
         await expect(heading("Lists")).toBeVisible();
         await scan("collections");
         // An unknown id falls back to the page of all lists.
