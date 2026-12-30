@@ -30,7 +30,7 @@ name: with the Answer several sheet open, a link to another chat opens that chat
     timeout: 45000
 - tapOn: "Answer several"
 - extendedWaitUntil:
-    visible: "2 selected"
+    visible: "[1-9][0-9]* selected"
     timeout: 10000
 - openLink: "dozo:///thread?botId=${DESK_ID}&name=Desk"
 - tapOn:

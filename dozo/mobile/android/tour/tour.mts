@@ -155,7 +155,9 @@ const pendingCard = () =>
   );
 const NEW_SCREENS = ["n02-apps-menu", "n03-dashboard", "n04-mail", "n05-lists", "n06-calendar", "n07-bot-profile", "n08-new-chat-link", "n09-account"];
 const THEMES = ["theme-light", "screens-light", "theme-dark", "screens-dark"];
-const LAST = ["s08-language", "screens-tr", "s09-english", "a08-sign-up"];
+const DASHBOARD = ["n10-dashboard-back", "n11-dashboard-list-buttons"];
+const TURKISH = ["s08-language", "screens-tr"];
+const LAST = ["s09-english", "a08-sign-up"];
 
 async function act(name: string, ...cmds: string[][]) {
   for (const cmd of cmds) await adb(...cmd);
@@ -230,6 +232,15 @@ async function seed() {
     const b = await signUp(B, "Member");
     const team = await post(a, "spaces/create", { name: "Team" });
     vars.TEAM_ID = String(team.id);
+    if (part === "cards") {
+      // Payment tools are offered only to someone with a connected wallet (the test one here).
+      await post(b, "paymentWallet/connect", {});
+      for (let i = 0; i < 40; i++) {
+        if ((await post(b, "paymentWallet/status", {})).status === "connected") break;
+        await sleep(500);
+      }
+      say(`member wallet: ${(await post(b, "paymentWallet/status", {})).status}`);
+    }
     const link = await post(a, "spaces/invites/create", { spaceId: team.id });
     const token = new URL(String(link.url)).pathname.split("/").pop() ?? "";
     await post(b, "spaces/invites/accept", { token });
@@ -403,11 +414,20 @@ const PARTS: Record<string, () => Promise<void>> = {
     await flow("n01-labs");
     await labsSaved();
     await pendingCard();
-    await batch("new-screens", NEW_SCREENS);
+    // By itself, so a failure leaves the screen's tree behind.
+    await flow("n05-lists");
+    await batch("new-screens", NEW_SCREENS.filter((name) => name !== "n05-lists"));
+    await pendingCard();
+    await batch("dashboard", DASHBOARD);
     await batch("themes", THEMES);
     await act("font-largest", ["shell", "settings", "put", "system", "font_scale", "2.0"]);
     await batch("large", ["screens-large"]);
     await act("font-back", ["shell", "settings", "put", "system", "font_scale", "1.0"]);
+    await batch("turkish", TURKISH);
+    // The same on a phone whose own language and region are Turkish.
+    await act("phone-turkish", ["shell", "cmd", "locale", "set-app-locales", APP_ID, "--locales", "tr-TR"]);
+    await batch("turkish-phone", ["screens-tr-phone"]);
+    await act("phone-english", ["shell", "cmd", "locale", "set-app-locales", APP_ID, "--locales", "en-US"]);
     await batch("last", LAST);
   },
   "ios-all": async () => {
@@ -427,11 +447,15 @@ const PARTS: Record<string, () => Promise<void>> = {
     await labsSaved();
     await pendingCard();
     await batch("new-screens", NEW_SCREENS);
+    await pendingCard();
+    await batch("dashboard", DASHBOARD);
     await batch("themes", THEMES);
     await run("xcrun", ["simctl", "ui", "booted", "content_size", "accessibility-extra-large"], 60_000);
     await batch("large", ["screens-large"]);
     await run("xcrun", ["simctl", "ui", "booted", "content_size", "large"], 60_000);
+    await batch("turkish", TURKISH);
     await batch("last", LAST);
+    await batch("auth-again", ["ios-auth-again"]);
     await check("the app left no crash report", async () => {
       const count = await crashReports();
       return count === 0 || `${count} reports`;
@@ -577,6 +601,7 @@ async function main() {
     dataDir: process.env.DATA_DIR,
     apiHost: "0.0.0.0",
     apiUrl: API,
+    ...(part === "cards" ? { paymentWalletProvider: "emulator" } : {}),
   });
   startServer = () => serve({ fetch: handles.app.fetch, hostname: "0.0.0.0", port: API_PORT });
   server = startServer();

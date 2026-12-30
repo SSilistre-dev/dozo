@@ -1,0 +1,39 @@
+appId: dev.ssilistre.dozo
+name: what the buttons left over the dashboard list do (screenshots)
+---
+- openLink: "dozo:///"
+- waitForAnimationToEnd
+- openLink: "dozo:///dashboard"
+- extendedWaitUntil:
+    visible: "Pending \\(1\\)"
+    timeout: 30000
+- tapOn: "Guard"
+- extendedWaitUntil:
+    visible: "Allow once"
+    timeout: 20000
+- tapOn:
+    text: "Back"
+    index: 0
+- extendedWaitUntil:
+    notVisible: "Allow once"
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: n11-list
+- tapOn:
+    text: "Back"
+    index: 0
+    optional: true
+- waitForAnimationToEnd
+- takeScreenshot: n11-after-back
+- openLink: "dozo:///dashboard"
+- extendedWaitUntil:
+    visible: "Resolved"
+    timeout: 20000
+- waitForAnimationToEnd
+- takeScreenshot: n11-reopened
+- tapOn:
+    text: "Dismiss"
+    optional: true
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: n11-after-dismiss

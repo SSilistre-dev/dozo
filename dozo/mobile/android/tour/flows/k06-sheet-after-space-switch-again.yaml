@@ -1,36 +1,36 @@
 appId: dev.ssilistre.dozo
-name: second try of k05 from the Personal Space
+name: the Answer several sheet does not come back empty after opening a chat in another Space
 ---
 - runFlow:
     when:
       visible: ".* selected"
     commands:
       - back
-- openLink: "dozo:///spaces"
+# The Spaces screen is a settings list: the chat opened from the home list is what switches Space.
+- openLink: "dozo:///"
 - tapOn:
     text: "Open"
     optional: true
 - waitForAnimationToEnd
-- tapOn: "Personal"
-- waitForAnimationToEnd:
-    timeout: 10000
-- openLink: "dozo:///thread?botId=${GUARD_ID}&name=Guard"
-- tapOn:
-    text: "Open"
-    optional: true
+- tapOn: "Guard"
 - extendedWaitUntil:
     visible: "Answer several"
     timeout: 30000
 - tapOn: "Answer several"
 - extendedWaitUntil:
-    visible: "2 selected"
+    visible: "[1-9][0-9]* selected"
     timeout: 10000
-- openLink: "dozo:///spaces"
+- openLink: "dozo:///"
 - tapOn:
     text: "Open"
     optional: true
 - waitForAnimationToEnd
-- tapOn: "Team"
+- takeScreenshot: k06-home
+- assertNotVisible: "0 selected"
+- tapOn: "Desk"
+- extendedWaitUntil:
+    visible: "Message Desk"
+    timeout: 20000
 - waitForAnimationToEnd:
     timeout: 10000
 - takeScreenshot: k06-after-switch

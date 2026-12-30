@@ -10,7 +10,8 @@ name: the appearance picker switches light and dark everywhere
     direction: UP
     timeout: 15000
 - tapOn:
-    below: "Appearance"
+    text: "System|Light|Dark"
+    index: 0
 - waitForAnimationToEnd
 - takeScreenshot: s04-picker
 - tapOn: "Light"
@@ -33,7 +34,8 @@ name: the appearance picker switches light and dark everywhere
     direction: UP
     timeout: 15000
 - tapOn:
-    below: "Appearance"
+    text: "System|Light|Dark"
+    index: 0
 - tapOn: "Dark"
 - waitForAnimationToEnd
 - takeScreenshot: s04-general-dark

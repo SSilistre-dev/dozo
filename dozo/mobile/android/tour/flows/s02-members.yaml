@@ -16,6 +16,9 @@ name: Team's members list both people, invite asks for an email
     index: 0
 - waitForAnimationToEnd
 - takeScreenshot: s02-invite
+- tapOn: "Invite by email"
+- waitForAnimationToEnd
+- takeScreenshot: s02-invite-email
 - inputText: "not-an-email"
 - takeScreenshot: s02-invite-bad
 - back

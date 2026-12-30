@@ -1,0 +1,39 @@
+appId: dev.ssilistre.dozo
+name: sign out, a wrong password is refused, the right one signs in
+---
+- openLink: "dozo:///account"
+- scrollUntilVisible:
+    element: "Sign out"
+    direction: DOWN
+    timeout: 30000
+- tapOn: "Sign out"
+- runFlow:
+    when:
+      visible: "Sign out\\?|Are you sure.*"
+    commands:
+      - tapOn: "Sign out"
+- extendedWaitUntil:
+    visible: "Sign in to Dozo|Create your account|Welcome back"
+    timeout: 30000
+- runFlow:
+    when:
+      visible: "Create your account"
+    commands:
+      - tapOn: "Sign in"
+- takeScreenshot: ios-signed-out
+- runFlow: ios-wrong-password.yaml
+- runFlow:
+    file: creds.yaml
+    env:
+      MAIL: ${EMAIL}
+      PASS: ${PASSWORD}
+- extendedWaitUntil:
+    visible: "Scout|Not Now"
+    timeout: 60000
+- tapOn:
+    text: "Not Now"
+    optional: true
+- extendedWaitUntil:
+    visible: "Scout"
+    timeout: 30000
+- takeScreenshot: ios-signed-in-again

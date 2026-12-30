@@ -10,7 +10,8 @@ name: Dark theme picked in General
     direction: UP
     timeout: 15000
 - tapOn:
-    below: "Appearance"
+    text: "System|Light|Dark"
+    index: 0
 - waitForAnimationToEnd
 - takeScreenshot: theme-picker-dark
 - tapOn: "Dark"

@@ -25,6 +25,19 @@ name: the calendar lists the routine and a new event
 - tapOn: ".*Dentist.*"
 - waitForAnimationToEnd
 - takeScreenshot: n06-event-actions
-- tapOn:
-    text: "Close"
-    optional: true
+- assertVisible: "Mark done|MARK DONE"
+# iOS adds Close; Android has room for three buttons, so Back closes it there.
+- runFlow:
+    when:
+      visible: "Close"
+    commands:
+      - tapOn: "Close"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - back
+- waitForAnimationToEnd
+- assertNotVisible: "Mark done|MARK DONE"
+- assertVisible: "New event"
+- takeScreenshot: n06-closed

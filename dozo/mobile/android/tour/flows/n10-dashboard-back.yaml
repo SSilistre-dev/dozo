@@ -1,0 +1,26 @@
+appId: dev.ssilistre.dozo
+name: going back from a dashboard card gives the list its own header again
+---
+- openLink: "dozo:///dashboard"
+- tapOn:
+    text: "Open"
+    optional: true
+- extendedWaitUntil:
+    visible: "Pending \\(1\\)"
+    timeout: 30000
+- tapOn: "Guard"
+- extendedWaitUntil:
+    visible: "Allow once"
+    timeout: 20000
+- takeScreenshot: n10-card
+- tapOn:
+    text: "Back"
+    index: 0
+- extendedWaitUntil:
+    notVisible: "Allow once"
+    timeout: 10000
+- waitForAnimationToEnd
+- takeScreenshot: n10-list-again
+- assertVisible: "Resolved"
+- assertNotVisible: "Dismiss"
+- assertNotVisible: "Chat"

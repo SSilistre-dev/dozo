@@ -1,0 +1,7 @@
+appId: dev.ssilistre.dozo
+name: screens, Turkish on a phone set to Turkey
+---
+- runFlow:
+    file: screens.yaml
+    env:
+      TAG: trphone
