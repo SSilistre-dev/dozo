@@ -61,6 +61,19 @@ it("preloads the split chat shell after the gate, once per shared dependency", (
   ]);
 });
 
+it("leaves out an import the build did not bundle and follows a circular one once", () => {
+  const build = {
+    "assets/index.js": chunk("assets/index.js"),
+    "assets/app.js": chunk(
+      "assets/app.js",
+      ["https://cdn.example.test/lib.js", "assets/router.js"],
+      "/src/dozo-full-app.tsx",
+    ),
+    "assets/router.js": chunk("assets/router.js", ["assets/app.js"]),
+  };
+  expect(preloadFiles(build, "assets/index.js").app).toEqual(["assets/router.js", "assets/app.js"]);
+});
+
 it("names nothing when the build has neither chunk", () => {
   expect(preloadFiles({ "assets/index.js": chunk("assets/index.js") }, "assets/index.js")).toEqual({
     entry: [],

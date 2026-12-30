@@ -34,11 +34,11 @@ function filesOf(bundle: Bundle, facade: string, loaded: Set<string>): string[] 
   return [...closure(bundle, chunk.fileName)].filter((file) => !loaded.has(file)).reverse();
 }
 
+/** The styles of `files`, chunk names `closure` found. */
 function stylesOf(bundle: Bundle, files: Iterable<string>) {
   const styles = new Set<string>();
   for (const file of files) {
-    const chunk = bundle[file];
-    if (chunk?.type !== "chunk") continue;
+    const chunk = bundle[file] as BundleChunk;
     for (const css of chunk.viteMetadata?.importedCss ?? []) styles.add(css);
   }
   return styles;
