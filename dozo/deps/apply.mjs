@@ -5,7 +5,7 @@
 // The new lockfile must hold every upstream entry unchanged; the only additions allowed are the
 // listed packages in the importer and new package entries, each listed with the integrity pnpm
 // resolved. A result is cached per input, so a later stage of the same input needs no network.
-// Usage: node apply.mjs --root <staged tree> --cache <dir> [--list <file>]
+// Usage: node apply.mjs --root <staged tree> --cache <dir> [--list <file>] [--cache-only]
 // Exit 0 ok (or nothing listed), 2 failed, 64 usage.
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
@@ -250,7 +250,7 @@ export function run(argv, log = console.log, err = console.error) {
   const cache = arg("--cache");
   const listFile = arg("--list") ?? DEFAULT_LIST;
   if (!root || !cache) {
-    err("usage: apply.mjs --root <staged tree> --cache <dir> [--list <file>]");
+    err("usage: apply.mjs --root <staged tree> --cache <dir> [--list <file>] [--cache-only]");
     return 64;
   }
   const fail = (reason) => {
@@ -298,6 +298,8 @@ export function run(argv, log = console.log, err = console.error) {
   if (fs.existsSync(cached)) {
     after = fs.readFileSync(cached, "utf8");
   } else {
+    if (argv.includes("--cache-only"))
+      return restore(`no cached result for ${path.basename(listFile)} with these inputs`);
     const result = resolve(root, cache);
     if (result.status !== 0) {
       const output = tail(
