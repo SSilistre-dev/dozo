@@ -13,7 +13,8 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 vi.mock("react-native", () => ({
   ActivityIndicator: () => null,
   Alert: { alert: vi.fn() },
-  Pressable: ({ children }: { children?: ReactNode }) => createElement("button", null, children),
+  Pressable: ({ children }: { children?: ReactNode }) =>
+    createElement("button", { type: "button" }, children),
   StyleSheet: { create: <T,>(styles: T) => styles },
   Text: ({ children }: { children?: ReactNode }) => createElement("span", null, children),
   TextInput: () => null,

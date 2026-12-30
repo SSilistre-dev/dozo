@@ -374,14 +374,29 @@ it("points to the desktop app when the plan has no computer and none is paired",
 });
 
 it.each([
-  ["inside the desktop app", () => void (api.desktop = true)],
+  [
+    "inside the desktop app",
+    () => {
+      api.desktop = true;
+    },
+  ],
   [
     "with a paired device",
     () => void api.devices.mockResolvedValue({ devices: [{ deviceId: "d" }], phones: [] }),
   ],
   ["with a computer", () => void api.list.mockResolvedValue([tile("a", "stopped")])],
-  ["on a plan with a computer", () => void (api.billing = { ...api.billing, byokTier: "pro" })],
-  ["where nothing is billed", () => void (api.billing = null)],
+  [
+    "on a plan with a computer",
+    () => {
+      api.billing = { ...api.billing, byokTier: "pro" };
+    },
+  ],
+  [
+    "where nothing is billed",
+    () => {
+      api.billing = null;
+    },
+  ],
   ["when the devices fail to load", () => void api.devices.mockRejectedValue(new Error("down"))],
 ])("does not point to the desktop app %s", async (_name, arrange) => {
   api.list.mockResolvedValue([]);

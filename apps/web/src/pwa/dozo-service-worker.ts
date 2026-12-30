@@ -1,4 +1,3 @@
-import { settleWithTimeout } from "@rakazo/core/async";
 import type { ServiceWorkerScope } from "./service-worker";
 import {
   SKIP_WAITING,
@@ -29,8 +28,6 @@ export const BOOT_SCRIPTS = ["/theme.js", "/dozo-boot.js"];
 /** What upstream's navigation reads: never a waiting version, so it never waits for one. */
 const NOTHING_WAITING = { waiting: null };
 
-type Settled = { response: Response } | { error: unknown };
-
 /**
  * The network's answer, or after `NETWORK_WAIT_MS` the copy `cached` finds, when there is one;
  * without a copy it keeps waiting for the network. A network failure rejects as before.
@@ -40,16 +37,17 @@ export async function networkUnlessHung(
   request: Request,
   cached: () => Promise<Response | undefined>,
 ): Promise<Response> {
-  const network = scope.fetch(request).then(
-    (response): Settled => ({ response }),
-    (error: unknown): Settled => ({ error }),
-  );
-  const waited = await settleWithTimeout(network, NETWORK_WAIT_MS);
-  const first = waited === "done" ? await network : await Promise.race([network, cached()]);
-  if (first instanceof Response) return first;
-  const settled = first ?? (await network);
-  if ("error" in settled) throw settled.error;
-  return settled.response;
+  // This classic worker cannot import a chunk shared with the page. Start the cache
+  // lookup only if the network stalls, and let a faster network answer still win.
+  const network = scope.fetch(request);
+  return new Promise<Response>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      void Promise.resolve()
+        .then(cached)
+        .then((copy) => resolve(copy ?? network), reject);
+    }, NETWORK_WAIT_MS);
+    void network.then(resolve, reject).finally(() => clearTimeout(timer));
+  });
 }
 
 /**

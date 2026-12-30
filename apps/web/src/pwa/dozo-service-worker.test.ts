@@ -156,6 +156,23 @@ describe("dozo service worker", () => {
     expect(await sw.fetch("/assets/index-abc.js")).toBe("v1 /assets/index-abc.js");
   });
 
+  it("cancels the delayed cache read when the network has already answered or failed", async () => {
+    vi.useFakeTimers();
+    try {
+      const cached = vi.fn(async () => new Response("cached"));
+      const request = new Request(ORIGIN);
+      const response = new Response("fresh");
+      await expect(networkUnlessHung({ fetch: async () => response }, request, cached)).resolves.toBe(
+        response,
+      );
+      await expect(networkUnlessHung({ fetch: offline }, request, cached)).rejects.toThrow("offline");
+      await vi.advanceTimersByTimeAsync(NETWORK_WAIT_MS);
+      expect(cached).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("uses a late network response without waiting for a slower cache read", async () => {
     vi.useFakeTimers();
     try {
