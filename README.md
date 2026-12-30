@@ -1,12 +1,12 @@
 <!-- dozo:fork-notice:start -->
-> **Dozo** runs persistent AI bots, each with its own computer. Run it on your own server for free, or
-> use the hosted version (a free plan and paid plans). This repository is its
-> source code: source available, with Dozo's own files under the Elastic License 2.0 and the code it
-> builds on under Apache-2.0.
+> [!IMPORTANT]
+> **Looking for Dozo?** [Start with the Dozo README](.github/README.md) · [Try Dozo on the web](https://app.dozo.bot/sign-up?lang=en) · [Download the desktop app](https://github.com/SSilistre-dev/dozo/releases/latest) · [Get the iPhone app](https://apps.apple.com/app/dozo-bot/id6837702832)
 >
-> Dozo is an independent fork of [Rakazo](https://github.com/elie222/rakazo) and is not affiliated with or
-> endorsed by the Rakazo project. The text below is upstream's README. For how this fork is organised, see
-> [dozo/README.md](./dozo/README.md).
+> To run Dozo from this checkout, use `make up` and open the local URL it prints. See the [Dozo Docker guide](dozo/docker/README.md). The instructions below install Rakazo.
+>
+> Dozo is source available. Dozo's own files are covered by the [Elastic License 2.0](dozo/LICENSE). Upstream code retains its [Apache License 2.0](LICENSE). See the [notice](dozo/NOTICE).
+>
+> Dozo is an independent fork of [Rakazo](https://github.com/elie222/rakazo) and is not affiliated with or endorsed by the Rakazo project.
 <!-- dozo:fork-notice:end -->
 
 # Rakazo

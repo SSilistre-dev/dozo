@@ -1,97 +1,54 @@
-<p align="center">
-  <img src="/dozo/brand/assets/readme/logo.png" alt="Dozo" width="240">
-</p>
+<h1 align="center"><a href="https://dozo.bot/"><img src="/dozo/brand/assets/readme/logo.png" alt="Dozo" width="180"></a></h1>
 
-<p align="center">Persistent AI bots, each with its own computer.</p>
+<p align="center"><strong>AI bots that can use a computer and run tasks on a schedule.</strong></p>
 
 <p align="center">
-  <a href="https://dozo.bot">Hosted</a> ·
-  <a href="https://github.com/SSilistre-dev/dozo/releases/latest">Desktop app</a> ·
-  <a href="#run-it-yourself">Run it yourself</a> ·
-  <a href="/dozo/NOTICE">Licence</a>
+  <a href="https://app.dozo.bot/sign-up?lang=en">Try on the web</a> ·
+  <a href="https://github.com/SSilistre-dev/dozo/releases/latest">Download for desktop</a> ·
+  <a href="https://apps.apple.com/app/dozo-bot/id6837702832">Get the iPhone app</a> ·
+  <a href="#run-it-yourself">Self-host</a>
 </p>
 
-![A chat with a bot in Dozo: the bot plans an email, drafts it and waits for approval](/dozo/brand/assets/readme/chat.png)
+> Every Monday, check `signups.csv` for new customers and draft an email about the pricing change. Let me review it before you send it.
 
-Dozo gives you bots that stay around. Each one keeps its conversation, its memory and its routines,
-and works on a computer of its own. You talk to them like teammates, alone or in a group, and they
-ask before they do anything that matters. This repository is the source code.
+![Sora finds 14 signups, revises the email after a request for a less formal tone, and waits for approval in the chat.](/dozo/brand/assets/readme/routines.png)
 
-## Features
+## How it works
 
-- A computer for every bot: a real browser on a sandboxed machine
-- Watch a bot's screen, take control, hand it back
-- Routines that run a bot on a schedule
-- Memory the bots read and keep up to date between chats
-- Group chats where several bots answer one request
-- Approvals before consequential actions
-- Any model: connect an OpenAI-compatible server or another provider with your own keys, spread over several connections that take over from one another, or run a local model
-- Bots that use your own computer, each command approved first
-- Your data on your computer: the desktop app can run the server locally, so chats and files are stored there; what is sent to a model goes to the provider you chose (a local model stays on the computer)
-- Exports and housekeeping: export a chat, edit and pin messages, set quiet hours, see usage and an activity log, back up and restore
-- Skills and MCP servers to give bots more tools
-- Spaces to share bots with other people
-- Web app and desktop app (macOS, Windows, Linux), talking to the same server
+- **Give your bot a job.** Choose a model, describe the task in chat, and add the files it needs. For recurring work, set a schedule and review each run in the conversation.
+- **Watch it work.** Each Space can have a [computer with a browser, files, and a terminal](/dozo/brand/assets/readme/computer.png). Take over to sign in or handle a step yourself, then hand it back.
+- **Bring in your team.** [Group chats](/dozo/brand/assets/readme/group.png) let people and bots work in the same conversation. A teammate can review a draft and ask for changes right there.
 
-### Every bot gets a computer
+## Choose where to start
 
-A sandboxed machine with a real browser. Open its screen, take control to sign in somewhere, and
-hand it back.
+| | Getting started |
+| --- | --- |
+| [Web](https://app.dozo.bot/sign-up?lang=en) | Create an account and start a chat in your browser. |
+| [Desktop](https://github.com/SSilistre-dev/dozo/releases/latest) | Download Dozo for macOS (Apple silicon), Windows (x64), or Linux (AppImage or `.deb`). Choose the local server to keep chats and files on your machine. |
+| [iPhone](https://apps.apple.com/app/dozo-bot/id6837702832) | Follow runs and review your bot’s work on the go. |
 
-![A bot's computer with a browser open, and the controls to take over or hand back](/dozo/brand/assets/readme/computer.png)
+On the free plan, connect your own model. Your provider receives model requests and may charge for usage. You can chat without giving bots computer access. To let them work on your machine, turn on **Let Bots Use This Computer** in the desktop app.
 
-### Bots that work together
+## Run it yourself
 
-Put bots in a group and give them one request. Each answers with its own part.
+You'll need Git, Make, and Docker with Docker Compose v2.24.4 or later.
 
-![A group chat where three bots split a launch checklist](/dozo/brand/assets/readme/group.png)
-
-### Routines
-
-Give a bot a standing instruction and a schedule. Its routines sit beside the chat, next to its
-computer.
-
-![A bot's panel with its computer and two scheduled routines](/dozo/brand/assets/readme/routines.png)
-
-### A character for each bot
-
-Every bot has a face you can tell apart at a glance. Pick the shape and the colour.
-
-![The avatar studio with six bot characters and a colour picker](/dozo/brand/assets/readme/avatar.png)
-
-## Use it
-
-**Hosted.** [dozo.bot](https://dozo.bot), sign-up is open: [app.dozo.bot](https://app.dozo.bot). A free plan uses your own model connection and your own computer for the bots.
-
-**Desktop app.** [Latest release](https://github.com/SSilistre-dev/dozo/releases/latest) for macOS,
-Windows and Linux. "Use the server on this computer" runs the server on your machine and stores
-chats and files there; what is sent to a model goes to the provider you chose. The macOS app is signed; the Windows and Linux builds are not signed yet.
-
-### Run it yourself
-
-You need Docker with the Compose v2 plugin (2.24.4 or newer), and `git`, `make`, `tar`, `rsync`,
-`nc`, `openssl` and `curl`. The build needs network access and several GB of RAM.
-
-```
+```sh
 git clone https://github.com/SSilistre-dev/dozo.git
 cd dozo
 make up
 ```
 
-`make up` builds the images, starts the stack on `127.0.0.1` and prints the address. Create an
-account there and connect a model. `make down` stops it and keeps the data. Details:
-[dozo/docker/README.md](/dozo/docker/README.md). Running it on a server:
-[dozo/deploy/README.md](/dozo/deploy/README.md).
+Open the local URL printed by `make up`, create an account, and connect a model. Run `make down` to stop the services and keep your data.
 
-## Project
+See the [Docker guide](/dozo/docker/README.md) for configuration and troubleshooting or the [deployment guide](/dozo/deploy/README.md) for running a public server.
 
-- [Contributing](/.github/CONTRIBUTING.md)
-- [Reporting a vulnerability](/.github/SECURITY.md)
-- Licence: Dozo's own files are under the [Elastic License 2.0](/dozo/LICENSE), upstream's files
-  under the [Apache License 2.0](/LICENSE). You may run and change Dozo, also inside your company;
-  you may not offer it to others as a hosted or managed service. Which file is under which licence:
-  [dozo/NOTICE](/dozo/NOTICE)
+## Contributing
 
-Dozo is an independent fork of [Rakazo](https://github.com/elie222/rakazo) (Apache-2.0). It is not
-affiliated with or endorsed by the Rakazo project. How the fork is organised:
-[dozo/README.md](/dozo/README.md).
+Read the [contributor guide](/.github/CONTRIBUTING.md) and [how the fork is maintained](/dozo/README.md). For security issues, follow the [private reporting instructions](/.github/SECURITY.md).
+
+## License
+
+Dozo is source available. The [Elastic License 2.0](/dozo/LICENSE) covers Dozo's own files and restricts offering the software as a hosted or managed service. Upstream code retains its [Apache License 2.0](/LICENSE). See the [notice](/dozo/NOTICE) for details.
+
+Dozo is an independent fork of [Rakazo](https://github.com/elie222/rakazo) and is not affiliated with or endorsed by the Rakazo project.
