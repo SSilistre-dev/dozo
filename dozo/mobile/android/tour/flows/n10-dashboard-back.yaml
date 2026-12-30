@@ -22,5 +22,11 @@ name: going back from a dashboard card gives the list its own header again
 - waitForAnimationToEnd
 - takeScreenshot: n10-list-again
 - assertVisible: "Resolved"
+- assertVisible: "Dashboard"
+- runFlow:
+    when:
+      platform: Android
+    commands:
+      - assertVisible: "Navigate up"
 - assertNotVisible: "Dismiss"
 - assertNotVisible: "Chat|Open chat"
