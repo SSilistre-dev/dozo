@@ -301,7 +301,7 @@ jobs:
   ios:
     name: iOS ${{ matrix.part }}
     needs: [ios-stage, ios-app, ios-swap]
-    if: ${{ always() && !contains(github.event.head_commit.message, '[build]') && needs.ios-stage.result == 'success' && (needs.ios-app.result == 'success' || needs.ios-app.result == 'skipped') && (needs.ios-swap.result == 'success' || needs.ios-swap.result == 'skipped') }}
+    if: ${{ !cancelled() && !contains(github.event.head_commit.message, '[build]') && needs.ios-stage.result == 'success' && (needs.ios-app.result == 'success' || needs.ios-app.result == 'skipped') && (needs.ios-swap.result == 'success' || needs.ios-swap.result == 'skipped') }}
     # Standard macOS runners run side by side; the xcode-27 pool gives one at a time.
     runs-on: ${{ matrix.runner || 'macos-26' }}
     timeout-minutes: 120
