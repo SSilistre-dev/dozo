@@ -1,7 +1,5 @@
 [
   { "part": "ios-chat", "runner": "macos-26" },
   { "part": "ios-cards", "runner": "macos-26" },
-  { "part": "ios-bot", "runner": "macos-26" },
-  { "part": "ios-new", "runner": "macos-26" },
-  { "part": "ios-looks", "runner": "macos-26" }
+  { "part": "ios-bot", "runner": "macos-26" }
 ]

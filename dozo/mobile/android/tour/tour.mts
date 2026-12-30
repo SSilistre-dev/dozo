@@ -579,34 +579,6 @@ const PARTS: Record<string, () => Promise<void>> = {
     await flow("b08-vault-card");
   },
   "ios-signin10": signInTen,
-  "ios-chat": async () => {
-    await pairIos();
-    await flow("c01-send");
-    await flow("c07-stop");
-    await flow("c08-draft");
-    await run("xcrun", ["simctl", "terminate", "booted", APP_ID], 60_000);
-    await flow("c10-reopen-draft");
-  },
-  "ios-bot": async () => {
-    await pairIos();
-    await flow("b03-settings");
-    await flow("b04-trusted-cancel");
-    await flow("b05-trusted-confirm");
-    await flow("b08-vault-card");
-  },
-  "ios-cards": async () => {
-    await pairIos();
-    await flow("i-allow");
-    await flow("i-deny");
-  },
-  ios: async () => {
-    await flow("sign-in");
-    await flow("c01-send");
-    await flow("c07-stop");
-    await flow("b03-settings");
-    await flow("b04-trusted-cancel");
-    await flow("b05-trusted-confirm");
-  },
   settings: async () => {
     await flow("sign-in");
     await flow("s01-spaces");
@@ -654,7 +626,7 @@ async function main() {
     await seed();
     if (!IOS) await adb("reverse", `tcp:${API_PORT}`, `tcp:${API_PORT}`);
     // biome-ignore lint/suspicious/noUndeclaredEnvVars: temporary tour script
-    if (IOS && part !== "ios-all" && part !== "ios-signin10" && !(part === "ios-proof" && process.env.TOUR_SIGNIN !== "paired")) {
+    if (IOS && (part === "ios-rest" || (part === "ios-proof" && process.env.TOUR_SIGNIN === "paired"))) {
       const { startDevRelay } = await import(from("packages/adapters/src/dozo-relay-dev-relay.ts"));
       relayHandle = await startDevRelay({ port: RELAY_PORT });
     }
