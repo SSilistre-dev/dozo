@@ -2,6 +2,7 @@ import type { MenuAction } from "@expo/ui/community/menu";
 import { MenuView } from "@expo/ui/community/menu";
 import { useLingui } from "@lingui/react/macro";
 import type { DozoBotChat } from "@rakazo/contracts";
+import { dozoOffersExtraChats } from "@rakazo/contracts";
 import { useRouter } from "expo-router";
 import { StyleSheet, View } from "react-native";
 import {
@@ -29,7 +30,7 @@ export function dozoChatSwitcherActions(
   botName: string,
   chats: readonly DozoBotChat[],
   open: string | undefined,
-  newChat: { label: string; disabled: boolean },
+  newChat: { label: string; disabled: boolean } | undefined,
   context: { meter?: string; compact?: { label: string; disabled: boolean } } = {},
 ): MenuAction[] {
   const contextRows: MenuAction[] = [
@@ -53,19 +54,23 @@ export function dozoChatSwitcherActions(
       title: chat.name,
       state: chat.id === open ? ("on" as const) : ("off" as const),
     })),
-    {
-      id: "new-chat-section",
-      title: "",
-      displayInline: true,
-      subactions: [
-        {
-          id: NEW_CHAT,
-          title: newChat.label,
-          image: "plus",
-          attributes: { disabled: newChat.disabled },
-        },
-      ],
-    },
+    ...(newChat
+      ? [
+          {
+            id: "new-chat-section",
+            title: "",
+            displayInline: true,
+            subactions: [
+              {
+                id: NEW_CHAT,
+                title: newChat.label,
+                image: "plus" as const,
+                attributes: { disabled: newChat.disabled },
+              },
+            ],
+          },
+        ]
+      : []),
     ...(contextRows.length
       ? [{ id: "context-section", title: "", displayInline: true, subactions: contextRows }]
       : []),
@@ -93,7 +98,8 @@ export function DozoChatSwitcher({
   const router = useRouter();
   const colorScheme = useResolvedAppearance();
   const chats = useDozoBotChats(botId);
-  const botName = useInboxBot(botId)?.name ?? name ?? "";
+  const bot = useInboxBot(botId);
+  const botName = bot?.name ?? name ?? "";
   const newChat = useDozoNewChat(botId, botName);
   const open = chats?.find((chat) => chat.id === (chatId ?? threadId))?.id;
   const { context, compact } = useDozoChatContext(botId, open);
@@ -103,10 +109,7 @@ export function DozoChatSwitcher({
         botName || t`Chats`,
         chats ?? [],
         open,
-        {
-          label: t`New chat`,
-          disabled: newChat.pending,
-        },
+        dozoOffersExtraChats(bot) ? { label: t`New chat`, disabled: newChat.pending } : undefined,
         {
           meter: context?.percent == null ? undefined : t`Context ${context.percent}%`,
           compact: context?.compactable

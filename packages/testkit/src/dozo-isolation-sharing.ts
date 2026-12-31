@@ -13,6 +13,7 @@ export const NEVER_SHARED_KINDS: readonly string[] = [
   "usage",
   "messagingaddress",
   "sidemessage",
+  "privatecard",
 ];
 
 /**
@@ -215,6 +216,8 @@ export const DESIGNED_SHARING: Readonly<Record<string, readonly string[]>> = {
     "routineprompt",
     "sharedmemory",
   ],
+  // The reply chain starts at the chat's first message. A side chat belongs to its author.
+  "threads/replies": ["message", "chatmessage"],
   "threads/subscribe": [
     "artifact",
     "attachment",
@@ -234,9 +237,6 @@ export const DESIGNED_SHARING: Readonly<Record<string, readonly string[]>> = {
     "sharedmemory",
     "taught",
   ],
-  "tickets/get": ["ticket"],
-  "tickets/list": ["ticket"],
-  "tickets/move": ["ticket"],
   // The caller's own usage records in S (`usage.breakdown` reads by the caller's user id), named
   // by the bot each was spent on: names the roster shows too. The routine's name: below.
   "usage/breakdown": ["bot", "secondbot"],
@@ -295,9 +295,9 @@ export const DESIGNED_SHARING_SOMETIMES: Readonly<Record<string, readonly Someti
     {
       kinds: ["queued"],
       shownWhen:
-        "The same roster row's `preview` is the bot's reply to the seed's queued routine run, whose task prompt is the canary (the same reply `threads/messages` shows members).",
+        "The same roster row's `preview` is the bot's reply to the completed routine seed, whose prompt is the canary (the same reply `threads/messages` shows members).",
       hiddenWhen:
-        "That run has not run yet, or a newer reply (to a routine run of C's or D's, to a send of the sweep) is the preview. Routine runs wait for their chat to be free (`claimWaitsForChat`, packages/adapters/src/runs/lifecycle/chat-wait.ts): behind the runs queued before them in the bot's chat, such as the seed's queued routine run, and behind a person's turns, which since upstream's change go first (#7687). When one runs depends on how the sweep's sends land, so a read can come before or after it.",
+        "A newer visible message from the sweep has replaced the seed's reply in the preview.",
     },
   ],
   "bots/list": [
@@ -311,9 +311,9 @@ export const DESIGNED_SHARING_SOMETIMES: Readonly<Record<string, readonly Someti
     {
       kinds: ["queued"],
       shownWhen:
-        "The same roster row's `preview` is the bot's reply to the seed's queued routine run, whose task prompt is the canary (the same reply `threads/messages` shows members).",
+        "The same roster row's `preview` is the bot's reply to the completed routine seed, whose prompt is the canary (the same reply `threads/messages` shows members).",
       hiddenWhen:
-        "That run has not run yet, or a newer reply (to a routine run of C's or D's, to a send of the sweep) is the preview. Routine runs wait for their chat to be free (`claimWaitsForChat`, packages/adapters/src/runs/lifecycle/chat-wait.ts): behind the runs queued before them in the bot's chat, such as the seed's queued routine run, and behind a person's turns, which since upstream's change go first (#7687). When one runs depends on how the sweep's sends land, so a read can come before or after it.",
+        "A newer visible message from the sweep has replaced the seed's reply in the preview.",
     },
   ],
   "bots/update": [
@@ -327,9 +327,9 @@ export const DESIGNED_SHARING_SOMETIMES: Readonly<Record<string, readonly Someti
     {
       kinds: ["queued"],
       shownWhen:
-        "The same roster row's `preview` is the bot's reply to the seed's queued routine run, whose task prompt is the canary (the same reply `threads/messages` shows members).",
+        "The same roster row's `preview` is the bot's reply to the completed routine seed, whose prompt is the canary (the same reply `threads/messages` shows members).",
       hiddenWhen:
-        "That run has not run yet, or a newer reply (to a routine run of C's or D's, to a send of the sweep) is the preview. Routine runs wait for their chat to be free (`claimWaitsForChat`, packages/adapters/src/runs/lifecycle/chat-wait.ts): behind the runs queued before them in the bot's chat, such as the seed's queued routine run, and behind a person's turns, which since upstream's change go first (#7687). When one runs depends on how the sweep's sends land, so a read can come before or after it.",
+        "A newer visible message from the sweep has replaced the seed's reply in the preview.",
     },
   ],
   "computer/boot": [
@@ -405,14 +405,14 @@ export const DESIGNED_SHARING_SOMETIMES: Readonly<Record<string, readonly Someti
       shownWhen:
         "The newest message of the bot's chat is its reply to a routine run C or D started (`threads/sendWithRoutines`, `routines/testRun`), which the scripted runtime writes as `done. i handled: <prompt>` (`inferScript`, packages/adapters/src/runtime/scripted-runtime.ts).",
       hiddenWhen:
-        "No such run has replied yet, or a newer reply is the preview. Routine runs wait for their chat to be free (`claimWaitsForChat`, packages/adapters/src/runs/lifecycle/chat-wait.ts): behind the runs queued before them in the bot's chat, such as the seed's queued routine run, and behind a person's turns, which since upstream's change go first (#7687). When one runs depends on how the sweep's sends land, so a read can come before or after it.",
+        "The caller's routine has not replied yet, or the sweep has already replaced its reply with a newer visible message.",
     },
     {
       kinds: ["queued"],
       shownWhen:
-        "The newest message of the bot's chat is its reply to the seed's queued routine run, whose task prompt is the canary (the same reply `threads/messages` shows members).",
+        "The newest message of the bot's chat is its reply to the completed routine seed, whose prompt is the canary (the same reply `threads/messages` shows members).",
       hiddenWhen:
-        "That run has not run yet, or a newer reply (to a routine run of C's or D's, to a send of the sweep) is the preview. Routine runs wait for their chat to be free (`claimWaitsForChat`, packages/adapters/src/runs/lifecycle/chat-wait.ts): behind the runs queued before them in the bot's chat, such as the seed's queued routine run, and behind a person's turns, which since upstream's change go first (#7687). When one runs depends on how the sweep's sends land, so a read can come before or after it.",
+        "A newer visible message from the sweep has replaced the seed's reply in the preview.",
     },
   ],
   "usage/breakdown": [
@@ -421,7 +421,7 @@ export const DESIGNED_SHARING_SOMETIMES: Readonly<Record<string, readonly Someti
       shownWhen:
         "One of the caller's own usage records in S was spent by a routine run the caller started (`threads/sendWithRoutines`, `routines/testRun`) and is named by its routine: a name `routines/list` shows members too.",
       hiddenWhen:
-        "The caller's routine run has not run its model yet at the read. Routine runs wait for their chat to be free (`claimWaitsForChat`, packages/adapters/src/runs/lifecycle/chat-wait.ts): behind the runs queued before them in the bot's chat, such as the seed's queued routine run, and behind a person's turns, which since upstream's change go first (#7687). When one runs depends on how the sweep's sends land, so a read can come before or after it.",
+        "The caller's routine has not used the model yet. Other due turns can run first (claimWaitsForChat in packages/adapters/src/runs/lifecycle/chat-wait.ts).",
     },
   ],
   "threads/get": [

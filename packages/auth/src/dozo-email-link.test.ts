@@ -47,6 +47,7 @@ describe("the result page's mark", () => {
     const mark = linkMark(SECRET, "user-1", NOW);
     expect(readLinkMark(SECRET, mark, NOW)).toBe("user-1");
     expect(readLinkMark(SECRET, mark, NOW + MARK_LIFETIME_SECONDS * 1000 - 1000)).toBe("user-1");
+    expect(readLinkMark(SECRET, mark, NOW + MARK_LIFETIME_SECONDS * 1000)).toBeNull();
     expect(readLinkMark(SECRET, mark, NOW + MARK_LIFETIME_SECONDS * 1000 + 1000)).toBeNull();
   });
 

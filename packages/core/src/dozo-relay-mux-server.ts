@@ -18,6 +18,7 @@ import {
   parseJson,
   RelayMuxError,
 } from "./dozo-relay-mux-stream.js";
+import { cancelResponseBody } from "./primitives/http-response.js";
 
 /** Headers about one hop's connection, never carried across the channel. */
 const HOP_HEADERS = /* @__PURE__ */ new Set([
@@ -140,8 +141,7 @@ class ServerMux extends Mux {
       .then(() => this.options.forward(request))
       .then(
         (response) => {
-          if (this.streams.get(id) !== stream)
-            return void response.body?.cancel().catch(() => undefined);
+          if (this.streams.get(id) !== stream) return cancelResponseBody(response);
           const head: RelayResponseHead = {
             status: response.status,
             statusText: response.statusText,
@@ -151,7 +151,7 @@ class ServerMux extends Mux {
           };
           const payload = new TextEncoder().encode(JSON.stringify(head));
           if (payload.length > RELAY_MAX_FRAME_PAYLOAD) {
-            void response.body?.cancel().catch(() => undefined);
+            cancelResponseBody(response);
             return stream.finish(new RelayMuxError("response head too large"), true);
           }
           this.write(encodeRelayFrame(RelayFrameType.response, id, payload));

@@ -170,9 +170,21 @@ export function snapshotDiff(before: Snapshot, after: Snapshot): string[] {
       (key) => old.has(key) && old.get(key) !== rows.get(key),
     );
     if (added.length || removed.length || changed.length) {
-      const sample = changed[0]
-        ? ` e.g. ${old.get(changed[0])} -> ${rows.get(changed[0])}`.slice(0, 600)
-        : "";
+      // Long rows get truncated before the changed field in CI. Name the fields first.
+      let sample = "";
+      if (changed.length) {
+        const columns = new Set<string>();
+        for (const key of changed) {
+          const previous: Record<string, unknown> = JSON.parse(old.get(key)!);
+          const current: Record<string, unknown> = JSON.parse(rows.get(key)!);
+          for (const field of Object.keys({ ...previous, ...current })) {
+            if (stable(previous[field]) !== stable(current[field])) columns.add(field);
+          }
+        }
+        const fields = [...columns].join(", ");
+        const id = changed[0]!;
+        sample = ` [${fields}] e.g. ${old.get(id)} -> ${rows.get(id)}`.slice(0, 600);
+      }
       const addedSample = added[0] ? ` added e.g. ${rows.get(added[0])}`.slice(0, 600) : "";
       changes.push(
         `${table}: +${added.length} -${removed.length} ~${changed.length}${sample}${addedSample}`,

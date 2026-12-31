@@ -6,7 +6,7 @@ import { act, useEffect } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { queryClient } from "../query/query";
+import { formRead, queryClient, rpcQuery } from "../query/query";
 
 const mocks = vi.hoisted(() => ({
   rpc: vi.fn(),
@@ -64,14 +64,25 @@ vi.mock("../auth/returning-user", () => ({ hasSignedInBefore: async () => true }
 vi.mock("../platform/app-foreground", () => ({ useAppForeground: () => true }));
 vi.mock("react-native", () => ({
   View: ({ children }: { children?: React.ReactNode }) => <div>{children}</div>,
+  Text: ({ children }: { children?: React.ReactNode }) => <span>{children}</span>,
+  StyleSheet: { create: (styles: unknown) => styles },
 }));
+vi.mock("../native/native", () => ({ native: {}, useThemedStyles: () => ({}) }));
 vi.mock("../../components/ui/loading-indicator", () => ({
   LoadingIndicator: () => <i>loading</i>,
 }));
-vi.mock("../../components/ui/load-failure", () => ({
-  LoadFailure: ({ onRetry }: { onRetry: () => void }) => (
-    <button type="button" onClick={onRetry}>
-      retry
+vi.mock("../../components/ui/unavailable-state", () => ({
+  UnavailableState: ({ title, children }: { title: string; children?: React.ReactNode }) => (
+    <div>
+      <h1>{title}</h1>
+      {children}
+    </div>
+  ),
+}));
+vi.mock("../../components/native/native-action-button", () => ({
+  NativeActionButton: (props: { label: string; disabled?: boolean; onPress: () => void }) => (
+    <button type="button" disabled={props.disabled} onClick={props.onPress}>
+      {props.label}
     </button>
   ),
 }));
@@ -107,6 +118,8 @@ afterEach(async () => {
 });
 
 const open = (route?: string) => act(async () => root.render(<App route={route} />));
+const button = (label: string) =>
+  [...container.querySelectorAll("button")].find((item) => item.textContent === label);
 /** Answers `me` and the billing status; an error stands for a request that fails. */
 function server(me: object | Error, status?: object | Error) {
   mocks.rpc.mockImplementation(async (method: string) => {
@@ -132,6 +145,7 @@ describe("who opens the chats on the phone", () => {
     server(billing, status);
     await open();
     expect(container.textContent).toBe("chats");
+    expect(queryClient.getQueryData(rpcQuery("me").queryKey)).toEqual(billing);
     expect(mocks.push).not.toHaveBeenCalled();
   });
 
@@ -145,6 +159,7 @@ describe("who opens the chats on the phone", () => {
     server(billing);
     await open();
     expect(container.textContent).toBe("chats");
+    expect(queryClient.getQueryData(rpcQuery("me").queryKey)).toEqual(billing);
     expect(mocks.rpc.mock.calls.map(([method]) => method)).not.toContain("billing/status");
   });
 
@@ -168,6 +183,59 @@ describe("who opens the chats on the phone", () => {
     await open();
     expect(container.textContent).not.toContain("chats");
     expect(mocks.push).toHaveBeenCalledWith("/paywall");
+  });
+
+  it("does not let a saved token reopen a rejected session on an offline retry", async () => {
+    server(billing, free);
+    await open();
+    const queryKey = [...rpcQuery("me").queryKey, "access"];
+    server(Object.assign(new Error("Forbidden"), { status: 403 }));
+    await act(async () => queryClient.refetchQueries({ queryKey }));
+    expect(container.textContent).not.toContain("chats");
+    server(new TypeError("Network request failed"));
+    await act(async () => button("Try again")!.click());
+    await act(async () => {
+      await vi.waitFor(() => expect(queryClient.isFetching({ queryKey })).toBe(0));
+    });
+    expect(container.textContent).not.toContain("chats");
+    server(billing, free);
+    await act(async () => button("Try again")!.click());
+    expect(container.textContent).toBe("chats");
+  });
+
+  it("offers sign-in after an expired session even with a saved token", async () => {
+    server(Object.assign(new Error("Unauthorized"), { status: 401 }));
+    await open();
+    expect(container.textContent).not.toContain("chats");
+    await act(async () => button("Sign in")!.click());
+    expect(mocks.replace).toHaveBeenCalledWith({ pathname: "/sign-in", params: { mode: "in" } });
+  });
+
+  it("keeps chats closed when billing explicitly refuses access", async () => {
+    server(billing, Object.assign(new Error("Payment required"), { status: 402 }));
+    await open();
+    expect(container.textContent).not.toContain("chats");
+    expect(container.textContent).toContain("Could not load billing");
+  });
+
+  it("holds a billing refusal over cached access until a successful read", async () => {
+    const queryKey = formRead(rpcQuery("billing/status")).queryKey;
+    const refresh = () => act(async () => queryClient.refetchQueries({ queryKey }));
+    server(billing, free);
+    await open();
+    expect(container.textContent).toBe("chats");
+    server(billing, Object.assign(new Error("Forbidden"), { status: 403 }));
+    await refresh();
+    expect(container.textContent).not.toContain("chats");
+    server(billing, new TypeError("Network request failed"));
+    await refresh();
+    expect(container.textContent).not.toContain("chats");
+    server(billing, free);
+    await refresh();
+    expect(container.textContent).toBe("chats");
+    server(billing, new TypeError("Network request failed"));
+    await refresh();
+    expect(container.textContent).toBe("chats");
   });
 
   it("keeps the open screen while another Space's plan is read", async () => {
@@ -217,9 +285,9 @@ describe("the gate while signed out", () => {
     mocks.snapshot.mockResolvedValue({ ok: false });
     server(billing, free);
     await open();
-    expect(container.textContent).toBe("retry");
+    expect(container.textContent).toContain("Could not load access");
     mocks.snapshot.mockResolvedValue(session("token"));
-    await act(async () => container.querySelector("button")!.click());
+    await act(async () => button("Try again")!.click());
     expect(container.textContent).toBe("chats");
   });
 });

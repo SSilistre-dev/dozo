@@ -27,7 +27,7 @@ test("a message with a large file shows at once and the page stays responsive", 
       for (const entry of list.getEntries()) seen.push(entry.duration);
     }).observe({ type: "longtask" });
   });
-  await openBot(page, world.chiefId, "Chief");
+  await openBot(page, world.chiefId, "Dozo");
   let release!: () => void;
   const held = new Promise<void>((resolve) => {
     release = resolve;
@@ -47,7 +47,7 @@ test("a message with a large file shows at once and the page stays responsive", 
     .locator('input[type="file"]')
     .setInputFiles({ name: "Quarterly deck.pdf", mimeType: "application/pdf", buffer: pdf });
   const words = `Deck attached ${Date.now()}`;
-  await page.getByPlaceholder("Message Chief").fill(words);
+  await page.getByPlaceholder("Message Dozo").fill(words);
   await page.evaluate(() => {
     (window as unknown as { longTasks: number[] }).longTasks.length = 0;
   });

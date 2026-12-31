@@ -15,7 +15,7 @@ const describePostgres =
 const count = (stream: Stream, type: string) => stream.text.split(`"type":"${type}"`).length - 1;
 
 /**
- * The live streams whose frames carry no chat sequence (board changes, roster and Space change
+ * The live streams whose frames carry no chat sequence (collection changes, roster and Space change
  * signals, incoming calls) after their caller stops being allowed: removed from the Space, signed
  * out, or deactivated. Each must end before the next frame instead of at the session re-check.
  */
@@ -42,20 +42,20 @@ describePostgres("a signal stream after its caller stops being allowed (PostgreS
   }
 
   it.each(endings)(
-    "ends a notification stream before a board change made after its caller is %s",
+    "ends a notification stream before a collection change made after its caller is %s",
     async (_, ending) => {
       const space = await sharedSpace();
       const openedAt = Date.now();
-      // A board change reaches the apps as a Space change signal, sent once as a stream opens.
+      // A collection change reaches the apps as a Space change signal, sent once on open.
       const { ended, stays } = await both(space, "notifications/subscribe");
       for (const stream of [ended, stays])
-        await vi.waitFor(() => expect(count(stream, "board")).toBe(1), { timeout: 5_000 });
+        await vi.waitFor(() => expect(count(stream, "collections")).toBe(1), { timeout: 5_000 });
 
       await ending(space, ended);
-      await world.deps.boardEvents.notify(space.spaceId);
+      await world.deps.events.publishSpaceChange!(space.spaceId, "collections");
       assertStillWithin(openedAt, SESSION_RECHECK_MS);
-      await endedBefore(ended, stays, (stream) => count(stream, "board") > 1);
-      expect(count(ended, "board")).toBe(1);
+      await endedBefore(ended, stays, (stream) => count(stream, "collections") > 1);
+      expect(count(ended, "collections")).toBe(1);
     },
   );
 

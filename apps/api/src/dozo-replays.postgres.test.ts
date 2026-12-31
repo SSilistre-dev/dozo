@@ -84,15 +84,12 @@ describePostgres("replays (PostgreSQL)", () => {
     const owner = { spaceId: actor.spaceId, userId: actor.userId };
     const bot = await system.bot.create({ data: { ...owner, name: "Scout", color: "test" } });
     const thread = await system.thread.create({ data: { ...owner, botId: bot.id } });
-    const task = await system.task.create({
-      data: { ...owner, botId: bot.id, threadId: thread.id, prompt: "find it", status },
-    });
     const run = await system.run.create({
       data: {
         ...owner,
         botId: bot.id,
         threadId: thread.id,
-        taskId: task.id,
+        prompt: "find it",
         trigger: "user",
         status,
       },

@@ -2,6 +2,7 @@ import type { AdapterContext, SandboxProvider } from "@rakazo/adapter-kit";
 import type { Actor } from "@rakazo/contracts";
 import type { TeachRecordingEvent } from "@rakazo/core";
 import { computerInputForDomKey, pollUntil, sanitizeTeachRecordingEvent } from "@rakazo/core";
+import { lockRows } from "@rakazo/db";
 import * as z from "zod";
 import type { TeachingSessionDeps } from "./bots/teaching-session.js";
 import { getActiveTeachingSession, parseRecording } from "./bots/teaching-session.js";
@@ -122,7 +123,7 @@ export async function recordTeachingKeys(
         ? ("expired" as const)
         : ("live" as const);
   const prepared = await deps.prisma.$transaction(async (tx) => {
-    await tx.$executeRaw`SELECT id FROM taught_skills WHERE id = ${skill.id} FOR UPDATE`;
+    await lockRows(tx, { taught_skills: skill.id });
     const current = await tx.taughtSkill.findUniqueOrThrow({ where: { id: skill.id } });
     const state = live(current);
     if (state !== "live") return { state, computer: null };
@@ -143,7 +144,7 @@ export async function recordTeachingKeys(
     await sendTeachKeys(deps, prepared.computer, keys, teachKeysContext(actor, botId));
   }
   const recorded = await deps.prisma.$transaction(async (tx) => {
-    await tx.$executeRaw`SELECT id FROM taught_skills WHERE id = ${skill.id} FOR UPDATE`;
+    await lockRows(tx, { taught_skills: skill.id });
     const current = await tx.taughtSkill.findUniqueOrThrow({ where: { id: skill.id } });
     const state = live(current);
     if (state !== "live") return state;

@@ -25,7 +25,7 @@ test("the local-model panel looks on this computer, upstream form still works", 
   await page.getByRole("button", { name: PANEL }).click();
   await expect(FOUND(page)).toBeVisible();
 
-  await openBot(page, readWorld().chiefId, "Chief");
+  await openBot(page, readWorld().chiefId, "Dozo");
   const settings = await openUserSettings(page, "models");
   await settings.getByRole("button", { name: PANEL }).click();
   await expect(FOUND(page)).toBeVisible();

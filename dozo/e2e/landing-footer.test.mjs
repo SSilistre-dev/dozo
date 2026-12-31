@@ -78,7 +78,10 @@ const css = read("landing.css");
 const blocks = (query) =>
   [
     ...css.matchAll(
-      new RegExp(`@media \\(prefers-reduced-motion:${query}\\)\\{([\\s\\S]*?)\\n\\}`, "g"),
+      new RegExp(
+        `@media\\s+\\(prefers-reduced-motion:\\s*${query}\\)\\s*\\{((?:[^{}]|\\{[^{}]*\\})*)\\}`,
+        "g",
+      ),
     ),
   ].map((match) => match[1]);
 
@@ -86,18 +89,36 @@ test("the writing is held back only under the script's class and only with motio
   const moving = blocks("no-preference").join("\n");
   let outside = css;
   for (const block of blocks("no-preference")) outside = outside.replace(block, "");
-  assert.doesNotMatch(outside, /clip-path:inset\(0 100%/, "text hidden outside the motion block");
-  const hides = [...moving.matchAll(/([^{}]+)\{[^}]*clip-path:inset\(0 100% 0 0\)[^}]*\}/g)];
+  assert.doesNotMatch(
+    outside,
+    /clip-path:\s*inset\(0\s+100%/,
+    "text hidden outside the motion block",
+  );
+  const hides = [
+    ...moving.matchAll(/([^{}]+)\{[^}]*clip-path:\s*inset\(0\s+100%\s+0\s+0\)[^}]*\}/g),
+  ];
   assert.ok(hides.length > 0, "no rule holds the lines back before they are written");
   for (const [, selectors] of hides)
     for (const selector of selectors.split(","))
-      assert.match(selector.trim(), /^\.js /, `${selector.trim()}: hides text without the script`);
-  assert.match(moving, /\.js footer\.on [^{]*\.ln>span\{[^}]*animation:type/, "lines are written");
+      assert.match(
+        selector.trim(),
+        /^\.js\s+/,
+        `${selector.trim()}: hides text without the script`,
+      );
+  assert.match(
+    moving,
+    /\.js\s+footer\.on\s+\.ln\s*>\s*span\s*\{\s*animation:\s*type\s/,
+    "lines are written",
+  );
 });
 
 test("the maker line does not move under reduced motion", () => {
   const reduced = blocks("reduce").join("\n");
-  assert.match(reduced, /\.maker \*[^{]*\{[^}]*animation:none/, "reduced motion stops the line");
+  assert.match(
+    reduced,
+    /\.maker\s+\*\s*,\s*\.maker\s+::after\s*\{\s*animation:\s*none\s*!important\s*;?\s*\}/,
+    "reduced motion stops the line",
+  );
 });
 
 // theme.js against a minimal page: it sets the class that allows holding the line back only when it

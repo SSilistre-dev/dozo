@@ -86,6 +86,10 @@ describe("a saved card's use or a payment on another member's card", () => {
     ["a connector call", { kind: "mcp_call", request: ["catalog", "direct", {}] }],
   ])("keeps the owner's Allow once on %s", (_, effect) => {
     expect(refused("ada", "allow", effect)).toBe(false);
+    expect(refused("ada", "always", effect)).toBe(true);
+    expect(refused("bob", "always", effect)).toBe(true);
+    expect(refused("ada", "deny", effect)).toBe(false);
+    expect(refused("grace", "always", effect)).toBe(false);
     expect(dozoMemberAllowsOnly(effect)).toBe(false);
   });
 });

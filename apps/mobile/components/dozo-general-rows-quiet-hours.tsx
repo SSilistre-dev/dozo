@@ -11,9 +11,8 @@ import {
   DOZO_DEFAULT_QUIET_RANGE,
   DOZO_QUIET_DAY_PRESETS,
   DOZO_WEEKDAYS,
-  dozoQuietDayList,
-  dozoQuietDayPreset,
   dozoQuietHasDay,
+  dozoQuietHoursDisplay,
   dozoQuietToggleDay,
   dozoWeekdayName,
 } from "@rakazo/core";
@@ -27,8 +26,6 @@ import { SettingsGroup, SettingsRow, SettingsSwitch } from "./settings/settings-
 
 // General settings' quiet hours rows: the ranges in which the account's routines start nothing and
 // its pushes wait or arrive silently.
-
-export const HOUR_MINUTES = Array.from({ length: 24 }, (_, hour) => hour * 60);
 
 /**
  * Off shows the switch alone; on adds one row per range, its start, end and days in its menu, and
@@ -59,22 +56,12 @@ export function DozoQuietHoursRows() {
     wait: t`Wait until they end`,
     silent: t`Arrive silently`,
   };
-  const time = new Intl.DateTimeFormat(locale, {
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "UTC",
-  });
-  const label = (minute: number) => time.format(new Date(Date.UTC(2000, 0, 1, 0, minute)));
   const presetLabel: Record<DozoQuietDayPreset, string> = {
     ALL: t`Every day`,
     WEEKDAYS: t`Weekdays`,
     WEEKEND: t`Weekends`,
   };
-  const daysLabel = (days: number) => {
-    const preset = dozoQuietDayPreset(days);
-    return preset ? presetLabel[preset] : dozoQuietDayList(days, locale);
-  };
-  const span = (range: DozoQuietRange) => `${label(range.startMinute)} – ${label(range.endMinute)}`;
+  const { daysLabel, span, edgeOptions } = dozoQuietHoursDisplay(locale, presetLabel);
   const suggest = useSave({
     save: (_, send) => send("dozoQuietHours/suggest", undefined),
     onSaved: ({ ranges: suggested }) => {
@@ -92,15 +79,13 @@ export function DozoQuietHoursRows() {
   });
 
   const edgeActions = (range: DozoQuietRange, edge: "startMinute" | "endMinute") => {
-    const other = edge === "startMinute" ? range.endMinute : range.startMinute;
-    const options = HOUR_MINUTES.includes(range[edge])
-      ? HOUR_MINUTES
-      : [...HOUR_MINUTES, range[edge]].sort((a, b) => a - b);
-    return options.map((minute) => ({
-      id: `${edge === "startMinute" ? "start" : "end"}:${minute}`,
-      title: label(minute),
-      state: minute === range[edge] ? ("on" as const) : ("off" as const),
-      attributes: { disabled: minute === other },
+    const prefix = edge === "startMinute" ? "start" : "end";
+    const selected = String(range[edge]);
+    return edgeOptions(range, edge).map(({ value, label, disabled }) => ({
+      id: `${prefix}:${value}`,
+      title: label,
+      state: value === selected ? ("on" as const) : ("off" as const),
+      attributes: { disabled },
     }));
   };
   const rangeRow = (range: DozoQuietRange, index: number) => {

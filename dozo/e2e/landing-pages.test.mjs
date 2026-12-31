@@ -176,15 +176,13 @@ for (const lang of ["en", ...languages]) {
 // The plan cards are written by hand on each page; the code that charges and limits them is the source.
 test("every language shows the plans the code offers, and links sign-up only where one is sold", () => {
   const source = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), "utf8");
-  const billing = source("packages/contracts/src/billing/billing.ts");
   const plans = source("packages/contracts/src/dozo-plans.ts");
   const sizes = source("dozo/deploy/compose.deploy.yml").match(
     /RAKAZO_COMPUTER_SIZES:-([^}]*)\}/,
   )[1];
   const hourly = Number(
-    billing.match(/SANDBOX_HOURLY_COST_MICROS = ([\d_]+);/)[1].replaceAll("_", ""),
+    plans.match(/SANDBOX_HOURLY_COST_MICROS = ([\d_]+);/)[1].replaceAll("_", ""),
   );
-  const tier = (id) => billing.match(new RegExp(`\\b${id}: \\{([^}]*)\\}`))[1];
   const number = (terms, key) => Number(terms.match(new RegExp(`${key}: (\\d+)`))[1]);
   const terms = (name) => plans.match(new RegExp(`const ${name} = \\{([^}]*)\\}`))[1];
   const space = (name) => {
@@ -200,7 +198,7 @@ test("every language shows the plans the code offers, and links sign-up only whe
   assert.equal(list("DOZO_PLANS_OFFERED"), '"pro"');
   // Monthly only: no page shows a yearly price.
   assert.match(terms("premium"), /annualPriceCents: null,/, "Premium has no yearly price");
-  const premium = tier("pro");
+  const premium = terms("premium");
   const [, cpus, memory] = sizes.match(
     new RegExp(`\\b${premium.match(/computerSize: "(\w+)"/)[1]}=(\\d+):(\\d+)`),
   );
@@ -304,10 +302,15 @@ test("every home page has one primary action, a readable hero scene and none of 
   const js = read("landing.js");
   const css = read("landing.css");
   // The hero's web app link shows on a phone only.
-  assert.match(css, /\n\.web\{display:none\}\n/, "landing.css: the web app link is hidden");
   assert.match(
     css,
-    /@media \(max-width:639px\)\{[^@]*\n \.self,#get\{display:none\}\n \.web\{display:block\}\n/,
+    /^\.web\s*\{\s*display:\s*none\s*;?\s*\}/m,
+    "landing.css: the web app link is hidden",
+  );
+  const phone = css.match(/@media\s+\(max-width:\s*639px\)\s*\{((?:[^{}]|\{[^{}]*\})*)\}/);
+  assert.match(
+    phone?.[1] ?? "",
+    /^\s*\.self\s*,\s*#get\s*\{\s*display:\s*none\s*;?\s*\}\s*\.web\s*\{\s*display:\s*block\s*;?\s*\}/m,
     "landing.css: the web app link shows on a phone",
   );
   // Every word the script shows comes from the page, so each language's page carries its own.

@@ -29,7 +29,7 @@ test("chat export: download and copy a chat as Markdown from the roster menu", a
   const world = readWorld();
   await page.context().grantPermissions(["clipboard-read", "clipboard-write"]);
   await page.addInitScript((key) => localStorage.setItem(key, "light"), APPEARANCE_KEY);
-  await openBot(page, world.chiefId, "Chief");
+  await openBot(page, world.chiefId, "Dozo");
   await expect(page.getByText("Hello from the offline Dozo test model.").first()).toBeVisible();
 
   const sub = await openExport(page);
@@ -38,12 +38,12 @@ test("chat export: download and copy a chat as Markdown from the roster menu", a
   const download = page.waitForEvent("download");
   await sub.getByRole("menuitem", { name: "Download Markdown" }).click();
   const file = await download;
-  expect(file.suggestedFilename()).toMatch(/^Chief-\d{4}-\d{2}-\d{2}\.md$/);
+  expect(file.suggestedFilename()).toMatch(/^Dozo-\d{4}-\d{2}-\d{2}\.md$/);
   const saved = `${outDir()}/shots/chat-export--download.md`;
   await file.saveAs(saved);
   const markdown = readFileSync(saved, "utf8");
-  expect(markdown.startsWith("# Chief\n\n")).toBe(true);
-  expect(markdown).toMatch(/\*\*Chief\*\* · \d{4}-\d{2}-\d{2} \d{2}:\d{2}/);
+  expect(markdown.startsWith("# Dozo\n\n")).toBe(true);
+  expect(markdown).toMatch(/\*\*Dozo\*\* · \d{4}-\d{2}-\d{2} \d{2}:\d{2}/);
   expect(markdown).toContain("Hello from the offline Dozo test model.");
 
   const again = await openExport(page);
@@ -54,7 +54,7 @@ test("chat export: download and copy a chat as Markdown from the roster menu", a
   expect(copied).toContain("Hello from the offline Dozo test model.");
 
   await page.addInitScript((key) => localStorage.setItem(key, "dark"), APPEARANCE_KEY);
-  await openBot(page, world.chiefId, "Chief");
+  await openBot(page, world.chiefId, "Dozo");
   await openExport(page);
   await shot(page, "2-dark");
   await page.keyboard.press("Escape");

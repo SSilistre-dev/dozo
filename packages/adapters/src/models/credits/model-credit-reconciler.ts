@@ -4,17 +4,23 @@ import {
   expireModelCredits,
   hasFinalModelCost,
   JsonColumnMismatchError,
+  lockRows,
   MICROS_PER_DOLLAR,
   Prisma,
   RECONCILED_ESTIMATE_COST_SOURCE,
   readJsonColumn,
-  recordModelCreditReceipt,
+  reconcileComputerHold,
+  reconcileSessionHold,
+  reconcileSpeechHold,
+  reconcileWebSearchHold,
+  recordCreditReceipt,
   recordUsage,
   runAsSystem,
   trackStarterCreditRecovery,
 } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { z } from "zod";
+import { reconcileMediaHold } from "../../media/media-video-poll.js";
 import type { ModelCreditOffering } from "../../model-credits/offerings.js";
 import { offeringUsage } from "../../model-credits/offerings.js";
 import { PAID_SERVICE_USAGE_PROVIDER } from "../../payments/paid-service-tools.js";
@@ -22,7 +28,7 @@ import { PAID_SERVICE_USAGE_PROVIDER } from "../../payments/paid-service-tools.j
 const tokens = z.number().nullable();
 const CountedTokens = z.object({ inputTokens: z.number(), outputTokens: z.number() });
 /**
- * A call's receipt as recordModelCreditReceipt stored it. Fields the settlement does not read
+ * A call's receipt as recordCreditReceipt stored it. Fields the settlement does not read
  * pass through, and a missing count reads as unavailable, as it does in AgentUsage.
  */
 const StoredUsage = z
@@ -125,6 +131,7 @@ function fallbackUsage(
   usage: AgentUsage | null,
   heldMicros: bigint,
   stoppedByUser: boolean,
+  multiple: number,
 ): AgentUsage | null {
   const rates = usage?.pricingSnapshot;
   const rate = (key: string) => {
@@ -168,7 +175,7 @@ function fallbackUsage(
   )
     return null;
   const costUsd = Math.min(
-    knownCost ?? tokenCost / 1_000_000,
+    knownCost ?? (tokenCost / 1_000_000) * multiple,
     Math.max(0, Number(heldMicros)) / MICROS_PER_DOLLAR,
   );
   return {
@@ -204,7 +211,7 @@ export function createModelCreditReconciler(deps: {
       });
       for (const organizationId of new Set(expiring.map((lot) => lot.organizationId)))
         await expireModelCredits(prisma, organizationId, now);
-      const calls = await prisma.modelCreditEntry.findMany({
+      const calls = await prisma.billingEntry.findMany({
         where: {
           reconciliationState: "pending",
           nextReconcileAt: { lte: now },
@@ -215,7 +222,7 @@ export function createModelCreditReconciler(deps: {
       });
       await Promise.all(
         calls.map(async (call) => {
-          const claimed = await prisma.modelCreditEntry.updateMany({
+          const claimed = await prisma.billingEntry.updateMany({
             where: {
               id: call.id,
               auditRevision: call.auditRevision,
@@ -227,6 +234,40 @@ export function createModelCreditReconciler(deps: {
             },
           });
           if (!claimed.count) return;
+          const { callId } = call;
+          const reconcileHold =
+            (call.kind === "image" || call.kind === "video") && callId?.startsWith("media:")
+              ? () => reconcileMediaHold(prisma, callId.slice("media:".length), now)
+              : call.kind === "speech" && callId?.startsWith("speech:")
+                ? () => reconcileSpeechHold(prisma, callId.split(":")[1]!, now)
+                : call.kind === "computer" && callId?.startsWith("computer:")
+                  ? () => reconcileComputerHold(prisma, callId, now)
+                  : (call.kind === "meeting" && callId?.startsWith("meeting:")) ||
+                      (call.kind === "telephony" && callId?.startsWith("telephony:"))
+                    ? () => reconcileSessionHold(prisma, callId, now)
+                    : call.kind === "web_search" && callId?.startsWith("web_search:")
+                      ? () => reconcileWebSearchHold(prisma, call.id).then(() => null)
+                      : undefined;
+          if (reconcileHold) {
+            let retryAt: Date | null;
+            try {
+              retryAt = await reconcileHold();
+            } catch (error) {
+              getLogger().warn("Credit hold could not be reconciled", {
+                callId,
+                reason: error instanceof Error ? error.message : String(error),
+              });
+              retryAt = new Date(
+                now.getTime() + Math.min(3_600_000, 30_000 * 2 ** call.reconciliationAttempts),
+              );
+            }
+            if (retryAt)
+              await prisma.billingEntry.updateMany({
+                where: { id: call.id, reconciliationState: "pending" },
+                data: { nextReconcileAt: retryAt },
+              });
+            return;
+          }
           let complete = false;
           let canLookUp = false;
           // Why this attempt could not settle the hold, for whoever reviews it.
@@ -238,6 +279,8 @@ export function createModelCreditReconciler(deps: {
             if (!call.callId || !call.userId || !call.spaceId || !call.provider || !call.model)
               throw new Error("Legacy reservation requires manual attribution");
             const receipt = storedUsage(call);
+            // The price the hold was reserved at; a later configuration never reprices it.
+            const multiple = call.priceMultiple ?? 1;
             let usage = receipt.usage;
             let reconciled = false;
             const tariff = storedTariff({ ...call, provider: call.provider, model: call.model });
@@ -259,7 +302,13 @@ export function createModelCreditReconciler(deps: {
                         costSource: null,
                         usageSource: "provider-reconciled",
                       })
-                    : { ...usage, ...recovered };
+                    : {
+                        ...usage,
+                        ...recovered,
+                        ...(recovered.costUsd != null && {
+                          costUsd: recovered.costUsd * multiple,
+                        }),
+                      };
                   reconciled = true;
                 } else reason = "provider has no usage for the request";
               } catch (error) {
@@ -306,7 +355,7 @@ export function createModelCreditReconciler(deps: {
               !unfinishedPaidService &&
               (lastAttempt || (usage && !canLookUp))
             ) {
-              const fallback = fallbackUsage(usage, -call.amountMicros, stoppedByUser);
+              const fallback = fallbackUsage(usage, -call.amountMicros, stoppedByUser, multiple);
               if (fallback) {
                 usage = fallback;
                 reconciled = true;
@@ -325,7 +374,7 @@ export function createModelCreditReconciler(deps: {
               usage.costUsd != null &&
               (call.pending || reconciled || hasFinalModelCost(usage))
             ) {
-              if (tariff && reconciled) await recordModelCreditReceipt(prisma, call.id, usage);
+              if (tariff && reconciled) await recordCreditReceipt(prisma, call.id, usage);
               await recordUsage(
                 prisma,
                 {
@@ -367,7 +416,7 @@ export function createModelCreditReconciler(deps: {
             });
           }
           const needsReview = !complete && !running && lastAttempt;
-          await prisma.modelCreditEntry.updateMany({
+          await prisma.billingEntry.updateMany({
             where: { id: call.id, reconciliationState: "pending" },
             data: {
               reconciliationState: complete ? "complete" : needsReview ? "needs_review" : "pending",
@@ -435,7 +484,7 @@ export function createModelCreditReconciler(deps: {
         await Promise.all(
           drifted.slice(offset, offset + 5).map(({ organizationId }) =>
             prisma.$transaction(async (tx) => {
-              await tx.$queryRaw`SELECT "organizationId" FROM model_credit_accounts WHERE "organizationId"=${organizationId} FOR UPDATE`;
+              await lockRows(tx, { model_credit_accounts: organizationId });
               const account = await tx.modelCreditAccount.findUnique({ where: { organizationId } });
               if (!account) return;
               const total = await tx.billingAuditEvent.aggregate({

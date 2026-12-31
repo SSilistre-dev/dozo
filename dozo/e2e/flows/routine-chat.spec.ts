@@ -31,7 +31,7 @@ test("routine chat: a routine of a bot with an extra chat picks where it posts",
       APPEARANCE_KEY,
       theme,
     ] as const);
-    await openBot(page, world.chiefId, "Chief");
+    await openBot(page, world.chiefId, "Dozo");
     await openBotPanel(page);
     await page.getByText(name, { exact: true }).click();
     await expect(page.getByPlaceholder("Name this routine")).toHaveValue(name);
@@ -47,7 +47,7 @@ test("routine chat: a routine of a bot with an extra chat picks where it posts",
     try {
       await editor("light");
       await expect(chatPicker).toBeVisible();
-      await expect(chatPicker).toContainText("Chief");
+      await expect(chatPicker).toContainText("Dozo");
       await choose(page, chatPicker, "Garden");
       await expect
         .poll(

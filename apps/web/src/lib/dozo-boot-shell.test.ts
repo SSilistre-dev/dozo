@@ -54,6 +54,20 @@ describe("app preload", () => {
     expect(preloads()).toEqual(["/assets/app.js", "/assets/a.js", "/assets/b.js"]);
   });
 
+  it.each([
+    "/app/artifacts/a",
+    "/app/board",
+    "/app/c/ask",
+    "/app/calendar",
+    "/app/collections/items",
+    "/app/dashboard",
+    "/app/mail",
+    "/app/x/link",
+  ])("leaves the chat shell off %s for returning visitors", (path) => {
+    expect(runAt(path, 1280, { [SIGNED_IN_BEFORE_KEY]: "1" }).chat).toBeUndefined();
+    expect(preloads()).toEqual(["/assets/app.js"]);
+  });
+
   it("asks for the app's file on every page but the sign-in ones, and for the shell's on no other", () => {
     runAt("/app");
     expect(preloads()).toEqual(["/assets/app.js"]);
@@ -65,6 +79,51 @@ describe("app preload", () => {
   it.each(Object.keys(AUTH_MODES))("asks for nothing at %s", (path) => {
     runAt(path, 1280, { [SIGNED_IN_BEFORE_KEY]: "1" });
     expect(preloads()).toEqual([]);
+  });
+
+  const signInHints =
+    '<meta name="dozo-signin-preload" content="/base/main.css /base/auth.css /base/auth.js">';
+
+  it.each(["/sign-in", "/sign-in/?next=%2Fapp%2Fbot&lang=tr"])(
+    "warms the form at %s without applying styles, loading the app or changing the destination",
+    (path) => {
+      document.head.insertAdjacentHTML(
+        "afterbegin",
+        '<meta name="dozo-entry-preload" content="/base/main.js">' + signInHints,
+      );
+      const state = runAt(path, 390, { [SIGNED_IN_BEFORE_KEY]: "1" });
+      expect(state.chat).toBeUndefined();
+      expect(location.pathname + location.search).toBe(path);
+      expect(preloads()).toEqual(["/base/main.js", "/base/auth.js"]);
+      const styles = [...document.head.querySelectorAll<HTMLLinkElement>('link[rel="preload"]')];
+      expect(styles.map((link) => [link.getAttribute("href"), link.as, link.crossOrigin])).toEqual([
+        ["/base/main.css", "style", ""],
+        ["/base/auth.css", "style", ""],
+      ]);
+      expect(document.head.querySelector("script, link[rel=stylesheet]")).toBeNull();
+    },
+  );
+
+  it.each<[string, string[]]>([
+    ["/sign-up", []],
+    ["/sign-in/email", []],
+    ["/forgot-password", []],
+    ["/verify-email", ["/assets/app.js"]],
+    ["/sign-in-help", ["/assets/app.js"]],
+    ["/app/bot", ["/assets/app.js", "/assets/a.js", "/assets/b.js"]],
+  ])("does not warm the sign-in form on %s", (path, expected) => {
+    document.head.insertAdjacentHTML("afterbegin", signInHints);
+    runAt(path, 390, { [SIGNED_IN_BEFORE_KEY]: "1" });
+    expect(preloads()).toEqual(expected);
+    expect(document.head.querySelector("link[rel=preload]")).toBeNull();
+  });
+
+  it("leaves the original sign-in load order alone under Save-Data", () => {
+    document.head.insertAdjacentHTML("afterbegin", signInHints);
+    window.history.replaceState(null, "", "/sign-in");
+    new Function("navigator", script)({ connection: { saveData: true } });
+    (window as { dozoBootStarted?: () => void }).dozoBootStarted?.();
+    expect(document.head.querySelector("link")).toBeNull();
   });
 
   it("asks for the startup code's files first, on every page", () => {

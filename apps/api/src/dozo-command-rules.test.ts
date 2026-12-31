@@ -3,9 +3,10 @@ import { describe, expect, it, vi } from "vitest";
 const db = vi.hoisted(() => ({
   list: vi.fn(async () => [{ id: "rule-1" }]),
   find: vi.fn(
-    async (): Promise<{ words: string[]; cwd: string } | undefined> => ({
+    async (): Promise<{ words: string[]; cwd: string; canAllow: boolean } | undefined> => ({
       words: ["cat", "notes"],
       cwd: "",
+      canAllow: true,
     }),
   ),
   update: vi.fn(async () => undefined),
@@ -90,14 +91,23 @@ describe("dozoCommandRulesRoutes", () => {
       { words: ["git", "status"], cwd: "" },
       { words: ["cat", "notes"], cwd: ".ssh" },
     ]) {
-      db.find.mockResolvedValueOnce(rule);
+      db.find.mockResolvedValueOnce({ ...rule, canAllow: true });
       await expect(
         routes.update!({ context: { actor }, input: { id: "rule-1", effect: "allow_prefix" } }),
       ).rejects.toBeInstanceOf(CommandPrefixNotAllowedError);
     }
-    db.find.mockResolvedValueOnce({ words: ["bash", "-c"], cwd: "" });
+    db.find.mockResolvedValueOnce({ words: ["bash", "-c"], cwd: "", canAllow: false });
     await routes.update!({ context: { actor }, input: { id: "rule-1", effect: "block" } });
     expect(db.update).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses to restore a permanent allow for a command that now requires approval", async () => {
+    db.update.mockClear();
+    db.find.mockResolvedValueOnce({ words: ["make"], cwd: "", canAllow: false });
+    await expect(
+      routes.update!({ context: { actor }, input: { id: "rule-1", effect: "allow" } }),
+    ).rejects.toMatchObject({ kind: "FORBIDDEN" });
+    expect(db.update).not.toHaveBeenCalled();
   });
 
   it("reads and saves whether the bot's computer asks, null where the Space has none", async () => {

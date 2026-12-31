@@ -105,6 +105,38 @@ describe("people blocked on this phone", () => {
     expect(saved()).toEqual({ people: ["user-ada"], chats: ["thread-1"] });
   });
 
+  it("filters both parts of a streaming transcript without rebuilding settled rows", async () => {
+    const { blockPerson } = await load();
+    const { useThreadTranscript } = await import("./thread/thread-transcript");
+    const row = (id: string, author: string): MobileMessage => ({
+      ...message(id, "user", author),
+      blocks: [{ kind: "text", text: id }],
+    });
+    const first = row("1", "user-ada");
+    const second = row("2", "user-bo");
+    const hidden = row("progress:3", "user-ada");
+    let transcript!: ReturnType<typeof useThreadTranscript>;
+    function Chat({ tail }: { tail: MobileMessage }) {
+      transcript = useThreadTranscript([first, second, hidden, tail], true, null, "me");
+      return null;
+    }
+    await act(async () => root.render(<Chat tail={row("progress:4", "user-bo")} />));
+    expect(transcript.visibleMessages.map((item) => item.id)).toEqual([
+      "1",
+      "2",
+      "progress:3",
+      "progress:4",
+    ]);
+    await act(async () => blockPerson("user-ada"));
+    expect(transcript.settled).toEqual([second]);
+    expect(transcript.visibleStreamingTail.map((item) => item.id)).toEqual(["progress:4"]);
+    const settled = transcript.settledVisibleMessages;
+    await act(async () => root.render(<Chat tail={row("progress:5", "user-bo")} />));
+    expect(transcript.settledVisibleMessages).toBe(settled);
+    expect(transcript.visibleMessages.map((item) => item.id)).toEqual(["2", "progress:5"]);
+    expect(saved()).toEqual({ people: ["user-ada"], chats: ["thread-1"] });
+  });
+
   it("hides a person at once when blocked, and keeps them with those already stored", async () => {
     store.value = JSON.stringify({ people: ["user-ada"], chats: ["thread-1"] });
     const module = await load();

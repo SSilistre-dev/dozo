@@ -59,7 +59,13 @@ const card: AskBlock = {
 async function render(block: AskBlock, onAnswer = vi.fn(async () => {})) {
   await act(async () =>
     root.render(
-      <AskCard block={block} canAnswer canDismiss={false} onAnswer={onAnswer} onDismiss={vi.fn()} />,
+      <AskCard
+        block={block}
+        canAnswer
+        canDismiss={false}
+        onAnswer={onAnswer}
+        onDismiss={vi.fn()}
+      />,
     ),
   );
   return onAnswer;
@@ -98,4 +104,25 @@ it("leaves a one-question card to upstream's one-tap card", async () => {
   expect(container.textContent).not.toContain("Which features?");
   await click("SQLite");
   expect(onAnswer).toHaveBeenCalledWith("choice-2");
+});
+
+it("keeps a failed answer for retry and then shows the server's final choice", async () => {
+  const onAnswer = vi.fn(async () => {}).mockRejectedValueOnce(new Error("offline"));
+  await render({ ...card, detail: "Report options" }, onAnswer);
+  await click("Postgres");
+  await click("Auth");
+  await click("Send");
+  expect(button("Send").disabled).toBe(false);
+  expect(button("Auth").getAttribute("aria-pressed")).toBe("true");
+  await click("Send");
+  expect(onAnswer).toHaveBeenCalledTimes(2);
+  expect(onAnswer).toHaveBeenLastCalledWith("Which database? → Postgres\nWhich features? → Auth");
+  expect(button("SQLite")).toBeUndefined();
+  await render({
+    ...card,
+    status: "answered",
+    answer: "Which database? → SQLite\nWhich features? → Search",
+  });
+  expect(button("Postgres")).toBeUndefined();
+  expect(button("Search").getAttribute("aria-pressed")).toBe("true");
 });

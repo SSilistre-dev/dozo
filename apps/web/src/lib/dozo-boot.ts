@@ -2,7 +2,6 @@ import { bestEffort } from "@rakazo/logging/best-effort";
 import { authClient } from "./auth/auth";
 import { fetchAuthCapabilities } from "./auth/auth-capabilities";
 import { initialBootstrapTarget } from "./bootstrap-target";
-import { preloadDozoSurfaces } from "./dozo-lazy-surfaces";
 import { bootstrapI18n } from "./locale/i18n";
 import { reportClientError } from "./platform/monitoring";
 import { importChunk } from "./platform/preload-recovery";
@@ -62,9 +61,10 @@ export function releaseBootShell(
  * language catalog and the session.
  */
 export function startBootReads(pathname: string, desktop: boolean): boolean {
-  if (!initialBootstrapTarget(pathname, desktop)) return false;
+  const target = initialBootstrapTarget(pathname, desktop);
+  if (!target) return false;
   readSessionAndCapabilities();
-  return true;
+  return Boolean(target.botId || target.groupId || /^\/(?:app\/?)?$/.test(pathname));
 }
 
 /** The sign-in and sign-up addresses, with the email step of each. */
@@ -140,7 +140,7 @@ export const loadCommonScreens = () =>
     import("../pages/settings/SettingsOverlay"),
     import("../components/bot-templates/bot-templates-dialog"),
     import("../pages/shell/chat/bot-context-menu"),
-    preloadDozoSurfaces(),
+    import("./dozo-lazy-surfaces").then(({ preloadDozoSurfaces }) => preloadDozoSurfaces()),
   ]);
 
 /** Whether someone is signed in, by the session store's last answer. */

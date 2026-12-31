@@ -35,34 +35,7 @@ function legacyCookieNames(cookie: string): Set<string> {
   return new Set(names.filter((name) => LEGACY_COOKIE.test(name)));
 }
 
-/**
- * The phone app finishes a browser sign-in from the app link the library's phone plugin writes,
- * whose `cookie` parameter carries the answer's cookies, and reads the session from it by name.
- * Phone builds from before the `__Host-` name only find `better-auth.session_token`, so the same
- * value is added under that name too. It stays inside the link, which already carries the token,
- * and is never a cookie in any browser.
- */
-function withSessionForOlderPhones(location: string): string | null {
-  // Installed phone builds outlive server releases, so this follows them, not a deploy: it goes
-  // when no supported phone build predates the `__Host-` name.
-  let link: URL;
-  try {
-    link = new URL(location);
-  } catch {
-    return null;
-  }
-  const cookie = link.searchParams.get("cookie");
-  if (link.protocol === "http:" || link.protocol === "https:" || !cookie) return null;
-  const token = /(?:^|,\s*)__Host-better-auth\.session_token=([^;,]+)/.exec(cookie)?.[1];
-  if (!token) return null;
-  link.searchParams.set("cookie", `${cookie}, better-auth.session_token=${token}`);
-  return link.href;
-}
-
-/**
- * Runs after the phone plugin (listed after it), so the app link it writes carries neither the
- * expiries below nor anything else this adds to the answer.
- */
+/** Run after exactSignIn so browser-only expiries stay out of the one-time code exchange. */
 export function expireLegacyCookies(): BetterAuthPlugin {
   return {
     id: "dozo-host-cookies",
@@ -72,9 +45,6 @@ export function expireLegacyCookies(): BetterAuthPlugin {
           matcher: () => true,
           handler: createAuthMiddleware(async (ctx) => {
             if (ctx.context.authCookies.sessionToken.name !== SESSION_COOKIE) return;
-            const location = ctx.context.responseHeaders?.get("location");
-            const older = location ? withSessionForOlderPhones(location) : null;
-            if (older) ctx.setHeader("location", older);
             // A call from the server itself has no request, so no browser to clean up after.
             for (const name of legacyCookieNames(ctx.headers?.get("cookie") ?? ""))
               ctx.setCookie(name, "", {

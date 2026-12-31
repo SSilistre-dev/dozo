@@ -1,6 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
+import { useDozoAvatarDraft } from "@rakazo/chat-ui/dozo-use-avatar-draft";
 import { DOZO_AVATAR_PROMPT_MAX_CHARS } from "@rakazo/contracts";
-import { useState } from "react";
 import { Text, View } from "react-native";
 import { errorText } from "../lib/api/user-error";
 import { useMobileTokens } from "../lib/native/native";
@@ -26,21 +26,18 @@ export function DozoAvatarGenerate({ onUse }: { onUse: (image: string) => void }
 function Generator({ available, onUse }: { available: boolean; onUse: (image: string) => void }) {
   const { t } = useLingui();
   const tokens = useMobileTokens();
-  const [prompt, setPrompt] = useState("");
-  const [image, setImage] = useState<string | null>(null);
   const statusKey = rpcQuery("dozoAvatarGenerate/status").queryKey;
+  const { prompt, setPrompt, image, ready, saveOptions, submit } = useDozoAvatarDraft(
+    available,
+    statusKey,
+    (queryKey) => void queryClient.invalidateQueries({ queryKey }),
+  );
   const generate = useSave({
     save: (description: string, send) =>
       send("dozoAvatarGenerate/generate", { prompt: description }),
-    stale: [statusKey],
-    onSaved: (result) => setImage(result.image),
-    // A refusal (the allowance is used up, no plan) changes what is on offer as much as a picture does.
-    onFailed: () => void queryClient.invalidateQueries({ queryKey: statusKey }),
+    ...saveOptions,
   });
-  const description = prompt.trim();
-  const run = () => {
-    if (description) generate.run(description);
-  };
+  const run = () => submit(generate);
   if (!available && !image && !generate.error) return null;
   return (
     <View style={{ gap: 12 }}>
@@ -64,7 +61,7 @@ function Generator({ available, onUse }: { available: boolean; onUse: (image: st
               label={t`Try again`}
               prominence="secondary"
               busy={generate.pending}
-              disabled={!description}
+              disabled={!ready}
               onPress={run}
             />
           ) : null}
@@ -73,7 +70,7 @@ function Generator({ available, onUse }: { available: boolean; onUse: (image: st
         <NativeActionButton
           label={t`Generate`}
           busy={generate.pending}
-          disabled={!description}
+          disabled={!ready}
           onPress={run}
         />
       ) : null}

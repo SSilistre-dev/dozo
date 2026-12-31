@@ -26,6 +26,7 @@ import {
 } from "@rakazo/core";
 import type { Artifact, Prisma, PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
+  businessChatOfRun,
   privateMemberOfRun,
   THREAD_LOCK_TRANSACTION_OPTIONS,
   withResolvedArtifactVersion,
@@ -146,7 +147,7 @@ export async function attachWorkspaceFileToThread(
   return { artifactId: row.id, block: messageBlockForArtifact(row) };
 }
 
-/** A file a private chat's run makes is that member's alone. */
+/** A file a private or Business chat's run makes is that member's alone. */
 async function runPrivateMember(prisma: PrismaClient, runId: string): Promise<string | null> {
   const run = await prisma.run.findUnique({
     where: { id: runId },
@@ -155,7 +156,11 @@ async function runPrivateMember(prisma: PrismaClient, runId: string): Promise<st
       thread: { select: { memberUserId: true, helperBotId: true } },
     },
   });
-  return run ? privateMemberOfRun(prisma, run, run.thread) : null;
+  return (
+    (run ? await privateMemberOfRun(prisma, run, run.thread) : null) ??
+    (await businessChatOfRun(prisma, runId))?.memberUserId ??
+    null
+  );
 }
 
 function attachmentBlocks(blocks: MessageBlock[] | undefined) {
@@ -210,8 +215,12 @@ export function turnMediaLoader(
     if (!selected.length || !store.getBounded) return [];
     context.signal.throwIfAborted();
     const rows = await attachedArtifacts(deps.prisma, selected, context);
-    // One normal upload's worth of data across the entire request, before base64 expansion.
-    let remaining = Math.min(deps.maxUploadSizeBytes ?? ATTACHMENT_MAX_BYTES, ATTACHMENT_MAX_BYTES);
+    // Inline audio/video sent directly to a model stays bounded at 10 MiB even when larger uploads are allowed.
+    const INLINE_MODEL_MEDIA_MAX_BYTES = 10 * 1024 * 1024;
+    let remaining = Math.min(
+      deps.maxUploadSizeBytes ?? ATTACHMENT_MAX_BYTES,
+      INLINE_MODEL_MEDIA_MAX_BYTES,
+    );
     const media = [];
     for (const file of selected) {
       const row = rows.get(file.artifactId);

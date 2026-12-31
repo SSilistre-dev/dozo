@@ -85,23 +85,13 @@ describePostgres("bot learning (PostgreSQL)", () => {
       authorUserId: owner.userId,
       blocks: [{ kind: "text", text: said }],
     });
-    const task = await system.task.create({
-      data: {
-        spaceId: owner.spaceId,
-        userId: owner.userId,
-        botId: chat.id,
-        threadId: chat.threadId,
-        prompt: said,
-        status: "completed",
-      },
-    });
     const run = await system.run.create({
       data: {
         spaceId: owner.spaceId,
         userId: owner.userId,
         botId: chat.id,
         threadId: chat.threadId,
-        taskId: task.id,
+        prompt: said,
         status: "completed",
         trigger: "user",
         sourceMessageId: message.id,

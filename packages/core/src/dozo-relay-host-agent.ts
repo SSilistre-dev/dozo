@@ -4,6 +4,7 @@ import {
   RELAY_SESSION_REVOKE_PATH,
   relayAgentProofMessage,
 } from "@rakazo/contracts";
+import { cancelResponseBody } from "./primitives/http-response.js";
 
 // How the computer's agent proves itself to the local server and what a phone's request loses on
 // the way (dozo-relay-host.ts).
@@ -71,7 +72,7 @@ export async function revokePhoneSession(deps: {
   );
   try {
     const response = await (deps.fetch ?? fetch)(request);
-    await response.body?.cancel();
+    cancelResponseBody(response);
     return response.ok;
   } catch (error) {
     if (error instanceof TypeError) return false;

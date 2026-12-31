@@ -1,3 +1,5 @@
+import { ATTACHMENT_MAX_BYTES } from "@rakazo/contracts";
+import { ResponseTooLargeError } from "@rakazo/core";
 import type { ChatInstance, Message } from "chat";
 import { parseMarkdown } from "chat";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -212,8 +214,10 @@ describe("Discord inbound", () => {
   });
 
   it("maps file types and downloads files without the bot token", async () => {
+    const missing = new Response("not found", { status: 404, headers: { "Retry-After": "2" } });
+    const cancel = vi.spyOn(missing.body!, "cancel");
     const { adapter, requests } = restAdapter((url) =>
-      url.endsWith("/ok") ? new Response("bytes") : new Response("", { status: 404 }),
+      url.endsWith("/ok") ? new Response("bytes") : missing,
     );
     const file = (content_type: string | undefined, name: string) => ({
       filename: name,
@@ -248,8 +252,40 @@ describe("Discord inbound", () => {
       "file",
     ]);
     expect(String(await message.attachments[0]!.fetchData!())).toBe("bytes");
-    await expect(message.attachments[4]!.fetchData!()).rejects.toMatchObject({ status: 404 });
-    expect(requests.every(({ init }) => init.headers === undefined)).toBe(true);
+    await expect(message.attachments[4]!.fetchData!()).rejects.toMatchObject({
+      name: "DiscordApiError",
+      status: 404,
+      retryAfter: 2,
+      message: "Discord file download failed (404)",
+    });
+    expect(cancel).toHaveBeenCalledOnce();
+    for (const { init } of requests) {
+      expect([...new Headers(init.headers)]).toEqual([]);
+      expect(init.redirect).toBe("error");
+      expect(init.signal).toBeInstanceOf(AbortSignal);
+    }
+  });
+
+  it("keeps binary downloads intact and refuses oversized CDN responses before reading", async () => {
+    const bytes = Buffer.from([0, 255, 128, 3]);
+    const oversized = new Response(bytes, {
+      headers: { "Content-Length": String(ATTACHMENT_MAX_BYTES + 1) },
+    });
+    const cancel = vi.spyOn(oversized.body!, "cancel");
+    const { adapter } = restAdapter((url) =>
+      url.endsWith("/large") ? oversized : new Response(bytes),
+    );
+    const { attachments } = adapter.parseMessage(
+      discordMessage({
+        attachments: ["small", "large"].map((name) => ({
+          filename: name,
+          url: `https://cdn.example/${name}`,
+        })),
+      }),
+    );
+    expect(await attachments[0]!.fetchData!()).toEqual(bytes);
+    await expect(attachments[1]!.fetchData!()).rejects.toBeInstanceOf(ResponseTooLargeError);
+    expect(cancel).toHaveBeenCalledOnce();
   });
 });
 
@@ -263,10 +299,13 @@ describe("Discord sends", () => {
 
     expect(sent).toMatchObject({ id: "200000000000000009", threadId: DM });
     expect(requests[0]!.url).toBe(`${API}/channels/${CHANNEL}/messages`);
-    expect(requests[0]!.init.headers).toMatchObject({
-      Authorization: `Bot ${TOKEN}`,
-      "Content-Type": "application/json",
-    });
+    const { init } = requests[0]!;
+    const headers = new Headers(init.headers);
+    expect(headers.get("authorization")).toBe(`Bot ${TOKEN}`);
+    expect(headers.get("content-type")).toBe("application/json");
+    expect(headers.get("user-agent")).toMatch(/^DiscordBot /);
+    expect(init.redirect).toBe("error");
+    expect(init.signal).toBeInstanceOf(AbortSignal);
     expect(jsonBody()).toEqual({ content: "@everyone **done**", allowed_mentions: { parse: [] } });
   });
 
@@ -299,7 +338,8 @@ describe("Discord sends", () => {
 
     const form = requests[0]!.init.body as FormData;
     const file = (index: number) => form.get(`files[${index}]`) as Blob & { name: string };
-    expect(requests[0]!.init.headers).not.toHaveProperty("Content-Type");
+    expect(new Headers(requests[0]!.init.headers).has("content-type")).toBe(false);
+    expect(requests[0]!.init.redirect).toBe("error");
     expect(JSON.parse(String(form.get("payload_json")))).toEqual({
       content: "here",
       allowed_mentions: { parse: [] },
@@ -351,7 +391,10 @@ describe("Discord sends", () => {
   it.each([
     [
       "a rate limit with its wait in the body",
-      Response.json({ message: "You are being rate limited.", retry_after: 1.5 }, { status: 429 }),
+      Response.json(
+        { message: "You are being rate limited.", retry_after: 1.5 },
+        { status: 429, headers: { "Retry-After": "3" } },
+      ),
       {
         status: 429,
         retryAfter: 1.5,
@@ -376,6 +419,11 @@ describe("Discord sends", () => {
       new Response("<html>bad gateway</html>", { status: 502 }),
       { status: 502, code: undefined, retryAfter: undefined, message: "Discord API error 502" },
     ],
+    [
+      "a refusal echoing the credential",
+      Response.json({ code: 50013, message: `rejected Bot ${TOKEN}` }, { status: 403 }),
+      { status: 403, code: 50013, message: "Discord API error 403" },
+    ],
   ])("reports %s without the token", async (_case, response, expected) => {
     const { adapter } = restAdapter(() => response);
 
@@ -387,6 +435,29 @@ describe("Discord sends", () => {
     expect(error).toBeInstanceOf(DiscordApiError);
     expect(error).toMatchObject(expected);
     expect((error as DiscordApiError).message).not.toContain(TOKEN);
+  });
+
+  it("keeps the HTTP refusal and wait when Discord's error body exceeds the limit", async () => {
+    const response = new Response("private details", {
+      status: 403,
+      headers: { "Retry-After": "5", "Content-Length": "1000001" },
+    });
+    const cancel = vi.spyOn(response.body!, "cancel");
+    const { adapter } = restAdapter(() => response);
+    await expect(adapter.postMessage(DM, "hi")).rejects.toMatchObject({
+      name: "DiscordApiError",
+      status: 403,
+      retryAfter: 5,
+      message: "Discord API error 403",
+    });
+    expect(cancel).toHaveBeenCalledOnce();
+  });
+
+  it("bounds channel responses and treats malformed success payloads as unnamed", async () => {
+    const large = restAdapter(() => new Response("x".repeat(1_000_001)));
+    await expect(large.adapter.fetchChannelName(DM)).rejects.toBeInstanceOf(ResponseTooLargeError);
+    const malformed = restAdapter(() => new Response("not JSON"));
+    expect(await malformed.adapter.fetchChannelName(DM)).toBeNull();
   });
 });
 

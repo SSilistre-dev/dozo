@@ -98,23 +98,13 @@ describePostgres("the usage breakdown query (PostgreSQL)", () => {
   }
 
   async function run(actor: Actor, owner: { id: string; threadId: string }, routineId?: string) {
-    const task = await system.task.create({
-      data: {
-        spaceId: actor.spaceId,
-        userId: actor.userId,
-        botId: owner.id,
-        threadId: owner.threadId,
-        prompt: "Work",
-        status: "completed",
-      },
-    });
     return system.run.create({
       data: {
         spaceId: actor.spaceId,
         userId: actor.userId,
         botId: owner.id,
         threadId: owner.threadId,
-        taskId: task.id,
+        prompt: "Work",
         status: "completed",
         trigger: routineId ? "routine" : "user",
         routineId,

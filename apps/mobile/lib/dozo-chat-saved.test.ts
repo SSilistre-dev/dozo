@@ -10,6 +10,7 @@ import { readSavedThread, writeSavedThread } from "./inbox/saved-chats";
 import { mobileSearchDestination } from "./search/search-destination";
 
 const files = vi.hoisted(() => new Map<string, string>());
+const io = vi.hoisted(() => ({ mtime: 0, reads: 0 }));
 vi.mock("./api/api-server", () => ({}));
 vi.mock("./auth/api-auth", () => ({}));
 vi.mock("./api/api-live", () => ({}));
@@ -64,9 +65,10 @@ vi.mock("expo-file-system", () => {
       return (files.get(this.uri) ?? "").length;
     }
     get lastModified() {
-      return 0;
+      return io.mtime;
     }
     textSync() {
+      io.reads += 1;
       return files.get(this.uri);
     }
     writeSync(value: string) {
@@ -104,7 +106,11 @@ const snapshot = (threadId: string): MobileSnapshot =>
     messages: [{ id: `${threadId}-m`, role: "user", blocks: [{ kind: "text", text: "hi" }] }],
   }) as unknown as MobileSnapshot;
 
-beforeEach(() => files.clear());
+beforeEach(() => {
+  files.clear();
+  io.mtime = 0;
+  io.reads = 0;
+});
 
 // A bot's chats share the bot in their snapshots, so what tells them apart is the thread.
 it("keeps an extra chat's saved copy apart from its bot's main chat's", () => {
@@ -122,6 +128,24 @@ it("saves and reads only the thread a chat's file names", () => {
   expect(files.size).toBe(0);
 });
 
+it("checks the expected thread on cache hits and disk reads, including an extra chat", () => {
+  io.mtime = 10;
+  const target = "chat:chat-1";
+  writeSavedThread(scope, target, snapshot("chat-1"));
+  const cached = readSavedThread(scope, target, "chat-1");
+  expect(cached?.threadId).toBe("chat-1");
+  expect(readSavedThread(scope, target, "thread-main")).toBeNull();
+  expect(readSavedThread(scope, target, "chat-1")).toBe(cached);
+  expect(io.reads).toBe(0);
+  io.mtime += 1;
+  expect(readSavedThread(scope, target, "thread-main")).toBeNull();
+  expect(io.reads).toBe(1);
+  expect(readSavedThread(scope, target, "chat-1")?.threadId).toBe("chat-1");
+  expect(io.reads).toBe(2);
+  expect(readSavedThread(scope, target, "chat-2")).toBeNull();
+  expect(io.reads).toBe(2);
+});
+
 it("keeps each chat's draft under its own key, the web's", () => {
   const main = composerDraftScope("user-a", "bot-1", undefined);
   const chat = composerDraftScope("user-a", "bot-1", undefined, undefined, "chat-1");
@@ -133,6 +157,19 @@ it("keeps each chat's draft under its own key, the web's", () => {
   writeComposerDraft(chat!, "chat text", []);
   expect(readComposerDraft(main).text).toBe("main text");
   expect(readComposerDraft(chat).text).toBe("chat text");
+});
+
+it("only migrates an older bot draft to its main chat, even when an extra chat opens first", () => {
+  io.mtime = 1;
+  const old = composerDraftScope("user-a", "bot-1", undefined);
+  const main = composerDraftScope("user-a", "bot-1", undefined, "main");
+  const extra = composerDraftScope("user-a", "bot-1", undefined, "chat-1", "chat-1");
+  expect(writeComposerDraft(old!, "unsent main draft", [])).toBe(true);
+  expect(readComposerDraft(extra).text).toBe("");
+  expect(readComposerDraft(old).text).toBe("unsent main draft");
+  expect(readComposerDraft(main).text).toBe("unsent main draft");
+  expect(readComposerDraft(old).text).toBe("");
+  expect(readComposerDraft(extra).text).toBe("");
 });
 
 it("opens a search hit in an extra chat there, not in the bot's main chat", () => {

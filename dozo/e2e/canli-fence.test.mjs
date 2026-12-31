@@ -1,10 +1,17 @@
 // Offline test of canli/fence.ts (`make olc`): the live run's fence must classify every procedure
 // of the namespaces it guards, read from the contracts themselves, so a procedure added there fails
-// here until it is listed as a read or a write. Unknown procedures are refused at run time.
+// here until it is classified. Unknown procedures are refused at run time.
 import { strict as assert } from "node:assert";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
-import { FENCED_NAMESPACES, fenceVerdict, isNetworkFlap, READS, WRITES } from "./canli/fence.ts";
+import {
+  BOOT_PROBE,
+  FENCED_NAMESPACES,
+  fenceVerdict,
+  isNetworkFlap,
+  READS,
+  WRITES,
+} from "./canli/fence.ts";
 
 const SRC = new URL("../../packages/contracts/src/", import.meta.url);
 const files = readdirSync(SRC)
@@ -46,7 +53,9 @@ function named(id, prefix) {
   for (const text of files) {
     const lines = text.split("\n");
     const start = lines.findIndex((line) =>
-      new RegExp(`^(?:export const ${id}|const ${id}Value) = (?:/\\* @__PURE__ \\*/ \\(\\(\\) => \\()?\\{$`).test(line),
+      new RegExp(
+        `^(?:export const ${id}|const ${id}Value) = (?:/\\* @__PURE__ \\*/ \\(\\(\\) => \\()?\\{$`,
+      ).test(line),
     );
     if (start !== -1) return procedures(block(lines, start), prefix);
   }
@@ -70,18 +79,76 @@ const contract = {
   dozoSiteSettings: () => named("dozoSiteSettingsContract", "dozoSiteSettings"),
   accessGrants: () => inline("accessGrants"),
   marketplace: () => inline("marketplace"),
+  dashboard: () => inline("dashboard"),
+  computer: () => inline("computer"),
+  models: () => inline("models"),
 };
 
 test("every procedure of the fenced namespaces is classified, and nothing else is", () => {
   assert.deepEqual(Object.keys(contract).sort(), [...FENCED_NAMESPACES].sort());
   const all = Object.values(contract).flatMap((read) => read());
   assert.ok(all.length > 20, `only ${all.length} procedures read from the contracts`);
-  const unclassified = all.filter((p) => !READS.has(p) && !WRITES.has(p));
+  const unclassified = all.filter((p) => !READS.has(p) && !WRITES.has(p) && p !== BOOT_PROBE);
   assert.deepEqual(unclassified, [], "classify these in dozo/e2e/canli/fence.ts");
-  const both = all.filter((p) => READS.has(p) && WRITES.has(p));
-  assert.deepEqual(both, []);
-  const stale = [...READS, ...WRITES].filter((p) => !all.includes(p));
+  const classified = [...READS, ...WRITES, BOOT_PROBE];
+  assert.equal(
+    new Set(classified).size,
+    classified.length,
+    "each procedure needs exactly one classification",
+  );
+  const stale = classified.filter((p) => !all.includes(p));
   assert.deepEqual(stale, [], "listed in fence.ts but gone from the contracts");
+  for (const path of READS) assert.equal(fenceVerdict(`/rpc/${path}`).pass, true, path);
+  for (const path of WRITES) assert.equal(fenceVerdict(`/rpc/${path}`).pass, false, path);
+});
+
+test("the live probe can read a card or a reply, but cannot cancel a run, erase a home or bill a model probe", () => {
+  assert.equal(BOOT_PROBE, "computer/boot");
+  assert.ok(inline("threads").includes("threads/replies"));
+  assert.equal(fenceVerdict("//rpc/computer/erase").pass, false);
+  for (const path of [
+    "dashboard/list",
+    "threads/replies",
+    "computer/status",
+    "computer/boot",
+    "models/list",
+  ])
+    assert.equal(fenceVerdict(`/rpc/${path}`).pass, true, path);
+  for (const path of [
+    "dashboard/dismiss",
+    "dashboard/newAction",
+    "computer/erase",
+    "computer/erase/",
+    "computer/%65rase",
+    "%63omputer/erase",
+    "computer%2Ferase",
+    "computer//erase",
+    "computer/reset",
+    "computer/recover",
+    "computer/restart",
+    "computer/restoreHomeVersion",
+    "computer/update",
+    "computer/newAction",
+    "models/newAction",
+    "models/testCompatibleModel",
+  ])
+    assert.equal(fenceVerdict(`/rpc/${path}`).pass, false, path);
+});
+
+// Playwright's APIRequestContext bypasses page.route. Keep direct POST targets literal and
+// check them here too, before any scenario runs with a live session.
+test("direct requests in the live scenarios respect the same fence", () => {
+  const dir = new URL("./canli/", import.meta.url);
+  const writes = /\brequest\.(?:post|put|patch|delete|fetch)\s*\(\s*([^,)]+)/g;
+  for (const file of readdirSync(dir, { recursive: true }).filter((name) => name.endsWith(".ts"))) {
+    const source = readFileSync(new URL(file, dir), "utf8");
+    for (const [, argument] of source.matchAll(writes)) {
+      const literal = argument.trim().match(/^["'](\/[^"']+)["']$/);
+      assert.ok(literal, `${file}: use a literal path or a request through the page`);
+      const path = new URL(literal[1], "https://example.test").pathname;
+      assert.ok(fenceVerdict(path).pass, `${file}: ${path} is fenced`);
+    }
+  }
 });
 
 test("the reads the admin pages make pass; writes and unknown procedures are refused", () => {

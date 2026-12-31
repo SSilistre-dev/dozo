@@ -55,11 +55,13 @@ docker network create "$NET" >/dev/null
 # The server's own default stays UTC, as Docker's image sets it; each zone is set on its database.
 docker run -d --rm --name "$DB" --network "$NET" --cpus 1 --memory 1g \
   -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=rakazo \
-  "$PG_IMAGE" postgres -c fsync=off -c synchronous_commit=off -c full_page_writes=off >/dev/null
+  "$PG_IMAGE" postgres -c listen_addresses=127.0.0.1 -c fsync=off -c synchronous_commit=off -c full_page_writes=off >/dev/null
 
+# Keep test connections on the pair's loopback. The two containers share only the network
+# namespace and retain their separate memory and CPU limits. No database port is published.
 # shellcheck disable=SC2016,SC2086  # the script is expanded by the container's shell
-docker run --init --rm --name "$NODE" --network "$NET" --cpus 3 --memory 6g \
-  -v "$STAGE/src:/src:ro" -v "$STORE:/store" -v "$OUT:/out" -v "$HERE/test-verdict.mjs:/verdict.mjs:ro" -e CI=1 -e DB="$DB" -e ZONES="$ZONES" \
+docker run --init --rm --name "$NODE" --network "container:$DB" --cpus 3 --memory 6g \
+  -v "$STAGE/src:/src:ro" -v "$STORE:/store" -v "$OUT:/out" -v "$HERE/test-verdict.mjs:/verdict.mjs:ro" -e CI=1 -e DB=127.0.0.1 -e ZONES="$ZONES" \
   -e COREPACK_ENABLE_DOWNLOAD_PROMPT=0 -e COREPACK_HOME=/store/corepack -e OWNER="$(id -u):$(id -g)" \
   "$NODE_IMAGE" sh -c '
     set -e

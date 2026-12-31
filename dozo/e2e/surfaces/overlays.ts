@@ -9,7 +9,7 @@ export const overlays: Surface[] = [
     group: "overlays",
     covers: ["overlay:skills"],
     async reach({ page, world, scan }) {
-      await openBot(page, world.chiefId, "Chief");
+      await openBot(page, world.chiefId, "Dozo");
       const menu = await openAccountMenu(page);
       await menu.getByRole("button", { name: "Skills" }).click();
       await expect(page).toHaveURL(/[?&]skills/);
@@ -34,7 +34,7 @@ export const overlays: Surface[] = [
     name: "skills: from GitHub dialog",
     group: "overlays",
     async reach({ page, world, scan }) {
-      await openBot(page, world.chiefId, "Chief");
+      await openBot(page, world.chiefId, "Dozo");
       await gotoStable(page, `/app/${world.chiefId}?skills`);
       await page.getByTestId("skills-add-menu").click();
       await page.getByRole("menuitem", { name: "From GitHub" }).click();
@@ -47,7 +47,7 @@ export const overlays: Surface[] = [
     group: "overlays",
     covers: ["overlay:integrations"],
     async reach({ page, world, scan }) {
-      await openBot(page, world.chiefId, "Chief");
+      await openBot(page, world.chiefId, "Dozo");
       await page.getByRole("button", { name: "Connect apps" }).click();
       await expect(page.getByRole("button", { name: "Add custom", exact: true })).toBeVisible();
       await scan("catalog");
@@ -61,7 +61,7 @@ export const overlays: Surface[] = [
       await dismiss(page);
       for (let i = 0; i < count; i++) {
         if (!(await add.isVisible().catch(() => false))) {
-          await openBot(page, world.chiefId, "Chief");
+          await openBot(page, world.chiefId, "Dozo");
           await page.getByRole("button", { name: "Connect apps" }).click();
         }
         await add.click();

@@ -18,7 +18,7 @@ export const languages: Surface[] = [
     once: true,
     slow: 420_000,
     async reach({ page, world, scan }) {
-      await openBot(page, world.chiefId, "Chief");
+      await openBot(page, world.chiefId, "Dozo");
       const settings = await openUserSettings(page, "general");
       const trigger = settings.getByTestId("ui-locale-select");
       await trigger.click();

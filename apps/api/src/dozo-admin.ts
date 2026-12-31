@@ -1,6 +1,11 @@
-import { banKeys, bannedEntries, deleteAccountAsOperator } from "@rakazo/auth";
+import {
+  banKeys,
+  bannedEntries,
+  deleteAccountAsOperator,
+  revokeAccountWideGrants,
+} from "@rakazo/auth";
 import type { DozoAdminUsersSort } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+import { ClientError, keysetPage, keysetTake } from "@rakazo/core";
 import {
   readSiteSettings,
   recordAuditEvent,
@@ -73,7 +78,7 @@ export function dozoAdminRoutes(ctx: RouterContext) {
             prisma.user.findMany({
               where,
               orderBy: USERS_ORDER[input.sort ?? "newest"],
-              take: DOZO_ADMIN_USERS_PAGE + 1,
+              take: keysetTake(DOZO_ADMIN_USERS_PAGE),
               // The cursor is the first row of the page it asks for.
               ...(input.cursor ? { cursor: { id: input.cursor } } : {}),
               select: { id: true, email: true, name: true, createdAt: true, deactivatedAt: true },
@@ -81,7 +86,7 @@ export function dozoAdminRoutes(ctx: RouterContext) {
             // Unfiltered, what matches is every account, which is counted below anyway.
             filtered ? prisma.user.count({ where }) : null,
           ]);
-          const page = rows.slice(0, DOZO_ADMIN_USERS_PAGE);
+          const { items: page } = keysetPage(rows, DOZO_ADMIN_USERS_PAGE);
           const mine = { userId: { in: page.map((user) => user.id) } };
           const [site, banned, total, sessions, bots, computers, planOf] = await Promise.all([
             readSiteSettings(prisma),
@@ -162,7 +167,7 @@ export function dozoAdminRoutes(ctx: RouterContext) {
       /**
        * Signs the account out everywhere, as deactivating it does, but leaves it able to sign in
        * again: its sessions, paired computers, notification sign-ups, pending chat-app link codes,
-       * installed page apps and links to its bots' screens end. Every step is tried even when one
+       * installed page apps, MCP grants and links to its bots' screens end. Every step is tried even when one
        * fails, the event is recorded either way, and the failures are reported together; running it
        * again is safe.
        * An admin may sign out of their own sessions, never another admin's.
@@ -180,8 +185,7 @@ export function dozoAdminRoutes(ctx: RouterContext) {
           () => prisma.desktopPushDevice.deleteMany({ where: { userId } }),
           () => prisma.callPushDevice.deleteMany({ where: { userId } }),
           () => prisma.messagingLinkCode.deleteMany({ where: { userId } }),
-          // Installed page apps hold their own tokens, which outlive a session.
-          () => prisma.pageApp.deleteMany({ where: { userId } }),
+          () => revokeAccountWideGrants(prisma, userId),
           () =>
             prisma.bot.updateMany({
               where: { userId },

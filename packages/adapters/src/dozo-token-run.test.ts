@@ -81,7 +81,7 @@ describe("dozoTokenRunPlan", () => {
 
   it("lets reads through, upstream's read-only builtins too, keeps a refusal, and leaves runs no token reached alone", async () => {
     const token = context(true);
-    for (const name of ["read_file", "board_tickets", "ticket_get"])
+    for (const name of ["read_file", "read_history", "schedule_list"])
       expect(await dozoTokenRunPlan(token.ctx, call(name), "allow")).toBe("allow");
     const read = call("demo_get", { viaConnector: true });
     expect(await dozoTokenRunPlan(token.ctx, read, "allow")).toBe("allow");

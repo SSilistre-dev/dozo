@@ -1,11 +1,11 @@
 import { randomUUID } from "node:crypto";
+import { hashToken } from "@rakazo/core/node/opaque-token";
 import type { PrismaClient } from "@rakazo/db";
 import { asSystem, createDb } from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { readDeviceCapabilities, recordDeviceCapabilities } from "./dozo-device-capabilities.js";
 import {
   createUserDeviceToken,
-  hashUserDeviceToken,
   UserDevices,
   userDeviceForwardSecret,
 } from "./dozo-user-device-gateway.js";
@@ -39,7 +39,7 @@ describePostgres("a paired computer's capabilities (PostgreSQL)", () => {
         userId,
         name: "Laptop",
         platform: "darwin",
-        tokenHash: hashUserDeviceToken(createUserDeviceToken()),
+        tokenHash: hashToken(createUserDeviceToken()),
       },
     });
   }

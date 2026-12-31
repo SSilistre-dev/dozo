@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
+import { assertBotChatOpen } from "./bots/member-threads.js";
 import {
   dozoBotChatOf,
   dozoBotChatThreads,
@@ -25,6 +26,21 @@ function fakeDb(rows: unknown[] = []) {
 }
 
 describe("the chat's bot", () => {
+  it("only consults the extra-chat table when neither ordinary bot owns the thread", async () => {
+    const { db, asked } = fakeDb([{ id: "private-bot" }]);
+    const findUnique = vi
+      .fn()
+      .mockResolvedValueOnce({ bot: { conversationMode: "shared" }, memberBot: null })
+      .mockResolvedValueOnce({ bot: null, memberBot: { conversationMode: "private" } })
+      .mockResolvedValueOnce({ bot: null, memberBot: null });
+    const tx = { ...db, thread: { findUnique } } as never;
+    await assertBotChatOpen(tx, "main");
+    await assertBotChatOpen(tx, "mine");
+    expect(asked).toHaveLength(0);
+    await expect(assertBotChatOpen(tx, "extra")).rejects.toMatchObject({ code: "CHAT_MOVED" });
+    expect(asked.map((query) => query.values)).toEqual([["extra"]]);
+  });
+
   it("is the extra chat's row's bot, or none", async () => {
     expect(await dozoChatBotId(fakeDb([{ botId: "bot-1" }]).db as never, "chat-1")).toBe("bot-1");
     expect(await dozoChatBotId(fakeDb().db as never, "chat-1")).toBeNull();

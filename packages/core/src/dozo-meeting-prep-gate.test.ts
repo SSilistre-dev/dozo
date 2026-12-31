@@ -1,14 +1,8 @@
 import { describe, expect, it } from "vitest";
-import {
-  connectorReadRequiresApproval,
-  isOwnerStartedRun,
-  planActionGate,
-} from "./runs/action-approval.js";
+import { isOwnerStartedRun, planActionGate } from "./runs/action-approval.js";
 
-// What the meeting prep template relies on: its runs are started by a routine, which upstream counts
-// as the owner's run, and a calendar read after outside content came in (what the calendar returns
-// is outside content) must still not wait for a person. The
-// seeded executor run that checks the same through the real gate is in the pull request notes.
+// The adapter checks whether a connector is already trusted in dozo-outside-gate.test.ts.
+// A routine reading a calendar for the first time can be reviewed without waiting for a person.
 
 describe("a routine run reading the calendar", () => {
   const unruled = {
@@ -22,15 +16,12 @@ describe("a routine run reading the calendar", () => {
       resolved: unruled,
       mode,
       consequential: false,
-      reviewOnly: connectorReadRequiresApproval({ tainted: true, connectorTrusted: false }),
+      reviewOnly: true,
       checkerConfigured,
     });
 
-  it("reads the calendar as a run that took in outside content", () => {
+  it("treats an ordinary scheduled run as the owner's", () => {
     expect(isOwnerStartedRun("routine", false)).toBe(true);
-    expect(connectorReadRequiresApproval({ tainted: true, connectorTrusted: false })).toBe(true);
-    // Reads after the first one, on the same app, are free.
-    expect(connectorReadRequiresApproval({ tainted: true, connectorTrusted: true })).toBe(false);
   });
 
   it("runs the read in Ask and Never ask, and only has the approval model judge it in Auto", () => {

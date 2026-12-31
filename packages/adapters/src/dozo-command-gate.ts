@@ -1,6 +1,7 @@
 import type { AutoReviewRequest } from "@rakazo/adapter-kit";
 import type { DozoCommandComputer } from "@rakazo/core";
 import {
+  browserRunRequiresApproval,
   commandRuleCwd,
   matchCommandRules,
   readOnlyCwd,
@@ -30,6 +31,8 @@ export const HOSTED_SHELL_TOOL = "shell";
 /** Whether a call runs a command on the bot's computer or in one of its dev sandboxes. */
 const runsHostedCommand = (name: string, args: Record<string, unknown>) =>
   name === HOSTED_SHELL_TOOL || (name === DEV_SANDBOX_TOOL && args.action === "exec");
+/** The tool that runs a Python script against the page browser on the bot's computer. */
+const BROWSER_SCRIPT_TOOL = "browser_run";
 /** The tool whose command watch runs a command on the bot's computer later, unattended. */
 const SCHEDULE_TOOL = "schedule_create";
 /** The tools that work the bot's own screen: computer_act's actions, and launch_app's program. */
@@ -102,7 +105,8 @@ export async function commandRuleMatch(
  * a page, a file, a command's output, a resumed turn, or a run the owner did not start, their
  * routine included) only an exact allow rule covers a command, not a prefix rule. An always-allow
  * rule for the tool and Never ask pass it, as upstream passes any consequential tool. Input on the
- * bot's screen and a file written on its computer are held the same way, by runInputHold.
+ * bot's screen and a file written on its computer are held the same way, by runInputHold, and a
+ * browser script (browser_run) as one or the other.
  */
 export async function dozoHostedCommandHold(
   ctx: RunContext,
@@ -110,6 +114,15 @@ export async function dozoHostedCommandHold(
   args: Record<string, unknown>,
 ): Promise<"review" | "person" | undefined> {
   if (heldAsInput(name, args)) return runInputHold(ctx, args);
+  if (name === BROWSER_SCRIPT_TOOL) {
+    // A script that keeps to plain page steps is input like a page action's; any other runs code,
+    // so it is held like a command, and no command rule names it.
+    if (!browserRunRequiresApproval(String(args.code ?? ""))) return runInputHold(ctx, args);
+    return (await dozoRunStartedFromOutside(ctx)) ||
+      (await readDozoHostedAsks(ctx.deps.prisma, ctx.run.userId))
+      ? "person"
+      : "review";
+  }
   if (!runsHostedCommand(name, args)) return undefined;
   if (readOnlyCwd(args.cwd) && readOnlyPipeline(String(args.command ?? ""))) return undefined;
   const match = await hostedMatch(ctx, args);
@@ -210,6 +223,7 @@ export async function dozoHostedReviewFacts(
     name !== HOSTED_SHELL_TOOL &&
     name !== DEV_SANDBOX_TOOL &&
     name !== FILE_WRITE_TOOL &&
+    name !== BROWSER_SCRIPT_TOOL &&
     !SCREEN_TOOLS.has(name)
   )
     return {};
@@ -223,16 +237,19 @@ export async function dozoHostedReviewFacts(
 
 /**
  * Whether the card for a call needs to offer Always allow: never for one held like input
- * (heldAsInput) or a dev sandbox's command, whose card is the tool's, not the command's. Such a
- * rule passes the tool for good in every run, outside content or not, so one
- * tap on a card must not set it; a tool rule set in Settings still applies.
+ * (heldAsInput), a browser script or a dev sandbox's command, whose card is the tool's, not the
+ * command's. Such a rule passes the tool for good in every run, outside content or not, so one tap
+ * on a card must not set it; a tool rule set in Settings still applies.
  */
 export function dozoHeldInputOnceOnly(
   name: string,
   args: Record<string, unknown>,
   hold: string | undefined,
 ): boolean {
-  return hold !== undefined && (name === DEV_SANDBOX_TOOL || heldAsInput(name, args));
+  return (
+    hold !== undefined &&
+    (name === DEV_SANDBOX_TOOL || name === BROWSER_SCRIPT_TOOL || heldAsInput(name, args))
+  );
 }
 
 /**
@@ -267,7 +284,8 @@ function hostedMatch(ctx: RunContext, args: Record<string, unknown>) {
  * Upstream's plan for a command on the bot's computer, held first by dozoHostedCommandHold, then
  * the member's command rules. A block rule refuses it in every mode. An exact allow rule lets it go
  * ahead where upstream asks only because outside text started the run, as an always-allow rule for
- * the tool would; a prefix rule never does that, and a rule asking for the whole tool still asks.
+ * the tool would; a prefix rule passes it only in a run no outside content entered, and a rule
+ * asking for the whole tool still asks.
  * A routine's command watch, which runs on the bot's computer later, is refused by a block rule
  * too; upstream asks about it in any other case. A run reached by a token's text is gated after
  * this (dozo-token-run.ts).
@@ -290,8 +308,11 @@ export async function dozoHostedCommandGate<Plan extends string>(
   if (!runsHostedCommand(name, args)) return plan;
   const match = await hostedMatch(ctx, args);
   if (match === "block") return "deny";
-  if (plan === "allow") return plan;
-  return match === "allow" && resolved.decision !== "ask" ? "allow" : plan;
+  if (plan === "allow" || resolved.decision === "ask") return plan;
+  // Upstream asks about more commands by default now, so a prefix rule passes them as before: only
+  // where no outside content entered the run.
+  if (match === "allow_prefix" && !(await isRunTainted(ctx))) return "allow";
+  return match === "allow" ? "allow" : plan;
 }
 
 /** The refusal for a call a block rule refused, or nothing for any other call. */

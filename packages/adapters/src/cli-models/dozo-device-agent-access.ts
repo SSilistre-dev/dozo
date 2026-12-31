@@ -1,4 +1,5 @@
 import type { UserDeviceSummary } from "@rakazo/contracts";
+import { PAIRED_DEVICE_KIND } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { runAsSystem } from "@rakazo/db";
 import type { UserDeviceGateway } from "../computers/host/user-device-protocol.js";
@@ -48,7 +49,12 @@ const PHONES = [...PHONE_PLATFORMS];
 async function pairedComputers(prisma: PrismaClient, userId: string): Promise<UserDeviceSummary[]> {
   const devices = await runAsSystem("list a user's computers", () =>
     prisma.userDevice.findMany({
-      where: { userId, revokedAt: null, platform: { notIn: PHONES } },
+      where: {
+        userId,
+        revokedAt: null,
+        kind: PAIRED_DEVICE_KIND.computer,
+        platform: { notIn: PHONES },
+      },
       orderBy: { createdAt: "desc" },
       select: {
         id: true,

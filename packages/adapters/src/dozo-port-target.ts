@@ -1,6 +1,7 @@
 import { deadlineSignal } from "@rakazo/core";
 import { isPortPreviewAddress } from "@rakazo/core/node/dozo-port-preview";
 import { resolveSupervisorToken } from "@rakazo/core/node/secrets-guard";
+import { supervisorUrlFromEnv } from "./dozo-supervisor-url.js";
 
 /** How a computer listens on a port a bot asked to preview, and where to reach it when it does. */
 export type PortTargetState =
@@ -14,7 +15,6 @@ export interface PortTargetComputer {
   spaceId: string;
 }
 
-const SUPERVISOR_DEFAULT_URL = "http://127.0.0.1:7091";
 const READ_DEADLINE_MS = 6_000;
 const STATES = new Set(["loopback", "closed", "stopped", "reserved", "unavailable"]);
 
@@ -28,7 +28,7 @@ export async function supervisorPortTarget(
   env: NodeJS.ProcessEnv = process.env,
   fetchFn: typeof fetch = fetch,
 ): Promise<PortTargetState> {
-  const base = (env.SANDBOX_SUPERVISOR_URL ?? SUPERVISOR_DEFAULT_URL).replace(/\/$/, "");
+  const base = supervisorUrlFromEnv(env).replace(/\/$/, "");
   let res: Response;
   try {
     res = await fetchFn(

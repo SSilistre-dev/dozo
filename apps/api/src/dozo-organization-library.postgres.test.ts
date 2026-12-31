@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { createRouterClient } from "@orpc/server";
 import {
   listAgentSkillRecords,
+  loadRunCatalog,
   skillDeleteFromTool,
   skillReadFromTool,
   skillUpdateFromTool,
@@ -12,6 +13,7 @@ import {
   createDb,
   IsolationError,
   isOwnerRole,
+  readRunSpace,
   rehomeSharedItems,
   runAsSystem,
   runAsTenant,
@@ -554,6 +556,80 @@ describe.skipIf(!enabled)("organization skill library, while things change (Post
     });
     await prisma.$disconnect();
     await db.pool.end();
+  });
+
+  it("keeps each run's catalog, plugin policy and speaker count in its own Space", async () => {
+    const member = actorIn(team, guest);
+    const admin = actorIn(team, owner);
+    const builtin = BUILTIN_SKILL_NAMES[0]!;
+    const threadId = id("team-chat");
+    await runAsSystem("team chat fixture", async () => {
+      await prisma.bot.create({
+        data: {
+          spaceId: team,
+          userId: owner,
+          name: "Scout",
+          color: "#000",
+          thread: { create: { id: threadId, spaceId: team, userId: owner } },
+        },
+      });
+      await prisma.organization.update({
+        where: { id: gamma },
+        data: { allowPersonalPlugins: false },
+      });
+      await prisma.user.update({
+        where: { id: guest },
+        data: {
+          hiddenBuiltinSkills: [builtin.toUpperCase()],
+          timezone: "Europe/Istanbul",
+          composerModelPicker: true,
+        },
+      });
+    });
+    try {
+      await runAsSystem("assemble the shared chat", async () => {
+        const space = await readRunSpace(prisma, { ...member, threadId });
+        expect(space?.memberships).toHaveLength(2);
+        expect(space?.user).toEqual({
+          labs: [],
+          timezone: "Europe/Istanbul",
+          composerModelPicker: true,
+        });
+        expect(space?.connections.OR).toEqual([{ userId: guest, spaceId: team }]);
+        expect(space?.skills.NOT).toEqual({ source: "plugin", organizationId: null });
+        const result = await loadRunCatalog(prisma, member, space);
+        expect(result).toEqual(await loadRunCatalog(prisma, member));
+        const names = result.agentSkills.map((skill) => skill.name);
+        expect(names).toContain("playbook");
+        expect(names).not.toContain(builtin);
+        const own = await readRunSpace(prisma, { ...admin, threadId });
+        expect(own?.user.timezone).toBeNull();
+        expect(own?.connections.OR).toContainEqual({ organizationId: gamma });
+        await expect(loadRunCatalog(prisma, member, own)).rejects.toThrow(IsolationError);
+        const otherSpace = actorIn(guestHome, guest);
+        await expect(loadRunCatalog(prisma, otherSpace, space)).rejects.toThrow(IsolationError);
+        expect(await readRunSpace(prisma, { ...otherSpace, threadId })).toBeUndefined();
+      });
+      await library(member).hide({ skillId: playbook, hidden: true });
+      await runAsSystem("the next run sees the change", async () => {
+        const next = await readRunSpace(prisma, { ...member, threadId });
+        const result = await loadRunCatalog(prisma, member, next);
+        expect(result.agentSkills.map((skill) => skill.name)).not.toContain("playbook");
+      });
+    } finally {
+      await library(member).hide({ skillId: playbook, hidden: false });
+      await runAsSystem("restore the team settings", async () => {
+        await prisma.organization.update({
+          where: { id: gamma },
+          data: { allowPersonalPlugins: true },
+        });
+        await prisma.user.update({
+          where: { id: guest },
+          data: { hiddenBuiltinSkills: [], timezone: null, composerModelPicker: null },
+        });
+        await prisma.bot.deleteMany({ where: { spaceId: team, thread: { id: threadId } } });
+      });
+    }
   });
 
   it("is read in the organization's Spaces only, never in a guest's own organization", async () => {

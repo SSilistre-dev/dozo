@@ -13,6 +13,7 @@ import { noCatalog } from "./lib/dozo-boot-deadline";
 import { identifyMonitoringUser } from "./lib/platform/monitoring";
 import { markAfterPaint, markOnce } from "./lib/platform/performance";
 import { importChunk } from "./lib/platform/preload-recovery";
+import { setQueryUser } from "./lib/query/query";
 
 /**
  * What a chunk that does not arrive in time becomes. The entry has already started, so the boot
@@ -78,6 +79,10 @@ function LeanAuth({ path }: { path: AuthPath }) {
   if (nextHolding !== holdingAnonymous) setHoldingAnonymous(nextHolding);
   useEffect(() => {
     if (gate === "anonymous") void identifyMonitoringUser(false);
+  }, [gate]);
+  useLayoutEffect(() => {
+    // SessionApp is not mounted on a signed-out auth page. Drop the previous user's disk cache.
+    if (gate === "anonymous") setQueryUser(null);
   }, [gate]);
   useLayoutEffect(() => {
     if (session.isPending) return;

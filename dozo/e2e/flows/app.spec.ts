@@ -20,7 +20,7 @@ test("onboarding: the model step's 'Later' opens the app with the first bot", as
   await page.getByRole("button", { name: "Later" }).click();
   await page.waitForURL(/\/app\/[^/?]+/);
   await expect(page.getByRole("button", { name: "Connect apps" })).toBeVisible();
-  await expect(page.getByPlaceholder("Message Chief")).toBeVisible();
+  await expect(page.getByPlaceholder("Message Dozo")).toBeVisible();
   // No model yet: the chat says so before a send is tried, and posts no scripted focus card.
   await expect(page.getByTestId("dozo-model-needed")).toBeVisible();
   await expect(page.getByText("What do you want me on first?")).toHaveCount(0);
@@ -102,7 +102,7 @@ test("bots: create, rename, delete", async ({ page, guard }) => {
     "deleting a bot closes its computer, which ends the live desktop view the panel had open",
   );
   const world = readWorld();
-  await openBot(page, world.chiefId, "Chief");
+  await openBot(page, world.chiefId, "Dozo");
   const name = `Temp ${Math.random().toString(36).slice(2, 7)}`;
   await page
     .getByTestId("create-menu-trigger")
@@ -138,7 +138,7 @@ test("bots: create, rename, delete", async ({ page, guard }) => {
 
 test("scheduled task: create in the bot panel, then delete", async ({ page }) => {
   const world = readWorld();
-  await openBot(page, world.chiefId, "Chief");
+  await openBot(page, world.chiefId, "Dozo");
   await openBotPanel(page);
   const title = `E2E routine ${Math.random().toString(36).slice(2, 7)}`;
   await page.getByTestId("routine-create-button").click();
@@ -175,7 +175,7 @@ test("Apps: the integrations window opens, switches category, every logo loads",
   page,
 }) => {
   const world = readWorld();
-  await openBot(page, world.chiefId, "Chief");
+  await openBot(page, world.chiefId, "Dozo");
   await page.getByRole("button", { name: "Connect apps" }).click();
   const dialog = page.getByRole("dialog");
   await expect(dialog.getByRole("button", { name: /^Add (?!custom)/ }).first()).toBeVisible();
@@ -221,7 +221,7 @@ const SECTIONS = [
 
 test("settings: every section opens without an error", async ({ page }) => {
   const world = readWorld();
-  await openBot(page, world.chiefId, "Chief");
+  await openBot(page, world.chiefId, "Dozo");
   for (const id of SECTIONS) {
     const panel = await openUserSettings(page, id);
     await expect(panel.locator(`[data-settings-section="${id}"]`).or(panel).first()).toBeVisible();

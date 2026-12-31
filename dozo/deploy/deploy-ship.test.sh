@@ -452,7 +452,17 @@ run "ship_build $T"
 g="$WORK/git"
 gc() { git -C "$g" -c user.name=t -c user.email=t@example.invalid commit -q --allow-empty -m "$1"; git -C "$g" rev-parse --short=12 HEAD; }
 git init -q "$g"
-ca=$(gc a) cb=$(gc b) cc=$(gc c)
+ca=$(gc a)
+migrations="$g/packages/db/prisma/migrations"
+mkdir -p "$migrations/20270101000000_add" "$migrations/20270102000000_drop"
+touch "$migrations/20270101000000_add/migration.sql" "$migrations/migration_lock.toml"
+echo '-- deferred' >"$migrations/20270102000000_drop/migration.sql"
+git -C "$g" add packages
+cb=$(gc b)
+mkdir "$migrations/20270103000000_retire"
+echo '-- deferred' >"$migrations/20270103000000_retire/migration.sql"
+git -C "$g" add packages
+cc=$(gc c)
 git -C "$g" checkout -q -b side "$ca"
 cd_=$(gc d)
 order() { run "repo=$g; ship_order_check '$1' '$2'"; }
@@ -464,6 +474,31 @@ case $out in *"already runs $cc"*rollback*) ;; *) bad "order: newer running: mes
 order "$cd_" "$cc"; [ "$rc" = 2 ] || bad "order: diverged: want exit 2, got $rc ($out)"
 order "0123456789ab" "$cc"; [ "$rc" = 2 ] || bad "order: unknown running commit: want exit 2, got $rc ($out)"
 case $out in *"does not know"*) ;; *) bad "order: unknown: message: $out" ;; esac
+
+# A failed rollout may have changed the panel's tag and run migrations before health failed.
+history() {
+  run "repo=$g; remote_dir=$WORK/host; ship_prepare_migrations '$1'"
+  [ "$rc" = 0 ] && [ "$out" = "$2" ] || bad "migration history for $1: got $rc '$out', want '$2'"
+}
+history "$cb" ""
+run "remote_dir=$WORK/host; ship_mark_healthy '$cb'"
+[ "$rc" = 0 ] || bad "record healthy release: $out"
+history "$cb" "20270102000000_drop"
+history "$cc" ""
+run "remote_dir=$WORK/host; ship_mark_healthy '$cc'"
+history "$cc" "20270102000000_drop,20270103000000_retire"
+history "$cb" ""
+history "$cc" ""
+run "remote_dir=$WORK/host; ship_mark_healthy '$cb'"
+history "$cb" "20270102000000_drop"
+history "$cc" ""
+run "remote_dir=$WORK/host; ship_mark_healthy '0123456789ab'"
+history "0123456789ab" ""
+
+run "repo=$g; ship_rollback_check '$cc' '$cb' '20270102000000_drop'"
+[ "$rc" = 0 ] || bad "compatible rollback refused: $out"
+run "repo=$g; ship_rollback_check '$cc' '$cb' '20270103000000_retire'"
+case "$rc:$out" in 2:*"predates applied migration 20270103000000_retire"*) ;; *) bad "unsafe rollback: $rc $out" ;; esac
 
 # Cleanup here: only this script's tags, the newest three commits kept, the current one always.
 fresh
@@ -508,5 +543,9 @@ c=$(line '  rsync -az --delete "\$stage/src/"') s=$(line '  ship_send "\$tag"') 
   bad "deploy.sh: want build here < lock < order check < copy < send < run_tag, got lines ${b:-?} ${l:-?} ${o:-?} ${c:-?} ${s:-?} ${r:-?}"
 # The rollback path takes no order check: it is how to go back on purpose.
 [ "$(grep -c 'ship_order_check' "$DEPLOY")" = 1 ] || bad "deploy.sh: want ship_order_check called once (the deploy path only)"
+guard=$(line '    ship_rollback_check ') clear=$(line 'migrations=$(ship_prepare_migrations ')
+panel=$(line '^    fi | panel compose.update ') mark=$(line '^  ship_mark_healthy ')
+[ "$guard" -lt "$clear" ] && [ "$clear" -lt "$panel" ] && [ "$panel" -lt "$mark" ] ||
+  bad "deploy.sh: rollback check and marker consumption must precede the panel change"
 
 exit "$FAILED"

@@ -39,6 +39,20 @@ type Subscription = {
 type Grant = { tier: string; endsAt: Date; grantedById: string | null; note: string | null };
 
 function world(users: User[]) {
+  // Offline MCP credentials survive session deletion until explicitly revoked.
+  const oauth = {
+    consents: new Set(["ada", "admin"]),
+    refreshTokens: new Set(["ada", "admin"]),
+    accessTokens: new Set(["ada", "admin"]),
+  };
+  const personalTokens = new Set(["ada", "admin"]);
+  function oauthTable(owners: Set<string>) {
+    return {
+      deleteMany: vi.fn(async ({ where }: { where: { userId: string } }) => ({
+        count: Number(owners.delete(where.userId)),
+      })),
+    };
+  }
   // Everyone owns an organization of their own, except Bob, who has none.
   const memberships = users
     .filter((row) => row.id !== "bob")
@@ -246,6 +260,8 @@ function world(users: User[]) {
         : keys.filter((key) => bans.has(key)).map((value) => ({ value }));
     }),
     $executeRaw: vi.fn(async (sql: TemplateStringsArray, value: string) => {
+      if (sql.join("").includes("DELETE FROM dozo_access_tokens"))
+        return Number(personalTokens.delete(value));
       if (!sql.join("").includes("INSERT")) bans.delete(value);
       else if (!bans.has(value)) bans.set(value, new Date("2026-04-01T00:00:00Z"));
       return 1;
@@ -323,6 +339,9 @@ function world(users: User[]) {
     callPushDevice: { deleteMany: vi.fn(async () => ({ count: 0 })) },
     messagingLinkCode: { deleteMany: vi.fn(async () => ({ count: 0 })) },
     pageApp: { deleteMany: vi.fn(async () => ({ count: 0 })) },
+    oauthConsent: oauthTable(oauth.consents),
+    oauthRefreshToken: oauthTable(oauth.refreshTokens),
+    oauthAccessToken: oauthTable(oauth.accessTokens),
     userDevice: {
       findMany: vi.fn(async ({ where }: Where) =>
         devices.filter((row) => row.userId === where.userId && !row.revokedAt),
@@ -337,6 +356,8 @@ function world(users: User[]) {
   return {
     prisma,
     sessions: () => sessions,
+    oauth,
+    personalTokens,
     organizations,
     bans,
     site,
@@ -360,8 +381,19 @@ export function setup(
   wiring = true,
   sandboxId?: string,
 ) {
-  const { prisma, sessions, organizations, bans, site, memberships, settings, computers, devices } =
-    world(users);
+  const {
+    prisma,
+    sessions,
+    oauth,
+    personalTokens,
+    organizations,
+    bans,
+    site,
+    memberships,
+    settings,
+    computers,
+    devices,
+  } = world(users);
   const disconnect = vi.fn(async () => undefined);
   const planChanged = vi.fn(async (_organizationId: string) => undefined);
   const removePush = vi.fn(async () => undefined);
@@ -428,6 +460,8 @@ export function setup(
     planChanged,
     prisma,
     sessions,
+    oauth,
+    personalTokens,
     users,
     ctx,
     as,

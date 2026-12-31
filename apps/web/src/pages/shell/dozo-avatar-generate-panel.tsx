@@ -1,11 +1,12 @@
 import { t } from "@lingui/core/macro";
 import { Trans } from "@lingui/react/macro";
+import { useDozoAvatarDraft } from "@rakazo/chat-ui/dozo-use-avatar-draft";
 import { DOZO_AVATAR_PROMPT_MAX_CHARS } from "@rakazo/contracts";
 import { BotAvatar, TabsContent } from "@rakazo/ui-web";
 import { Button } from "@rakazo/ui-web/components/ui/button";
 import { Textarea } from "@rakazo/ui-web/components/ui/textarea";
 import { useQueryClient } from "@tanstack/react-query";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef } from "react";
 import { Shimmer } from "../../components/ai/primitives";
 import { errorText } from "../../lib/dozo-error-text";
 import { useSave, useSpaceQueries } from "../../lib/query/query";
@@ -32,11 +33,14 @@ function Generator({ available, onUse }: { available: boolean; onUse: (image: st
   const queries = useSpaceQueries();
   const queryClient = useQueryClient();
   const statusKey = queries.dozoAvatarGenerate.status.queryOptions().queryKey;
-  const [prompt, setPrompt] = useState("");
-  const [image, setImage] = useState<string | null>(null);
   const request = useRef<AbortController | null>(null);
   // Leaving the tab or the studio drops the request in flight and its answer.
   useEffect(() => () => request.current?.abort(), []);
+  const { prompt, setPrompt, image, ready, saveOptions, submit } = useDozoAvatarDraft(
+    available,
+    statusKey,
+    (queryKey) => void queryClient.invalidateQueries({ queryKey }),
+  );
   const generate = useSave({
     save: async (description: string, rpc) => {
       const controller = new AbortController();
@@ -46,15 +50,9 @@ function Generator({ available, onUse }: { available: boolean; onUse: (image: st
         { signal: controller.signal },
       );
     },
-    stale: [statusKey],
-    onSaved: (result) => setImage(result.image),
-    // A refusal (the allowance is used up, no plan) changes what is on offer as much as a picture does.
-    onFailed: () => void queryClient.invalidateQueries({ queryKey: statusKey }),
+    ...saveOptions,
   });
-  const description = prompt.trim();
-  const run = () => {
-    if (description) generate.run(description);
-  };
+  const run = () => submit(generate);
   if (!available && !image && !generate.error) return null;
   return (
     <div className="flex flex-col gap-3">
@@ -86,7 +84,7 @@ function Generator({ available, onUse }: { available: boolean; onUse: (image: st
                 type="button"
                 variant="secondary"
                 size="sm"
-                disabled={generate.pending || !description}
+                disabled={generate.pending || !ready}
                 onClick={run}
               >
                 {generate.pending ? (
@@ -105,7 +103,7 @@ function Generator({ available, onUse }: { available: boolean; onUse: (image: st
           type="button"
           size="sm"
           className="self-end"
-          disabled={generate.pending || !description}
+          disabled={generate.pending || !ready}
           data-testid="avatar-generate-submit"
           onClick={run}
         >

@@ -1,15 +1,12 @@
 import { Trans, useLingui } from "@lingui/react/macro";
-import { DOZO_DEFAULT_DIGEST_MINUTE } from "@rakazo/contracts";
+import type { DozoDigestInput } from "@rakazo/core";
+import { dozoDailyDigestSettings } from "@rakazo/core";
 import { Label, OptionSelect, Switch } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { useId } from "react";
 import { toastError } from "../lib/dozo-error-text";
 import { useSave, useSpaceQueries } from "../lib/query/query";
 import { SettingsRow } from "./settings/SettingsRows";
-
-const HOUR_MINUTES = Array.from({ length: 24 }, (_, hour) => hour * 60);
-
-type Digest = { botId: string; minute: number } | null;
 
 /**
  * The account's daily digest, under quiet hours in General settings: once a day, at the chosen
@@ -26,35 +23,13 @@ export function DozoDailyDigestRow() {
   });
   const bots = useQuery(queries.bots.list.queryOptions());
   const save = useSave({
-    save: (digest: Digest, rpc) => rpc.dozoDailyDigest.set({ digest }),
+    save: (digest: DozoDigestInput, rpc) => rpc.dozoDailyDigest.set({ digest }),
     stale: [queries.dozoDailyDigest.get.key()],
     onFailed: (error) => toastError(t`Couldn't update the daily digest`, error),
   });
-  const saved = read.data?.digest ?? null;
-  const digest = save.pending
-    ? save.input
-      ? { ...save.input, botName: saved?.botName ?? "" }
-      : null
-    : saved;
-  // Only a bot this person may give a routine, which the digest is one of.
-  const choices = (bots.data ?? []).filter(
-    (bot) => bot.canEdit !== false || bot.conversationMode === "private",
-  );
-  const firstBot = choices[0];
-  if (!digest && !firstBot) return null;
-  const time = new Intl.DateTimeFormat(i18n.locale, {
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "UTC",
-  });
-  const label = (minute: number) => time.format(new Date(Date.UTC(2000, 0, 1, 0, minute)));
-  const minutes =
-    digest?.minute == null || HOUR_MINUTES.includes(digest.minute)
-      ? HOUR_MINUTES
-      : [...HOUR_MINUTES, digest.minute].sort((a, b) => a - b);
-  const botOptions = choices.map((bot) => ({ id: bot.id, name: bot.name }));
-  if (digest && !botOptions.some((bot) => bot.id === digest.botId))
-    botOptions.unshift({ id: digest.botId, name: digest.botName });
+  const row = dozoDailyDigestSettings(read.data?.digest, bots.data, save, i18n.locale);
+  if (!row) return null;
+  const { digest, botOptions, minutes, label } = row;
   return (
     <div data-testid="dozo-daily-digest">
       <SettingsRow
@@ -68,11 +43,7 @@ export function DozoDailyDigestRow() {
             id={switchId}
             checked={digest !== null}
             disabled={read.isPending || read.isError || save.pending}
-            onCheckedChange={(on) =>
-              save.run(
-                on && firstBot ? { botId: firstBot.id, minute: DOZO_DEFAULT_DIGEST_MINUTE } : null,
-              )
-            }
+            onCheckedChange={(on) => save.run(on ? row.enable : null)}
           />
         }
       >
@@ -84,12 +55,7 @@ export function DozoDailyDigestRow() {
                 value={digest.botId}
                 disabled={save.pending}
                 options={botOptions.map((bot) => ({ value: bot.id, label: bot.name }))}
-                onValueChange={(value) =>
-                  save.run({
-                    botId: value,
-                    minute: digest.minute ?? DOZO_DEFAULT_DIGEST_MINUTE,
-                  })
-                }
+                onValueChange={(value) => save.run({ botId: value, minute: row.minute })}
                 className="w-40"
               />
             ) : null}

@@ -19,7 +19,6 @@ import {
   isMessagingEmail,
   MAX_PASSWORD_LENGTH,
   MIN_PASSWORD_LENGTH,
-  parseEnvFlag,
   partnerClickFromHeaders,
   signupAttributionFromHeaders,
   signupPolicyFromEnv,
@@ -48,7 +47,11 @@ import {
 } from "./account-export-token.js";
 import {
   accountSecurity,
+  allThenThrow,
   oidcProofKey,
+  revokeAccountWideGrants,
+  revokeUnprovenCredentials,
+  sendVerificationEmailOrWarn,
   sessionForAuthHook,
   signedBearer,
 } from "./account-security.js";
@@ -68,6 +71,7 @@ import type { OidcConfig } from "./oidc.js";
 import { isCurrentOidcAccount, oidcDiscovery } from "./oidc.js";
 import { passkeyRelyingParty, passkeySignIn } from "./passkey.js";
 import { PHONE_PAIRING_CODE_PREFIX, phonePairing } from "./phone-pairing.js";
+import { authRateLimitOptions, CREDENTIAL_PATHS, emailRateLimit } from "./rate-limit.js";
 import { signupAdmission } from "./signup/admission.js";
 import type { AppleProviderConfig, GoogleProviderConfig, SocialAuthConfig } from "./social.js";
 import {
@@ -84,23 +88,17 @@ import { encryptStoredOAuthTokens, openIdToken, sealIdToken } from "./token-stor
 import { CODE_SIGN_IN_PATH, SEND_SIGN_IN_CODE_PATH, unprovenAddress } from "./unproven-address.js";
 
 export { hashPassword, verifyPassword } from "better-auth/crypto";
-export { agentImportEmail } from "./agent-import-email.js";
+export { revokeAccountWideGrants, revokeMcpOAuthGrants } from "./account-security.js";
 export type { VerifiedApiKey } from "./api-keys.js";
 export { API_KEY_PREFIX, API_KEY_RATE_LIMIT } from "./api-keys.js";
 export { checkBreachedPassword } from "./breached-password.js";
 export type { DirectoryAccountChange } from "./directory.js";
 export { createDirectory } from "./directory.js";
-export {
-  emailLocale,
-  passwordResetEmail,
-  signInCodeEmail,
-  verificationEmail,
-} from "./email.js";
 export { emailCopyAvailable } from "./email-copy/deployment-copy.js";
 export type { HomeDeletionReason } from "./home-deletion-email.js";
 export { homeDeletionEmail } from "./home-deletion-email.js";
+export { agentImportEmail, modelCreditEmail, noteEmail } from "./lifecycle-emails.js";
 export { MOBILE_PASSKEY_SIGN_IN_PATH } from "./mobile-passkey.js";
-export { modelCreditEmail } from "./model-connection-email.js";
 export type { OidcConfig } from "./oidc.js";
 export { oidcAuthorizationParams } from "./oidc.js";
 export {
@@ -114,17 +112,20 @@ export {
   pluginSubmissionReceivedEmail,
   pluginSubmissionReviewedEmail,
 } from "./plugin-submission-email.js";
+export { authRateLimitOptions } from "./rate-limit.js";
 export { referralEmail } from "./referral-email.js";
 export type { SocialAuthConfig } from "./social.js";
 export { publicSignInProviders, socialAuthFromFields } from "./social.js";
 export { unprovenAddressRecord } from "./unproven-address.js";
 export { welcomeEmail } from "./welcome-email.js";
+export { emailLocale, passwordResetEmail, signInCodeEmail, verificationEmail };
 
 export interface AuthEnv {
   mcpOAuthPlugins?: ReturnType<typeof mcpOAuthPlugins>;
   analytics?: ProductAnalytics;
   partnerProgram?: PartnerProgram;
   passwordAuth?: boolean;
+  passwordHasher?: NonNullable<BetterAuthOptions["emailAndPassword"]>["password"];
   /** Opt-in: rejects new passwords found in Have I Been Pwned. Calls an outside service. */
   breachedPasswordCheck?: boolean;
   oidc?: OidcConfig;
@@ -164,14 +165,6 @@ export interface AuthEnv {
 
 type AuthSession = { id: string; userId: string };
 
-const CREDENTIAL_PATHS = [
-  "/sign-in/email",
-  "/sign-up/email",
-  "/request-password-reset",
-  SEND_SIGN_IN_CODE_PATH,
-  CODE_SIGN_IN_PATH,
-] as const;
-
 /** Sign-in codes are short-lived, single use and hashed at rest. */
 export const SIGN_IN_CODE_EXPIRES_IN_SECONDS = 10 * 60;
 
@@ -200,23 +193,12 @@ const REVOCATION_PATHS = new Set([
 
 /**
  * Whether a successful request ends every other sign-in, as someone does after losing a device.
- * Installed page apps hold their own tokens, so those end with it even when no session was left.
+ * Installed page apps and MCP OAuth clients hold their own tokens, so those end with it even
+ * when no session was left.
  */
 function signsOutEverywhere(path: string, body: unknown): boolean {
   if (path === "/revoke-sessions" || path === "/revoke-other-sessions") return true;
   return path === "/change-password" && isRecord(body) && body.revokeOtherSessions === true;
-}
-
-/** Runs every cleanup even when one fails, then reports the first failure. */
-async function allThenThrow(work: readonly (Promise<unknown> | undefined)[]) {
-  const failed = (await Promise.allSettled(work)).find((outcome) => outcome.status === "rejected");
-  if (failed) throw failed.reason;
-}
-
-function revokePageApps(prisma: PrismaClient, userId: string) {
-  return runAsSystem("revoke page apps with every sign-in", () =>
-    prisma.pageApp.deleteMany({ where: { userId } }),
-  );
 }
 
 /** Successful account changes worth an audit row. Sign-in, sign-up, sign-out and deletion use hooks. */
@@ -227,35 +209,6 @@ const ACCOUNT_EVENT_PATHS: Record<string, SecurityEventType> = {
   "/passkey/update-passkey": "auth.passkey.changed",
   "/passkey/delete-passkey": "auth.passkey.removed",
 };
-
-/**
- * Shared across API processes. Off outside production so tests can sign in freely, unless
- * `AUTH_RATE_LIMIT_ENABLED` says otherwise.
- */
-export function authRateLimitOptions(
-  nodeEnv = process.env.NODE_ENV,
-  override = process.env.AUTH_RATE_LIMIT_ENABLED,
-) {
-  const rule = { window: 15 * 60, max: 10 };
-  return {
-    enabled: parseEnvFlag("AUTH_RATE_LIMIT_ENABLED", override, nodeEnv === "production"),
-    storage: "database" as const,
-    customRules: {
-      ...Object.fromEntries(CREDENTIAL_PATHS.map((path) => [path, rule])),
-      "/request-account-deletion": { window: 600, max: 3 },
-      "/request-identity-code": { window: 600, max: 3 },
-      "/confirm-identity": rule,
-      "/passkey/verify-authentication": rule,
-      "/passkey/verify-registration": rule,
-      // Sign-in pages request a challenge on load for passkey autofill.
-      "/passkey/generate-authenticate-options": { window: 60, max: 30 },
-      "/mobile-passkey/start": { window: 60, max: 30 },
-      "/mobile-passkey/exchange": rule,
-      "/phone-pairing/create": { window: 600, max: 10 },
-      "/phone-pairing/exchange": rule,
-    },
-  };
-}
 
 export function createAuth(prisma: PrismaClient, env: AuthEnv) {
   if (env.passwordAuth === false && !env.oidc && !env.social?.providers.length)
@@ -269,6 +222,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
       return emailLocale(null, headers);
     }
   };
+  const rateLimit = authRateLimitOptions();
   const discovery = env.oidc ? oidcDiscovery(env.oidc) : undefined;
   const { admission, signupEmailAllowed } = signupAdmission(env);
   const { provisioned, claimable, setupWorkspace } = directoryAdmission(
@@ -331,7 +285,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
         },
       },
     },
-    rateLimit: authRateLimitOptions(),
+    rateLimit,
     advanced: { ipAddress: { ipAddressHeaders: [CLIENT_IP_HEADER] } },
     socialProviders: {
       ...(google
@@ -365,14 +319,13 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
     database: prismaAdapter(prisma, { provider: "postgresql" }),
     emailAndPassword: {
       enabled: env.passwordAuth !== false,
-      // Signup policy is mutable deployment state, so the request hook below
-      // enforces it instead of freezing an environment value at process start.
-      disableSignUp: false,
+      ...(env.passwordHasher ? { password: env.passwordHasher } : {}),
+      disableSignUp: false, // Signup policy is mutable deployment state; enforced in request hook.
       minPasswordLength: MIN_PASSWORD_LENGTH,
       maxPasswordLength: MAX_PASSWORD_LENGTH,
       revokeSessionsOnPasswordReset: true,
       onPasswordReset: async ({ user }) => {
-        await revokePageApps(prisma, user.id);
+        await revokeAccountWideGrants(prisma, user.id);
         await recordSecurityEvent({
           type: "auth.password.changed",
           userId: user.id,
@@ -403,9 +356,8 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
               new URL("/sign-in", env.webOrigin).href,
             );
             const locale = await emailLocaleOf({ id: user.id }, request?.headers);
-            await env.email!.send(
-              await verificationEmail(user.email, verificationUrl.href, locale),
-            );
+            const msg = await verificationEmail(user.email, verificationUrl.href, locale);
+            await sendVerificationEmailOrWarn(env.email!, msg, env.onEmailError);
           }
         : undefined,
     },
@@ -513,6 +465,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
     },
     plugins: [
       ...(env.mcpOAuthPlugins ?? []),
+      ...(rateLimit.enabled ? [emailRateLimit(prisma)] : []),
       socialCallbackProtection(),
       unprovenAddress(),
       signedBearer,
@@ -773,7 +726,7 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
           signsOutEverywhere(ctx.path, ctx.body) &&
           !(ctx.context.returned instanceof APIError)
         )
-          await revokePageApps(prisma, signedIn);
+          await revokeAccountWideGrants(prisma, signedIn);
         const returned = ctx.context.returned;
         // These routes fall back to the stored ID token, which is sealed at rest.
         if (
@@ -1066,21 +1019,6 @@ export function createAuth(prisma: PrismaClient, env: AuthEnv) {
 }
 
 export type Auth = ReturnType<typeof createAuth>;
-
-async function revokeUnprovenCredentials(prisma: PrismaClient, userId: string) {
-  // Auth requests carry a database context, which a batch $transaction([...]) cannot.
-  await prisma.$transaction(async (tx) => {
-    await tx.passkey.deleteMany({ where: { userId } });
-    await tx.account.deleteMany({ where: { userId, providerId: { not: "credential" } } });
-    await tx.messagingIdentity.deleteMany({ where: { userId } });
-    await tx.messagingLinkCode.deleteMany({ where: { userId } });
-    await tx.pageApp.deleteMany({ where: { userId } });
-    await tx.userDevice.updateMany({
-      where: { userId, revokedAt: null },
-      data: { revokedAt: new Date() },
-    });
-  });
-}
 
 /**
  * Changing the password with revokeOtherSessions deletes every session, then signs the

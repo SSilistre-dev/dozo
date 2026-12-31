@@ -170,16 +170,16 @@ describePostgres("typed values stay with the teacher, briefly (PostgreSQL)", () 
       SELECT playbook::text AS playbook, recording::text AS recording
       FROM taught_skills WHERE id = ${skillId}`;
     // Through the client, which opens content sealed at rest (blocks, payloads).
-    const [messages, events, tasks] = await Promise.all([
+    const [messages, events, runs] = await Promise.all([
       system.message.findMany({ where: { threadId } }),
       system.event.findMany({ where: { threadId } }),
-      system.task.findMany({ where: { threadId } }),
+      system.run.findMany({ where: { threadId }, select: { prompt: true } }),
     ]);
     return {
       skill: `${raw?.playbook}\n${raw?.recording}`,
       blocks: JSON.stringify(messages.map((message) => message.blocks)),
       payloads: JSON.stringify(events.map((event) => event.payload)),
-      prompts: tasks.map((task) => task.prompt).join("\n"),
+      prompts: runs.map((run) => run.prompt).join("\n"),
     };
   }
 
@@ -201,7 +201,7 @@ describePostgres("typed values stay with the teacher, briefly (PostgreSQL)", () 
         (SELECT string_agg(j::text, E'\n') FROM graphile_worker.jobs j),
         (SELECT string_agg(m::text, E'\n') FROM messages m WHERE m."threadId" = ${threadId}),
         (SELECT string_agg(e::text, E'\n') FROM events e WHERE e."threadId" = ${threadId}),
-        (SELECT string_agg(k::text, E'\n') FROM tasks k WHERE k."threadId" = ${threadId})
+        (SELECT string_agg(r::text, E'\n') FROM runs r WHERE r."threadId" = ${threadId})
       ) AS text`;
     return `${raw?.text ?? ""}\n${Object.values(await storedText(skillId, threadId)).join("\n")}`;
   }
@@ -345,7 +345,7 @@ describePostgres("typed values stay with the teacher, briefly (PostgreSQL)", () 
         "{{value 2}}": { action: "hidden" as const, name: "password" },
       },
     };
-    // A test run writes the applied playbook into its task; then the save.
+    // A test run writes the applied playbook into its prompt before the save.
     await runAsTenant(teacher, () => teach.test(teacher, draft));
     // Someone else cannot decide about the values.
     await expect(runAsTenant(member, () => teach.save(member, draft))).rejects.toMatchObject({

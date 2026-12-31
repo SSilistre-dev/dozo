@@ -60,7 +60,7 @@ test("bot backups: a bot keeps its own ordered backup models", async ({ browser,
         ([key, value]) => localStorage.setItem(key, value),
         [APPEARANCE_KEY, theme],
       );
-      await openBot(page, botId, "Chief");
+      await openBot(page, botId, "Dozo");
       await openBotSettings(page);
       const settings = page.getByTestId("bot-settings");
       const add = settings.getByRole("button", { name: "Add fallback" });

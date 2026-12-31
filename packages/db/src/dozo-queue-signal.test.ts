@@ -22,7 +22,6 @@ function sendBehind(busyRun: { id: string; trigger: string; userId: string }) {
       update: vi.fn().mockResolvedValue({ id: "message-1" }),
     },
     steeringMessage: { create: vi.fn() },
-    task: { create: vi.fn() },
     run: {
       findMany: vi.fn().mockResolvedValue([{ ...busyRun, taskId: "task-busy", status: "running" }]),
       findUnique: vi.fn().mockResolvedValue({ status: "running" }),

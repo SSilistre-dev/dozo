@@ -1,7 +1,7 @@
 import { builtinModels } from "@earendil-works/pi-ai/providers/all";
 import type { SecretStore } from "@rakazo/adapter-kit";
 import { canonicalPiProviderId } from "@rakazo/contracts";
-import { deadlineSignal } from "@rakazo/core";
+import { cancelResponseBody, deadlineSignal } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import {
   assertAllowedOpenAiCompatibleRequestUrl,
@@ -181,7 +181,7 @@ export async function dozoUnansweredEndpoints(
           headers: { accept: "application/json" },
           signal: until,
         });
-        await response.body?.cancel();
+        cancelResponseBody(response);
       } catch (error) {
         if (!redirected(error)) throw error;
       }

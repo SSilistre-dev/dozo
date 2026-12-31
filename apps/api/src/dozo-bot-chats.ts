@@ -8,21 +8,21 @@ import type {
   DozoRoutineChat,
   DozoRoutineChatSetInput,
 } from "@rakazo/contracts";
-import { DOZO_BOT_CHATS_MAX, DOZO_BOT_CHATS_TOTAL_MAX } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import {
   assertEditableBotInSpace,
   dozoBotChatOf,
   IsolationError,
+  lockRows,
   routineActorVisibleWhere,
 } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import {
   archiveChat,
+  assertRoomForOneMore,
   chatRow,
   createChat,
-  DozoBotChatsLimitError,
   listChats,
   renameChat,
 } from "./dozo-bot-chats-store.js";
@@ -39,7 +39,7 @@ export {
 } from "./dozo-bot-chats-store.js";
 
 /**
- * A bot's extra chats, for anyone in the Space who can chat with the bot, under the same check
+ * A shared bot's extra chats, for anyone in the Space who can chat with the bot, under the same check
  * that opens its main chat. Everyone sees one, so only who made it or may edit the bot renames or
  * archives it. Changing one leaves an archived bot's chats as they are, as its main
  * chat takes no new messages either. Inputs are the contract's, already checked. Reading and
@@ -63,7 +63,7 @@ export function dozoBotChats(deps: Pick<RouterDeps, "prisma" | "events" | "sandb
   const assertOwnRoutine = async (actor: Actor, routine: { userId: string; botId: string }) => {
     if (routine.userId !== actor.userId)
       throw new ClientError("FORBIDDEN", "Only the routine's owner can change it.");
-    await assertEditableBotInSpace(prisma, actor, routine.botId, { ignorePrivateMode: true });
+    await assertEditableBotInSpace(prisma, actor, routine.botId);
   };
   /**
    * A routine of a bot the caller may chat with, as routines.update finds one (an archived bot's
@@ -77,11 +77,14 @@ export function dozoBotChats(deps: Pick<RouterDeps, "prisma" | "events" | "sandb
         bot: { archivedAt: null },
         AND: [routineActorVisibleWhere(actor.userId)],
       },
-      select: { id: true, userId: true, botId: true, threadId: true },
+      select: { id: true, userId: true, botId: true, threadId: true, memberUserId: true },
     });
     if (!routine) throw new IsolationError();
     const target = await resolveThreadTarget(prisma, actor, { botId: routine.botId });
     const state = async (): Promise<DozoRoutineChat> => {
+      // A private routine stays with its member even when the bot is shared again.
+      if (target.kind !== "bot" || target.bot.conversationMode !== "shared" || routine.memberUserId)
+        return { chatId: null, editable: false };
       if (!routine.threadId || routine.threadId === target.threadId)
         return { chatId: null, editable: true };
       const chat = await dozoBotChatOf(prisma, {
@@ -107,8 +110,8 @@ export function dozoBotChats(deps: Pick<RouterDeps, "prisma" | "events" | "sandb
       return { chat };
     },
     async rename(actor: Actor, input: DozoBotChatRenameInput) {
-      await toChange(actor, input.chatId);
-      const chat = await prisma.$transaction((tx) => renameChat(tx, actor, input));
+      const { botId } = await toChange(actor, input.chatId);
+      const chat = await prisma.$transaction((tx) => renameChat(tx, actor, { ...input, botId }));
       await changed(actor);
       return { chat };
     },
@@ -128,18 +131,31 @@ export function dozoBotChats(deps: Pick<RouterDeps, "prisma" | "events" | "sandb
       // A group's routine is not moved into a bot's chat, nor taken out of its group.
       if (!state.editable) throw new IsolationError();
       await assertOwnRoutine(actor, routine);
-      if (input.chatId) {
-        const chat = await dozoBotChatOf(prisma, {
-          threadId: input.chatId,
-          botId: routine.botId,
-          spaceId: actor.spaceId,
+      await prisma.$transaction(async (tx) => {
+        if (input.chatId) {
+          // The routine's foreign key needs the thread before the bot, as a mode switch does.
+          const locked = await lockRows(
+            tx,
+            { threads: input.chatId },
+            { mode: "keyShare", spaceId: actor.spaceId },
+          );
+          if (!locked.length) throw new IsolationError();
+          const chat = await chatRow(tx, actor, input.chatId, routine.botId);
+          if (chat.botId !== routine.botId || chat.archivedAt) throw new IsolationError();
+        }
+        const changed = await tx.routine.updateMany({
+          where: {
+            id: routine.id,
+            spaceId: actor.spaceId,
+            userId: actor.userId,
+            botId: routine.botId,
+            memberUserId: null,
+            threadId: routine.threadId,
+            bot: { archivedAt: null, conversationMode: "shared" },
+          },
+          data: { threadId: input.chatId },
         });
-        // Never the main chat in its place: a chat that cannot take it is not found.
-        if (!chat || chat.archived) throw new IsolationError();
-      }
-      await prisma.routine.update({
-        where: { id: routine.id },
-        data: { threadId: input.chatId },
+        if (changed.count !== 1) throw new IsolationError();
       });
       await bestEffort(
         "routine chat signal",
@@ -157,7 +173,9 @@ export function dozoBotChats(deps: Pick<RouterDeps, "prisma" | "events" | "sandb
         });
         await stopThreadRuns(deps, actor, target);
       }
-      const chat = await prisma.$transaction((tx) => archiveChat(tx, actor, input));
+      const chat = await prisma.$transaction((tx) =>
+        archiveChat(tx, actor, { ...input, botId: row.botId }),
+      );
       await changed(actor);
       return { chat };
     },
@@ -184,13 +202,12 @@ export async function dozoImportChat(
 ): Promise<string> {
   return prisma.$transaction(async (tx) => {
     // The limits hold for an archive too: a crafted one cannot give a bot more chats.
-    await tx.$queryRaw`SELECT id FROM bots WHERE id = ${input.botId} FOR NO KEY UPDATE`;
-    const [counts] = await tx.$queryRaw<{ open: number; total: number }[]>`
-      SELECT count(*) FILTER (WHERE "archivedAt" IS NULL)::int AS open, count(*)::int AS total
-      FROM dozo_bot_chats WHERE "botId" = ${input.botId}`;
-    if ((counts?.total ?? 0) >= DOZO_BOT_CHATS_TOTAL_MAX) throw new DozoBotChatsLimitError(true);
-    if (!input.chat.archivedAt && (counts?.open ?? 0) >= DOZO_BOT_CHATS_MAX)
-      throw new DozoBotChatsLimitError();
+    await assertRoomForOneMore(
+      tx,
+      input.spaceId,
+      input.botId,
+      input.chat.archivedAt ? "importArchived" : "import",
+    );
     const createdAt = new Date(input.thread.createdAt);
     const thread = await tx.thread.create({
       data: {

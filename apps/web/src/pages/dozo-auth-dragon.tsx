@@ -33,10 +33,25 @@ export function DozoAuthDragon() {
   useLayoutEffect(() => {
     const find = () =>
       setForm(document.querySelector<HTMLFormElement>('[data-rakazo-surface="auth"] form'));
-    find();
-    const observer = new MutationObserver(find);
-    observer.observe(document.body, { childList: true, subtree: true });
-    return () => observer.disconnect();
+    // Match dozo-dragon.css. A hidden <img> still downloads and its eyes keep measuring the field.
+    const narrow = window.matchMedia?.("(max-width: 559px)");
+    let observer: MutationObserver | undefined;
+    const sync = () => {
+      if (narrow?.matches) {
+        observer?.disconnect();
+        setForm(null);
+        return;
+      }
+      find();
+      observer ??= new MutationObserver(find);
+      observer.observe(document.body, { childList: true, subtree: true });
+    };
+    sync();
+    narrow?.addEventListener?.("change", sync);
+    return () => {
+      narrow?.removeEventListener?.("change", sync);
+      observer?.disconnect();
+    };
   }, []);
   return form ? createPortal(<Head form={form} />, form) : null;
 }

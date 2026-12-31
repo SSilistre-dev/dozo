@@ -26,11 +26,10 @@ export interface QuietColumns {
 }
 
 /**
- * The account's ranges. Every save writes the previous release's single range as the first
- * range's times, in the same transaction, so while a deploy (or a rollback) runs that release
- * the two tables tell what it did since: its range gone means it turned quiet hours off, and
- * other times mean it changed them, which go on the first range as a save of `hours` does. With
- * no rows of the fork's own, its single range is one on every day.
+ * compat-shim(after v0.49.0)
+ * The first range and the single-range table are written together. A difference means a
+ * single-range writer changed the account. A deleted row turns quiet hours off. Changed times
+ * apply to the first range. Without any multi-range rows the times apply every day.
  */
 export function quietRanges(row: QuietColumns | undefined): DozoQuietRange[] {
   const legacy =
@@ -164,9 +163,7 @@ export async function saveDozoQuietHours(
             ${ranges.map((range) => range.endMinute)}::int[],
             ${ranges.map((range) => range.days)}::int[])
             WITH ORDINALITY AS r("startMinute", "endMinute", days, position)`;
-        // The previous release reads only this table while a deploy runs: it gets the first range,
-        // on every day, which is close enough for those few minutes. Always written with the first
-        // range's times, it also tells a later read what that release changed (quietRanges).
+        // Mirror the first range for single-range readers and change detection in quietRanges.
         const hours = dozoQuietHoursOf(ranges);
         if (hours) {
           await tx.$executeRaw`

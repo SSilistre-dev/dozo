@@ -2,15 +2,18 @@
 // page's review, command and share rules, a replay, the bot's learning and memory, and the apps
 // (a collection, a calendar entry, a sidebar pin, mail). Called from `seedExtras`, with its helpers.
 import { randomUUID } from "node:crypto";
+import { createSecretStore } from "@rakazo/adapters";
 import type { PrismaClient } from "@rakazo/db";
-import type { Person, Target } from "./dozo-isolation.test-support.js";
-import { rand } from "./dozo-isolation.test-support.js";
+import { createThreadMessage } from "@rakazo/db";
+import type { Person } from "./dozo-isolation.test-support.js";
+import { ISOLATION_ENCRYPTION_KEY, rand } from "./dozo-isolation.test-support.js";
+import type { MatrixTarget } from "./dozo-isolation-inputs.test-support.js";
 import { asSystem } from "./system-db.js";
 
 export async function seedAppItems(
   db: PrismaClient,
   owner: Person,
-  target: Target,
+  target: MatrixTarget,
   {
     mark,
     call,
@@ -24,6 +27,104 @@ export async function seedAppItems(
   const { ids, spaceId } = target;
   const botId = ids.botId!;
   const system = asSystem(db);
+  const userId = owner.userId;
+  // The main computer is held by a teaching session. A separate idle Team Computer reaches
+  // the erase permission check instead of stopping at "Someone else is using this computer".
+  await step("idle computer", async () => {
+    const key = randomUUID();
+    const computer = await system.computer.create({
+      data: {
+        spaceId,
+        userId,
+        scope: "team",
+        scopeKey: key,
+        homeKey: key,
+        kind: "fake",
+        homeVersions: {
+          create: { storageId: key, revision: "before-erase", savedAt: new Date() },
+        },
+      },
+    });
+    await system.bot.update({
+      where: { id: ids.waitBotId! },
+      data: { computerId: computer.id },
+    });
+    ids.eraseComputerId = computer.id;
+  });
+  await step("group reply root", async () => {
+    const thread = await system.thread.findUniqueOrThrow({ where: { groupId: ids.groupId! } });
+    const message = await createThreadMessage(system, {
+      threadId: thread.id,
+      role: "user",
+      authorUserId: userId,
+      blocks: [{ kind: "text", text: "iso group question" }],
+    });
+    ids.groupMessageId = message.id;
+  });
+  await step("private dashboard card", async () => {
+    const thread = await system.thread.findUniqueOrThrow({ where: { botId: ids.waitBotId! } });
+    const card = await createThreadMessage(system, {
+      threadId: thread.id,
+      botId: ids.waitBotId!,
+      role: "bot",
+      blocks: [
+        {
+          kind: "app_connect",
+          requestedByUserId: userId,
+          provider: "iso",
+          name: mark("privatecard"),
+          description: "",
+          logo: null,
+          status: "pending",
+        },
+      ],
+    });
+    ids.cardMessageId = card.id;
+  });
+  // The other connection deliberately has an unreadable key. This one must reach the in-process
+  // transport for its owner, and no one else's request may send it there.
+  await step("model probe", async () => {
+    const modelId = `iso-model-${rand()}`;
+    const stored = await createSecretStore(ISOLATION_ENCRYPTION_KEY, {}).put(
+      JSON.stringify({
+        kind: "openai_compatible",
+        baseUrl: "https://model.example.test/v1",
+        apiKey: "offline-fixture",
+        enabledModelIds: [modelId],
+      }),
+      {
+        operationId: "cred",
+        traceId: "iso",
+        spaceId,
+        userId,
+        signal: new AbortController().signal,
+      },
+    );
+    await system.secret.create({
+      data: { id: stored.id, userId, kind: "model", ciphertext: stored.ciphertext },
+    });
+    const credential = await system.userModelCredential.create({
+      data: { userId, provider: "openai-compatible", label: "iso probe", secretId: stored.id },
+    });
+    ids.probeCredentialId = credential.id;
+    ids.probeModelId = modelId;
+  });
+  // Keep the server used by the assignment tests unassigned. This one serves only the event
+  // catalog and poll used when the owner creates or updates a watch.
+  await step("MCP event server", async () => {
+    const server = await system.mcpServer.create({
+      data: {
+        spaceId,
+        userId,
+        slug: `iso-events-${rand()}`,
+        name: "iso events",
+        transport: "streamable_http",
+        endpoint: "https://events.example.test/mcp",
+        assignments: { create: { spaceId, userId, botId } },
+      },
+    });
+    ids.eventServerId = server.id;
+  });
   // Finished meetings of the owner's, with their transcripts. No meeting provider is configured, so
   // none can be made through the API: system inserts in the shape a finished one is left in. The
   // ones sharing or deleting a transcript carry no canary: sharing copies the transcript into a

@@ -1,7 +1,18 @@
 // The isolation matrix's inputs: every procedure of the contract, and for each one valid inputs
 // that name a target's things, read from its input schema. A new procedure gets inputs by itself.
-import { appContract } from "@rakazo/contracts";
-import type { PoolKey, Target } from "./dozo-isolation.test-support.js";
+import { appContract } from "@rakazo/contracts/app-contract";
+import type { Target as BaseTarget } from "./dozo-isolation.test-support.js";
+
+/** Records used only by the full RPC sweep, alongside the shared HTTP fixtures. */
+type PoolKey =
+  | keyof BaseTarget["ids"]
+  | "cardMessageId"
+  | "eraseComputerId"
+  | "eventServerId"
+  | "groupMessageId"
+  | "probeCredentialId"
+  | "probeModelId";
+export type MatrixTarget = BaseTarget & { ids: Partial<Record<PoolKey, string>> };
 
 // --- Enumeration -------------------------------------------------------------------------------
 
@@ -32,7 +43,6 @@ export function contractProcedures(): Procedure[] {
 const FIELD_KEYS: Record<string, PoolKey> = {
   botId: "botId",
   chatBotId: "botId",
-  assigneeBotId: "botId",
   botIds: "botId",
   expectedBotIds: "botId",
   threadId: "threadId",
@@ -53,8 +63,6 @@ const FIELD_KEYS: Record<string, PoolKey> = {
   artifactId: "artifactId",
   artifactIds: "artifactId",
   familyId: "artifactFamilyId",
-  boardId: "boardId",
-  ticketId: "ticketId",
   sectionId: "sectionId",
   itemId: "itemId",
   tokenId: "tokenId",
@@ -97,6 +105,13 @@ const FIELD_KEYS: Record<string, PoolKey> = {
 };
 /** Fields that name another kind of thing in one procedure than everywhere else. */
 const PATH_FIELD_KEYS: Record<string, Record<string, PoolKey>> = {
+  "dashboard/list": { botId: "waitBotId" },
+  "dashboard/dismiss": { messageId: "cardMessageId" },
+  "computer/erase": { botId: "waitBotId", expectedComputerId: "eraseComputerId" },
+  "models/testCompatibleModel": { credentialId: "probeCredentialId", modelId: "probeModelId" },
+  "routines/mcpEventTypes": { serverId: "eventServerId" },
+  "routines/create": { serverId: "eventServerId" },
+  "routines/update": { serverId: "eventServerId" },
   // A finished reply of the owner's with tool steps: their first message is their own words.
   "dozoReplays/preview": { messageId: "replyMessageId" },
   "dozoReplays/frame": { messageId: "replyMessageId" },
@@ -178,7 +193,8 @@ const PATH_FIELD_KEYS: Record<string, Record<string, PoolKey>> = {
   "mail/labels/setOnThread": { threadId: "mailThreadId" },
 };
 /** Values a procedure's own field needs, where the plain string of the generic ones is refused. */
-const PATH_FIELD_VALUES: Record<string, Record<string, string | boolean>> = {
+const PATH_FIELD_VALUES: Record<string, Record<string, string | number | boolean>> = {
+  "dashboard/dismiss": { blockIndex: 0 },
   // A quoted passage is checked against its message: the seed's first message ends in "hello". The
   // mention chip is a bot's: a person's chip with a bot's id refuses the whole group send.
   "threads/send": { text: "hello", kind: "bot" },
@@ -239,7 +255,6 @@ const ID_BY_NAMESPACE: Record<string, PoolKey> = {
   apiKeys: "apiKeyId",
   dozoAccessTokens: "tokenId",
   agentSecrets: "agentSecretId",
-  tickets: "ticketId",
   bots: "botId",
   availability: "agentSkillId",
   routines: "routineId",
@@ -428,7 +443,7 @@ class Generator {
     return `iso-${this.procedure.replace(/[^a-z]/gi, "").toLowerCase()}`.slice(0, 32);
   }
 
-  private id(field: string | undefined): string | undefined {
+  id(field: string | undefined): string | undefined {
     if (!field) return undefined;
     const key = poolKeyFor(this.procedure, field);
     const value = key ? this.resolve(key) : undefined;
@@ -511,8 +526,11 @@ class Generator {
         return FAIL;
       }
       case "number":
-      case "int":
+      case "int": {
+        const hint = field === undefined ? undefined : PATH_FIELD_VALUES[this.procedure]?.[field];
+        if (typeof hint === "number") return hint;
         return NUMBERS.find((value) => schema.safeParse(value).success) ?? FAIL;
+      }
       case "boolean": {
         const pathValue =
           field === undefined ? undefined : PATH_FIELD_VALUES[this.procedure]?.[field];
@@ -692,7 +710,7 @@ function variantOf(
   fillAll = false,
 ): Variant | undefined {
   const generator = new Generator(as, resolve, fillAll);
-  const input = inChat(shownChatWithBotOnly(make(generator)), generator, resolve);
+  const input = inChat(shownChatWithBotOnly(make(generator)), generator, resolve, as);
   if (input === FAIL || input === OMIT || !schema.safeParse(input).success) return undefined;
   // Only what the input still names: a choice of one optional id drops the others.
   const seen = JSON.stringify(input);
@@ -742,6 +760,21 @@ function inputsAs(procedure: Procedure, as: string, resolve: Resolve): Variant[]
     const { [apart.field]: _left, ...rest } = value as Record<string, unknown>;
     return rest;
   };
+  // A schedule and a change trigger cannot coexist. Keep the scheduled case and explicitly
+  // exercise the nested MCP server in the watch union, also mixed with the caller's own bot.
+  if (as === "routines/create" || as === "routines/update") {
+    add("schedule", (generator) => dropFields(generator.fill(schema), ["watch"]));
+    add("MCP event", (generator) => {
+      const value = generator.fill(schema);
+      if (!value || typeof value !== "object") return FAIL;
+      return {
+        ...value,
+        crons: [],
+        watch: { kind: "mcp", mcpEvent: { serverId: generator.id("serverId"), name: "change" } },
+      };
+    });
+    return variants.length ? variants : null;
+  }
   add("all ids", (generator) => withoutApart(generator.fill(schema)));
   if (apart)
     add(apart.field, (generator) => {
@@ -780,18 +813,27 @@ function shownChatWithBotOnly(input: Filled): Filled {
     : rest;
 }
 
-/** A message named with the extra chat is that chat's own message. */
-function inChat(input: Filled, generator: Generator, resolve: Resolve): Filled {
+/** A reply chain needs a root message in the selected chat, or even its owner sees an empty page. */
+function inChat(input: Filled, generator: Generator, resolve: Resolve, path: string): Filled {
   if (!input || typeof input !== "object") return input;
   const fields = input as Record<string, unknown>;
-  const message = resolve("chatMessageId");
-  if (!fields.chatId || !message || fields.messageId !== resolve("messageId")) return input;
-  generator.used.add("chatMessageId");
+  if (fields.messageId === undefined || fields.messageId !== resolve("messageId")) return input;
+  const group = path === "threads/replies" && fields.groupId;
+  if (!group && !fields.chatId) return input;
+  const key = group ? "groupMessageId" : "chatMessageId";
+  const message = resolve(key);
+  if (!message) return input;
+  generator.used.add(key);
   return { ...fields, messageId: message };
 }
 
 /** `input` with every target id of a kind in `kinds` swapped for the caller's own id of that kind. */
-export function withOwn(input: unknown, target: Target, own: Target, kinds: Set<PoolKey>): unknown {
+export function withOwn(
+  input: unknown,
+  target: MatrixTarget,
+  own: MatrixTarget,
+  kinds: Set<PoolKey>,
+): unknown {
   const swap = new Map<string, string>();
   for (const kind of kinds) {
     const theirs = target.ids[kind];
@@ -817,7 +859,7 @@ function swapStrings(input: unknown, swap: ReadonlyMap<string, string>): unknown
  * For an input naming two kinds of things: each kind the target's in turn and the rest the
  * caller's own, so a check on one id cannot vouch for another (B's routine pointed at A's chat).
  */
-export function mixedVariants(base: Variant, target: Target, own: Target): Variant[] {
+export function mixedVariants(base: Variant, target: MatrixTarget, own: MatrixTarget): Variant[] {
   if (base.keys.size < 2) return [];
   return [...base.keys].map((foreign) => ({
     label: `${base.label}, only ${foreign} foreign`,
@@ -832,14 +874,14 @@ export function mixedVariants(base: Variant, target: Target, own: Target): Varia
 }
 
 /** Whether some generated input for `procedure` names one of `target`'s things. */
-export function namesTarget(procedure: Procedure, target: Target) {
+export function namesTarget(procedure: Procedure, target: MatrixTarget) {
   return (generateInputs(procedure, (key) => target.ids[key]) ?? []).some(
     (variant) => variant.keys.size > 0,
   );
 }
 
 /** Whether some generated input for `procedure` names `target`'s thing of kind `key`. */
-export function namesKey(procedure: Procedure, target: Target, key: PoolKey) {
+export function namesKey(procedure: Procedure, target: MatrixTarget, key: PoolKey) {
   return (generateInputs(procedure, (wanted) => target.ids[wanted]) ?? []).some((variant) =>
     variant.keys.has(key),
   );

@@ -10,7 +10,12 @@ import type {
   AppTriggerWebhookOutcome,
   NormalizedAppTriggerEvent,
 } from "@rakazo/adapter-kit";
+import { cancelResponseBody } from "@rakazo/core";
 import * as z from "zod";
+import type {
+  StoredTriggerAccount,
+  VerifyWebhookInput,
+} from "../../../triggers/trigger-helpers.js";
 
 const GOOGLE_AUTH_URL = "https://accounts.google.com/o/oauth2/v2/auth";
 const GOOGLE_TOKEN_URL = "https://oauth2.googleapis.com/token";
@@ -167,6 +172,7 @@ function headerValue(
 
 export class GmailTriggerProvider implements AppTriggerProvider {
   private certs: { fetchedAt: number; keys: Map<string, KeyObject> } | undefined;
+  private certsPromise: Promise<Map<string, KeyObject>> | undefined;
 
   constructor(
     private readonly config: GmailTriggerConfig,
@@ -226,24 +232,14 @@ export class GmailTriggerProvider implements AppTriggerProvider {
     code: string;
     redirectUri: string;
   }): Promise<AppTriggerOAuthExchangeResult> {
-    const body = new URLSearchParams({
-      code: input.code,
-      client_id: this.config.clientId,
-      client_secret: this.config.clientSecret,
-      redirect_uri: input.redirectUri,
-      grant_type: "authorization_code",
-    });
-    const tokenRes = await this.http(GOOGLE_TOKEN_URL, {
-      method: "POST",
-      headers: { "content-type": "application/x-www-form-urlencoded" },
-      body: body.toString(),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
-    if (!tokenRes.ok) {
-      await tokenRes.body?.cancel();
-      throw new Error(`Gmail OAuth token exchange failed (${tokenRes.status})`);
-    }
-    const token = tokenResponseSchema.parse(await tokenRes.json());
+    const token = await this.requestToken(
+      {
+        code: input.code,
+        redirect_uri: input.redirectUri,
+        grant_type: "authorization_code",
+      },
+      "Gmail OAuth token exchange failed",
+    );
     if (!token.refresh_token) {
       throw new Error("Gmail OAuth did not return a refresh token; retry consent.");
     }
@@ -252,7 +248,7 @@ export class GmailTriggerProvider implements AppTriggerProvider {
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     if (!userRes.ok) {
-      await userRes.body?.cancel();
+      cancelResponseBody(userRes);
       throw new Error(`Gmail userinfo request failed (${userRes.status})`);
     }
     const userInfo = userInfoSchema.parse(await userRes.json());
@@ -279,26 +275,13 @@ export class GmailTriggerProvider implements AppTriggerProvider {
       headers: { authorization: `Bearer ${accessToken}` },
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
-    await response.body?.cancel();
+    cancelResponseBody(response);
     if (!response.ok && response.status !== 404 && response.status !== 401) {
       throw new Error(`Gmail watch stop failed (${response.status})`);
     }
   }
 
-  async verifyAndParseWebhook(input: {
-    rawBody: string;
-    headers: Headers;
-    loadAccounts(externalAccountId: string): Promise<
-      Array<{
-        accountId: string;
-        spaceId: string;
-        userId: string;
-        externalAccountId: string;
-        credentials: Record<string, unknown>;
-        cursor: string | null;
-      }>
-    >;
-  }): Promise<AppTriggerWebhookOutcome> {
+  async verifyAndParseWebhook(input: VerifyWebhookInput): Promise<AppTriggerWebhookOutcome> {
     const bearer = input.headers.get("authorization")?.match(/^Bearer (.+)$/)?.[1];
     if (!bearer || !(await this.authenticPush(bearer))) {
       return { kind: "unauthorized" };
@@ -323,109 +306,76 @@ export class GmailTriggerProvider implements AppTriggerProvider {
         cursorUpdates.push({ accountId: account.accountId, cursor: incomingHistoryId });
         continue;
       }
-      const accessToken = await this.refreshAccessToken(account.credentials);
-      const seenIds = new Set<string>();
-      let processedCursor = account.cursor;
-      let hitCap = false;
-      let pageToken: string | undefined;
-      let latestHistoryId: string | undefined;
-      let expired = false;
-
-      do {
-        const historyUrl = new URL(`${GMAIL_API_BASE}/history`);
-        historyUrl.searchParams.set("startHistoryId", account.cursor);
-        historyUrl.searchParams.set("historyTypes", "messageAdded");
-        historyUrl.searchParams.set("labelId", "INBOX");
-        if (pageToken) historyUrl.searchParams.set("pageToken", pageToken);
-        const historyRes = await this.http(historyUrl.toString(), {
-          headers: { authorization: `Bearer ${accessToken}` },
-          signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-        });
-        if (historyRes.status === 404) {
-          await historyRes.body?.cancel();
-          expired = true;
-          break;
-        }
-        if (!historyRes.ok) {
-          await historyRes.body?.cancel();
-          throw new Error(`Gmail history.list failed (${historyRes.status})`);
-        }
-        const history = historyListSchema.parse(await historyRes.json());
-        latestHistoryId = history.historyId ?? latestHistoryId;
-
-        for (const entry of history.history ?? []) {
-          for (const added of entry.messagesAdded ?? []) {
-            const msg = added.message;
-            if (seenIds.has(msg.id)) continue;
-            if (msg.labelIds && !msg.labelIds.includes("INBOX")) continue;
-            if (seenIds.size >= MAX_MESSAGES_PER_PUSH) {
-              hitCap = true;
-              break;
-            }
-            seenIds.add(msg.id);
-            const meta = await this.fetchMessageMetadata(accessToken, msg.id);
-            if (!meta) continue;
-            const headers = meta.payload?.headers;
-            const from = headerValue(headers, "From");
-            const to = headerValue(headers, "To");
-            const subject = headerValue(headers, "Subject");
-            const date = headerValue(headers, "Date");
-            const messageIdHeader = headerValue(headers, "Message-ID");
-            const labels = meta.labelIds ?? [];
-            const snippet = meta.snippet ?? "";
-            events.push({
-              provider: "gmail",
-              app: "gmail",
-              event: "message.received",
-              accountId: account.accountId,
-              spaceId: account.spaceId,
-              userId: account.userId,
-              idempotencyKey: `gmail:${account.accountId}:${meta.id}`,
-              fields: {
-                from,
-                to,
-                subject,
-                labels,
-              },
-              payload: {
-                id: meta.id,
-                threadId: meta.threadId ?? null,
-                messageId: messageIdHeader || null,
-                from,
-                to,
-                subject,
-                date,
-                labels,
-                snippet,
-              },
-              summaryText: [
-                `From: ${from}`,
-                to ? `To: ${to}` : "",
-                `Subject: ${subject}`,
-                snippet ? `Snippet: ${snippet}` : "",
-              ]
-                .filter(Boolean)
-                .join("\n"),
-            });
-          }
-          if (hitCap) break;
-          processedCursor = entry.id;
-        }
-        pageToken = hitCap ? undefined : history.nextPageToken;
-      } while (pageToken);
-
-      if (expired) {
-        // History expired; reset cursor to incoming historyId without replaying the whole inbox.
-        cursorUpdates.push({ accountId: account.accountId, cursor: incomingHistoryId });
-        continue;
-      }
-
-      // Only advance to incomingHistoryId when every page fit under MAX_MESSAGES_PER_PUSH.
-      const nextCursor = hitCap ? processedCursor : (latestHistoryId ?? incomingHistoryId);
-      cursorUpdates.push({ accountId: account.accountId, cursor: nextCursor });
+      const result = await this.collectAccountEvents(account, account.cursor, incomingHistoryId);
+      events.push(...result.events);
+      cursorUpdates.push({ accountId: account.accountId, cursor: result.cursor });
     }
 
     return { kind: "events", events, cursorUpdates };
+  }
+
+  private async collectAccountEvents(
+    account: StoredTriggerAccount,
+    startCursor: string,
+    incomingHistoryId: string,
+  ): Promise<{ events: NormalizedAppTriggerEvent[]; cursor: string }> {
+    const accessToken = await this.refreshAccessToken(account.credentials);
+    const seenIds = new Set<string>();
+    const messageIds: string[] = [];
+    let processedCursor = startCursor;
+    let hitCap = false;
+    let pageToken: string | undefined;
+    let latestHistoryId: string | undefined;
+
+    do {
+      const historyUrl = new URL(`${GMAIL_API_BASE}/history`);
+      historyUrl.searchParams.set("startHistoryId", startCursor);
+      historyUrl.searchParams.set("historyTypes", "messageAdded");
+      historyUrl.searchParams.set("labelId", "INBOX");
+      if (pageToken) historyUrl.searchParams.set("pageToken", pageToken);
+      const historyRes = await this.http(historyUrl.toString(), {
+        headers: { authorization: `Bearer ${accessToken}` },
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+      if (historyRes.status === 404) {
+        cancelResponseBody(historyRes);
+        return { events: [], cursor: incomingHistoryId };
+      }
+      if (!historyRes.ok) {
+        cancelResponseBody(historyRes);
+        throw new Error(`Gmail history.list failed (${historyRes.status})`);
+      }
+      const history = historyListSchema.parse(await historyRes.json());
+      latestHistoryId = history.historyId ?? latestHistoryId;
+
+      for (const entry of history.history ?? []) {
+        for (const added of entry.messagesAdded ?? []) {
+          const msg = added.message;
+          if (seenIds.has(msg.id)) continue;
+          if (msg.labelIds && !msg.labelIds.includes("INBOX")) continue;
+          if (seenIds.size >= MAX_MESSAGES_PER_PUSH) {
+            hitCap = true;
+            break;
+          }
+          seenIds.add(msg.id);
+          messageIds.push(msg.id);
+        }
+        if (hitCap) break;
+        processedCursor = entry.id;
+      }
+      pageToken = hitCap ? undefined : history.nextPageToken;
+    } while (pageToken);
+
+    const metas = await Promise.all(
+      messageIds.map((id) => this.fetchMessageMetadata(accessToken, id)),
+    );
+    const events: NormalizedAppTriggerEvent[] = [];
+    for (const meta of metas) {
+      if (!meta) continue;
+      events.push(toGmailEvent(account, meta));
+    }
+    const cursor = hitCap ? processedCursor : (latestHistoryId ?? incomingHistoryId);
+    return { events, cursor };
   }
 
   private async startWatch(
@@ -446,7 +396,7 @@ export class GmailTriggerProvider implements AppTriggerProvider {
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     if (!response.ok) {
-      await response.body?.cancel();
+      cancelResponseBody(response);
       throw new Error(`Gmail watch failed (${response.status})`);
     }
     const watched = watchResponseSchema.parse(await response.json());
@@ -468,25 +418,24 @@ export class GmailTriggerProvider implements AppTriggerProvider {
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     if (response.status === 404) {
-      await response.body?.cancel();
+      cancelResponseBody(response);
       return null;
     }
     if (!response.ok) {
-      await response.body?.cancel();
+      cancelResponseBody(response);
       throw new Error(`Gmail messages.get failed (${response.status})`);
     }
     return messageMetadataSchema.parse(await response.json());
   }
 
-  private async refreshAccessToken(credentials: Record<string, unknown>): Promise<string> {
-    const refreshToken =
-      typeof credentials.refreshToken === "string" ? credentials.refreshToken.trim() : "";
-    if (!refreshToken) throw new Error("Gmail credentials missing refreshToken");
+  private async requestToken(
+    params: Record<string, string>,
+    errorLabel: string,
+  ): Promise<z.infer<typeof tokenResponseSchema>> {
     const body = new URLSearchParams({
       client_id: this.config.clientId,
       client_secret: this.config.clientSecret,
-      refresh_token: refreshToken,
-      grant_type: "refresh_token",
+      ...params,
     });
     const response = await this.http(GOOGLE_TOKEN_URL, {
       method: "POST",
@@ -495,10 +444,21 @@ export class GmailTriggerProvider implements AppTriggerProvider {
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
     if (!response.ok) {
-      await response.body?.cancel();
-      throw new Error(`Gmail token refresh failed (${response.status})`);
+      cancelResponseBody(response);
+      throw new Error(`${errorLabel} (${response.status})`);
     }
-    return tokenResponseSchema.parse(await response.json()).access_token;
+    return tokenResponseSchema.parse(await response.json());
+  }
+
+  private async refreshAccessToken(credentials: Record<string, unknown>): Promise<string> {
+    const refreshToken =
+      typeof credentials.refreshToken === "string" ? credentials.refreshToken.trim() : "";
+    if (!refreshToken) throw new Error("Gmail credentials missing refreshToken");
+    const token = await this.requestToken(
+      { refresh_token: refreshToken, grant_type: "refresh_token" },
+      "Gmail token refresh failed",
+    );
+    return token.access_token;
   }
 
   private async authenticPush(jwt: string): Promise<boolean> {
@@ -538,18 +498,72 @@ export class GmailTriggerProvider implements AppTriggerProvider {
     const cached = this.certs?.keys.get(kid);
     if (cached && this.certs && now - this.certs.fetchedAt < CERTS_TTL_MS) return cached;
     if (this.certs && now - this.certs.fetchedAt < CERTS_REFETCH_MS) return cached;
-    const response = await this.http(GOOGLE_CERTS_URL, {
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    this.certsPromise ??= (async () => {
+      const response = await this.http(GOOGLE_CERTS_URL, {
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+      });
+      if (!response.ok) {
+        cancelResponseBody(response);
+        throw new Error(`Google signing keys could not be read: ${response.status}`);
+      }
+      const { keys } = certsSchema.parse(await response.json());
+      const map = new Map(
+        keys.map((jwk) => [jwk.kid, createPublicKey({ key: jwk, format: "jwk" })]),
+      );
+      this.certs = { fetchedAt: this.now(), keys: map };
+      return map;
+    })().finally(() => {
+      this.certsPromise = undefined;
     });
-    if (!response.ok) {
-      await response.body?.cancel();
-      throw new Error(`Google signing keys could not be read: ${response.status}`);
-    }
-    const { keys } = certsSchema.parse(await response.json());
-    this.certs = {
-      fetchedAt: now,
-      keys: new Map(keys.map((jwk) => [jwk.kid, createPublicKey({ key: jwk, format: "jwk" })])),
-    };
-    return this.certs.keys.get(kid);
+    const keys = await this.certsPromise;
+    return keys.get(kid);
   }
+}
+
+function toGmailEvent(
+  account: StoredTriggerAccount,
+  meta: z.infer<typeof messageMetadataSchema>,
+): NormalizedAppTriggerEvent {
+  const headers = meta.payload?.headers;
+  const from = headerValue(headers, "From");
+  const to = headerValue(headers, "To");
+  const subject = headerValue(headers, "Subject");
+  const date = headerValue(headers, "Date");
+  const messageIdHeader = headerValue(headers, "Message-ID");
+  const labels = meta.labelIds ?? [];
+  const snippet = meta.snippet ?? "";
+  return {
+    provider: "gmail",
+    app: "gmail",
+    event: "message.received",
+    accountId: account.accountId,
+    spaceId: account.spaceId,
+    userId: account.userId,
+    idempotencyKey: `gmail:${account.accountId}:${meta.id}`,
+    fields: {
+      from,
+      to,
+      subject,
+      labels,
+    },
+    payload: {
+      id: meta.id,
+      threadId: meta.threadId ?? null,
+      messageId: messageIdHeader || null,
+      from,
+      to,
+      subject,
+      date,
+      labels,
+      snippet,
+    },
+    summaryText: [
+      `From: ${from}`,
+      to ? `To: ${to}` : "",
+      `Subject: ${subject}`,
+      snippet ? `Snippet: ${snippet}` : "",
+    ]
+      .filter(Boolean)
+      .join("\n"),
+  };
 }

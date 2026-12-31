@@ -10,8 +10,8 @@ import { reachesManagedRoutines } from "./routines/routine-target.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
 import type { ToolCall } from "./runs/tools/run-tool-gate.js";
 import { selectBuiltinToolsForRun } from "./runs/tools/run-tool-selection.js";
-import { CORE_BUILTIN_TOOL_NAMES } from "./tools/builtin-tool-bridge.js";
 import { builtinAgentTools } from "./tools/builtin.tool-definition.js";
+import { CORE_BUILTIN_TOOL_NAMES } from "./tools/builtin-tool-bridge.js";
 import { filterBuiltinToolsForRun, SCHEDULE_TOOL_NAMES } from "./tools/schedule-tools.js";
 
 type Handler = (args: Record<string, unknown>) => unknown;
@@ -41,7 +41,10 @@ function fakeDb(answers: Record<string, Record<string, Handler>> = {}) {
         name === "$transaction"
           ? async (work: (tx: unknown) => unknown) => work(prisma)
           : name === "$queryRaw"
-            ? async () => []
+            ? async (strings: TemplateStringsArray, ...values: unknown[]) =>
+                Array.isArray(strings) && strings.join("").includes("FOR KEY SHARE")
+                  ? (values[2] as string[]).map((id) => ({ id }))
+                  : []
             : model(name),
     },
   );
@@ -96,19 +99,25 @@ describe("schedule_run_now", () => {
   });
 
   it("is offered in the owner's own runs only", () => {
-    const offered = (trigger: string) =>
+    const offered = (trigger: string, followUpFromUser = false, messagingChannelRun = false) =>
       selectBuiltinToolsForRun({
         trigger,
         graphicalToolsAllowed: false,
         groupId: null,
         semanticMemoryEnabled: false,
-        messagingChannelRun: false,
+        messagingChannelRun,
+        followUpFromUser,
       }).map((tool) => tool.name);
     expect(offered("user")).toContain("schedule_run_now");
     expect(offered("user")).toContain("schedule_runs");
+    expect(offered("follow_up", true)).toContain("schedule_run_now");
+    expect(offered("follow_up")).not.toContain("schedule_run_now");
+    expect(offered("messaging", false, true)).not.toContain("schedule_run_now");
     expect(offered("webhook")).not.toContain("schedule_run_now");
     expect(offered("bot_message")).not.toContain("schedule_run_now");
     expect(offered("routine")).not.toContain("schedule_run_now");
+    expect(offered("routine")).toContain("schedule_update");
+    expect(offered("routine")).toContain("schedule_runs");
   });
 
   it("finds a routine by id or one exact name", async () => {
@@ -140,9 +149,14 @@ describe("schedule_run_now", () => {
 });
 
 describe("startRoutineRunNow", () => {
-  const input = { routine, userId: "caller", nonce: "routine-run:caller:key", callingRoutineId: null };
+  const input = {
+    routine,
+    userId: "caller",
+    nonce: "routine-run:caller:key",
+    callingRoutineId: null,
+  };
 
-  it("makes one task and one routine run in the routine's chat, then wakes it", async () => {
+  it("stores the prompt on one run in the routine's chat, then wakes it", async () => {
     const db = fakeDb({
       ...sharedBot,
       routine: {
@@ -158,7 +172,6 @@ describe("startRoutineRunNow", () => {
         findFirst: () => null,
         create: () => ({ id: "new-run", threadId: "main" }),
       },
-      task: { create: () => ({ id: "task" }) },
       thread: { findUnique: () => ({ bot: { conversationMode: "shared" }, memberBot: null }) },
     });
     await expect(startRoutineRunNow(db.deps, input)).resolves.toEqual({
@@ -167,21 +180,14 @@ describe("startRoutineRunNow", () => {
     });
     expect(db.created("create")).toEqual([
       [
-        "task",
-        {
+        "run",
+        expect.objectContaining({
           spaceId: "space",
           botId: "bot",
           threadId: "main",
-          userId: "caller",
           prompt: "Summarize",
-          status: "queued",
-        },
-      ],
-      [
-        "run",
-        expect.objectContaining({
-          threadId: "main",
-          taskId: "task",
+          routinePromptSnapshot: true,
+          routinePromptPluginFree: true,
           userId: "caller",
           status: "queued",
           trigger: "routine",
@@ -196,12 +202,69 @@ describe("startRoutineRunNow", () => {
     expect(db.jobs).toHaveLength(1);
   });
 
+  it("snapshots only the caller's taught skills visible in that chat", async () => {
+    const db = fakeDb({
+      ...sharedBot,
+      routine: { findUnique: () => ({ prompt: "Run the weekly digest" }) },
+      taughtSkill: {
+        findMany: () => [
+          { name: "weekly digest", goal: "", playbook: { steps: ["Group messages by sender"] } },
+        ],
+      },
+      run: { create: () => ({ id: "new-run", threadId: "main" }) },
+    });
+    await startRoutineRunNow(db.deps, input);
+    expect(db.calls.find((call) => call.model === "taughtSkill")?.args.where).toEqual({
+      botId: "bot",
+      spaceId: "space",
+      userId: "caller",
+      status: "saved",
+      OR: [
+        { memberUserId: null },
+        {
+          memberUserId: "caller",
+          space: { threads: { some: { id: "main", memberUserId: "caller" } } },
+        },
+      ],
+    });
+    expect(db.created("create")[0]?.[1]).toMatchObject({
+      prompt: expect.stringMatching(/Group messages by sender[\s\S]*Run the weekly digest$/),
+      routinePromptSnapshot: true,
+      routinePromptPluginFree: true,
+    });
+  });
+
   it("returns the run a replayed call already made, before any refusal", async () => {
     const db = fakeDb({ run: { findFirst: () => ({ id: "made", threadId: "main" }) } });
-    await expect(startRoutineRunNow(db.deps, { ...input, callingRoutineId: "routine-1" })).resolves
-      .toEqual({ id: "made", threadId: "main" });
+    await expect(
+      startRoutineRunNow(db.deps, { ...input, callingRoutineId: "routine-1" }),
+    ).resolves.toEqual({ id: "made", threadId: "main" });
     expect(db.created("create")).toEqual([]);
     expect(db.jobs).toEqual([]);
+  });
+
+  it("allows another creator's shared schedule in a live group only after a private switch", async () => {
+    const db = fakeDb({
+      bot: {
+        findFirst: () => ({ id: "bot", conversationMode: "private", thread: { id: "main" } }),
+      },
+      thread: {
+        findFirst: ({ where }) =>
+          (where as { id: string }).id === "group" ? { id: "group" } : null,
+      },
+      routine: { findUnique: () => ({ prompt: "Summarize", modelProvider: null, modelId: null }) },
+      run: { create: () => ({ id: "group-run", threadId: "group" }) },
+    });
+    const start = (threadId: string, memberUserId: string | null = null) =>
+      startRoutineRunNow(db.deps, { ...input, routine: { ...routine, threadId, memberUserId } });
+    await expect(start("extra")).resolves.toEqual({ error: "Schedule not found." });
+    await expect(start("group", "someone-else")).resolves.toEqual({ error: "Schedule not found." });
+    expect(db.created("create")).toEqual([]);
+    await expect(start("group")).resolves.toEqual({ id: "group-run", threadId: "group" });
+    expect(db.created("create")).toEqual([
+      ["run", expect.objectContaining({ threadId: "group", userId: "caller" })],
+    ]);
+    expect(db.jobs).toHaveLength(1);
   });
 
   it("starts nothing for a routine it may not run", async () => {
@@ -232,12 +295,10 @@ describe("startRoutineRunNow", () => {
     const raced = fakeDb({
       ...sharedBot,
       routine: { findUnique: () => ({ prompt: "p", modelProvider: null, modelId: null }) },
-      task: {
+      run: {
         create: () => {
           throw unique;
         },
-      },
-      run: {
         findFirst: () => (++lookups === 3 ? { id: "theirs", threadId: "main" } : null),
       },
     });
@@ -248,7 +309,7 @@ describe("startRoutineRunNow", () => {
     const broken = fakeDb({
       ...sharedBot,
       routine: { findUnique: () => ({ prompt: "p", modelProvider: null, modelId: null }) },
-      task: {
+      run: {
         create: () => {
           throw new Error("down");
         },
@@ -262,7 +323,9 @@ describe("schedule_run_now in a run", () => {
   function context(db: ReturnType<typeof fakeDb>, routineId: string | null = null) {
     return {
       deps: db.deps,
-      run: { spaceId: "space", userId: "caller", routineId },
+      run: { spaceId: "space", userId: "caller", routineId, trigger: "user" },
+      trust: { directOwnerChatRun: true },
+      source: { messagingChannelRun: false },
       bot: { id: "bot", conversationMode: "shared" },
       thread: { id: "main", groupId: null },
       fleetRun: { spaceId: "space", userId: "caller", botId: "bot" },
@@ -271,6 +334,26 @@ describe("schedule_run_now in a run", () => {
     } as unknown as RunContext;
   }
   const finish = async (result: unknown) => result;
+
+  it("refuses an indirect call before a card and again on replay", async () => {
+    const db = fakeDb({ routine: { findFirst: () => routine } });
+    const args = { routineId: routine.id };
+    const call = { name: "schedule_run_now", args, finish } as unknown as ToolCall;
+    const refused = { error: "Only the owner's own chat can start a schedule now." };
+    for (const caller of [routine.id, "other"]) {
+      const ctx = context(db, caller);
+      ctx.run.trigger = "routine";
+      await expect(prepareRunNowRequest(ctx, args)).resolves.toEqual(refused);
+      await expect(routineRunHandlers.schedule_run_now!(ctx, call)).resolves.toEqual(refused);
+    }
+    const ctx = context(db);
+    ctx.trust.directOwnerChatRun = false;
+    await expect(prepareRunNowRequest(ctx, args)).resolves.toEqual(refused);
+    ctx.trust.directOwnerChatRun = true;
+    ctx.source.messagingChannelRun = true;
+    await expect(routineRunHandlers.schedule_run_now!(ctx, call)).resolves.toEqual(refused);
+    expect(db.calls).toEqual([]);
+  });
 
   it("names the routine on its card and replays its id", async () => {
     const db = fakeDb({ routine: { findFirst: () => routine } });
@@ -311,7 +394,6 @@ describe("schedule_run_now in a run", () => {
         findUnique: () => ({ prompt: "p", modelProvider: null, modelId: null }),
       },
       run: { create: () => ({ id: "new-run", threadId: "main" }) },
-      task: { create: () => ({ id: "task" }) },
     });
     const call = {
       name: "schedule_run_now",
@@ -336,9 +418,9 @@ describe("schedule_run_now in a run", () => {
     await expect(routineRunHandlers.schedule_run_now!(context(found), call)).resolves.toMatchObject(
       { runId: "made", note: expect.stringContaining("the chat it posts in") },
     );
-    await expect(
-      routineRunHandlers.schedule_run_now!(context(fakeDb()), call),
-    ).resolves.toEqual({ error: "Schedule not found." });
+    await expect(routineRunHandlers.schedule_run_now!(context(fakeDb()), call)).resolves.toEqual({
+      error: "Schedule not found.",
+    });
     await expect(
       routineRunHandlers.schedule_run_now!(context(found, "routine-1"), call),
     ).resolves.toMatchObject({ runId: "made" });

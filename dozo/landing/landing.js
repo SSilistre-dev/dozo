@@ -497,7 +497,8 @@ function tick(now) {
   if (askT >= 8000) decide("approve", true);
   if (rC2 >= 0.5 && rC2 > rDemo) pc2.tick(dt);
   const hana = $("#hana2");
-  hana.dataset.state = rDemo === 0 && !$("#asks .aq:nth-child(2).ok") ? "waiting" : "rest";
+  const state = rDemo === 0 && !$("#asks .aq:nth-child(2).ok") ? "waiting" : "rest";
+  if (hana.dataset.state !== state) hana.dataset.state = state;
 
   const approveAt =
     !outcome && (ratio.get(H.ask) || 0) > 0
@@ -511,6 +512,7 @@ function tick(now) {
     glanceEnd = now + 1500;
   }
   const k = 1 - Math.exp((-dt / 1000) * 10);
+  const changed = [];
   for (const b of bots) {
     const r = b.el.getBoundingClientRect();
     if (r.bottom < -50 || r.top > innerHeight + 50 || r.width === 0) continue;
@@ -539,10 +541,12 @@ function tick(now) {
     }
     const s = `translate(${b.x.toFixed(2)}px,${b.y.toFixed(2)}px) scaleY(${(b.open * blink).toFixed(3)})`;
     if (s !== b.str) {
-      b.eyes.style.transform = s;
       b.str = s;
+      changed.push(b);
     }
   }
+  // Finish reading every eye's position before changing any transforms.
+  for (const b of changed) b.eyes.style.transform = b.str;
   raf = requestAnimationFrame(tick);
 }
 

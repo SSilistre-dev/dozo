@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { hashToken } from "@rakazo/core/node/opaque-token";
 import type { PrismaClient } from "@rakazo/db";
 import { asSystem, createDb, runAsTenant } from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -13,7 +14,6 @@ import {
 } from "./dozo-phone.tool-definition.js";
 import {
   createUserDeviceToken,
-  hashUserDeviceToken,
   UserDevices,
   userDeviceForwardSecret,
 } from "./dozo-user-device-gateway.js";
@@ -74,23 +74,13 @@ describePostgres("the phone's consent (PostgreSQL)", () => {
     });
     const thread = await system.thread.create({ data: { spaceId, userId, botId: bot.id } });
     const newRun = async () => {
-      const task = await system.task.create({
-        data: {
-          spaceId,
-          userId,
-          botId: bot.id,
-          threadId: thread.id,
-          prompt: "Work",
-          status: "running",
-        },
-      });
       return system.run.create({
         data: {
           spaceId,
           userId,
           botId: bot.id,
           threadId: thread.id,
-          taskId: task.id,
+          prompt: "Work",
           status: "running",
           trigger: "user",
         },
@@ -229,7 +219,7 @@ describePostgres("the phone's consent (PostgreSQL)", () => {
         userId: owner.userId,
         name: "Phone",
         platform: "ios",
-        tokenHash: hashUserDeviceToken(createUserDeviceToken()),
+        tokenHash: hashToken(createUserDeviceToken()),
         createdAt: PAIRED,
       },
     });
@@ -278,7 +268,7 @@ describePostgres("the phone's consent (PostgreSQL)", () => {
         userId: owner.userId,
         name: "Phone",
         platform: "ios",
-        tokenHash: hashUserDeviceToken(createUserDeviceToken()),
+        tokenHash: hashToken(createUserDeviceToken()),
         createdAt: PAIRED,
       },
     });

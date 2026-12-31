@@ -166,9 +166,11 @@ describe("saving in one transaction", () => {
 
   it("holds the bot's row while it reads the saved list and writes the new one", async () => {
     await client("ada").set({ botId: "bot-1", backups: BACKUPS });
-    const [lock, ...values] = tx.$queryRaw.mock.calls[0]!;
+    const [lock, rows, , ids] = tx.$queryRaw.mock.calls[0]!;
     expect(lock.join("?")).toContain("FOR UPDATE");
-    expect(values).toEqual(["bot-1"]);
+    expect(rows).toMatchObject({ sql: expect.stringContaining('FROM "bots"') });
+    expect(ids).toEqual(["bot-1"]);
+    expect(tx.$queryRaw).toHaveBeenCalledBefore(fake.read);
     expect(fake.read).toHaveBeenCalledWith(tx, "bot-1");
     expect(fake.write).toHaveBeenCalledWith(tx, { botId: "bot-1", spaceId: "space-1" }, BACKUPS);
   });

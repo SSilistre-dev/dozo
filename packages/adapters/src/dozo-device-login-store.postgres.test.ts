@@ -1,10 +1,12 @@
 import { randomUUID } from "node:crypto";
+import { PAIRED_DEVICE_KIND } from "@rakazo/contracts";
+import { hashToken } from "@rakazo/core/node/opaque-token";
 import type { PrismaClient } from "@rakazo/db";
 import { asSystem, createDb } from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { deviceLoginOf, unlinkDeviceLogin } from "./dozo-device-login.js";
 import { createDeviceLogin, deleteDeviceLogin } from "./dozo-device-login-store.js";
-import { createUserDeviceToken, hashUserDeviceToken } from "./dozo-user-device-gateway.js";
+import { createUserDeviceToken } from "./dozo-user-device-gateway.js";
 import { EncryptedSecretStore } from "./secrets/secrets.js";
 
 // Runs against a migrated database only (dozo/docker/postgres-tests.sh). The fork's unit gate has no
@@ -40,7 +42,7 @@ describePostgres("logins linked to a computer's password manager (PostgreSQL)", 
         userId: owner,
         name: "Laptop",
         platform: "darwin",
-        tokenHash: hashUserDeviceToken(createUserDeviceToken()),
+        tokenHash: hashToken(createUserDeviceToken()),
       },
     });
     return { id: device.id, userId: owner };
@@ -125,6 +127,24 @@ describePostgres("logins linked to a computer's password manager (PostgreSQL)", 
       where: { id: mine.id },
       data: { revokedAt: new Date(), revokedBy: "owner" },
     });
+  });
+
+  it("refuses logins for another account, a mobile device or a phone with a socket", async () => {
+    const device = await pairedDevice();
+    const key = handle();
+    await link(device, "Private", key);
+    const wrongOwner = { ...device, userId: otherUserId };
+    await expect(link(wrongOwner, "Other", key)).rejects.toMatchObject({ kind: "UNAUTHORIZED" });
+    await expect(link(wrongOwner, "Other")).rejects.toMatchObject({ kind: "UNAUTHORIZED" });
+    for (const data of [
+      { kind: PAIRED_DEVICE_KIND.mobile, platform: "darwin" },
+      { kind: PAIRED_DEVICE_KIND.computer, platform: "ios" },
+    ]) {
+      await system.userDevice.update({ where: { id: device.id }, data });
+      await expect(link(device, "Phone", key)).rejects.toMatchObject({ kind: "UNAUTHORIZED" });
+      await expect(link(device, "Phone")).rejects.toMatchObject({ kind: "UNAUTHORIZED" });
+    }
+    expect(await links(device.id)).toEqual([{ handle: key }]);
   });
 
   it("refuses a computer that is already revoked, and saves nothing", async () => {

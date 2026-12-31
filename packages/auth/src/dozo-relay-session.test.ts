@@ -134,6 +134,9 @@ function fakePrisma() {
       deleteMany: vi.fn(async () => ({ count: 0 })),
       updateMany: vi.fn(async () => ({ count: 0 })),
     },
+    oauthConsent: { deleteMany: vi.fn(async () => ({ count: 0 })) },
+    oauthRefreshToken: { deleteMany: vi.fn(async () => ({ count: 0 })) },
+    oauthAccessToken: { deleteMany: vi.fn(async () => ({ count: 0 })) },
     verification: {
       findFirst: vi.fn(
         async ({ where }: { where: Where }) =>
@@ -412,12 +415,17 @@ describe("ending a phone's sign-in", () => {
     expect(await whoIs(token)).toBeNull();
   });
 
-  it("ends the phones when the user signs out everywhere", async () => {
-    const { account, whoIs, call, phone } = server();
+  it("ends the phones and MCP grants when the user signs out everywhere", async () => {
+    const { account, whoIs, call, phone, prisma } = server();
     const computer = await account();
     const token = await phone();
-    await call("/revoke-sessions", { token: computer, body: {} });
+    expect((await call("/revoke-sessions", { token: computer, body: {} })).status).toBe(200);
     expect(await whoIs(token)).toBeNull();
+    const where = { userId: prisma.authData.user[0]!.id };
+    expect(prisma.pageApp.deleteMany).toHaveBeenCalledWith({ where });
+    expect(prisma.oauthConsent.deleteMany).toHaveBeenCalledWith({ where });
+    expect(prisma.oauthRefreshToken.deleteMany).toHaveBeenCalledWith({ where });
+    expect(prisma.oauthAccessToken.deleteMany).toHaveBeenCalledWith({ where });
   });
 
   it.each([

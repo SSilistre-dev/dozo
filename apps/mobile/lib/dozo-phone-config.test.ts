@@ -1,4 +1,5 @@
 import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join, resolve } from "node:path";
 import { expect, it } from "vitest";
@@ -26,6 +27,14 @@ type Introspected = {
 
 const require = createRequire(import.meta.url);
 const cli = join(dirname(require.resolve("expo/package.json")), "bin/cli");
+
+it("registers the shared calendar plugin once for device calendars and phone actions", () => {
+  const { expo } = JSON.parse(readFileSync(resolve(import.meta.dirname, "../app.json"), "utf8"));
+  const names = expo.plugins.map((plugin: string | [string, unknown]) =>
+    typeof plugin === "string" ? plugin : plugin[0],
+  );
+  expect(names.filter((name: string) => name === "expo-calendar")).toHaveLength(1);
+});
 
 function introspect(): Introspected {
   const out = execFileSync(process.execPath, [cli, "config", "--type", "introspect", "--json"], {

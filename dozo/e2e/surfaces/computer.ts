@@ -20,7 +20,7 @@ export const computer: Surface[] = [
     slow: 240_000,
     expect5xx: [FIRST_START_ON_MACOS],
     async reach({ page, world, scan }) {
-      await openBot(page, world.chiefId, "Chief");
+      await openBot(page, world.chiefId, "Dozo");
       await openBotPanel(page);
       await scan("asleep");
       // Waking opens the computer's own window; once its screen is up the panel preview reports a running computer.
@@ -41,7 +41,7 @@ export const computer: Surface[] = [
     once: true,
     slow: 240_000,
     async reach({ page, world, scan }) {
-      await openBot(page, world.chiefId, "Chief");
+      await openBot(page, world.chiefId, "Dozo");
       await openBotPanel(page);
       await ensureComputerAwake(page);
       await scan("awake in the panel");

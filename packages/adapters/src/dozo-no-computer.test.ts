@@ -36,7 +36,7 @@ const NO_OWN_COMPUTER = "You have no computer of your own in this run";
 const HAS_COMPUTER = "You have a persistent computer";
 const MENU_ITEM = "Let Bots Use This Computer";
 const CONNECT_OWN = `the user can connect their own computer: open the Dozo app menu and turn on "${MENU_ITEM}"`;
-const PERIOD_START = new Date("2026-11-01T00:00:00Z");
+const DAY = 86_400_000;
 
 type Plan =
   /** Free: the organization pays nothing, so its plan has no computer hours. */
@@ -45,12 +45,12 @@ type Plan =
   | { kind: "premium"; usedHours: number; status?: "active" | "trialing" | "past_due" };
 
 /** A database that answers the reads a run makes; anything else reads as empty. */
-function fakePrisma(plan: Plan, reads: string[]) {
+function fakePrisma(plan: Plan, reads: string[], hasTeammate = false) {
   const run = {
     id: "run-1",
     botId: "bot-1",
     threadId: "thread-1",
-    taskId: "task-1",
+    prompt: "Find me a flight to Izmir",
     spaceId: "space-1",
     userId: "user-1",
     status: "queued",
@@ -67,8 +67,8 @@ function fakePrisma(plan: Plan, reads: string[]) {
           creditAmountCents: null,
           status: plan.status ?? "active",
           cancelAtPeriodEnd: false,
-          currentPeriodStartsAt: PERIOD_START,
-          currentPeriodEndsAt: new Date("2026-12-01T00:00:00Z"),
+          currentPeriodStartsAt: new Date(Date.now() - DAY),
+          currentPeriodEndsAt: new Date(Date.now() + 29 * DAY),
           byokInterval: "month",
           byokTier: "pro",
           byokPriceCents: 1,
@@ -131,7 +131,7 @@ function fakePrisma(plan: Plan, reads: string[]) {
           homeKey: "home-1",
         },
       }),
-      findMany: () => [],
+      findMany: () => (hasTeammate ? [{ id: "bot-2", name: "Researcher", description: "" }] : []),
     },
     attempt: { create: () => ({ id: "attempt-1" }), updateMany: () => ({ count: 1 }) },
     thread: {
@@ -153,10 +153,9 @@ function fakePrisma(plan: Plan, reads: string[]) {
         threadId: run.threadId,
       }),
     },
-    task: { findUniqueOrThrow: () => ({ id: run.taskId, prompt: "Find me a flight to Izmir" }) },
     computer: { updateMany: () => ({ count: 1 }) },
     // No operator granted extra computer allowance.
-    computerAllowanceGrant: { aggregate: () => ({ _sum: { amountCents: null } }) },
+    billingAuditEvent: { findMany: () => [] },
     externalEffect: {
       create: ({ data }: { data: Record<string, unknown> }) => ({
         id: `effect-${String(data.idempotencyKey)}`,
@@ -210,7 +209,7 @@ async function ownerRun(options: {
   call?: { name: string; args: Record<string, unknown> };
 }) {
   const reads: string[] = [];
-  const { prisma, run } = fakePrisma(options.plan, reads);
+  const { prisma, run } = fakePrisma(options.plan, reads, options.call?.name === "message_bot");
   let request: AgentRunRequest | undefined;
   let toolResult: unknown;
   const runtimeRun = vi.fn(async function* (sent: AgentRunRequest) {
@@ -414,6 +413,7 @@ describe("files sent from a run without a computer", () => {
         args: { confirm_name: "Researcher", message: "Here you go", files: ["notes/report.txt"] },
       },
     });
+    expect(free.tools).toContain("message_bot");
     expect(JSON.stringify(free.toolResult)).toContain(
       "you have no computer in this run, so there are no files to send",
     );
@@ -430,10 +430,10 @@ describe("a resumed turn of a plan without computer hours", () => {
     currentTurnFiles: [],
   };
   const model = { provider: "openrouter", id: "openai/gpt-4o" };
-  const holdOf = (heldForTakeover: boolean, reads: string[] = []) =>
+  const holdOf = (heldForTakeover: boolean, reads: string[] = [], plan: Plan = { kind: "free" }) =>
     ({
       deps: {
-        prisma: fakePrisma({ kind: "free" }, reads).prisma,
+        prisma: fakePrisma(plan, reads).prisma,
         sandbox: {},
         billingEnabled: true,
       },
@@ -445,6 +445,14 @@ describe("a resumed turn of a plan without computer hours", () => {
       ...prepared,
       storedComputer: {},
     }));
+  it("checks the allowance without a second billing lookup when hours remain", async () => {
+    const reads: string[] = [];
+    const hold = holdOf(false, reads, { kind: "premium", usedHours: 1 });
+    expect((await gate(hold, {})).cloudComputerWithheld).toBe(false);
+    expect(reads).toContain("computer_runs");
+    expect(reads.filter((read) => read === "organization.findUnique")).toHaveLength(1);
+  });
+
   /** A paused turn's transcript: one earlier call, then the one it waits on. */
   const checkpoint = (earlier: string) =>
     JSON.stringify({

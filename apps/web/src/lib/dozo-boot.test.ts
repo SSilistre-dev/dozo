@@ -2,6 +2,7 @@
 
 import { flush } from "@rakazo/core/test-async";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { initialBootstrapTarget } from "./bootstrap-target";
 
 type SessionState = { isPending: boolean; data: unknown };
 const { session, fetchAuthCapabilities, overlays } = vi.hoisted(() => {
@@ -26,6 +27,8 @@ const { session, fetchAuthCapabilities, overlays } = vi.hoisted(() => {
       loaded: vi.fn((load: () => Promise<unknown>) => load()),
       reported: vi.fn(),
       language: vi.fn(() => Promise.resolve("en")),
+      panelModuleLoaded: false,
+      warmPanel: vi.fn(async () => ({ screen: "panel" })),
     },
   };
 });
@@ -35,7 +38,10 @@ vi.mock("../pages/settings/SettingsOverlay", () => ({ screen: "settings" }));
 vi.mock("../components/bot-templates/bot-templates-dialog", () => ({ screen: "new bot" }));
 vi.mock("../pages/shell/chat/bot-context-menu", () => ({ screen: "bot menu" }));
 vi.mock("./platform/preload-recovery", () => ({ importChunk: overlays.loaded }));
-vi.mock("./dozo-lazy-surfaces", () => ({ preloadDozoSurfaces: async () => ({ screen: "panel" }) }));
+vi.mock("./dozo-lazy-surfaces", () => {
+  overlays.panelModuleLoaded = true;
+  return { preloadDozoSurfaces: overlays.warmPanel };
+});
 vi.mock("./platform/monitoring", () => ({ reportClientError: overlays.reported }));
 vi.mock("./locale/i18n", () => ({ bootstrapI18n: overlays.language }));
 vi.mock("../pages/dozo-auth", () => ({ screen: "sign-in" }));
@@ -51,6 +57,9 @@ import {
   whenEngaged,
   whenIdle,
 } from "./dozo-boot";
+
+// Capture the entry imports before any test can trigger a deliberate warm-up.
+const panelAtStartup = overlays.panelModuleLoaded;
 
 function page(rootHtml: string) {
   document.body.innerHTML = `<div id="root">${rootHtml}</div><div id="dozo-boot"><div></div></div>`;
@@ -143,6 +152,22 @@ describe("startBootReads", () => {
     expect(startBootReads("/app/bot_1", false)).toBe(true);
     expect(session.listen).toHaveBeenCalledTimes(1);
     expect(fetchAuthCapabilities).toHaveBeenCalledTimes(1);
+  });
+
+  it("primes other app routes without warming chat menus or requesting a fictitious bot", () => {
+    const routes = [
+      "/app/collections/a",
+      "/app/dashboard",
+      "/app/calendar",
+      "/app/mail",
+      "/app/c/a",
+    ];
+    for (const path of routes) {
+      expect(initialBootstrapTarget(path, false)).toEqual({ botId: undefined, groupId: undefined });
+      expect(startBootReads(path, false)).toBe(false);
+    }
+    expect(fetchAuthCapabilities).toHaveBeenCalledTimes(routes.length);
+    expect(startBootReads("/app/g/one", false)).toBe(true);
   });
 
   it("stops listening to the session at its first answer", () => {
@@ -282,12 +307,15 @@ describe("boot", () => {
   });
 
   it("loads the common screens after a chat route paints", async () => {
+    expect(panelAtStartup).toBe(false);
     await expect(loadCommonScreens()).resolves.toEqual([
       expect.objectContaining({ screen: "settings" }),
       expect.objectContaining({ screen: "new bot" }),
       expect.objectContaining({ screen: "bot menu" }),
       expect.objectContaining({ screen: "panel" }),
     ]);
+    expect(overlays.panelModuleLoaded).toBe(true);
+    overlays.warmPanel.mockClear();
     const idle: Array<() => void> = [];
     const chat = {
       location: { pathname: "/app" },
@@ -308,6 +336,13 @@ describe("boot", () => {
       passive: true,
     });
     expect(chat.requestIdleCallback).not.toHaveBeenCalled();
+    const touch = chat.addEventListener.mock.calls.find(([name]) => name === "pointerdown");
+    const [, engage] = touch as [string, () => void];
+    engage();
+    expect(idle).toHaveLength(1);
+    expect(overlays.warmPanel).not.toHaveBeenCalled();
+    idle[0]!();
+    await vi.waitFor(() => expect(overlays.warmPanel).toHaveBeenCalledTimes(1));
   });
 
   it("starts the language catalog at boot and leaves the shell to the app", async () => {

@@ -13,7 +13,12 @@ vi.mock("@rakazo/db", async (importOriginal) => ({
 }));
 
 import { buildApprovalAskBlock } from "./approvals/approval-ask.js";
-import { dozoSendLimitCard, dozoSendLimitGate } from "./dozo-send-limit.js";
+import {
+  copyDozoSendLimit,
+  dozoSendLimitCard,
+  dozoSendLimitGate,
+  dozoSendLimitHeld,
+} from "./dozo-send-limit.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
 
 const ctx = {
@@ -49,6 +54,7 @@ describe("dozoSendLimitGate", () => {
     db.take.mockResolvedValue({ full: true, dailySends: 50 });
     expect(await dozoSendLimitGate(ctx, call("send_email"), "allow")).toBe("ask");
     expect(await dozoSendLimitGate(ctx, call("send_email"), "judge")).toBe("ask");
+    expect(await dozoSendLimitGate(ctx, call("reply_business_chat"), "allow")).toBe("ask");
   });
 
   it("counts an app action that changes something, never one that reads", async () => {
@@ -112,5 +118,17 @@ describe("dozoSendLimitCard", () => {
     const options = { reviewReason: "Off task" };
     expect(dozoSendLimitCard({ to: "x" }, options)).toBe(options);
     expect(dozoSendLimitCard({ to: "x" }, undefined)).toBeUndefined();
+  });
+});
+
+describe("copyDozoSendLimit", () => {
+  it("carries the limit's mark to the copy a card is built from, and adds none", async () => {
+    const [plain, held, shown] = [{ to: "a" }, { to: "b" }, { to: "c" }];
+    copyDozoSendLimit(plain, shown);
+    expect(dozoSendLimitHeld(shown)).toBe(false);
+    db.take.mockResolvedValue({ full: true, dailySends: 50 });
+    await dozoSendLimitGate(ctx, call("send_email", { args: held }), "allow");
+    copyDozoSendLimit(held, shown);
+    expect(dozoSendLimitHeld(shown)).toBe(true);
   });
 });

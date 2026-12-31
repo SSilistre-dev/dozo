@@ -1,4 +1,5 @@
 import { t } from "@lingui/core/macro";
+import { RELAY_MAX_REQUEST_BODY } from "@rakazo/contracts";
 import {
   apiBaseWarning as directApiBaseWarning,
   displayApiHost as directApiHost,
@@ -25,6 +26,15 @@ const originOf = (url: string) => {
 /** Whether the app's server is a paired computer. */
 export function isRelayServer(url: string) {
   return isRelayOrigin(originOf(url));
+}
+
+// Each attachment travels in its own JSON request. Keep the largest whole MiB whose
+// base64 fits with room for the name, chat target and nonce (24 MiB alone fills 32 MiB).
+const MIB = 1024 * 1024;
+const relayFileBytes = Math.floor(((RELAY_MAX_REQUEST_BODY - 1) * 3) / 4 / MIB) * MIB;
+
+export function relayAttachmentMaxBytes(apiBase: string | undefined, serverBytes: number) {
+  return apiBase && isRelayServer(apiBase) ? Math.min(serverBytes, relayFileBytes) : serverBytes;
 }
 
 export function displayApiHost(url: string) {

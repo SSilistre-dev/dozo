@@ -85,6 +85,51 @@ describe("the sign-in dragon", () => {
     expect(dragon?.querySelectorAll(".dd-eyes circle")).toHaveLength(2);
   });
 
+  it("keeps the first field focused and stops hidden work when a phone changes orientation", async () => {
+    vi.useFakeTimers();
+    const narrow = Object.assign(new EventTarget(), { matches: true });
+    const motion = Object.assign(new EventTarget(), { matches: false });
+    vi.stubGlobal("matchMedia", (query: string) =>
+      query === "(max-width: 559px)" ? narrow : motion,
+    );
+    const DozoAuthDragon = await load();
+    const form = authPage();
+    const email = form.querySelector<HTMLInputElement>('input[type="email"]')!;
+    const measure = vi.spyOn(email, "getBoundingClientRect").mockImplementation(rect(220, 300));
+    const observe = vi.spyOn(MutationObserver.prototype, "observe");
+    const remove = vi.spyOn(narrow, "removeEventListener");
+    const { unmount } = mount(<DozoAuthDragon />);
+    expect(form.querySelector(".dozo-dragon-signin")).toBeNull();
+    expect(observe).not.toHaveBeenCalledWith(document.body, expect.anything());
+    email.focus();
+    email.value = "reader@example.test";
+    email.dispatchEvent(new Event("input", { bubbles: true }));
+    act(() => vi.advanceTimersByTime(1000));
+    expect(measure).not.toHaveBeenCalled();
+
+    const resize = (matches: boolean) => {
+      narrow.matches = matches;
+      act(() => {
+        narrow.dispatchEvent(new Event("change"));
+      });
+    };
+    resize(false);
+    expect(form.querySelector(".dozo-dragon-signin img")).not.toBeNull();
+    act(() => vi.advanceTimersByTime(1000));
+    expect(measure).toHaveBeenCalled();
+
+    resize(true);
+    expect(form.querySelector(".dozo-dragon-signin")).toBeNull();
+    measure.mockClear();
+    window.dispatchEvent(new Event("resize"));
+    act(() => vi.advanceTimersByTime(1000));
+    expect(measure).not.toHaveBeenCalled();
+    expect(document.activeElement).toBe(email);
+    expect(email.value).toBe("reader@example.test");
+    unmount();
+    expect(remove).toHaveBeenCalledWith("change", expect.any(Function));
+  });
+
   it("draws nothing where the page has no auth form", async () => {
     const DozoAuthDragon = await load();
     const { container } = mount(<DozoAuthDragon />);

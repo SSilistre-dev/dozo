@@ -51,6 +51,12 @@ describe("which chat of a bot a request names", () => {
     await expect(
       dozoChatThreadId(none as never, actor, "bot-1", "main", { chatBotId: "bot-1" }),
     ).rejects.toBeInstanceOf(IsolationError);
+    await expect(
+      dozoChatThreadId(none as never, actor, "bot-1", "main", {
+        chatBotId: "other",
+        chatId: "main",
+      }),
+    ).rejects.toBeInstanceOf(IsolationError);
     expect(none.$queryRaw).not.toHaveBeenCalled();
   });
 
@@ -75,15 +81,47 @@ describe("a side chat of a message in one of a bot's chats", () => {
   });
 
   it("is the caller's own only when the database finds it for them, this bot and this Space", async () => {
-    const found = db([{ sideThreadId: "side-1" }]);
+    const found = db([{ botId: "bot-1", archivedAt: null, visible: true, role: "member" }]);
+    found.$queryRaw
+      .mockResolvedValueOnce([{ threadId: "parent" }])
+      .mockResolvedValueOnce([{ id: "bot-1" }]);
     expect(await dozoOwnSideChat(found as never, actor, "bot-1", "side-1")).toBe(true);
-    expect(found.$queryRaw.mock.calls[0]!.slice(1)).toEqual(["side-1", "space-1", "me", "bot-1"]);
-    expect(await dozoOwnSideChat(db([]) as never, actor, "bot-1", "side-1")).toBe(false);
+    expect(found.$queryRaw.mock.calls[0]!.slice(1)).toEqual(["side-1", "space-1", "me"]);
+    expect(found.$queryRaw.mock.calls[1]!.slice(1)).toContainEqual(["bot-1"]);
+    expect(found.$queryRaw.mock.calls[2]!.slice(1)).toContain("parent");
+    const other = db([]);
+    expect(await dozoOwnSideChat(other as never, actor, "bot-1", "side-1")).toBe(false);
+    expect(other.$queryRaw).toHaveBeenCalledTimes(1);
+  });
+
+  it("refuses a hidden side upload instead of treating it as an upload to the main chat", async () => {
+    const check = (parent: object | null) => {
+      const found = db(
+        parent ? [{ botId: "bot-1", visible: true, role: "member", ...parent }] : [],
+      );
+      found.$queryRaw
+        .mockResolvedValueOnce([{ threadId: "parent" }])
+        .mockResolvedValueOnce([{ id: "bot-1" }]);
+      return dozoOwnSideChat(found as never, actor, "bot-1", "side-1");
+    };
+    for (const hidden of [
+      null,
+      { archivedAt: new Date(0) },
+      { botId: "other" },
+      { visible: false },
+    ])
+      await expect(check(hidden)).rejects.toBeInstanceOf(IsolationError);
+    expect(await check({ visible: false, role: "owner" })).toBe(true);
   });
 });
 
 describe("where a recorded meeting goes", () => {
-  const main = { kind: "bot" as const, botId: "bot-1", threadId: "main" };
+  const main = {
+    kind: "bot" as const,
+    botId: "bot-1",
+    threadId: "main",
+    bot: { conversationMode: "shared" },
+  };
   const recorded = { meetingTranscript: "Ship on Monday.", expectedThreadId: "chat-1" };
 
   it("is the open extra chat it was recorded in", async () => {
@@ -107,6 +145,13 @@ describe("where a recorded meeting goes", () => {
     const shown = { ...recorded, expectedThreadId: "main" };
     expect(await dozoMeetingTarget(unread as never, actor, shown, main)).toBe(main);
     expect(unread.$queryRaw).not.toHaveBeenCalled();
+  });
+
+  it("never redirects a private member's meeting to a remembered shared chat", async () => {
+    const found = db([{ name: "Garden", archived: false }]);
+    const own = { ...main, threadId: "member", bot: { conversationMode: "private" } };
+    expect(await dozoMeetingTarget(found as never, actor, recorded, own)).toBe(own);
+    expect(found.$queryRaw).not.toHaveBeenCalled();
   });
 });
 

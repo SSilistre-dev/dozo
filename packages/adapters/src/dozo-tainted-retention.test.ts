@@ -1,8 +1,10 @@
+import { PHONE_TOOL_NAMES } from "@rakazo/contracts";
 import { describe, expect, it, vi } from "vitest";
 import type { RunContext } from "./runs/assembly/run-context.js";
 import { markReadOutsideContent } from "./runs/assembly/run-context.js";
 import { completeRun } from "./runs/lifecycle/run-complete.js";
 import { createReplyState } from "./runs/lifecycle/run-progress.js";
+import { appendLiveMemory } from "./runtime/pi/pi-runtime-turn.js";
 
 // The branded run completion, where the turn of a run that read outside content is not retained
 // (dozo/brand/brand.json). Runs on the staged tree.
@@ -68,7 +70,7 @@ async function finishedTurn(options: {
     spaceId: "space-1",
     userId: "user-1",
     threadId: "thread-1",
-    taskId: "task-1",
+    prompt: "hello",
     trigger: options.trigger ?? "user",
     sourceMessageId: "message-1",
     clientNonce: null,
@@ -112,6 +114,23 @@ async function finishedTurn(options: {
 }
 
 const RETAINED = "memory.submit-turn";
+
+it("keeps phone and location results out of live memory while passing an ordinary result", () => {
+  const names = [...PHONE_TOOL_NAMES, "get_current_location", "list_bots"];
+  const afterTools = vi.fn();
+  const host = {
+    request: { liveMemory: { afterTools, take: () => undefined } },
+    liveToolNames: new Map(names.map((name) => [name, name])),
+  };
+  const results = names.map((name) => ({
+    toolCallId: name,
+    role: "toolResult",
+    content: [{ type: "text", text: name }],
+    isError: false,
+  }));
+  appendLiveMemory(host as never, results as never);
+  expect(afterTools).toHaveBeenCalledWith([expect.objectContaining({ name: "list_bots" })]);
+});
 
 describe("conversation memory after outside content", () => {
   it("retains the turn of the owner's clean run", async () => {

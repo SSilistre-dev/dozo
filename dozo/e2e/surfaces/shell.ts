@@ -4,7 +4,7 @@ import { expect } from "../fixtures";
 import { dismiss, openAccountMenu, openBot, openCommandPalette, openCreateMenu } from "../ui";
 
 async function chiefChat(page: Page, id: string) {
-  await openBot(page, id, "Chief");
+  await openBot(page, id, "Dozo");
 }
 
 export const shell: Surface[] = [
@@ -30,7 +30,7 @@ export const shell: Surface[] = [
       await chiefChat(page, world.chiefId);
       const replies = page.getByTestId("message-bot-bubble");
       const before = await replies.count();
-      const composer = page.getByRole("combobox", { name: "Message Chief" });
+      const composer = page.getByRole("combobox", { name: "Message Dozo" });
       const text = `Tell me what you can do (${Math.random().toString(36).slice(2, 7)}).`;
       await composer.fill(text);
       await composer.press("Enter");
@@ -69,7 +69,7 @@ export const shell: Surface[] = [
     group: "chat",
     async reach({ page, world, scan }) {
       await chiefChat(page, world.chiefId);
-      const composer = page.getByRole("combobox", { name: "Message Chief" });
+      const composer = page.getByRole("combobox", { name: "Message Dozo" });
       await page.getByRole("button", { name: "Attach file" }).click();
       await scan("attach");
       await dismiss(page);
@@ -110,7 +110,7 @@ export const shell: Surface[] = [
     group: "shell",
     async reach({ page, world, scan }) {
       await chiefChat(page, world.chiefId);
-      await page.getByRole("combobox", { name: "Message Chief" }).click();
+      await page.getByRole("combobox", { name: "Message Dozo" }).click();
       await page.keyboard.press("ControlOrMeta+/");
       await expect(page.getByRole("dialog", { name: "Keyboard shortcuts" })).toBeVisible();
       await scan("shortcuts");
@@ -124,7 +124,7 @@ export const shell: Surface[] = [
       await page.getByTestId("sidebar-search-trigger").click();
       await expect(page.getByTestId("sidebar-search")).toBeVisible();
       await scan("search open");
-      await page.getByTestId("sidebar-search").locator("input").first().fill("Chief");
+      await page.getByTestId("sidebar-search").locator("input").first().fill("Dozo");
     },
   },
   {
@@ -152,7 +152,7 @@ export const shell: Surface[] = [
       await page.mouse.move(1, 1);
       await page
         .getByTestId("bots-sidebar")
-        .getByRole("button", { name: /^Chief/ })
+        .getByRole("button", { name: /^Dozo/ })
         .first()
         .click({ button: "right" });
       await scan("bot context menu");

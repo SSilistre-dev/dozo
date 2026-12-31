@@ -6,14 +6,17 @@ const parts = vi.hoisted(() => ({
   engaged: [] as Array<() => Promise<unknown>>,
   stop: vi.fn(),
   watcher: { install: vi.fn(), navigated: vi.fn() },
-  voiceWork: vi.fn(() => true),
+  loadVoice: vi.fn(),
 }));
 vi.mock("./dozo-boot", () => ({
   whenIdle: (_window: unknown, load: () => Promise<unknown>) => parts.idle.push(load),
   whenEngaged: (_window: unknown, load: () => Promise<unknown>) => parts.engaged.push(load),
 }));
 vi.mock("./platform/client-update", () => ({ clientUpdates: () => parts.watcher }));
-vi.mock("./calls/call-activity", () => ({ voiceWorkInProgress: parts.voiceWork }));
+vi.mock("./calls/call-activity", () => {
+  parts.loadVoice();
+  return { voiceWorkInProgress: () => true };
+});
 
 /** The module remembers the watcher once it has loaded it, so each case starts from a fresh one. */
 const fresh = async () => {
@@ -55,13 +58,17 @@ it("passes a navigation on once the watcher is loaded", async () => {
   expect(parts.watcher.navigated).toHaveBeenCalledTimes(1);
 });
 
-it("says whether voice work is running once the call code is loaded, not before", async () => {
+it("keeps active calls protected before idle without loading the voice stack for updates", async () => {
   const updates = await fresh();
-  const { voiceWorkInProgress } = await import("./dozo-client-update");
+  const { setActiveCall, voiceWorkInProgress } = await import("./calls/call-runtime-hooks");
+  setActiveCall(true);
   updates().install();
-  expect(voiceWorkInProgress()).toBe(false);
+  expect(voiceWorkInProgress()).toBe(true);
   await parts.idle[0]?.();
   expect(voiceWorkInProgress()).toBe(true);
+  expect(parts.loadVoice).not.toHaveBeenCalled();
+  setActiveCall(false);
+  expect(voiceWorkInProgress()).toBe(false);
 });
 
 it("waits for a first touch or key on an auth page instead of the first idle moment", async () => {

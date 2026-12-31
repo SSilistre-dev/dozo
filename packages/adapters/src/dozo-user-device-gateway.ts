@@ -1,7 +1,7 @@
 import type { IncomingMessage } from "node:http";
 import type { Duplex } from "node:stream";
 import type { UserDeviceSummary } from "@rakazo/contracts";
-import { USER_DEVICE_CONNECT_PATH } from "@rakazo/contracts";
+import { PAIRED_DEVICE_KIND, USER_DEVICE_CONNECT_PATH } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { runAsSystem } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
@@ -116,53 +116,21 @@ export class UserDevices extends UpstreamUserDevices {
   }
 
   /**
-   * The newest connected computer, phones left out; with an id that computer or none, never
-   * another one in its place.
+   * Use the same pairing order and device selection as the request that follows.
    */
   override async connected(userId: string, deviceId?: string): Promise<DeclaredUserDevice | null> {
-    const connection = await runAsSystem("find a user's connected computer", () =>
-      this.prisma.userDeviceConnection.findFirst({
-        where: {
-          heartbeatAt: live(),
-          device: { userId, revokedAt: null, platform: { notIn: phones } },
-          ...(deviceId !== undefined ? { deviceId } : {}),
-        },
-        orderBy: { connectedAt: "desc" },
-        include: { device: { select: { name: true, platform: true } } },
-      }),
-    );
-    if (!connection) return null;
-    const { device } = connection;
+    const device = await super.connected(userId, deviceId);
+    if (!device) return null;
     return {
-      deviceId: connection.deviceId,
-      name: device.name,
-      platform: device.platform,
-      capabilities: await readDeviceCapabilities(this.prisma, connection.deviceId, device.platform),
+      ...device,
+      capabilities: await readDeviceCapabilities(this.prisma, device.deviceId, device.platform),
     };
   }
 
   /** The user's paired computers; a phone is removed from the phone itself. */
   override async list(userId: string): Promise<UserDeviceSummary[]> {
-    const devices = await runAsSystem("list a user's devices", () =>
-      this.prisma.userDevice.findMany({
-        where: { userId, revokedAt: null },
-        orderBy: { createdAt: "desc" },
-        select: {
-          id: true,
-          name: true,
-          platform: true,
-          connections: { where: { heartbeatAt: live() }, select: { deviceId: true } },
-        },
-      }),
-    );
-    return devices
-      .filter((device) => !isPhonePlatform(device.platform))
-      .map((device) => ({
-        deviceId: device.id,
-        name: device.name,
-        platform: device.platform,
-        connected: device.connections.length > 0,
-      }));
+    const devices = await super.list(userId);
+    return devices.filter((device) => !isPhonePlatform(device.platform ?? ""));
   }
 
   /**
@@ -172,7 +140,12 @@ export class UserDevices extends UpstreamUserDevices {
   override async pairedSince(userId: string, deviceId?: string): Promise<Date | null> {
     const devices = await runAsSystem("find a user's paired device", () =>
       this.prisma.userDevice.findMany({
-        where: { userId, revokedAt: null, ...(deviceId !== undefined ? { id: deviceId } : {}) },
+        where: {
+          userId,
+          revokedAt: null,
+          kind: PAIRED_DEVICE_KIND.computer,
+          ...(deviceId !== undefined ? { id: deviceId } : {}),
+        },
         orderBy: { createdAt: "asc" },
         select: { createdAt: true, platform: true },
       }),
@@ -189,7 +162,12 @@ export class UserDevices extends UpstreamUserDevices {
       this.prisma.userDeviceConnection.findMany({
         where: {
           heartbeatAt: live(),
-          device: { userId, revokedAt: null, platform: { in: phones } },
+          device: {
+            userId,
+            revokedAt: null,
+            kind: PAIRED_DEVICE_KIND.computer,
+            platform: { in: phones },
+          },
         },
         orderBy: { connectedAt: "desc" },
         include: { device: { select: { platform: true, createdAt: true } } },

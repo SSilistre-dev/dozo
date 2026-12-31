@@ -1,6 +1,13 @@
+import { readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import { deferred } from "@rakazo/core/test-async";
 import { describe, expect, it, vi } from "vitest";
-import { BOOT_SCRIPTS, installServiceWorker, NETWORK_WAIT_MS } from "./dozo-service-worker";
+import {
+  BOOT_SCRIPTS,
+  installServiceWorker,
+  NETWORK_WAIT_MS,
+  networkUnlessHung,
+} from "./dozo-service-worker";
 import type { ServiceWorkerScope } from "./service-worker.js";
 import { SKIP_WAITING } from "./service-worker.js";
 
@@ -151,6 +158,47 @@ describe("dozo service worker", () => {
     expect(await sw.fetch("/assets/index-abc.js")).toBe("v1 /assets/index-abc.js");
   });
 
+  it("cancels the delayed cache read when the network has already answered or failed", async () => {
+    vi.useFakeTimers();
+    try {
+      const cached = vi.fn(async () => new Response("cached"));
+      const request = new Request(ORIGIN);
+      const response = new Response("fresh");
+      await expect(networkUnlessHung({ fetch: async () => response }, request, cached)).resolves.toBe(
+        response,
+      );
+      await expect(networkUnlessHung({ fetch: offline }, request, cached)).rejects.toThrow("offline");
+      await vi.advanceTimersByTimeAsync(NETWORK_WAIT_MS);
+      expect(cached).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("uses a late network response without waiting for a slower cache read", async () => {
+    vi.useFakeTimers();
+    try {
+      const response = deferred<Response>();
+      const cache = deferred<Response>();
+      const read = vi.fn(() => cache.promise);
+      const answer = networkUnlessHung(
+        { fetch: () => response.promise },
+        new Request(ORIGIN),
+        read,
+      );
+      await vi.advanceTimersByTimeAsync(NETWORK_WAIT_MS - 1);
+      expect(read).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(read).toHaveBeenCalledOnce();
+      response.resolve(new Response("fresh"));
+      await vi.advanceTimersByTimeAsync(0);
+      cache.resolve(new Response("stale"));
+      expect(await (await answer).text()).toBe("fresh");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("answers from the cache when the network hangs, and waits for it when nothing is cached", async () => {
     vi.useFakeTimers();
     try {
@@ -217,7 +265,14 @@ describe("dozo service worker", () => {
     }
   });
 
-  it("answers the head's blocking scripts from the cache when the network hangs", async () => {
+  it("knows every script the page runs before the app's code", () => {
+    const html = readFileSync(fileURLToPath(new URL("../../index.html", import.meta.url)), "utf8");
+    const scripts = [...html.matchAll(/<script(?! type="module")[^>]* src="([^"]+)"/g)];
+    expect(scripts.length).toBeGreaterThan(1);
+    for (const [, path] of scripts) expect(BOOT_SCRIPTS).toContain(path);
+  });
+
+  it("answers the head's own scripts from the cache when the network hangs", async () => {
     vi.useFakeTimers();
     try {
       network = async (request) => new Response(`v1 ${new URL(request.url).pathname}`);

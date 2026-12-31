@@ -1,7 +1,7 @@
 import type { TransactionalEmailProvider } from "@rakazo/adapter-kit";
 import { EmailRecipientRejectedError } from "@rakazo/adapter-kit";
 import type { RemoteDiskAgentHomeStore } from "@rakazo/adapters";
-import { sandboxKindsWhere } from "@rakazo/adapters";
+import { EMPTY_SAVED_HOME, sandboxKindsWhere } from "@rakazo/adapters";
 import type { HomeDeletionReason } from "@rakazo/auth";
 import { emailLocale, homeDeletionEmail } from "@rakazo/auth";
 import type { PrismaClient } from "@rakazo/db";
@@ -9,6 +9,7 @@ import {
   assertLeaseHeld,
   hasModelAccess,
   LeaseHeldError,
+  lockRows,
   needsBillingPortal,
   Prisma,
   runAsSystem,
@@ -457,7 +458,7 @@ async function removeHome(deps: HomeRetentionDeps, computerId: string, signal: A
       WHERE c.id = ${computerId} FOR UPDATE OF c, n`;
     if (!locked || (deps.remoteDiskHome && locked.homeDiskMountTokenId)) return undefined;
     const { organizationId } = locked;
-    await tx.$queryRaw`SELECT id FROM organization WHERE id = ${organizationId} FOR UPDATE`;
+    await lockRows(tx, { organization: organizationId });
     await tx.$queryRaw`
       SELECT "organizationId" FROM billing_accounts WHERE "organizationId" = ${organizationId}
       FOR SHARE`;
@@ -481,17 +482,7 @@ async function removeHome(deps: HomeRetentionDeps, computerId: string, signal: A
       return undefined;
     await tx.computer.update({
       where: { id: computerId },
-      data: {
-        homeStorageId: null,
-        homeStorageKey: null,
-        homeStorageRevision: null,
-        homeInventory: Prisma.DbNull,
-        homeDiskProvider: null,
-        homeDiskId: null,
-        homeDiskMountTokenId: null,
-        homeRevision: "empty",
-        homeRevisionAt: null,
-      },
+      data: EMPTY_SAVED_HOME,
     });
     await tx.computerHomeVersion.deleteMany({ where: { computerId } });
     await tx.homeDeletionNotice.delete({ where: { computerId } });

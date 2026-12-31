@@ -5,8 +5,9 @@
 // P or S id in its headers, or a changed row of P or S, is a leak, and a leak stays red.
 import { randomUUID } from "node:crypto";
 import { EmailEmulator } from "@rakazo/adapters";
+import { PublicPlansSchema } from "@rakazo/contracts";
 import { unzipSync } from "fflate";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import type { IsolationWorld, Person, Target } from "./dozo-isolation.test-support.js";
 import {
   canary,
@@ -53,11 +54,12 @@ import {
   ROUTE_DATA,
 } from "./dozo-isolation-http-exemptions.js";
 import { snapshot, snapshotDiff } from "./dozo-isolation-snapshot.test-support.js";
-import { buildIsolationWorld, joinWithInvite } from "./dozo-isolation-world.test-support.js";
+import {
+  buildIsolationWorld,
+  describeWithDatabase,
+  joinWithInvite,
+} from "./dozo-isolation-world.test-support.js";
 import { asSystem } from "./system-db.js";
-
-const hasDb = process.env.VERIFY_DATABASE === "1" && Boolean(process.env.DATABASE_URL);
-const describeWithDatabase = hasDb ? describe : describe.skip;
 
 /** apps/api/src/routes/shared.ts: a stream re-checks its session this often while it delivers. */
 const SESSION_RECHECK_MS = 10_000;
@@ -1460,6 +1462,37 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
       console.log(
         `[isolation-http] KNOWN without mail, sign-up with a taken address: ${taken.status} ${taken.text.slice(0, 120)}`,
       );
+    });
+
+    it("publishes the same plans to everyone but checks Space membership before trigger discovery", async () => {
+      const { A, B, E, P, S } = world;
+      const read = (path: string, person?: Person, spaceId = person?.spaceId) =>
+        send(world, path, {
+          headers: person
+            ? { cookie: person.cookie, "x-rakazo-space-id": spaceId!, origin: ORIGIN }
+            : {},
+        });
+      const plans = "/api/v1/billing/plans";
+      const anonymous = await read(plans);
+      expect(anonymous.status).toBe(200);
+      const publicBody = JSON.parse(anonymous.text);
+      expect(publicBody).toEqual(PublicPlansSchema.parse(publicBody));
+      for (const member of [A, B]) {
+        const own = await read(plans, member);
+        expect(own.status).toBe(200);
+        expect(own.text).toBe(anonymous.text);
+      }
+      const types = "/api/v1/triggers/types";
+      for (const url of [types, `${types}?provider=iso&app=mail&event=change`]) {
+        expect((await read(url)).status).toBe(401);
+        expect((await read(url, B, P.spaceId)).status).toBe(401);
+        expect((await read(url, E, S.spaceId)).status).toBe(401);
+        for (const member of [A, B]) {
+          const own = await read(url, member);
+          expect(own.status).toBe(200);
+          expect(JSON.parse(own.text)).toEqual({ triggers: [] });
+        }
+      }
     });
 
     // Last: it calls every route, the auth library's included, with foreign ids.

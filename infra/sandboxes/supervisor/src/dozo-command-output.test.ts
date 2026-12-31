@@ -1,6 +1,5 @@
 import { randomBytes } from "node:crypto";
 import { Duplex, Readable, Writable } from "node:stream";
-import { uploadSizeFromEnv } from "@rakazo/core";
 import { bufferedCommandOutputLimit } from "@rakazo/core/dozo-sandbox-output-limit";
 import { resolveSupervisorToken } from "@rakazo/core/node/secrets-guard";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -138,8 +137,16 @@ describe("a file read, which is not streamed", () => {
     expect(Buffer.from(body.content, "base64").equals(file)).toBe(true);
   });
 
-  it("fails with an error naming the limit when the file is larger, and sends no part of it", async () => {
-    const limit = bufferedCommandOutputLimit(uploadSizeFromEnv(process.env));
+  it("rejects a file exceeding the caller's byte limit and sends no part of it", async () => {
+    answerWith([], 42);
+    const response = await request("/computers/computer/files?path=a.bin&mode=read&maxBytes=3");
+    expect(response.status).toBe(413);
+    expect(await response.json()).toEqual({ error: "computer file exceeds 3 bytes" });
+  });
+
+  it("rejects oversized helper output even when the upload allowance is larger", async () => {
+    // A default read accepts 12 MiB before base64 encoding, plus room for Docker frame headers.
+    const limit = bufferedCommandOutputLimit(0);
     const piece = "A".repeat(1024 * 1024);
     answerWith(
       (function* () {
@@ -147,7 +154,7 @@ describe("a file read, which is not streamed", () => {
       })(),
     );
     const response = await read();
-    expect(response.status).toBeGreaterThanOrEqual(400);
+    expect(response.status).toBe(400);
     expect(await response.json()).toEqual({ error: `command output exceeds ${limit} bytes` });
   });
 });

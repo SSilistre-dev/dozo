@@ -44,7 +44,7 @@ describe("saveDozoCommandRule", () => {
     const { db, calls } = fakeDb();
     await saveDozoCommandRule(
       db,
-      { id: "effect-1", request: { command: "npm run 'build all'", cwd: " ~/app " } },
+      { id: "effect-1", request: { command: "npm test 'build all'", cwd: " ~/app " } },
       { ...owner, computer: "hosted" },
     );
     expect(calls).toHaveLength(1);
@@ -56,7 +56,7 @@ describe("saveDozoCommandRule", () => {
       "space-1",
       "bot-1",
       "hosted",
-      ["npm", "run", "build all"],
+      ["npm", "test", "build all"],
       "~/app",
     ]);
   });
@@ -65,7 +65,7 @@ describe("saveDozoCommandRule", () => {
     const { db, calls } = fakeDb();
     await saveDozoCommandRule(
       db,
-      { id: "effect-1", request: { command: "make", cwd: "~" } },
+      { id: "effect-1", request: { command: "pytest", cwd: "~" } },
       owner,
     );
     expect(calls[0]!.values.at(-1)).toBe("");
@@ -87,6 +87,14 @@ describe("saveDozoCommandRule", () => {
     ).rejects.toMatchObject({ code: "FORBIDDEN" });
     expect(calls).toEqual([]);
   });
+
+  it("never turns a literal script runner into a standing command rule", async () => {
+    const { db, calls } = fakeDb();
+    for (const computer of ["user", "hosted"] as const)
+      for (const command of ["npm run 'build all'", "make", "node script.js"])
+        await saveDozoCommandRule(db, { id: "e", request: { command } }, { ...owner, computer });
+    expect(calls).toEqual([]);
+  });
 });
 
 describe("saveDozoCommandAnswer", () => {
@@ -97,13 +105,13 @@ describe("saveDozoCommandAnswer", () => {
         db,
         { answer: value, answeredByUserId: "user-1", spaceId: "space-1" },
         "bot-1",
-        { id: "e", kind, request: { command: "make" } },
+        { id: "e", kind, request: { command: "pytest" } },
       );
     expect(await answer("allow", "shell")).toBe(false);
     expect(await answer("always", "send_email")).toBe(false);
     expect(calls).toEqual([]);
     expect(await answer("always", "shell")).toBe(true);
-    expect(calls[0]!.values).toEqual(["user-1", "space-1", "bot-1", "hosted", ["make"], ""]);
+    expect(calls[0]!.values).toEqual(["user-1", "space-1", "bot-1", "hosted", ["pytest"], ""]);
   });
 });
 
@@ -114,25 +122,55 @@ describe("readDozoCommandRules", () => {
     expect(await readDozoCommandRules(db, { userId: "user-1", botId: "bot-1" })).toEqual([rule]);
     expect(calls[0]!.values).toEqual(["user-1", "bot-1"]);
   });
+
+  it("still enforces blocks while ignoring old allows that no longer qualify", async () => {
+    const blocked = { words: ["make"], cwd: "", effect: "block", computer: "user" };
+    const allowed = { words: ["npm", "test"], cwd: "", effect: "allow", computer: "hosted" };
+    const { db } = fakeDb([
+      blocked,
+      allowed,
+      { ...blocked, effect: "allow" },
+      { ...blocked, effect: "allow_prefix" },
+    ]);
+    expect(await readDozoCommandRules(db, { userId: "user-1", botId: "bot-1" })).toEqual([
+      blocked,
+      allowed,
+    ]);
+  });
 });
 
 describe("the member's rules in the Space", () => {
   it("lists, finds, changes and removes only the member's rules in the Space", async () => {
-    const row = { id: "rule-1", botId: "bot-1", botName: "Chef", words: ["make"], cwd: "~/app" };
+    const row = { id: "rule-1", botId: "bot-1", botName: "Chef", words: ["pytest"], cwd: "~/app" };
     const { db, calls } = fakeDb([row]);
     expect(await listDozoCommandRules(db, member)).toEqual([{ ...row, canAllow: true }]);
     expect(await listDozoCommandRules(fakeDb([row], false).db, member)).toEqual([
       { ...row, canAllow: false },
     ]);
     expect(await findDozoCommandRule(db, member, "rule-1")).toMatchObject({
-      words: ["make"],
+      words: ["pytest"],
       cwd: "~/app",
+      canAllow: true,
     });
     expect(calls.map((call) => call.values)).toEqual([
       ["user-1", "space-1"],
       ["rule-1", "user-1", "space-1"],
     ]);
     expect(await findDozoCommandRule(fakeDb([]).db, member, "rule-2")).toBeUndefined();
+  });
+
+  it("rechecks old rules for the list and for an update, preserving quoted arguments", async () => {
+    for (const [words, canAllow] of [
+      [["make"], false],
+      [["npm", "run", "build all"], false],
+      [["git", "add", "Ada's notes"], true],
+      [["ls", "src"], true],
+      [[], false],
+    ] as const) {
+      const { db } = fakeDb([{ words }]);
+      expect(await listDozoCommandRules(db, member)).toEqual([{ words, canAllow }]);
+      expect(await findDozoCommandRule(db, member, "rule")).toEqual({ words, canAllow });
+    }
   });
 
   it("removes a rule, or one that no longer allows exactly, from the previous release's table too", async () => {

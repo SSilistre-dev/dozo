@@ -78,6 +78,40 @@ function Moving({
   return <AnimatedG animatedProps={animatedProps}>{children}</AnimatedG>;
 }
 
+type Picture = {
+  color: string;
+  identity?: string;
+  size: number;
+  activity: LogoAvatarActivity;
+};
+
+function useLook(identity: string | undefined, color: string) {
+  const tokens = useMobileTokens();
+  const seed = identity || color || "bot";
+  const character = dozoCharacterForLook(seed, color);
+  const accent = dozoBotColor(seed, color) ?? tokens.foreground;
+  return { seed, character, paints: paintsFor(tokens.foreground, accent) };
+}
+
+/** Inbox rows can show the same resting face without subscribing to the animation clock. */
+export function FrozenDozoBotArt({ color, identity, size, activity }: Picture) {
+  const { seed, character, paints } = useLook(identity, color);
+  const scale =
+    stateOf(activity) === "idle" ? dozoAvatarFrame(character, "idle", 0, seed).eyeScaleY : 1;
+  return (
+    <Svg width={size} height={size} viewBox="0 0 64 64" accessible={false}>
+      {dozoAvatarLayout(character).map((part, index) => (
+        <G
+          key={index}
+          matrix={part.part === "eyes" ? [1, 0, 0, scale, 0, part.originY * (1 - scale)] : undefined}
+        >
+          {drawPart(part, paints)}
+        </G>
+      ))}
+    </Svg>
+  );
+}
+
 /** A Dozo character as a bot's picture, moving as the web's does (`DozoAvatar`). */
 export function DozoBotArt({
   color,
@@ -86,18 +120,11 @@ export function DozoBotArt({
   activity,
   motion,
   pokeable = false,
-}: {
-  color: string;
-  identity?: string;
-  size: number;
-  activity: LogoAvatarActivity;
+}: Picture & {
   motion: AvatarMotionMode;
   pokeable?: boolean;
 }) {
-  const tokens = useMobileTokens();
-  const seed = identity || color || "bot";
-  const character = dozoCharacterForLook(seed, color);
-  const accent = dozoBotColor(seed, color) ?? tokens.foreground;
+  const { seed, character, paints } = useLook(identity, color);
   const state = stateOf(activity);
   const reduced = useReducedMotion();
   const onScreen = useAvatarOnScreen();
@@ -112,7 +139,6 @@ export function DozoBotArt({
         ? dozoAvatarFrame(character, state, 0, seed)
         : STILL,
   );
-  const paints = paintsFor(tokens.foreground, accent);
   const artwork = (
     <Svg width={size} height={size} viewBox="0 0 64 64" accessible={false}>
       {dozoAvatarLayout(character).map((layoutPart, index) => (

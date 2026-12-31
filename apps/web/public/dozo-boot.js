@@ -36,17 +36,23 @@
   } catch {}
 })();
 
-// Every page but the sign-in ones starts the app's own chunk (src/dozo-app.tsx) once the entry has run:
-// its files download beside the entry script. The names are in a meta tag the build adds
-// (server/dozo-shell-preload.ts). The addresses are the ones of AUTH_MODES in src/lib/dozo-auth-paths.ts, which
-// the test of this file holds equal.
+// The sign-in form already loads at boot (src/lib/dozo-boot.ts). Start its downloads alongside
+// the entry modules. Vite still applies the styles and the session gate decides what to mount.
+// Only pages outside AUTH_MODES (src/lib/dozo-auth-paths.ts) preload the full app.
 (() => {
-  if (/^\/(?:sign-(?:in|up)(?:\/email)?|forgot-password)\/*$/.test(location.pathname)) return;
+  const path = location.pathname;
+  const signIn = /^\/sign-in\/?$/.test(path);
+  if (!signIn && /^\/(?:sign-(?:in|up)(?:\/email)?|forgot-password)\/*$/.test(path)) return;
   try {
-    const names = document.querySelector('meta[name="dozo-app-preload"]')?.content ?? "";
+    if (signIn && navigator.connection?.saveData) return;
+    const selector = signIn ? 'meta[name="dozo-signin-preload"]' : 'meta[name="dozo-app-preload"]';
+    const names = document.querySelector(selector)?.content ?? "";
     for (const href of names.split(" ").filter(Boolean)) {
       const link = document.createElement("link");
-      link.rel = "modulepreload";
+      if (signIn && href.endsWith(".css")) {
+        link.rel = "preload";
+        link.as = "style";
+      } else link.rel = "modulepreload";
       link.crossOrigin = "";
       link.href = href;
       document.head.append(link);
@@ -60,6 +66,9 @@
 // test of this file holds equal.
 (() => {
   const path = location.pathname;
+  // These app routes have their own screens. They never render the conversation shell.
+  if (/^\/app\/(?:artifacts|board|c|calendar|collections|dashboard|mail|x)(?:\/|$)/i.test(path))
+    return;
   const chat =
     path === "/app" || path.startsWith("/app/") || (Boolean(window.rakazoDesktop) && path === "/");
   if (!chat) return;

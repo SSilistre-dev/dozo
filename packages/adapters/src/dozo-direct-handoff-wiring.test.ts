@@ -159,15 +159,33 @@ describe("Auto Review of the next bot's first run", () => {
       thread: { id: "thread-b" },
       context: { signal: new AbortController().signal },
       task: { prompt },
+      source: { ownerStartedRun: false, senderUnverified: false },
       trust: { loadOwnerWords: async () => "" },
       secrets: [],
     } as unknown as RunContext;
-    await reviewToolCall(ctx, {
+    const review: Parameters<typeof reviewToolCall>[1] = {
       name: "send_message",
       args: { to: "someone" },
+      connectorKind: "send",
+      ownComputerAction: false,
+      matchingRules: [],
       gated: true,
+      applied: undefined,
+      injectedReview: undefined,
       checker: { provider: "checker", model: "checker" },
-    } as never);
+      reviewSettings: null,
+      memberChecker: false,
+    };
+    // A bot's handoff without the owner's words cannot authorize an action.
+    await expect(reviewToolCall(ctx, review)).resolves.toEqual({
+      decision: "ask",
+      reason: undefined,
+    });
+    expect(mocks.review).not.toHaveBeenCalled();
+    // Even for an owner-started continuation, never send the copied conversation for review.
+    ctx.source.ownerStartedRun = true;
+    await reviewToolCall(ctx, review);
+    expect(mocks.review).toHaveBeenCalledOnce();
     const request = mocks.review.mock.calls[0]![0];
     expect(request.userTask).toContain("Book the flight we picked");
     expect(request.userTask).not.toContain("Mallory");

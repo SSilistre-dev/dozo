@@ -355,12 +355,14 @@ export const ROUTE_DATA: readonly RouteData[] = [
   {
     route: "POST /api/v1/triggers/webhook/:provider",
     kind: "write",
-    reason: "an inbound app trigger event verified by its provider's adapter, answered with status only",
+    reason:
+      "an inbound app trigger event verified by its provider's adapter, answered with status only",
   },
   {
     route: "DELETE /api/v1/triggers/accounts/:accountId",
     kind: "write",
-    reason: "disconnects one of the caller's own trigger accounts, looked up under the caller's tenant",
+    reason:
+      "disconnects one of the caller's own trigger accounts, looked up under the caller's tenant",
   },
   {
     route: "POST /api/v1/plugin-submissions",
@@ -434,9 +436,21 @@ export const ROUTE_DATA: readonly RouteData[] = [
   },
   { route: "GET /api/auth/capabilities", kind: "public", reason: "sign-in options" },
   {
+    route: "GET /api/v1/billing/plans",
+    kind: "public",
+    reason:
+      "the pricing page's plan terms from deployment configuration, identical without a session",
+  },
+  {
     route: "GET /api/v1/triggers/providers",
     kind: "public",
     reason: "the app trigger providers this server configures",
+  },
+  {
+    route: "GET /api/v1/triggers/types",
+    kind: "nameless",
+    reason:
+      "discovery uses the signed-in member's identity for dynamic catalogs. No provider is configured in this world, so members receive an empty list",
   },
   {
     route: "GET /api/v1/triggers/accounts",

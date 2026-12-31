@@ -22,6 +22,8 @@ export const DOZO_AVATAR_GENERATE_PER_DAY = 20;
 export const DOZO_AVATAR_USAGE_MODEL = "avatar_image";
 /** The longest one picture may take before the person is told to try again. */
 const GENERATE_DEADLINE_MS = 120_000;
+/** Avatars are buffered and base64-encoded in memory, unlike streamed file uploads. */
+const GENERATED_AVATAR_MAX_BYTES = 10 * 1024 * 1024;
 /** Held while a picture is drawn; renewed in the background, so a crash frees it within this. */
 const LEASE_TTL_MS = 30_000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -153,7 +155,11 @@ export function dozoAvatarGenerateRoutes(
         { operationId: id, traceId: id, spaceId: actor.spaceId, userId: actor.userId, signal },
       ),
     );
-    await asFailure(() => validateGeneratedMedia(output, "image"));
+    await asFailure(() => {
+      validateGeneratedMedia(output, "image");
+      if (output.bytes.byteLength > GENERATED_AVATAR_MAX_BYTES)
+        throw new MediaGenerationError("output_limit");
+    });
     // The same signature check and re-encoding as an uploaded picture; a refusal is its own.
     return dozoAvatarForSave(
       `data:image/png;base64,${Buffer.from(output.bytes).toString("base64")}`,

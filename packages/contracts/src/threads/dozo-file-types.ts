@@ -77,7 +77,7 @@ export type DozoFileMimeType = keyof typeof DOZO_FILE_TYPES;
  * Types upstream's own lists now carry. Their rows stay above for the byte check, but the tables
  * below, which upstream's lists spread in, leave them out so no type or extension is named twice.
  */
-const UPSTREAM_CARRIED = ["application/epub+zip"] as const;
+const UPSTREAM_CARRIED = ["application/epub+zip", "text/tab-separated-values"] as const;
 type AddedMimeType = Exclude<DozoFileMimeType, (typeof UPSTREAM_CARRIED)[number]>;
 
 const entries = (Object.entries(DOZO_FILE_TYPES) as Array<[DozoFileMimeType, Row]>).filter(

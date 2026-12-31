@@ -15,7 +15,7 @@ test("computer: start from the bot panel, stop from the admin list", async ({
 }) => {
   test.setTimeout(300_000);
   const world = readWorld();
-  await openBot(page, world.chiefId, "Chief");
+  await openBot(page, world.chiefId, "Dozo");
   await openBotPanel(page);
   // Waking opens the computer's own window once its screen is up.
   await page.getByTestId("computer-preview-open").click();

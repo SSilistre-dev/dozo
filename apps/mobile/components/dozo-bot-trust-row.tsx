@@ -1,7 +1,7 @@
 import { MenuView } from "@expo/ui/community/menu";
 import { useLingui } from "@lingui/react/macro";
 import type { DozoBotTrustLevel } from "@rakazo/contracts";
-import { DOZO_BOT_TRUST_LEVELS } from "@rakazo/contracts";
+import { dozoBotTrustSettings } from "@rakazo/core";
 import { useQuery } from "@tanstack/react-query";
 import { Alert } from "react-native";
 import { useRosterSignals } from "../lib/api/roster-signals";
@@ -26,46 +26,38 @@ export function DozoBotTrustRow({ botId }: { botId: string }) {
     stale: [read.queryKey],
     onFailed: (error) => Alert.alert(errorText(error, t`Could not save`)),
   });
-  if (!current) return null;
-  const level = save.pending && save.input ? save.input : current.level;
-  // Trusted is refused while the organization has Never ask off; one set before can be taken away.
-  const canTrust = current.canTrust !== false;
-  const levels = DOZO_BOT_TRUST_LEVELS.filter(
-    (value) => value !== "trusted" || canTrust || value === level,
-  );
-  const labels: Record<DozoBotTrustLevel, string> = {
+  const trust = dozoBotTrustSettings(current, save, {
     default: t`Default`,
     always_ask: t`Always ask`,
     trusted: t`Trusted`,
-  };
+  });
+  if (!trust) return null;
   const row = (
     <SettingsRow
       accessible
-      accessibilityRole={current.canChange ? "button" : undefined}
+      accessibilityRole={trust.canChange ? "button" : undefined}
       dimmed={save.pending}
       title={t`Approvals`}
       detail={
-        level === "trusted" && canTrust
-          ? t`Acts without asking. Block rules still apply.`
-          : undefined
+        trust.actsWithoutAsking ? t`Acts without asking. Block rules still apply.` : undefined
       }
-      value={labels[level]}
+      value={trust.label}
     />
   );
   return (
     <SettingsGroup>
-      {current.canChange ? (
+      {trust.canChange ? (
         <MenuView
           title={t`Approvals`}
           colorScheme={colorScheme}
-          actions={levels.map((id) => ({
-            id,
-            title: labels[id],
-            state: id === level ? ("on" as const) : ("off" as const),
+          actions={trust.options.map(({ value, label }) => ({
+            id: value,
+            title: label,
+            state: value === trust.level ? ("on" as const) : ("off" as const),
           }))}
           onPressAction={({ nativeEvent }) => {
             const next = nativeEvent.event as DozoBotTrustLevel;
-            if (next === level) return;
+            if (next === trust.level) return;
             if (next !== "trusted") return save.run(next);
             // The server still asks for purchases and saved cards in a trusted bot's runs.
             Alert.alert(

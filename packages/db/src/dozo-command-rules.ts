@@ -1,5 +1,5 @@
 import type { DozoCommandComputer, DozoCommandRuleEffect, DozoCommandRuleView } from "@rakazo/core";
-import { commandRuleCwd, literalCommandWords } from "@rakazo/core";
+import { classifyShellCommand, commandRuleCwd, literalCommandWords } from "@rakazo/core";
 import { z } from "zod";
 import { OrganizationApprovalError } from "./bots/approval-settings.js";
 import type { Prisma, PrismaClient } from "./database/client.js";
@@ -32,14 +32,15 @@ export type DozoCommandRuleRow = DozoCommandRuleView & {
   canAllow: boolean;
 };
 
-/** Every command rule the member keeps for this bot, on both computers, for the run's gate. */
-export function readDozoCommandRules(
+/** Old allows must still qualify for the run's gate. Every block applies on both computers. */
+export async function readDozoCommandRules(
   db: Db,
   key: { userId: string; botId: string },
 ): Promise<DozoCommandRuleView[]> {
-  return db.$queryRaw<DozoCommandRuleView[]>`
+  const rules = await db.$queryRaw<DozoCommandRuleView[]>`
     SELECT words, cwd, effect, computer FROM dozo_command_policies
     WHERE "userId" = ${key.userId} AND "botId" = ${key.botId}`;
+  return rules.filter((rule) => rule.effect === "block" || mayAllowStoredCommand(rule.words));
 }
 
 /**
@@ -55,6 +56,20 @@ export async function requirePermanentApprovals(
 }
 
 const ShellRequest = z.object({ command: z.string(), cwd: z.unknown().optional() });
+
+/** A read-only command may have an exact Dozo rule. Other commands must allow standing approval. */
+function mayAllowCommand(command: string): boolean {
+  const verdict = classifyShellCommand(command);
+  return verdict.tier === "safe" || verdict.allowsStandingCommandRule;
+}
+
+/** Recheck an older rule before applying, offering or restoring an allow. Keep word boundaries. */
+function mayAllowStoredCommand(words: readonly string[]): boolean {
+  const command = words.map((word) => (word.includes("'") ? `"${word}"` : `'${word}'`)).join(" ");
+  const parsed = literalCommandWords(command);
+  if (!parsed || parsed.length !== words.length) return false;
+  return parsed.every((word, i) => word === words[i]) && mayAllowCommand(command);
+}
 
 /**
  * Saves the rule an "Always allow this command" answer asks for, from the request the card showed,
@@ -75,7 +90,7 @@ export async function saveDozoCommandRule(
     { fallback: null },
   );
   const words = request && literalCommandWords(request.command);
-  if (!request || !words) return;
+  if (!request || !words || !mayAllowCommand(request.command)) return;
   await requirePermanentApprovals(tx, owner.spaceId);
   await tx.$executeRaw`
     INSERT INTO dozo_command_policies ("userId", "spaceId", "botId", computer, words, cwd)
@@ -118,7 +133,10 @@ export async function listDozoCommandRules(
     ORDER BY r."createdAt" DESC, r.id DESC`;
   if (!rows.length) return [];
   const { allowPermanentApprovals } = await organizationPolicyForSpace(db, member.spaceId);
-  return rows.map((row) => ({ ...row, canAllow: allowPermanentApprovals }));
+  return rows.map((row) => ({
+    ...row,
+    canAllow: allowPermanentApprovals && mayAllowStoredCommand(row.words),
+  }));
 }
 
 /** The words and folder of one of the member's rules in the Space; another member's id finds nothing. */
@@ -126,14 +144,16 @@ export async function findDozoCommandRule(
   db: Db,
   member: Member,
   id: string,
-): Promise<{ words: string[]; cwd: string } | undefined> {
+): Promise<{ words: string[]; cwd: string; canAllow: boolean } | undefined> {
   const rows = await db.$queryRaw<{ words: string[]; cwd: string }[]>`
     SELECT words, cwd FROM dozo_command_policies
     WHERE id = ${id} AND "userId" = ${member.userId} AND "spaceId" = ${member.spaceId}`;
-  return rows[0];
+  const row = rows[0];
+  return row && { ...row, canAllow: mayAllowStoredCommand(row.words) };
 }
 
 /**
+ * compat-shim(after v0.49.0)
  * The previous release reads every row of dozo_command_rules as an exact allow, and this one copied
  * its rows here with the same ids. Until the deferred 20270112120100_dozo_drop_command_rules drops
  * that table, a rule removed or turned into anything but an exact allow here is removed there too,

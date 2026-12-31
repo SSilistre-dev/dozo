@@ -25,7 +25,6 @@ vi.mock("./inbox/use-snooze-clock", () => ({
   },
 }));
 vi.mock("./inbox/inbox-spaces", () => ({
-  inboxItemKey: (item: { type: string; bot?: { id: string } }) => `upstream-${item.bot?.id}`,
   inboxSignal: () => ({ unread: 5, attention: 6 }),
 }));
 
@@ -33,13 +32,13 @@ import type { DozoBotChat } from "@rakazo/contracts";
 import type { MobileBot } from "./api/mobile-types";
 import type { DozoInboxItem } from "./dozo-inbox-chats";
 import {
-  dozoInboxItemKey,
   dozoInboxItems,
   dozoInboxSignal,
   dozoUpstreamItems,
   useDozoInboxItems,
 } from "./dozo-inbox-chats";
 import type { InboxItem } from "./inbox/inbox-spaces";
+import { buildUnifiedAccountRows, listRowKey } from "./inbox/parked-chat-actions";
 
 const bot = (id: string) => ({ id, name: `Bot ${id}` }) as MobileBot;
 const botItem = (id: string): InboxItem => ({ type: "bot", bot: bot(id) });
@@ -102,10 +101,24 @@ it("counts a chat's own unread for the pills, and its key is its own id", () => 
   });
   expect(dozoInboxSignal(row(true))).toEqual({ unread: 1, attention: 0 });
   expect(dozoInboxSignal(row(false))).toEqual({ unread: 0, attention: 0 });
-  expect(dozoInboxItemKey(row(false))).toBe("chat-a1");
+  expect(listRowKey(row(false))).toBe("chat-a1");
   // Every other row is as upstream counts and names it.
   expect(dozoInboxSignal(botItem("a"))).toEqual({ unread: 5, attention: 6 });
-  expect(dozoInboxItemKey(botItem("a"))).toBe("upstream-a");
+  expect(listRowKey(botItem("a"))).toBe("a");
+});
+
+it("keeps extra chats in their active account when the inbox combines accounts", () => {
+  const activeRows = dozoInboxItems([botItem("a")], [chat("a1", "a")], api.now);
+  const list = (collapsed: Set<string>) =>
+    buildUnifiedAccountRows({
+      ordered: [{ kind: "active", key: "me", title: { server: "Example", email: undefined } }],
+      collapsed,
+      canPersistOrder: true,
+      activeRows,
+      activeChatCount: 2,
+    }).map(listRowKey);
+  expect(list(new Set())).toEqual(["accountTitle:me", "a", "chat-a1", "accountEnd"]);
+  expect(list(new Set(["me"]))).toEqual(["accountTitle:me"]);
 });
 
 it("hands upstream's code only the rows it knows, in order", () => {

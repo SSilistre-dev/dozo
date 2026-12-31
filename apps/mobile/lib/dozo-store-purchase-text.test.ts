@@ -26,6 +26,22 @@ const ALLOWED: Entry[] = [
   GATED_SCREEN("app/(settings)/billing.tsx"),
   GATED_SCREEN("app/(settings)/wallet.tsx"),
   {
+    file: "components/cards/TrialUpgradeCard.tsx",
+    why: "the inline trial purchase card is not mounted in store builds",
+    guard: {
+      file: "components/thread/message-bubble.tsx",
+      token: "const trialUpgradeBlocks = storeBuild ? [] : message.blocks.filter(",
+    },
+  },
+  {
+    file: "lib/billing/store-purchase.ts",
+    why: "the missing Google Play subscription error is behind the immediate charge guard",
+    guard: {
+      file: "lib/billing/store-purchase.ts",
+      token: 'if (storeBuild || Platform.OS !== "android" || !offer.offerToken) return null;',
+    },
+  },
+  {
     file: "app/(settings)/_layout.tsx",
     why: "titles of the Billing and Wallet screens, which are gated",
     guard: { file: "app/(settings)/billing.tsx", token: "DozoStoreGate" },

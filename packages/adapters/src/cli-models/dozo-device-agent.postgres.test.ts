@@ -2,7 +2,9 @@ import { randomUUID } from "node:crypto";
 import { mkdtempSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { PAIRED_DEVICE_KIND } from "@rakazo/contracts";
 import { dozoTokenNonce } from "@rakazo/core";
+import { hashToken } from "@rakazo/core/node/opaque-token";
 import type { PrismaClient } from "@rakazo/db";
 import {
   asSystem,
@@ -14,7 +16,7 @@ import {
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { handoffToGroupBot } from "../bots/group-handoff.js";
 import { readDeviceAgents, recordDeviceCapabilities } from "../dozo-device-capabilities.js";
-import { createUserDeviceToken, hashUserDeviceToken } from "../dozo-user-device-gateway.js";
+import { createUserDeviceToken } from "../dozo-user-device-gateway.js";
 import { startRunModel } from "../runs/turn/run-model-start.js";
 import { AGENT_OWN_RUNS_ONLY, AGENT_RECONNECT_ERROR, AGENT_TOKEN_TEXT } from "./dozo-agent.js";
 import { cliHomeConnection } from "./dozo-cli-accounts.js";
@@ -69,7 +71,7 @@ describePostgres("an agent on the person's own computer (PostgreSQL)", () => {
         userId: owner.userId,
         name: "Laptop",
         platform: over.platform ?? "darwin",
-        tokenHash: hashUserDeviceToken(createUserDeviceToken()),
+        tokenHash: hashToken(createUserDeviceToken()),
       },
     });
     if (over.connected !== false)
@@ -103,23 +105,13 @@ describePostgres("an agent on the person's own computer (PostgreSQL)", () => {
     const thread = await system.thread.create({
       data: { spaceId: owner.spaceId, userId: owner.userId, botId: bot.id },
     });
-    const task = await system.task.create({
-      data: {
-        spaceId: owner.spaceId,
-        userId: owner.userId,
-        botId: bot.id,
-        threadId: thread.id,
-        prompt: "Work",
-        status: "running",
-      },
-    });
     return system.run.create({
       data: {
         spaceId: owner.spaceId,
         userId: owner.userId,
         botId: bot.id,
         threadId: thread.id,
-        taskId: task.id,
+        prompt: "Work",
         status: "running",
         trigger,
       },
@@ -168,6 +160,11 @@ describePostgres("an agent on the person's own computer (PostgreSQL)", () => {
     const off = await computer(ada, { connected: false });
     const flagOff = await computer(ada, { declares: ["shell"] });
     const phone = await computer(ada, { platform: "ios" });
+    const mobile = await computer(ada);
+    await system.userDevice.update({
+      where: { id: mobile },
+      data: { kind: PAIRED_DEVICE_KIND.mobile },
+    });
     const bobs = await computer(bob);
     const asker = await computer(ada, { declares: ["shell", `agent:${AGENT}`, "agent-ask"] });
     const adaRun = await run(ada);
@@ -197,7 +194,7 @@ describePostgres("an agent on the person's own computer (PostgreSQL)", () => {
         userId: ada.userId,
       });
     // Another person's computer and a phone are never this run's.
-    for (const id of [bobs, phone])
+    for (const id of [bobs, phone, mobile])
       expect(await check(target(id))).toEqual({ ok: false, refusal: AGENT_RECONNECT_ERROR });
     // Bob's own run, on Ada's connection or Ada's computer: refused for good.
     const bobRun = await run(bob);
@@ -264,23 +261,13 @@ describePostgres("an agent on the person's own computer (PostgreSQL)", () => {
       blocks: [{ kind: "text", text: "Remember this" }],
       ...(over.nonce ? { clientNonce: over.nonce } : {}),
     });
-    const task = await system.task.create({
-      data: {
-        spaceId: owner.spaceId,
-        userId: by.userId,
-        botId: bot.id,
-        threadId: thread.id,
-        prompt: "Work",
-        status: "running",
-      },
-    });
     return system.run.create({
       data: {
         spaceId: owner.spaceId,
         userId: by.userId,
         botId: bot.id,
         threadId: thread.id,
-        taskId: task.id,
+        prompt: "Work",
         status: "running",
         trigger: over.trigger ?? "user",
         sourceMessageId: message.id,
@@ -346,23 +333,13 @@ describePostgres("an agent on the person's own computer (PostgreSQL)", () => {
       include: { thread: true },
     });
     // The run of the first bot in the group's own chat, as a send there leaves it.
-    const task = await system.task.create({
-      data: {
-        spaceId: ada.spaceId,
-        userId: ada.userId,
-        botId: chefRun.botId,
-        threadId: group.thread!.id,
-        prompt: "Work",
-        status: "running",
-      },
-    });
     const inGroup = await system.run.create({
       data: {
         spaceId: ada.spaceId,
         userId: ada.userId,
         botId: chefRun.botId,
         threadId: group.thread!.id,
-        taskId: task.id,
+        prompt: "Work",
         status: "running",
         trigger: "user",
       },

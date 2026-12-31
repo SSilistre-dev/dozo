@@ -18,7 +18,7 @@ vi.mock("@rakazo/db", async (importOriginal) => ({
 const run = { id: "run", threadId: "thread", botId: "bot", spaceId: "space", userId: "owner" };
 
 /** A database that keeps the usage rows recordUsage writes, skipping a repeated call id. */
-function usageDatabase() {
+function usageDatabase(hold?: object) {
   const rows: Array<Record<string, unknown>> = [];
   const tx = {
     usageRecord: {
@@ -28,9 +28,20 @@ function usageDatabase() {
         return { count: data.length };
       }),
     },
-    modelCreditEntry: { findUnique: vi.fn(async () => null) },
+    billingEntry: { findUnique: vi.fn(async () => hold ?? null) },
   };
-  return { rows, $transaction: async <T>(work: (client: typeof tx) => Promise<T>) => work(tx) };
+  return {
+    rows,
+    $transaction: async <T>(work: (client: typeof tx) => Promise<T>) => {
+      const before = rows.length;
+      try {
+        return await work(tx);
+      } catch (error) {
+        rows.length = before;
+        throw error;
+      }
+    },
+  };
 }
 
 describe("media usage", () => {
@@ -72,6 +83,30 @@ describe("media usage", () => {
       runId: undefined,
       parentRunId: undefined,
     });
+  });
+
+  it.each(["image", "video"] as const)("counts a hosted %s without settling the provider hold again", async (kind) => {
+    const hold = {
+      kind, model: kind, provider: "drawing", pending: false, callId: "media:job-1",
+      runId: run.id, botId: run.botId, userId: run.userId, spaceId: run.spaceId,
+    };
+    const db = usageDatabase(hold);
+    const prisma = db as unknown as PrismaClient;
+    const tool = kind === "image" ? "generate_image" : "generate_video";
+    for (const change of [
+      { userId: "other" }, { spaceId: "other" }, { botId: "other" }, { id: "other" },
+    ]) {
+      await expect(dozoReserveMediaUsage(prisma, { ...run, ...change }, tool, "job-1"))
+        .rejects.toThrow("Usage attribution does not match");
+    }
+    const wrong = kind === "image" ? "generate_video" : "generate_image";
+    await expect(dozoReserveMediaUsage(prisma, run, wrong, "job-1"))
+      .rejects.toThrow("Usage attribution does not match");
+    expect(db.rows).toHaveLength(0);
+    await dozoRecordMediaUsage(prisma, run, tool, "job-1");
+    await dozoRecordMediaUsage(prisma, run, tool, "job-1");
+    expect(db.rows).toMatchObject([{ callId: hold.callId, model: tool, costUsd: null }]);
+    expect(db.rows).toHaveLength(1);
   });
 
   it("reserves a generation's one record before it runs, and says when it cannot", async () => {

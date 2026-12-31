@@ -1,15 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
+import { useDozoAskQuestions } from "@rakazo/chat-ui/dozo-use-ask-questions";
 import { ChatMarkdown } from "@rakazo/chat-ui/web";
-import {
-  askOptionLetter,
-  dozoAskAnswerText,
-  dozoAskChosen,
-  dozoAskQuestions,
-  dozoAskToggle,
-  dozoIsQuestionsCard,
-} from "@rakazo/core";
+import { askOptionLetter, dozoIsQuestionsCard } from "@rakazo/core";
 import { Button, cn, toast } from "@rakazo/ui-web";
-import { useState } from "react";
 import { errorText } from "../../lib/query/user-error";
 import { BuiCard } from "../ai/primitives";
 import type { AskCardProps } from "./AskCard";
@@ -38,30 +31,10 @@ export function AskCard(props: AskCardProps) {
  */
 function QuestionsCard({ block, canAnswer, onAnswer }: AskCardProps) {
   const { t } = useLingui();
-  const questions = dozoAskQuestions(block);
-  const [picked, setPicked] = useState<string[][]>(() => questions.map(() => []));
-  const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState<string>();
-  const answered = block.status === "answered" || sent !== undefined;
-  // A typed reply answers the card too; then no option is marked.
-  const chosen = answered
-    ? dozoAskChosen(questions, block.status === "answered" ? block.answer : sent)
-    : undefined;
-  const closed = answered || !canAnswer;
-  const ready = picked.every((ids) => ids.length > 0);
-
-  async function send() {
-    const answer = dozoAskAnswerText(questions, picked);
-    setSending(true);
-    try {
-      await onAnswer(answer);
-      setSent(answer);
-    } catch (err) {
-      toast.error(errorText(err, t`Could not submit this answer`));
-    } finally {
-      setSending(false);
-    }
-  }
+  const { questions, picked, sending, chosen, closed, disabled, ready, toggle, send } =
+    useDozoAskQuestions(block, canAnswer, onAnswer, (error) => {
+      toast.error(errorText(error, t`Could not submit this answer`));
+    });
 
   return (
     <BuiCard data-testid="question-card" className="w-full min-w-0 max-w-xl px-5 py-4">
@@ -95,12 +68,8 @@ function QuestionsCard({ block, canAnswer, onAnswer }: AskCardProps) {
                       letter={askOptionLetter(at)}
                       selected={ids.includes(action.id)}
                       dimmed={closed && !chosen}
-                      disabled={closed || sending}
-                      onClick={() =>
-                        setPicked((now) =>
-                          dozoAskToggle(now, index, action.id, Boolean(question.multiSelect)),
-                        )
-                      }
+                      disabled={disabled}
+                      onClick={() => toggle(index, action.id)}
                     >
                       {action.label}
                     </OptionRow>

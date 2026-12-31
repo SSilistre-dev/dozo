@@ -1,7 +1,7 @@
 import type * as Db from "@rakazo/db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { MAX_APPROVAL_DETAIL_LENGTH } from "./approvals/approval-ask.js";
-import { dozoTruncate } from "./dozo-approval-cut.js";
+import { approvalCuts, dozoNoteCut, dozoTruncate } from "./dozo-approval-cut.js";
 import {
   approvalCardCut,
   WHOLE_APPROVAL_ERROR,
@@ -203,4 +203,10 @@ describe("dozoTruncate", () => {
     expect(dozoTruncate("abc", 3, slice)).toBe("abc");
     expect(dozoTruncate("abcd", 3, slice)).toBe("abc…");
   });
+});
+
+it("counts a cut upstream's card says it made", () => {
+  const before = approvalCuts();
+  dozoNoteCut();
+  expect(approvalCuts()).toBe(before + 1);
 });

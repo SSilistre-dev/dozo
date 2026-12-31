@@ -1,4 +1,4 @@
-import { createCipheriv, createDecipheriv, randomBytes, scrypt } from "node:crypto";
+import { randomBytes, scrypt } from "node:crypto";
 import { createWriteStream } from "node:fs";
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
@@ -22,6 +22,7 @@ import {
   sealedNonce,
   writeSealedHeader,
 } from "@rakazo/core/dozo-sealed-file";
+import { openAesGcm, sealAesGcm } from "@rakazo/core/node/aes-gcm";
 
 /**
  * The local backup file, written and read with Node's streams and crypto. The format itself
@@ -70,9 +71,9 @@ export async function sealer(password: string, kdf: Kdf = DEFAULT_KDF): Promise<
   let pending = Buffer.alloc(0);
   let counter = 0n;
   const seal = (stream: Transform, plain: Buffer, last: boolean) => {
-    const cipher = createCipheriv("aes-256-gcm", key, nonce(counter++, last));
-    cipher.setAAD(header);
-    stream.push(Buffer.concat([cipher.update(plain), cipher.final(), cipher.getAuthTag()]));
+    stream.push(
+      sealAesGcm(plain, key, header, { layout: "ciphertext-tag", nonce: nonce(counter++, last) }),
+    );
   };
   return new Transform({
     construct(done) {
@@ -103,13 +104,11 @@ export function opener(password: string): Transform {
   let counter = 0n;
   const open = (sealed: Buffer, last: boolean) => {
     if (!key || !header || sealed.length < TAG) throw damaged();
-    const decipher = createDecipheriv("aes-256-gcm", key, nonce(counter, last));
-    decipher.setAAD(header);
-    decipher.setAuthTag(sealed.subarray(sealed.length - TAG));
-    const body = decipher.update(sealed.subarray(0, sealed.length - TAG));
-    try {
-      decipher.final();
-    } catch {
+    const body = openAesGcm(sealed, key, header, {
+      layout: "ciphertext-tag",
+      nonce: nonce(counter, last),
+    });
+    if (body === null) {
       // The first chunk cannot tell a wrong password from a changed file; a later one can.
       throw counter === 0n
         ? new BackupFormatError("wrong-password", "Wrong password, or the file was changed.")

@@ -1,5 +1,6 @@
 import { approximateLocation, isoWithOffset, oneLineText } from "@rakazo/contracts";
 import { z } from "zod";
+import type { PhoneReadPlan } from "./dozo-phone-plan.js";
 import { base, instant, text } from "./dozo-phone-protocol-common.js";
 
 export type {
@@ -34,6 +35,20 @@ export const PHONE_PLATFORMS = ["ios", "android"] as const;
 
 export function isPhonePlatform(platform: string): boolean {
   return (PHONE_PLATFORMS as readonly string[]).includes(platform);
+}
+
+const phoneMethods = {
+  phoneCalendarRead: true,
+  phoneCalendarCreate: true,
+  phoneContactsSearch: true,
+  phoneLocation: true,
+  phoneRemindersRead: true,
+  phoneReminderCreate: true,
+} satisfies Record<PhoneReadPlan["request"]["method"], true>;
+
+/** Only phone tools may route to a phone, always with the approved device id. */
+export function isPhoneMethod(method: string): boolean {
+  return Object.hasOwn(phoneMethods, method);
 }
 
 /** How much one contacts search may bring back. */

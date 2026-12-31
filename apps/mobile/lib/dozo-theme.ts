@@ -15,6 +15,7 @@ let bubble: DozoBubble = "bot";
 const listeners = new Set<() => void>();
 // The tokens of each theme, made once: a screen reads them on every render.
 const derived = new WeakMap<DozoTheme, ColorTokens>();
+const neutralLight = new WeakMap<ColorTokens, ColorTokens>();
 
 /** Marks what is chosen and tells every subscriber, the unchanged parts included. */
 export function setDozoChoice(choice: { theme?: DozoTheme | undefined; bubble?: DozoBubble }) {
@@ -73,7 +74,15 @@ export function dozoUserBubble(
   tokens: ColorTokens,
   userBubble: { background: string; foreground: string } | undefined,
 ): ColorTokens {
-  if (bubble === "neutral") return active ? dozoNeutralBubbleTokens(tokens, active.tone) : tokens;
+  if (bubble === "neutral") {
+    if (active?.tone !== "light") return tokens;
+    let result = neutralLight.get(tokens);
+    if (!result) {
+      result = dozoNeutralBubbleTokens(tokens, active.tone);
+      neutralLight.set(tokens, result);
+    }
+    return result;
+  }
   return userBubble
     ? { ...tokens, chatUser: userBubble.background, chatUserForeground: userBubble.foreground }
     : tokens;

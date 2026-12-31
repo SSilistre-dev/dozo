@@ -59,22 +59,12 @@ describePostgres("a run waiting for an account (PostgreSQL)", () => {
       data: { spaceId: id, userId: id, name: "Chef", color: "slate" },
     });
     const thread = await system.thread.create({ data: { spaceId: id, userId: id, botId: bot.id } });
-    const task = await system.task.create({
-      data: {
-        spaceId: id,
-        botId: bot.id,
-        threadId: thread.id,
-        userId: id,
-        prompt: "Hi",
-        status: "running",
-      },
-    });
     const run = await system.run.create({
       data: {
         spaceId: id,
         botId: bot.id,
         threadId: thread.id,
-        taskId: task.id,
+        prompt: "Hi",
         userId: id,
         status: "running",
         trigger: "user",
@@ -222,22 +212,12 @@ describePostgres("a run waiting for an account (PostgreSQL)", () => {
     const held = hold(system, home.run, 2);
     held.out(Date.now() + 3 * HOUR);
     expect(await waitForAccount(held.value, ctx, spent, new Date())).toBe(true);
-    const task = await system.task.create({
-      data: {
-        spaceId: home.spaceId,
-        botId: home.botId,
-        threadId: home.threadId,
-        userId: home.userId,
-        prompt: "From another bot",
-        status: "queued",
-      },
-    });
     const asked = await system.run.create({
       data: {
         spaceId: home.spaceId,
         botId: home.botId,
         threadId: home.threadId,
-        taskId: task.id,
+        prompt: "From another bot",
         userId: home.userId,
         status: "queued",
         trigger: "bot_message",
@@ -261,22 +241,12 @@ describePostgres("a run waiting for an account (PostgreSQL)", () => {
       leaseExpiresAt?: Date;
     },
   ) {
-    const task = await system.task.create({
-      data: {
-        spaceId: home.spaceId,
-        botId: home.botId,
-        threadId: home.threadId,
-        userId: home.userId,
-        prompt: "Other work",
-        status: data.status,
-      },
-    });
     return system.run.create({
       data: {
         spaceId: home.spaceId,
         botId: home.botId,
         threadId: home.threadId,
-        taskId: task.id,
+        prompt: "Other work",
         userId: home.userId,
         ...data,
       },

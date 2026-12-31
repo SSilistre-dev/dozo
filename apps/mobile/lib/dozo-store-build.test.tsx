@@ -28,6 +28,27 @@ describe("the store build flag", () => {
     expect(process.env.EXPO_PUBLIC_DOZO_STORE_BUILD).toBeUndefined();
     expect(storeBuild).toBe(false);
   });
+
+  it.each([true, false])("shows trial cards only outside the store build (%s)", async (store) => {
+    vi.stubEnv("EXPO_PUBLIC_DOZO_STORE_BUILD", store ? "1" : "0");
+    vi.resetModules();
+    try {
+      const { hasVisibleMessagePresentation, messageHasInlineControls } = await import(
+        "./messages/message-presentation"
+      );
+      const { messageRowLayout } = await import("./messages/message-row-layout");
+      const trial = { kind: "trial_upgrade", feature: "media" } as const;
+      const text = { kind: "text", text: "My video" } as const;
+      expect(hasVisibleMessagePresentation([trial])).toBe(!store);
+      expect(hasVisibleMessagePresentation([text, trial])).toBe(true);
+      expect(messageHasInlineControls([text, trial])).toBe(!store);
+      const layout = messageRowLayout([text, trial], { inGroup: false, columnWidth: 390 });
+      expect(layout.menuFullWidth).toBe(!store);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
+  });
 });
 
 describe("plan-limit sentences", () => {

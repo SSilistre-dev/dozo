@@ -151,6 +151,28 @@ it("tells a card answered first elsewhere, a refused answer and a failure apart"
       "1 was no longer waiting, 1 was refused, 1 could not be changed",
     ),
   );
+  expect(document.body.textContent).not.toContain("3 selected");
+});
+
+it("shows a refusal alone as an error too", async () => {
+  await render(
+    vi.fn(async (message: ThreadMessage) => {
+      if (message.id === "a") throw Object.assign(new Error("refused"), { code: "FORBIDDEN" });
+    }),
+  );
+  await click(button("Answer several"));
+  await click(button("Allow once"));
+  await vi.waitFor(() => expect(toast.error).toHaveBeenCalledWith("1 done, 1 was refused"));
+  expect(document.body.textContent).not.toContain("2 selected");
+});
+
+it("closes once no card waits any more, and stays closed for the next ones", async () => {
+  const answer = await render();
+  await click(button("Answer several"));
+  await render(answer, []);
+  await vi.waitFor(() => expect(document.body.textContent).not.toContain("selected"));
+  await render(answer);
+  expect(document.body.textContent).not.toContain("selected");
 });
 
 it("closes without answering", async () => {

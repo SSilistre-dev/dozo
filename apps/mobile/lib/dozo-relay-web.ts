@@ -1,3 +1,4 @@
+import { RELAY_MAX_REQUEST_BODY } from "@rakazo/contracts";
 import type { RelayWebTypes } from "@rakazo/core";
 
 /**
@@ -14,7 +15,14 @@ export class RelayUnsupportedBodyError extends TypeError {
   override name = "RelayUnsupportedBodyError";
 }
 
+function checkRequestSize(bytes: number) {
+  if (bytes > RELAY_MAX_REQUEST_BODY) {
+    throw Object.assign(new RelayUnsupportedBodyError("file is too large"), { status: 413 });
+  }
+}
+
 function streamOf(bytes: Uint8Array): ReadableStream<Uint8Array> {
+  checkRequestSize(bytes.byteLength);
   return new ReadableStream({
     start(controller) {
       if (bytes.length > 0) controller.enqueue(bytes);
@@ -27,6 +35,9 @@ function streamOf(bytes: Uint8Array): ReadableStream<Uint8Array> {
 function requestBody(body: unknown): { stream: ReadableStream<Uint8Array> | null; type?: string } {
   if (body === undefined || body === null) return { stream: null };
   if (typeof body === "string") {
+    // A queued upload can predate the picker's relay limit. Avoid a second full-size copy
+    // if the UTF-16 length alone already exceeds the byte budget.
+    checkRequestSize(body.length);
     return { stream: streamOf(encoder.encode(body)), type: "text/plain;charset=UTF-8" };
   }
   if (body instanceof URLSearchParams) {

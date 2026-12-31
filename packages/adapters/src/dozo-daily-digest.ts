@@ -5,6 +5,7 @@ import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import {
   appendEventInTransaction,
   createThreadMessageInTransaction,
+  lockRows,
   runAsSystem,
   spaceTakesWork,
   THREAD_LOCK_TRANSACTION_OPTIONS,
@@ -13,6 +14,7 @@ import { bestEffort } from "@rakazo/logging";
 import { DOZO_DIGEST_ROUTINE_PROMPT } from "./dozo-daily-digest.prompt.js";
 import { collectDozoDigest } from "./dozo-daily-digest-collect.js";
 import { formatDozoDigest, language, TEXT } from "./dozo-daily-digest-format.js";
+import { lockDozoRoutineChat } from "./dozo-routine-chat.js";
 
 export { collectDozoDigest } from "./dozo-daily-digest-collect.js";
 export type { DozoDigestContent } from "./dozo-daily-digest-format.js";
@@ -86,7 +88,7 @@ export async function saveDozoDailyDigest(
   const changed = await runAsSystem("set an account's daily digest", () =>
     deps.prisma.$transaction(async (tx) => {
       // One save per account at a time, even its first: two would each make a routine.
-      await tx.$queryRaw`SELECT id FROM "user" WHERE id = ${userId} FOR UPDATE`;
+      await lockRows(tx, { user: userId });
       // A routine handed to someone else (its owner left the Space) is no longer this digest.
       const [current] = await tx.$queryRaw<
         Array<{ routineId: string; botId: string; spaceId: string }>
@@ -201,8 +203,16 @@ export async function dozoSendDailyDigest(
   );
   const done = await deps.prisma.$transaction(async (tx) => {
     if (!(await spaceTakesWork(tx, routine.spaceId))) return null;
+    if (text) await lockDozoRoutineChat(tx, routine, thread.id);
     const claimed = await tx.routine.updateMany({
-      where: { id: routine.id, active: true, nextRunAt: scheduledAt },
+      where: {
+        id: routine.id,
+        spaceId: routine.spaceId,
+        userId: routine.userId,
+        botId: bot.id,
+        active: true,
+        nextRunAt: scheduledAt,
+      },
       data: { lastRunAt: now, nextRunAt, ...(nextRunAt ? {} : { active: false }) },
     });
     if (claimed.count !== 1) return null;

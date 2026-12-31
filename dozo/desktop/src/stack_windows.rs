@@ -295,19 +295,38 @@ mod tests {
             .count()
     }
 
+    /// Waits for that many: the marker is written before the inner command starts, and a process
+    /// leaves the system's list a moment after it ended. Says how many there are at the end.
+    async fn pings_become(expected: usize) -> usize {
+        for _ in 0..100 {
+            if pings() == expected {
+                return expected;
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
+        pings()
+    }
+
     #[tokio::test]
     async fn a_contained_process_runs_and_ends_with_what_it_started() {
         let dir = scratch("job");
         let before = pings();
         let (mut child, _) = started(&dir).await;
-        assert_eq!(pings(), before + 1, "the inner command runs");
+        assert_eq!(
+            pings_become(before + 1).await,
+            before + 1,
+            "the inner command runs"
+        );
         end(&mut child);
         tokio::time::timeout(Duration::from_secs(10), child.wait())
             .await
             .unwrap()
             .unwrap();
-        tokio::time::sleep(Duration::from_millis(300)).await;
-        assert_eq!(pings(), before, "the inner command ended with it");
+        assert_eq!(
+            pings_become(before).await,
+            before,
+            "the inner command ended with it"
+        );
     }
 
     #[test]

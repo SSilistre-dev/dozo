@@ -26,7 +26,7 @@ test("site sessions: sign in from the computer's header with control", async ({ 
     "FINDING: while a computer starts or stops, the stack's own address refuses connections for a moment (no container restarts; docker sets up the computer's network); the app retries",
   );
   const world = readWorld();
-  await openBot(page, world.chiefId, "Chief");
+  await openBot(page, world.chiefId, "Dozo");
   await openBotPanel(page);
   await page.getByTestId("computer-preview-open").click();
   await expect(page.getByRole("button", { name: "Take control" })).toBeVisible({

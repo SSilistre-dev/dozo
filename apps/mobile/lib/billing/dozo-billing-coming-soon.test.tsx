@@ -64,8 +64,9 @@ vi.mock("../../components/settings/settings-group", () => ({
     </p>
   ),
 }));
-// Its native colours load Expo; this screen's plan has no end date to show.
-vi.mock("../../components/dozo-plan-end-row", () => ({ DozoPlanEndRow: () => null }));
+vi.mock("../../components/dozo-plan-end-row", () => ({
+  DozoPlanEndRow: ({ end }: { end: { at: string } }) => <p data-plan-end={end.at} />,
+}));
 vi.mock("react-native", () => {
   const View = ({ children }: { children?: ReactNode }) => <div>{children}</div>;
   return {
@@ -146,6 +147,7 @@ describe("mobile Billing while no paid plan is on sale", () => {
     await render(freeOwner);
     const texts = rows().map((candidate) => candidate.textContent ?? "");
     expect(texts.some((text) => /Choose a plan|Change plan/.test(text))).toBe(false);
+    expect(texts.some((text) => text.startsWith("Shared space | Free | "))).toBe(true);
     const soon = row("Premium | Coming soon");
     expect(soon).toBeDefined();
     expect(soon?.dataset).toMatchObject({ opens: "no", chevron: "" });
@@ -180,6 +182,36 @@ describe("mobile Billing while no paid plan is on sale", () => {
     await render({ ...freeOwner, canManage: false });
     const texts = rows().map((candidate) => candidate.textContent ?? "");
     expect(texts.some((text) => /Choose a plan|Change plan|Coming soon/.test(text))).toBe(false);
+  });
+
+  it("does not sell a coming-soon tier as a cancelled trial's renewal", async () => {
+    await render({
+      ...freeOwner,
+      state: "trialing",
+      byokPriceCents: 1500,
+      cancelAtPeriodEnd: true,
+      trialEndsAt: "2027-03-04T00:00:00Z",
+    });
+    expect(row("Renew plan")).toBeUndefined();
+    expect(rows().some((item) => item.textContent?.startsWith("Ends | "))).toBe(true);
+  });
+
+  it.each([false, true])("shows the trial end once with planEnd present (%s)", async (hasEnd) => {
+    const at = "2027-03-04T00:00:00Z";
+    await render({
+      ...freeOwner,
+      state: "trialing",
+      standardComputerHours: true,
+      trialEndsAt: at,
+      planEnd: hasEnd ? { at, renews: false } : undefined,
+    });
+    expect(container.querySelector("[data-plan-end]")?.getAttribute("data-plan-end")).toBe(
+      hasEnd ? at : undefined,
+    );
+    expect(rows().filter((item) => item.textContent?.startsWith("Trial ends | "))).toHaveLength(
+      hasEnd ? 0 : 1,
+    );
+    expect(row("Standard hours by computer")?.dataset.opens).toBe("yes");
   });
 
   it("shows nothing of it in the App Store build: no plan, price or coming soon", async () => {

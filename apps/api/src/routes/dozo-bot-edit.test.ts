@@ -51,6 +51,17 @@ describe("requireBotRunEditor", () => {
     expect(requireSpaceOwner).toHaveBeenCalledWith(expect.anything(), actor);
   });
 
+  it.each([{ isPrimary: true }, { proactiveEnabled: true }])(
+    "protects another member's assistant settings before applying %o",
+    async (settings) => {
+      const denied = new Error("not the Space owner");
+      requireSpaceOwner.mockRejectedValueOnce(denied);
+      await expect(
+        requireBotRunEditor(db(), actor, bot, { botId: "bot", ...settings }),
+      ).rejects.toBe(denied);
+    },
+  );
+
   it("leaves names, looks and unchanged settings open to every member", async () => {
     await requireBotRunEditor(db(), actor, bot, {
       botId: "bot",

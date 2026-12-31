@@ -11,6 +11,7 @@ import {
 } from "./dozo-bot-trust.js";
 import { CHAT_ALLOW } from "./dozo-chat-allow.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
+import { approvalModeForRunContext } from "./runs/assembly/run-context.js";
 import { createRunTrustLoaders } from "./runs/assembly/run-trust.js";
 
 const AUTO = { enabled: true, skipApprovals: false };
@@ -21,11 +22,22 @@ const ctxWith = (preference: { enabled: boolean; skipApprovals: boolean }) =>
 
 describe("dozoBotTrustPreference", () => {
   it("asks in every mode for a bot that always asks, and says so", async () => {
-    for (const preference of [AUTO, NEVER]) {
+    for (const preference of [AUTO, NEVER, { ...NEVER, awayMode: "never" as const }]) {
       const effective = dozoBotTrustPreference("always_ask", preference);
       expect(approvalModeFromPreference(effective)).toBe("ask");
+      expect(approvalModeFromPreference(effective, { direct: false })).toBe("ask");
       expect(await dozoBotAlwaysAsks(ctxWith(effective))).toBe(true);
     }
+  });
+
+  it("keeps a trusted bot's away restriction after outside steering", async () => {
+    const preference = dozoBotTrustPreference("trusted", { ...AUTO, awayMode: "ask" });
+    const ctx = ctxWith(preference);
+    ctx.trust.directOwnerChatRun = true;
+    ctx.trust.receivedAwaySteering = async () => false;
+    expect(await approvalModeForRunContext(ctx)).toBe("never");
+    ctx.trust.receivedAwaySteering = async () => true;
+    expect(await approvalModeForRunContext(ctx)).toBe("ask");
   });
 
   it("never asks for a trusted bot, and keeps the member's mode by default", async () => {
@@ -71,7 +83,12 @@ describe("a trusted bot in the run's trust loaders (run-trust.ts)", () => {
     userActionAutoReviewPreference: { findUnique: async () => null },
     actionAutoReviewPreference: { findUnique: async () => null },
   };
-  const mode = async (trigger: string, ownerStartedRun: boolean, messagingChannelRun = false) =>
+  const mode = async (
+    trigger: string,
+    ownerStartedRun: boolean,
+    messagingChannelRun = false,
+    directOwnerChatRun?: boolean,
+  ) =>
     approvalModeFromPreference(
       await createRunTrustLoaders({ prisma: db } as never, {
         run: { userId: "owner", spaceId: "space", trigger, threadId: "thread" },
@@ -79,6 +96,7 @@ describe("a trusted bot in the run's trust loaders (run-trust.ts)", () => {
         botId: "bot",
         taskPrompt: "Tidy the inbox",
         ownerStartedRun,
+        directOwnerChatRun,
         messagingChannelRun,
         sourceMessage: null,
         connectedPlugins: [],
@@ -91,8 +109,31 @@ describe("a trusted bot in the run's trust loaders (run-trust.ts)", () => {
 
   it("keeps the owner's own mode in a chat app's run, a webhook's or another bot's", async () => {
     expect(await mode("messaging", true, true)).toBe("auto");
+    expect(await mode("messaging", true, false, false)).toBe("auto");
     expect(await mode("webhook", false)).toBe("auto");
     expect(await mode("bot_message", false)).toBe("auto");
+  });
+
+  it("holds a routine to Always ask even when the member picked Never ask while away", async () => {
+    const never = { findUnique: async () => ({ ...NEVER, awayMode: "never" }) };
+    const prisma = {
+      ...db,
+      $queryRaw: async () => [{ level: "always_ask" }],
+      userActionAutoReviewPreference: never,
+      actionAutoReviewPreference: never,
+    };
+    const trust = createRunTrustLoaders({ prisma } as never, {
+      run: { userId: "owner", spaceId: "space", trigger: "routine", threadId: "thread" },
+      runId: "run",
+      botId: "bot",
+      taskPrompt: "Tidy the inbox",
+      ownerStartedRun: true,
+      messagingChannelRun: false,
+      sourceMessage: null,
+    });
+    const ctx = { trust } as RunContext;
+    expect(await approvalModeForRunContext(ctx)).toBe("ask");
+    expect(await dozoBotAlwaysAsks(ctx)).toBe(true);
   });
 });
 

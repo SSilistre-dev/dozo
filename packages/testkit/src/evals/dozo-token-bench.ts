@@ -178,7 +178,11 @@ export async function runBenchTask(task: BenchTask, pricing?: EvalPricing) {
     )) {
       if (event.type === "done") answer = event.text ?? "";
     }
-    history.push({ role: "user", content: turn.prompt }, { role: "assistant", content: answer });
+    const id = `${task.id}-turn-${index + 1}`;
+    history.push(
+      { id: `${id}-user`, role: "user", content: turn.prompt },
+      { id: `${id}-bot`, role: "assistant", content: answer },
+    );
   }
   // The fake reports every bucket on every call, so these sums are never partial.
   const total = (key: "inputTokens" | "outputTokens" | "cacheReadTokens" | "cacheWriteTokens") =>

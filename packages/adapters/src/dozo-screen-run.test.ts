@@ -1,6 +1,7 @@
 import type { AutoReviewProvider, AutoReviewResult } from "@rakazo/adapter-kit";
 import type * as Db from "@rakazo/db";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fileWriteSandbox } from "./dozo-gate-context.test-support.js";
 import { markReadOutsideContent } from "./runs/assembly/run-context.js";
 import { gateToolCall } from "./runs/tools/run-tool-gate.js";
 import type { ToolRequest } from "./runs/tools/run-tool-request.js";
@@ -115,6 +116,7 @@ function context(
   const ownerStartedRun = trigger === "user";
   return {
     deps: {
+      sandbox: fileWriteSandbox,
       autoReview: reviewer(options.review ?? "pass"),
       prisma: {
         space: {
@@ -162,7 +164,7 @@ function context(
     thread: { id: "thread-1" },
     task: { prompt: "Fill in the form" },
     secrets: [],
-    computer: { checkpoint: { flush: async () => {} } },
+    computer: { get: async () => ({ id: "computer-1" }), checkpoint: { flush: async () => {} } },
     settleRunningHelpers: async () => {},
     context: { signal: new AbortController().signal },
     source: { ownerStartedRun, messagingChannelRun: run === "channel" },

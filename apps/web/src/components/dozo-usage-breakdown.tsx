@@ -1,6 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
-import type { DozoUsageGroup, DozoUsageGrouping } from "@rakazo/contracts";
+import type { DozoUsageGrouping } from "@rakazo/contracts";
 import { dozoLocalDay } from "@rakazo/core";
+import { dozoUsageDisplay } from "@rakazo/core/dozo-account-settings";
 import { Button, ToggleGroup, ToggleGroupItem } from "@rakazo/ui-web";
 import {
   Table,
@@ -19,8 +20,6 @@ import { downloadArtifactBytes } from "../lib/pages/artifact-open";
 import { useSpaceQueries } from "../lib/query/query";
 import { UsageSettingsPanel as UpstreamUsageSettingsPanel } from "../pages/settings/UsageSettingsPanel";
 import { IconTooltip } from "./IconTooltip";
-
-const DAY_KEY = /^\d{4}-\d{2}-\d{2}$/;
 
 /**
  * Settings > Usage: upstream's panel, which loads its own totals, then the caller's spend grouped
@@ -44,19 +43,17 @@ export function DozoUsageBreakdown() {
   const { t, i18n } = useLingui();
   const queries = useSpaceQueries();
   const [chosen, setBy] = useState<DozoUsageGrouping>("model");
-  // Only an owner whose Space has other members is offered the person grouping; if that stops
-  // being true while it is open, the table falls back to the model grouping.
   const { data: scope } = useQuery(queries.dozoUsage.scope.queryOptions());
-  const by = chosen === "person" && !scope?.person ? "model" : chosen;
+  const { by, number, cost, name, detail } = dozoUsageDisplay(chosen, scope?.person, i18n.locale, {
+    unknown: t`Unknown`,
+    noBot: t`No bot`,
+    noRoutine: t`No routine`,
+    deleted: t`Deleted`,
+  });
   const { data, isPlaceholderData } = useQuery({
     ...queries.dozoUsage.breakdown.queryOptions({ input: { by } }),
     placeholderData: keepPreviousData,
   });
-  const count = new Intl.NumberFormat(i18n.locale);
-  const usd = new Intl.NumberFormat(i18n.locale, { style: "currency", currency: "USD" });
-  const number = (value: number | null) => (value == null ? "—" : count.format(value));
-  const cost = (value: number | null) =>
-    value == null ? "—" : value > 0 && value < 0.01 ? `<${usd.format(0.01)}` : usd.format(value);
   const groupings: Array<[DozoUsageGrouping, string]> = [
     ["model", t`Model`],
     ["bot", t`Bot`],
@@ -64,21 +61,6 @@ export function DozoUsageBreakdown() {
     ["day", t`Day`],
     ...(scope?.person ? ([["person", t`Person`]] as Array<[DozoUsageGrouping, string]>) : []),
   ];
-  const dayFormat = new Intl.DateTimeFormat(i18n.locale, {
-    timeZone: "UTC",
-    weekday: "short",
-    month: "short",
-    day: "numeric",
-  });
-  const name = (group: DozoUsageGroup) => {
-    // The previous grouping stays on screen while this one loads, so its keys are not days yet.
-    if (by === "day" && DAY_KEY.test(group.key))
-      return dayFormat.format(new Date(`${group.key}T00:00:00Z`));
-    if (group.state === "unknown") return t`Unknown`;
-    if (group.state === "none") return by === "bot" ? t`No bot` : t`No routine`;
-    return group.name ?? "—";
-  };
-  const detail = (group: DozoUsageGroup) => (group.state === "deleted" ? t`Deleted` : group.detail);
   const mostSpent = Math.max(0, ...(data ?? []).map((group) => group.costUsd ?? 0));
 
   async function download() {

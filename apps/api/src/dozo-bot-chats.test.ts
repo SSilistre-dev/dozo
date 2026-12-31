@@ -18,6 +18,7 @@ import {
   listChats,
   renameChat,
 } from "./dozo-bot-chats.js";
+import { dashboardCardForChat, dashboardChatBots } from "./dozo-bot-chats-store.js";
 import type { RouterContext } from "./routes/context.js";
 
 const mocks = vi.hoisted(() => ({ resolveThreadTarget: vi.fn(), stopThreadRuns: vi.fn() }));
@@ -56,10 +57,11 @@ function fakeDb(
   const db = {
     $queryRaw: vi.fn(async (strings: TemplateStringsArray, ...values: unknown[]) => {
       const text = record(strings, values);
-      if (text.startsWith("SELECT count(*)"))
+      if (text.startsWith('SELECT count(c."threadId")'))
         return [{ open: options.open ?? 0, total: options.total ?? options.open ?? 0 }];
-      if (text.includes("FOR NO KEY UPDATE")) return options.botGone ? [] : [{ id: values[0] }];
-      return row ? [row] : [];
+      if (text.includes("FOR NO KEY UPDATE"))
+        return options.botGone ? [] : (values[2] as string[]).map((id) => ({ id }));
+      return row ? [{ ...row, visible: true, role: "member" }] : [];
     }),
     $executeRaw: vi.fn(async (strings: TemplateStringsArray, ...values: unknown[]) => {
       const text = record(strings, values);
@@ -92,7 +94,11 @@ const chat = (overrides: Partial<Row> = {}): Row => ({
 
 beforeEach(() => {
   mocks.resolveThreadTarget.mockReset();
-  mocks.resolveThreadTarget.mockResolvedValue({ kind: "bot", threadId: "thread-main" });
+  mocks.resolveThreadTarget.mockResolvedValue({
+    kind: "bot",
+    threadId: "thread-main",
+    bot: { conversationMode: "shared" },
+  });
 });
 
 describe("DozoBotChatName", () => {
@@ -107,6 +113,44 @@ describe("DozoBotChatName", () => {
 /** The filter that leaves out bots shared only with other people. */
 const VISIBLE = expect.objectContaining({
   strings: expect.arrayContaining([expect.stringContaining("bot_members")]),
+});
+
+it("matches each extra chat to its visible bot even for cards without a run", async () => {
+  const bot = { id: "bot-1", name: "Chef", color: "slate" };
+  const db = {
+    $queryRaw: vi
+      .fn()
+      .mockResolvedValueOnce([
+        { threadId: "chat-a", ...bot },
+        { threadId: "chat-b", ...bot },
+      ])
+      .mockResolvedValueOnce([]),
+  };
+  const chats = await dashboardChatBots(db as never, actor, false);
+  expect([...chats]).toEqual([
+    ["chat-a", bot],
+    ["chat-b", bot],
+  ]);
+  expect(db.$queryRaw).toHaveBeenCalledTimes(1);
+  expect(await dashboardChatBots(db as never, actor, false, "message-1")).toEqual(new Map());
+  expect(db.$queryRaw.mock.calls[1]?.slice(1)).toEqual([
+    actor.spaceId,
+    VISIBLE,
+    "message-1",
+    "message-1",
+  ]);
+});
+
+it("keeps a card and any run it names in the same extra chat with the same bot", () => {
+  const run = { id: "run", botId: "bot", threadId: "chat" };
+  const message = { threadId: "chat", botId: null, runId: run.id };
+  expect(dashboardCardForChat("bot", { ...message, runId: null }, null)).toBe(true);
+  expect(dashboardCardForChat("bot", message, run)).toBe(true);
+  expect(dashboardCardForChat("bot", { ...message, botId: "other" }, run)).toBe(false);
+  expect(dashboardCardForChat("bot", message, null)).toBe(false);
+  expect(dashboardCardForChat("bot", message, { ...run, id: "other" })).toBe(false);
+  expect(dashboardCardForChat("bot", message, { ...run, botId: "other" })).toBe(false);
+  expect(dashboardCardForChat("bot", message, { ...run, threadId: "other" })).toBe(false);
 });
 
 describe("listChats", () => {
@@ -128,6 +172,7 @@ describe("listChats", () => {
     };
     expect(await may(shared)).toBe(false);
     expect(await may({ ...shared, mine: true })).toBe(true);
+    expect(await may({ ...shared, mine: true, botArchived: true }, true)).toBe(false);
     expect(await may({ ...shared, botUserId: "user-me" })).toBe(true);
     expect(await may(shared, true)).toBe(true);
     expect(await may({ ...shared, spaceRole: "editor" })).toBe(true);
@@ -193,6 +238,8 @@ describe("createChat", () => {
     });
     expect(made).toMatchObject({ id: "thread-new", botId: "bot-1", name: "Garden" });
     expect(statements[0]?.text).toContain("FOR NO KEY UPDATE");
+    expect(statements[0]?.values[0]).toMatchObject({ values: [actor.spaceId] });
+    expect(statements[0]?.values[2]).toEqual(["bot-1"]);
   });
 
   it("refuses a bot archived or deleted since the caller's check", async () => {
@@ -226,6 +273,7 @@ describe("createChat", () => {
       total: DOZO_BOT_CHATS_TOTAL_MAX,
     });
     const chatBack = await archiveChat(back.db as never, actor, {
+      botId: "bot-1",
       chatId: "thread-2",
       archived: false,
     });
@@ -234,39 +282,38 @@ describe("createChat", () => {
 });
 
 describe("renameChat and archiveChat", () => {
+  const target = { botId: "bot-1", chatId: "thread-2" };
+
   it("renames a chat of the Space and refuses one it cannot find", async () => {
-    const { db } = fakeDb({ row: chat() });
-    expect((await renameChat(db as never, actor, { chatId: "thread-2", name: "Taxes" })).name).toBe(
-      "Taxes",
-    );
+    const { db, statements } = fakeDb({ row: chat() });
+    expect((await renameChat(db as never, actor, { ...target, name: "Taxes" })).name).toBe("Taxes");
+    expect(statements[0]?.values[2]).toEqual([target.botId]);
+    expect(statements[1]?.values.at(-1)).toMatchObject({
+      values: [target.botId],
+      strings: expect.arrayContaining([expect.stringContaining("FOR NO KEY UPDATE OF c")]),
+    });
     const missing = fakeDb({ row: null }).db;
     await expect(
-      renameChat(missing as never, actor, { chatId: "nope", name: "Taxes" }),
+      renameChat(missing as never, actor, { botId: "bot-1", chatId: "nope", name: "Taxes" }),
     ).rejects.toBeInstanceOf(IsolationError);
   });
 
   it("changes nothing when the chat is already as asked", async () => {
     const { db } = fakeDb({ row: chat({ archivedAt: createdAt }) });
-    await archiveChat(db as never, actor, { chatId: "thread-2", archived: true });
+    await archiveChat(db as never, actor, { ...target, archived: true });
     expect(db.$executeRaw).not.toHaveBeenCalled();
   });
 
   it("archives freely, and brings one back only while there is room", async () => {
     const open = fakeDb({ row: chat(), open: DOZO_BOT_CHATS_MAX });
-    const archived = await archiveChat(open.db as never, actor, {
-      chatId: "thread-2",
-      archived: true,
-    });
+    const archived = await archiveChat(open.db as never, actor, { ...target, archived: true });
     expect(archived.archivedAt).toBe("2026-11-21T10:00:00.000Z");
     const full = fakeDb({ row: chat({ archivedAt: createdAt }), open: DOZO_BOT_CHATS_MAX });
     await expect(
-      archiveChat(full.db as never, actor, { chatId: "thread-2", archived: false }),
+      archiveChat(full.db as never, actor, { ...target, archived: false }),
     ).rejects.toBeInstanceOf(DozoBotChatsLimitError);
     const room = fakeDb({ row: chat({ archivedAt: createdAt }), open: 1 });
-    const back = await archiveChat(room.db as never, actor, {
-      chatId: "thread-2",
-      archived: false,
-    });
+    const back = await archiveChat(room.db as never, actor, { ...target, archived: false });
     expect(back.archivedAt).toBeNull();
   });
 
@@ -274,12 +321,12 @@ describe("renameChat and archiveChat", () => {
     const clears = (statements: Sql[]) =>
       statements.filter((sql) => sql.text.startsWith("DELETE FROM dozo_chat_allows"));
     const open = fakeDb({ row: chat() });
-    await archiveChat(open.db as never, actor, { chatId: "thread-2", archived: true });
+    await archiveChat(open.db as never, actor, { ...target, archived: true });
     expect(clears(open.statements)).toEqual([
       { text: 'DELETE FROM dozo_chat_allows WHERE "threadId" = ?', values: ["thread-2"] },
     ]);
     const back = fakeDb({ row: chat({ archivedAt: createdAt }), open: 1 });
-    await archiveChat(back.db as never, actor, { chatId: "thread-2", archived: false });
+    await archiveChat(back.db as never, actor, { ...target, archived: false });
     expect(clears(back.statements)).toEqual([]);
   });
 });
@@ -380,7 +427,7 @@ describe("dozoBotChatRoutes", () => {
     const db = fakeDb({ row: chat() }).db;
     const prisma = {
       ...db,
-      $transaction: vi.fn(async (work: (tx: unknown) => unknown) => work(db)),
+      $transaction: vi.fn(async (work: (tx: unknown) => unknown) => work(prisma)),
       bot: { findFirst: vi.fn(async () => ({ id: "bot-1", userId: "user-me" })) },
       routine: {
         findFirst: vi.fn(async () => ({
@@ -389,7 +436,7 @@ describe("dozoBotChatRoutes", () => {
           botId: "bot-1",
           threadId: null,
         })),
-        update: vi.fn(async () => ({})),
+        updateMany: vi.fn(async () => ({ count: 1 })),
       },
     };
     const routes = dozoBotChatRoutes({
@@ -443,18 +490,33 @@ describe("where a routine posts", () => {
     found = true,
     bot: Record<string, unknown> = {},
     userId = "user-me",
+    memberUserId: string | null = null,
   ) {
-    const update = vi.fn(async () => ({}));
+    const update = vi.fn(async () => ({ count: 1 }));
     const publishSpaceChange = vi.fn(async () => undefined);
     const prisma = {
+      $transaction: vi.fn(async (work: (tx: unknown) => unknown) => work(prisma)),
       routine: {
         findFirst: vi.fn(async () =>
-          found ? { id: "routine-1", userId, botId: "bot-1", threadId } : null,
+          found ? { id: "routine-1", userId, botId: "bot-1", threadId, memberUserId } : null,
         ),
-        update,
+        updateMany: update,
       },
       bot: { findFirst: vi.fn(async () => ({ id: "bot-1", userId: "maker", ...bot })) },
-      $queryRaw: vi.fn(async (_strings: TemplateStringsArray, ...values: unknown[]) => {
+      $queryRaw: vi.fn(async (strings: TemplateStringsArray, ...values: unknown[]) => {
+        if (/FOR (KEY SHARE|NO KEY UPDATE)/.test(strings.join("")))
+          return (values[2] as string[]).map((id) => ({ id }));
+        if (strings.join("").includes("AS mine")) {
+          const [caller, , member, reader, thread, spaceId] = values as string[];
+          if (!thread || member !== actor.userId) return [];
+          const chat = chats[thread];
+          return chat &&
+            chat.spaceId === spaceId &&
+            caller === actor.userId &&
+            reader === actor.userId
+            ? [{ botId: chat.botId, archivedAt: chat.archived ? createdAt : null, visible: true }]
+            : [];
+        }
         const [thread, botId, spaceId] = values as [string, string, string];
         const chat = chats[thread];
         return chat && chat.botId === botId && chat.spaceId === spaceId
@@ -486,7 +548,7 @@ describe("where a routine posts", () => {
         bot: { archivedAt: null },
         AND: [routineActorVisibleWhere("user-me")],
       },
-      select: { id: true, userId: true, botId: true, threadId: true },
+      select: { id: true, userId: true, botId: true, threadId: true, memberUserId: true },
     });
     expect(mocks.resolveThreadTarget).toHaveBeenCalledWith(expect.anything(), actor, {
       botId: "bot-1",
@@ -509,21 +571,61 @@ describe("where a routine posts", () => {
   });
 
   it("points a routine at an open extra chat of its bot or back at the main chat, and signals", async () => {
+    const scope = {
+      id: "routine-1",
+      spaceId: "space-1",
+      userId: "user-me",
+      botId: "bot-1",
+      memberUserId: null,
+      bot: { archivedAt: null, conversationMode: "shared" },
+    };
     const one = service(null, space);
     expect(
       await one.chats.setRoutineChat(actor, { routineId: "routine-1", chatId: "garden" }),
     ).toEqual({ chatId: "garden", editable: true });
     expect(one.update).toHaveBeenCalledWith({
-      where: { id: "routine-1" },
+      where: { ...scope, threadId: null },
       data: { threadId: "garden" },
     });
     expect(one.publishSpaceChange).toHaveBeenCalledWith("space-1", "routines");
     const back = service("garden", space);
     await back.chats.setRoutineChat(actor, { routineId: "routine-1", chatId: null });
     expect(back.update).toHaveBeenCalledWith({
-      where: { id: "routine-1" },
+      where: { ...scope, threadId: "garden" },
       data: { threadId: null },
     });
+  });
+
+  it("keeps private routines and private bots out of the shared chat picker", async () => {
+    const input = { routineId: "routine-1" };
+    const own = service(null, space, true, {}, actor.userId, actor.userId);
+    const hidden = { chatId: null, editable: false };
+    expect(await own.chats.routineChat(actor, input)).toEqual(hidden);
+    await expect(
+      own.chats.setRoutineChat(actor, { ...input, chatId: "garden" }),
+    ).rejects.toBeInstanceOf(IsolationError);
+    expect(own.update).not.toHaveBeenCalled();
+    mocks.resolveThreadTarget.mockResolvedValue({
+      kind: "bot",
+      threadId: "member-main",
+      bot: { conversationMode: "private" },
+    });
+    const prior = service("garden", space);
+    expect(await prior.chats.routineChat(actor, input)).toEqual(hidden);
+    await expect(
+      prior.chats.setRoutineChat(actor, { ...input, chatId: null }),
+    ).rejects.toBeInstanceOf(IsolationError);
+    expect(prior.update).not.toHaveBeenCalled();
+    expect(prior.prisma.$queryRaw).not.toHaveBeenCalled();
+  });
+
+  it("does not announce a change when the routine left the shared chat before the write", async () => {
+    const prior = service("garden", space);
+    prior.update.mockResolvedValueOnce({ count: 0 });
+    await expect(
+      prior.chats.setRoutineChat(actor, { routineId: "routine-1", chatId: null }),
+    ).rejects.toBeInstanceOf(IsolationError);
+    expect(prior.publishSpaceChange).not.toHaveBeenCalled();
   });
 
   it("refuses anyone but the routine's owner while they may edit the bot, and says so", async () => {

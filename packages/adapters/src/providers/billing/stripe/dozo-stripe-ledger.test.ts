@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { ResponseBodyTooLargeError } from "@rakazo/core";
 import { describe, expect, it, vi } from "vitest";
 import {
   DOZO_LEDGER_LOOKBACK_MS,
@@ -6,6 +7,7 @@ import {
   DOZO_LEDGER_MAX_PAGES,
   DozoStripeLedger,
 } from "./dozo-stripe-ledger.js";
+import { STRIPE_API_VERSION } from "./stripe-billing.js";
 
 const range = { from: new Date("2026-11-01T00:00:00Z"), to: new Date("2026-11-19T00:00:00Z") };
 const at = (month: number, day: number) => Math.floor(Date.UTC(2026, month - 1, day) / 1000);
@@ -203,7 +205,11 @@ describe("the payment ledger", () => {
       expect(url.searchParams.get("expand[]")).toBe(
         url.pathname === "/v1/invoices" ? "data.payments" : "data.refunds",
       );
-      expect(new Headers(init.headers).get("authorization")).toBe("Bearer sk_test_fixture");
+      const headers = new Headers(init.headers);
+      expect(headers.get("authorization")).toBe("Bearer sk_test_fixture");
+      expect(headers.get("stripe-version")).toBe(STRIPE_API_VERSION);
+      expect(headers.get("accept")).toBe("application/json");
+      expect(init.redirect).toBe("error");
       expect(init.signal).toBeInstanceOf(AbortSignal);
     }
   });
@@ -274,6 +280,64 @@ describe("the payment ledger", () => {
       );
     expect(error?.message).toBe("Payment ledger read failed (401)");
     expect(refused).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps Stripe's refusal and retry delay even if discarding its body fails", async () => {
+    const cancel = vi.fn(async () => {
+      throw new Error("stream closed");
+    });
+    const reader = new DozoStripeLedger({
+      secretKey: "sk_test_fixture",
+      fetch: async () =>
+        new Response(new ReadableStream({ cancel }), {
+          status: 403,
+          headers: { "Retry-After": "7" },
+        }),
+    });
+    await expect(reader.read(range, accounts)).rejects.toMatchObject({
+      message: "Payment ledger read failed (403)",
+      status: 403,
+      retryAfterMs: 7_000,
+    });
+    expect(cancel).toHaveBeenCalledTimes(2);
+  });
+
+  it("retries only the interrupted list and preserves its transport failure", async () => {
+    const interrupted = new TypeError("connection closed");
+    const fetch = vi.fn(async (url: string | URL | Request) => {
+      if (String(url).includes("/invoices?")) throw interrupted;
+      return Response.json({ data: [], has_more: false });
+    });
+    const reader = new DozoStripeLedger({ secretKey: "sk_test_fixture", fetch });
+    await expect(reader.read(range, accounts)).rejects.toBe(interrupted);
+    const paths = fetch.mock.calls.map(([url]) => new URL(String(url)).pathname);
+    expect(paths.filter((path) => path === "/v1/invoices")).toHaveLength(3);
+    expect(paths.filter((path) => path === "/v1/charges")).toHaveLength(1);
+  });
+
+  it("accepts an expanded page up to the ledger limit and cancels a larger one", async () => {
+    const max = 8 * 1024 * 1024;
+    let length = max;
+    const cancel = vi.fn();
+    const page = new TextEncoder().encode(JSON.stringify({ data: [], has_more: false }));
+    const reader = new DozoStripeLedger({
+      secretKey: "sk_test_fixture",
+      fetch: async () => {
+        const body = new ReadableStream({
+          start(controller) {
+            controller.enqueue(page);
+            controller.close();
+          },
+          cancel,
+        });
+        return new Response(body, { headers: { "Content-Length": String(length) } });
+      },
+    });
+    expect((await reader.read(range, accounts)).partial).toBe(false);
+    expect(cancel).not.toHaveBeenCalled();
+    length++;
+    await expect(reader.read(range, accounts)).rejects.toBeInstanceOf(ResponseBodyTooLargeError);
+    expect(cancel).toHaveBeenCalled();
   });
 });
 

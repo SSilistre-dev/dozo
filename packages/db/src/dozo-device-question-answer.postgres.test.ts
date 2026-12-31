@@ -46,7 +46,13 @@ describePostgres("a question from an agent on the person's computer (PostgreSQL)
       });
     };
     await system.member.create({
-      data: { id: `m-${ownerId}`, organizationId: ownerId, userId: ownerId, role: "owner", createdAt },
+      data: {
+        id: `m-${ownerId}`,
+        organizationId: ownerId,
+        userId: ownerId,
+        role: "owner",
+        createdAt,
+      },
     });
     await system.space.create({
       data: { id: spaceId, organizationId: ownerId, name: "Team", createdByUserId: ownerId },
@@ -69,23 +75,13 @@ describePostgres("a question from an agent on the person's computer (PostgreSQL)
       data: { spaceId, userId, name: "Coder", color: "slate" },
     });
     const thread = await system.thread.create({ data: { spaceId, userId, botId: bot.id } });
-    const task = await system.task.create({
-      data: {
-        spaceId,
-        userId,
-        botId: bot.id,
-        threadId: thread.id,
-        prompt: "Fix the tests",
-        status: "waiting_input",
-      },
-    });
     const run = await system.run.create({
       data: {
         spaceId,
         userId,
         botId: bot.id,
         threadId: thread.id,
-        taskId: task.id,
+        prompt: "Fix the tests",
         status: "waiting_input",
         trigger: "user",
       },

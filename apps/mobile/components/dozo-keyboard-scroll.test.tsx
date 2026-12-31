@@ -27,7 +27,7 @@ vi.mock("react-native", () => ({
   ScrollView: ({ children }: { children?: ReactNode }) => <section>{children}</section>,
 }));
 
-import { DozoKeyboardScroll, useDozoKeyboardOpen } from "./dozo-keyboard-scroll";
+import { DozoKeyboardAside, DozoKeyboardScroll, useDozoKeyboardOpen } from "./dozo-keyboard-scroll";
 
 let root: Root;
 let container: HTMLDivElement;
@@ -47,6 +47,14 @@ it("lays the form out in a keyboard-avoiding view that pads below it", async () 
   expect(container.innerHTML).toBe(
     '<div data-kav="padding" data-offset="true"><section>form</section></div>',
   );
+});
+
+it("shows the links under a form only while the keyboard is down", async () => {
+  await act(async () => root.render(<DozoKeyboardAside>links</DozoKeyboardAside>));
+  expect(container.textContent).toBe("links");
+  keyboard.visible = true;
+  await act(async () => root.render(<DozoKeyboardAside>links</DozoKeyboardAside>));
+  expect(container.textContent).toBe("");
 });
 
 it.each([true, false])("reports the keyboard as open: %s", async (visible) => {

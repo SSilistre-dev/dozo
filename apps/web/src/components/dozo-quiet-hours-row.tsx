@@ -10,9 +10,9 @@ import {
   DOZO_DEFAULT_QUIET_RANGE,
   DOZO_QUIET_DAY_PRESETS,
   DOZO_WEEKDAYS,
-  dozoQuietDayList,
   dozoQuietDayPreset,
   dozoQuietHasDay,
+  dozoQuietHoursDisplay,
   dozoQuietToggleDay,
   dozoWeekdayName,
 } from "@rakazo/core";
@@ -32,7 +32,6 @@ import { toastError } from "../lib/dozo-error-text";
 import { useSave, useSpaceQueries } from "../lib/query/query";
 import { SettingsRow } from "./settings/SettingsRows";
 
-const HOUR_MINUTES = Array.from({ length: 24 }, (_, hour) => hour * 60);
 /** The days choice that opens the single days. */
 const CUSTOM = "custom";
 
@@ -76,22 +75,12 @@ export function DozoQuietHoursRow() {
   const [openDays, setOpenDays] = useState<number | null>(null);
   const ranges = save.pending ? (save.input ?? []) : (quiet.data?.ranges ?? []);
   const suggested = suggest.data?.ranges ?? null;
-  const time = new Intl.DateTimeFormat(i18n.locale, {
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "UTC",
-  });
-  const label = (minute: number) => time.format(new Date(Date.UTC(2000, 0, 1, 0, minute)));
   const presetLabel: Record<DozoQuietDayPreset, string> = {
     ALL: t`Every day`,
     WEEKDAYS: t`Weekdays`,
     WEEKEND: t`Weekends`,
   };
-  const daysLabel = (days: number) => {
-    const preset = dozoQuietDayPreset(days);
-    return preset ? presetLabel[preset] : dozoQuietDayList(days, i18n.locale);
-  };
-  const span = (range: DozoQuietRange) => `${label(range.startMinute)} – ${label(range.endMinute)}`;
+  const { daysLabel, span, edgeOptions } = dozoQuietHoursDisplay(i18n.locale, presetLabel);
   const change = (index: number, range: DozoQuietRange) =>
     save.run(ranges.map((entry, at) => (at === index ? range : entry)));
 
@@ -101,20 +90,12 @@ export function DozoQuietHoursRow() {
     side: "startMinute" | "endMinute",
     name: string,
   ) => {
-    const other = side === "startMinute" ? range.endMinute : range.startMinute;
-    const options = HOUR_MINUTES.includes(range[side])
-      ? HOUR_MINUTES
-      : [...HOUR_MINUTES, range[side]].sort((a, b) => a - b);
     return (
       <OptionSelect
         aria-label={name}
         value={String(range[side])}
         disabled={save.pending}
-        options={options.map((minute) => ({
-          value: String(minute),
-          label: label(minute),
-          disabled: minute === other,
-        }))}
+        options={edgeOptions(range, side)}
         onValueChange={(value) => change(index, { ...range, [side]: Number(value) })}
         className="w-28"
       />

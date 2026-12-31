@@ -7,12 +7,12 @@ import type { PrismaClient } from "@rakazo/db";
 import {
   appendEventInTransaction,
   asSystem,
-  createBoardEvents,
   createDb,
   createDozoAccessToken,
   createThreadEvents,
   createThreadMessageInTransaction,
   followRosterChanges,
+  isSpaceMember,
   loadRosterScope,
 } from "@rakazo/db";
 import { afterAll, beforeAll, expect, vi } from "vitest";
@@ -57,9 +57,9 @@ type Ending = (space: SharedSpace, stream: Stream) => Promise<void>;
 type StreamWorld = ReturnType<typeof streamWorld>;
 
 /**
- * The app's router on a real database, with open chat, notification, call and board streams
+ * The app's router on a real database, with open chat, notification and call streams
  * through its own routes. Chats are followed as the database alone follows them; the signals
- * (alerts, roster, Space changes, calls, board changes) go through one in-memory fanout, and
+ * (alerts, roster, Space changes, calls, collection changes) go through one in-memory fanout, and
  * roster signals are not spaced, so a test sees the next one at once. Call inside a `describe`.
  */
 export function streamWorld() {
@@ -94,7 +94,6 @@ export function streamWorld() {
         screenProxySecret: "fake-test-secret",
         sandboxProvider: "fake",
         phoneCallsEnabled: true,
-        deploymentLabs: ["board"],
       },
       events: {
         ...createThreadEvents(prisma),
@@ -108,7 +107,6 @@ export function streamWorld() {
         publishSpaceChange: signals.publishSpaceChange,
         followSpaceChanges: signals.followSpaceChanges,
       },
-      boardEvents: createBoardEvents(realtime),
       jobs: { enqueue: vi.fn(), cancel: vi.fn().mockResolvedValue(undefined) },
       secrets: { remove: vi.fn().mockResolvedValue(undefined) },
       memoryProviders: { resolve: async () => null },
@@ -204,13 +202,8 @@ export function streamWorld() {
    * session or the account, and only every few seconds, so whatever ends a stream sooner is the
    * stream's own check.
    */
-  async function stillAuthorized(actor: Actor) {
-    return Boolean(
-      await system.spaceMember.findFirst({
-        where: { spaceId: actor.spaceId, userId: actor.userId },
-        select: { id: true },
-      }),
-    );
+  function stillAuthorized(actor: Actor) {
+    return isSpaceMember(system, actor, { includeDeleting: true });
   }
 
   /** A signed-in session of the person's, as the auth library keeps one. */

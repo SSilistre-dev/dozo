@@ -19,12 +19,14 @@ const same = (left: Model, right: Model) =>
  */
 export function runStartedOn(
   prisma: Db,
-  run: { id: string },
+  run: { id: string; freshChat?: boolean },
   selected: Model,
   running: { provider: string; id: string },
 ) {
   if (!selected.provider || !selected.id) return Promise.resolve(undefined);
   if (same(selected, running)) {
+    // A new chat on its first fenced lease has no earlier attempt to clear.
+    if (run.freshChat) return Promise.resolve(undefined);
     // An earlier attempt of the run may have run on a backup: its mark goes, without holding up
     // the start (most runs start on their model and have none).
     void bestEffort("backup reply record", recordBackupReply(prisma, run, null));

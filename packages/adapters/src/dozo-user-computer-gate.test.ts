@@ -20,7 +20,11 @@ vi.mock("@rakazo/db", async (importOriginal) => ({
 }));
 
 import { dozoCommandBlockRefusal } from "./dozo-command-gate.js";
-import { buildApprovalAskBlock, userComputerGate } from "./dozo-user-computer-gate.js";
+import {
+  buildApprovalAskBlock,
+  dozoCardArgs,
+  userComputerGate,
+} from "./dozo-user-computer-gate.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
 
 const SHELL = "user_computer_shell";
@@ -304,5 +308,25 @@ describe("buildApprovalAskBlock", () => {
     expect(
       buildApprovalAskBlock("effect-2", "send_email", { to: "a@example.com" }, []),
     ).toMatchObject({ kind: "ask" });
+  });
+});
+
+it("refuses a browser script in the user's own browser, which no site's consent covers", async () => {
+  expect(await userComputerGate(context(), false, "browser_run", { code: "1" }, "never")).toBe(
+    "deny",
+  );
+});
+
+describe("dozoCardArgs", () => {
+  it("keeps a command's own question on the copy of its arguments that names the computer", async () => {
+    const { args } = await gate("npm test");
+    const shown = dozoCardArgs(args, { command: "npm test", computer: "Office" });
+    expect(actions(shown)).toEqual(["Allow once", "Always allow this command", "Deny"]);
+    expect(buildApprovalAskBlock("effect-1", SHELL, shown, [])).toMatchObject({
+      text: "Run on Office?",
+    });
+    // The Space's first approval stays the Space's.
+    const first = dozoCardArgs({ command: "npm test" }, { command: "npm test" });
+    expect(actions(first)).toEqual(["Allow in this space", "Deny"]);
   });
 });

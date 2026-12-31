@@ -1,5 +1,5 @@
 import type { BillingByokPlan } from "@rakazo/adapter-kit";
-import { deadlineSignal, parseRetryAfter, readBoundedJsonResponse, retry } from "@rakazo/core";
+import { deadlineSignal, readBoundedJsonResponse, retry } from "@rakazo/core";
 import { z } from "zod";
 import type {
   DozoLedger,
@@ -7,6 +7,7 @@ import type {
   DozoLedgerEntry,
   DozoPaymentLedger,
 } from "../../../dozo-payment-ledger.js";
+import { ProviderHttpError, providerHttp } from "../../../network/provider-http.js";
 import { STRIPE_API_VERSION } from "./stripe-billing.js";
 
 /** Payers read per call; past this the read is partial. */
@@ -86,11 +87,9 @@ class LedgerReadError extends Error {
 
 /** The deployment's payments, read payer by payer from the provider's invoices and charges. */
 export class DozoStripeLedger implements DozoPaymentLedger {
-  private readonly fetchImpl: typeof fetch;
   private readonly apiBase: string;
 
   constructor(private readonly config: DozoStripeLedgerConfig) {
-    this.fetchImpl = config.fetch ?? fetch;
     this.apiBase = config.apiBase ?? "https://api.stripe.com";
   }
 
@@ -238,23 +237,21 @@ export class DozoStripeLedger implements DozoPaymentLedger {
   }
 
   private async get(path: string, signal: AbortSignal): Promise<unknown> {
-    const response = await this.fetchImpl(`${this.apiBase}${path}`, {
-      redirect: "error",
-      signal,
-      headers: {
-        Authorization: `Bearer ${this.config.secretKey}`,
-        "Stripe-Version": STRIPE_API_VERSION,
-        Accept: "application/json",
-      },
-    });
-    if (!response.ok) {
-      await response.body?.cancel();
-      throw new LedgerReadError(
-        response.status,
-        parseRetryAfter(response.headers.get("retry-after")),
-      );
+    try {
+      const response = await providerHttp({
+        url: `${this.apiBase}${path}`,
+        bearerToken: this.config.secretKey,
+        headers: { "Stripe-Version": STRIPE_API_VERSION, Accept: "application/json" },
+        signal,
+        fetch: this.config.fetch,
+      });
+      return readBoundedJsonResponse(response, MAX_RESPONSE_BYTES, signal);
+    } catch (error) {
+      if (error instanceof ProviderHttpError) {
+        throw new LedgerReadError(error.status, error.retryAfterMs);
+      }
+      throw error;
     }
-    return readBoundedJsonResponse(response, MAX_RESPONSE_BYTES, signal);
   }
 }
 

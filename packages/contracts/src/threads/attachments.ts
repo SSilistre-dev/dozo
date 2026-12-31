@@ -1,5 +1,5 @@
 /** Default for deployments and clients connected to older servers. */
-export const ATTACHMENT_MAX_BYTES = 10 * 1024 * 1024;
+export const ATTACHMENT_MAX_BYTES = 50 * 1024 * 1024;
 export const ATTACHMENT_MAX_COUNT = 4;
 /** Hard ceiling for the configurable per-message limit. */
 export const ATTACHMENT_COUNT_CEILING = 100;
@@ -58,6 +58,41 @@ export const ATTACHMENT_ARCHIVE_MIME_TYPES = [
   "application/x-7z-compressed",
 ] as const;
 
+/** Plain-text code, config, and log extensions accepted as `text/plain`. */
+export const ATTACHMENT_PLAIN_TEXT_EXTENSIONS = [
+  ".txt",
+  ".log",
+  ".py",
+  ".js",
+  ".mjs",
+  ".cjs",
+  ".ts",
+  ".tsx",
+  ".jsx",
+  ".sh",
+  ".sql",
+  ".yaml",
+  ".yml",
+  ".toml",
+  ".xml",
+  ".css",
+  ".scss",
+  ".go",
+  ".rs",
+  ".java",
+  ".kt",
+  ".swift",
+  ".c",
+  ".cpp",
+  ".h",
+  ".hpp",
+  ".rb",
+  ".php",
+  ".ini",
+  ".cfg",
+  ".conf",
+] as const;
+
 export const ATTACHMENT_FILE_MIME_TYPES = [
   ...ATTACHMENT_AUDIO_MIME_TYPES,
   "video/mp4",
@@ -71,6 +106,7 @@ export const ATTACHMENT_FILE_MIME_TYPES = [
   "text/plain",
   "text/markdown",
   "text/csv",
+  "text/tab-separated-values",
   "application/vnd.ms-excel",
   "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
   // Word and PowerPoint files. Macro-free formats only: .docm, .pptm, .doc and .ppt are not added.

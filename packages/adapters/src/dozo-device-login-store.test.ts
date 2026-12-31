@@ -56,7 +56,7 @@ function setup(options: { revoked?: boolean } = {}) {
     if (text.includes("FROM dozo_device_capabilities"))
       return state.declared ? [{ capabilities: state.declared }] : [];
     if (text.includes("FROM user_devices")) return options.revoked ? [] : [{ id: values[0] }];
-    if (text.includes('FROM "user"')) return [{ id: values[0] }];
+    if (text.includes("FOR UPDATE")) return (values[2] as string[]).map((id) => ({ id }));
     throw new Error(`unexpected SQL ${text}`);
   };
   client.$executeRaw = async (strings: TemplateStringsArray, ...values: unknown[]) => {

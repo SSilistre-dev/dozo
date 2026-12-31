@@ -113,6 +113,10 @@ export const DozoRoutineChatSchema = /* @__PURE__ */ (() =>
   }))();
 export type DozoRoutineChat = z.infer<typeof DozoRoutineChatSchema>;
 
+/** A private bot has one chat per person, so it offers no extra ones; the API refuses them too. */
+export const dozoOffersExtraChats = (bot: { conversationMode?: string } | undefined): boolean =>
+  bot?.conversationMode !== "private";
+
 const dozoChatsContractValue = /* @__PURE__ */ (() => ({
   /** Extra chats, oldest first; archived ones only when asked for. */
   list: oc

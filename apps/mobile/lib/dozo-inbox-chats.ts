@@ -4,7 +4,7 @@ import { useMemo } from "react";
 import type { MobileBot } from "./api/mobile-types";
 import { useDozoSpaceChats } from "./dozo-bot-chats";
 import type { InboxItem } from "./inbox/inbox-spaces";
-import { inboxItemKey, inboxSignal } from "./inbox/inbox-spaces";
+import { inboxSignal } from "./inbox/inbox-spaces";
 import type { InboxSignal } from "./inbox/offscreen-unreads";
 import { useSnoozeClock } from "./inbox/use-snooze-clock";
 
@@ -19,11 +19,6 @@ export function dozoUpstreamItems(items: readonly DozoInboxItem[]): InboxItem[] 
 }
 
 const NO_CHATS: DozoBotChat[] = [];
-
-/** The row's key; an extra chat's is its own id, which no bot's or group's can be. */
-export function dozoInboxItemKey(item: DozoInboxItem): string {
-  return item.type === "botChat" ? `chat-${item.chat.id}` : inboxItemKey(item);
-}
 
 /** What the row adds to the off-screen unread pills: an extra chat's own unread, never attention. */
 export function dozoInboxSignal(item: DozoInboxItem): InboxSignal {
@@ -45,7 +40,9 @@ export function dozoInboxItems(
   const byBot = new Map<string, DozoBotChat[]>();
   for (const chat of chats ?? NO_CHATS) {
     if (chat.archivedAt || chatSnoozed(chat, now)) continue;
-    byBot.set(chat.botId, [...(byBot.get(chat.botId) ?? []), chat]);
+    const existing = byBot.get(chat.botId);
+    if (existing) existing.push(chat);
+    else byBot.set(chat.botId, [chat]);
   }
   if (byBot.size === 0) return items;
   return items.flatMap((item): DozoInboxItem[] =>

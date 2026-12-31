@@ -200,7 +200,8 @@ mod tests {
     const SOON: Duration = Duration::from_millis(5);
 
     /// Runs the guard while the web view reports each `(after, state)` in turn; says whether it
-    /// gave up and how long it took.
+    /// gave up and how long it took. The tests run on tokio's paused clock: a busy machine's timers
+    /// cannot put a commit past the grace.
     async fn run(probe: bool, events: &[(Duration, Load)]) -> (bool, Duration) {
         let (sender, receiver) = watch::channel(Load::Waiting);
         let events = events.to_vec();
@@ -213,7 +214,7 @@ mod tests {
             std::future::pending::<()>().await;
         });
         let called = AtomicBool::new(false);
-        let begun = std::time::Instant::now();
+        let begun = tokio::time::Instant::now();
         guard(async move { probe }, receiver, SHORT, GRACE, || {
             called.store(true, Ordering::SeqCst);
         })
@@ -253,7 +254,7 @@ mod tests {
         }
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn a_page_that_loads_in_time_is_left_alone() {
         let loads = [(SOON, Load::Committed), (SOON, Load::Finished)];
         assert!(!run(true, &loads).await.0);
@@ -261,7 +262,7 @@ mod tests {
     }
 
     // The old flow kept loading behind its "unreachable" screen: a slow server still opened.
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn a_slow_page_that_is_arriving_is_not_cancelled_at_the_limit() {
         // Committed, and not finished until well past the limit.
         let loads = [(SOON, Load::Committed), (SHORT * 10, Load::Finished)];
@@ -272,7 +273,7 @@ mod tests {
         assert!(!run(false, &[(SOON, Load::Committed)]).await.0);
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn a_page_that_never_commits_goes_back_to_the_bundled_page_after_the_limit() {
         let (gave_up, took) = run(true, &[]).await;
         assert!(gave_up);
@@ -281,7 +282,7 @@ mod tests {
         assert!(run(true, &[(SHORT * 10, Load::Committed)]).await.0);
     }
 
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn an_unreachable_server_goes_back_within_the_grace() {
         let (gave_up, took) = run(false, &[]).await;
         assert!(gave_up);
@@ -290,7 +291,7 @@ mod tests {
 
     // Behind a proxy the probe fails every time while the page loads fine: it must not be dropped
     // for the bundled page, which would load the server a second time.
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn a_failed_probe_does_not_drop_a_page_that_loaded() {
         assert!(!run(false, &[(NOW, Load::Finished)]).await.0);
         let loads = [(NOW, Load::Committed), (SOON, Load::Finished)];
@@ -298,7 +299,7 @@ mod tests {
     }
 
     // Change Server asked for within the first seconds: the form must stay.
-    #[tokio::test]
+    #[tokio::test(start_paused = true)]
     async fn a_window_sent_away_is_left_alone() {
         assert!(!run(true, &[(SOON, Load::Away)]).await.0);
         assert!(!run(false, &[(NOW, Load::Away)]).await.0);

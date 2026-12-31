@@ -72,9 +72,17 @@ export function ConnectionFailed({ settings }: { settings: string }) {
 }
 
 /** The MCP OAuth page: its state as the heading, what went wrong under it, one way on. */
-export function McpOAuthResult({ error, done }: { error: string | null; done: boolean }) {
+export function McpOAuthResult({
+  error,
+  done,
+  children,
+}: {
+  error: string | null;
+  done: boolean;
+  children?: ReactNode;
+}) {
   return (
-    <ResultPage
+    <LinkResult
       title={
         done ? (
           <Trans>Connected</Trans>
@@ -85,9 +93,12 @@ export function McpOAuthResult({ error, done }: { error: string | null; done: bo
         )
       }
       detail={error}
-      to="/app"
     >
-      <Trans>Return to Dozo</Trans>
-    </ResultPage>
+      {children ?? (
+        <OnwardLink to="/app" primary>
+          <Trans>Return to Dozo</Trans>
+        </OnwardLink>
+      )}
+    </LinkResult>
   );
 }

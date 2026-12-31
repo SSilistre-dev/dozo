@@ -2,11 +2,12 @@ import type { Actor } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { dozoBotChatOf, IsolationError } from "@rakazo/db";
+import { chatRow } from "./dozo-bot-chats-store.js";
 
 /**
  * Which of a bot's chats a request names: its main chat (`botId`), or one of its extra chats
  * (`chatBotId` with `chatId`, `dozo_bot_chats`). An extra chat that is not this bot's in the
- * caller's Space is not found; it never falls back to the main chat. An archived extra chat is
+ * caller's Space or whose bot no longer shares its chats is not found. An archived extra chat is
  * found only where an archived bot's chat is (`includeArchived`, as the export and pins read):
  * nothing new is written to it, as nothing is to an archived bot's chat.
  */
@@ -23,12 +24,14 @@ export async function dozoChatThreadId(
     if (input.chatId) throw new IsolationError();
     return mainThreadId;
   }
-  if (!input.chatId) throw new IsolationError();
+  if (!input.chatId || input.chatBotId !== botId) throw new IsolationError();
   if (input.chatId === mainThreadId) return mainThreadId;
   const [row] = await prisma.$queryRaw<{ threadId: string }[]>`
-    SELECT "threadId" FROM dozo_bot_chats
-    WHERE "threadId" = ${input.chatId} AND "botId" = ${botId} AND "spaceId" = ${actor.spaceId}
-      AND (${options.includeArchived ?? false}::boolean OR "archivedAt" IS NULL)`;
+    SELECT c."threadId" FROM dozo_bot_chats c
+    JOIN bots b ON b.id = c."botId" AND b."spaceId" = c."spaceId"
+    WHERE c."threadId" = ${input.chatId} AND c."botId" = ${botId} AND c."spaceId" = ${actor.spaceId}
+      AND b."conversationMode" = 'shared'
+      AND (${options.includeArchived ?? false}::boolean OR (c."archivedAt" IS NULL AND b."archivedAt" IS NULL))`;
   if (!row) throw new IsolationError();
   return row.threadId;
 }
@@ -46,26 +49,35 @@ export async function dozoSideChatParents(
   options: { includeArchived?: boolean } = {},
 ): Promise<{ in: string[] }> {
   const rows = await prisma.$queryRaw<{ threadId: string }[]>`
-    SELECT "threadId" FROM dozo_bot_chats
-    WHERE "botId" = ${botId} AND "spaceId" = ${spaceId}
-      AND (${options.includeArchived ?? false}::boolean OR "archivedAt" IS NULL)`;
+    SELECT c."threadId" FROM dozo_bot_chats c
+    JOIN bots b ON b.id = c."botId" AND b."spaceId" = c."spaceId"
+    WHERE c."botId" = ${botId} AND c."spaceId" = ${spaceId}
+      AND b."conversationMode" = 'shared'
+      AND (${options.includeArchived ?? false}::boolean OR (c."archivedAt" IS NULL AND b."archivedAt" IS NULL))`;
   return { in: [mainThreadId, ...rows.map((row) => row.threadId)] };
 }
 
-/** True when the thread is the caller's own side chat of a message in one of this bot's extra chats. */
+/** A side upload needs the caller's own side chat of a message in an open, shared extra chat. */
 export async function dozoOwnSideChat(
   db: Pick<PrismaClient, "$queryRaw">,
   actor: Pick<Actor, "spaceId" | "userId">,
   botId: string,
   threadId: string,
 ): Promise<boolean> {
-  const [row] = await db.$queryRaw<{ sideThreadId: string }[]>`
-    SELECT t.id AS "sideThreadId" FROM threads t
+  const [row] = await db.$queryRaw<{ threadId: string }[]>`
+    SELECT dc."threadId"
+    FROM threads t
     JOIN messages m ON m.id = t."sideChatOfMessageId"
-    JOIN dozo_bot_chats dc ON dc."threadId" = m."threadId"
+    JOIN dozo_bot_chats dc ON dc."threadId" = m."threadId" AND dc."spaceId" = t."spaceId"
     WHERE t.id = ${threadId} AND t."spaceId" = ${actor.spaceId}
-      AND t."memberUserId" = ${actor.userId} AND dc."botId" = ${botId}`;
-  return Boolean(row?.sideThreadId);
+      AND t."memberUserId" = ${actor.userId}`;
+  if (!row) return false;
+  // False would let an old side upload fall through to the member's new private chat.
+  // The upload repeats this check in its transaction, holding both rows until commit.
+  const preflight = "$transaction" in db && typeof db.$transaction === "function";
+  const parent = await chatRow(db, actor, row.threadId, preflight ? undefined : botId);
+  if (parent.botId !== botId || parent.archivedAt) throw new IsolationError();
+  return true;
 }
 
 /**
@@ -76,7 +88,9 @@ export async function dozoOwnSideChat(
  * API from before this refuses such a send the same way, so it never lands in the main chat.
  */
 export async function dozoMeetingTarget<
-  Target extends { kind: "bot"; botId: string; threadId: string } | { kind: "group" },
+  Target extends
+    | { kind: "bot"; botId: string; threadId: string; bot: { conversationMode: string } }
+    | { kind: "group" },
 >(
   prisma: Pick<PrismaClient, "$queryRaw">,
   actor: Actor,
@@ -85,7 +99,12 @@ export async function dozoMeetingTarget<
 ): Promise<Target> {
   const threadId = input.expectedThreadId;
   if (!input.meetingTranscript || !threadId) return target;
-  if (target.kind !== "bot" || threadId === target.threadId) return target;
+  if (
+    target.kind !== "bot" ||
+    threadId === target.threadId ||
+    target.bot.conversationMode !== "shared"
+  )
+    return target;
   const chat = await dozoBotChatOf(prisma, {
     threadId,
     botId: target.botId,

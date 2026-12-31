@@ -71,23 +71,13 @@ describePostgres("token gate (PostgreSQL)", () => {
 
   /** A run of the bot, working, as a send leaves it. */
   async function run(owner: Member, chat: { botId: string; threadId: string }) {
-    const task = await system.task.create({
-      data: {
-        spaceId: owner.spaceId,
-        userId: owner.userId,
-        botId: chat.botId,
-        threadId: chat.threadId,
-        prompt: "Work",
-        status: "running",
-      },
-    });
     return system.run.create({
       data: {
         spaceId: owner.spaceId,
         userId: owner.userId,
         botId: chat.botId,
         threadId: chat.threadId,
-        taskId: task.id,
+        prompt: "Work",
         status: "running",
         trigger: "user",
       },

@@ -46,7 +46,10 @@ function setup(observe: () => Promise<ComputerObservation>) {
   };
   const order: string[] = [];
   const tx = {
-    $executeRaw: vi.fn(),
+    $queryRaw: vi.fn(async (strings: TemplateStringsArray, ...params: unknown[]) => {
+      if (!strings.join("?").includes("FOR UPDATE")) throw new Error("expected skill lock");
+      return (params[2] as string[]).map((id) => ({ id }));
+    }),
     taughtSkill: {
       findUnique: vi.fn(async () => current),
       update: vi.fn(async ({ data }: { data: Record<string, unknown> }) => {

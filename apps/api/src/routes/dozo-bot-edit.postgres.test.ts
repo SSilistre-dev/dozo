@@ -165,7 +165,7 @@ describePostgres("who changes a shared bot's run settings (PostgreSQL)", () => {
         prompt: "Order groceries",
         crons: [],
         active: true,
-        webhookEnabled: true,
+        subscriptions: [{ kind: "webhook" }],
       },
     });
     const sendUserMessage = vi.fn(async () => ({ messageId: "message", runId: null, seq: 1 }));

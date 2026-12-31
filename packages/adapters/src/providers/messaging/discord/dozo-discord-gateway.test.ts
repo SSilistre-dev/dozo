@@ -129,7 +129,11 @@ describe("DiscordGateway", () => {
     await vi.waitFor(() => expect(opened).toEqual([GATEWAY_URL]));
     expect(fetch).toHaveBeenCalledWith(
       "https://discord.com/api/v10/gateway/bot",
-      expect.objectContaining({ headers: { Authorization: "Bot test-token" } }),
+      expect.objectContaining({
+        headers: { Authorization: "Bot test-token" },
+        redirect: "error",
+        signal: expect.any(AbortSignal),
+      }),
     );
   });
 
@@ -147,9 +151,12 @@ describe("DiscordGateway", () => {
     { status: 503, sockets: 1, calls: 2 },
     { status: 401, sockets: 0, calls: 1 },
   ])("after a $status gateway lookup opens $sockets socket(s)", async (expected) => {
+    const cancel = vi.fn();
     const fetch = vi
       .fn<typeof globalThis.fetch>()
-      .mockResolvedValueOnce(new Response(null, { status: expected.status }))
+      .mockResolvedValueOnce(
+        new Response(new ReadableStream({ cancel }), { status: expected.status }),
+      )
       .mockImplementation(lookup);
     const { gateway, sockets } = harness({ fetch });
     gateway.start();
@@ -158,6 +165,54 @@ describe("DiscordGateway", () => {
       expect(sockets).toHaveLength(expected.sockets);
       expect(fetch).toHaveBeenCalledTimes(expected.calls);
     });
+    expect(cancel).toHaveBeenCalledOnce();
+  });
+
+  it("waits for Discord's Retry-After before the next gateway lookup", async () => {
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(new Response(null, { status: 429, headers: { "Retry-After": "4" } }))
+      .mockImplementation(lookup);
+    const { gateway, sockets } = harness({ fetch });
+    gateway.start();
+    await vi.advanceTimersByTimeAsync(3_999);
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(sockets).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(fetch).toHaveBeenCalledTimes(2);
+    expect(sockets[0]?.url).toBe(GATEWAY_URL);
+    await gateway.stop();
+  });
+
+  it("cancels the pending gateway body on stop without reconnecting", async () => {
+    const cancel = vi.fn();
+    const fetch = vi.fn(async () => new Response(new ReadableStream({ cancel })));
+    const { gateway, sockets } = harness({ fetch });
+    gateway.start();
+    await vi.advanceTimersByTimeAsync(0);
+    await gateway.stop();
+    await vi.advanceTimersByTimeAsync(120_000);
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(fetch).toHaveBeenCalledOnce();
+    expect(sockets).toHaveLength(0);
+  });
+
+  it("never opens a socket from an oversized gateway response", async () => {
+    const response = Response.json(
+      { url: "wss://oversized.test" },
+      { headers: { "Content-Length": "1000001" } },
+    );
+    const cancel = vi.spyOn(response.body!, "cancel");
+    const fetch = vi
+      .fn<typeof globalThis.fetch>()
+      .mockResolvedValueOnce(response)
+      .mockImplementation(lookup);
+    const { gateway, sockets } = harness({ fetch });
+    gateway.start();
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(cancel).toHaveBeenCalledOnce();
+    expect(sockets.map((socket) => socket.url)).toEqual([GATEWAY_URL]);
+    await gateway.stop();
   });
 
   it("keeps dispatching after a handler throws", async () => {

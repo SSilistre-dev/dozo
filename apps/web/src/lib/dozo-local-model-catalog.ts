@@ -27,7 +27,7 @@ const INTEL_ARC = "https://en.wikipedia.org/wiki/Intel_Arc";
 // reach only about 0.35 to 0.45 of bandwidth over file size, so the estimate
 // would overstate their speed by more than the tolerance allows.
 //
-// A pattern must match exactly the product it names. A name that is a prefix
+// Each pattern identifies a single product. A name that is a prefix
 // of a sibling (RTX 3080 and RTX 3080 Ti, M6 and M6 Pro) would otherwise take
 // the sibling's figures, so each pattern comes from one of the builders below,
 // which stop at the end of the name and refuse the siblings and notebook cards.

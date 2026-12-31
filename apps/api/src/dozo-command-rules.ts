@@ -47,6 +47,8 @@ export function dozoCommandRulesRoutes(ctx: RouterContext) {
         if (!rule) throw new CommandRuleNotFoundError();
         if (input.effect === "allow_prefix" && !prefixRuleAllowed(rule.words, rule.cwd))
           throw new CommandPrefixNotAllowedError();
+        if (input.effect !== "block" && !rule.canAllow)
+          throw new ClientError("FORBIDDEN", "This command needs approval each time.");
         await deps.prisma.$transaction((tx) =>
           updateDozoCommandRule(tx, context.actor, input.id, input.effect),
         );

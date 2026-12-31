@@ -1,5 +1,6 @@
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac } from "node:crypto";
 import { relayAgentProofMessage } from "@rakazo/contracts";
+import { secretEquals } from "@rakazo/core/node/secret-equals";
 import type { PrismaClient } from "@rakazo/db";
 import type { BetterAuthPlugin } from "better-auth";
 import { APIError, createAuthEndpoint, createAuthMiddleware } from "better-auth/api";
@@ -99,7 +100,7 @@ export function agentProofMatches(
   const expected = createHmac("sha256", key)
     .update(relayAgentProofMessage({ ...request, time: Number(time) }))
     .digest("hex");
-  return timingSafeEqual(Buffer.from(expected), Buffer.from(mac));
+  return secretEquals(mac, expected);
 }
 
 /** A session token's id part, as Better Auth reads a signed one, from a bearer header or cookie. */

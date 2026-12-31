@@ -83,7 +83,7 @@ describePostgres("bot shares (PostgreSQL)", () => {
     };
   }
 
-  /** A bot of the actor's with one scheduled routine and one that only answers mail. */
+  /** A bot of the actor's with one scheduled routine and one triggered only by webhook. */
   async function bot(actor: Actor) {
     const made = await system.bot.create({
       data: {
@@ -116,7 +116,7 @@ describePostgres("bot shares (PostgreSQL)", () => {
           name: "Mail",
           prompt: "Answer",
           crons: [],
-          webhookEnabled: true,
+          subscriptions: [{ kind: "webhook" }],
         },
       ],
     });

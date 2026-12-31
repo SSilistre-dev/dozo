@@ -19,10 +19,16 @@ function filler(label: string, lines: number) {
 }
 
 function conversation(messages: number, label: string): AgentRunRequest["history"] {
+  // Stored messages have ids; the runtime picks where a cut history starts by them.
   return Array.from({ length: messages }, (_, i) =>
     i % 2 === 0
-      ? { role: "user" as const, content: `${label} question ${i / 2 + 1}: ${filler(label, 1)}` }
+      ? {
+          id: `${label}-${i}`,
+          role: "user" as const,
+          content: `${label} question ${i / 2 + 1}: ${filler(label, 1)}`,
+        }
       : {
+          id: `${label}-${i}`,
           role: "assistant" as const,
           content: `${label} answer ${(i + 1) / 2}: ${filler(`${label}-a${i}`, 3)}`,
         },

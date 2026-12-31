@@ -114,6 +114,13 @@ it("names the chat a helper's Stop is for", () => {
     chatId: "chat-1",
     messageId: "message-1",
   });
+  const group = { groupId: "group-1", messageId: "message-1" };
+  const side = { ...helper, sideThreadId: "side-1" };
+  const extra = { chatBotId: "bot-1", chatId: "chat-2", messageId: "message-1" };
+  for (const target of [group, side, extra]) {
+    expect(dozoHelperTarget(target, undefined)).toBe(target);
+    expect(dozoHelperTarget(target, "chat-1")).toBe(target);
+  }
 });
 
 it("waits a page's reply under the extra chat the page sits on, else under the page's chat", () => {

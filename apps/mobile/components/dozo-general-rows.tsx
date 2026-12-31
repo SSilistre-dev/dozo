@@ -1,6 +1,7 @@
 import { MenuView } from "@expo/ui/community/menu";
 import { useLingui } from "@lingui/react/macro";
-import { DOZO_DEFAULT_DIGEST_MINUTE } from "@rakazo/contracts";
+import type { DozoDigestInput } from "@rakazo/core";
+import { dozoDailyDigestSettings } from "@rakazo/core";
 import { useQuery } from "@tanstack/react-query";
 import { useRouter } from "expo-router";
 import { Alert } from "react-native";
@@ -12,7 +13,7 @@ import { useResolvedAppearance } from "../lib/native/native";
 import { queryClient, rpcQuery, useSave } from "../lib/query/query";
 import { DozoAppLockRows } from "./dozo-app-lock-rows";
 import { DozoDeviceNotifyRow } from "./dozo-device-notify-row";
-import { DozoQuietHoursRows, HOUR_MINUTES } from "./dozo-general-rows-quiet-hours";
+import { DozoQuietHoursRows } from "./dozo-general-rows-quiet-hours";
 import { SettingsGroup, SettingsRow, SettingsSwitch } from "./settings/settings-group";
 
 /**
@@ -34,8 +35,6 @@ export function DozoGeneralRows() {
   );
 }
 
-type Digest = { botId: string; minute: number } | null;
-
 /**
  * Off shows the switch alone, and nothing while this Space has no bot to write it; on adds the
  * time, and the bot when there is more than one to pick.
@@ -48,48 +47,21 @@ function DozoDailyDigestRows() {
   const current = useQuery({ ...read, refetchOnMount: "always" }, queryClient);
   const bots = useQuery(rpcQuery("bots/list"), queryClient);
   const save = useSave({
-    save: (digest: Digest, send) => send("dozoDailyDigest/set", { digest }),
+    save: (digest: DozoDigestInput, send) => send("dozoDailyDigest/set", { digest }),
     stale: [read.queryKey],
     onFailed: (error) =>
       Alert.alert(t`Couldn't update the daily digest`, errorText(error, t`Try again.`)),
   });
-  const saved = current.data?.digest ?? null;
-  const digest = save.pending
-    ? save.input
-      ? { ...save.input, botName: saved?.botName ?? "" }
-      : null
-    : saved;
-  // Only a bot this person may give a routine, which the digest is one of.
-  const choices = (bots.data ?? []).filter(
-    (bot) => bot.canEdit !== false || bot.conversationMode === "private",
-  );
-  const firstBot = choices[0];
-  if (!digest && !firstBot) return null;
-  const time = new Intl.DateTimeFormat(locale, {
-    hour: "numeric",
-    minute: "2-digit",
-    timeZone: "UTC",
-  });
-  const label = (minute: number) => time.format(new Date(Date.UTC(2000, 0, 1, 0, minute)));
-  const minutes =
-    digest?.minute == null || HOUR_MINUTES.includes(digest.minute)
-      ? HOUR_MINUTES
-      : [...HOUR_MINUTES, digest.minute].sort((a, b) => a - b);
-  const botOptions = choices.map((bot) => ({ id: bot.id, name: bot.name }));
-  if (digest && !botOptions.some((bot) => bot.id === digest.botId))
-    botOptions.unshift({ id: digest.botId, name: digest.botName });
-  const minute = digest?.minute ?? DOZO_DEFAULT_DIGEST_MINUTE;
+  const row = dozoDailyDigestSettings(current.data?.digest, bots.data, save, locale);
+  if (!row) return null;
+  const { digest, botOptions, minutes, label } = row;
   return (
     <SettingsGroup>
       <SettingsSwitch
         label={t`Daily digest`}
         value={digest !== null}
         disabled={!current.data || save.pending}
-        onChange={(on) =>
-          save.run(
-            on && firstBot ? { botId: firstBot.id, minute: DOZO_DEFAULT_DIGEST_MINUTE } : null,
-          )
-        }
+        onChange={(on) => save.run(on ? row.enable : null)}
       />
       {digest ? (
         <MenuView
@@ -122,7 +94,9 @@ function DozoDailyDigestRows() {
             title: bot.name,
             state: bot.id === digest.botId ? ("on" as const) : ("off" as const),
           }))}
-          onPressAction={({ nativeEvent }) => save.run({ botId: nativeEvent.event, minute })}
+          onPressAction={({ nativeEvent }) =>
+            save.run({ botId: nativeEvent.event, minute: row.minute })
+          }
         >
           <SettingsRow
             accessible

@@ -25,7 +25,7 @@ export interface RevisionTurn {
   /** The runs started from that message, newest first: earlier ones were edited or regenerated. */
   runs: Array<{
     id: string;
-    taskPrompt: string;
+    prompt: string;
     status: string;
     trigger: string;
     userId: string;

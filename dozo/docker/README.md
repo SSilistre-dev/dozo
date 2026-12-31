@@ -260,16 +260,15 @@ labeled `turkish-queue` (closed when none are left). Translate them in the same 
 
 ### budget
 
-The web startup budget: upstream's `scripts/checks/bundle-size.mjs` and its limit in
-`scripts/checks/bundle-size.budgets.json` (never raised by the fork), on the branded web build. It
-runs `node` in an image built from the staged tree, `dozo-web` by default (what `build` just made;
-`DOZO_BUDGET_IMAGE` names another), which carries that tree's check, budgets file and
-`apps/web/dist`. Only `dozo/docker/web-budget.mjs` is mounted: it keeps the web bundle (the fork
-builds no desktop main bundle) and always prints one line, `web-startup: 893.7 kB of 900.0 kB`, or
-`web-startup: 924.1 kB of 900.0 kB, over by 24.1 kB` followed by the largest files. Over the limit,
-or a missing image or dist, fails (exit 2); about a second. Standalone, it measures whatever
-`dozo-web` holds: build first. CI (`dozo-gate`) builds the Dockerfile's `build` stage alone from the
-staged tree (`docker build --target build`) and runs the step on that image.
+The budget step measures the startup files in `apps/web/dist` in the built image. It mounts
+`dozo/docker/web-budget.mjs` and the branded stage's `scripts/checks` directory read-only so
+the build uses its own `bundle-size.mjs` and `bundle-size.budgets.json`. The fork keeps the web
+limit at or below upstream's limit. Run stage, brand and build before a standalone measurement.
+
+The default image is `dozo-web`. CI builds only the web stage with `docker build --target build-web`
+and selects that image with `DOZO_BUDGET_IMAGE`. The log gives the measured size and limit on the
+`web-startup` line. A missing input or an oversized build fails with exit 2. An oversized build
+also lists the largest startup files.
 
 ### qa
 
@@ -318,7 +317,7 @@ scratch copy inside the container; reports and logs are in `<stage>/upstream-tes
 
 `dozo/docker/postgres-tests.sh`, after `build.sh stage` and `build.sh brand`: every
 `dozo-*.postgres.test.ts` on the branded stage against a throwaway Postgres (`postgres:18-alpine`,
-`DOZO_POSTGRES_IMAGE`) on a network of its own, once per time zone in `DOZO_PG_ZONES` (default
+`DOZO_POSTGRES_IMAGE`) on the test pair's private loopback, once per time zone in `DOZO_PG_ZONES` (default
 `UTC Europe/Istanbul America/Los_Angeles`). It migrates one database as upstream's integration
 harness does (owner login for migrations, `rakazo_app` for the tests), copies it once per zone, sets
 `TimeZone` on every role and the test process's `TZ` to the zone, and runs the files with three

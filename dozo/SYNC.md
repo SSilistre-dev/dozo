@@ -25,6 +25,27 @@ Added files are ours and do not count. One computation, `gate.sh upstream-edits 
 `origin/upstream-main`; it fails above 0 and lists the files) and `sync.sh` (the merge result against the upstream commit it contains; it prints the count and
 warns above 0 without failing).
 
+## Upgrading installations with browser sign-in on mobile
+
+Before upgrading a server with browser-based single sign-on, distribute the matching mobile
+client. It sends a challenge and exchanges the one-time code using its verifier. Older clients
+expect a session cookie in the app link and cannot complete a new browser sign-in or browser
+reauthentication with this server. Existing sessions, password and email code sign-in still work.
+Keep the server on its previous version until affected users can update. Never put a session
+cookie back in the app link.
+
+### Access keys and board imports
+
+Changing a password, revoking the other sessions or ending sessions as an operator now
+revokes the account's personal access keys permanently. Closing an account also revokes
+its keys. After reactivation, create new keys for the integrations you still use.
+
+On the first upgrade, the worker imports tickets and comments into Collections. Keep the
+old tables until the previous writers have stopped. Restart the new worker after the last
+old writer exits if it edited a ticket during the rollout. The worker updates an unchanged
+copy in place. If someone also edited the Collection record, both versions remain as
+separate records. Check the result before the [next deployment](deploy/README.md#backups).
+
 ## Prerequisites (once per clone)
 
 ```
@@ -189,6 +210,7 @@ list. A removed one: delete its name.
 
 Safe to leave on (no secrets, no publishing):
 - `computer-replay.yml`: path-filtered runtime tests on a stock runner.
+- `formal-models.yml` verifies the formal models on a hosted runner with read-only access on relevant pull requests or manual dispatch.
 - `protected-browser.yml`: path-filtered browser-image tests on a stock runner; builds images locally only, no secrets, publishes nothing.
 - `topology-verification.yml`: manual only, no secrets.
 - `test-suites.yml`: reusable only (`workflow_call`), no secrets; nothing starts it while `ci.yml` is off.
@@ -201,7 +223,6 @@ Must disable:
 - `release-desktop.yml`: builds signed desktop releases on tags, needs Apple signing secrets.
 - `release-mobile.yml`, `release-android-apk.yml`, `release-google-play.yml`: store and release uploads, need EAS/App Store/Play secrets.
 - `publish-cli.yml`: manual only; publishes the upstream CLI package to npm through upstream's trusted-publisher setup, which this repository does not have.
-- `release-exact.yml`: manual only; builds and releases an alpha of upstream's Exact host on a macOS runner with the `desktop-release` environment's signing secrets.
 - `preview-deploy.yml`, `preview-cleanup.yml`: deploy and delete Fly.io preview apps with upstream's Fly token.
 - `translation-catalogs.yml`: pushes a branch and opens a PR with `GH_DEPENDENCY_UPDATES_PAT`.
 - `weekly-dependencies.yml`: pushes commits and PRs with that PAT and calls Codex.

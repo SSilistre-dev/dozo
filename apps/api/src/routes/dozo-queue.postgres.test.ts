@@ -88,22 +88,12 @@ describePostgres("what waits for a shared bot (PostgreSQL)", () => {
     patch: { status?: string; trigger?: string; routineId?: string; sourceMessageId?: string } = {},
   ) {
     clock += 1;
-    const task = await system.task.create({
-      data: {
-        spaceId: space.spaceId,
-        botId: space.botId,
-        threadId: space.threadId,
-        userId,
-        prompt: "private prompt text",
-        status: "queued",
-      },
-    });
     return system.run.create({
       data: {
         spaceId: space.spaceId,
         botId: space.botId,
         threadId: space.threadId,
-        taskId: task.id,
+        prompt: "private prompt text",
         userId,
         status: patch.status ?? "queued",
         trigger: patch.trigger ?? "user",

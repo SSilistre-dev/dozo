@@ -807,7 +807,8 @@ describe("renaming an account", () => {
 
 describe("signing an account out everywhere", () => {
   it("ends every way in it has, keeps it active, and records it", async () => {
-    const { as, prisma, sessions, users, removePush, devices, disconnect } = setup();
+    const { as, prisma, sessions, oauth, personalTokens, users, removePush, devices, disconnect } =
+      setup();
     expect(await as("admin").endSessions({ userId: "ada" })).toEqual({ ok: true });
     expect(sessions().map((row) => row.userId)).toEqual(["admin"]);
     expect(devices[0]?.revokedAt).toBeInstanceOf(Date);
@@ -817,6 +818,10 @@ describe("signing an account out everywhere", () => {
     expect(prisma.callPushDevice.deleteMany).toHaveBeenCalledWith({ where: { userId: "ada" } });
     expect(prisma.messagingLinkCode.deleteMany).toHaveBeenCalledWith({ where: { userId: "ada" } });
     expect(prisma.pageApp.deleteMany).toHaveBeenCalledWith({ where: { userId: "ada" } });
+    expect(oauth.consents).toEqual(new Set(["admin"]));
+    expect(oauth.refreshTokens).toEqual(new Set(["admin"]));
+    expect(oauth.accessTokens).toEqual(new Set(["admin"]));
+    expect(personalTokens).toEqual(new Set(["admin"]));
     // Links to its bots' screens stop working.
     expect(prisma.bot.updateMany).toHaveBeenCalledWith({
       where: { userId: "ada" },
@@ -832,7 +837,7 @@ describe("signing an account out everywhere", () => {
   });
 
   it("tries every step when one fails, records it, then reports the failure", async () => {
-    const { as, prisma, removePush, disconnect } = setup();
+    const { as, prisma, oauth, removePush, disconnect } = setup();
     prisma.session.deleteMany.mockRejectedValueOnce(new Error("database down"));
     await expect(as("admin").endSessions({ userId: "ada" })).rejects.toThrow(
       "Could not end every sign-in of the account",
@@ -840,11 +845,30 @@ describe("signing an account out everywhere", () => {
     expect(disconnect).toHaveBeenCalled();
     expect(removePush).toHaveBeenCalledWith("ada");
     expect(prisma.bot.updateMany).toHaveBeenCalled();
+    expect(oauth.accessTokens).toEqual(new Set(["admin"]));
     expect(recordSecurityEvent).toHaveBeenCalledWith({
       type: "auth.session.revoked",
       userId: "ada",
       metadata: { by: "operator", admin: "admin", complete: false },
     });
+  });
+
+  it("reports incomplete MCP revocation even without a session and finishes on retry", async () => {
+    const { as, prisma, oauth } = setup();
+    prisma.oauthAccessToken.deleteMany.mockRejectedValueOnce(new Error("database down"));
+    await expect(as("admin").endSessions({ userId: "ada" })).rejects.toThrow(
+      "Could not end every sign-in of the account",
+    );
+    expect(oauth.refreshTokens.has("ada")).toBe(false);
+    expect(oauth.accessTokens.has("ada")).toBe(true);
+    expect(prisma.bot.updateMany).toHaveBeenCalled();
+    expect(recordSecurityEvent).toHaveBeenCalledWith({
+      type: "auth.session.revoked",
+      userId: "ada",
+      metadata: { by: "operator", admin: "admin", complete: false },
+    });
+    expect(await as("admin").endSessions({ userId: "ada" })).toEqual({ ok: true });
+    expect(oauth.accessTokens).toEqual(new Set(["admin"]));
   });
 
   it("lets an admin sign out of their own sessions, never another admin's", async () => {

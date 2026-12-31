@@ -218,6 +218,12 @@ describe("new chat", () => {
     expect(api.started).toEqual([{ botId: "b1", name: "Ada", replace: true }]);
   });
 
+  it("leaves out a private bot, which can have no new chat", async () => {
+    api.rpc.mockResolvedValue([ada, { id: "b3", name: "Cy", conversationMode: "private" }]);
+    await show(<DozoNewChat />);
+    expect(api.started).toEqual([{ botId: "b1", name: "Ada", replace: true }]);
+  });
+
   it("says there are no bots", async () => {
     api.rpc.mockResolvedValue([]);
     await show(<DozoNewChat />);

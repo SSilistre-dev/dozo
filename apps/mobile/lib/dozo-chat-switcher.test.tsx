@@ -8,7 +8,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const api = vi.hoisted(() => ({
   chats: undefined as unknown[] | undefined,
-  inboxBot: undefined as { name: string } | undefined,
+  inboxBot: undefined as { name: string; conversationMode?: string } | undefined,
   replace: vi.fn(),
   run: vi.fn(),
   pending: false,
@@ -127,6 +127,13 @@ it("names the bot from the route until the inbox has it, and falls back to the m
   expect(api.menu.actions[0]!.title).toBe("Route Ada");
   await render();
   expect(api.menu.actions[0]!.title).toBe("Chats");
+});
+
+it("has no New chat for a private bot, which the API refuses one", async () => {
+  api.chats = [];
+  api.inboxBot = { name: "Ada", conversationMode: "private" };
+  await render();
+  expect(states()).toEqual(["Ada:on"]);
 });
 
 it("is the main chat and New chat alone until the list is read", async () => {

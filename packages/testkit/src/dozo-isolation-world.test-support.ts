@@ -2,6 +2,8 @@
 // each seeded with one of every kind of thing, and what the app sends out while the world runs.
 import { AsyncLocalStorage } from "node:async_hooks";
 import { EmailEmulator } from "@rakazo/adapters";
+import { isSpaceMember } from "@rakazo/db";
+import { describe } from "vitest";
 import type {
   IsolationApp,
   IsolationHandles,
@@ -16,6 +18,12 @@ import {
   seedTarget,
 } from "./dozo-isolation-seed.test-support.js";
 import { asSystem } from "./system-db.js";
+
+// Offline runs leave both database suites out. An explicitly requested sweep must actually run.
+const verifyDatabase = process.env.VERIFY_DATABASE === "1";
+if (verifyDatabase && !process.env.DATABASE_URL)
+  throw new Error("DATABASE_URL is required for the isolation sweeps");
+export const describeWithDatabase = describe.runIf(verifyDatabase);
 
 export async function joinWithInvite(
   world: { app: IsolationApp; handles: IsolationHandles },
@@ -106,7 +114,7 @@ function recordOutgoing(handles: IsolationHandles): IsolationRecords {
  */
 export async function buildIsolationWorld(
   databaseUrl?: string,
-  options: { extended?: boolean } = {},
+  options: { extended?: boolean; probes?: { model: number; mcp: number } } = {},
 ): Promise<IsolationWorld> {
   const extended = options.extended === true;
   const { handles, cleanup } = await startIsolationApp(
@@ -116,6 +124,38 @@ export async function buildIsolationWorld(
           email: new EmailEmulator(),
           phoneCallsEnabled: true,
           phoneCallRingSeconds: 24 * 60 * 60,
+          modelConnectionFetch: async () => {
+            if (options.probes) options.probes.model++;
+            return new Response(null, { status: 401 });
+          },
+          // Keep the real MCP visibility and assignment checks. Only the wire is offline.
+          remoteConnectors: {
+            resolveHostname: async (host) =>
+              host === "events.example.test" ? [{ address: "203.0.113.10", family: 4 }] : [],
+            fetch: async (url, init) => {
+              if (String(url) !== "https://events.example.test/mcp")
+                return new Response(null, { status: 503 });
+              if (options.probes) options.probes.mcp++;
+              const success = (result: unknown) => Response.json({ jsonrpc: "2.0", id: 1, result });
+              switch (new Headers(init?.headers).get("mcp-method")) {
+                case "server/discover":
+                  return success({
+                    capabilities: { extensions: { "io.modelcontextprotocol/events": {} } },
+                  });
+                case "events/list":
+                  return success({
+                    resultType: "complete",
+                    events: [
+                      { name: "change", delivery: ["poll"], inputSchema: { type: "object" } },
+                    ],
+                  });
+                case "events/poll":
+                  return success({ resultType: "complete", events: [], hasMore: false });
+                default:
+                  return new Response(null, { status: 400 });
+              }
+            },
+          },
         }
       : {},
   );
@@ -151,8 +191,9 @@ export async function buildIsolationWorld(
       createdAt: new Date(),
     },
   });
-  if (await db.spaceMember.findFirst({ where: { spaceId: A.spaceId, userId: C.userId } })) {
-    await rpc(world, A.cookie, "spaces/members/remove", { spaceId: A.spaceId, userId: C.userId });
+  const personalMembership = { spaceId: A.spaceId, userId: C.userId };
+  if (await isSpaceMember(db, personalMembership, { includeDeleting: true })) {
+    await rpc(world, A.cookie, "spaces/members/remove", personalMembership);
   }
   await joinWithInvite(world, A, C, shared.id);
   await joinWithInvite(world, A, D, shared.id);

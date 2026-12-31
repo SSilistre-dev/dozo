@@ -14,7 +14,8 @@ import { recordAuditEvent } from "@rakazo/db";
 import {
   assertNotAnotherPersonsControl,
   getComputerBot,
-  holdsComputerControl,
+  holdsControlWithRight,
+  mayChangeComputer,
   releaseComputerControl,
   takeComputerControl,
   waitingTakeoverRun,
@@ -25,8 +26,8 @@ import { computerContext } from "./routes/shared.js";
 /**
  * The sites a bot's browser holds cookies for: list them, end one or all, and open one to sign in
  * to with control. Sessions stay on the bot's computer; only site names and times come here.
- * Anyone who sees the bot may do this, as they may take the screen and use those sessions; on a
- * private bot each person reaches only their own computer.
+ * Only a person who may control the computer can use its sessions. On a private bot each
+ * person reaches only their own computer.
  */
 export function dozoSiteSessionsRoutes(ctx: RouterContext) {
   const { deps, authed } = ctx;
@@ -37,6 +38,8 @@ export function dozoSiteSessionsRoutes(ctx: RouterContext) {
     const computer = bot.computer;
     if (!computer?.providerRef || computer.state !== "running" || !hasSiteSessions(computer.kind))
       return null;
+    if (!(await mayChangeComputer(deps.prisma, actor, bot)))
+      throw new ClientError("FORBIDDEN", "You can't take control of this computer.");
     return { bot, computer, ref: toComputerRef(computer) };
   }
 
@@ -134,7 +137,7 @@ export function dozoSiteSessionsRoutes(ctx: RouterContext) {
       signIn: authed.dozoSiteSessions.signIn.handler(async ({ context, input }) => {
         const found = await computerOf(context.actor, input.botId);
         if (!found) throw new ClientError("CONFLICT", "Start the computer first.");
-        const heldBefore = holdsComputerControl(found.computer, found.bot.id, context.actor);
+        const heldBefore = await holdsControlWithRight(deps, context.actor, found.bot);
         return whileBotIdle(context.actor, found.computer, found.bot.id, async () => {
           // The same checks as Take control: refused while someone else is using the screen.
           const lease = await takeComputerControl(deps, context.actor, found.bot.id);
@@ -151,7 +154,14 @@ export function dozoSiteSessionsRoutes(ctx: RouterContext) {
             if (!heldBefore) {
               const bot = await getComputerBot(deps, context.actor, found.bot.id);
               if (bot.computer)
-                await releaseComputerControl(deps, context.actor, bot.computer, bot.id);
+                await releaseComputerControl(
+                  deps,
+                  context.actor,
+                  bot.computer,
+                  bot.id,
+                  "released",
+                  lease.leaseId,
+                );
             }
             throw error;
           }

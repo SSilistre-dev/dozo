@@ -1,7 +1,16 @@
-import { describe, expect, it } from "vitest";
+import type { ActionApprovalRule, DozoCommandRule } from "@rakazo/contracts";
+import { describe, expect, it, vi } from "vitest";
+import type { DozoBulkAnswer } from "./dozo-bulk-answers.js";
 import {
+  dozoAnswerCards,
+  dozoApprovalRuleChoices,
   dozoApprovalRuleOffers,
+  dozoApprovalRuleRows,
   dozoBulkApprovalCards,
+  dozoChangeApprovalRules,
+  dozoChangeCommands,
+  dozoCommandChoices,
+  dozoCommandRows,
   dozoCommonAnswers,
   dozoEach,
   dozoEachCounts,
@@ -169,6 +178,106 @@ describe("dozoApprovalRuleOffers", () => {
     expect(dozoApprovalRuleOffers(rule("site", "example.com"), "always_allow")).toBe(true);
     expect(dozoApprovalRuleOffers(rule("category", "send"), "deny")).toBe(false);
     expect(dozoApprovalRuleOffers(rule("category", "send"), "remove")).toBe(true);
+  });
+});
+
+describe("dozoAnswerCards", () => {
+  it("answers only the chosen cards that offer the answer", async () => {
+    const cards: { id: string; message: string; answers: DozoBulkAnswer[] }[] = [
+      { id: "a", message: "A", answers: ["allow", "always", "deny"] },
+      { id: "b", message: "B", answers: ["deny"] },
+      { id: "c", message: "C", answers: ["allow", "always", "deny"] },
+    ];
+    const answer = vi.fn(async () => {});
+    expect(await dozoAnswerCards(cards, ["a", "b"], "always", answer)).toEqual(["done", "skipped"]);
+    expect(answer.mock.calls).toEqual([["A", "always"]]);
+  });
+});
+
+describe("dozoChangeApprovalRules", () => {
+  const rules: ActionApprovalRule[] = [
+    { id: "ask", effect: "require_approval", matchKind: "site", matchValue: "example.com" },
+    { id: "blocked", effect: "deny", matchKind: "site", matchValue: "example.org" },
+    { id: "category", effect: "require_approval", matchKind: "category", matchValue: "send" },
+    { id: "left", effect: "require_approval", matchKind: "site", matchValue: "example.net" },
+  ].map((rule) => ({ ...rule, createdAt: "2026-12-01T00:00:00.000Z" }) as ActionApprovalRule);
+  const chosen = ["ask", "blocked", "category"];
+  const calls = () => ({ remove: vi.fn(async () => {}), set: vi.fn(async () => {}) });
+
+  it("sets each chosen rule that takes the effect and does not have it yet", async () => {
+    const api = calls();
+    expect(await dozoChangeApprovalRules(rules, chosen, "deny", api)).toEqual([
+      "done",
+      "done",
+      "skipped",
+    ]);
+    expect(api.set.mock.calls).toEqual([
+      [{ effect: "deny", matchKind: "site", matchValue: "example.com" }],
+    ]);
+    expect(api.remove).not.toHaveBeenCalled();
+  });
+
+  it("removes each chosen rule, whatever its kind, and no other", async () => {
+    const api = calls();
+    expect(await dozoChangeApprovalRules(rules, chosen, "remove", api)).toEqual([
+      "done",
+      "done",
+      "done",
+    ]);
+    expect(api.remove.mock.calls).toEqual([["ask"], ["blocked"], ["category"]]);
+    expect(api.set).not.toHaveBeenCalled();
+  });
+
+  it("offers a choice once a chosen rule takes it, under the caller's label", () => {
+    const labels = { always_allow: "Yes", require_approval: "Ask", deny: "No", remove: "Remove" };
+    const choices = dozoApprovalRuleChoices(rules, labels);
+    expect(choices.map((choice) => [choice.id, choice.label, choice.remove])).toEqual([
+      ["always_allow", "Yes", undefined],
+      ["require_approval", "Ask", undefined],
+      ["deny", "No", undefined],
+      ["remove", "Remove", true],
+    ]);
+    const offered = (ids: string[]) =>
+      choices.filter((choice) => choice.offered(ids)).map((choice) => choice.id);
+    expect(offered(["category"])).not.toContain("deny");
+    expect(offered(["category"])).toContain("remove");
+    expect(offered(["category", "ask"])).toContain("deny");
+    expect(offered([])).toEqual([]);
+    expect(dozoApprovalRuleRows(rules)[0]).toMatchObject({ id: "ask", label: "example.com" });
+  });
+});
+
+describe("dozoChangeCommands", () => {
+  it("updates or removes each chosen command with its own call", async () => {
+    const api = { remove: vi.fn(async () => {}), update: vi.fn(async () => {}) };
+    expect(await dozoChangeCommands(["a", "b"], "block", api)).toEqual(["done", "done"]);
+    expect(api.update.mock.calls).toEqual([
+      ["a", "block"],
+      ["b", "block"],
+    ]);
+    expect(api.remove).not.toHaveBeenCalled();
+    await dozoChangeCommands(["b"], "remove", api);
+    expect(api.remove.mock.calls).toEqual([["b"]]);
+    expect(api.update).toHaveBeenCalledTimes(2);
+  });
+
+  it("offers Allow unless a command says permanent approvals are off", () => {
+    const command = (canAllow?: boolean) =>
+      ({ id: "c", botName: "Chef", words: ["git", "status"], canAllow }) as DozoCommandRule;
+    const labels = { allow: "Allow", block: "Block", remove: "Remove" };
+    const ids = (rules: DozoCommandRule[]) =>
+      dozoCommandChoices(rules, labels).map((choice) => choice.id);
+    expect(ids([command(), command(true)])).toEqual(["allow", "block", "remove"]);
+    expect(ids([command(true), command(false)])).toEqual(["block", "remove"]);
+    const [allow, , remove] = dozoCommandChoices([command()], labels);
+    expect([allow!.offered([]), allow!.offered(["c"]), remove!.remove]).toEqual([
+      false,
+      true,
+      true,
+    ]);
+    expect(dozoCommandRows([command()])).toEqual([
+      { id: "c", label: "git status", detail: "Chef" },
+    ]);
   });
 });
 

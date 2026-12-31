@@ -123,23 +123,13 @@ describePostgres("spoken briefings (PostgreSQL)", () => {
       await system.$executeRaw`
         INSERT INTO dozo_spoken_briefings ("routineId", "spaceId", "coHostBotId")
         VALUES (${routine.id}, ${actor.spaceId}, ${coHostId})`;
-    const task = await system.task.create({
-      data: {
-        spaceId: actor.spaceId,
-        userId: actor.userId,
-        botId: hostId,
-        threadId: thread.id,
-        prompt: routine.prompt,
-        status: "completed",
-      },
-    });
     const run = await system.run.create({
       data: {
         spaceId: actor.spaceId,
         userId: actor.userId,
         botId: hostId,
         threadId: thread.id,
-        taskId: task.id,
+        prompt: routine.prompt,
         routineId: routine.id,
         status: "running",
         trigger: "routine",

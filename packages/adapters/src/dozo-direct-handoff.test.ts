@@ -127,7 +127,6 @@ function fixture(
           : null,
       ),
     },
-    task: { create: vi.fn(async (_args: unknown) => ({ id: "task-b" })) },
   };
   /** Runs between the checks before the files are copied and the transaction. */
   let beforeTransaction = () => {};
@@ -258,7 +257,7 @@ describe("dozoDirectHandoff", () => {
       }),
       select: { id: true },
     });
-    const prompt = (f.prisma.task.create.mock.calls[0]![0] as { data: { prompt: string } }).data
+    const prompt = (f.prisma.run.create.mock.calls[0]![0] as { data: { prompt: string } }).data
       .prompt;
     expect(prompt).toContain("Book the flight we picked");
     expect(prompt).toContain("[User]: Find me a flight");

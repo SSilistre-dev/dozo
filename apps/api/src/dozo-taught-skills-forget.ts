@@ -1,19 +1,17 @@
-// Forgetting what was typed in skills a previous release left with it.
 import { parseRecording } from "@rakazo/adapters";
 import { TeachRecordingSchema } from "@rakazo/contracts";
 import { forgetTeachTyping, teachTypingForgotten } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
-import { JsonColumnMismatchError, readJsonColumn, reportJsonColumnOnce } from "@rakazo/db";
+import { JsonColumnMismatchError, lockRows, readJsonColumn, reportJsonColumnOnce } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 
 /** Skills one pass of `forgetOldTeachTyping` looks at. */
 export const FORGET_PAGE = 100;
 
 /**
- * Forgets what was typed in skills whose recording still holds it: ones the previous release
- * drafted or saved while this one was being deployed (and any the migration did not reach). As a
- * draft does, each typed run becomes one event and each window title its application; their
- * values are gone for good, so their review shows none. A live recording is left alone. Called
+ * Scrubs recordings the migration missed, including drafts saved while it ran. As in a new
+ * draft, each typed run becomes one event and each window title becomes its application.
+ * The original values cannot be recovered. A live recording is left alone. Called
  * where skills are read and by the API's slow sweep, which pages on with `after`: skills are
  * looked at in id order, `FORGET_PAGE` at a time. A recording not in its stored shape is reported
  * and left as it is, so it holds back neither the read nor the skills after it. Returns how many
@@ -42,7 +40,7 @@ export async function forgetOldTeachTyping(
     const row = { table: "taught_skills", column: "recording", id };
     try {
       await prisma.$transaction(async (tx) => {
-        await tx.$executeRaw`SELECT id FROM taught_skills WHERE id = ${id} FOR UPDATE`;
+        await lockRows(tx, { taught_skills: id });
         const skill = await tx.taughtSkill.findUnique({ where: { id } });
         if (!skill || skill.status === "recording" || teachTypingForgotten(skill.recording)) return;
         // Checked item by item; the parse below keeps what the schema would strip (`typed`).

@@ -1,14 +1,8 @@
 import { useLingui } from "@lingui/react/macro";
+import { useDozoAskQuestions } from "@rakazo/chat-ui/dozo-use-ask-questions";
 import type { MessageBlock } from "@rakazo/contracts";
-import {
-  askOptionLetter,
-  dozoAskAnswerText,
-  dozoAskChosen,
-  dozoAskQuestions,
-  dozoAskToggle,
-} from "@rakazo/core";
+import { askOptionLetter } from "@rakazo/core";
 import { typeScale } from "@rakazo/ui-tokens";
-import { useState } from "react";
 import { Alert, Pressable, StyleSheet, Text, View } from "react-native";
 import { errorText } from "../../lib/api/user-error";
 import { mobileTokens } from "../../lib/appearance/appearance";
@@ -50,30 +44,10 @@ export function DozoAskQuestions({
 }) {
   const { t } = useLingui();
   const tokens = mobileTokens();
-  const questions = dozoAskQuestions(block);
-  const [picked, setPicked] = useState<string[][]>(() => questions.map(() => []));
-  const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState<string>();
-  const answered = block.status === "answered" || sent !== undefined;
-  // A typed reply answers the card too; then no option is marked.
-  const chosen = answered
-    ? dozoAskChosen(questions, block.status === "answered" ? block.answer : sent)
-    : undefined;
-  const closed = answered || !canAnswer || sending;
-  const ready = picked.every((ids) => ids.length > 0);
-
-  async function send() {
-    const answer = dozoAskAnswerText(questions, picked);
-    setSending(true);
-    try {
-      await onAnswer(answer);
-      setSent(answer);
-    } catch (error) {
+  const { questions, picked, sending, answered, chosen, closed, disabled, ready, toggle, send } =
+    useDozoAskQuestions(block, canAnswer, onAnswer, (error) => {
       Alert.alert(t`Could not submit answer`, errorText(error, t`Please try again.`));
-    } finally {
-      setSending(false);
-    }
-  }
+    });
 
   return (
     <View
@@ -109,18 +83,14 @@ export function DozoAskQuestions({
                 key={action.id}
                 accessibilityRole={question.multiSelect ? "checkbox" : "radio"}
                 accessibilityLabel={action.label}
-                accessibilityState={{ disabled: closed, checked: on }}
-                disabled={closed}
-                onPress={() =>
-                  setPicked((now) =>
-                    dozoAskToggle(now, index, action.id, Boolean(question.multiSelect)),
-                  )
-                }
+                accessibilityState={{ disabled, checked: on }}
+                disabled={disabled}
+                onPress={() => toggle(index, action.id)}
                 style={({ pressed }) => [
                   styles.option,
                   {
                     backgroundColor: pressed ? native.fillPressed : native.page,
-                    opacity: closed && !on ? 0.6 : 1,
+                    opacity: disabled && !on ? 0.6 : 1,
                   },
                 ]}
               >
@@ -150,7 +120,7 @@ export function DozoAskQuestions({
           })}
         </View>
       ))}
-      {answered || !canAnswer ? null : (
+      {closed ? null : (
         <NativeActionButton
           label={t`Send`}
           disabled={!ready}

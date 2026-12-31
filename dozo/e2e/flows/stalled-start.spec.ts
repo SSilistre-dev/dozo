@@ -12,6 +12,9 @@ import { expect, SIGNED_OUT, test } from "./flow";
 /** The longest wait the fix allows: a chunk's deadline (15 s) and the screen it fails into. */
 const LIMIT_MS = 25_000;
 
+/** Starts under way at once. Each spends nearly all its time waiting for a deadline. */
+const LANES = 5;
+
 /**
  * Not held: the page itself, and the two tiny scripts the page runs before it draws (the theme,
  * and the boot shell that watches for a stall); a browser waits on those and nothing on the page
@@ -93,8 +96,16 @@ for (const [name, start] of Object.entries(starts)) {
   }) => {
     const held = await requestsOf(browser, start);
     test.setTimeout((held.length + 2) * (LIMIT_MS + 5_000));
-    const results = [];
-    for (const path of held) results.push(await withHeld(browser, start, path));
+    const results: Awaited<ReturnType<typeof withHeld>>[] = [];
+    const waiting = held.entries();
+    await Promise.all(
+      Array.from({ length: LANES }, async () => {
+        for (const [i, path] of waiting) results[i] = await withHeld(browser, start, path);
+      }),
+    );
+    // Blank beside other starts may only be a slow machine: it counts if the start alone is blank.
+    for (const [i, result] of results.entries())
+      if (result.shown === "blank") results[i] = await withHeld(browser, start, result.held);
     const table = results.map(
       (r) => `${r.shown.padEnd(7)} ${String(r.took).padStart(6)} ms  ${r.held}`,
     );

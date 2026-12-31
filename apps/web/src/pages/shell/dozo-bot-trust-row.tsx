@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import type { DozoBotTrustLevel } from "@rakazo/contracts";
-import { DOZO_BOT_TRUST_LEVELS } from "@rakazo/contracts";
+import { dozoBotTrustSettings } from "@rakazo/core";
 import { OptionSelect } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { toastError } from "../../lib/dozo-error-text";
@@ -22,18 +22,12 @@ export function DozoBotTrustRow({ botId, spaceId }: { botId: string; spaceId: st
     stale: [key],
     onFailed: (error) => toastError(t`Could not save`, error),
   });
-  if (!read) return null;
-  const level = save.pending && save.input ? save.input : read.level;
-  // Trusted is refused while the organization has Never ask off; one set before can be taken away.
-  const canTrust = read.canTrust !== false;
-  const levels = DOZO_BOT_TRUST_LEVELS.filter(
-    (value) => value !== "trusted" || canTrust || value === level,
-  );
-  const labels: Record<DozoBotTrustLevel, string> = {
+  const trust = dozoBotTrustSettings(read, save, {
     default: t`Default`,
     always_ask: t`Always ask`,
     trusted: t`Trusted`,
-  };
+  });
+  if (!trust) return null;
   const id = `dozo-bot-trust-${botId}`;
   return (
     <>
@@ -45,13 +39,13 @@ export function DozoBotTrustRow({ botId, spaceId }: { botId: string; spaceId: st
         <OptionSelect
           id={id}
           className="w-fit max-w-2/3"
-          value={level}
-          disabled={!read.canChange || save.pending}
+          value={trust.level}
+          disabled={!trust.canChange || save.pending}
           onValueChange={(next) => save.run(next as DozoBotTrustLevel)}
-          options={levels.map((value) => ({ value, label: labels[value] }))}
+          options={trust.options}
         />
       </label>
-      {level === "trusted" && canTrust ? (
+      {trust.actsWithoutAsking ? (
         <p className="pb-3 text-body-sm text-muted-foreground">
           <Trans>Acts without asking. Block rules still apply.</Trans>
         </p>

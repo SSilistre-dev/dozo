@@ -23,7 +23,13 @@ vi.mock("@rakazo/db", async (importOriginal) => ({
 import { ComputerBrowserProvider } from "./computers/screens/computer-browser.js";
 import type { DevicePage } from "./dozo-device-browser.test-support.js";
 import { fakeDeviceBrowser } from "./dozo-device-browser.test-support.js";
-import { couldSubmit, dozoNotePageSubmits, sendingSteps, submitsIn } from "./dozo-page-submit.js";
+import {
+  couldSubmit,
+  dozoNotePageSubmits,
+  scriptSubmits,
+  sendingSteps,
+  submitsIn,
+} from "./dozo-page-submit.js";
 import { dozoPageSubmits } from "./dozo-page-submit-gate.js";
 import { dozoSendLimitCard, dozoSendLimitGate, dozoSendLimitHeld } from "./dozo-send-limit.js";
 import { userBrowserGate } from "./dozo-user-browser-gate.js";
@@ -475,5 +481,26 @@ describe("the daily limit on page submits", () => {
     expect(JSON.stringify(buildApprovalAskBlock("effect-2", "browser_act", read, []))).toContain(
       "in its browser",
     );
+  });
+});
+
+describe("scriptSubmits", () => {
+  it("counts every press a browser script makes, and none for one that only reads", () => {
+    expect(scriptSubmits('print(page.title())\npage.goto("https://example.test")')).toBe(0);
+    expect(scriptSubmits('page.click("#a")\npage.keyboard . press("Enter")')).toBe(2);
+    expect(scriptSubmits('page.evaluate("document.forms[0].submit()")')).toBe(1);
+    expect(scriptSubmits(undefined)).toBe(0);
+  });
+
+  it("counts presses past any limit when the script can repeat or rename them", () => {
+    for (const code of [
+      'for i in range(99): page.click("#send")',
+      'press = lambda: page.click("#send")',
+      'getattr(page, "cl" + "ick")("#send")',
+      // Python reads these letters as "click".
+      'while True: page.\u{1D41C}lick("#send")',
+    ])
+      expect(scriptSubmits(code), code).toBeGreaterThan(10_000);
+    expect(scriptSubmits("for row in rows: print(row)")).toBe(0);
   });
 });

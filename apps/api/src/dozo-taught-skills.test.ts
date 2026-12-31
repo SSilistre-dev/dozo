@@ -572,10 +572,14 @@ describe("forgetOldTeachTyping", () => {
     const written: Array<{ id: unknown; recording: Record<string, unknown> }> = [];
     const steps: string[] = [];
     const tx = {
-      $executeRaw: vi.fn(async (strings: TemplateStringsArray, ...params: unknown[]) => {
-        const text = strings.join("?");
-        if (text.includes("FOR UPDATE")) steps.push(`lock ${params[0]}`);
-        else written.push({ id: params[1], recording: JSON.parse(params[0] as string) });
+      $queryRaw: vi.fn(async (strings: TemplateStringsArray, ...params: unknown[]) => {
+        if (!strings.join("?").includes("FOR UPDATE")) throw new Error("expected skill lock");
+        const [id] = params[2] as string[];
+        steps.push(`lock ${id}`);
+        return [{ id }];
+      }),
+      $executeRaw: vi.fn(async (_strings: TemplateStringsArray, ...params: unknown[]) => {
+        written.push({ id: params[1], recording: JSON.parse(params[0] as string) });
         return 1;
       }),
       taughtSkill: {
@@ -584,7 +588,7 @@ describe("forgetOldTeachTyping", () => {
     };
     const prisma = {
       $queryRaw: vi.fn(async () => found.map((id) => ({ id }))),
-      $transaction: vi.fn(async (work: (client: typeof tx) => Promise<unknown>) => work(tx)),
+      $transaction: vi.fn(async (work: (client: typeof tx) => Promise<unknown>) => work({ ...tx })),
     };
     return { prisma, written, steps };
   }

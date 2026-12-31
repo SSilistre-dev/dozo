@@ -43,7 +43,8 @@ function world(waitingStatus = "running") {
     (where.status === undefined || run.status === where.status) &&
     (where.botId === undefined || run.botId === where.botId) &&
     (where.OR === undefined || where.OR.some((branch) => matches(run, branch)));
-  const prisma = {
+  const tx = {
+    attempt: { updateMany: vi.fn(async () => ({ count: 1 })) },
     run: {
       findFirst: vi.fn(async ({ where }: { where: Where }) => {
         const run = runs.find((candidate) => matches(candidate, where));
@@ -82,6 +83,10 @@ function world(waitingStatus = "running") {
       ),
     },
   };
+  const prisma = {
+    ...tx,
+    $transaction: vi.fn(async (write: (db: typeof tx) => Promise<boolean>) => write(tx)),
+  };
   const enqueue = vi.fn(async () => undefined);
   const deps = { prisma, jobs: { enqueue } } as unknown as ExecutorDeps;
   const release = async () => {
@@ -106,12 +111,17 @@ describe("a run waiting for its bot's computer", () => {
       false,
       true,
     );
-    await w.requeueStarted.promise;
+    await Promise.race([w.requeueStarted.promise, parked]);
     // The release finds no queued run yet: the waiting run is still marked running.
     await w.release();
     expect(w.enqueue).not.toHaveBeenCalled();
+    expect(w.deps.prisma.attempt.updateMany).not.toHaveBeenCalled();
     w.requeueWrite.resolve();
     await parked;
+    expect(w.deps.prisma.attempt.updateMany).toHaveBeenCalledExactlyOnceWith({
+      where: { runId: "waiting", fence: 3, status: "running" },
+      data: { status: "interrupted", finishedAt: expect.any(Date) },
+    });
     expect(w.enqueue).toHaveBeenCalledExactlyOnceWith(runContinueJob("waiting"));
   });
 
@@ -169,10 +179,11 @@ describe("a run waiting for its bot's computer", () => {
       true,
       true,
     );
-    await w.requeueStarted.promise;
+    await Promise.race([w.requeueStarted.promise, parked]);
     await w.release();
     w.requeueWrite.resolve();
     await parked;
+    expect(w.deps.prisma.attempt.updateMany).toHaveBeenCalledOnce();
     expect(w.enqueue).not.toHaveBeenCalled();
   });
 });

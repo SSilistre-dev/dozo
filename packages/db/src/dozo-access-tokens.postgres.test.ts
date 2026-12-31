@@ -173,6 +173,41 @@ describePostgres("access tokens (PostgreSQL)", () => {
     expect(await find(last!.token)).toBeNull();
   });
 
+  it("revokes only this account even when the operator event clock trails token creation", async () => {
+    const owner = await member();
+    const other = await member();
+    const issued = await make(owner);
+    const unrelated = await make(other);
+    await system.securityEvent.create({
+      data: {
+        type: "auth.session.revoked",
+        userId: owner.userId,
+        metadata: { by: "operator" },
+        createdAt: new Date(issued!.row.createdAt.getTime() - 1),
+      },
+    });
+    expect(await find(issued!.token)).toBeNull();
+    expect(await find(unrelated!.token)).toMatchObject({ userId: other.userId });
+    const replacement = await make(owner);
+    expect(await find(replacement!.token)).toMatchObject({ userId: owner.userId });
+  });
+
+  it("never restores revoked keys when the security log expires", async () => {
+    for (const event of [
+      { type: "auth.password.changed", metadata: { via: "/reset-password" } },
+      { type: "auth.session.revoked", metadata: { via: "/revoke-other-sessions" } },
+      { type: "auth.session.revoked", metadata: { via: "/revoke-sessions" } },
+    ]) {
+      const owner = await member();
+      const issued = await make(owner, owner.botId);
+      const recorded = await system.securityEvent.create({
+        data: { ...event, userId: owner.userId },
+      });
+      await system.securityEvent.delete({ where: { id: recorded.id } });
+      expect(await find(issued!.token)).toBeNull();
+    }
+  });
+
   it("counts a key's minute for every instance together, never past its limit", async () => {
     const key = `token:${randomUUID()}`;
     const take = () => runAsSystem("test: count", () => takeDozoApiMinute(prisma, key, 5));

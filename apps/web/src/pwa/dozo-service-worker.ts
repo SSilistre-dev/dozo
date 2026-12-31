@@ -19,16 +19,15 @@ type FetchEvent = {
 export const NETWORK_WAIT_MS = 4000;
 
 /**
- * The scripts `index.html` runs before first paint (the brand rule's head). They block the parser,
- * and a browser paints nothing while one hangs, not even markup placed before it, so the worker
- * keeps a copy and answers with it when the network hangs, like a precached asset.
+ * The scripts `index.html` runs before the app's code (the brand rule's head). A browser paints
+ * nothing while the theme or the boot shell hangs, not even markup placed before it, and runs none
+ * of the app while the deferred polyfills hang, so the worker keeps a copy of each and answers with
+ * it when the network hangs, like a precached asset.
  */
-export const BOOT_SCRIPTS = ["/theme.js", "/dozo-boot.js"];
+export const BOOT_SCRIPTS = ["/theme.js", "/url-polyfills.js", "/dozo-boot.js"];
 
 /** What upstream's navigation reads: never a waiting version, so it never waits for one. */
 const NOTHING_WAITING = { waiting: null };
-
-type Settled = { response: Response } | { error: unknown };
 
 /**
  * The network's answer, or after `NETWORK_WAIT_MS` the copy `cached` finds, when there is one;
@@ -39,20 +38,17 @@ export async function networkUnlessHung(
   request: Request,
   cached: () => Promise<Response | undefined>,
 ): Promise<Response> {
-  const network = scope.fetch(request).then(
-    (response): Settled => ({ response }),
-    (error: unknown): Settled => ({ error }),
-  );
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  const late = new Promise<Response | undefined>((resolve) => {
-    timer = setTimeout(() => resolve(cached()), NETWORK_WAIT_MS);
+  // This classic worker cannot import a chunk shared with the page. Start the cache
+  // lookup only if the network stalls, and let a faster network answer still win.
+  const network = scope.fetch(request);
+  return new Promise<Response>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      void Promise.resolve()
+        .then(cached)
+        .then((copy) => resolve(copy ?? network), reject);
+    }, NETWORK_WAIT_MS);
+    void network.then(resolve, reject).finally(() => clearTimeout(timer));
   });
-  const first = await Promise.race([network, late]);
-  clearTimeout(timer);
-  if (first instanceof Response) return first;
-  const settled = first ?? (await network);
-  if ("error" in settled) throw settled.error;
-  return settled.response;
 }
 
 /**
@@ -61,7 +57,7 @@ export async function networkUnlessHung(
  * worker's cache first made every warm load slower. The worker's cache answers when the network
  * fails or hangs for `NETWORK_WAIT_MS`, and first for a page it opened from the cached shell while
  * offline. A navigation that hangs that long gets upstream's offline answer, the cached shell.
- * The head's blocking scripts are precached and answered the same way.
+ * The head's own scripts are precached and answered the same way.
  *
  * Updates: upstream answers a navigation only after asking a waiting version to take over and
  * waiting up to 3 seconds for it, but that version cannot activate while this worker is still

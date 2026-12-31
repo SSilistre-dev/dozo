@@ -7,6 +7,7 @@ import type {
   CommandRequest,
   JobPublisher,
   SandboxProvider,
+  WebSearchProvider,
 } from "@rakazo/adapter-kit";
 import { SandboxAllowanceUsedError } from "@rakazo/adapter-kit";
 import { BYOK_TIERS } from "@rakazo/contracts";
@@ -20,6 +21,7 @@ import { hasHostedModelCredits } from "./models/model-selection.js";
 import type { ExecutorDeps } from "./runs/executor/executor-deps.js";
 import { autoReviewCheckerProvider } from "./runs/turn/run-auto-review.js";
 import { resolveModelKey } from "./runs/turn/run-model.js";
+import { webSearchWithCredits } from "./web/web-search-billing.js";
 
 // Runs on the branded tree only: the plans exist once the brand rules are applied.
 
@@ -101,7 +103,7 @@ function harness() {
       findFirst: vi.fn(async () => (organization.ownConnection ? { id: "credential-1" } : null)),
     },
     // No operator granted extra computer allowance.
-    computerAllowanceGrant: { aggregate: vi.fn(async () => ({ _sum: { amountCents: null } })) },
+    billingAuditEvent: { findMany: vi.fn(async () => []) },
     accessGrant: {
       aggregate: vi.fn(async () => ({ _sum: { creditCents: null }, _min: { appliedAt: null } })),
     },
@@ -277,6 +279,46 @@ describe("what the operator pays for by the call", () => {
     byokPriceCents: BYOK_TIERS.pro.monthlyPriceCents ?? 0,
   };
   const services = { mediaGeneration: { id: "media" }, web: { id: "web" } };
+
+  it("keeps a hosted search behind membership without spending the member's AI credits", async () => {
+    let member = true;
+    const result = [{ url: "https://example.com/", title: "Example" }];
+    const search = vi.fn(async (request: { reportCostUsd?: (amount: number) => void }) => {
+      request.reportCostUsd?.(0.01);
+      return result;
+    });
+    const source = {
+      describe: () => ({ id: "hosted", capabilities: { searchCostUsd: 0.01 } }),
+      search,
+    } as unknown as WebSearchProvider;
+    const debit = vi.fn(async () => {
+      throw new Error("Unexpected wallet debit");
+    });
+    const tx = {
+      billingEntry: { findUnique: async () => null, create: debit },
+      modelCreditAccount: { updateMany: debit },
+      $queryRaw: debit,
+    };
+    const prisma = {
+      space: { findUnique: async () => ({ organizationId: "org-1" }) },
+      member: { findUnique: async () => (member ? { role: "owner" } : null) },
+      $transaction: async (work: (client: typeof tx) => Promise<unknown>) => work(tx),
+    } as unknown as PrismaClient;
+    const lookup = () =>
+      webSearchWithCredits(
+        { prisma, billing: async () => true },
+        { ...context, runId: "run" },
+        source,
+        context,
+        { query: "weather" },
+        "effect",
+      );
+    expect(await lookup()).toEqual({ results: result });
+    member = false;
+    expect(await lookup()).toHaveProperty("error");
+    expect(search).toHaveBeenCalledOnce();
+    expect(debit).not.toHaveBeenCalled();
+  });
   const hold = (prisma: PrismaClient, billingEnabled = true) => ({
     deps: { prisma, billingEnabled },
     run: context,
@@ -293,6 +335,20 @@ describe("what the operator pays for by the call", () => {
   beforeEach(() => {
     vi.stubEnv("RAKAZO_AUTO_REVIEW_PROVIDER", "jev");
     vi.stubEnv("TYPESAFE_API_KEY", "operator-review-key");
+  });
+
+  it("skips the plan lookup only while there is no media provider to offer", async () => {
+    const { prisma } = harness();
+    const run = hold(prisma);
+    const noMedia = { ...services, mediaGeneration: undefined };
+    await expect(planRunServices(noMedia, run)).resolves.toBe(noMedia);
+    expect(prisma.space.findUnique).not.toHaveBeenCalled();
+    expect(prisma.organization.findUnique).not.toHaveBeenCalled();
+    await expect(planRunServices(services, run)).resolves.toEqual(noMedia);
+    organization.balanceMicros = 1n;
+    await expect(planRunServices(services, run)).resolves.toBe(services);
+    organization.balanceMicros = 0n;
+    await expect(planRunServices(services, run)).resolves.toEqual(noMedia);
   });
 
   it.each([null, "byok"])("is withheld from an organization on Free (mode %s)", async (mode) => {

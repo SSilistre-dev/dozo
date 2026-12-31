@@ -52,8 +52,8 @@ test("account wait: a run whose every account ran out waits, says when it goes o
     await toggle.click();
     await expect(toggle).not.toBeChecked();
 
-    await openBot(page, botId, "Chief");
-    const composer = page.getByRole("combobox", { name: "Message Chief" });
+    await openBot(page, botId, "Dozo");
+    const composer = page.getByRole("combobox", { name: "Message Dozo" });
     await composer.fill("Plan the week");
     await composer.press("Enter");
     const line = page.getByRole("status").filter({ hasText: WAITING });

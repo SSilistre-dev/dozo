@@ -1,7 +1,7 @@
 import { useLingui } from "@lingui/react/macro";
 import type { ThreadMessage } from "@rakazo/contracts";
 import type { DozoBulkAnswer } from "@rakazo/core";
-import { dozoBulkApprovalCards, dozoCommonAnswers, dozoEach } from "@rakazo/core";
+import { dozoAnswerCards, dozoBulkApprovalCards, dozoCommonAnswers } from "@rakazo/core";
 import { Button } from "@rakazo/ui-web";
 import type { ReactNode } from "react";
 import { createContext, use, useMemo, useState } from "react";
@@ -38,16 +38,14 @@ export function DozoBulkApprovals({
     dozoCommonAnswers(cards, ids).includes(choice);
   const save = useSave({
     save: ({ choice, ids }: { choice: DozoBulkAnswer; ids: string[] }) =>
-      dozoEach(
-        cards.filter((card) => ids.includes(card.id)),
-        (card) => card.answers.includes(choice),
-        (card) => answer(card.message, choice),
-      ),
+      dozoAnswerCards(cards, ids, choice, answer),
     onSaved: (results) => {
       setOpen(false);
       dozoBulkToast(results);
     },
   });
+  // Answered elsewhere, or another chat opened: nothing is left to choose from.
+  if (open && cards.length === 0) setOpen(false);
   const lastEffectId = cards.length > 1 ? cards.at(-1)!.approvalEffectId : "";
   const value = useMemo(() => ({ lastEffectId, open: () => setOpen(true) }), [lastEffectId]);
   return (

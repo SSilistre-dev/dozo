@@ -31,7 +31,7 @@ test("feedback: a screenshot goes to the operator's inbox as an attachment", asy
       ([key, value]) => localStorage.setItem(key as string, value as string),
       [APPEARANCE_KEY, theme],
     );
-    await openBot(page, world.chiefId, "Chief");
+    await openBot(page, world.chiefId, "Dozo");
     const status = await rpc<{ mode: string | null }>(page, "dozoFeedback/status", undefined);
     test.skip(status.mode !== "send", "this stack mails no feedback");
     const menu = await openAccountMenu(page);

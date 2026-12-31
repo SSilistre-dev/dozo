@@ -9,7 +9,7 @@ export const spaces: Surface[] = [
     once: true,
     covers: ["route:/app/g/:groupId"],
     async reach({ page, world, scan }) {
-      await openBot(page, world.chiefId, "Chief");
+      await openBot(page, world.chiefId, "Dozo");
       await openCreateMenu(page);
       await page.getByTestId("create-new-group").click();
       const panel = page.getByTestId("side-panel");
@@ -33,7 +33,7 @@ export const spaces: Surface[] = [
     covers: ["settings:space"],
     async reach({ page, world, scan }) {
       const name = `Dozo E2E space ${Math.random().toString(36).slice(2, 6)}`;
-      await openBot(page, world.chiefId, "Chief");
+      await openBot(page, world.chiefId, "Dozo");
       await openCreateMenu(page);
       await page.getByTestId("create-new-space").click();
       const dialog = page.getByRole("dialog");

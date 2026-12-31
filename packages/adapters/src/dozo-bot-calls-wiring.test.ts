@@ -11,6 +11,7 @@ vi.mock("./dozo-bot-calls.js", async (importOriginal) => ({
   dozoRequestUserCall: policy.request,
 }));
 
+import { phoneCallToolAccess } from "./phone-calls/phone-call-tool-access.js";
 import { messagingTools } from "./runs/tools/run-tools-messaging.js";
 
 it("sends every call_user through the policy, with the executor's own deps and run", async () => {
@@ -54,5 +55,36 @@ it("offers the tool through the policy and gives a routine's tool its guidance",
     new URL("./phone-calls/phone-call-tool-access.ts", import.meta.url),
     "utf8",
   );
-  expect(phoneCalls).toContain("(await dozoMayOfferCall(deps, run)) &&");
+  expect(phoneCalls).toContain(") &&\n      (await dozoMayOfferCall(deps, run)),");
+});
+
+it("reads the call policy only for a connected voice and refuses a steered turn", async () => {
+  const run = { id: "r", userId: "u", spaceId: "s", botId: "b", threadId: "t", trigger: "user" };
+  const prisma = {
+    userVoiceCredential: {
+      findFirst: vi.fn().mockResolvedValueOnce(null).mockResolvedValue({ id: "voice" }),
+    },
+    run: { findUnique: vi.fn(async () => ({ sourceMessage: { role: "user" } })) },
+    steeringMessage: {
+      findMany: vi
+        .fn()
+        .mockResolvedValueOnce([{ originTrigger: "webhook" }])
+        .mockResolvedValue([]),
+    },
+  };
+  const access = () =>
+    phoneCallToolAccess({ phoneCallsEnabled: true, prisma: prisma as never }, run, {
+      records: {
+        bot: { userId: "u" },
+        conversationThread: { groupId: null, externalConversationId: null },
+        nonOwnerChatRun: false,
+        privateMemberUserId: null,
+      },
+      capabilities: { ownerStartedRun: true, voiceCall: false },
+    });
+  expect((await access()).phoneCallsEnabled).toBe(false);
+  expect(prisma.run.findUnique).not.toHaveBeenCalled();
+  expect(prisma.steeringMessage.findMany).not.toHaveBeenCalled();
+  expect((await access()).phoneCallsEnabled).toBe(false);
+  expect((await access()).phoneCallsEnabled).toBe(true);
 });

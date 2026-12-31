@@ -88,7 +88,8 @@ vi.mock("./query/query", async () => {
   };
 });
 
-import { useDozoChatId } from "./dozo-chat-target";
+import { DozoDashboardChatScope } from "../components/dozo-chat-scope";
+import { dozoChatTarget, useDozoChatId } from "./dozo-chat-target";
 import { queryClient } from "./query/query";
 
 vi.mock("../components/thread/thread-screen", () => ({
@@ -143,6 +144,66 @@ afterEach(() => {
 });
 
 const render = () => act(async () => root.render(createElement(ThreadRoute)));
+
+const dashboard = (threadId: string, chatId?: string, groupId: string | null = null) => {
+  const botId = "bot-1";
+  function Card({ routeId }: { routeId?: string }) {
+    const id = useDozoChatId();
+    const target = dozoChatTarget({ botId, groupId: groupId ?? undefined, chatId: id });
+    return <main data-route={routeId}>{JSON.stringify(target)}</main>;
+  }
+  return act(async () =>
+    root.render(
+      <DozoDashboardChatScope
+        item={{ botId, threadId, chatId, groupId }}
+        unavailable={<span>unavailable</span>}
+      >
+        {(routeId) => <Card routeId={routeId} />}
+      </DozoDashboardChatScope>,
+    ),
+  );
+};
+
+it("names a dashboard card's extra chat for answers and navigation without another read", async () => {
+  await dashboard("chat-1", "chat-1");
+  expect(JSON.parse(container.textContent!)).toEqual({ chatBotId: "bot-1", chatId: "chat-1" });
+  expect(container.querySelector("main")?.dataset.route).toBe("chat-1");
+  expect(state.rpc).not.toHaveBeenCalled();
+  expect(state.head).not.toHaveBeenCalled();
+});
+
+it("keeps dashboard cards for a known main chat and a group on their original targets", async () => {
+  state.inboxThread = "thread-main";
+  await dashboard("thread-main");
+  expect(JSON.parse(container.textContent!)).toEqual({ botId: "bot-1" });
+  await dashboard("group-thread", undefined, "team");
+  expect(JSON.parse(container.textContent!)).toEqual({ groupId: "team" });
+  expect(state.rpc).not.toHaveBeenCalled();
+});
+
+it("waits for proof of an extra chat before mounting a card from an older server", async () => {
+  state.inboxThread = "thread-main";
+  const list = deferred<ReturnType<typeof chats>>();
+  state.rpc.mockReturnValue(list.promise);
+  await dashboard("chat-1");
+  expect(container.querySelector("progress")).not.toBeNull();
+  expect(container.querySelector("main")).toBeNull();
+  await act(async () => list.resolve(chats({ id: "chat-1" })));
+  await vi.waitFor(() => expect(container.querySelector("main")?.dataset.route).toBe("chat-1"));
+  expect(JSON.parse(container.textContent!)).toEqual({ chatBotId: "bot-1", chatId: "chat-1" });
+});
+
+it("never falls back to the main chat for a conflicting or unavailable dashboard target", async () => {
+  await dashboard("thread-main", "chat-1");
+  expect(container.textContent).toBe("unavailable");
+  await dashboard("chat-1", "chat-1", "team");
+  expect(container.textContent).toBe("unavailable");
+  state.inboxThread = "thread-main";
+  state.rpc.mockRejectedValue(new Error("offline"));
+  await dashboard("unknown");
+  await vi.waitFor(() => expect(container.textContent).toBe("unavailable"));
+  expect(container.querySelector("main")).toBeNull();
+});
 
 // The route holds one chat for as long as it shows it, taken from its own parameters.
 it("shows a bot's main chat with no request of its own", async () => {

@@ -73,7 +73,7 @@ test("organization library: the owner shares a skill, a member of its Space read
   expect((await memberSkills()).some((entry) => entry.name === name)).toBe(false);
 
   await appearance(page, "dark");
-  await openBot(page, world.chiefId, "Chief");
+  await openBot(page, world.chiefId, "Dozo");
   const editor = await openSkill(page, name);
   const toggle = editor.getByTestId("organization-library-switch");
   await expect(toggle).toHaveAttribute("aria-checked", "false");
@@ -81,7 +81,7 @@ test("organization library: the owner shares a skill, a member of its Space read
   await expect(toggle).toHaveAttribute("aria-checked", "true");
   await shot(page, "1-owner-dark");
   await appearance(page, "light");
-  await openBot(page, world.chiefId, "Chief");
+  await openBot(page, world.chiefId, "Dozo");
   await openSkill(page, name);
   await shot(page, "2-owner-light");
 

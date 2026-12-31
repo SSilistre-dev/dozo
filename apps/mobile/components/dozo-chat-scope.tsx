@@ -1,3 +1,4 @@
+import type { DashboardCardItem } from "@rakazo/contracts";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import type { ReactNode } from "react";
 import { useEffect } from "react";
@@ -5,6 +6,32 @@ import { ActivityIndicator } from "react-native";
 import { useDozoRouteChat } from "../lib/dozo-chat-route";
 import { DozoChatContext, dozoChatParam } from "../lib/dozo-chat-target";
 import { useMobileTokens } from "../lib/native/native";
+
+/** A dashboard card can answer in its chat only once the card and the route agree. */
+export function DozoDashboardChatScope({
+  item,
+  unavailable,
+  children,
+}: {
+  item: Pick<DashboardCardItem, "botId" | "groupId" | "threadId" | "chatId">;
+  unavailable: ReactNode;
+  children: (chatId: string | undefined) => ReactNode;
+}) {
+  const tokens = useMobileTokens();
+  const invalid =
+    item.chatId !== undefined &&
+    (item.groupId !== null || !item.chatId || item.chatId !== item.threadId);
+  // Older servers name only the thread. Resolve it just like a notification before mounting
+  // the card: both its context read and its answers must wait for the same verified target.
+  const route = useDozoRouteChat(invalid || item.groupId ? {} : item);
+  if (invalid || route.profile || "sideThreadId" in route) return unavailable;
+  if (route.pending) return <ActivityIndicator color={tokens.foreground} />;
+  return (
+    <DozoChatContext.Provider value={route.chatId}>
+      {children(route.chatId)}
+    </DozoChatContext.Provider>
+  );
+}
 
 /**
  * The chat route's own chat. A route holds one chat (a bot's main chat, or one of its extra chats)

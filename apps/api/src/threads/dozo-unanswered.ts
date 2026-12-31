@@ -1,10 +1,15 @@
-import { ORPCError } from "@orpc/server";
 import type { CardAnswer, MessageBlock } from "@rakazo/contracts";
 import { ClientError, isSecretAskBlock } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { pendingAskIn, storedMessageBlocks } from "@rakazo/db";
 
 type Ask = Extract<MessageBlock, { kind: "ask" }>;
+
+class DozoPromptClosedError extends ClientError {
+  constructor() {
+    super("CONFLICT", "This prompt is no longer awaiting an answer");
+  }
+}
 
 /** A card still waits, but not on this answer from this person. */
 class DozoAnswerRefusedError extends ClientError {
@@ -31,9 +36,7 @@ export async function dozoUnanswered(
     "runId" | "messageId" | "answer" | "dismiss" | "fields" | "username" | "remember"
   >,
 ): Promise<Error> {
-  const closed = new ORPCError("CONFLICT", {
-    message: "This prompt is no longer awaiting an answer",
-  });
+  const closed = new DozoPromptClosedError();
   const message = await prisma.message.findFirst({
     where: { id: card.messageId, threadId, runId: card.runId, role: "bot" },
   });

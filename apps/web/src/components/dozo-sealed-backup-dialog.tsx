@@ -1,6 +1,6 @@
 import { Trans, useLingui } from "@lingui/react/macro";
 import { isIdentityConfirmationRequired } from "@rakazo/contracts";
-import { dozoLocalDay } from "@rakazo/core";
+import { cancelResponseBody, dozoLocalDay } from "@rakazo/core";
 import {
   SEALED_MIN_PASSWORD_LENGTH,
   SEALED_OPEN_MIN_PASSWORD_LENGTH,
@@ -104,7 +104,7 @@ export function SealDialog({
       // A restore takes no more than this: refused from the declared length when there is one,
       // otherwise the moment the body passes it, without reading the rest.
       if (Number(exported.headers.get("content-length")) > codec.ACCOUNT_EXPORT_MAX_BYTES) {
-        await exported.body?.cancel();
+        cancelResponseBody(exported);
         throw new TooLarge();
       }
       const zip = await codec.readUpTo(exported.body, codec.ACCOUNT_EXPORT_MAX_BYTES);

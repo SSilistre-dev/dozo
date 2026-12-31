@@ -1,5 +1,5 @@
 import type { KeyObject } from "node:crypto";
-import { createHash, createPublicKey, createSign, verify } from "node:crypto";
+import { createPublicKey, createSign, verify } from "node:crypto";
 import type {
   BillingSubscriptionSnapshot,
   BillingSubscriptionStatus,
@@ -7,15 +7,15 @@ import type {
   StorePurchase,
 } from "@rakazo/adapter-kit";
 import { BILLING_REQUEST_TIMEOUT_MS } from "@rakazo/adapter-kit";
-import type { ByokInterval } from "@rakazo/contracts";
 import {
   APP_STORE_TOKEN_PREFIX,
-  byokTierPriceCents,
   GOOGLE_PLAY_OWN_KEY,
+  googlePlayPlanForBasePlan,
   googlePlaySubscriptionsUrl,
 } from "@rakazo/contracts";
-import { readBoundedJsonResponse } from "@rakazo/core";
+import { cancelResponseBody, readBoundedJsonResponse } from "@rakazo/core";
 import { z } from "zod";
+import { storeSubscriptionSnapshot } from "../../../billing/store-snapshot.js";
 
 const TOKEN_URL = "https://oauth2.googleapis.com/token";
 const API_BASE = "https://androidpublisher.googleapis.com/androidpublisher/v3/applications";
@@ -119,7 +119,7 @@ export class GooglePlayBillingProvider implements StoreBillingProvider {
     );
     // An unknown or malformed token.
     if (response.status === 404 || response.status === 410 || response.status === 400) {
-      await response.body?.cancel();
+      cancelResponseBody(response);
       return null;
     }
     const subscription = subscriptionSchema.parse(await this.json(response));
@@ -177,7 +177,7 @@ export class GooglePlayBillingProvider implements StoreBillingProvider {
   private async subscriptionAction(purchaseToken: string, action: "acknowledge" | "cancel") {
     const path = `purchases/subscriptions/${GOOGLE_PLAY_OWN_KEY.productId}/tokens/${encodeURIComponent(purchaseToken)}:${action}`;
     const response = await this.api("POST", path, "{}");
-    await response.body?.cancel();
+    cancelResponseBody(response);
   }
 
   private async api(method: "GET" | "POST", path: string, body?: string) {
@@ -195,7 +195,7 @@ export class GooglePlayBillingProvider implements StoreBillingProvider {
     );
     if (response.ok || (method === "GET" && [400, 404, 410].includes(response.status)))
       return response;
-    await response.body?.cancel();
+    cancelResponseBody(response);
     throw new Error(`Google Play ${method} ${path.split("/")[0]} failed with ${response.status}`);
   }
 
@@ -228,7 +228,7 @@ export class GooglePlayBillingProvider implements StoreBillingProvider {
       signal: AbortSignal.timeout(BILLING_REQUEST_TIMEOUT_MS),
     });
     if (!response.ok) {
-      await response.body?.cancel();
+      cancelResponseBody(response);
       throw new Error(`Google service account sign-in failed with ${response.status}`);
     }
     const token = tokenSchema.parse(await this.json(response));
@@ -284,7 +284,7 @@ export class GooglePlayBillingProvider implements StoreBillingProvider {
       signal: AbortSignal.timeout(BILLING_REQUEST_TIMEOUT_MS),
     });
     if (!response.ok) {
-      await response.body?.cancel();
+      cancelResponseBody(response);
       throw new Error(`Google signing keys could not be read: ${response.status}`);
     }
     const { keys } = certsSchema.parse(await this.json(response));
@@ -306,8 +306,8 @@ async function ownKeySnapshot(
   const item = subscription.lineItems.find(
     (line) => line.productId === GOOGLE_PLAY_OWN_KEY.productId,
   );
-  const interval = item && basePlanInterval(item.offerDetails?.basePlanId);
-  if (!item || !interval) return null;
+  const plan = item ? googlePlayPlanForBasePlan(item.offerDetails?.basePlanId) : null;
+  if (!item || !plan) return null;
   const expiresAt = item.expiryTime ? new Date(item.expiryTime) : null;
   if (expiresAt && !Number.isFinite(expiresAt.getTime())) return null;
   const unexpired = expiresAt !== null && expiresAt.getTime() > now;
@@ -323,13 +323,13 @@ async function ownKeySnapshot(
       : await orderStart(z.string().min(1).parse(item.latestSuccessfulOrderId));
   const paid =
     access && !trial && subscription.subscriptionState !== "SUBSCRIPTION_STATE_IN_GRACE_PERIOD";
-  return {
-    // Subscription ids can reach analytics. Keep the purchase credential out of them.
-    subscriptionId: `play_${createHash("sha256").update(purchaseToken).digest("hex")}`,
+  return storeSubscriptionSnapshot({
+    prefix: "play",
+    idSource: purchaseToken,
     subscriptionItemId: item.productId,
     priceId: `${item.productId}:${item.offerDetails!.basePlanId}`,
     status,
-    seats: 1,
+    plan,
     trialEndsAt: trial ? expiresAt : null,
     currentPeriodStartsAt,
     currentPeriodEndsAt: expiresAt,
@@ -339,17 +339,7 @@ async function ownKeySnapshot(
         item.autoRenewingPlan?.autoRenewEnabled === false),
     endedAt: status === "canceled" ? expiresAt : null,
     ...(paid && currentPeriodStartsAt ? { paidAt: currentPeriodStartsAt } : {}),
-    byokPlan: true,
-    // The USD tier price determines allowances only. Play sets the local charge.
-    byokPriceCents: byokTierPriceCents("standard", interval) ?? undefined,
-    byokInterval: interval,
-    byokTier: "standard",
-  };
-}
-
-function basePlanInterval(basePlanId: string | undefined): ByokInterval | null {
-  const plans = GOOGLE_PLAY_OWN_KEY.basePlans;
-  return basePlanId === plans.month ? "month" : basePlanId === plans.year ? "year" : null;
+  });
 }
 
 /** Play keeps access through a grace period and after a cancellation until the period ends. */

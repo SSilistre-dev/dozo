@@ -192,14 +192,11 @@ function fakeDb(state: Chat) {
     },
     run: {
       findMany: vi.fn(async ({ where }: { where: { sourceMessageId: { in: string[] } } }) =>
-        state.runs
-          .filter((run) => where.sourceMessageId.in.includes(run.sourceMessageId))
-          .map(({ prompt, ...run }) => ({ ...run, task: { prompt } })),
+        state.runs.filter((run) => where.sourceMessageId.in.includes(run.sourceMessageId)),
       ),
       count: vi.fn(async () => state.active),
       create: vi.fn(async () => ({ id: "r-new" })),
     },
-    task: { create: vi.fn(async () => ({ id: "task-new" })) },
     event: {
       findMany: vi.fn(
         async ({ where }: { where: { runId: { in: string[] }; type: { notIn: string[] } } }) =>
@@ -585,12 +582,10 @@ describe("reviseInTransaction", () => {
       payload: { messageId: "m-reply", removed: true },
     });
     expect(db.message.update).not.toHaveBeenCalled();
-    expect(db.task.create).toHaveBeenCalledWith({
-      data: expect.objectContaining({ prompt: "Plan dinner", userId: ME, status: "queued" }),
-    });
     expect(db.run.create).toHaveBeenCalledWith({
       data: expect.objectContaining({
-        taskId: "task-new",
+        prompt: "Plan dinner",
+        userId: ME,
         trigger: "user",
         status: "queued",
         sourceMessageId: "m-ask",
@@ -624,7 +619,7 @@ describe("reviseInTransaction", () => {
         payload: { messageId: "m-ask", role: "user", seq: 4, blocks, author: { name: "Me" } },
       }),
     );
-    expect(db.task.create).toHaveBeenCalledWith({
+    expect(db.run.create).toHaveBeenCalledWith({
       data: expect.objectContaining({ prompt: "prompt: Plan lunch" }),
     });
   });
@@ -693,7 +688,7 @@ describe("reviseInTransaction", () => {
       where: { id: { in: ["m-reply", "m-ask-2", "m-reply-2"] } },
     });
     expect(db.message.update).not.toHaveBeenCalled();
-    expect(db.task.create).toHaveBeenCalledWith({
+    expect(db.run.create).toHaveBeenCalledWith({
       data: expect.objectContaining({ prompt: "Plan dinner" }),
     });
   });

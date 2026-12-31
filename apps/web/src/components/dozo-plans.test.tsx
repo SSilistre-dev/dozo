@@ -13,6 +13,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const billing = vi.hoisted(() => ({
   checkout: vi.fn(async (_terms: unknown) => ({ url: "#checkout" })),
+  purchaseCredits: vi.fn(async (_terms: unknown) => ({ url: "#credit-checkout" })),
   computerUsage: vi.fn(async () => ({ computers: [], otherHours: 0 })),
 }));
 vi.mock("../lib/query/rpc", () => ({
@@ -100,11 +101,11 @@ const { checkout } = billing;
 let container: HTMLDivElement;
 let root: ReturnType<typeof createRoot>;
 
-async function render(status: BillingStatus) {
+async function render(status: BillingStatus, hasOwnModel?: boolean) {
   await act(async () => {
     root.render(
       <QueryClientProvider client={new QueryClient()}>
-        <ModelCreditsSettings status={status} refresh={async () => {}} />
+        <ModelCreditsSettings status={status} refresh={async () => {}} hasOwnModel={hasOwnModel} />
       </QueryClientProvider>,
     );
   });
@@ -122,6 +123,7 @@ beforeEach(() => {
   i18n.activate("en");
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
   checkout.mockClear();
+  billing.purchaseCredits.mockClear();
   container = document.createElement("div");
   document.body.append(container);
   root = createRoot(container);
@@ -146,6 +148,25 @@ it("announces no end date for Free", async () => {
   await render({ ...free, creditPurchasesEnabled: true });
   expect(container.textContent).toContain("Using your API key");
   expect(container.textContent).not.toContain("Free plan ends");
+});
+
+it("shows remaining starter credits without a fictitious deadline or a purchase button", async () => {
+  await render({ ...free, balanceUsd: 2 }, false);
+  expect(container.textContent).toContain("Using Dozo credits");
+  expect(container.textContent).not.toContain("Free plan ends");
+  expect(container.textContent).not.toContain("Using your API key");
+  expect(button(/^Add credits$/)).toBeUndefined();
+});
+
+it("keeps a usage reset visible when credits are empty and purchases are disabled", async () => {
+  await render({
+    ...free,
+    usedUpKinds: [{ kind: "image", resetsAt: "2030-01-15T12:00:00.000Z" }],
+  });
+  const notice = container.querySelector('[data-testid="used-up-kind"]');
+  expect(notice?.textContent).toContain("Jan 15, 2030");
+  expect(notice?.textContent).not.toContain("Added credits");
+  expect(button(/^Add credits$/)).toBeUndefined();
 });
 
 function heading(text: string) {
@@ -184,6 +205,57 @@ it("keeps the credit controls where credits are sold", async () => {
   expect(heading("AI included")).toBeDefined();
   expect(button(/^Subscribe$/)).toBeDefined();
   expect(button(/^Add credits$/)).toBeDefined();
+});
+
+it("uses an offered amount for both the computer-hours top-up and monthly credits", async () => {
+  await render({ ...free, creditPurchasesEnabled: true, creditAmounts: [5000] });
+  const topUp = button(/^Add extra credits$/);
+  expect(topUp?.disabled).toBe(false);
+  await act(async () => topUp?.click());
+  await act(async () => button(/^Continue to checkout$/)?.click());
+  expect(billing.purchaseCredits).toHaveBeenCalledExactlyOnceWith({
+    amountCents: 5000,
+    monthly: false,
+  });
+  await act(async () => button(/^Subscribe$/)?.click());
+  expect(billing.purchaseCredits).toHaveBeenLastCalledWith({
+    amountCents: 5000,
+    monthly: true,
+  });
+});
+
+it.each([
+  { canManage: false },
+  { storeManaged: true as const },
+  { creditPurchasesEnabled: false },
+  { creditAmounts: [] },
+])("blocks a credit purchase after the server withdraws it (%j)", async (change) => {
+  const status = { ...free, creditPurchasesEnabled: true };
+  await render(status);
+  await act(async () => button(/^Add extra credits$/)?.click());
+  expect(button(/^Continue to checkout$/)?.disabled).toBe(false);
+  await render({ ...status, ...change });
+  expect(button(/^Add extra credits$/)).toBeUndefined();
+  expect(button(/^Add credits$/)).toBeUndefined();
+  expect(button(/^Subscribe$/)).toBeUndefined();
+  await act(async () => button(/^Continue to checkout$/)?.click());
+  expect(billing.purchaseCredits).not.toHaveBeenCalled();
+});
+
+it("requires a fresh decision if the selected one-time price disappears", async () => {
+  const status = { ...free, creditPurchasesEnabled: true };
+  await render({ ...status, creditAmounts: [2000] });
+  await act(async () => button(/^Add extra credits$/)?.click());
+  expect(button(/^Continue to checkout$/)?.disabled).toBe(false);
+  await render({ ...status, creditAmounts: [5000] });
+  await act(async () => button(/^Continue to checkout$/)?.click());
+  expect(billing.purchaseCredits).not.toHaveBeenCalled();
+  await act(async () => button(/^Add extra credits$/)?.click());
+  await act(async () => button(/^Continue to checkout$/)?.click());
+  expect(billing.purchaseCredits).toHaveBeenCalledExactlyOnceWith({
+    amountCents: 5000,
+    monthly: false,
+  });
 });
 
 it("keeps announcing the end of a free period", async () => {

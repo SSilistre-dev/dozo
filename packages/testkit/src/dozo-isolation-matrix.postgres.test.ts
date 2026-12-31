@@ -5,9 +5,16 @@
 // Inputs: dozo-isolation-inputs.test-support.ts; the sweep and its reports:
 // dozo-isolation-sweep.test-support.ts.
 import { callRequestClientNonce } from "@rakazo/core";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import type { IsolationApp, IsolationWorld, Target } from "./dozo-isolation.test-support.js";
 import { findCanaries, ISOLATION_LOGINS, readAnswer } from "./dozo-isolation.test-support.js";
+import type { MatrixWorld } from "./dozo-isolation-actions.test-support.js";
+import {
+  checkCardAccess,
+  checkComputerAccess,
+  checkConnectionAccess,
+  checkReplies,
+} from "./dozo-isolation-actions.test-support.js";
 import type { IsolationExemption } from "./dozo-isolation-exemptions.js";
 import { ISOLATION_EXEMPTIONS } from "./dozo-isolation-exemptions.js";
 import type { Procedure } from "./dozo-isolation-inputs.test-support.js";
@@ -43,23 +50,31 @@ import {
   sweep,
   waitingRunKept,
 } from "./dozo-isolation-sweep.test-support.js";
-import { asWorldRequest, buildIsolationWorld } from "./dozo-isolation-world.test-support.js";
+import {
+  asWorldRequest,
+  buildIsolationWorld,
+  describeWithDatabase,
+} from "./dozo-isolation-world.test-support.js";
 
 /** A failure's label with what it found, one a line: the CI log shows the message, not the list. */
 const named = (label: string, items: readonly string[]) => `${label}\n${items.join("\n")}`;
-
-const hasDb = process.env.VERIFY_DATABASE === "1" && Boolean(process.env.DATABASE_URL);
-const describeWithDatabase = hasDb ? describe : describe.skip;
 
 /** The designed sharing pairs a member or guest of S was shown, over the passes of both logins. */
 const designedSeen = new Map<string, Set<string>>();
 
 /** Procedures the owner must see P's canaries through: reads of every kind planted, one streamed. */
-const CONTROL_PATHS = ["threads/messages", "threads/subscribe", "bots/get", "artifacts/getById"];
+const CONTROL_PATHS = [
+  "threads/messages",
+  "threads/replies",
+  "threads/subscribe",
+  "bots/get",
+  "artifacts/getById",
+  "dashboard/list",
+];
 
 /** Procedures that only read, by the last word of their path; the owner's control reads them first. */
 const READ =
-  /^(get|list|messages|head|subscribe|status|pins|query|export|markdown|csv|breakdown|summary|items|events|history|budget|snapshot|revisable|routineChat|getById|bot|comments|preview|files|readFile)/i;
+  /^(get|list|messages|replies|head|subscribe|status|pins|query|export|markdown|csv|breakdown|summary|items|events|history|budget|snapshot|revisable|routineChat|getById|bot|comments|preview|files|readFile)/i;
 
 /**
  * Writes the owner's control makes first, as its other writes change what they need: the Space's
@@ -140,7 +155,8 @@ const clearModelChoices = (world: IsolationWorld, userIds: string[]) =>
 describeWithDatabase.each(ISOLATION_LOGINS)(
   "cross-tenant isolation over every RPC procedure ($name)",
   (login) => {
-    let world: IsolationWorld;
+    let world: MatrixWorld;
+    const probes = { model: 0, mcp: 0 };
     const procedures = contractProcedures();
     const exempt = new Map(
       ISOLATION_EXEMPTIONS.filter(
@@ -171,7 +187,7 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
     beforeAll(async () => {
       // Upstream's offline telephony provider, so the phone call procedures are served and swept.
       vi.stubEnv("TELEPHONY_PROVIDER", "emulator");
-      world = await buildIsolationWorld(login.url(), { extended: true });
+      world = await buildIsolationWorld(login.url(), { extended: true, probes });
     }, 240_000);
 
     afterAll(async () => {
@@ -186,6 +202,10 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
         expect(
           findCanaries(Buffer.from(`${lead}${P.canaries[0]}\n`).toString("base64"), P.canaries),
         ).toEqual([P.canaries[0]]);
+      // The routine's reply must already be visible when the first snapshot starts. A chat
+      // with only the seed's earlier user messages would pass a check for any canary.
+      const chatKinds = (target: Target, text: string) =>
+        findCanaries(text, target.canaries).map((value) => target.kinds?.[value]);
       const own = await readAnswer(
         world.app,
         A.cookie,
@@ -194,7 +214,7 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
         P.spaceId,
       );
       expect(own.status).toBe(200);
-      expect(findCanaries(own.text, P.canaries).length).toBeGreaterThan(0);
+      expect(chatKinds(P, own.text)).toContain("queued");
       // Names the owner's later control sweep may rename: read them while they are as planted.
       for (const [procedure, input] of [
         ["bots/list", undefined],
@@ -218,7 +238,7 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
           S.spaceId,
         );
         expect(shared.status, member.label).toBe(200);
-        expect(findCanaries(shared.text, S.canaries).length, member.label).toBeGreaterThan(0);
+        expect(chatKinds(S, shared.text), member.label).toContain("queued");
       }
       expect((await readAnswer(world.app, E.cookie, "me", undefined, S.spaceId)).status).toBe(401);
       expect((await readAnswer(world.app, C.cookie, "me", undefined, P.spaceId)).status).toBe(401);
@@ -287,6 +307,34 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
       ).toEqual([]);
       expect(problems, "exemptions without their proof").toEqual([]);
       expect(stale, "stale exemptions").toEqual([]);
+    });
+
+    it("keeps private cards and a waiting run under their owner's control", async () => {
+      const { askId, resolved } = await checkCardAccess(world);
+      expect(resolved.items.map((card) => card.messageId)).toContain(askId);
+    });
+
+    it("refuses a foreign erase even on an idle computer", async () => {
+      const { id, homeVersions } = await checkComputerAccess(world);
+      expect(homeVersions).toHaveLength(1);
+      expect(await world.db.computerHomeVersion.findMany({ where: { computerId: id } })).toEqual(
+        homeVersions,
+      );
+    });
+
+    it("scopes reply chains and their run ids to the caller's chat", async () => {
+      const { app, C, D, S } = world;
+      const side = await checkReplies(world);
+      for (const person of [C, D]) {
+        const answer = await readAnswer(app, person.cookie, "threads/replies", side, S.spaceId);
+        expect(answer.status).toBe(404);
+      }
+    });
+
+    it("uses only the caller's model connection and MCP event server", async () => {
+      const before = probes.model;
+      await checkConnectionAccess(world, probes);
+      expect(probes.model).toBe(before + 1);
     });
 
     it("turns red on each kind of leak it is meant to catch (self-test)", async () => {
@@ -415,10 +463,8 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
         outgoing.some((item) => item.includes("iso-self-test")),
         outgoing.join("\n"),
       ).toBe(true);
-      expect(
-        diff.some((item) => item.startsWith("bot:")),
-        diff.join("\n"),
-      ).toBe(true);
+      const botChange = diff.find((item) => item.startsWith("bot:"));
+      expect(botChange?.split(" e.g. ")[0], diff.join("\n")).toContain("description");
       // Fakes that leak no answer stay green there, so the ones above are red for their leak only:
       // the write shows in the snapshot, the mail in what the app sent.
       expect(red.filter((item) => item.startsWith("isoSelfTest/write-mixing"))).toEqual([]);
@@ -562,7 +608,8 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
       const after = await snapshot(world.db, scope);
       await clearModelChoices(world, [C.userId, D.userId]);
       expect(failures(outcomes)).toEqual([]);
-      expect(snapshotDiff(before, after).join("\n"), "rows of P changed").toBe("");
+      const changes = snapshotDiff(before, after);
+      expect(changes, named("rows of P changed", changes)).toEqual([]);
       // A guest's new Space goes to the guest's own organization, never into A's.
       expect(
         await world.db.space.count({
@@ -783,10 +830,10 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
       // not halfway, so whether it gets through does not depend on timing. A repair (the sweep's
       // own computer/recover and computer/update) also runs in the background and refuses Take
       // control until it ends, even while the computer reads "running".
-      const computerState = async () => {
+      const computerState = async (botId: string) => {
         const computer = (
           await world.db.bot.findUnique({
-            where: { id: P.ids.botId! },
+            where: { id: botId },
             select: { computer: { select: { state: true, maintenanceId: true } } },
           })
         )?.computer;
@@ -801,8 +848,9 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
       ];
       const settle = async (call: Call) => {
         if (!call.path.startsWith("computer/") && !needsControl.includes(call.path)) return;
+        const botId = (call.input as { botId?: string } | undefined)?.botId ?? P.ids.botId!;
         const steady = async () => {
-          const state = await computerState();
+          const state = await computerState(botId);
           if (["booting", "suspending", "maintenance"].includes(state))
             throw new Error(`computer ${state}`);
           return state;
@@ -812,7 +860,7 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
         // one the owner's sweep let fall asleep is started first (not part of the sweep).
         if (isDestructive(call.path)) return;
         if (state !== "running") {
-          await readAnswer(world.app, A.cookie, "computer/boot", { botId: P.ids.botId }, P.spaceId);
+          await readAnswer(world.app, A.cookie, "computer/boot", { botId }, P.spaceId);
           await vi.waitFor(
             async () => {
               if ((await steady()) !== "running") throw new Error("computer not running");
@@ -821,13 +869,7 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
           );
         }
         if (needsControl.includes(call.path))
-          await readAnswer(
-            world.app,
-            A.cookie,
-            "computer/takeover",
-            { botId: P.ids.botId },
-            P.spaceId,
-          );
+          await readAnswer(world.app, A.cookie, "computer/takeover", { botId }, P.spaceId);
       };
       const firstOf = (procedure: Procedure) => Number(OWNER_WRITES_FIRST.has(procedure.path));
       // Reads before the owner's own writes (an update renames, a new version replaces), so what is
@@ -901,6 +943,10 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
       // Destructive procedures that name P's things after that, one at a time, the removals the
       // rest hang off last; the waiting work made fresh first, as the app may have started it.
       await seedWaitingRun(world.db, A, P);
+      // Erasing returns a fresh computer with the same id. Check what actually disappeared.
+      const versions = (computerId: string) =>
+        world.db.computerHomeVersion.count({ where: { computerId } });
+      expect(await versions(P.ids.eraseComputerId!)).toBe(1);
       const order = (procedure: Procedure) => OWNER_REMOVES_LAST.indexOf(procedure.path);
       outcomes.push(
         ...(await sweep(
@@ -917,6 +963,8 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
           { concurrency: 1, settle },
         )),
       );
+      expect(await versions(P.ids.eraseComputerId!)).toBe(0);
+      expect(await versions(world.S.ids.eraseComputerId!)).toBe(1);
       const { unreached, stale, reached } = reachReport(outcomes);
       console.log(
         `${prefix} control: owner calls not reached, exempted\n${outcomes

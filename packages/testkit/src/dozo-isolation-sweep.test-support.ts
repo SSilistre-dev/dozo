@@ -10,7 +10,7 @@ import type { IsolationApp, IsolationWorld, Target } from "./dozo-isolation.test
 import { confirmIdentity, findCanaries, readAnswer } from "./dozo-isolation.test-support.js";
 import type { IsolationExemption } from "./dozo-isolation-exemptions.js";
 import { ISOLATION_EXEMPTIONS } from "./dozo-isolation-exemptions.js";
-import type { Procedure, Resolve } from "./dozo-isolation-inputs.test-support.js";
+import type { MatrixTarget, Procedure, Resolve } from "./dozo-isolation-inputs.test-support.js";
 import { generateInputs, mixedVariants, withOwn } from "./dozo-isolation-inputs.test-support.js";
 import { releaseWaitingRun, seedWaitingRun } from "./dozo-isolation-seed.test-support.js";
 import {
@@ -28,7 +28,7 @@ const CONCURRENCY = 8;
 const PUBLIC_PATHS = new Set(["health"]);
 
 const DESTRUCTIVE =
-  /^(remove|delete|archive|revoke|clear|leave|cancel|disconnect|unlink|reset|signOut|end|unregister|unban|ban|setSuspended|dismiss|decline|stop|unpin)/i;
+  /^(remove|delete|erase|archive|revoke|clear|leave|cancel|disconnect|unlink|reset|signOut|end|unregister|unban|ban|setSuspended|dismiss|decline|stop|unpin)/i;
 
 export function isDestructive(path: string) {
   return DESTRUCTIVE.test(path.split("/").pop() ?? "");
@@ -40,8 +40,8 @@ export type Caller = {
   name: string;
   cookie?: string;
   spaceId?: string;
-  target: Target;
-  own?: Target;
+  target: MatrixTarget;
+  own?: MatrixTarget;
   /**
    * `refused`: every protected call must answer 401 at membership. `no-canary`: none of the
    * target's canaries or ids may come back. `shared`: a member of the target Space, who may see
@@ -257,6 +257,12 @@ export async function sweep(
             detail: refusalDetail(answer.status, answer.text),
             ids,
           };
+          // Database outages set Retry-After even when the 503 body is opaque. Keep the
+          // diagnostic in the owner's reach report without retrying or accepting the failure.
+          if (answer.status === 503) {
+            const retryAfter = /^retry-after: (\d+)$/im.exec(answer.headers);
+            if (retryAfter) outcome.detail += ` (Retry-After: ${retryAfter[1]})`;
+          }
           if (call.compare) {
             const named = Object.values(caller.target.ids).filter(
               (value): value is string => Boolean(value) && sent.includes(JSON.stringify(value)),
@@ -481,9 +487,8 @@ export const mark = (records: NonNullable<IsolationWorld["records"]>) => ({
 });
 
 /**
- * A fresh waiting run of the target's, which the app's reconciler would start within half a
- * minute: each foreign cookie tries to cancel it at once and it must still be waiting; then its
- * owner cancels it through the same procedure, so it does not run in the middle of a sweep.
+ * Each foreign cookie tries to cancel a fresh turn held in the queue by its future wakeAt.
+ * It must still be waiting when the owner cancels it through the same procedure.
  */
 export async function waitingRunKept(
   world: IsolationWorld,

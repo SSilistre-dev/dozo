@@ -7,6 +7,7 @@ import { recordComputerRunStart } from "@rakazo/db";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { provisionComputer } from "./computers/computer-lifecycle.js";
 import { HostAwareSandbox } from "./computers/sandbox/host-aware-sandbox.js";
+import { unusedComputerPlan } from "./dozo-computer-plan.test-support.js";
 import { DockerSandboxProvider } from "./providers/computer/docker/docker-sandbox.js";
 import { FakeSandboxProvider } from "./providers/computer/fake/fake-sandbox.js";
 import { InMemoryJobQueue } from "./runs/wakeups/wakeup.js";
@@ -54,6 +55,8 @@ async function fixture(state: string) {
   const directory = await mkdtemp(path.join(process.cwd(), ".computer-stages-"));
   const row = {
     id: "computer",
+    spaceId: context.spaceId,
+    userId: context.userId,
     homeKey: "bot",
     providerRef: "provider",
     kind: "docker",
@@ -91,8 +94,7 @@ async function fixture(state: string) {
   });
   const prisma = {
     computer: { findUniqueOrThrow: vi.fn(async () => ({ ...row })), updateMany },
-    // On the branded tree a computer on this host bills, so its Space is looked up for the allowance.
-    space: { findUnique: vi.fn(async () => null) },
+    ...unusedComputerPlan,
     $transaction: vi.fn(async (fn: (tx: unknown) => unknown) => fn(prisma)),
   };
   const deps = {

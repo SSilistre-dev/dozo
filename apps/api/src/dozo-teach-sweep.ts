@@ -13,8 +13,8 @@ const FORGET_PAGES_PER_PASS = 50;
  * The slow safety net behind teaching's queue jobs, run by the API at start and hourly (every
  * instance may: each step is safe to repeat). It forgets the values of every draft whose review
  * time is up (also where no queue runs), drafts recordings whose expiry job was lost, which
- * moves what was typed in them out of the recording, and forgets what is typed in skills the
- * previous release drafted or saved.
+ * moves what was typed in them out of the recording, and scrubs typed values from saved skills
+ * and drafts that still have them.
  */
 export function dozoTeachSweep(deps: TeachingSessionDeps) {
   return (signal: AbortSignal) =>
