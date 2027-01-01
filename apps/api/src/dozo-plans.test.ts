@@ -455,6 +455,21 @@ beforeEach(() => {
 });
 
 describe("Dozo plans", () => {
+  it("checks a renewed computer period once even without a model credit grant", async () => {
+    const notify = vi.fn();
+    const context = setup(notify);
+    await subscribedEarlier(context, "pro");
+    expect(notify).toHaveBeenCalledExactlyOnceWith("org-1");
+    const live = context.provider.subscriptions[0]!;
+    await context.billing.syncForActor(actor);
+    expect(notify).toHaveBeenCalledTimes(1);
+    live.currentPeriodStartsAt = new Date(live.currentPeriodStartsAt!.getTime() + 86_400_000);
+    await context.billing.syncForActor(actor);
+    await context.billing.syncForActor(actor);
+    expect(notify).toHaveBeenCalledTimes(2);
+    expect(store.credits.balanceMicros).toBe(0n);
+  });
+
   it("resumes routines only on a newly applied owner grant, without starting a purchase", async () => {
     const notify = vi.fn();
     const { billing } = setup(notify);

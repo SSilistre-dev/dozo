@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import type { BackgroundJob } from "@rakazo/adapter-kit";
-import { DOZO_QUIET_DAYS } from "@rakazo/contracts";
+import { COMPUTER_ALLOWANCE_USED_ERROR, DOZO_QUIET_DAYS } from "@rakazo/contracts";
+import { MODEL_CREDITS_EXHAUSTED_ERROR } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import {
   asSystem,
@@ -20,6 +21,11 @@ import { dozoRoutineChatNote } from "./dozo-routine-chat.js";
 import { startRoutineRunNow } from "./dozo-routine-run-now.js";
 import { dozoSendLimitGate } from "./dozo-send-limit.js";
 import { dozoCreateSchedule } from "./dozo-wait.js";
+import { routineBudgets } from "./routines/dozo-routine-funding.test-support.js";
+import {
+  pauseRoutineAfterRepeatedFailures,
+  resumeCreditPausedRoutines,
+} from "./routines/routine-failure-pause.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
 import { retryRoutineRun, wakeRoutine } from "./runs/assembly/run-routines.js";
 import type { ExecutorDeps } from "./runs/executor/executor-deps.js";
@@ -166,6 +172,41 @@ describePostgres("the chat a routine posts in (PostgreSQL)", () => {
     const mine = await ensureMemberThread(system, who);
     return { mine, theirs, otherUserId: other.userId, otherSpaceChat: other.mainId };
   }
+
+  it.each([COMPUTER_ALLOWANCE_USED_ERROR, MODEL_CREDITS_EXHAUSTED_ERROR])(
+    "waits for the right budget and posts both notices to the extra chat after %s",
+    async (error) => {
+      const who = await owner();
+      const { spaceId, botId, userId } = who;
+      const { id: routineId } = await routine(who, who.chatId);
+      const identity = { spaceId, botId, userId, routineId, threadId: who.chatId! };
+      const messages = (threadId: string) =>
+        system.message.count({ where: { threadId, role: "bot" } });
+      const main = await messages(who.mainId);
+      const extra = await messages(who.chatId!);
+      await system.run.create({
+        data: { ...identity, prompt: "Summarize", trigger: "routine", status: "failed", error },
+      });
+      await pauseRoutineAfterRepeatedFailures({ ...deps, prisma: system }, identity);
+      const resume = () => resumeCreditPausedRoutines(deps, spaceId);
+      const { credit, hours } = await routineBudgets(system, spaceId, userId);
+      expect(await messages(who.chatId!)).toBe(extra + 1);
+      const computer = error === COMPUTER_ALLOWANCE_USED_ERROR;
+      await (computer ? credit() : hours());
+      expect(await resume()).toBe(0);
+      await (computer ? hours() : credit());
+      expect(await resume()).toBe(1);
+      expect(await resume()).toBe(0);
+      expect(await messages(who.chatId!)).toBe(extra + 2);
+      const last = await system.message.findFirstOrThrow({
+        where: { threadId: who.chatId!, role: "bot" },
+        orderBy: { seq: "desc" },
+        select: { blocks: true },
+      });
+      expect(JSON.stringify(last.blocks)).toContain(computer ? "computer hours" : "model credits");
+      expect(await messages(who.mainId)).toBe(main);
+    },
+  );
 
   it.each([false, true])(
     "wakes only in the creator's member chat after going private (archived %s)",

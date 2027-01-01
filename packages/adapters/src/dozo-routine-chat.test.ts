@@ -22,6 +22,7 @@ import {
   dozoNoteRoutineChat,
   dozoOpenRoutineChat,
   dozoRoutineChatNote,
+  dozoRoutineNoticeThread,
   dozoRoutineThread,
 } from "./dozo-routine-chat.js";
 
@@ -61,6 +62,23 @@ const chats = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+});
+
+it("keeps notices out of a private member's old thread and an archived extra chat", async () => {
+  const db = {
+    ...fakeDb(chats),
+    bot: { findFirst: vi.fn(async () => bot as typeof bot | null) },
+    thread: { findFirst: async () => null },
+  };
+  const prisma = db as unknown as PrismaClient;
+  const routine = { threadId: "chat-1", spaceId: "space-1", userId: "owner", memberUserId: null };
+  const resolve = (target: Parameters<typeof dozoRoutineNoticeThread>[1]) =>
+    dozoRoutineNoticeThread(prisma, target, bot.id);
+  expect(await resolve({ ...routine, memberUserId: "member" })).toBeNull();
+  expect(await resolve({ ...routine, threadId: "chat-old" })).toBe(MAIN.id);
+  expect(await resolve(routine)).toBe("chat-1");
+  db.bot.findFirst.mockResolvedValueOnce(null);
+  expect(await resolve(routine)).toBeNull();
 });
 
 describe("where a routine's run posts", () => {

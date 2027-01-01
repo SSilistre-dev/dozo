@@ -13,6 +13,7 @@ import {
   THREAD_LOCK_TRANSACTION_OPTIONS,
 } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
+import { routineHomeThreadId } from "./routines/routine-thread.js";
 
 /**
  * Where a bot's routine posts: the chat it was made in or pointed at (`routines.threadId`), when
@@ -65,6 +66,28 @@ export async function dozoRoutineThread(
       };
   }
   return found ?? { id: bot.thread.id };
+}
+
+/** Resolve a notice in the same chat as a scheduled run without reviving a hidden member chat. */
+export async function dozoRoutineNoticeThread(
+  prisma: PrismaClient,
+  routine: Parameters<typeof routineHomeThreadId>[1],
+  botId: string,
+): Promise<string | null> {
+  const bot = await prisma.bot.findFirst({
+    where: { id: botId, spaceId: routine.spaceId },
+    select: { id: true, conversationMode: true, thread: { select: { id: true } } },
+  });
+  if (!bot?.thread) return null;
+  const id = await routineHomeThreadId(prisma, routine, bot);
+  if (!id) return null;
+  const target = await dozoRoutineThread(
+    { prisma },
+    routine,
+    { ...bot, thread: bot.thread },
+    { id },
+  );
+  return target.id;
 }
 
 /** Hold off a mode switch until the run or message commits. A switch that won means retry. */

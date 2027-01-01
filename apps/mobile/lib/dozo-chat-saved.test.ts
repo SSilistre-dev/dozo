@@ -1,22 +1,35 @@
 import { beforeEach, expect, it, vi } from "vitest";
-import type { MobileSnapshot } from "./api/mobile-types";
+import type { MobileSnapshot, MobileSpace } from "./api/mobile-types";
 import {
   composerDraftScope,
   readComposerDraft,
   writeComposerDraft,
 } from "./composer/composer-draft";
 import type { SavedChatsScope } from "./inbox/saved-chats";
-import { readSavedThread, writeSavedThread } from "./inbox/saved-chats";
+import { forgetUnlistedThreads, readSavedThread, writeSavedThread } from "./inbox/saved-chats";
 import { mobileSearchDestination } from "./search/search-destination";
+import { notifyConversationCleared } from "./thread/conversation-cleared";
 
 const files = vi.hoisted(() => new Map<string, string>());
-const io = vi.hoisted(() => ({ mtime: 0, reads: 0 }));
+const io = vi.hoisted(() => ({
+  mtime: 0,
+  reads: 0,
+  server: "https://api.example.test",
+  rpc: vi.fn(),
+}));
 vi.mock("./api/api-server", () => ({}));
 vi.mock("./auth/api-auth", () => ({}));
 vi.mock("./api/api-live", () => ({}));
 vi.mock("./api/api", () => ({
-  currentApiBase: () => "https://api.example.test",
+  currentApiBase: () => io.server,
+  rpc: io.rpc,
+  captureApiRequestContext: async (spaceId: string) => ({
+    apiBase: io.server,
+    sessionGeneration: 1,
+    headers: { "x-rakazo-space-id": spaceId },
+  }),
   selectedSpaceId: () => "space-a",
+  currentSpaceSelectionGeneration: () => 1,
 }));
 vi.mock("./artifacts/artifact-cache-session", () => ({ artifactCacheSession: async () => "ns-1" }));
 vi.mock("./integrations-cache", () => ({
@@ -108,6 +121,8 @@ const snapshot = (threadId: string): MobileSnapshot =>
 
 beforeEach(() => {
   files.clear();
+  io.server = scope.apiBase;
+  io.rpc.mockReset();
   io.mtime = 0;
   io.reads = 0;
 });
@@ -188,4 +203,43 @@ it("opens a search hit in an extra chat there, not in the bot's main chat", () =
     pathname: "/thread",
     params: { botId: "bot-1", chatId: "chat-1", name: "Ada", messageId: "message-1" },
   });
+});
+
+it("checks extra-chat files against the authorized list and removes revoked copies without SQLite", async () => {
+  const space = {
+    id: "space-a",
+    bots: [{ id: "bot-a", conversationMode: "shared" }],
+    groups: [],
+  } as unknown as MobileSpace;
+  writeSavedThread(scope, "chat:kept", snapshot("kept"));
+  writeSavedThread(scope, "chat:gone", snapshot("gone"));
+  // Displace the extra chats from the warm memory cache before pruning.
+  for (let i = 0; i < 25; i++) {
+    const botId = `other-${i}`;
+    writeSavedThread(scope, `bot:${botId}`, { ...snapshot(`main-${i}`), botId });
+  }
+  io.rpc.mockResolvedValueOnce({ chats: [{ id: "kept", botId: "bot-a" }] });
+  await forgetUnlistedThreads(scope, [space]);
+  expect(files.size).toBe(1);
+  expect(readSavedThread(scope, "chat:kept")?.threadId).toBe("kept");
+  expect(readSavedThread(scope, "chat:gone")).toBeNull();
+  io.rpc.mockResolvedValueOnce({ chats: [] });
+  await forgetUnlistedThreads(scope, [space]);
+  expect(files.size).toBe(0);
+  expect(readSavedThread(scope, "chat:kept")).toBeNull();
+});
+
+it("clears only the matching server's files without SQLite", () => {
+  const remote = { ...scope, apiBase: "https://remote.example.test" };
+  io.server = remote.apiBase;
+  writeSavedThread(remote, "bot:bot-a", snapshot("remote"));
+  io.server = scope.apiBase;
+  writeSavedThread(scope, "bot:bot-a", snapshot("local"));
+  writeSavedThread({ ...scope, namespace: "ns-2" }, "bot:bot-a", snapshot("also-local"));
+  expect(files.size).toBe(3);
+  notifyConversationCleared("bot-a");
+  expect(files.size).toBe(1);
+  expect(readSavedThread(scope, "bot:bot-a")).toBeNull();
+  io.server = remote.apiBase;
+  expect(readSavedThread(remote, "bot:bot-a")?.threadId).toBe("remote");
 });

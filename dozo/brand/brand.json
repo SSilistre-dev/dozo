@@ -242,6 +242,21 @@
         "reason": "Private iOS dispatch queue label."
       },
       {
+        "file": "apps/mobile/lib/cache/local-db.ts",
+        "text": "const DB_NAME = \"rakazo-cache-v1.db\";",
+        "reason": "The native SQLite cache file name must stay stable between app updates."
+      },
+      {
+        "file": "apps/mobile/lib/messages/chart-webview.ts",
+        "text": "postMessage({ type: \"rakazo-chart:height\", height });",
+        "reason": "Private message type used to size the native chart card from the WebView."
+      },
+      {
+        "file": "apps/mobile/lib/messages/chart-webview.ts",
+        "text": "message?.type !== \"rakazo-chart:height\" ||",
+        "reason": "The native chart card accepts height updates only from the matching WebView message type."
+      },
+      {
         "file": "apps/web/src/lib/calls/tinyasr-cache.ts",
         "text": "const CACHE_NAME = \"rakazo-tinyasr-v1\";",
         "reason": "The browser Cache Storage key for the verified offline speech model is a persistent identifier."
@@ -2204,6 +2219,41 @@
       "reason": "Keep the iOS message actions reachable in a 44-point target behind the native caption. Links and code keep their own touches. Quote buttons already carry the same actions."
     },
     {
+      "file": "apps/mobile/app/new-group.tsx",
+      "find": "      askedIn: searchInboxSession(),\n    });\n  }\n  return (\n",
+      "replace": "      askedIn: searchInboxSession(),\n    });\n  }\n  const inHeader = step === \"bots\" || Platform.OS === \"ios\";\n  const action =\n    step === \"bots\"\n      ? { label: t`Next`, disabled: !valid, onPress: () => setStep(\"name\") }\n      : {\n          label: pending ? t`Creating…` : name.trim() ? t`Create` : t`Create without a name`,\n          disabled: pending,\n          onPress: create,\n        };\n  return (\n",
+      "requires": [],
+      "reason": "New group: share the current step's label, handler and disabled state between the header and the form. Keep Create in the header on iOS."
+    },
+    {
+      "file": "apps/mobile/app/new-group.tsx",
+      "find": "          headerRight: () =>\n            step === \"bots\" ? (\n              <NativeActionButton\n                label={t`Next`}\n                disabled={!valid}\n                size=\"compact\"\n                onPress={() => setStep(\"name\")}\n                style={{ borderRadius: 24 }}\n              />\n            ) : null,\n",
+      "replace": "          headerRight: () =>\n            inHeader ? (\n              <NativeActionButton {...action} size=\"compact\" style={{ borderRadius: 24 }} />\n            ) : null,\n",
+      "requires": [],
+      "reason": "New group: use the existing compact header action for both steps on older iOS. Android keeps Next in the header."
+    },
+    {
+      "file": "apps/mobile/app/new-group.tsx",
+      "find": "                unstable_headerRightItems: () =>\n                  step === \"bots\"\n                    ? [\n                        {\n                          type: \"button\" as const,\n                          label: t`Next`,\n                          icon: { type: \"sfSymbol\" as const, name: \"chevron.right\" },\n                          variant: \"prominent\" as const,\n                          tintColor: tokens.primary,\n                          disabled: !valid,\n                          onPress: () => setStep(\"name\"),\n                        },\n                      ]\n                    : [],\n              }\n            : {}),\n        }}\n      />\n      {/* Shrinks above the keyboard so Skip/Create and the last bot rows stay reachable. */}\n",
+      "replace": "                unstable_headerRightItems: () => [\n                  {\n                    type: \"button\" as const,\n                    ...action,\n                    accessibilityLabel: action.label,\n                    icon: {\n                      type: \"sfSymbol\" as const,\n                      name: step === \"bots\" ? \"chevron.right\" : \"checkmark\",\n                    },\n                    variant: \"prominent\" as const,\n                    tintColor: tokens.primary,\n                  },\n                ],\n              }\n            : {}),\n        }}\n      />\n      {/* The iOS header keeps Create clear of keyboard predictions. */}\n",
+      "requires": [],
+      "reason": "New group: switch the native iOS Next arrow to a checkmark with the full localized Create or pending label, clear of keyboard predictions."
+    },
+    {
+      "file": "apps/mobile/app/new-group.tsx",
+      "find": "              {error ? <ErrorText style={{ marginTop: 12 }}>{error}</ErrorText> : null}\n              <View style={{ marginTop: \"auto\", paddingTop: 48, paddingBottom: 16 }}>\n                <NativeActionButton\n                  fill\n                  label={\n                    pending ? t`Creating…` : name.trim() ? t`Create` : t`Create without a name`\n                  }\n                  prominence={name.trim() ? \"primary\" : \"quiet\"}\n                  disabled={pending}\n                  onPress={create}\n                  style={{ borderRadius: 28 }}\n                />\n              </View>\n",
+      "replace": "              {error ? <ErrorText style={{ marginTop: 12 }}>{error}</ErrorText> : null}\n              {!inHeader ? (\n                <View style={{ marginTop: \"auto\", paddingTop: 48, paddingBottom: 16 }}>\n                  <NativeActionButton\n                    {...action}\n                    fill\n                    prominence={name.trim() ? \"primary\" : \"quiet\"}\n                    style={{ borderRadius: 28 }}\n                  />\n                </View>\n              ) : null}\n",
+      "requires": [],
+      "reason": "New group: keep the full-width action only on platforms where the form owns Create. Do not duplicate it under the iOS keyboard."
+    },
+    {
+      "file": "apps/mobile/lib/bots/new-group.test.tsx",
+      "find": "  await click(\"Next\");\n}\n\nit(\"keeps each selected bot's icon set in the name-step group preview\", async () => {\n",
+      "replace": "  await click(\"Next\");\n}\n\nit.each([\n  { os: \"ios\", native: true },\n  { os: \"ios\", native: false },\n  { os: \"android\", native: false },\n])(\n  \"keeps one Create in the iOS header or Android form ($os, native $native)\",\n  async ({ os, native }) => {\n    const { Platform } = await import(\"react-native\");\n    const previous = Platform.OS;\n    Object.assign(Platform, { OS: os });\n    try {\n      nativeHeader.current = native;\n      const finish = pendingCreation();\n      await start();\n      await pickPair();\n      const checkAction = (label: string, disabled: boolean) => {\n        const action = button(label);\n        expect(action?.disabled).toBe(disabled);\n        expect(Boolean(action?.closest(\"header\"))).toBe(os === \"ios\");\n        const matches = [...container.querySelectorAll(\"button\")].filter(\n          (item) => (item.getAttribute(\"aria-label\") ?? item.textContent) === label,\n        );\n        expect(matches).toHaveLength(1);\n      };\n      checkAction(\"Create without a name\", false);\n      await type(\"  Reading club  \");\n      checkAction(\"Create\", false);\n      await click(\"Create\");\n      checkAction(\"Creating…\", true);\n      expect(creations()).toHaveLength(1);\n      expect(creations()[0]?.[1]).toEqual({ name: \"Reading club\", botIds: [\"bot-2\", \"bot-1\"] });\n      await act(async () => finish());\n    } finally {\n      Object.assign(Platform, { OS: previous });\n    }\n  },\n);\n\nit(\"keeps each selected bot's icon set in the name-step group preview\", async () => {\n",
+      "requires": [],
+      "reason": "New group: exercise the single Create action in both iOS headers and the Android form through default naming, typing and a pending submission."
+    },
+    {
       "file": "apps/mobile/app/sign-in.tsx",
       "find": "export default function SignIn() {\n  const call = useContext(CallKeyboardContext);",
       "replace": "export default function SignIn() {\n  const [apiBase, setApiBase] = useState(currentApiBase);\n  useFocusEffect(\n    useCallback(() => {\n      setApiBase(currentApiBase());\n    }, []),\n  );\n  // Credentials, validation and pending work belong only to the selected server.\n  return <ServerSignIn key={apiBase} apiBase={apiBase} />;\n}\n\nfunction ServerSignIn({ apiBase }: { apiBase: string }) {\n  const call = useContext(CallKeyboardContext);",
@@ -3906,6 +3956,35 @@
       "find": "    [\"dozoUsage\", \"breakdown\"],\n  ],",
       "replace": "    [\"dozoUsage\", \"breakdown\"],\n    [\"dozoQueue\", \"list\"],\n    [\"dozoQueue\", \"queued\"],\n  ],",
       "reason": "waiting work and the message queue: what waits for a bot and the caller's queued messages change with its runs (the server signals runs on every queue change), so the chat reads them again on the same signal instead of polling"
+    },
+    {
+      "file": "apps/web/src/pages/shell/chat/use-transcript-virtualizer.test.tsx",
+      "find": "vi.mock(\"../../../lib/query/rpc\", () => ({ rpc: {} }));\n\nlet container: HTMLDivElement;",
+      "replace": "vi.mock(\"../../../lib/query/rpc\", () => ({ rpc: {} }));\n\nvi.mock(\"../dozo-message-revision\", () => ({\n  useDozoMessageRevision: () => ({ items: null, dialog: null }),\n}));\n\nlet container: HTMLDivElement;",
+      "reason": "upstream test fixture: leave out the server-backed edit actions just as in transcript.test.tsx so the virtualizer tests can mount real message rows with their empty RPC stub",
+      "requires": [
+        "apps/web/src/pages/shell/dozo-message-revision.tsx"
+      ]
+    },
+    {
+      "file": "apps/web/src/pages/shell/chat/transcript.tsx",
+      "find": "import {\n  findTranscriptItemIndex,\n  useTranscriptVirtualizer,\n  VirtualizedTranscriptList,\n} from \"../../../lib/chat/use-transcript-virtualizer\";",
+      "replace": "import {\n  findTranscriptItemIndex,\n  useTranscriptVirtualizer,\n} from \"../../../lib/chat/use-transcript-virtualizer\";\nimport { DozoTranscriptList } from \"../../../lib/dozo-transcript-list\";",
+      "requires": [
+        "apps/web/src/lib/dozo-transcript-list.tsx",
+        "packages/chat-ui/src/dozo-use-ask-questions.ts"
+      ],
+      "reason": "ask several questions: import the transcript's question draft owner"
+    },
+    {
+      "file": "apps/web/src/pages/shell/chat/transcript.tsx",
+      "find": "          <VirtualizedTranscriptList",
+      "replace": "          <DozoTranscriptList\n            messages={messageById}\n            answerable={answerableAskIds}\n            meId={meId}\n            target={artifactTarget}",
+      "requires": [
+        "apps/web/src/lib/dozo-transcript-list.tsx",
+        "packages/chat-ui/src/dozo-use-ask-questions.ts"
+      ],
+      "reason": "ask several questions: keep a partial multi-question answer in the open chat when scrolling or Find remounts its row"
     },
     {
       "file": "apps/web/src/pages/shell/chat/transcript.tsx",
@@ -16062,13 +16141,145 @@
       "reason": "an extra chat never inherits or deletes the main bot's unqualified draft when it first opens"
     },
     {
-      "file": "apps/mobile/lib/inbox/saved-chats.ts",
-      "find": "import { artifactCacheSession } from \"../artifacts/artifact-cache-session\";\nimport { getActiveUiLocale }",
-      "replace": "import { artifactCacheSession } from \"../artifacts/artifact-cache-session\";\nimport { dozoSnapshotIs } from \"../dozo-chat-target\";\nimport { getActiveUiLocale }",
+      "file": "apps/mobile/lib/cache/local-db.ts",
+      "find": "      } catch {}\n    },\n\n    removeByScope(scope: string, kind: string): void {",
+      "replace": "      } catch {}\n    },\n\n    /** Include queued keys so pruning or a clear can cancel a write before it lands. */\n    keys(kind: string): { scope: string; cacheKey: string }[] {\n      const keys = new Map<string, { scope: string; cacheKey: string }>();\n      for (const [key, entry] of pendingWrites) {\n        if (entry.kind === kind) keys.set(key, { scope: entry.scope, cacheKey: entry.cacheKey });\n      }\n      try {\n        const rows = db()?.getAllSync<{ scope: string; cacheKey: string }>(\n          \"SELECT scope, cache_key AS cacheKey FROM cache_entries WHERE kind = ?\",\n          kind,\n        );\n        for (const row of rows ?? []) keys.set(compositeKey(row.scope, kind, row.cacheKey), row);\n      } catch {}\n      return [...keys.values()];\n    },\n\n    removeByScope(scope: string, kind: string): void {",
       "requires": [
-        "apps/mobile/lib/dozo-chat-target.ts"
+        "apps/mobile/lib/dozo-chat-cache.test.ts"
       ],
-      "reason": "bot chats on mobile: the import of the rules below"
+      "reason": "Saved chats: enumerate the bounded key set without reading message bodies so both pending and stored copies are scoped before pruning."
+    },
+    {
+      "file": "apps/mobile/lib/inbox/inbox-cache-disk.ts",
+      "find": "import { localCacheDb } from \"../cache/local-db\";\nimport { cacheFolder }",
+      "replace": "import { localCacheDb } from \"../cache/local-db\";\nimport { dozoInboxMatches } from \"../dozo-chat-cache\";\nimport { cacheFolder }",
+      "requires": [
+        "apps/mobile/lib/dozo-chat-cache.ts",
+        "apps/mobile/lib/dozo-chat-cache.test.ts"
+      ],
+      "reason": "Account inbox: compare the real cache entry on an apparently unchanged refresh."
+    },
+    {
+      "file": "apps/mobile/lib/inbox/inbox-cache-disk.ts",
+      "find": "      if (onDiskFingerprint.get(fpKey) === fingerprint) return;",
+      "replace": "      if (\n        onDiskFingerprint.get(fpKey) === fingerprint &&\n        dozoInboxMatches(\n          localCacheDb.get(account.apiBase, KIND_ACCOUNT_INBOX, account.userId)?.payload,\n          fingerprint,\n        )\n      )\n        return;",
+      "requires": [
+        "apps/mobile/lib/dozo-chat-cache.ts",
+        "apps/mobile/lib/dozo-chat-cache.test.ts"
+      ],
+      "reason": "Account inbox: a queued write can be rolled back, cancelled or evicted. Only skip an identical payload still present under this account."
+    },
+    {
+      "file": "apps/mobile/lib/inbox/saved-chats.ts",
+      "find": "    if (onDiskText.get(cacheKey) === text) return { mtime: 0, size: bytes };",
+      "replace": "    if (\n      onDiskText.get(cacheKey) === text &&\n      localCacheDb.get(sqliteScope(scope), kind, target)?.payload === text\n    )\n      return { mtime: 0, size: bytes };",
+      "requires": [
+        "apps/mobile/lib/dozo-chat-cache.test.ts"
+      ],
+      "reason": "Saved chats: the last queued payload alone cannot prove a write survived eviction, guard cancellation or rollback."
+    },
+    {
+      "file": "apps/mobile/lib/inbox/saved-chats.ts",
+      "find": "// A cleared chat never reopens showing its old messages, even when it was not open.\nonConversationCleared((botId) => forgetSavedThread({ botId }));\n\n/**\n * Drops one chat's saved copy in every Space and account: bot and group IDs are unique, and the\n * Space selected when the clear finishes need not be the one it was cleared in.\n */\nfunction forgetSavedThread(target: { botId?: string; groupId?: string }) {\n  const chatTarget = savedChatTarget(target);\n  const name = savedFileName(chatTarget);\n  const encodedSuffix = `,${JSON.stringify(chatTarget)}]`;\n  for (const [key, entry] of threadMemoryCache) {\n    if (entry.target === chatTarget || entry.uri?.endsWith(`/${name}`)) {\n      threadMemoryCache.delete(key);\n    }\n  }\n  for (const key of [...onDiskText.keys()]) {\n    if (key.endsWith(`/${name}`) || key.endsWith(encodedSuffix)) onDiskText.delete(key);\n  }\n  localCacheDb.removeByCacheKey(KIND_THREAD, chatTarget);\n",
+      "replace": "// A clear is global to the bot on its server, including copies in other accounts and Spaces.\nonConversationCleared((botId) => forgetSavedThread(botId, currentApiBase()));\nonDozoLateClear(({ botId, apiBase }) => forgetSavedThread(botId, apiBase));\n\nfunction forgetSavedThread(botId: string, apiBase: string) {\n  const chatTarget = savedChatTarget({ botId });\n  const name = savedFileName(chatTarget);\n  const encodedSuffix = `,${JSON.stringify(chatTarget)}]`;\n  const serverPath = `/${encodeURIComponent(apiBase)}/`;\n  for (const [key, entry] of threadMemoryCache) {\n    if (entry.target === chatTarget && dozoSavedOnServer(entry.spaceScope, apiBase)) {\n      threadMemoryCache.delete(key);\n    }\n  }\n  for (const key of onDiskText.keys()) {\n    if (\n      (key.endsWith(`/${name}`) && key.includes(serverPath)) ||\n      (key.endsWith(encodedSuffix) && dozoSavedOnServer(key, apiBase))\n    )\n      onDiskText.delete(key);\n  }\n  for (const { scope, cacheKey } of localCacheDb.keys(KIND_THREAD)) {\n    if (cacheKey === chatTarget && dozoSavedOnServer(scope, apiBase)) {\n      localCacheDb.remove(scope, KIND_THREAD, chatTarget);\n    }\n  }\n",
+      "requires": [
+        "apps/mobile/lib/dozo-chat-cache.ts",
+        "apps/mobile/lib/dozo-chat-clear.ts",
+        "apps/mobile/lib/dozo-chat-cache.test.ts"
+      ],
+      "reason": "A bot id is unique within one server. Drop its pending and committed copies and memory entries only for that server."
+    },
+    {
+      "file": "apps/mobile/lib/inbox/saved-chats.ts",
+      "find": "    if (folder.root.exists) remove(folder.root);",
+      "replace": "    if (!folder.root.exists) return;\n    for (const namespace of folder.root.list()) {\n      if (namespace instanceof File) continue;\n      const server = new Directory(namespace, encodeURIComponent(apiBase));\n      if (server.exists) remove(server);\n    }",
+      "requires": [
+        "apps/mobile/lib/dozo-chat-saved.test.ts"
+      ],
+      "reason": "Clear only the matching server directory in each saved-chat namespace, even on devices without SQLite."
+    },
+    {
+      "file": "apps/mobile/lib/inbox/saved-chats.ts",
+      "find": "export function forgetUnlistedThreads(\n  scope: SavedChatsScope,\n  spaces: readonly Pick<MobileSpace, \"id\" | \"bots\" | \"groups\">[],\n): void {\n  if (!isVerifiedScopeCurrent(scope)) return;\n  try {\n    for (const { id: spaceId, bots, groups } of spaces) {\n      const spaceScopeObj = { ...scope, spaceId };\n      const listedTargets = [",
+      "replace": "export async function forgetUnlistedThreads(\n  scope: SavedChatsScope,\n  spaces: readonly Pick<MobileSpace, \"id\" | \"bots\" | \"groups\">[],\n): Promise<void> {\n  if (!isVerifiedScopeCurrent(scope)) return;\n  const pass = ++prunePass;\n  const checks: Promise<void>[] = [];\n  try {\n    const keys = localCacheDb.keys(KIND_THREAD);\n    for (const { id: spaceId, bots, groups } of spaces) {\n      const spaceScopeObj = { ...scope, spaceId };\n      const spaceScope = sqliteScope(spaceScopeObj);\n      const directory = spaceDirectory(spaceScopeObj);\n      const { extra, files } = dozoSavedExtras(\n        spaceScope,\n        keys,\n        threadMemoryCache.values(),\n        directory,\n      );\n      if (extra.size) {\n        const stale = () => pass !== prunePass || !isVerifiedScopeCurrent(scope);\n        const checked = dozoUnlistedChats(spaceId, bots, extra, (target) =>\n          stale() ? undefined : readSavedThread(spaceScopeObj, target)?.botId,\n        );\n        checks.push(\n          checked.then((removed) => {\n            if (stale()) return;\n            for (const target of removed) {\n              const key = scopeKey(spaceScopeObj, target);\n              threadMemoryCache.delete(key);\n              onDiskText.delete(key);\n              localCacheDb.remove(spaceScope, KIND_THREAD, target);\n              try {\n                const file = spaceFile(spaceScopeObj, target, false);\n                onDiskText.delete(file.uri);\n                folder.remove(file);\n              } catch {}\n            }\n          }),\n        );\n      }\n      const listedTargets = [\n        ...extra,",
+      "requires": [
+        "apps/mobile/lib/dozo-chat-cache.ts",
+        "apps/mobile/lib/dozo-chat-cache.test.ts",
+        "apps/mobile/lib/dozo-chat-saved.test.ts"
+      ],
+      "reason": "The Space navigation only lists bots and groups. Check saved extra-chat keys against dozoChats/list, keep the ordinary prune immediate, and fence late answers."
+    },
+    {
+      "file": "apps/mobile/lib/inbox/saved-chats.ts",
+      "find": "        const spaceScope = sqliteScope(spaceScopeObj);\n        if (lastListedBySpace.get(spaceScope) !== signature) {",
+      "replace": "        if (lastListedBySpace.get(spaceScope) !== signature) {",
+      "requires": [],
+      "reason": "Reuse the SQLite scope already checked for saved extra chats."
+    },
+    {
+      "file": "apps/mobile/lib/inbox/saved-chats.ts",
+      "find": "      const directory = spaceDirectory(spaceScopeObj);\n      if (lastListedBySpace.get(directory.uri) === signature) continue;\n      if (!directory.exists) {\n        lastListedBySpace.set(directory.uri, signature);\n        continue;\n      }\n      const listed = new Set([savedFileName(\"inbox\"), ...listedTargets.map(savedFileName)]);\n      for (const entry of directory.list()) {\n",
+      "replace": "      if (!files || lastListedBySpace.get(directory.uri) === signature) continue;\n      const listed = new Set([savedFileName(\"inbox\"), ...listedTargets.map(savedFileName)]);\n      for (const entry of files) {\n",
+      "requires": [
+        "apps/mobile/lib/dozo-chat-cache.ts",
+        "apps/mobile/lib/dozo-chat-saved.test.ts"
+      ],
+      "reason": "Use the directory listing already checked for extra chats. A failed file read must not block pruning other Spaces."
+    },
+    {
+      "file": "apps/mobile/lib/inbox/saved-chats.ts",
+      "find": "      lastListedBySpace.set(directory.uri, signature);\n    }\n  } catch {}\n}\n\nexport function clearSavedChats(): void {\n  createdDirs.clear();",
+      "replace": "      lastListedBySpace.set(directory.uri, signature);\n    }\n  } catch {}\n  await Promise.allSettled(checks);\n}\n\nlet prunePass = 0;\n\nexport function clearSavedChats(): void {\n  prunePass++;\n  createdDirs.clear();",
+      "requires": [],
+      "reason": "Ignore a late extra-chat response after the local cache was cleared."
+    },
+    {
+      "file": "apps/mobile/lib/bots/bot-lifecycle.ts",
+      "find": "import { notifyArchivedChatsChanged } from \"../inbox/archived/archived-chats\";\nimport type { SaveSend } from \"../query/query\";\nimport { removeFromSearchInbox } from \"../search/search-inbox\";\nimport { notifyConversationCleared } from \"../thread/conversation-cleared\";",
+      "replace": "import { dozoClearConversation } from \"../dozo-chat-clear\";\nimport { notifyArchivedChatsChanged } from \"../inbox/archived/archived-chats\";\nimport type { SaveSend } from \"../query/query\";\nimport { removeFromSearchInbox } from \"../search/search-inbox\";",
+      "requires": [
+        "apps/mobile/lib/dozo-chat-clear.ts"
+      ],
+      "reason": "Capture the server before clearing the conversation from a bot's menu."
+    },
+    {
+      "file": "apps/mobile/app/bot-settings.tsx",
+      "find": "import { notifyConversationCleared } from \"../lib/thread/conversation-cleared\";",
+      "replace": "import { dozoClearConversation } from \"../lib/dozo-chat-clear\";",
+      "requires": [
+        "apps/mobile/lib/dozo-chat-clear.ts"
+      ],
+      "reason": "Capture the server before clearing a conversation from settings."
+    },
+    {
+      "file": "apps/mobile/lib/bots/bot-lifecycle.ts",
+      "find": "          void rpc(\"threads/clear\", { botId })\n            .then(() => notifyConversationCleared(botId))\n            .catch((error: unknown) =>\n              Alert.alert(t`Could not clear conversation`, errorText(error, t`Try again.`)),\n            ),",
+      "replace": "          void dozoClearConversation(botId, () => rpc(\"threads/clear\", { botId })).catch(\n            (error: unknown) =>\n              Alert.alert(t`Could not clear conversation`, errorText(error, t`Try again.`)),\n          ),",
+      "requires": [
+        "apps/mobile/lib/dozo-chat-clear.ts"
+      ],
+      "reason": "A clear confirmed from the bot menu belongs to the server it started on."
+    },
+    {
+      "file": "apps/mobile/app/bot-settings.tsx",
+      "find": "      await send(\"threads/clear\", { botId });\n      notifyConversationCleared(botId);",
+      "replace": "      await dozoClearConversation(botId, () => send(\"threads/clear\", { botId }));",
+      "requires": [
+        "apps/mobile/lib/dozo-chat-clear.ts"
+      ],
+      "reason": "A clear from settings must retain the server that received the pinned save."
+    },
+    {
+      "file": "apps/mobile/lib/inbox/saved-chats.ts",
+      "find": "import { localCacheDb } from \"../cache/local-db\";\nimport { getActiveUiLocale }",
+      "replace": "import { localCacheDb } from \"../cache/local-db\";\nimport { dozoSavedExtras, dozoSavedOnServer, dozoUnlistedChats } from \"../dozo-chat-cache\";\nimport { onDozoLateClear } from \"../dozo-chat-clear\";\nimport { dozoSnapshotIs } from \"../dozo-chat-target\";\nimport { getActiveUiLocale }",
+      "requires": [
+        "apps/mobile/lib/dozo-chat-target.ts",
+        "apps/mobile/lib/dozo-chat-cache.ts",
+        "apps/mobile/lib/dozo-chat-clear.ts",
+        "apps/mobile/lib/dozo-chat-cache.test.ts"
+      ],
+      "reason": "Saved chats: check snapshots and extra chats in their own Space and listen for clears that finish on another server."
     },
     {
       "file": "apps/mobile/lib/inbox/saved-chats.ts",
@@ -17650,12 +17861,12 @@
     },
     {
       "file": "apps/mobile/components/thread/message-bubble.tsx",
-      "find": "/** Blocks drawn as their own card between the message's text pieces. */\nfunction isOwnCardBlock(block: MessageBlock): boolean {\n  return (\n    isSpecialMessageBlock(block) ||\n    block.kind === \"page\" ||\n    block.kind === \"products\" ||\n    block.kind === \"app\" ||\n    block.kind === \"feedback_receipt\" ||\n    block.kind === \"tool_question\"\n  );\n}\n\nfunction pieceShowsSender(",
+      "find": "/** Blocks drawn as their own card between the message's text pieces. */\nfunction isOwnCardBlock(block: MessageBlock): boolean {\n  return (\n    isSpecialMessageBlock(block) ||\n    block.kind === \"page\" ||\n    block.kind === \"chart\" ||\n    block.kind === \"products\" ||\n    block.kind === \"app\" ||\n    block.kind === \"feedback_receipt\" ||\n    block.kind === \"tool_question\"\n  );\n}\n\nfunction pieceShowsSender(",
       "replace": "function pieceShowsSender(",
       "requires": [
         "apps/mobile/components/thread/dozo-message-cards.tsx"
       ],
-      "reason": "skill drafts on mobile: a skill draft (taught, or a learning review's suggestion) is drawn as its own card, where upstream drew nothing; the function is the fork's, in dozo-message-cards.tsx, where it is upstream's list and the skill draft (upstream's file is at its line limit)"
+      "reason": "Keep charts and skill drafts in their own cards. The message bubble is at the line limit, so Dozo keeps the split predicate in dozo-message-cards.tsx."
     },
     {
       "file": "apps/mobile/components/thread/message-bubble.tsx",
@@ -19103,7 +19314,10 @@
     {
       "file": "apps/mobile/components/thread/message-bubble.tsx",
       "find": "                    actions={askBlock.actions}\n                    site={askBlock.site}",
-      "replace": "                    actions={\n                      \"denyOnly\" in askBlock\n                        ? askBlock.actions.filter((action) => action.id !== \"allow\")\n                        : askBlock.actions\n                    }\n                    site={askBlock.site}",
+      "replace": "                    actions={dozoCardActions(askBlock, askBlock.actions)}\n                    site={askBlock.site}",
+      "requires": [
+        "apps/mobile/lib/dozo-deny-only-note.ts"
+      ],
       "reason": "Space owner answers: on another member's card that uses a saved card or pays, the owner is offered Deny alone (denyOnly, dozo-offered-answers.ts)"
     },
     {
@@ -19127,11 +19341,11 @@
     {
       "file": "apps/mobile/components/thread/message-bubble.tsx",
       "find": "import { attachmentGroups } from \"../../lib/messages/attachment-groups\";\nimport { isInlineImageBlock, isInlineVideoBlock }",
-      "replace": "import { attachmentGroups } from \"../../lib/messages/attachment-groups\";\nimport { dozoDenyOnlyNote } from \"../../lib/dozo-deny-only-note\";\nimport { isInlineImageBlock, isInlineVideoBlock }",
+      "replace": "import { attachmentGroups } from \"../../lib/messages/attachment-groups\";\nimport { dozoCardActions, dozoDenyOnlyNote } from \"../../lib/dozo-deny-only-note\";\nimport { isInlineImageBlock, isInlineVideoBlock }",
       "requires": [
         "apps/mobile/lib/dozo-deny-only-note.ts"
       ],
-      "reason": "Space owner answers: a card the owner may only deny says why, in one line (dozo-deny-only-note.tsx)"
+      "reason": "Show the reason only on cards whose viewer can deny but cannot allow the action."
     },
     {
       "file": "apps/mobile/components/thread/message-bubble.tsx",
@@ -19332,7 +19546,7 @@
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
       "find": "{\n  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 105,\n  \"apps/www/src/styles/global.css\": 5045,\n  \"infra/sandboxes/supervisor/src/routes.ts\": 71,\n  \"packages/adapters/src/bots/child-bots.ts\": 23,\n  \"packages/adapters/src/integrations/installed-connectors.ts\": 168,\n  \"packages/adapters/src/models/model-selection.ts\": 353,\n  \"packages/adapters/src/providers/billing/stripe/stripe-billing.ts\": 252,\n  \"packages/adapters/src/providers/computer/desktop/desktop-sandbox.ts\": 13,\n  \"packages/adapters/src/providers/computer/wuying/wuying-sandbox.ts\": 294,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts\": 233,\n  \"packages/auth/src/index.ts\": 177,\n  \"packages/core/src/node/desktop-runtime.ts\": 184\n}\n",
-      "replace": "{\n  \"apps/api/src/app.ts\": 70,\n  \"apps/mobile/app/index.tsx\": 17,\n  \"apps/mobile/components/composer/thread-composer.tsx\": 8,\n  \"apps/mobile/components/thread/thread-screen.tsx\": 47,\n  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 105,\n  \"apps/web/src/pages/Shell.tsx\": 8,\n  \"apps/web/src/pages/shell/bots/bot-panel.tsx\": 23,\n  \"apps/web/src/pages/shell/chat/transcript.tsx\": 1,\n  \"apps/web/src/pages/shell/composer/use-composer-actions.ts\": 27,\n  \"apps/www/src/styles/global.css\": 5045,\n  \"infra/sandboxes/supervisor/src/routes.ts\": 126,\n  \"packages/adapters/src/bots/child-bots.ts\": 23,\n  \"packages/adapters/src/computers/computer-lifecycle.ts\": 22,\n  \"packages/adapters/src/integrations/installed-connectors.ts\": 168,\n  \"packages/adapters/src/models/model-selection.ts\": 356,\n  \"packages/adapters/src/providers/billing/stripe/stripe-billing.ts\": 250,\n  \"packages/adapters/src/providers/computer/desktop/desktop-sandbox.ts\": 13,\n  \"packages/adapters/src/providers/computer/wuying/wuying-sandbox.ts\": 294,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts\": 233,\n  \"packages/auth/src/index.ts\": 233,\n  \"packages/core/src/node/desktop-runtime.ts\": 184,\n  \"packages/db/src/threads/thread-ask.ts\": 19,\n  \"scripts/feature-map/feature-map.mjs\": 14\n}\n",
+      "replace": "{\n  \"apps/api/src/app.ts\": 70,\n  \"apps/mobile/app/index.tsx\": 17,\n  \"apps/mobile/components/composer/thread-composer.tsx\": 8,\n  \"apps/mobile/components/thread/thread-screen.tsx\": 47,\n  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 105,\n  \"apps/web/src/pages/Shell.tsx\": 8,\n  \"apps/web/src/pages/shell/bots/bot-panel.tsx\": 23,\n  \"apps/web/src/pages/shell/composer/use-composer-actions.ts\": 27,\n  \"apps/www/src/styles/global.css\": 5045,\n  \"infra/sandboxes/supervisor/src/routes.ts\": 126,\n  \"packages/adapters/src/bots/child-bots.ts\": 23,\n  \"packages/adapters/src/computers/computer-lifecycle.ts\": 22,\n  \"packages/adapters/src/integrations/installed-connectors.ts\": 168,\n  \"packages/adapters/src/models/model-selection.ts\": 356,\n  \"packages/adapters/src/providers/billing/stripe/stripe-billing.ts\": 250,\n  \"packages/adapters/src/providers/computer/desktop/desktop-sandbox.ts\": 13,\n  \"packages/adapters/src/providers/computer/wuying/wuying-sandbox.ts\": 294,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts\": 233,\n  \"packages/auth/src/index.ts\": 233,\n  \"packages/core/src/node/desktop-runtime.ts\": 184,\n  \"packages/db/src/threads/thread-ask.ts\": 19,\n  \"scripts/feature-map/feature-map.mjs\": 14\n}\n",
       "reason": "Repository checks on the branded tree count every line past 1,000. Keep the exact totals after the Dozo rules, including changes that shorten a source file."
     },
     {
@@ -25714,6 +25928,87 @@
         "packages/db/prisma/migrations/20270316005958_dozo_board_copy/migration.sql",
         "packages/db/prisma/migrations/20270316005959_dozo_finish_board_copy/migration.sql"
       ]
+    },
+    {
+      "file": "packages/adapters/src/routines/routine-failure-pause.ts",
+      "find": "import { lockRows, runAsSystem } from \"@rakazo/db\";",
+      "replace": "import { fundableComputerAllowance, fundableCreditMicros, lockRows, runAsSystem } from \"@rakazo/db\";",
+      "reason": "Dozo funds computer hours separately from model credits, including for a routine resumed after a top-up."
+    },
+    {
+      "file": "packages/adapters/src/routines/routine-failure-pause.ts",
+      "find": "import { routineHomeThreadId } from \"./routine-thread.js\";",
+      "replace": "import { dozoRoutineNoticeThread as routineHomeThreadId } from \"../dozo-routine-chat.js\";",
+      "requires": [
+        "packages/adapters/src/dozo-routine-chat.ts"
+      ],
+      "reason": "Both pause and resume notices follow the same open chat as the next run, including an extra chat of a shared bot."
+    },
+    {
+      "file": "packages/adapters/src/routines/routine-failure-pause.ts",
+      "find": "      continue;\n    }\n    const nextRunAt =\n      routine.watch != null",
+      "replace": "      continue;\n    }\n    // A grant for one service must not reopen work paused for a different service.\n    const computer = isComputerAllowanceUsed(last.error);\n    const funds = computer\n      ? (await fundableComputerAllowance(deps.prisma, organizationId, routine.userId, now))?.fundsMicros\n      : await runAsSystem(\"check model funds for a paused routine\", () =>\n          fundableCreditMicros(deps.prisma, \"model\", organizationId, routine.userId, now),\n        );\n    if (!funds || funds <= 0n) continue;\n    const nextRunAt =\n      routine.watch != null",
+      "reason": "Only resume a paused routine when its missing allowance is available to its member after applicable caps and credit restrictions."
+    },
+    {
+      "file": "packages/adapters/src/routines/routine-failure-pause.ts",
+      "find": "            text: `I resumed the **${routine.name}** routine now that credits and computer hours are available again.`,",
+      "replace": "            text: `I resumed the **${routine.name}** routine now that ${computer ? \"computer hours\" : \"model credits\"} are available again.`,",
+      "reason": "Name the restored resource without promising a balance in the other account."
+    },
+    {
+      "file": "packages/adapters/src/routines/routine-failure-pause.postgres.test.ts",
+      "find": "import { afterAll, beforeAll, describe, expect, it, vi } from \"vitest\";\nimport {\n  failurePausedRunErrors,",
+      "replace": "import { afterAll, beforeAll, describe, expect, it, vi } from \"vitest\";\nimport { routineBudgets } from \"./dozo-routine-funding.test-support.js\";\nimport {\n  failurePausedRunErrors,",
+      "requires": [
+        "packages/adapters/src/routines/dozo-routine-funding.test-support.ts"
+      ],
+      "reason": "upstream test fixture: Dozo checks the available balance before resuming a routine."
+    },
+    {
+      "file": "packages/adapters/src/routines/routine-failure-pause.postgres.test.ts",
+      "find": "        select: { organizationId: true },\n      });\n      const enqueue = vi.fn(async () => undefined);\n      const resumed = await resumeCreditPausedRoutines(",
+      "replace": "        select: { organizationId: true },\n      });\n      const { credit, hours } = await routineBudgets(system, space.organizationId, routine.userId);\n      await (error === COMPUTER_ALLOWANCE_USED_ERROR ? hours() : credit());\n      const enqueue = vi.fn(async () => undefined);\n      const resumed = await resumeCreditPausedRoutines(",
+      "requires": [
+        "packages/adapters/src/routines/dozo-routine-funding.test-support.ts"
+      ],
+      "reason": "upstream test fixture: provide the actual top-up for the exhausted resource, preserving every resume and queue expectation."
+    },
+    {
+      "file": "apps/api/src/billing/activate-byok-plan.ts",
+      "find": "  if (live.status === \"active\" && !live.creditAmountCents && managedModelsAvailable !== false) {\n    if (await ensureUnifiedPlanAllowance(prisma, organizationId))\n      await notifyCreditsAdded(organizationId, onCreditsAdded);\n  }",
+      "replace": "  if (live.status === \"active\" && !live.creditAmountCents) {\n    const credited =\n      managedModelsAvailable !== false && (await ensureUnifiedPlanAllowance(prisma, organizationId));\n    // A Dozo subscription can renew computer hours without granting model credits.\n    const renewed =\n      live.currentPeriodStartsAt &&\n      (!previous.currentPeriodStartsAt || live.currentPeriodStartsAt > previous.currentPeriodStartsAt);\n    const changedTier = (previous.byokTier ?? \"standard\") !== (live.byokTier ?? \"standard\");\n    if (credited || started || renewed || previous.status !== \"active\" || changedTier)\n      await notifyCreditsAdded(organizationId, onCreditsAdded);\n  }",
+      "reason": "A new or renewed plan can restore computer time even if the deployment provides no models. Replayed snapshots do not trigger a second wake."
+    },
+    {
+      "file": "packages/db/src/bots/bot-update.ts",
+      "find": "import type { Actor } from \"@rakazo/contracts\";",
+      "replace": "import { type Actor, AllowedSkillIdsSchema } from \"@rakazo/contracts\";",
+      "reason": "Use the same list limit for a skill created by the bot as for a saved or imported skill selection."
+    },
+    {
+      "file": "packages/db/src/bots/bot-update.ts",
+      "find": "  if (\n    options.isPrimary === undefined &&\n    options.proactiveEnabled === undefined &&\n    !options.emitBotUpdated &&",
+      "replace": "  const skills = options.data.allowedSkillIds;\n  const append = Array.isArray(skills) ? undefined : skills?.push;\n  if (\n    append === undefined &&\n    options.isPrimary === undefined &&\n    options.proactiveEnabled === undefined &&\n    !options.emitBotUpdated &&",
+      "reason": "A skill appended by a tool must go through the locked settings path even when notifications are off."
+    },
+    {
+      "file": "packages/db/src/bots/bot-update.ts",
+      "find": "        data.conversationMode !== undefined,\n      );\n    if (options.isPrimary !== undefined || options.proactiveEnabled !== undefined) {",
+      "replace": "        data.conversationMode !== undefined,\n        append !== undefined,\n      );\n    if (append !== undefined) {\n      // Only the creator or a Space owner can grant a bot a new skill. Check the\n      // current selection under the bot lock so concurrent grants share the limit.\n      if (!options.actor) return null;\n      const bot = await tx.bot.findUniqueOrThrow({\n        where: { id: options.botId },\n        select: { allSkills: true, allowedSkillIds: true },\n      });\n      if (bot.allSkills || !AllowedSkillIdsSchema.safeParse(bot.allowedSkillIds.concat(append)).success)\n        return null;\n    }\n    if (options.isPrimary !== undefined || options.proactiveEnabled !== undefined) {",
+      "reason": "The skill a member creates belongs to that person. Changing what a shared bot can use requires its creator or a Space owner and room on the locked list."
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tools-tasks.ts",
+      "find": "      const skillId = String(result.id);\n      try {\n        await commitBotUpdate({",
+      "replace": "      const skillId = String(result.id);\n      try {\n        const granted = await commitBotUpdate({",
+      "reason": "A bot can finish the skill in this run only when the transaction granted it access."
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tools-tasks.ts",
+      "find": "        bot.allowedSkillIds = [...bot.allowedSkillIds, skillId];",
+      "replace": "        if (granted) bot.allowedSkillIds = [...bot.allowedSkillIds, skillId];",
+      "reason": "Keep the caller's skill without expanding the running bot's permissions when the locked selection is full or changed."
     },
     {
       "file": "packages/db/src/bots/bot-update.ts",

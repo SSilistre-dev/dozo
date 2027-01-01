@@ -155,6 +155,7 @@ vi.mock("../components/cards/ComputerCard", () => ({ ComputerCard: () => null })
 vi.mock("../components/cards/McpApprovalCard", () => ({ McpApprovalCard: () => null }));
 vi.mock("../components/cards/PhoneCallCard", () => ({ PhoneCallCard: () => null }));
 vi.mock("./pages/page-card", () => ({ PageCard: () => null }));
+vi.mock("../components/messages/chart-card", () => ({ ChartCard: () => null }));
 vi.mock("../components/thread/mcp-app-card", () => ({ McpAppCard: () => null }));
 vi.mock("../components/media/inline-image-attachment", () => ({
   InlineImageAttachment: ({ name, onOpen }: { name: string; onOpen: () => void }) => (
@@ -181,11 +182,15 @@ vi.mock("./api/session", () => ({ currentSessionGeneration: () => 1 }));
 
 import { Alert } from "react-native";
 import { MessageTextCard } from "../components/messages/message-text-card";
-import { dozoMessageCard, dozoSkillDraftCard } from "../components/thread/dozo-message-cards";
+import {
+  dozoMessageCard,
+  dozoSkillDraftCard,
+  isOwnCardBlock,
+} from "../components/thread/dozo-message-cards";
 import { MessageBubble } from "../components/thread/message-bubble";
 import { rpc } from "./api/api";
 import { DozoChatContext } from "./dozo-chat-target";
-import { messagePresentationSegments } from "./messages/message-presentation";
+import { messagePresentationSegments, splitMessageBlocks } from "./messages/message-presentation";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -457,6 +462,10 @@ it("shows what an answered card chose, and every option when the answer was type
   expect(send()).toBeUndefined();
 });
 
+const draft = { kind: "skill_draft", skillId: "skill-1" } as Parameters<
+  typeof dozoSkillDraftCard
+>[0];
+
 // The handoff marker and the skill draft card have their own tests; this is which one is drawn.
 it("draws a handoff as Dozo's marker in a one-to-one chat only, and a skill draft as its card", () => {
   const message = {
@@ -475,8 +484,16 @@ it("draws a handoff as Dozo's marker in a one-to-one chat only, and a skill draf
     botId: "bot-1",
   });
   expect(dozoMessageCard({ ...chat, message, groupId: "group-1" })).toBeUndefined();
-  const draft = { kind: "skill_draft", skillId: "skill-1" } as Parameters<
-    typeof dozoSkillDraftCard
-  >[0];
   expect(dozoSkillDraftCard(draft).key).toBe("skill-skill-1");
+});
+
+it("keeps a chart and skill draft separate from the text around them", () => {
+  const text = { kind: "text", text: "Weekly sales" } as const;
+  const chart = { kind: "chart" as const, name: "sales", spec: {}, data: [] };
+  expect(splitMessageBlocks([text, text, chart, draft, text], isOwnCardBlock)).toEqual([
+    [text, text],
+    [chart],
+    [draft],
+    [text],
+  ]);
 });
