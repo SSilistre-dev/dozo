@@ -15221,6 +15221,15 @@
       "reason": "Exercise every fork RPC anonymously, including paired browser selection and reset, alongside the exhaustive upstream calls. All must return 401."
     },
     {
+      "file": "packages/adapters/src/secrets/bot-secrets.test-support.ts",
+      "find": "    // The member's settings lock always finds the membership row.\n    $queryRaw: vi.fn(async () => [{ locked: 1 }]),",
+      "replace": "    // There is no paired browser preference. The settings lock still finds the member.\n    $queryRaw: vi.fn(async (query: unknown) =>\n      Array.isArray(query) && query.join(\"\").includes(\"dozo_browser_choices\") ? [] : [{ locked: 1 }],\n    ),",
+      "requires": [
+        "packages/adapters/src/dozo-browser-choice.ts"
+      ],
+      "reason": "The vault fixture returns a lock result for every raw query. Its browser choice table is empty, so a page request must keep the default browser."
+    },
+    {
       "file": "packages/testkit/src/screenshots/ios-screenshot-seed.ts",
       "find": "import { PNG } from \"pngjs\";\nimport { sessionCookieHeader }",
       "replace": "import { PNG } from \"pngjs\";\nimport { dozoVerifyFixtureEmail } from \"../cli/dozo-fixture-email.js\";\nimport { sessionCookieHeader }",
