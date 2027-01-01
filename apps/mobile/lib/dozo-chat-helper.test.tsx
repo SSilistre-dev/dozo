@@ -1,12 +1,27 @@
 // @vitest-environment jsdom
 
-import type { ReactNode, Ref } from "react";
+import type { ComponentProps, ReactNode, Ref } from "react";
 import { act, createContext, createElement } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type * as Api from "./api/api";
 import type { MobileMessage } from "./api/mobile-types";
+
+type Surface = {
+  accessible?: boolean;
+  accessibilityLabel?: string;
+  accessibilityActions?: { name: string; label: string }[];
+  onAccessibilityAction?: (event: { nativeEvent: { actionName: string } }) => void;
+  onLongPress?: () => void;
+  pointerEvents?: string;
+  children?: ReactNode;
+};
+
+const { platform, surfaces } = vi.hoisted(() => ({
+  platform: { OS: "ios", select: (options: { ios?: unknown }) => options.ios },
+  surfaces: [] as Surface[],
+}));
 
 vi.mock("react-native", async () => {
   const { createElement, useImperativeHandle } = await import("react");
@@ -26,17 +41,16 @@ vi.mock("react-native", async () => {
       accessibilityRole,
       accessibilityLabel,
       ref,
-    }: {
-      children?: ReactNode;
+      ...access
+    }: Surface & {
       style?: unknown;
       onPress?: () => void;
-      onLongPress?: () => void;
       numberOfLines?: number;
       accessibilityState?: { expanded?: boolean; disabled?: boolean };
       accessibilityRole?: string;
-      accessibilityLabel?: string;
       ref?: Ref<unknown>;
     }) => {
+      surfaces.push({ ...access, children, accessibilityLabel, onLongPress });
       useImperativeHandle(ref, () => ({
         measureInWindow: (done: (...values: number[]) => void) => done(0, 100, 300, 200),
       }));
@@ -47,6 +61,7 @@ vi.mock("react-native", async () => {
             flatten(typeof style === "function" ? style({ pressed: false }) : style),
           ),
           "data-number-of-lines": numberOfLines,
+          "data-group": access.accessible || undefined,
           "aria-expanded": accessibilityState?.expanded,
           "aria-disabled": accessibilityState?.disabled,
           role: accessibilityRole,
@@ -61,7 +76,7 @@ vi.mock("react-native", async () => {
     Alert: { alert: vi.fn() },
     Appearance: { getColorScheme: () => "light", addChangeListener: () => ({ remove() {} }) },
     Linking: { openURL: vi.fn().mockResolvedValue(undefined) },
-    Platform: { OS: "ios", select: (options: { ios?: unknown }) => options.ios },
+    Platform: platform,
     Pressable: element("button"),
     StyleSheet: { create: <T,>(styles: T) => styles },
     Text: element("span"),
@@ -102,7 +117,7 @@ vi.mock("@rakazo/chat-ui/native", () => ({
 }));
 
 vi.mock("../components/messages/message-caption", () => ({
-  MessageCaption: ({ text }: { text: string }) => <span>{text}</span>,
+  MessageCaption: ({ text }: { text: string }) => <span data-caption>{text}</span>,
 }));
 vi.mock("../components/bots/bot-avatar", () => ({ BotAvatar: () => <i /> }));
 vi.mock("../components/native/native-symbol", () => ({
@@ -165,10 +180,12 @@ vi.mock("./api/api", async (original) => ({
 vi.mock("./api/session", () => ({ currentSessionGeneration: () => 1 }));
 
 import { Alert } from "react-native";
+import { MessageTextCard } from "../components/messages/message-text-card";
 import { dozoMessageCard, dozoSkillDraftCard } from "../components/thread/dozo-message-cards";
 import { MessageBubble } from "../components/thread/message-bubble";
 import { rpc } from "./api/api";
 import { DozoChatContext } from "./dozo-chat-target";
+import { messagePresentationSegments } from "./messages/message-presentation";
 
 let container: HTMLDivElement;
 let root: Root;
@@ -176,12 +193,121 @@ let root: Root;
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.mocked(rpc).mockClear();
+  platform.OS = "ios";
+  surfaces.length = 0;
+  onLongPress.mockClear();
+  onAccessibilityAction.mockClear();
   container = document.createElement("div");
   root = createRoot(container);
 });
 afterEach(() => {
   act(() => root.unmount());
   vi.unstubAllGlobals();
+});
+
+const onLongPress = vi.fn();
+const onAccessibilityAction = vi.fn();
+const actionProps = {
+  accessibilityActions: [{ name: "reply", label: "Reply" }],
+  onAccessibilityAction,
+  onLongPress,
+};
+const body = "**Approved** [Notes](page:pg_private)\n\n```js\nanswer()\n```";
+const [segment] = messagePresentationSegments([
+  { kind: "progress", text: "private tool", activity: true },
+  { kind: "text", text: body },
+]);
+const message = { id: "internal-id", role: "bot" as const, blocks: segment!.blocks };
+
+function renderCard(props: Partial<ComponentProps<typeof MessageTextCard>> = {}) {
+  act(() =>
+    root.render(
+      <MessageTextCard message={message} outgoing={false} actionProps={actionProps} {...props} />,
+    ),
+  );
+  const captions = container.querySelectorAll("[data-caption]");
+  return {
+    text: captions[0]?.textContent,
+    grouped: captions[0]?.closest("[data-group]"),
+    copies: captions.length,
+    groups: surfaces.filter((surface) => surface.accessible),
+    labels: surfaces.flatMap((view) => view.accessibilityLabel ?? []),
+  };
+}
+
+it.each([true, false])(
+  "leaves reply text, links and code available to the native renderer (gestures %s)",
+  (surfaceGestures) => {
+    const { text, copies, grouped, groups, labels } = renderCard({ surfaceGestures });
+    expect(copies).toBe(1);
+    expect(text).toContain("Approved");
+    expect(text).toContain("page:pg_private");
+    expect(text).toContain("answer()");
+    expect(text).not.toContain("private tool");
+    expect(grouped).toBeNull();
+    expect(labels).toEqual(["Message actions"]);
+    expect(groups).toHaveLength(1);
+    expect(groups[0]?.accessibilityActions).toEqual(actionProps.accessibilityActions);
+    expect(groups[0]?.pointerEvents).toBe("box-none");
+    expect(groups[0]?.children).toBeUndefined();
+    const event = { nativeEvent: { actionName: "reply" } };
+    groups[0]?.onAccessibilityAction?.(event);
+    expect(onAccessibilityAction).toHaveBeenCalledExactlyOnceWith(event);
+    if (surfaceGestures) expect(surfaces[0]?.onLongPress).toBeUndefined();
+    else {
+      surfaces[0]?.onLongPress?.();
+      expect(onLongPress).toHaveBeenCalledOnce();
+    }
+  },
+);
+
+it("does not repeat a plain approval result in the message action label", () => {
+  const { grouped, text, groups, labels } = renderCard({
+    message: { ...message, blocks: [{ kind: "text", text: "Done." }] },
+    actionProps: { ...actionProps, onLongPress: undefined },
+  });
+  expect(grouped).toBeNull();
+  expect(text).toContain("Done.");
+  expect(labels).toEqual(["Message actions"]);
+  expect(groups).toHaveLength(1);
+});
+
+it("leaves quoted replies to the quote's existing actions and native caption", () => {
+  const { grouped, groups, labels } = renderCard({
+    quoteLines: <button type="button">Quote</button>,
+  });
+  expect(grouped).toBeNull();
+  expect(groups).toHaveLength(0);
+  expect(labels).toEqual([]);
+});
+
+it("has no empty focus target while streaming", () => {
+  const { grouped, groups } = renderCard({
+    message: { ...message, id: "progress:internal-id" },
+    actionProps: {},
+  });
+  expect(grouped).toBeNull();
+  expect(groups).toHaveLength(0);
+});
+
+it("retains the Android bubble and its actions", () => {
+  platform.OS = "android";
+  const { grouped, groups, labels } = renderCard();
+  expect(grouped).toBeTruthy();
+  expect(labels).toHaveLength(0);
+  expect(groups[0]?.accessibilityActions).toEqual(actionProps.accessibilityActions);
+});
+
+it("keeps the user's own message grouped on iOS", () => {
+  const { groups, labels, copies } = renderCard({
+    message: { ...message, role: "user", blocks: [{ kind: "text", text: "Hello" }] },
+    outgoing: true,
+  });
+  expect(copies).toBe(1);
+  expect(groups).toHaveLength(1);
+  expect(groups[0]?.children).toBeDefined();
+  expect(groups[0]?.accessibilityActions).toEqual(actionProps.accessibilityActions);
+  expect(labels).toEqual([]);
 });
 
 const runningHelper = {
