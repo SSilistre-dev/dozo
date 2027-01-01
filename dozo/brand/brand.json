@@ -10953,7 +10953,7 @@
     {
       "file": "apps/web/src/lib/calls/call-session.ts",
       "find": "let transcribe: boolean | undefined;\nlet deviceVoice: SpeechSynthesisVoice",
-      "replace": "let transcribe: boolean | undefined;\n/** The speech server hears the caller: the browser's own recognizer stays unused. */\nlet serverDictation: boolean | undefined;\nlet deviceVoice: SpeechSynthesisVoice",
+      "replace": "let transcribe: boolean | undefined;\nlet serverDictation: boolean | undefined;\nlet deviceVoice: SpeechSynthesisVoice",
       "reason": "call check: the call remembers it"
     },
     {
@@ -10964,9 +10964,9 @@
     },
     {
       "file": "apps/web/src/lib/calls/call-session.ts",
-      "find": "if (state.phase === \"speaking\" && usesServerDictation(transcribe)) return;",
-      "replace": "if (\n    state.phase === \"speaking\" &&\n    (serverHearsCaller(transcribe, serverDictation) || usesServerDictation(transcribe))\n  )\n    return;",
-      "reason": "call check: the microphone stays shut over a reply for the speech server as for any server dictation"
+      "find": "  if (autoLanguage) {\n    if (state.phase === \"speaking\" || replyStillWritten()) return;\n  } else if (state.phase === \"speaking\" && usesServerDictation(transcribe)) return;",
+      "replace": "  if (state.phase === \"speaking\") {\n    if (autoLanguage || serverHearsCaller(transcribe, serverDictation)) return;\n    if (usesServerDictation(transcribe)) return;\n  } else if (autoLanguage && replyStillWritten()) return;",
+      "reason": "Keep the microphone closed during spoken replies for automatic language and server dictation. Only device recognition can keep listening."
     },
     {
       "file": "apps/web/src/lib/calls/call-session.ts",
@@ -10976,9 +10976,9 @@
     },
     {
       "file": "apps/web/src/lib/calls/call-session.ts",
-      "find": "  void pickUp(ringing.signal, { ring: !call.answered }).then(() => {\n",
-      "replace": "  void dozoPickedUp(pickUp(ringing.signal, { ring: !call.answered }), call.check).then((checked) => {\n      serverDictation = checked?.serverDictation ?? serverDictation;\n",
-      "reason": "call check: the call keeps ringing until the check is back, then listens by what it found (a call with no check picks up exactly as before)"
+      "find": "  void pickUp(ringing.signal, { ring: !call.answered }).then(() => {\n      if (ringing.signal.aborted || !state || callId !== startedCallId) return;\n",
+      "replace": "  void dozoPickedUp(pickUp(ringing.signal, { ring: !call.answered }), call.check).then((checked) => {\n      if (ringing.signal.aborted || !state || callId !== startedCallId) return;\n      serverDictation = checked?.serverDictation ?? serverDictation;\n",
+      "reason": "Wait for pickup and the call check. A late answer from a previous call must never change how the next call listens."
     },
     {
       "file": "apps/web/src/lib/calls/call-session.ts",
@@ -19320,7 +19320,7 @@
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
       "find": "{\n  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 105,\n  \"apps/www/src/styles/global.css\": 5045,\n  \"infra/sandboxes/supervisor/src/routes.ts\": 71,\n  \"packages/adapters/src/bots/child-bots.ts\": 23,\n  \"packages/adapters/src/integrations/installed-connectors.ts\": 168,\n  \"packages/adapters/src/models/model-selection.ts\": 353,\n  \"packages/adapters/src/providers/billing/stripe/stripe-billing.ts\": 252,\n  \"packages/adapters/src/providers/computer/desktop/desktop-sandbox.ts\": 13,\n  \"packages/adapters/src/providers/computer/wuying/wuying-sandbox.ts\": 294,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts\": 233,\n  \"packages/auth/src/index.ts\": 177,\n  \"packages/core/src/node/desktop-runtime.ts\": 184\n}\n",
-      "replace": "{\n  \"apps/api/src/app.ts\": 70,\n  \"apps/mobile/app/index.tsx\": 17,\n  \"apps/mobile/components/composer/thread-composer.tsx\": 8,\n  \"apps/mobile/components/thread/thread-screen.tsx\": 47,\n  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 105,\n  \"apps/web/src/lib/calls/call-session.ts\": 2,\n  \"apps/web/src/pages/Shell.tsx\": 8,\n  \"apps/web/src/pages/shell/bots/bot-panel.tsx\": 23,\n  \"apps/web/src/pages/shell/chat/transcript.tsx\": 1,\n  \"apps/web/src/pages/shell/composer/use-composer-actions.ts\": 27,\n  \"apps/www/src/styles/global.css\": 5045,\n  \"infra/sandboxes/supervisor/src/routes.ts\": 126,\n  \"packages/adapters/src/bots/child-bots.ts\": 23,\n  \"packages/adapters/src/computers/computer-lifecycle.ts\": 22,\n  \"packages/adapters/src/integrations/installed-connectors.ts\": 168,\n  \"packages/adapters/src/models/model-selection.ts\": 356,\n  \"packages/adapters/src/providers/billing/stripe/stripe-billing.ts\": 250,\n  \"packages/adapters/src/providers/computer/desktop/desktop-sandbox.ts\": 13,\n  \"packages/adapters/src/providers/computer/wuying/wuying-sandbox.ts\": 294,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts\": 233,\n  \"packages/auth/src/index.ts\": 233,\n  \"packages/core/src/node/desktop-runtime.ts\": 184,\n  \"packages/db/src/threads/thread-ask.ts\": 19,\n  \"scripts/feature-map/feature-map.mjs\": 14\n}\n",
+      "replace": "{\n  \"apps/api/src/app.ts\": 70,\n  \"apps/mobile/app/index.tsx\": 17,\n  \"apps/mobile/components/composer/thread-composer.tsx\": 8,\n  \"apps/mobile/components/thread/thread-screen.tsx\": 47,\n  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 105,\n  \"apps/web/src/pages/Shell.tsx\": 8,\n  \"apps/web/src/pages/shell/bots/bot-panel.tsx\": 23,\n  \"apps/web/src/pages/shell/chat/transcript.tsx\": 1,\n  \"apps/web/src/pages/shell/composer/use-composer-actions.ts\": 27,\n  \"apps/www/src/styles/global.css\": 5045,\n  \"infra/sandboxes/supervisor/src/routes.ts\": 126,\n  \"packages/adapters/src/bots/child-bots.ts\": 23,\n  \"packages/adapters/src/computers/computer-lifecycle.ts\": 22,\n  \"packages/adapters/src/integrations/installed-connectors.ts\": 168,\n  \"packages/adapters/src/models/model-selection.ts\": 356,\n  \"packages/adapters/src/providers/billing/stripe/stripe-billing.ts\": 250,\n  \"packages/adapters/src/providers/computer/desktop/desktop-sandbox.ts\": 13,\n  \"packages/adapters/src/providers/computer/wuying/wuying-sandbox.ts\": 294,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts\": 233,\n  \"packages/auth/src/index.ts\": 233,\n  \"packages/core/src/node/desktop-runtime.ts\": 184,\n  \"packages/db/src/threads/thread-ask.ts\": 19,\n  \"scripts/feature-map/feature-map.mjs\": 14\n}\n",
       "reason": "Repository checks on the branded tree count every line past 1,000. Keep the exact totals after the Dozo rules, including changes that shorten a source file."
     },
     {

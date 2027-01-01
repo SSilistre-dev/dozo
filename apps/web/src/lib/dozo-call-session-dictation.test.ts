@@ -133,6 +133,24 @@ describe("a call that is still being checked", () => {
     expect(listen).toHaveBeenCalledWith(expect.objectContaining({ serverDictation: true }));
   });
 
+  it("ignores a late dictation check from the previous call", async () => {
+    const previous = deferred<{ serverDictation: boolean }>();
+    const current = deferred<null>();
+    startCall({ botId: "bot-1", botName: "Ada", check: previous.promise });
+    startCall({
+      botId: "bot-2",
+      botName: "Mira",
+      transcribe: true,
+      serverDictation: true,
+      check: current.promise,
+    });
+
+    previous.resolve({ serverDictation: false });
+    current.resolve(null);
+    await vi.waitFor(() => expect(listen).toHaveBeenCalledTimes(1));
+    expect(listen).toHaveBeenCalledWith(expect.objectContaining({ serverDictation: true }));
+  });
+
   it("waits for the check too when a live call goes on turn by turn", async () => {
     const check = deferred<{ serverDictation?: boolean } | null>();
     vi.stubGlobal("WebSocket", class {});
