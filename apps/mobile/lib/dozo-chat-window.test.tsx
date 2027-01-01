@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 
-import { act, createElement } from "react";
+import { act, createElement, useRef } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { MobileSnapshot } from "./api/mobile-types";
 import type { ThreadListScroll } from "./thread/scroll/thread-list-scroll";
+import { ThreadScrollBehavior } from "./thread/scroll/thread-scroll";
 
 const state = vi.hoisted(() => ({
   rpc: vi.fn(),
@@ -77,7 +78,7 @@ const ref = <T,>(current: T) => ({ current });
 function Probe({ chat, foreground }: { chat: Chat; foreground: boolean }) {
   const history = useThreadSnapshot();
   const scroll = {
-    behavior: { current: { state: () => ({}) } },
+    behavior: useRef(new ThreadScrollBehavior()),
     setState: vi.fn(),
     pinnedNewerCursor: null,
     pinnedScrollBack: { current: {} },
