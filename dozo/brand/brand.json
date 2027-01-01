@@ -27811,6 +27811,48 @@
       "reason": "upstream test fixture: the message list's column padding loads the store build's run error constants from core. Use the real core module here. With the fixture's null cursor, threadWindowMessages already returns the input unchanged."
     },
     {
+      "file": "apps/mobile/components/thread/thread-message-list.tsx",
+      "find": "on: { dataChange: true, itemLayout: true, layout: true },",
+      "replace": "on: { dataChange: true, footerLayout: true, itemLayout: true, layout: true },",
+      "requires": [],
+      "reason": "Let LegendList follow measured footer changes only while it owns the live end, including replies and multiline drafts above an already visible keyboard."
+    },
+    {
+      "file": "apps/mobile/components/thread/thread-message-list.tsx",
+      "find": "  const listFooter = useMemo(\n    () => (\n      <View onLayout={() => scroll.performScroll(behavior.current.onLayout())}>\n        {errorNotice}\n        {failedSendBubbles}\n        {workingFooter}\n      </View>\n    ),\n    [scroll, behavior, errorNotice, failedSendBubbles, workingFooter],\n  );\n  const listContentStyle = useMemo(\n    () => ({\n      paddingTop: headerClearance.padding,\n      paddingBottom: bottomInset + 16,\n      ...columnPadding,\n    }),\n    [headerClearance.padding, bottomInset, columnPadding],\n  );",
+      "replace": "  const listFooter = useMemo(\n    () => (\n      <>\n        {errorNotice}\n        {failedSendBubbles}\n        {workingFooter}\n      </>\n    ),\n    [errorNotice, failedSendBubbles, workingFooter],\n  );\n  const listContentStyle = useMemo(\n    () => ({\n      paddingTop: headerClearance.padding,\n      paddingBottom: 16,\n      ...columnPadding,\n    }),\n    [headerClearance.padding, columnPadding],\n  );",
+      "requires": [],
+      "reason": "Keep the live gap fixed and remove the competing imperative footer jump. The measured footer drives following independently of message arrivals."
+    },
+    {
+      "file": "apps/mobile/components/thread/thread-message-list.tsx",
+      "find": "              ListFooterComponent={listFooter}\n              renderItem={renderItem}",
+      "replace": "              ListFooterComponent={listFooter}\n              ListFooterComponentStyle={{ paddingBottom: bottomInset }}\n              renderItem={renderItem}",
+      "requires": [],
+      "reason": "Reserve the floating dock inside the measured live footer. Container padding alone updates the scroll range without triggering end following."
+    },
+    {
+      "file": "apps/mobile/components/thread/thread-message-list.test.tsx",
+      "find": "on: { dataChange: true, itemLayout: true, layout: true },",
+      "replace": "on: { dataChange: true, footerLayout: true, itemLayout: true, layout: true },",
+      "requires": [],
+      "reason": "Retain the three existing follow triggers and require the measured footer trigger too."
+    },
+    {
+      "file": "apps/mobile/components/thread/thread-message-list.test.tsx",
+      "find": "    paddingTop: 80,\n    paddingBottom: 40,\n  });\n  expect(native.legend?.inverted)",
+      "replace": "    paddingTop: 80,\n  });\n  const footer = flatten(native.legend?.ListFooterComponentStyle);\n  expect(Number(content.paddingBottom) + Number(footer.paddingBottom)).toBe(40);\n  expect(native.legend?.inverted)",
+      "requires": [],
+      "reason": "Account for the same 40 points of bottom clearance across the fixed gap and the measured dock."
+    },
+    {
+      "file": "apps/mobile/components/thread/thread-message-list.test.tsx",
+      "find": "  expect(native.legend?.ListFooterComponent).toBeDefined();\n  await act(async () => root.unmount());\n});\n\nit(\"pads a pinned page",
+      "replace": "  expect(native.legend?.ListFooterComponent).toBeDefined();\n  await act(async () => root.unmount());\n});\n\nit(\"measures replies and multiline drafts without resetting the live list\", async () => {\n  const root = createRoot(container);\n  const props = listProps({\n    liveItems: [\n      { kind: \"message\", message: { id: \"last\", threadId: \"thread-1\", role: \"bot\", blocks: [] } },\n    ],\n  });\n  const render = async (bottomInset: number) => {\n    await act(async () => root.render(createElement(ThreadMessageList, { ...props, bottomInset })));\n    return flatten(native.legend?.ListFooterComponentStyle).paddingBottom;\n  };\n\n  expect(await render(56)).toBe(56);\n  const list = container.querySelector('[data-list=\"legend\"]');\n  const content = flatten(native.legend?.contentContainerStyle);\n  expect(list).not.toBeNull();\n  // Open and cancel a reply, wrap the draft alone, then reply with the wrapped draft.\n  for (const height of [114.5, 56, 100, 158.5, 100, 56]) {\n    expect(await render(height)).toBe(height);\n    expect(container.querySelector('[data-list=\"legend\"]')).toBe(list);\n    expect(native.legend?.data).toBe(props.liveItems);\n    expect(flatten(native.legend?.contentContainerStyle)).toEqual(content);\n    expect(native.legend?.maintainScrollAtEndThreshold).toBe(0);\n  }\n  await act(async () => root.unmount());\n});\n\nit(\"pads a pinned page",
+      "requires": [],
+      "reason": "Exercise reply and multiline draft changes with the same row and viewport. Keep the list mounted, its content stable and its end threshold at zero."
+    },
+    {
       "file": "apps/mobile/lib/billing/store-purchase.ts",
       "find": "import { Platform } from \"react-native\";\nimport type { SaveSend }",
       "replace": "import { Platform } from \"react-native\";\nimport { storeBuild } from \"../dozo-store-build\";\nimport type { SaveSend }",
