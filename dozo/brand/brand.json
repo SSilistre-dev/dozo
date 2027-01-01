@@ -15194,6 +15194,33 @@
       "reason": "bot chats: the import of the rule above"
     },
     {
+      "file": "packages/testkit/src/performance/mobile-stack.ts",
+      "find": "  const { headers } = await ensureUser(apiUrl, EMAIL, PASSWORD, \"Mobile Perf\");",
+      "replace": "  const { headers } = await ensureUser(apiUrl, EMAIL, PASSWORD, \"Mobile Perf\", backend.databaseUrl);",
+      "requires": [
+        "packages/testkit/src/cli/dozo-fixture-email.ts"
+      ],
+      "reason": "The mobile performance stack shares the iOS test account setup. Give it the local fixture database for email verification."
+    },
+    {
+      "file": "packages/testkit/src/product/authorization.test.ts",
+      "find": "import { expect, it } from \"vitest\";\nimport { asSystem } from \"../system-db.js\";",
+      "replace": "import { expect, it } from \"vitest\";\nimport { contractProcedures } from \"../dozo-isolation-inputs.test-support.js\";\nimport { asSystem } from \"../system-db.js\";",
+      "requires": [
+        "packages/testkit/src/dozo-isolation-inputs.test-support.ts"
+      ],
+      "reason": "Use the isolation suite's contract walk in the anonymous RPC test."
+    },
+    {
+      "file": "packages/testkit/src/product/authorization.test.ts",
+      "find": "    const calls = exhaustiveProtectedCalls([\n      [\"me\"],",
+      "replace": "    const dozoCalls = contractProcedures()\n      .map(({ path }) => path)\n      .filter((path): path is Extract<ProtectedRpcPath, `dozo${string}`> => path.startsWith(\"dozo\"))\n      .map((path) => [path] as const);\n    const calls = exhaustiveProtectedCalls([\n      ...dozoCalls,\n      [\"me\"],",
+      "requires": [
+        "packages/testkit/src/dozo-isolation-inputs.test-support.ts"
+      ],
+      "reason": "Exercise every fork RPC anonymously, including paired browser selection and reset, alongside the exhaustive upstream calls. All must return 401."
+    },
+    {
       "file": "packages/testkit/src/screenshots/ios-screenshot-seed.ts",
       "find": "import { PNG } from \"pngjs\";\nimport { sessionCookieHeader }",
       "replace": "import { PNG } from \"pngjs\";\nimport { dozoVerifyFixtureEmail } from \"../cli/dozo-fixture-email.js\";\nimport { sessionCookieHeader }",
