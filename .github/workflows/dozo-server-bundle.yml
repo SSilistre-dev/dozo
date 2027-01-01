@@ -26,6 +26,7 @@ on:
       - scripts/build-server.mjs
       - pnpm-lock.yaml
       - dozo/desktop/**
+      - infra/sandboxes/computer/rakazo-page-browser
       - dozo/relay/**
       - packages/*/src/dozo-relay*
       - packages/auth/src/dozo-hosted-login*

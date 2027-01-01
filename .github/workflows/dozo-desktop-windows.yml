@@ -11,6 +11,7 @@ on:
   pull_request:
     paths:
       - dozo/desktop/**
+      - infra/sandboxes/computer/rakazo-page-browser
       - .github/workflows/dozo-desktop-windows.yml
 
 permissions:

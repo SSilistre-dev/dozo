@@ -41,8 +41,9 @@ SERVER_RE='^[0-9]+\.[0-9]+\.[0-9]+-[0-9]+$'
 # that is how long GitHub looks for a runner before it gives the job up).
 RETRIES=3
 
-# What the app is built from: this folder, but not its notes and tests.
-DESKTOP_PATHS=(dozo/desktop ':!dozo/desktop/README.md' ':!dozo/desktop/tests' ':!dozo/desktop/release-ci.test.sh')
+# The app embeds the sandbox's purchase check at build time.
+DESKTOP_PATHS=(dozo/desktop infra/sandboxes/computer/rakazo-page-browser
+  ':!dozo/desktop/README.md' ':!dozo/desktop/tests' ':!dozo/desktop/release-ci.test.sh')
 # What a server bundle is built from: the server side of the branded tree and what brands it
 # (dozo/server-bundle/README.md). apps/desktop/package.json carries upstream's version.
 SERVER_PATHS=(apps/api apps/worker apps/web apps/desktop/package.json packages patches package.json

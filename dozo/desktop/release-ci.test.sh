@@ -99,6 +99,9 @@ C2=$(commit "the release path" dozo)
 g tag "desktop-v$NEXT"
 echo more >"$D/README.md" && echo t >"$D/tests/t.sh"
 C3=$(commit "notes and tests only" dozo)
+mkdir -p "$R/infra/sandboxes/computer"
+echo purchase >"$R/infra/sandboxes/computer/rakazo-page-browser"
+GUARD=$(commit "the shared browser guard changes" infra)
 g merge -q --no-ff -m "sync upstream" "$U2" || bad "the sync merge could not be made"
 echo two >"$R/apps/api/a.ts"
 C4=$(commit "the server changes" apps)
@@ -119,6 +122,10 @@ plan_is "the first release" "$C4" "DESKTOP-AUTO: PLAN (desktop $NEXT2 with local
 # $NEXT is published from C2: C3 changed only the notes and the tests.
 printf '%s\n' "desktop-v$TREE" "desktop-v$NEXT" server-v1.0.0-7 >"$WORK/published"
 plan_is "nothing new" "$C3" "DESKTOP-AUTO: SKIP (nothing the app or its local server is built from changed between desktop-v$NEXT and ${C3:0:12})"
+echo "$GUARD" >"$WORK/deployed"; : >"$WORK/output"
+out=$(ci GITHUB_EVENT_NAME=workflow_dispatch plan)
+grep -qx release=yes "$WORK/output" && grep -qx server_new=no "$WORK/output" ||
+  bad "plan: the shared browser guard alone must rebuild the app with the published server: $out"
 plan_is "an older commit in production" "$C1" "DESKTOP-AUTO: SKIP (production runs ${C1:0:12}, which does not contain desktop-v$NEXT)"
 # Tags whose release never got published: their numbers are not used again, and they are no base.
 g tag "desktop-v$NEXT2" "$C3" && g tag server-v1.2.0-8 "$C3"
