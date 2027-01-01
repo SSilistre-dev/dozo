@@ -27982,6 +27982,41 @@
       "reason": "chat send: use one filter builder for the run's joined Space read and the regular catalog. Both keep the same personal plugin restriction and guest boundary."
     },
     {
+      "file": "apps/mobile/lib/thread/thread-sync.ts",
+      "find": "      const preserveHistory = expandedHistoryThread.current === next.threadId;",
+      "replace": "      // Jump to latest can leave a joined search page in the live list.\n      const preserveHistory =\n        expandedHistoryThread.current === next.threadId ||\n        scroll.behavior.current.state().detached ||\n        scroll.behavior.current.isTrackingUserScroll();",
+      "requires": [],
+      "reason": "Preserve contiguous messages under a reader or a drag on refresh, even after leaving search. A reader following the end still gets the bounded latest page."
+    },
+    {
+      "file": "apps/mobile/lib/thread/thread-sync-notification.test.tsx",
+      "find": "    history: null as unknown as ThreadHistory,\n    errors: [] as Array<string | null>,",
+      "replace": "    history: null as unknown as ThreadHistory,\n    behavior: null as unknown as ThreadScrollBehavior,\n    sync: null as unknown as ReturnType<typeof useThreadSync>,\n    errors: [] as Array<string | null>,",
+      "requires": [],
+      "reason": "Expose the real scroll state and refresh on the mounted thread to exercise a search return."
+    },
+    {
+      "file": "apps/mobile/lib/thread/thread-sync-notification.test.tsx",
+      "find": "    useThreadSync({",
+      "replace": "    probe.behavior = behavior.current;\n    probe.sync = useThreadSync({",
+      "requires": [],
+      "reason": "Drive the same drag and subscription refresh used on screen."
+    },
+    {
+      "file": "apps/mobile/lib/thread/thread-sync-notification.test.tsx",
+      "find": "  expect(writeSavedThread).toHaveBeenCalledTimes(1);\n});\n\ndescribe(\"notification message jump coordination\", () => {",
+      "replace": "  expect(writeSavedThread).toHaveBeenCalledTimes(1);\n});\n\nit.each([\"reading\", \"dragging\", \"following\"])(\n  \"refreshes a joined search result after jumping to latest while %s\",\n  async (mode) => {\n    const joined = snapshot([\"one\", \"two\", \"three\", \"four\"]);\n    const tail = { ...joined, messages: joined.messages.slice(2), olderCursor: 3 };\n    vi.mocked(rpc).mockImplementation(async (method) => {\n      if (method === \"threads/get\") return structuredClone(tail) as never;\n      if (method === \"threads/messages\") {\n        return { ...joined, messages: joined.messages.slice(0, 3) } as never;\n      }\n      throw new Error(`unexpected ${method}`);\n    });\n    const { probe, render, unmount } = mountSync({ messageId: \"two\" });\n    try {\n      await render();\n      expect(probe.history.pinnedAroundRef.current?.newerCursor).toBeNull();\n      act(() => probe.sync.showLatest());\n      expect(probe.history.pinnedAroundRef.current).toBeNull();\n      expect(probe.history.snapRef.current?.messages[0]?.id).toBe(\"one\");\n      if (mode === \"reading\") probe.behavior.onUserScroll(500);\n      if (mode === \"dragging\") probe.behavior.onUserDragStart();\n      tail.cursor = 5;\n      await act(async () => {\n        await probe.sync.refresh();\n      });\n      const current = probe.history.snapRef.current;\n      expect(current?.cursor).toBe(5);\n      expect(current?.messages.map((message) => message.id)).toEqual(\n        mode === \"following\" ? [\"three\", \"four\"] : [\"one\", \"two\", \"three\", \"four\"],\n      );\n      expect(current?.olderCursor).toBe(mode === \"following\" ? 3 : null);\n    } finally {\n      unmount();\n    }\n  },\n);\n\ndescribe(\"notification message jump coordination\", () => {",
+      "requires": [],
+      "reason": "Exercise both a settled reader and a drag in progress after a joined search window returns to live. Also check the latest page still replaces a followed tail."
+    },
+    {
+      "file": "apps/api/src/routes/spaces.ts",
+      "find": "      list: authed.spaces.list.handler(async ({ context, input }) =>\n        spaceNavigationDto(\n          deps,\n          context.actor,\n          repos,\n          groupRepos,\n          input?.avatarFiles,\n          input?.inbox,\n        ),\n      ),\n",
+      "replace": "      list: authed.spaces.list.handler(async ({ context, input }) => {\n        try {\n          return await spaceNavigationDto(\n            deps,\n            context.actor,\n            repos,\n            groupRepos,\n            input?.avatarFiles,\n            input?.inbox,\n          );\n        } catch (error) {\n          // Account deletion can remove the membership after the request authenticated.\n          if (error instanceof IsolationError && (await context.stillAuthorized?.()) === false)\n            throw new ORPCError(\"UNAUTHORIZED\");\n          throw error;\n        }\n      }),\n",
+      "requires": [],
+      "reason": "Recheck a failed roster read after an account disappears. Let the client close a revoked session, while preserving the normal missing-resource response for a signed-in user."
+    },
+    {
       "file": "packages/i18n/package.json",
       "find": "    \"./activity\": \"./src/activity.ts\",\n    \"./activity-preview\": \"./src/activity-preview.ts\",",
       "replace": "    \"./activity\": \"./src/activity.ts\",\n    \"./dozo-activity-action\": \"./src/dozo-activity-action.ts\",\n    \"./activity-preview\": \"./src/activity-preview.ts\",",
