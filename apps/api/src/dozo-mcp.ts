@@ -8,7 +8,7 @@ import {
   isStopMessage,
 } from "@rakazo/adapters";
 import type { Actor, ProductEvent } from "@rakazo/contracts";
-import { ClientError, deadlineSignal, dozoTokenNonce } from "@rakazo/core";
+import { ClientError, deadlineSignal, dozoTokenNonce, MINUTE_MS } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { runAsTenant } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
@@ -38,7 +38,6 @@ export const DOZO_MCP_MAX_BODY_BYTES = 64 * 1024;
 /** How long a send waits for the bot's answer before it says the bot is still working. */
 export const DOZO_MCP_REPLY_WAIT_MS = 45_000;
 
-const MINUTE_MS = 60_000;
 // Refused tokens one address presents, counted in this instance before any lookup. A token's
 // requests and an account's messages share the Bot API's budgets, counted across instances.
 const REFUSED_PER_ADDRESS_PER_MINUTE = 20;

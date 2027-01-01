@@ -5,6 +5,7 @@ import type {
 } from "@earendil-works/pi-ai";
 import { createAssistantMessageEventStream } from "@earendil-works/pi-ai";
 import { providerQuotaResetAt } from "@rakazo/contracts";
+import { errorMessage } from "@rakazo/core";
 import { getLogger } from "@rakazo/logging";
 
 /**
@@ -138,7 +139,7 @@ function brokenCall(
       cost: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, total: 0 },
     },
     stopReason: "error",
-    errorMessage: error instanceof Error ? error.message : String(error),
+    errorMessage: errorMessage(error),
     timestamp: Date.now(),
   };
   return { type: "error", reason: "error", error: failed };

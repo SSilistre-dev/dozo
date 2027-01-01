@@ -56,7 +56,7 @@ function fakePrisma() {
     securityEvent: {
       create: async ({ data }: { data: (typeof events)[number] }) => events.push(data),
     },
-    $executeRaw: async () => 1,
+    $queryRaw: async () => [],
     $transaction: async (run: (tx: unknown) => Promise<unknown>) => {
       state.inTransaction = true;
       try {

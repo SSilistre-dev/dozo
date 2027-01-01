@@ -27,21 +27,21 @@ Branded output is never committed.
 
 ## Layout
 
-| Path | What it is |
-| --- | --- |
-| `dozo/brand/` | The brand overlay: `brand.json` (rules, names, placeholders), `apply.mjs` (codemod), `check.mjs` (leak gate). See `dozo/brand/README.md` |
-| `dozo/docker/` | Staging and image build, the compose ports override, the gates. See `dozo/docker/README.md` |
-| `dozo/e2e/` | Browser suite against the running stack. See `dozo/e2e/README.md` |
-| `dozo/theme/` | Theme tokens for the Dozo look and the compose override that loads them. See `dozo/theme/README.md` |
-| `dozo/design/` | Design reference: the source of truth for how Dozo should look |
-| `dozo/deploy/` | Running the server side on one host behind a Dokploy panel: deploy and roll back, the production compose layer, firewall rules for bot computers, backups and a health check. See `dozo/deploy/README.md` |
-| `dozo/desktop/` | The desktop app for macOS, Windows and Linux: a Rust (Tauri 2) window around the web app, built on the host. See `dozo/desktop/README.md` |
-| `dozo/mobile/` | The iOS app: upstream's Expo app built as Dozo from the staged tree, simulator only so far. See `dozo/mobile/README.md` |
-| `dozo/sync.sh`, `dozo/SYNC.md`, `dozo/sync-agent/` | Merging upstream, and the agent the monthly sync calls when the gate fails. See `dozo/SYNC.md` |
-| `dozo/LICENSE`, `dozo/NOTICE` | The licence of the fork's own files, which files those are, and the notice of changes |
-| `dozo/AGENTS.md` | Rules for agents and contributors in this fork |
-| `dozo/LAUNCH-CHECKLIST.md` | What the owner must decide or supply before going public |
-| `dozo-*` files in `apps/`, `packages/` and `infra/` | Fork-only source (local models, the bot avatars, the shell stylesheet). They sit inside upstream packages so they resolve there; they are new files, so they do not conflict with upstream |
+| Path                                                | What it is                                                                                                                                                                                                |
+| --------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `dozo/brand/`                                       | The brand overlay: `brand.json` (rules, names, placeholders), `apply.mjs` (codemod), `check.mjs` (leak gate). See `dozo/brand/README.md`                                                                  |
+| `dozo/docker/`                                      | Staging and image build, the compose ports override, the gates. See `dozo/docker/README.md`                                                                                                               |
+| `dozo/e2e/`                                         | Browser suite against the running stack. See `dozo/e2e/README.md`                                                                                                                                         |
+| `dozo/theme/`                                       | Theme tokens for the Dozo look and the compose override that loads them. See `dozo/theme/README.md`                                                                                                       |
+| `dozo/design/`                                      | Design reference: the source of truth for how Dozo should look                                                                                                                                            |
+| `dozo/deploy/`                                      | Running the server side on one host behind a Dokploy panel: deploy and roll back, the production compose layer, firewall rules for bot computers, backups and a health check. See `dozo/deploy/README.md` |
+| `dozo/desktop/`                                     | The desktop app for macOS, Windows and Linux: a Rust (Tauri 2) window around the web app, built on the host. See `dozo/desktop/README.md`                                                                 |
+| `dozo/mobile/`                                      | The iOS app: upstream's Expo app built as Dozo from the staged tree, simulator only so far. See `dozo/mobile/README.md`                                                                                   |
+| `dozo/sync.sh`, `dozo/SYNC.md`, `dozo/sync-agent/`  | Merging upstream, and the agent the monthly sync calls when the gate fails. See `dozo/SYNC.md`                                                                                                            |
+| `dozo/LICENSE`, `dozo/NOTICE`                       | The licence of the fork's own files, which files those are, and the notice of changes                                                                                                                     |
+| `dozo/AGENTS.md`                                    | Rules for agents and contributors in this fork                                                                                                                                                            |
+| `dozo/LAUNCH-CHECKLIST.md`                          | What the owner must decide or supply before going public                                                                                                                                                  |
+| `dozo-*` files in `apps/`, `packages/` and `infra/` | Fork-only source (local models, the bot avatars, the shell stylesheet). They sit inside upstream packages so they resolve there; they are new files, so they do not conflict with upstream                |
 
 ## Build and run
 
@@ -67,11 +67,11 @@ The auth cookies are the exception, for security: over https every cookie the au
 (session, OAuth state, passkey challenge, hosted sign-in nonce) is named `__Host-better-auth.<name>`
 instead of `__Secure-better-auth.<name>`, so a page on a subdomain of the same site cannot plant one
 with `Domain=<parent>`. The old names are never read, and a browser that sends one gets it expired
-(only the auth cookies' own old names). That host-only expiry cannot remove a copy a subdomain
-planted with `Domain=`; it is harmless, since the server reads only the `__Host-` name. A browser
-sign-in finished in the phone app also hands the session under `better-auth.session_token` inside the
-app link (never as a cookie), for phone builds from before (`compat-shim`). Plain http keeps the
-library's names. `packages/auth/src/dozo-host-cookies.ts`, held by its test.
+(only the auth cookies' own old names). That expiry cannot remove a copy a subdomain planted with
+`Domain=`. The server ignores it because it reads only the `__Host-` name. A browser sign-in finished
+in the phone app returns a one-time code bound to the app's verifier. The session never travels in
+the app link. Older clients must update before a new browser sign-in (see [SYNC.md](SYNC.md)).
+Plain http keeps the library's names. `packages/auth/src/dozo-host-cookies.ts`, held by its test.
 
 ## Hosted plans
 
@@ -842,10 +842,9 @@ one bot does not hold for another. A rule does one of three things
   member's own. A prefix rule stays on the computer it was saved on.
 - Settings > Approvals > Commands (web and mobile) changes a rule between the three or removes it;
   a member sees and changes only their own rules in the current Space.
-- The rules moved to `dozo_command_policies`. Until the deferred migration drops
-  `dozo_command_rules`, removing a rule or making it anything but an exact allow also removes its
-  copy there, so a previous release still running during a deploy, or rolled back to, never allows
-  it. A rule saved during that window by the previous release is not carried over: it asks again.
+- All command decisions use `dozo_command_policies`. Roll back only to a version that reads that
+  table. Older builds can still see stale approvals until the deferred migration drops
+  `dozo_command_rules`.
 - The card for a command on the bot's computer reads "Run on the bot's computer?" ("Botun
   bilgisayarında çalıştırılsın mı?"). Like every approval card title, the server writes it in
   English and no surface translates it yet.
@@ -859,12 +858,12 @@ runs, except where upstream already gates every command: in a webhook run Auto r
 and Ask asks, and a run a token's text reached asks. Any other command (one that writes, reaches the network, deletes, or cannot be read) that no
 allow rule covers counts as an action that changes something, as upstream counts other tools:
 
-| Run | Auto review | Ask | Never ask |
-| --- | --- | --- | --- |
-| The member's own chat, also after it read pages, files or command output, and the owner's own routine | approval model; a card when it asks, fails or there is none | card | runs |
-| Another bot's message, a spawned bot, a ticket, or any other run the owner did not start | approval model, told the task is not the owner's words | card | runs |
-| Started by outside text: a webhook or email, a team chat's channel, an outside message taken in while it ran, a routine a change trigger fired or someone else last wrote | card | card | runs (as before) |
-| Reached by a token's text | card, reads too | card | card (as before) |
+| Run                                                                                                                                                                       | Auto review                                                 | Ask  | Never ask        |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------- | ---- | ---------------- |
+| The member's own chat, also after it read pages, files or command output, and the owner's own routine                                                                     | approval model; a card when it asks, fails or there is none | card | runs             |
+| Another bot's message, a spawned bot, a ticket, or any other run the owner did not start                                                                                  | approval model, told the task is not the owner's words      | card | runs             |
+| Started by outside text: a webhook or email, a team chat's channel, an outside message taken in while it ran, a routine a change trigger fired or someone else last wrote | card                                                        | card | runs (as before) |
+| Reached by a token's text                                                                                                                                                 | card, reads too                                             | card | card (as before) |
 
 - The approval model sees the command and its folder, is told to ask when a command sends a local
   file or an environment value over the network unasked, and is told when the run already took in
@@ -899,12 +898,12 @@ tell whether the window with the focus is a terminal (the window title is the sc
 it never asks. Such a call is held like a command, without command rules (it has no command to
 match):
 
-| Run | Auto review | Ask | Never ask |
-| --- | --- | --- | --- |
-| The member's own chat before it took in outside content | runs, as before | runs, as before | runs |
-| One that took in outside content (the screen counts: a look at it, or any `computer_act` result), another bot's message, a spawned bot, a ticket, the owner's routine | approval model, shown the text and keys and told outside content came in; a card when it asks, fails or there is none | card | runs |
-| Started by outside text (as above) | card | card | runs (as before) |
-| Reached by a token's text | card | card | card (as before) |
+| Run                                                                                                                                                                   | Auto review                                                                                                           | Ask             | Never ask        |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | --------------- | ---------------- |
+| The member's own chat before it took in outside content                                                                                                               | runs, as before                                                                                                       | runs, as before | runs             |
+| One that took in outside content (the screen counts: a look at it, or any `computer_act` result), another bot's message, a spawned bot, a ticket, the owner's routine | approval model, shown the text and keys and told outside content came in; a card when it asks, fails or there is none | card            | runs             |
+| Started by outside text (as above)                                                                                                                                    | card                                                                                                                  | card            | runs (as before) |
+| Reached by a token's text                                                                                                                                             | card                                                                                                                  | card            | card (as before) |
 
 - Clicks, drags, scrolls and waits stay free, as do `computer_observe` and the page browser tools;
   in a webhook run upstream gates every `computer_act` call as before. "Ask before commands on bot
@@ -1420,9 +1419,8 @@ Accepted by the owner for now, stated here once:
   ranges that leave no minute of the week outside them are refused. `hours` in the API is the
   first range, for clients that set one range only: saving `hours` changes that range's times and
   keeps its days and the other ranges (one range on every day when there is none), and `null`
-  turns all of them off. The previous release's single-range table is always written with the
-  first range's times in the same save, so while a deploy or a rollback runs that release, its
-  range gone reads as quiet hours off and other times as a change to the first range.
+  turns all of them off. The account row holds the first interval. The schedule adds the days
+  it applies to and any other intervals. The two are saved in one transaction.
   Phone pushes keep quiet hours too (`packages/adapters/src/notifications/dozo-quiet-push.ts`): the
   account picks "Wait until they end" (the default) or "Arrive silently". Waiting puts each push
   in a `push.held` job due when the hours end, one per chat and kind, so a later one replaces it;

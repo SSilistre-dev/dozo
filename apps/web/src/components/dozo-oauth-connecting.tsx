@@ -1,7 +1,7 @@
 import { Trans } from "@lingui/react/macro";
 import { Shimmer } from "./ai/primitives";
 
-/** Replaces the sign-in wait note while a pasted code is being exchanged. */
+/** The busy label on the sign-in step's submit button. */
 export function DozoOAuthConnecting() {
   return (
     <Shimmer>

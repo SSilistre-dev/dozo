@@ -1,14 +1,12 @@
 import { DOZO_BOT_CALLS_PER_DAY } from "@rakazo/contracts";
-import { isAppConnectionFollowUp, isDozoTokenNonce } from "@rakazo/core";
+import { DAY_MS, isAppConnectionFollowUp, isDozoTokenNonce } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
-import { runAsSystem } from "@rakazo/db";
+import { advisoryLock, callLock, runAsSystem } from "@rakazo/db";
 import { requestUserCall } from "./calls/call-request.js";
 import { ROUTINE_CALL_GUIDANCE } from "./dozo-bot-calls.prompt.js";
 import { dozoInQuietHours, readDozoQuietHours } from "./dozo-quiet-hours.js";
 import { dozoBotTokenTainted } from "./dozo-token-marks.js";
-import { advisoryLock } from "./locks/advisory-lock.js";
 
-const DAY_MS = 24 * 60 * 60_000;
 /** Rows of the daily count are kept this long, which is longer than they are read. */
 const LOG_KEEP_MS = 2 * DAY_MS;
 
@@ -161,7 +159,7 @@ export async function takeRoutineCall(
         error: "It is within the user's quiet hours, so you may not call. Leave a message instead.",
       };
     return prisma.$transaction(async (tx) => {
-      await advisoryLock(tx, "call", run.userId, "joined");
+      await advisoryLock(tx, callLock(run.userId));
       const [row] = await tx.$queryRaw<Array<{ calls: number }>>`
         SELECT count(*)::int AS calls FROM dozo_bot_call_log
         WHERE "botId" = ${run.botId} AND "createdAt" > ${new Date(now.getTime() - DAY_MS)}`;

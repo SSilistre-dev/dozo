@@ -1,7 +1,12 @@
 import { createHash } from "node:crypto";
 import type { PluginMarketplaceCatalog, PluginMarketplaceEntry } from "@rakazo/contracts";
 import { PluginMarketplaceCatalogSchema } from "@rakazo/contracts";
-import { comparePlugins, matchesPluginQuery, ResponseTooLargeError } from "@rakazo/core";
+import {
+  comparePlugins,
+  errorMessage,
+  matchesPluginQuery,
+  ResponseTooLargeError,
+} from "@rakazo/core";
 import type { HeldLease, Prisma, PrismaClient } from "@rakazo/db";
 import { assertLeaseHeld, LeaseHeldError, readJsonColumn, withLease } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
@@ -222,7 +227,7 @@ export function createPersistentPluginMarketplace(options: PersistentPluginMarke
     const logged: PluginTextReader = (url, maxBytes, signal) => {
       const live = signal ? AbortSignal.any([signal, lease.signal]) : lease.signal;
       return read(url, maxBytes, live).catch((error: unknown) => {
-        const message = error instanceof Error ? error.message : String(error);
+        const message = errorMessage(error);
         // A file a plugin does not have is an answer, not a failure.
         if (message !== "Request failed: HTTP 404") failures.push(message);
         throw error;

@@ -1,5 +1,6 @@
 import { useLingui } from "@lingui/react/macro";
-import { type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { ReactNode } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { AppState, Modal, Platform, StyleSheet, View } from "react-native";
 import { FullWindowOverlay } from "react-native-screens";
 import {

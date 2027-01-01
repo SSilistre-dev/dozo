@@ -5,20 +5,46 @@ import type { ToolRequest } from "./runs/tools/run-tool-request.js";
 
 // Reads the branded approvalDetailLength (dozo/brand/brand.json). Runs on the staged tree.
 
-const current = vi.hoisted(() => ({ skill: undefined as Record<string, unknown> | undefined }));
-vi.mock("./tools/skill-tools.js", async (importOriginal) => ({
-  ...(await importOriginal<object>()),
-  skillReadFromTool: vi.fn(async () => current.skill ?? { error: "Skill not found." }),
-}));
-
 const SECRET = "sk-test-secret-value";
 const SKILL = "---\nname: Invoices\ndescription: Forward invoices\n---\n\nOld step.\n";
+const invoices = {
+  id: "skill-1",
+  userId: "user-1",
+  name: "Invoices",
+  description: "Forward invoices",
+  content: SKILL,
+  source: "user",
+};
+const organization = {
+  ...invoices,
+  id: "org-skill",
+  userId: null,
+  organizationId: "org",
+  content: SKILL.replace("Old step.", "Organization instructions."),
+};
+const skills = [invoices, organization];
+const readSkill = vi.fn(async ({ where }: { where: { id: string } }) =>
+  skills.find((skill) => skill.id === where.id),
+);
+const prisma = {
+  space: {
+    findFirst: async () => ({
+      organizationId: "org",
+      organization: { members: [{ id: "member" }], allowPersonalPlugins: true },
+    }),
+  },
+  $queryRaw: async () => [],
+  agentSkill: {
+    findMany: async () => skills.map(({ id, name, userId }) => ({ id, name, userId })),
+    findFirst: readSkill,
+  },
+};
 
 const ctx = {
-  deps: { prisma: {} },
+  deps: { prisma },
   run: { spaceId: "space-1", userId: "user-1" },
   // A member's run of another member's bot: the owner's Allow rule is not this run's.
-  bot: { userId: "user-2" },
+  bot: { userId: "user-2", allSkills: false, allowedSkillIds: [invoices.id] },
   secrets: [SECRET],
 } as unknown as RunContext;
 
@@ -37,11 +63,8 @@ const update = (args: Record<string, unknown>) =>
   detail("skill_manage", { action: "update", ...args });
 
 beforeEach(() => {
-  current.skill = {
-    name: "Invoices",
-    description: "Forward invoices",
-    content: SKILL,
-  };
+  invoices.content = SKILL;
+  readSkill.mockClear();
 });
 
 describe("lastingWriteCard", () => {
@@ -108,6 +131,20 @@ describe("lastingWriteCard", () => {
     expect(shown).not.toMatch(/\n- (?:description|name):/);
   });
 
+  it("never reads a denied skill for a diff by id or through a shared name", async () => {
+    // An explicit id takes priority even when the name also matches an allowed skill.
+    expect(await update({ skillId: organization.id, name: "Invoices", body: "New step." })).toBe(
+      "action: update\nskillId: org-skill\nname: Invoices\nbody: New step.",
+    );
+    // The caller's own skill wins the name. Allowing its organization namesake grants no access.
+    const other = { ...ctx, bot: { ...ctx.bot, allowedSkillIds: [organization.id] } };
+    const args: Record<string, unknown> = { action: "update", name: "invoices", body: "New step." };
+    const request = { name: "skill_manage", args } as ToolRequest;
+    const shown = await lastingWriteCard(other, request, true);
+    expect(shown.summary?.lines).toEqual(["action: update", "name: invoices", "body: New step."]);
+    expect(readSkill).not.toHaveBeenCalled();
+  });
+
   it("shows the arguments in full when the update would be refused", async () => {
     // A replacement without frontmatter, a rename past the name limit.
     expect(await update({ name: "Invoices", content: "No frontmatter" })).toBe(
@@ -116,7 +153,7 @@ describe("lastingWriteCard", () => {
     expect(await update({ name: "Invoices", newName: "n".repeat(81) })).toBe(
       `action: update\nname: Invoices\nnewName: ${"n".repeat(81)}`,
     );
-    current.skill = { name: "Invoices", description: "Forward invoices", content: "broken" };
+    invoices.content = "broken";
     expect(await update({ name: "Invoices", body: "x" })).toBe(
       "action: update\nname: Invoices\nbody: x",
     );
@@ -124,11 +161,7 @@ describe("lastingWriteCard", () => {
 
   it("falls back to the new text when the diff is too long to show but the text is not", async () => {
     const old = "o".repeat(15_000);
-    current.skill = {
-      name: "Invoices",
-      description: "Forward invoices",
-      content: `---\nname: Invoices\ndescription: Forward invoices\n---\n\n${old}\n`,
-    };
+    invoices.content = `---\nname: Invoices\ndescription: Forward invoices\n---\n\n${old}\n`;
     const body = "n".repeat(15_000);
     expect(await update({ name: "Invoices", body })).toBe(
       `action: update\nname: Invoices\nbody: ${body}`,

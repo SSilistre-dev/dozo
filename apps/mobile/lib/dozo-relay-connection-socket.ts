@@ -4,6 +4,7 @@ import {
   cancelResponseBody,
   decodeRelayBytes,
   encodeRelayBytes,
+  errorMessage,
   openAppChannel,
   RelayHttpError,
   relayAppToken,
@@ -104,7 +105,7 @@ export class RelayConnection {
       if (options.signal?.aborted || error instanceof TypeError) throw error;
       // Only a session that ended is left; a refused request (too many open) leaves it in use.
       if (client.failed) this.retire(client);
-      throw new RelayUnreachableError(error instanceof Error ? error.message : String(error));
+      throw new RelayUnreachableError(errorMessage(error));
     }
   }
 
@@ -265,7 +266,7 @@ export class RelayConnection {
   /** A refused upgrade: a 404 means the computer removed this phone (or the offer is spent). */
   private refused(error: unknown): Error {
     if (!(error instanceof RelayHttpError) || error.status !== 404) {
-      return new RelayUnreachableError(error instanceof Error ? error.message : String(error));
+      return new RelayUnreachableError(errorMessage(error));
     }
     if (this.mode.kind === "pairing") return new RelayPairingError("used");
     const age = (this.deps.now ?? Date.now)() - this.mode.pairing.pairedAt;

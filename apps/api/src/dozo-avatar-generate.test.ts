@@ -5,7 +5,7 @@ import { MediaGenerationError } from "@rakazo/adapter-kit";
 import { dozoAvatarImageBytes } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import { DOZO_AVATAR_GENERATE_ERRORS } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+import { ClientError, DAY_MS } from "@rakazo/core";
 import { deferred, flush } from "@rakazo/core/test-async";
 import type * as Db from "@rakazo/db";
 import type { TestSink } from "@rakazo/logging";
@@ -50,7 +50,6 @@ vi.mock("@rakazo/db", async (original) => {
 });
 
 const NOW = Date.parse("2026-11-21T12:00:00.000Z");
-const DAY_MS = 24 * 60 * 60 * 1000;
 /** Distinct enough that finding it anywhere it must not be is no accident. */
 const SECRET = "zq-quiet-fox-wearing-a-moss-green-scarf";
 const actor: Actor = {
@@ -383,9 +382,14 @@ describe("generate: one at a time", () => {
     const first = caller(built).dozoAvatarGenerate.generate({ prompt: "a fox" });
     await flush();
     const other = createRouterClient(built, { context: { actor: { ...actor, userId: "user-2" } } });
-    await other.dozoAvatarGenerate.generate({ prompt: "an owl" });
-    held.resolve({ mimeType: "image/png", bytes: wideImage() });
-    await first;
+    try {
+      const { image } = await other.dozoAvatarGenerate.generate({ prompt: "an owl" });
+      expect(dozoAvatarImageBytes(image)).not.toBeNull();
+    } finally {
+      held.resolve({ mimeType: "image/png", bytes: wideImage() });
+      await first;
+    }
+    expect(usageRows.map((row) => row.userId)).toEqual(["user-1", "user-2"]);
     expect(generateImage).toHaveBeenCalledTimes(2);
   });
 

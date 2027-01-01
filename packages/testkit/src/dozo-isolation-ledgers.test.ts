@@ -34,7 +34,11 @@ describe("isolation inputs", () => {
     canaries: [],
     notes: [],
     ids: {
+      organizationId: label,
       botId: `${label}-bot`,
+      sectionId: `${label}-section`,
+      agentSkillId: `${label}-skill`,
+      credentialId: `${label}-credential`,
       messageId: `${label}-main`,
       groupId: `${label}-group`,
       groupMessageId: `${label}-group-message`,
@@ -52,17 +56,21 @@ describe("isolation inputs", () => {
   const foreign = target("P");
   const own = target("B");
   const procedures = contractProcedures();
-  const inputs = (path: string) => {
+  const inputs = (path: string, variant?: string) => {
     const procedure = procedures.find((entry) => entry.path === path);
     if (!procedure) throw new Error(`missing procedure ${path}`);
     expect(
       ISOLATION_EXEMPTIONS.filter(
         (row) =>
-          row.path === path && (row.kind !== "no-target" || row.fields?.includes("serverId")),
+          row.path === path &&
+          (!variant || !row.variant || row.variant === variant) &&
+          (row.kind !== "no-target" ||
+            row.fields?.some((field) => field === "serverId" || field === "allowedSkillIds")),
       ),
       path,
     ).toEqual([]);
-    return generateInputs(procedure, (key) => foreign.ids[key]) ?? [];
+    const generated = generateInputs(procedure, (key) => foreign.ids[key]) ?? [];
+    return variant ? generated.filter((entry) => entry.label === variant) : generated;
   };
   const mixed = (path: string) =>
     inputs(path).flatMap((variant) =>
@@ -82,6 +90,47 @@ describe("isolation inputs", () => {
         { botId: "P-bot", sideThreadId: "P-side", messageId: "P-side-message" },
       ]),
     );
+  });
+
+  it("lets a member move a bot without asking to change its skills or model", () => {
+    const [move] = inputs("bots/update", "sectionId");
+    expect(move?.input).toEqual({ botId: "P-bot", sectionId: "P-section" });
+    expect(mixedVariants(move!, foreign, own).map((other) => other.input)).toEqual(
+      expect.arrayContaining([
+        { botId: "B-bot", sectionId: "P-section" },
+        { botId: "P-bot", sectionId: "B-section" },
+      ]),
+    );
+  });
+
+  it("limits a bot to a seeded skill and swaps the skill independently of the bot", () => {
+    // Only the separate model-connection variant is expected to fail for the owner.
+    const [update] = inputs("bots/update", "all ids");
+    const control = {
+      botId: "P-bot",
+      sectionId: "P-section",
+      allSkills: false,
+      allowedSkillIds: ["P-skill"],
+    };
+    expect(update?.input).toMatchObject(control);
+    expect(update?.input).not.toHaveProperty("modelCredentialId");
+    expect(mixedVariants(update!, foreign, own).map((other) => other.input)).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ ...control, botId: "B-bot", sectionId: "B-section" }),
+        expect.objectContaining({
+          ...control,
+          sectionId: "B-section",
+          allowedSkillIds: ["B-skill"],
+        }),
+      ]),
+    );
+  });
+
+  it("sends a valid address to the bulk invitation handler", () => {
+    expect(inputs("organizations/invitations/createMany").map((v) => v.input)).toContainEqual({
+      organizationId: "P",
+      emails: ["probe@example.test"],
+    });
   });
 
   it("can borrow one foreign id while keeping the caller's other ids", () => {

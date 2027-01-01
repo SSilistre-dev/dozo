@@ -1,11 +1,12 @@
 import type { Actor } from "@rakazo/contracts";
-import { buildPlaybookFromRecording } from "@rakazo/core";
+import { buildPlaybookFromRecording, filterSkillsForBot } from "@rakazo/core";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import type { TaughtSkillRow } from "./bots/teaching-session.js";
 import { emitSkillDraftMessages, emptyRecording } from "./bots/teaching-session.js";
 import type { LearningSkillSuggestion } from "./dozo-learning-apply.js";
 import { learningNoteKey } from "./dozo-learning-apply.js";
+import type { Bot } from "./dozo-learning-review-config.js";
 import {
   lockSkillSuggestion,
   rejectedLearningSkills,
@@ -20,7 +21,6 @@ export type LearningSkillDeps = {
   prisma: PrismaClient;
   events: Pick<ThreadEvents, "notify">;
 };
-type Bot = { id: string; spaceId: string; userId: string };
 
 /** The most skill names a review is shown. */
 const NAMES_SHOWN = 50;
@@ -40,7 +40,7 @@ async function skillNames(prisma: Pick<PrismaClient, "taughtSkill" | "agentSkill
   ]);
   const names = [
     ...taught.map((skill) => skill.name || skill.goal.slice(0, 80)),
-    ...catalog.map((skill) => skill.name),
+    ...filterSkillsForBot(catalog, bot).map((skill) => skill.name),
   ];
   return [...new Set(names)];
 }

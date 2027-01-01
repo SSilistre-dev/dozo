@@ -20,13 +20,12 @@ const store = vi.hoisted(() => ({
   turns: [] as LearningTurn[],
   changes: [] as Array<LearningChangeInput & { tag: string }>,
   usage: [] as Array<{ attribution: unknown }>,
-  skills: [] as string[],
   rejectedSkills: [] as string[],
   suggested: [] as unknown[],
 }));
 
-vi.mock("./dozo-learning-skill.js", () => ({
-  knownSkillNames: async () => store.skills,
+vi.mock("./dozo-learning-skill.js", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("./dozo-learning-skill.js")>()),
   suggestLearnedSkill: async (_deps: unknown, _bot: unknown, skill: unknown) => {
     store.suggested.push(skill);
     return true;
@@ -89,7 +88,13 @@ vi.mock("@rakazo/db", async (importOriginal) => ({
 }));
 
 const OWNER = "owner";
-const BOT = { id: "bot-1", spaceId: "space-1", userId: OWNER };
+const BOT = {
+  id: "bot-1",
+  spaceId: "space-1",
+  userId: OWNER,
+  allSkills: false,
+  allowedSkillIds: ["plan"],
+};
 type Message = {
   id: string;
   runId?: string;
@@ -109,6 +114,7 @@ const turn = (n: number, botReplyReadable = true): LearningTurn => ({
 function setup(options: {
   notes?: string;
   answers: string[];
+  skills?: Array<{ id: string; name: string }>;
   turns?: LearningTurn[];
   messages?: Message[];
 }) {
@@ -154,7 +160,23 @@ function setup(options: {
     },
   };
   const db = {
-    bot: { findFirst: vi.fn(async () => BOT) },
+    bot: {
+      findFirst: async ({ select }: { select: Record<string, boolean> }) =>
+        Object.fromEntries(Object.entries(BOT).filter(([key]) => select[key])),
+    },
+    space: { findFirst: async () => null },
+    $queryRaw: async () => [],
+    taughtSkill: { findMany: async () => [] },
+    agentSkill: {
+      findMany: async () =>
+        (options.skills ?? []).map((skill) => ({
+          ...skill,
+          userId: OWNER,
+          source: "user",
+          description: "Private description",
+          content: "Private instructions",
+        })),
+    },
     message: {
       findMany: vi.fn(
         async ({
@@ -205,7 +227,6 @@ beforeEach(() => {
     turns: [],
     changes: [],
     usage: [],
-    skills: [],
     rejectedSkills: [],
     suggested: [],
   });
@@ -224,10 +245,13 @@ const withSkill = (skill: unknown, changes: Array<Record<string, unknown>> = [])
 
 describe("reviewLearning: a suggested skill", () => {
   it("in Auto writes the notes and still only suggests the skill, from the same one call", async () => {
-    store.skills = ["Daily plan"];
     store.rejectedSkills = ["Inbox sweep"];
     const run = setup({
       answers: [withSkill(SKILL, [{ op: "add", text: "The owner is called Ada." }])],
+      skills: [
+        { id: "payroll", name: "Confidential payroll" },
+        { id: "plan", name: "Daily plan" },
+      ],
     });
     await reviewLearning(run.deps, BOT.id);
     expect(run.notes.doc.content).toBe("The owner is called Ada.\n");
@@ -238,6 +262,9 @@ describe("reviewLearning: a suggested skill", () => {
     const [request] = run.model.requests;
     expect(request!.tools).toEqual([]);
     expect(request!.prompt).toContain("<skills>\nDaily plan\n</skills>");
+    expect(request!.prompt).not.toMatch(
+      /Confidential payroll|Private description|Private instructions/,
+    );
     expect(request!.prompt).toContain("<rejected_skills>\nInbox sweep\n</rejected_skills>");
   });
 

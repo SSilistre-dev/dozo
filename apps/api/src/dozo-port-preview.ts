@@ -7,7 +7,7 @@ import {
   resolvePortPreview,
 } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+import { ClientError, MINUTE_MS } from "@rakazo/core";
 import type { PortPreviewOrigin } from "@rakazo/core/node/dozo-port-preview";
 import {
   isPortPreviewLabel,
@@ -80,7 +80,6 @@ export async function listPortPreviewPorts(
 export const PORT_PREVIEW_OPENS_PER_MINUTE = 30;
 /** Refused grants and sessions one preview label may draw in a minute before it is not even looked up. */
 export const PORT_PREVIEW_REFUSALS_PER_MINUTE = 120;
-const MINUTE_MS = 60_000;
 
 export function dozoPortPreviewRoutes(ctx: RouterContext) {
   const { authed } = ctx;

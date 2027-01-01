@@ -8,11 +8,12 @@ import {
 import type { RelayDuplex } from "./dozo-relay-channel.js";
 import type { Frame, Stream } from "./dozo-relay-mux-stream.js";
 import {
+  cancelRead,
   decodeRelayFrames,
   encodeRelayFrame,
+  failureReason,
   Inbox,
   join,
-  message,
   RelayMuxError,
 } from "./dozo-relay-mux-stream.js";
 
@@ -96,8 +97,8 @@ export abstract class Mux {
       this.write(encodeRelayFrame(RelayFrameType.end, id));
       onEnd();
     } catch (error) {
-      void reader.cancel(error).catch(() => undefined);
-      stream.finish(new RelayMuxError(`body failed: ${message(error)}`), true);
+      cancelRead(reader, error);
+      stream.finish(new RelayMuxError(`body failed: ${failureReason(error)}`), true);
     }
   }
 
@@ -125,7 +126,7 @@ export abstract class Mux {
     try {
       frames = decodeRelayFrames(record);
     } catch (error) {
-      this.close(message(error));
+      this.close(failureReason(error));
       return;
     }
     for (const frame of frames) this.onFrame(frame);

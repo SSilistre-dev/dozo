@@ -24,10 +24,12 @@ function row({ id, label, on }) {
   }
   button.append(text, mark);
   button.addEventListener("click", async () => {
-    button.disabled = true;
+    // A disabled button loses keyboard focus before the list can restore it.
+    if (button.hasAttribute("aria-disabled")) return;
+    button.setAttribute("aria-disabled", "true");
     // A row that is gone by now is simply dropped by the next list.
     await invoke("prefs_pick", { id }).catch(() => undefined);
-    button.disabled = false;
+    button.removeAttribute("aria-disabled");
   });
   item.append(button);
   return item;

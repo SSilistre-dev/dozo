@@ -1,11 +1,10 @@
 import type { DozoQuietHours, DozoQuietRange } from "@rakazo/contracts";
 import { DOZO_QUIET_DAYS, dozoQuietDayBit } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+import { ClientError, MINUTE_MS } from "@rakazo/core";
 
 // Quiet hours on the clock: whether an instant falls in the ranges, where they end, and the ranges
 // a change leaves (see dozo-quiet-hours.ts).
 
-const MINUTE_MS = 60_000;
 const DAY_MINUTES = 24 * 60;
 const WEEK_MINUTES = 7 * DAY_MINUTES;
 /** How far an end is looked for: a week of touching ranges plus a day, and a clock change. */
@@ -96,7 +95,7 @@ export function dozoQuietHoursCoverWeek(ranges: readonly DozoQuietRange[]): bool
 export type DozoQuietHoursChange = readonly DozoQuietRange[] | { hours: DozoQuietHours };
 
 /** The first range with these times, its days and the other ranges kept; one on every day for none. */
-export function withFirstHours(
+function withFirstHours(
   ranges: readonly DozoQuietRange[],
   hours: DozoQuietHours,
 ): DozoQuietRange[] {

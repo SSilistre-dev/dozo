@@ -1,18 +1,28 @@
 import type { MessageBlock } from "@rakazo/contracts";
 import { dozoAskAnswerText, dozoAskChosen, dozoAskQuestions, dozoAskToggle } from "@rakazo/core";
-import { useState } from "react";
+import { createContext, use, useState } from "react";
+
+type AskBlock = Extract<MessageBlock, { kind: "ask" }>;
+export type DozoAskDraft = { picked: string[][]; sending?: boolean; sent?: string };
+export type DozoAskBinding = {
+  draft?: DozoAskDraft;
+  update: (change: (draft?: DozoAskDraft) => DozoAskDraft | undefined) => void;
+};
+
+/** Virtual rows can leave the screen mid-answer. Their transcript owns the drafts until resolved. */
+export const DozoAskDrafts = createContext<ReadonlyMap<AskBlock, DozoAskBinding> | null>(null);
 
 /** One answer for all questions. The server's answer takes precedence over a local receipt. */
 export function useDozoAskQuestions(
-  block: Extract<MessageBlock, { kind: "ask" }>,
+  block: AskBlock,
   canAnswer: boolean,
   onAnswer: (answer: string) => Promise<void>,
   onFailed: (error: unknown) => void,
 ) {
   const questions = dozoAskQuestions(block);
-  const [picked, setPicked] = useState<string[][]>(() => questions.map(() => []));
-  const [sending, setSending] = useState(false);
-  const [sent, setSent] = useState<string>();
+  const [local, setLocal] = useState<DozoAskDraft>();
+  const { draft, update } = use(DozoAskDrafts)?.get(block) ?? { draft: local, update: setLocal };
+  const { picked = questions.map(() => []), sending = false, sent } = draft ?? {};
   const answered = block.status === "answered" || sent !== undefined;
   // A typed reply answers the card too, without choosing any of its options.
   const chosen = answered
@@ -25,20 +35,20 @@ export function useDozoAskQuestions(
   function toggle(index: number, id: string) {
     if (disabled) return;
     const multi = Boolean(questions[index]?.multiSelect);
-    setPicked((now) => dozoAskToggle(now, index, id, multi));
+    update((now) => ({ picked: dozoAskToggle(now?.picked ?? picked, index, id, multi) }));
   }
 
   async function send() {
     if (disabled || !ready) return;
     const answer = dozoAskAnswerText(questions, picked);
-    setSending(true);
+    const pending = { picked, sending: true };
+    update(() => pending);
     try {
       await onAnswer(answer);
-      setSent(answer);
+      update((now) => (now === pending ? { picked, sent: answer } : now));
     } catch (error) {
+      update((now) => (now === pending ? { picked } : now));
       onFailed(error);
-    } finally {
-      setSending(false);
     }
   }
 

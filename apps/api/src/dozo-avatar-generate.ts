@@ -9,7 +9,7 @@ import {
 } from "@rakazo/adapters";
 import type { Actor, DozoAvatarGenerateReason } from "@rakazo/contracts";
 import { DOZO_AVATAR_GENERATE_ERRORS } from "@rakazo/contracts";
-import { ClientError, deadlineSignal } from "@rakazo/core";
+import { ClientError, DAY_MS, deadlineSignal } from "@rakazo/core";
 import { LeaseHeldError, runAsSystem, withLease } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
 import { dozoAvatarForSave } from "./dozo-avatar-upload.js";
@@ -26,7 +26,6 @@ const GENERATE_DEADLINE_MS = 120_000;
 const GENERATED_AVATAR_MAX_BYTES = 10 * 1024 * 1024;
 /** Held while a picture is drawn; renewed in the background, so a crash frees it within this. */
 const LEASE_TTL_MS = 30_000;
-const DAY_MS = 24 * 60 * 60 * 1000;
 /** What goes after the person's words, so any image service draws a picture that fits a circle. */
 const FRAMING = "Square profile picture, one centered subject, plain background, no text.";
 

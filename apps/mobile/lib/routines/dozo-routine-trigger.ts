@@ -1,5 +1,6 @@
 import type { Routine } from "@rakazo/contracts";
-import { type MobileRoutineDraft, routineSaveRequest } from "./routine-draft";
+import type { MobileRoutineDraft } from "./routine-draft";
+import { routineSaveRequest } from "./routine-draft";
 
 /**
  * Whether a routine form has a trigger, by the check Save itself runs, so the form can keep Save
@@ -11,6 +12,12 @@ export function dozoRoutineHasTrigger(
   routine: Routine | null,
   copyOf: Routine | null,
 ): boolean {
-  const request = routineSaveRequest({ ...draft, name: "-", prompt: "-" }, routine, "", "UTC", copyOf);
+  const request = routineSaveRequest(
+    { ...draft, name: "-", prompt: "-" },
+    routine,
+    "",
+    "UTC",
+    copyOf,
+  );
   return !("error" in request && request.error === "trigger");
 }

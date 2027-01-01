@@ -1,12 +1,12 @@
 import type { DozoInvitePreview } from "@rakazo/contracts";
 import { DOZO_INVITE_PREVIEW_API_PREFIX, looksLikeDozoShareToken } from "@rakazo/contracts";
+import { MINUTE_MS } from "@rakazo/core";
 import { hashToken } from "@rakazo/core/node/opaque-token";
 import type { PrismaClient } from "@rakazo/db";
 import { runAsSystem } from "@rakazo/db";
 import type { Context, Hono } from "hono";
 import { throttleKey, windowCounter } from "./http/window-counter.js";
 
-const MINUTE_MS = 60_000;
 const READS_PER_IP_PER_MINUTE = 120;
 const HEADERS = {
   "cache-control": "no-store",

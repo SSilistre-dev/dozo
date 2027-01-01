@@ -3,6 +3,7 @@ import { spawn } from "node:child_process";
 import { userInfo } from "node:os";
 import { createInterface } from "node:readline";
 import type { Readable, Writable } from "node:stream";
+import { createListeners } from "@rakazo/core/listeners";
 import type { LocalCliHost } from "./dozo-cli-driver.js";
 import { stopGroup } from "./dozo-cli-driver.js";
 
@@ -136,7 +137,7 @@ export class AgentProcess {
     number,
     { resolve: (value: unknown) => void; reject: (error: Error) => void }
   >();
-  private listeners = new Set<(message: RpcMessage) => void>();
+  private readonly listeners = createListeners<RpcMessage>();
   private exited = false;
   private closed = false;
 
@@ -164,14 +165,14 @@ export class AgentProcess {
           else waiter?.resolve(message.result);
           return;
         }
-        for (const listener of this.listeners) listener(message);
+        this.listeners.emit(message);
       },
     );
     const gone = () => {
       this.exited = true;
       for (const waiter of this.pending.values()) waiter.reject(new Error(`${name} stopped.`));
       this.pending.clear();
-      for (const listener of this.listeners) listener({ method: EXITED });
+      this.listeners.emit({ method: EXITED });
     };
     child.once("close", gone);
     child.once("error", gone);
@@ -238,8 +239,7 @@ export class AgentProcess {
   }
 
   on(listener: (message: RpcMessage) => void): () => void {
-    this.listeners.add(listener);
-    return () => this.listeners.delete(listener);
+    return this.listeners.subscribe(listener);
   }
 
   private send(message: Record<string, unknown>) {

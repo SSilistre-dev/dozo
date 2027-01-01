@@ -1,4 +1,5 @@
 import type { AgentRunRequest, AgentRuntime } from "@rakazo/adapter-kit";
+import type { BotSkillScope } from "@rakazo/core";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
 import type { CompactionModelSources } from "./dozo-compaction-model.js";
 import type { DozoLearningMemory, LearningEvents } from "./dozo-learning-apply.js";
@@ -25,7 +26,7 @@ export const LEARNING_REVIEW_BACKUP_MS = 2 * LEARNING_REVIEW_TIMEOUT_MS + 3 * 60
  */
 export const LEARNING_REVIEW_MAX_ATTEMPTS = 4;
 
-export type Bot = { id: string; spaceId: string; userId: string };
+export type Bot = BotSkillScope & { id: string; spaceId: string; userId: string };
 type Model = AgentRunRequest["model"];
 
 export type LearningReviewDeps = RunRedactionDeps & {

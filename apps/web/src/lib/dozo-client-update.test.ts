@@ -5,7 +5,7 @@ const parts = vi.hoisted(() => ({
   idle: [] as Array<() => Promise<unknown>>,
   engaged: [] as Array<() => Promise<unknown>>,
   stop: vi.fn(),
-  watcher: { install: vi.fn(), navigated: vi.fn() },
+  watcher: { install: vi.fn() },
   loadVoice: vi.fn(),
 }));
 vi.mock("./dozo-boot", () => ({
@@ -18,7 +18,6 @@ vi.mock("./calls/call-activity", () => {
   return { voiceWorkInProgress: () => true };
 });
 
-/** The module remembers the watcher once it has loaded it, so each case starts from a fresh one. */
 const fresh = async () => {
   vi.resetModules();
   return (await import("./dozo-client-update")).clientUpdates;
@@ -32,6 +31,7 @@ afterEach(() => {
 });
 
 it("starts the watcher once the browser is idle, and not before", async () => {
+  // test-kalitesi: yoksay The observable effect is when the watcher starts and stops.
   parts.watcher.install.mockReturnValue(parts.stop);
   const stop = (await fresh())().install();
   expect(parts.watcher.install).not.toHaveBeenCalled();
@@ -42,20 +42,11 @@ it("starts the watcher once the browser is idle, and not before", async () => {
 });
 
 it("does not start the watcher that was stopped before the browser was idle", async () => {
-  (await fresh())().install()();
-  await parts.idle[0]?.();
+  const stop = (await fresh())().install();
+  expect(parts.idle).toHaveLength(1);
+  stop();
+  await parts.idle[0]!();
   expect(parts.watcher.install).not.toHaveBeenCalled();
-});
-
-it("passes a navigation on once the watcher is loaded", async () => {
-  parts.watcher.install.mockReturnValue(parts.stop);
-  const updates = (await fresh())();
-  updates.navigated();
-  expect(parts.watcher.navigated).not.toHaveBeenCalled();
-  updates.install();
-  await parts.idle[0]?.();
-  updates.navigated();
-  expect(parts.watcher.navigated).toHaveBeenCalledTimes(1);
 });
 
 it("keeps active calls protected before idle without loading the voice stack for updates", async () => {

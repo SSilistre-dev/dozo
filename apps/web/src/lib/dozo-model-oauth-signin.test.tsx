@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { deferred } from "@rakazo/core/test-async";
 import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
@@ -61,7 +62,7 @@ afterEach(() => {
   vi.clearAllMocks();
 });
 
-it("shows connecting from submit until the sign-in ends, checking every second", async () => {
+it("shows connecting from submit until cancellation and waits in the sign-in's mode", async () => {
   models.beginOAuth.mockResolvedValue({
     mode: "auth-url",
     loginId: "login",
@@ -72,22 +73,48 @@ it("shows connecting from submit until the sign-in ends, checking every second",
   await act(async () => {
     void latest.startSubscriptionSignIn({ provider: "subscription" });
   });
-  expect(latest.oauthSubmitting).toBe(false);
+  expect(latest.submittingCode).toBe(false);
 
   await act(async () => latest.setPasteCode("pasted-code"));
   await act(async () => {
     void latest.submitOAuthCode();
   });
-  expect(latest.oauthSubmitting).toBe(true);
+  expect(latest.submittingCode).toBe(true);
   expect(waitForModelOAuth).toHaveBeenCalledWith(
-    expect.objectContaining({ loginId: "login" }),
+    expect.objectContaining({ loginId: "login", mode: "auth-url" }),
     expect.anything(),
     expect.anything(),
-    1000,
   );
 
   await act(async () => latest.cancelOAuthAttempt());
-  expect(latest.oauthSubmitting).toBe(false);
+  expect(latest.submittingCode).toBe(false);
+});
+
+it("does not unlock a new exchange when the previous submit fails late", async () => {
+  const first = deferred();
+  const second = deferred();
+  models.submitOAuthCode.mockReturnValueOnce(first.promise).mockReturnValueOnce(second.promise);
+  for (const loginId of ["first", "second"]) {
+    models.beginOAuth.mockResolvedValueOnce({
+      mode: "auth-url",
+      loginId,
+      verificationUri,
+      expiresInSeconds: 300,
+    });
+    await act(async () =>
+      latest.startSubscriptionSignIn({ provider: "subscription", label: loginId }),
+    );
+    act(() => latest.setPasteCode("pasted-code"));
+    act(() => {
+      void latest.submitOAuthCode();
+    });
+  }
+  await act(async () => first.reject(new Error("old code")));
+  expect(latest.submittingCode).toBe(true);
+  expect(onError).not.toHaveBeenCalled();
+  await act(async () => second.reject(new Error("bad code")));
+  expect(latest.submittingCode).toBe(false);
+  expect(onError).toHaveBeenCalledOnce();
 });
 
 it("lets the code be submitted again after a rejected submit", async () => {
@@ -106,20 +133,19 @@ it("lets the code be submitted again after a rejected submit", async () => {
   await act(async () => {
     await latest.submitOAuthCode();
   });
-  expect(latest.oauthSubmitting).toBe(false);
+  expect(latest.submittingCode).toBe(false);
   expect(latest.pasteCode).toBe("pasted-code");
   expect(onError).toHaveBeenCalled();
 });
 
-it("keeps the default check interval while no code was pasted", async () => {
+it("waits for a device code without a pasted code", async () => {
   vi.spyOn(window, "open").mockReturnValue(null);
   await act(async () => {
     void latest.startSubscriptionSignIn({ provider: "subscription" });
   });
   expect(waitForModelOAuth).toHaveBeenCalledWith(
-    expect.objectContaining({ loginId: "login" }),
+    expect.objectContaining({ loginId: "login", mode: "device-code" }),
     expect.anything(),
     expect.anything(),
-    undefined,
   );
 });

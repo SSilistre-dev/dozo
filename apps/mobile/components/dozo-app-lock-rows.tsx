@@ -11,7 +11,8 @@ import {
   setAppLockSetting,
   subscribeAppLock,
 } from "../lib/dozo-app-lock";
-import { DOZO_APP_LOCK_AFTER, type DozoAppLockAfter } from "../lib/dozo-app-lock-timing";
+import type { DozoAppLockAfter } from "../lib/dozo-app-lock-timing";
+import { DOZO_APP_LOCK_AFTER } from "../lib/dozo-app-lock-timing";
 import { useResolvedAppearance } from "../lib/native/native";
 import { queryClient } from "../lib/query/query";
 import { SettingsGroup, SettingsRow, SettingsSwitch } from "./settings/settings-group";

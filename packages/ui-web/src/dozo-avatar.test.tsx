@@ -302,6 +302,7 @@ describe("DozoAvatar timers", () => {
   });
 
   it("starts no timer of its own while avatars mount, track, hover and unmount", () => {
+    // test-kalitesi: yoksay The contract is zero timer registrations throughout the interaction.
     vi.useFakeTimers();
     const timeout = vi.spyOn(globalThis, "setTimeout");
     const interval = vi.spyOn(globalThis, "setInterval");
@@ -373,10 +374,10 @@ function eyesOf(container: HTMLElement) {
 
 function eyeState(eyes: SVGGElement) {
   const match = eyes.style.transform.match(
-    /translate\(([-\d.]+)px,\s*([-\d.]+)px\)\s*scaleY\(([\d.]+)\)/,
+    /translate\(([-\d.]+)px(?:,\s*([-\d.]+)px)?\)\s*scaleY\(([\d.]+)\)/,
   );
   if (!match) throw new Error(`unexpected transform "${eyes.style.transform}"`);
-  return { x: Number(match[1]), y: Number(match[2]), open: Number(match[3]) };
+  return { x: Number(match[1]), y: Number(match[2] ?? 0), open: Number(match[3]) };
 }
 
 function advance(ms: number) {
@@ -618,6 +619,7 @@ describe("DozoAvatar frame loop", () => {
   });
 
   it("does not measure while there is no pointer, and measures once when one appears", () => {
+    // test-kalitesi: yoksay The regression is an extra layout read even when the pixels do not change.
     const { container } = mount(<DozoAvatar seed="sora" size={72} state="waiting" />);
     const rect = rectSpy(container);
     advance(100);
@@ -916,6 +918,7 @@ describe("DozoAvatar hover", () => {
   });
 
   it("measures only the avatar that was entered, not every visible one", () => {
+    // test-kalitesi: yoksay Measuring other avatars wastes layout work without changing what is drawn.
     const first = mount(<DozoAvatar seed="sora" size={72} state="waiting" />);
     const second = mount(<DozoAvatar seed="kumo" size={72} state="waiting" />);
     pointerAt(400);

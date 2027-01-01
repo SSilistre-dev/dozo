@@ -1,5 +1,5 @@
 import type { AgentRunRequest, AgentRuntimeEvent } from "@rakazo/adapter-kit";
-import { isTimeoutError, redactSecrets, withAbort } from "@rakazo/core";
+import { errorMessage, isTimeoutError, redactSecrets, withAbort } from "@rakazo/core";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { UserDeviceOfflineError } from "../computers/host/user-device-gateway.js";
 import type { AgentTurnFrame } from "../dozo-agent-device-protocol.js";
@@ -262,12 +262,11 @@ async function runTool(
   } catch (error) {
     if (signal?.aborted) throw error;
     return {
-      text: error instanceof Error ? error.message : "The tool failed.",
+      text: errorMessage(error, "The tool failed."),
       isError: true,
       pause: false,
     };
   }
 }
 
-const isTimeout = (error: unknown) =>
-  error instanceof DOMException && isTimeoutError(error);
+const isTimeout = (error: unknown) => error instanceof DOMException && isTimeoutError(error);

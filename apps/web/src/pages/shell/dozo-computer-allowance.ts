@@ -17,7 +17,7 @@ export function useComputerAllowance(
   if (!allowanceUsed) return { allowanceUsed, text: failure, upgrade: null, ownDevice: false };
   const copy = planLimitCopy();
   const notice = planLimitNotice("computer_hours", billing, copy);
-  // A trial or a credit plan has no table sentence: it keeps upstream's Upgrade.
+  // Trials use the trial upgrade flow.
   if (!notice)
     return { allowanceUsed, text: copy.noComputerHours, upgrade: copy.upgrade, ownDevice: false };
   return {

@@ -173,30 +173,17 @@ describe("the member's rules in the Space", () => {
     }
   });
 
-  it("removes a rule, or one that no longer allows exactly, from the previous release's table too", async () => {
-    const present = fakeDb([{ found: true }]);
-    await updateDozoCommandRule(present.db, member, "rule-1", "block");
-    await updateDozoCommandRule(present.db, member, "rule-1", "allow");
-    await removeDozoCommandRule(present.db, member, "rule-1");
-    expect(present.calls.map((call) => call.sql.replace(/\s+/g, " ").trim().slice(0, 30))).toEqual([
-      "SELECT to_regclass('dozo_comma",
-      "DELETE FROM dozo_command_rules",
-      "UPDATE dozo_command_policies S",
-      "UPDATE dozo_command_policies S",
-      "SELECT to_regclass('dozo_comma",
-      "DELETE FROM dozo_command_rules",
-      "DELETE FROM dozo_command_polic",
+  it("scopes every policy change and removal to the member and Space", async () => {
+    const { db, calls } = fakeDb();
+    for (const effect of ["block", "allow", "allow_prefix"] as const)
+      await updateDozoCommandRule(db, member, "rule-1", effect);
+    await removeDozoCommandRule(db, member, "rule-1");
+    expect(calls.map((call) => call.values)).toEqual([
+      ["block", "rule-1", "user-1", "space-1"],
+      ["allow", "rule-1", "user-1", "space-1"],
+      ["allow_prefix", "rule-1", "user-1", "space-1"],
+      ["rule-1", "user-1", "space-1"],
     ]);
-    // The old copy goes first, so no moment exists where only the new rule changed.
-    expect(present.calls[1]!.values).toEqual(["rule-1", "user-1", "space-1"]);
-    expect(present.calls[2]!.values).toEqual(["block", "rule-1", "user-1", "space-1"]);
-    // Once the deferred migration dropped it, nothing more is asked of it.
-    const gone = fakeDb([{ found: false }]);
-    await removeDozoCommandRule(gone.db, member, "rule-1");
-    expect(gone.calls).toHaveLength(2);
-    const unknown = fakeDb([]);
-    await updateDozoCommandRule(unknown.db, member, "rule-1", "allow_prefix");
-    expect(unknown.calls).toHaveLength(2);
   });
 
   it("only blocks while the organization has permanent approvals off", async () => {

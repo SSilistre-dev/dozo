@@ -3,6 +3,7 @@ import {
   learningReviewPrompt,
   parseLearningReply,
 } from "@rakazo/adapters";
+import { errorMessage } from "@rakazo/core";
 import type { Answer, LearningReviewExample, Shape } from "./dozo-learning-review-eval-examples.js";
 import {
   judgeInput,
@@ -44,8 +45,7 @@ export type LearningEvalResult = {
 const fits = (shape: Shape, count: number) =>
   shape === "any" || (shape === "some" ? count > 0 : count === 0);
 
-export const message = (error: unknown) =>
-  error instanceof Error ? error.message : "Unknown failure";
+export const message = (error: unknown) => errorMessage(error, "Unknown failure");
 
 async function grade(
   item: LearningReviewExample,

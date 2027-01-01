@@ -5,12 +5,12 @@ import { dozoLocalDay } from "@rakazo/core";
 import { dozoUsageDisplay } from "@rakazo/core/dozo-account-settings";
 import { keepPreviousData, useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { Alert, ScrollView, Share, StyleSheet, Text } from "react-native";
+import { Alert, ScrollView, Share, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { NativeSegmentedControl } from "../../components/native/native-segmented-control";
 import { SettingsGroup, SettingsRow } from "../../components/settings/settings-group";
+import { ErrorText } from "../../components/ui/error-text";
 import { errorText } from "../../lib/api/user-error";
-import { mobileTokens } from "../../lib/appearance/appearance";
 import { dateLocaleForUi, useUiLocale } from "../../lib/i18n/i18n";
 import { useSideInsets } from "../../lib/layout/side-insets";
 import { native, useThemedStyles } from "../../lib/native/native";
@@ -79,9 +79,7 @@ export default function DozoUsage() {
           value={by}
         />
         {groups.isError ? (
-          <Text accessibilityRole="alert" style={styles.error}>
-            {errorText(groups.error, t`Something went wrong. Try again.`)}
-          </Text>
+          <ErrorText>{errorText(groups.error, t`Something went wrong. Try again.`)}</ErrorText>
         ) : null}
         <SettingsGroup>
           {groups.data?.map((group) => (
@@ -109,6 +107,5 @@ function createStyles() {
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: native.groupedPage },
     content: { width: "100%", padding: 20, gap: 24, paddingBottom: 40 },
-    error: { color: mobileTokens().destructive, fontSize: 14 },
   });
 }

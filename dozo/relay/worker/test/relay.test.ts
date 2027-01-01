@@ -188,30 +188,41 @@ describe("one answer for every refusal", () => {
   });
 });
 
+// Miniflare resets address counters on the minute. A batch split across two
+// windows measures neither limit. Start a fresh batch only if the clock rolled over.
+async function addressLimit(
+  limit: number,
+  status: number,
+  send: (address: string) => Promise<Response>,
+) {
+  const minute = () => Math.floor(Date.now() / 60_000);
+  const batch = async () => {
+    const address = newAddress();
+    for (let i = 0; i < limit; i += 1) expect((await send(address)).status).toBe(status);
+    return send(address);
+  };
+  const start = minute();
+  const last = await batch();
+  return minute() === start ? last : batch();
+}
+
 // Tens of sequential requests each: slow on a shared machine, not stuck.
 describe("limits", { timeout: 30_000 }, () => {
   it("limits registrations per address and says when to retry", async () => {
-    const address = newAddress();
     // Bodies that do not parse still count, so the per-source channel limits never come into it.
-    for (let i = 0; i < 30; i += 1) {
-      expect((await call("/v1/channels", { method: "POST", address, body: "{}" })).status).toBe(
-        400,
-      );
-    }
-    const refused = await call("/v1/channels", { method: "POST", address, body: "{}" });
+    const refused = await addressLimit(30, 400, (address) =>
+      call("/v1/channels", { method: "POST", address, body: "{}" }),
+    );
     expect(refused.status).toBe(429);
     expect(refused.headers.get("Retry-After")).toBe("60");
     await register();
   });
 
   it("limits channel requests per address", async () => {
-    const address = newAddress();
-    const statuses: number[] = [];
-    for (let i = 0; i < 121; i += 1) {
-      statuses.push((await upgrade("A".repeat(22), "host", token(), address)).status);
-    }
-    expect(statuses.slice(0, 120).every((status) => status === 404)).toBe(true);
-    expect(statuses[120]).toBe(429);
+    const refused = await addressLimit(120, 404, (address) =>
+      upgrade("A".repeat(22), "host", token(), address),
+    );
+    expect(refused.status).toBe(429);
   });
 
   it("limits wrong tokens per channel without locking out the ends", async () => {
@@ -375,6 +386,7 @@ describe("reconnects and hibernation", () => {
     const back = await connect(channel, "app", appToken);
     await waitForText(back, peer(true));
     await waitForText(host, peer(true), 2);
+    expect(host.texts.slice(-2)).toEqual([peer(false), peer(true)]);
   });
 
   it("keeps relaying and keeps the channel after the object hibernates", async () => {

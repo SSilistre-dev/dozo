@@ -13,6 +13,7 @@ const api = vi.hoisted(() => ({
 
 vi.mock("../lib/preferences/ui-appearance", () => ({
   uiAppearancePreference: { use: () => api.value, set: api.upstream },
+  uiThemePreference: { get: () => "default", subscribe: () => () => {} },
   applyUiAppearance: () => "dark",
 }));
 vi.mock("@lingui/react/macro", () => ({
@@ -196,6 +197,7 @@ it("reads a theme stored under the other tone, or an unknown one, as the plain c
 it("ignores a value that is no choice", async () => {
   await show("dark");
   await act(async () => api.select?.("neon"));
+  expect(trigger()).toBe("Dark");
   expect(api.upstream).not.toHaveBeenCalled();
 });
 

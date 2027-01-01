@@ -1,5 +1,4 @@
 /** @jsxRuntime automatic */
-import { render } from "react-email";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { DOZO_MARK, DozoFooter, DozoHeader } from "./dozo-email-shell.js";
 import {
@@ -11,9 +10,11 @@ import {
 } from "./email.js";
 import { hasWelcomeServices } from "./email-copy/deployment-copy.js";
 import { writeEmailCopyDir } from "./email-copy/email-copy.test-support.js";
+import { loadEmailLibrary } from "./email-elements.js";
 import { welcomeEmail } from "./welcome-email.js";
 
 // The repository holds no wording of a lifecycle mail, so the welcome mail reads fake copy.
+const { render } = await loadEmailLibrary();
 const copyDir = writeEmailCopyDir({ welcome: true });
 beforeEach(() => {
   vi.stubEnv("EMAIL_COPY_DIR", copyDir);

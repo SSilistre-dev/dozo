@@ -11,7 +11,7 @@ import {
   isStepScreenshotMimeType,
   storedImageMimeType,
 } from "@rakazo/contracts";
-import { ClientError, deadlineSignal } from "@rakazo/core";
+import { ClientError, deadlineSignal, MINUTE_MS } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { runAsSystem } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
@@ -24,7 +24,6 @@ import { throttleKey, windowCounter } from "./http/window-counter.js";
 import type { RouterContext } from "./routes/context.js";
 
 const SITE_SESSIONS_WAIT_MS = 5_000;
-const MINUTE_MS = 60_000;
 /** The share link read's own limit: a viewer loads a step's frame only when it opens that step. */
 const FRAME_READS_PER_IP_PER_MINUTE = 120;
 const FRAME_INDEX = /^\d{1,3}$/;

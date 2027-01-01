@@ -210,6 +210,9 @@ export async function runSurface(surface: Surface, page: Page, theme: Theme) {
     failure = error;
     // A screen that failed to open is still scanned, so a leak on it is reported next to the failure.
     await ctx.scan("(after failure)").catch(() => undefined);
+  } finally {
+    // A bootstrap request can still be reading its response when the page fixture closes.
+    await page.unrouteAll({ behavior: "wait" });
   }
   const merged = mergeScans(...scans);
   const allowed = surface.expect5xx ?? [];

@@ -22,6 +22,7 @@ import {
   dozoNoteRoutineChat,
   dozoOpenRoutineChat,
   dozoRoutineChatNote,
+  dozoRoutineNoticeThread,
   dozoRoutineThread,
 } from "./dozo-routine-chat.js";
 
@@ -61,6 +62,23 @@ const chats = {
 
 beforeEach(() => {
   vi.clearAllMocks();
+});
+
+it("keeps notices out of a private member's old thread and an archived extra chat", async () => {
+  const db = {
+    ...fakeDb(chats),
+    bot: { findFirst: vi.fn(async () => bot as typeof bot | null) },
+    thread: { findFirst: async () => null },
+  };
+  const prisma = db as unknown as PrismaClient;
+  const routine = { threadId: "chat-1", spaceId: "space-1", userId: "owner", memberUserId: null };
+  const resolve = (target: Parameters<typeof dozoRoutineNoticeThread>[1]) =>
+    dozoRoutineNoticeThread(prisma, target, bot.id);
+  expect(await resolve({ ...routine, memberUserId: "member" })).toBeNull();
+  expect(await resolve({ ...routine, threadId: "chat-old" })).toBe(MAIN.id);
+  expect(await resolve(routine)).toBe("chat-1");
+  db.bot.findFirst.mockResolvedValueOnce(null);
+  expect(await resolve(routine)).toBeNull();
 });
 
 describe("where a routine's run posts", () => {
@@ -146,12 +164,14 @@ describe("the note for a routine whose chat is archived", () => {
   }
 
   it("says nothing for a run in the chat it was meant for", async () => {
+    // test-kalitesi: yoksay This path must finish without opening a database transaction.
     const { prisma } = prismaWith(false);
     await dozoNoteRoutineChat({ prisma, events }, routine, "bot-1", { id: "chat-1" });
     expect(prisma.$transaction).not.toHaveBeenCalled();
   });
 
   it("writes one system line in the main chat, keyed by the routine and the archiving, and signals it", async () => {
+    // test-kalitesi: yoksay The saved note, its key and the emitted event are the observable output.
     db.createThreadMessageInTransaction.mockResolvedValue({ id: "m-1" });
     db.appendEventInTransaction.mockResolvedValue({ seq: 7 });
     const { prisma, tx } = prismaWith(false);
@@ -183,6 +203,7 @@ describe("the note for a routine whose chat is archived", () => {
   });
 
   it("writes nothing again for the same archiving, however often the routine wakes", async () => {
+    // test-kalitesi: yoksay A duplicate must neither insert a message nor notify the client.
     const { prisma } = prismaWith(true);
     await dozoNoteRoutineChat({ prisma, events }, routine, "bot-1", thread);
     expect(db.createThreadMessageInTransaction).not.toHaveBeenCalled();

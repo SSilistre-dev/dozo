@@ -1,3 +1,5 @@
+import { DAY_MS } from "./dozo-duration.js";
+
 /**
  * The one check of what a write may put on the user's phone, as the wire carries it: the server
  * runs it before any approval card (packages/adapters/src/dozo-phone-input.ts) and the phone again
@@ -51,7 +53,6 @@ export interface PhoneReminderWrite {
 
 export type PhoneWriteCheck<T> = { value: T } | { error: string };
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 const ISO_WITH_OFFSET = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}:\d{2})$/i;
 const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
 const TIME_EXAMPLE = "ISO 8601 times with an offset, such as 2026-03-02T09:00:00+01:00";

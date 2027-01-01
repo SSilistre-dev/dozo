@@ -57,6 +57,7 @@ vi.mock("expo-router", () => ({
 }));
 vi.mock("./appearance/appearance", () => ({ mobileTokens: () => ({ destructive: "red" }) }));
 vi.mock("./native/native", () => ({
+  useMobileTokens: () => ({ destructive: "red" }),
   native: { page: "page", groupedPage: "grouped", fill: "fill", label: "label" },
   useThemedStyles: (create: () => unknown) => create(),
 }));

@@ -296,10 +296,10 @@ export const inScope = (config, rel) =>
   config.includeRe.some((re) => re.test(rel)) && !config.excludeRe.some((re) => re.test(rel));
 
 // Binary types the gate knows how to treat: images (mapped in `assets` or reviewed in
-// `allow.binary`), fonts, media and documents. Only `.svg` is also text. A NUL byte in any other
+// `allow.binary`), fonts, media, documents and WebAssembly. Only `.svg` is also text. A NUL byte in any other
 // in-scope file (UTF-16 text) is reported, never skipped.
 export const BINARY_EXT =
-  /\.(?:png|jpe?g|gif|webp|avif|bmp|ico|icns|svg|tiff?|heic|jfif|jp2|apng|pdf|woff2?|ttf|otf|eot|mp4|webm|lottie|riv)$/i;
+  /\.(?:png|jpe?g|gif|webp|avif|bmp|ico|icns|svg|tiff?|heic|jfif|jp2|apng|pdf|woff2?|ttf|otf|eot|mp4|webm|lottie|riv|wasm)$/i;
 export const isSvg = (rel) => /\.svg$/i.test(rel);
 
 // ponytail: NUL-byte sniff on the first 8 KB.
@@ -535,9 +535,10 @@ addStems(
   "dotted-key",
   "dotted attribute, label, metadata and storage keys (rakazo.botId) from a closed list, inside quotes, a URL or path, or before `=`; a public TLD is caught before this",
   [
-    "activity",
+    "activity-mode",
     "agent",
     "bot",
+    "bot-id",
     "botId",
     "botsSidebarDensity",
     "clientIp",
@@ -554,21 +555,26 @@ addStems(
     "githubStarPrompt",
     "invalid",
     "loadRemoteImages",
+    "local-transcription",
     "logOutFailed",
     "managed",
     "mountSources",
-    "passkey",
+    "passkey-offer-dismissed",
     "pi",
     "responseStreaming",
     "routine",
     "run",
     "showToolActivity",
-    "signed",
+    "signed-in-before",
     "signedInUser",
     "spaceId",
     "test",
+    "test-stub-resets",
     "uiAppearance",
+    "uiCustomTheme",
+    "uiCustomThemeCss",
     "uiLocale",
+    "uiTheme",
     "workspaceId",
     // the mobile app: secure-store and defaults keys, notification data keys, a keychain service, a queue label and a symbol
     "api_base",
@@ -626,7 +632,7 @@ addStems(
     // the web app: the channel that tells other tabs a chat was deleted
     "deleted-chat",
   ],
-  (alt) => String.raw`(?<![A-Za-z0-9])rakazo\.${alt}(?![A-Za-z0-9_])`,
+  (alt) => String.raw`(?<![A-Za-z0-9])rakazo\.${alt}(?![A-Za-z0-9_-])`,
   dottedInCode,
 );
 SHAPES.push({ name: "header", re: /(?<![\w-])x-rakazo-/gi, reason: "x-rakazo-* HTTP headers" });

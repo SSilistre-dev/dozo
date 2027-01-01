@@ -71,10 +71,13 @@ describe("whether previews are offered", () => {
   });
 });
 
-function toolRun(computer: Record<string, unknown> | null) {
+function toolRun(computer: Record<string, unknown> | null, openPorts: number[] = []) {
   const findUnique = vi.fn(async () => computer);
   const db = fakeDb([
-    ["SELECT label, port FROM dozo_port_previews", []],
+    [
+      "SELECT label, port FROM dozo_port_previews",
+      openPorts.map((port) => ({ label: `l${port}`, port })),
+    ],
     ["INSERT INTO dozo_port_previews", [{ label }]],
   ]);
   const ctx = {
@@ -159,10 +162,7 @@ describe("preview_port", () => {
 
   it("says when the bot has used all its preview ports, or the computer stopped meanwhile", async () => {
     target.mockResolvedValue({ state: "open", hostname: "10.214.0.2" });
-    const full = toolRun(running);
-    full.db.$queryRaw.mockImplementationOnce(async () =>
-      [3001, 3002, 3003, 3004, 3005].map((port) => ({ label: `l${port}`, port })),
-    );
+    const full = toolRun(running, [3001, 3002, 3003, 3004, 3005]);
     expect(await previewPort(full.ctx, full.call({ port: 3000 }))).toMatchObject({
       error: expect.stringMatching(/already have 5 ports/),
     });

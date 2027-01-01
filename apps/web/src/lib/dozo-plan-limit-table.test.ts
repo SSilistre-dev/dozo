@@ -143,13 +143,26 @@ describe("computer hours", () => {
     ).toBeNull();
   });
 
-  it("leaves trials and credit plans to upstream's copy", () => {
+  it("leaves trial renewal to the trial copy, without offering to buy hours with credits", () => {
     expect(
       planLimitNotice("computer_hours", billing({ state: "trialing" }), copy("en")),
     ).toBeNull();
-    expect(
-      planLimitNotice("computer_hours", billing({ funding: "credits" }), copy("en")),
-    ).toBeNull();
+    const credits = billing({ funding: "credits", state: "active" });
+    expect(planLimitNotice("computer_hours", credits, copy("en"))).toEqual({
+      code: "computer_hours_used",
+      text: "No computer hours left.",
+      action: null,
+    });
+    for (const period of [
+      { monthlyAmountCents: 5000 },
+      { computerHoursResetAt: "2030-01-01T00:00:00.000Z" },
+    ]) {
+      expect(planLimitNotice("computer_hours", { ...credits, ...period }, copy("en"))).toEqual({
+        code: "computer_hours_used",
+        text: "This month's computer hours are used up.",
+        action: null,
+      });
+    }
     expect(planLimitText(COMPUTER_ALLOWANCE_USED_ERROR, copy("en"))).toBeNull();
   });
 

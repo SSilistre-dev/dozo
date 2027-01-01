@@ -16,6 +16,7 @@ export function isOwnCardBlock(block: MessageBlock): boolean {
   return (
     isSpecialMessageBlock(block) ||
     block.kind === "page" ||
+    block.kind === "chart" ||
     block.kind === "products" ||
     block.kind === "app" ||
     block.kind === "feedback_receipt" ||

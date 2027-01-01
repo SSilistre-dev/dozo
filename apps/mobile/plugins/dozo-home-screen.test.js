@@ -2,7 +2,7 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { expect, it } from "vitest";
 import { addHomeScreen } from "./dozo-home-screen.js";
 import { addPbxGroupWithOwnFiles } from "./pbx-group.js";
@@ -52,19 +52,24 @@ it("puts each source in its target and the App Group in both extensions, once", 
     const targets = project.pbxNativeTargetSection();
     const uuid = (name) =>
       Object.keys(targets).find((key) => targets[key]?.name?.replaceAll?.('"', "") === name);
+    const builds = project.pbxBuildFileSection();
+    const references = project.pbxFileReferenceSection();
     const sources = (name) =>
-      project.pbxSourcesBuildPhaseObj(uuid(name)).files.map((entry) => entry.comment);
+      project.pbxSourcesBuildPhaseObj(uuid(name)).files.map(({ value }) => {
+        const file = references[builds[value].fileRef];
+        return basename(file.path.replaceAll('"', ""));
+      });
     expect(sources("HelloWorld").filter((s) => s.startsWith("dozo-"))).toEqual([
-      "dozo-new-chat-intent.swift in Sources",
+      "dozo-new-chat-intent.swift",
     ]);
     expect(sources("RakazoWidgets")).toEqual([
-      "dozo-waiting-widget.swift in Sources",
-      "dozo-waiting-snapshot.swift in Sources",
+      "dozo-waiting-widget.swift",
+      "dozo-waiting-snapshot.swift",
     ]);
     expect(sources("AgentNotifications")).toEqual([
-      "NotificationService.swift in Sources",
-      "dozo-widget-push.swift in Sources",
-      "dozo-waiting-snapshot.swift in Sources",
+      "NotificationService.swift",
+      "dozo-widget-push.swift",
+      "dozo-waiting-snapshot.swift",
     ]);
 
     for (const target of ["RakazoWidgets", "AgentNotifications"]) {

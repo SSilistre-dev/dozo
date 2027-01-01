@@ -1,5 +1,6 @@
 import { BYOK_TIERS, PLAN_LIMIT_CODES, SHARED_SPACE_FULL_MESSAGE } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
+import { advisoryLock, dozoSharedSpaceLock } from "./database/advisory-locks.js";
 import type { PrismaClient } from "./database/client.js";
 import { Prisma } from "./database/client.js";
 import { runAsSystem, runAsSystemInTransaction } from "./database/row-security.js";
@@ -141,9 +142,7 @@ export async function holdSharedSpace(tx: Prisma.TransactionClient, spaceId: str
 
 /** Waits for the organization's other file writes to commit; held until this transaction ends. */
 export async function lockSharedSpace(tx: Pick<PrismaClient, "$queryRaw">, organizationId: string) {
-  await tx.$queryRaw(Prisma.sql`
-    SELECT pg_advisory_xact_lock(hashtextextended(${`dozo-shared-space:${organizationId}`}, 0))::text AS "lock"
-  `);
+  await advisoryLock(tx, dozoSharedSpaceLock(organizationId));
 }
 
 /**

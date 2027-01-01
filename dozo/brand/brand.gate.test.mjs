@@ -403,6 +403,16 @@ const SHAPE_CASES = {
   "dotted-key": {
     yes: [
       'localStorage.getItem("rakazo.uiAppearance")',
+      '"rakazo.uiTheme"',
+      '"rakazo.uiCustomTheme"',
+      '"rakazo.uiCustomThemeCss"',
+      '"rakazo.local-transcription"',
+      '"rakazo.local-transcription.prompted"',
+      '"rakazo.activity-mode"',
+      '"rakazo.passkey-offer-dismissed.1"',
+      '"rakazo.signed-in-before"',
+      '"rakazo.bot-id"',
+      '"rakazo.test-stub-resets"',
       '"rakazo.botId"',
       '"rakazo.collectionsRail"',
       '"rakazo.composerDraftOwner"',
@@ -419,6 +429,15 @@ const SHAPE_CASES = {
     ],
     no: [
       '"rakazo.saved_serversx"',
+      '"rakazo.uiThemeName"',
+      '"rakazo.uiCustomThemes"',
+      '"rakazo.uiCustomThemeCssX"',
+      '"rakazo.local-transcription-new"',
+      '"rakazo.activity-other"',
+      '"rakazo.passkey-other"',
+      '"rakazo.signed-other"',
+      '"rakazo.bot-id-other"',
+      '"rakazo.test-stub-resets-other"',
       "Welcome to rakazo. Next",
       "rakazo.",
       "rakazo.9",
@@ -992,6 +1011,7 @@ describe("images and binaries in the gate", () => {
       "webm",
       "lottie",
       "riv",
+      "wasm",
       "PNG",
     ];
     for (const ext of types) {

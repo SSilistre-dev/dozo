@@ -202,9 +202,64 @@ describe("startRoutineRunNow", () => {
     expect(db.jobs).toHaveLength(1);
   });
 
+  it("expands only the target bot's allowed skills and records only their plugin use", async () => {
+    const digest = {
+      id: "digest",
+      userId: input.userId,
+      name: "Daily digest",
+      source: "user",
+      description: "Summarize the inbox",
+      content: "Group messages by sender.",
+    };
+    const publish = {
+      id: "publish",
+      userId: input.userId,
+      name: "Publish",
+      source: "plugin",
+      description: "Publish the digest",
+      content: "Open the private publishing dashboard.",
+    };
+    const snapshot = async (prompt: string, allowedSkillIds: string[], allSkills = false) => {
+      const bot = { ...sharedBot.bot.findFirst(), allSkills, allowedSkillIds };
+      const db = fakeDb({
+        bot: {
+          findFirst: ({ select }) =>
+            Object.fromEntries(Object.entries(bot).filter(([key]) => key in (select as object))),
+        },
+        space: {
+          findFirst: () => ({
+            organizationId: "org",
+            organization: { members: [{ id: "member" }], allowPersonalPlugins: true },
+          }),
+        },
+        agentSkill: { findMany: () => [digest, publish] },
+        routine: { findUnique: () => ({ prompt }) },
+        run: { create: () => ({ id: "new-run", threadId: "main" }) },
+      });
+      await startRoutineRunNow(db.deps, input);
+      return db.created("create")[0]?.[1] as { prompt: string; routinePromptPluginFree: boolean };
+    };
+
+    const mixed = await snapshot("Use @Daily digest then @Publish", [digest.id]);
+    expect(mixed.prompt).toContain(digest.content);
+    expect(mixed.prompt).not.toContain(publish.content);
+    expect(mixed.routinePromptPluginFree).toBe(true);
+    const forced = "/Publish\nToday's report";
+    expect(await snapshot(forced, [])).toMatchObject({
+      prompt: forced,
+      routinePromptPluginFree: true,
+    });
+    for (const run of [await snapshot(forced, [publish.id]), await snapshot(forced, [], true)]) {
+      expect(run.prompt).toContain(publish.content);
+      expect(run.routinePromptPluginFree).toBe(false);
+    }
+  });
+
   it("snapshots only the caller's taught skills visible in that chat", async () => {
     const db = fakeDb({
-      ...sharedBot,
+      bot: {
+        findFirst: () => ({ ...sharedBot.bot.findFirst(), allSkills: false, allowedSkillIds: [] }),
+      },
       routine: { findUnique: () => ({ prompt: "Run the weekly digest" }) },
       taughtSkill: {
         findMany: () => [

@@ -9,7 +9,7 @@ const state = vi.hoisted(() => ({
   row: undefined as undefined | { pendingSkillId: string | null },
   suggestion: null as string | null,
   cards: [] as Array<{ skillId: string; status: string; threadId?: string }>,
-  catalog: [] as Array<{ name: string }>,
+  catalog: [] as Array<{ id?: string; name: string }>,
   rejected: [] as string[],
   failCard: false,
 }));
@@ -148,6 +148,15 @@ describe("suggestLearnedSkill", () => {
     expect(state.suggestion).toBe("skill-1");
   });
 
+  it("checks for a duplicate only among catalog skills the bot can use", async () => {
+    state.catalog = [{ id: "reports", name: SKILL.name }];
+    const { db, skills } = prisma();
+    const bot = { ...BOT, allSkills: false, allowedSkillIds: ["reports"] };
+    expect(await suggestLearnedSkill(deps(db), bot, SKILL)).toBe(false);
+    expect(await suggestLearnedSkill(deps(db), { ...bot, allowedSkillIds: [] }, SKILL)).toBe(true);
+    expect(skills).toEqual([expect.objectContaining({ name: SKILL.name, status: "draft" })]);
+  });
+
   it("while the last suggestion is unanswered, makes none and only posts that one's card again", async () => {
     state.row = { pendingSkillId: "skill-1" };
     const { db, skills } = prisma([
@@ -203,5 +212,18 @@ describe("knownSkillNames", () => {
     state.catalog = Array.from({ length: 60 }, (_, n) => ({ name: `Skill ${n}` }));
     const { db } = prisma();
     expect(await knownSkillNames(db as never, BOT)).toHaveLength(50);
+  });
+
+  it("filters the catalog before the limit and keeps the bot's own taught skills", async () => {
+    state.catalog = [
+      ...Array.from({ length: 50 }, (_, n) => ({ id: `private-${n}`, name: `Private ${n}` })),
+      { id: "shared", name: "Daily plan" },
+    ];
+    const { db } = prisma([{ name: "Weekly report", goal: "x" }]);
+    const bot = { ...BOT, allSkills: false, allowedSkillIds: ["shared"] };
+    expect(await knownSkillNames(db as never, bot)).toEqual(["Weekly report", "Daily plan"]);
+    expect(await knownSkillNames(db as never, { ...bot, allowedSkillIds: [] })).toEqual([
+      "Weekly report",
+    ]);
   });
 });

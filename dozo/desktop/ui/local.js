@@ -17,6 +17,7 @@ let waiting;
 
 function show(screen, server) {
   clearTimeout(waiting);
+  waiting = undefined;
   for (const id of SCREENS) el(id).hidden = id !== screen;
   if (server) {
     sayHost("connecting-to", "Connecting to {host}", new URL(server).host);
@@ -44,16 +45,39 @@ function chooseServer(server) {
 async function connect(server) {
   show("connecting", server);
   // The server's page replaces this one when it arrives. Still here after a while: it did not.
-  waiting = setTimeout(() => show("unreachable", server), 20_000);
-  if (!(await invoke("connect"))) show("unreachable", server);
+  const attempt = setTimeout(() => show("unreachable", server), 20_000);
+  waiting = attempt;
+  // A slow probe may finish after the person has changed screens or tried again.
+  const reachable = await invoke("connect").catch(() => false);
+  if (!reachable && waiting === attempt) show("unreachable", server);
 }
 
+// Both commands write the same preference. Finish one before saving the latest choice.
+// null selects this computer. Editing the address withdraws the pending submission.
+let requested;
+let saving = false;
 async function save(address) {
-  try {
-    connect(await invoke("set_server", { address }));
-  } catch (reason) {
-    el("invalid").textContent = reason;
+  requested = address;
+  if (saving) return;
+  saving = true;
+  while (requested !== undefined) {
+    const choice = requested;
+    try {
+      const server =
+        choice === null
+          ? await invoke("use_this_computer")
+          : await invoke("set_server", { address: choice });
+      if (choice !== requested) continue;
+      if (choice === null) setUp();
+      else connect(server);
+    } catch (reason) {
+      if (choice !== requested) continue;
+      const alert = el("failed").hidden ? el("invalid") : el("failure");
+      alert.textContent = reason;
+    }
+    requested = undefined;
   }
+  saving = false;
 }
 
 // The server on this computer: the app downloads, sets up and starts it; this follows along. Each
@@ -77,22 +101,16 @@ async function setUp() {
   }
 }
 
-async function useThisComputer() {
-  try {
-    await invoke("use_this_computer");
-    setUp();
-  } catch (reason) {
-    const alert = el("failed").hidden ? el("invalid") : el("failure");
-    alert.textContent = reason;
-  }
-}
-
+el("address").addEventListener("input", () => {
+  requested = undefined;
+  el("invalid").textContent = "";
+});
 el("choose").addEventListener("submit", (event) => {
   event.preventDefault();
   save(el("address").value);
 });
-el("this-computer").addEventListener("click", useThisComputer);
-el("local-retry").addEventListener("click", useThisComputer);
+el("this-computer").addEventListener("click", () => save(null));
+el("local-retry").addEventListener("click", () => save(null));
 el("local-change").addEventListener("click", async () =>
   chooseServer(await invoke("current_server")),
 );

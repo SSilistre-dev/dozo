@@ -162,8 +162,19 @@ export function abortReason(signal: AbortSignal) {
   return signal.reason instanceof Error ? signal.reason : new RelayMuxError("aborted");
 }
 
-export function message(error: unknown) {
-  return error instanceof Error ? error.message : String(error);
+// Both stream readers and unopened bodies can outlive a cancelled relay request.
+export function cancelRead(source: Pick<ReadableStream, "cancel"> | null, reason?: unknown) {
+  try {
+    void source?.cancel(reason).catch(() => undefined);
+  } catch {
+    // A failed cancel must not interrupt other requests on the same channel.
+  }
+}
+
+// Only text crosses the relay. Coercing a thrown object can expose request details or throw again.
+export function failureReason(error: unknown): string {
+  if (error instanceof Error) return error.message;
+  return typeof error === "string" ? error : "unknown error";
 }
 
 export function join(parts: Uint8Array[], size: number) {

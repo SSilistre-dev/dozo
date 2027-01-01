@@ -490,7 +490,11 @@ test("tables, files and questions in the thread share the card surface", async (
     );
 
     const args = Buffer.from(
-      JSON.stringify({ question: "Reply now?", options: ["Yes", "Not now"] }),
+      JSON.stringify({
+        question: "Which replies should I include?",
+        options: ["Yes", "Not now"],
+        multiSelect: true,
+      }),
     ).toString("base64");
     await composer.fill(`Ask me [e2e-tool:ask_user b64:${args}]`);
     await composer.press("Enter");
@@ -501,6 +505,21 @@ test("tables, files and questions in the thread share the card surface", async (
     await expect(choice).toHaveCSS("border-radius", "14px");
     expect(await choice.evaluate((el) => getComputedStyle(el).backgroundColor)).not.toBe(CLEAR);
     await expect(choice.locator("span[aria-hidden]").first()).toBeHidden();
+
+    // Hover and selection share a background. Only the selected answer gets a check.
+    const hasCheck = () =>
+      choice.evaluate((el) => {
+        const mark = getComputedStyle(el, "::after");
+        return mark.content !== "none" && mark.visibility === "visible";
+      });
+    await choice.hover();
+    expect(await hasCheck()).toBe(false);
+    await choice.click();
+    await expect(choice).toHaveAttribute("aria-pressed", "true");
+    expect(await hasCheck()).toBe(true);
+    await choice.press("Space");
+    await expect(choice).toHaveAttribute("aria-pressed", "false");
+    expect(await hasCheck()).toBe(false);
   } finally {
     await rpc(page, "bots/remove", { botId: bot.id, deleteMemories: true });
   }

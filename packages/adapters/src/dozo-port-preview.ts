@@ -9,6 +9,7 @@ import {
   portPreviewOrigin,
 } from "@rakazo/core/node/dozo-port-preview";
 import type { PrismaClient } from "@rakazo/db";
+import { advisoryLock, dozoPortPreviewLock } from "@rakazo/db";
 import { sandboxKindCapabilities } from "./computers/sandbox/sandbox-kind-capabilities.js";
 import type { PortTargetComputer, PortTargetState } from "./dozo-port-target.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
@@ -90,7 +91,7 @@ export async function openPortPreview(
 ): Promise<{ label: string } | "limit" | "not_running"> {
   const { spaceId, botId, computerId, port } = input;
   return prisma.$transaction(async (tx) => {
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${`dozo-port-preview:${botId}`}, 0))`;
+    await advisoryLock(tx, dozoPortPreviewLock(botId));
     await tx.$executeRaw`
       UPDATE dozo_port_previews p SET "closedAt" = CURRENT_TIMESTAMP
       WHERE p."botId" = ${botId} AND p."closedAt" IS NULL AND NOT EXISTS (

@@ -35,7 +35,10 @@ a stack trace).
   or `allow.text` entry, an `allow.paths` name or `allow.binary` glob, and, with the shipped config, a
   `SHAPES` row or stem (see Leak gate). An `allow.text` entry also fails when its file holds more or
   fewer occurrences than its `count`. Delete or fix it. `build.sh brand` and `make olc` pass `--strict`. Without it a re-run on a rewritten tree is a no-op (idempotent); that
-  lenient path is only for running `apply.mjs` by hand twice.
+  lenient path is only for running `apply.mjs` by hand twice. When later edits change an earlier
+  replacement, the tool reverses the chain in memory and checks that replaying every edit once,
+  including the final rename and translation, reproduces the file exactly. Strict mode always
+  requires the original anchors.
 - `check.mjs --root <dir> [--launch]` is the leak gate. Exit 0 prints `leak gate clean: N files
   scanned`. Exit 2 prints `path:line: match` (the first 50, then a total) and also fails when no file
   was scanned. `--launch` also fails on the `allow.phrases` entries not marked `"permanent": true`
@@ -55,7 +58,7 @@ repair.
 
 Encoding: a file in scope that is not valid UTF-8 stops apply and check (exit 2, naming the file;
 convert it or exclude it with a reason), so a rewrite never corrupts it. A file of a known binary type
-(`BINARY_EXT` in `lib.mjs`: images, fonts, media, pdf) is never decoded, whatever its bytes: apply skips
+(`BINARY_EXT` in `lib.mjs` includes images, fonts, media, PDF and WebAssembly) is never decoded. Apply skips
 it and the gate handles it (see Leak gate). Only `.svg` is also text, so an `.svg` must be valid UTF-8.
 A NUL byte in any other type (UTF-16 text) is an error in apply and a finding in the gate.
 
@@ -241,7 +244,7 @@ Also checked:
 - a URL target glued to a word (`dozo.exampleputerOwner`): a rewrite ate part of another token.
 - `literals`: a `find` still present means the rule did not run.
 - file and directory names with the old name, once per path, unless in `allow.paths`.
-- binary types (`BINARY_EXT`: images, fonts, media, pdf): each must be in `assets` or reviewed in
+- binary types (`BINARY_EXT`): each must be in `assets` or reviewed in
   `allow.binary` ("binary file neither mapped nor reviewed"); an `.svg` is also scanned as text; a
   mapped asset must equal our file byte for byte and must exist in the tree.
 - an `allow.text` entry whose file holds more or fewer occurrences than its `count`.

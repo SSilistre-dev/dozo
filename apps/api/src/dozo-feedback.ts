@@ -6,7 +6,13 @@ import {
   DOZO_FEEDBACK_MAX_RUNS,
   dozoFeedbackText,
 } from "@rakazo/contracts";
-import { ClientError, deadlineSignal, MESSAGING_EMAIL_SUFFIX, withAbort } from "@rakazo/core";
+import {
+  ClientError,
+  deadlineSignal,
+  HOUR_MS,
+  MESSAGING_EMAIL_SUFFIX,
+  withAbort,
+} from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import * as z from "zod";
 import { windowCounter } from "./http/window-counter.js";
@@ -19,7 +25,6 @@ export const DOZO_FEEDBACK_PER_HOUR = 60;
 /** How far back the failed runs a report names may go. */
 const RUNS_SINCE_MS = 7 * 24 * 60 * 60 * 1000;
 const SEND_DEADLINE_MS = 15_000;
-const HOUR_MS = 60 * 60 * 1000;
 
 const Email = z.string().email();
 

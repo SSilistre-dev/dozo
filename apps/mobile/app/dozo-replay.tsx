@@ -2,11 +2,11 @@ import { useLingui } from "@lingui/react/macro";
 import type { DozoReplayDraftStep } from "@rakazo/contracts";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Alert, Image, ScrollView, Share, StyleSheet, Text } from "react-native";
+import { ActivityIndicator, Alert, Image, ScrollView, Share, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { SettingsGroup, SettingsRow, SettingsSwitch } from "../components/settings/settings-group";
+import { ErrorText } from "../components/ui/error-text";
 import { errorText } from "../lib/api/user-error";
-import { mobileTokens } from "../lib/appearance/appearance";
 import { useSideInsets } from "../lib/layout/side-insets";
 import { native, useThemedStyles } from "../lib/native/native";
 import { useScreenHeader } from "../lib/navigation/screen-header";
@@ -74,9 +74,7 @@ export default function DozoReplay() {
         contentInsetAdjustmentBehavior="automatic"
       >
         {preview.error ? (
-          <Text accessibilityRole="alert" style={styles.error}>
-            {errorText(preview.error, t`Try again.`)}
-          </Text>
+          <ErrorText>{errorText(preview.error, t`Try again.`)}</ErrorText>
         ) : !steps ? (
           <ActivityIndicator color={native.secondaryLabel} />
         ) : (
@@ -112,9 +110,7 @@ export default function DozoReplay() {
               ) : null,
             )}
             {publish.error ? (
-              <Text accessibilityRole="alert" style={styles.error}>
-                {errorText(publish.error, t`Try again.`)}
-              </Text>
+              <ErrorText>{errorText(publish.error, t`Try again.`)}</ErrorText>
             ) : null}
             {preview.data?.links.length ? (
               <SettingsGroup>
@@ -180,6 +176,5 @@ function createStyles() {
     content: { width: "100%", padding: 20, paddingBottom: 40, gap: 24 },
     frame: { width: "100%", aspectRatio: 16 / 10, backgroundColor: native.fill },
     frameLeftOut: { opacity: 0.4 },
-    error: { color: mobileTokens().destructive, fontSize: 13 },
   });
 }

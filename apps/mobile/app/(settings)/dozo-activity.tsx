@@ -4,7 +4,7 @@ import { ScrollView, StyleSheet, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { NativeActionButton } from "../../components/native/native-action-button";
 import { SettingsGroup, SettingsRow } from "../../components/settings/settings-group";
-import { mobileTokens } from "../../lib/appearance/appearance";
+import { ErrorText } from "../../components/ui/error-text";
 import { dozoActivityAction, useDozoActivity } from "../../lib/dozo-activity";
 import { dateLocaleForUi, useUiLocale } from "../../lib/i18n/i18n";
 import { useSideInsets } from "../../lib/layout/side-insets";
@@ -51,11 +51,7 @@ export default function DozoActivity() {
           <Text style={styles.muted}>{t`No activity yet`}</Text>
         ) : null}
         <SettingsGroup>{events.map(row)}</SettingsGroup>
-        {log.isFetchNextPageError ? (
-          <Text accessibilityRole="alert" style={styles.error}>
-            {t`Couldn't load more`}
-          </Text>
-        ) : null}
+        {log.isFetchNextPageError ? <ErrorText>{t`Couldn't load more`}</ErrorText> : null}
         {log.hasNextPage ? (
           <NativeActionButton
             disabled={log.isFetchingNextPage}
@@ -75,6 +71,5 @@ function createStyles() {
     screen: { flex: 1, backgroundColor: native.groupedPage },
     content: { width: "100%", padding: 20, gap: 16, paddingBottom: 40 },
     muted: { color: native.secondaryLabel, fontSize: 15 },
-    error: { color: mobileTokens().destructive, fontSize: 14 },
   });
 }

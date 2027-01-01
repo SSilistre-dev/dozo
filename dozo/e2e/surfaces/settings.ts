@@ -48,7 +48,13 @@ const extras: Partial<Record<SettingsId, (ctx: Ctx) => Promise<void>>> = {
     await dismiss(page);
     // Every provider in the list, each opened on its own connection page.
     const add = page.getByRole("button", { name: "Add provider", exact: true });
-    await add.click();
+    const more = page.getByRole("option", { name: "More providers", exact: true });
+    const openAllProviders = async () => {
+      await add.click();
+      await more.click();
+      await expect(more).toBeHidden();
+    };
+    await openAllProviders();
     await scan("add provider list");
     const providers = (await page.getByRole("option").allInnerTexts())
       .map((name) => name.trim())
@@ -56,7 +62,7 @@ const extras: Partial<Record<SettingsId, (ctx: Ctx) => Promise<void>>> = {
     await dismiss(page);
     expect(providers.length, "providers listed in Settings").toBeGreaterThan(5);
     for (const name of providers) {
-      await add.click();
+      await openAllProviders();
       await page.getByRole("option", { name, exact: true }).click();
       const connection = page.getByTestId("model-connection");
       await expect(connection).toBeVisible();

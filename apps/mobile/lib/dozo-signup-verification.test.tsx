@@ -9,6 +9,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import SignIn from "../app/sign-in";
 import type * as Endpoint from "./api/endpoint";
+import { errorText } from "./api/user-error";
 import {
   passwordResetCapabilities,
   sendSignInCode,
@@ -58,18 +59,23 @@ vi.mock("react-native", () => {
       secureTextEntry,
       value,
       onChangeText,
+      onSubmitEditing,
     }: {
       accessibilityLabel?: string;
       placeholder?: string;
       secureTextEntry?: boolean;
       value?: string;
       onChangeText?: (value: string) => void;
+      onSubmitEditing?: () => void;
     }) => (
       <input
         aria-label={accessibilityLabel ?? placeholder}
         type={secureTextEntry ? "password" : "text"}
         value={value}
         onChange={(event) => onChangeText?.(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") onSubmitEditing?.();
+        }}
       />
     ),
     Pressable: ({ children, onPress }: { children?: ReactNode; onPress?: () => void }) => (
@@ -166,6 +172,7 @@ let root: Root;
 
 beforeEach(() => {
   route.mode = "up";
+  server.base = "https://one.example.invalid";
   vi.clearAllMocks();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   vi.mocked(passwordResetCapabilities).mockResolvedValue(capabilities);
@@ -242,7 +249,15 @@ it("a code server's sign-up has no password field and sends a code, never a pass
   expect(signUp).not.toHaveBeenCalled();
   expect(input("Code")).not.toBeNull();
   expect(host.querySelector('[data-testid="dozo-mark"]')).not.toBeNull();
-  await type(input("Code"), "123456");
+  const code = input("Code")!;
+  await type(code, "12345");
+  await act(async () => button("Continue")!.click());
+  await act(async () => {
+    code.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  });
+  expect(signInWithCode).not.toHaveBeenCalled();
+  expect(sendSignInCode).toHaveBeenCalledTimes(1);
+  await type(code, "123456");
   expect(signInWithCode).toHaveBeenCalledExactlyOnceWith("ada@example.test", "123456", "Ada");
 });
 
@@ -286,6 +301,77 @@ it("a server without codes keeps the password sign-up", async () => {
   await act(async () => root.render(<SignIn />));
   expect(input("Password")).not.toBeNull();
   expect(button("Use a password instead")).toBeUndefined();
+});
+
+it("keeps a draft on refocus but drops the credentials and error on a server change", async () => {
+  vi.mocked(signUp).mockRejectedValueOnce(new Error("refused"));
+  vi.mocked(errorText).mockReturnValueOnce("Old server refused the address");
+  await act(async () => root.render(<SignIn />));
+  await type(input("Name"), "Ada");
+  await type(input("Email"), "ada@example.test");
+  await type(input("Password"), "example-password-12");
+  await act(async () => primary()?.click());
+  await act(async () => server.refocus());
+  expect(input("Password")?.value).toBe("example-password-12");
+  expect(text()).toContain("Old server refused the address");
+
+  server.base = "https://two.example.invalid";
+  await act(async () => server.refocus());
+  expect(input("Name")?.value).toBe("");
+  expect(input("Email")?.value).toBe("");
+  expect(input("Password")?.value).toBe("");
+  expect(input("Password")?.type).toBe("password");
+  expect(text()).not.toContain("Old server refused the address");
+  expect(signUp).toHaveBeenCalledTimes(1);
+  server.base = "https://one.example.invalid";
+  await act(async () => server.refocus());
+  expect(input("Password")?.value).toBe("");
+});
+
+async function pendingSignup() {
+  const confirmation = deferred<boolean>();
+  vi.mocked(confirmUnsentSendLoss).mockReturnValueOnce(confirmation.promise);
+  await act(async () => root.render(<SignIn />));
+  await type(input("Email"), "ada@example.test");
+  await type(input("Password"), "example-password-12");
+  await act(async () => primary()?.click());
+  expect(confirmUnsentSendLoss).toHaveBeenCalledWith("sign-in");
+  return confirmation;
+}
+
+it("never submits the previous server's credentials after a delayed confirmation", async () => {
+  const confirmation = await pendingSignup();
+  // The endpoint can change before the sign-in screen regains focus.
+  server.base = "https://two.example.invalid";
+  await act(async () => confirmation.resolve(true));
+  await act(async () => server.refocus());
+  expect(input("Email")?.value).toBe("");
+  expect(signUp).not.toHaveBeenCalled();
+  expect(router.replace).not.toHaveBeenCalled();
+});
+
+it("cancels an outstanding confirmation even after returning to the same server", async () => {
+  const confirmation = await pendingSignup();
+  server.base = "https://two.example.invalid";
+  await act(async () => server.refocus());
+  server.base = "https://one.example.invalid";
+  await act(async () => server.refocus());
+  await type(input("Email"), "new@example.test");
+  await act(async () => confirmation.resolve(true));
+  expect(input("Email")?.value).toBe("new@example.test");
+  expect(signUp).not.toHaveBeenCalled();
+});
+
+it("ignores an account lookup that finishes after the server changes", async () => {
+  const account = deferred<{ needsSignupSurvey: boolean }>();
+  vi.mocked(fetchFresh).mockReturnValueOnce(account.promise);
+  await signUpWith({ verificationRequired: false });
+  expect(fetchFresh).toHaveBeenCalledTimes(1);
+  server.base = "https://two.example.invalid";
+  await act(async () => server.refocus());
+  await act(async () => account.resolve({ needsSignupSurvey: true }));
+  expect(input("Email")?.value).toBe("");
+  expect(router.replace).not.toHaveBeenCalled();
 });
 
 it("a sign-in refused as unverified after the server changed sends no code to the new server", async () => {

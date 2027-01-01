@@ -1,5 +1,6 @@
 import type { ModelRoleChoice, ModelRoleSettings } from "@rakazo/contracts";
 import { modelRoleChoiceKey } from "@rakazo/contracts";
+import { errorMessage } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import { readBotModelBackups } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
@@ -48,7 +49,7 @@ async function readOwn(prisma: Db, botId: string): Promise<ModelRoleChoice[]> {
     return await readBotModelBackups(prisma, botId);
   } catch (error) {
     const missingTable = /\b42P01\b|dozo_bot_model_backups" does not exist/.test(
-      error instanceof Error ? error.message : String(error),
+      errorMessage(error),
     );
     if (!missingTable) {
       getLogger().warn("bot backup models read failed", { error });

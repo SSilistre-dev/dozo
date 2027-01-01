@@ -1,4 +1,5 @@
 import { Trans } from "@lingui/react/macro";
+import { createListeners } from "@rakazo/core/listeners";
 import { Button } from "@rakazo/ui-web";
 import { useQuery } from "@tanstack/react-query";
 import { MessageSquare } from "lucide-react";
@@ -12,14 +13,10 @@ const DozoFeedbackDialog = lazy(() =>
 // The menu item lives in the account popover, which unmounts as it closes, so the dialog is held
 // by a host outside it and opened through this one flag.
 let open = false;
-const listeners = new Set<() => void>();
+const listeners = createListeners();
 function setOpen(next: boolean) {
   open = next;
-  for (const listener of listeners) listener();
-}
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
+  listeners.emit();
 }
 
 /** Where feedback goes on this server; nothing while it is loading or not set up. */
@@ -50,7 +47,7 @@ export function DozoFeedbackItem({ onOpen }: { onOpen: () => void }) {
 
 /** Holds the feedback dialog; its code loads the first time it opens. */
 export function DozoFeedbackHost() {
-  const isOpen = useSyncExternalStore(subscribe, () => open);
+  const isOpen = useSyncExternalStore(listeners.subscribe, () => open);
   if (!isOpen) return null;
   return (
     <Suspense fallback={null}>

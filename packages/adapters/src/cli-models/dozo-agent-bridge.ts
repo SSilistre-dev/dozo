@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { createInterface } from "node:readline";
 import type { ConnectorTool } from "@rakazo/adapter-kit";
 import { secretEquals } from "@rakazo/core/node/secret-equals";
+import { errorMessage } from "@rakazo/core/user-error";
 
 /**
  * The bridge from an agent to Dozo's own tools. The agent starts a small stdio MCP server (the
@@ -143,7 +144,7 @@ export async function startAgentBridge(): Promise<AgentBridge> {
         try {
           reply(await call(name, args, `bridge-${calls}`));
         } catch (error) {
-          reply({ text: error instanceof Error ? error.message : String(error), isError: true });
+          reply({ text: errorMessage(error), isError: true });
         }
       } else {
         socket.destroy();

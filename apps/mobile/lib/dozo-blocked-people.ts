@@ -1,4 +1,5 @@
 import type { MessageAuthor } from "@rakazo/contracts";
+import { createListeners } from "@rakazo/core/listeners";
 import { useEffect, useMemo, useSyncExternalStore } from "react";
 import type { MobileMessage } from "./api/mobile-types";
 
@@ -17,11 +18,7 @@ type Blocked = { people: ReadonlySet<string>; chats: ReadonlySet<string> };
 
 let blocked: Blocked = { people: new Set(), chats: new Set() };
 let loading: Promise<void> | null = null;
-const listeners = new Set<() => void>();
-
-function publish() {
-  for (const listener of listeners) listener();
-}
+const listeners = createListeners();
 
 const strings = (value: unknown): string[] =>
   Array.isArray(value) ? value.filter((id): id is string => typeof id === "string") : [];
@@ -41,7 +38,7 @@ async function read(): Promise<void> {
     people: new Set([...blocked.people, ...strings(people)]),
     chats: new Set([...blocked.chats, ...strings(chats)]),
   };
-  publish();
+  listeners.emit();
 }
 
 /** Reads the stored list once; an unreadable one counts as empty. */
@@ -51,16 +48,14 @@ function load(): Promise<void> {
 }
 
 function subscribe(listener: () => void) {
-  listeners.add(listener);
+  const unsubscribe = listeners.subscribe(listener);
   void load();
-  return () => {
-    listeners.delete(listener);
-  };
+  return unsubscribe;
 }
 
 function remember(next: Blocked): void {
   blocked = next;
-  publish();
+  listeners.emit();
   void save();
 }
 

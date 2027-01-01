@@ -12,6 +12,7 @@ import { message, relayHttp } from "./dozo-relay-host-http.js";
 import type { RelayHostChannel, RelayHostOptions } from "./dozo-relay-host-types.js";
 import { HTTP_ATTEMPTS, RELAY_APPROVAL_MS } from "./dozo-relay-host-types.js";
 import { abortableDelay } from "./primitives/async.js";
+import { createListeners } from "./primitives/listeners.js";
 import { retry } from "./primitives/retry.js";
 
 // What one channel's loop keeps about its pairing and the user's approval of the phone, apart from
@@ -44,10 +45,10 @@ export class ChannelPairing {
     if (!approvedAt || !this.entry.app || this.entry.app.approvedAt) return;
     this.entry = { ...this.entry, app: { ...this.entry.app, approvedAt } };
     this.options.onEvent({ event: "approved", channel: this.id });
-    for (const waiter of [...this.approvalWaiters]) waiter();
+    this.approvalWaiters.emit();
   }
 
-  private readonly approvalWaiters = new Set<() => void>();
+  private readonly approvalWaiters = createListeners();
 
   /**
    * Drops a pairing made on this agent that the user did not approve within five minutes: its
@@ -128,11 +129,11 @@ export class ChannelPairing {
     const waited = new AbortController();
     const stop = () => waited.abort();
     this.controller.signal.addEventListener("abort", stop, { once: true });
-    this.approvalWaiters.add(stop);
+    const unsubscribe = this.approvalWaiters.subscribe(stop);
     try {
       await abortableDelay(RELAY_APPROVAL_MS, waited.signal);
     } finally {
-      this.approvalWaiters.delete(stop);
+      unsubscribe();
       this.controller.signal.removeEventListener("abort", stop);
     }
     return Boolean(this.entry.app?.approvedAt);

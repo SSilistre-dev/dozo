@@ -152,28 +152,7 @@ export async function findDozoCommandRule(
   return row && { ...row, canAllow: mayAllowStoredCommand(row.words) };
 }
 
-/**
- * compat-shim(after v0.49.0)
- * The previous release reads every row of dozo_command_rules as an exact allow, and this one copied
- * its rows here with the same ids. Until the deferred 20270112120100_dozo_drop_command_rules drops
- * that table, a rule removed or turned into anything but an exact allow here is removed there too,
- * so a previous release still running during a deploy, or rolled back to, never allows it. Callers
- * run it first, in the transaction that changes the rule here.
- */
-async function retirePreviousRule(db: Db, member: Member, id: string): Promise<void> {
-  const [table] = await db.$queryRaw<{ found: boolean }[]>`
-    SELECT to_regclass('dozo_command_rules') IS NOT NULL AS found`;
-  if (!table?.found) return;
-  await db.$executeRaw`
-    DELETE FROM dozo_command_rules
-    WHERE id = ${id} AND "userId" = ${member.userId} AND "spaceId" = ${member.spaceId}`;
-}
-
-/**
- * Changes what one of the member's rules in the Space does, in one transaction with removing its
- * old copy; another member's id changes nothing. Only a block may be set while the organization has
- * permanent approvals off.
- */
+/** Change only this member's policy. Blocking is still possible when permanent approvals are off. */
 export async function updateDozoCommandRule(
   tx: Prisma.TransactionClient,
   member: Member,
@@ -181,22 +160,17 @@ export async function updateDozoCommandRule(
   effect: DozoCommandRuleEffect,
 ): Promise<void> {
   if (effect !== "block") await requirePermanentApprovals(tx, member.spaceId);
-  if (effect !== "allow") await retirePreviousRule(tx, member, id);
   await tx.$executeRaw`
     UPDATE dozo_command_policies SET effect = ${effect}, "updatedAt" = CURRENT_TIMESTAMP
     WHERE id = ${id} AND "userId" = ${member.userId} AND "spaceId" = ${member.spaceId}`;
 }
 
-/**
- * Removes one of the member's command rules in the Space, in one transaction with its old copy;
- * another member's id removes nothing.
- */
+/** A rule id alone never authorizes removal across members or Spaces. */
 export async function removeDozoCommandRule(
   tx: Prisma.TransactionClient,
   member: Member,
   id: string,
 ): Promise<void> {
-  await retirePreviousRule(tx, member, id);
   await tx.$executeRaw`
     DELETE FROM dozo_command_policies
     WHERE id = ${id} AND "userId" = ${member.userId} AND "spaceId" = ${member.spaceId}`;

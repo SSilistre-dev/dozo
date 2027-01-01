@@ -146,7 +146,7 @@ const PATH_FIELD_KEYS: Record<string, Record<string, PoolKey>> = {
   "meetings/deleteTranscript": { id: "deleteMeetingId" },
   // The target's model connection, which the person's voice may use.
   "voice/connect": { modelCredentialId: "credentialId" },
-  "bots/update": { modelCredentialId: "credentialId" },
+  "bots/update": { modelCredentialId: "credentialId", allowedSkillIds: "agentSkillId" },
   "messaging/connections/respond": { connectionId: "messagingConnectionId" },
   // The owner's password manager connection.
   "credentialProviders/createPairing": { connectionId: "credentialProviderConnectionId" },
@@ -215,6 +215,8 @@ const PATH_FIELD_VALUES: Record<string, Record<string, string | number | boolean
   // probe address's, so the invitations the owner's other calls make stay allowed.
   "organizations/members/addAllowedDomain": { domain: "example.test" },
   "organizations/members/removeAllowedDomain": { domain: "example.test" },
+  // The bulk handler validates each address before it checks who can invite.
+  "organizations/invitations/createMany": { emails: "probe@example.test" },
 };
 /**
  * The pool key of the target's thing each share-link kind points at (a bot, a published replay).
@@ -319,6 +321,8 @@ const NUMBERS = [1, 0, 60, 100, 1000, 100_000, 3000, -1];
 const FIELD_VALUES: Record<string, string | boolean> = {
   /** Shared, so the organization library holds the skill its later calls name. */
   shared: true,
+  // A bot's allowlist takes effect only when it no longer uses every visible skill.
+  allSkills: false,
   mimeType: "text/plain",
   contentBase64: Buffer.from("iso-probe\n").toString("base64"),
   origin: "https://example.test",
@@ -776,6 +780,12 @@ function inputsAs(procedure: Procedure, as: string, resolve: Resolve): Variant[]
     return variants.length ? variants : null;
   }
   add("all ids", (generator) => withoutApart(generator.fill(schema)));
+  // A member can move the bot even when only its creator or the Space owner can change skills.
+  if (as === "bots/update")
+    add("sectionId", (generator) => ({
+      botId: generator.id("botId"),
+      sectionId: generator.id("sectionId"),
+    }));
   if (apart)
     add(apart.field, (generator) => {
       const value = generator.fill(schema);

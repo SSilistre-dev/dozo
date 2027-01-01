@@ -1,16 +1,15 @@
 import type { JobPublisher } from "@rakazo/adapter-kit";
 import { routineWakeupJob } from "@rakazo/adapter-kit";
 import type { DozoQuietNotifications, DozoQuietRange } from "@rakazo/contracts";
-import { dozoQuietHoursOf } from "@rakazo/contracts";
+import { DOZO_QUIET_DAYS, dozoQuietHoursOf } from "@rakazo/contracts";
 import type { PrismaClient, ThreadEvents } from "@rakazo/db";
-import { runAsSystem } from "@rakazo/db";
+import { advisoryLock, dozoQuietHoursLock, runAsSystem } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import type { DozoQuietHoursChange } from "./dozo-quiet-hours-clock.js";
 import {
   dozoInQuietHours,
   dozoQuietHoursEnd,
   dozoQuietRangesAfter,
-  withFirstHours,
 } from "./dozo-quiet-hours-clock.js";
 
 // The account's quiet hours in the database: reading them and saving a change (see
@@ -25,28 +24,26 @@ export interface QuietColumns {
   rangeDays?: number[] | null;
 }
 
-/**
- * compat-shim(after v0.49.0)
- * The first range and the single-range table are written together. A difference means a
- * single-range writer changed the account. A deleted row turns quiet hours off. Changed times
- * apply to the first range. Without any multi-range rows the times apply every day.
- */
+/** The account row controls the first interval. Range rows add its weekday mask and further intervals. */
 export function quietRanges(row: QuietColumns | undefined): DozoQuietRange[] {
-  const legacy =
-    row?.startMinute != null && row.endMinute != null
-      ? { startMinute: row.startMinute, endMinute: row.endMinute }
-      : null;
-  if (!row?.rangeStarts?.length) return legacy ? withFirstHours([], legacy) : [];
-  if (!legacy) return [];
-  // The three arrays come from the same rows in the same order.
-  const ends = row.rangeEnds as number[];
-  const days = row.rangeDays as number[];
-  const ranges = row.rangeStarts.map((startMinute, index) => ({
-    startMinute,
-    endMinute: ends[index] as number,
-    days: days[index] as number,
-  }));
-  return withFirstHours(ranges, legacy);
+  if (row?.startMinute == null || row.endMinute == null) return [];
+  const ranges = [
+    {
+      startMinute: row.startMinute,
+      endMinute: row.endMinute,
+      days: row.rangeDays?.[0] ?? DOZO_QUIET_DAYS.ALL,
+    },
+  ];
+  // Each array is aggregated from the same records in position order.
+  if (row.rangeStarts && row.rangeEnds && row.rangeDays) {
+    for (let i = 1; i < row.rangeStarts.length; i++)
+      ranges.push({
+        startMinute: row.rangeStarts[i]!,
+        endMinute: row.rangeEnds[i]!,
+        days: row.rangeDays[i]!,
+      });
+  }
+  return ranges;
 }
 
 /** The quiet-hours tables of one account, as one row. */
@@ -85,8 +82,7 @@ type QuietTx = Pick<PrismaClient, "$queryRaw" | "$executeRaw" | "user">;
 
 /** One save at a time per account, until the transaction ends. */
 async function lockQuiet(tx: QuietTx, userId: string) {
-  await tx.$queryRaw`
-    SELECT pg_advisory_xact_lock(hashtextextended(${`dozo-quiet-hours:${userId}`}, 0))::text AS "lock"`;
+  await advisoryLock(tx, dozoQuietHoursLock(userId));
 }
 
 /**
@@ -163,7 +159,7 @@ export async function saveDozoQuietHours(
             ${ranges.map((range) => range.endMinute)}::int[],
             ${ranges.map((range) => range.days)}::int[])
             WITH ORDINALITY AS r("startMinute", "endMinute", days, position)`;
-        // Mirror the first range for single-range readers and change detection in quietRanges.
+        // Store the first interval and its schedule in the same transaction.
         const hours = dozoQuietHoursOf(ranges);
         if (hours) {
           await tx.$executeRaw`

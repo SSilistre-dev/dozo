@@ -1,6 +1,10 @@
 import { createStoredPreference } from "./preferences/stored-preference";
 import type { AppearancePreference, ResolvedAppearance } from "./preferences/ui-appearance";
-import { applyUiAppearance, uiAppearancePreference } from "./preferences/ui-appearance";
+import {
+  applyUiAppearance,
+  uiAppearancePreference,
+  uiThemePreference,
+} from "./preferences/ui-appearance";
 
 // The named theme and the message colour of Settings > Appearance, per device like upstream's
 // Light and Dark. public/dozo-boot.js applies both before first paint; this applies a change.
@@ -28,6 +32,8 @@ export const dozoThemePreference = createStoredPreference<string | null>({
 
 /** A named theme, stored as upstream's Light or Dark (its tone) with its name beside it. */
 export function setDozoTheme(theme: { id: string; tone: ResolvedAppearance }): void {
+  // Clear preset and inline overrides without losing the saved custom palette.
+  if (uiThemePreference.get() !== "default") uiThemePreference.set("default");
   dozoThemePreference.set(theme.id);
   // After the mark, so the browser's theme colour reads the theme's background.
   uiAppearancePreference.set(theme.tone);
@@ -58,6 +64,11 @@ export function setDozoBubble(bubble: DozoBubble): void {
 dozoThemePreference.subscribe(() => {
   mark("skin", dozoThemePreference.get());
   applyUiAppearance();
+});
+uiThemePreference.subscribe(() => {
+  if (uiThemePreference.get() !== "default" && dozoThemePreference.get() !== null) {
+    dozoThemePreference.set(null);
+  }
 });
 dozoBubblePreference.subscribe(() => {
   mark("bubble", dozoBubblePreference.get() === "neutral" ? "neutral" : null);

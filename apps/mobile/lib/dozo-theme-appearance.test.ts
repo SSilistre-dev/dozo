@@ -1,5 +1,12 @@
 import type { ColorTokens } from "@rakazo/ui-tokens";
-import { darkTokens, lightTokens, UI_APPEARANCE_STORAGE_KEY } from "@rakazo/ui-tokens";
+import {
+  darkTokens,
+  lightTokens,
+  tokensForTheme,
+  UI_APPEARANCE_STORAGE_KEY,
+  UI_THEME_STORAGE_KEY,
+} from "@rakazo/ui-tokens";
+import { defaultCustomTheme } from "@rakazo/ui-tokens/custom-theme";
 import { dozoTheme } from "@rakazo/ui-tokens/dozo-themes";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -63,6 +70,48 @@ describe("the phone's appearance with a saved theme", () => {
     store.set("dozo.uiTheme", "sumi");
     const { loadAppearancePreference, mobileTokens } = await import("./appearance/appearance");
     await loadAppearancePreference();
+    expect(mobileTokens()).toEqual(ink(darkTokens));
+  });
+
+  it("restores a preset ahead of a stale name, keeping the independent message color", async () => {
+    store.set(UI_APPEARANCE_STORAGE_KEY, "light");
+    store.set(UI_THEME_STORAGE_KEY, "paper");
+    store.set("dozo.uiTheme", "washi");
+    store.set("dozo.uiBubble", "neutral");
+    const { loadAppearancePreference, mobileTokens } = await import("./appearance/appearance");
+    const { getDozoBubble, getDozoTheme } = await import("./dozo-theme");
+    await loadAppearancePreference();
+    expect(getDozoTheme()).toBeUndefined();
+    expect(getDozoBubble()).toBe("neutral");
+    expect(mobileTokens()).toEqual(tokensForTheme("paper", "light"));
+  });
+
+  it("switches both native sheets and the screen without losing custom colors", async () => {
+    const { mobileTokens, setAppearancePreference } = await import("./appearance/appearance");
+    const { getDozoTheme } = await import("./dozo-theme");
+    const themes = await import("./dozo-theme-store");
+    const custom = defaultCustomTheme();
+    await themes.setCustomTheme(custom);
+    await setAppearancePreference("dark");
+    await themes.setThemePreference("custom");
+    const before = mobileTokens();
+    expect(themes.tokensForAppearance("dark")).toBe(before);
+    expect(mobileTokens("light")).not.toBe(before);
+    await themes.setCustomTheme({ ...custom, dark: { ...custom.dark, background: "#182333" } });
+    expect(mobileTokens()).not.toBe(before);
+    expect(mobileTokens().background).toBe("#182333");
+    expect(themes.tokensForAppearance("dark")).toBe(mobileTokens());
+    themes.setDozoTheme("yoru");
+    expect(themes.getCachedThemePreference()).toBe("default");
+    expect(mobileTokens().background).toBe(dozoTheme("yoru")?.palette.background);
+    const version = themes.getThemeSnapshotVersion();
+    themes.setDozoTheme("sumi");
+    expect(themes.getThemeSnapshotVersion()).not.toBe(version);
+    expect(themes.tokensForAppearance("dark")).toBe(mobileTokens());
+    await themes.setThemePreference("custom");
+    expect(getDozoTheme()).toBeUndefined();
+    expect(mobileTokens().background).toBe("#182333");
+    await themes.setThemePreference("default");
     expect(mobileTokens()).toEqual(ink(darkTokens));
   });
 

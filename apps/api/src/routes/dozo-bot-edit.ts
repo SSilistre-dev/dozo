@@ -20,6 +20,8 @@ const RUN_SETTINGS = [
   "teamChatRules",
   "memoryScope",
   "disabledBuiltinTools",
+  "allSkills",
+  "allowedSkillIds",
 ] as const;
 
 type RunSettings = { [K in (typeof RUN_SETTINGS)[number]]?: unknown };

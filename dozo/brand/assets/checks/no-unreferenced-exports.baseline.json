@@ -277,7 +277,6 @@
   "packages/adapters/src/integrations/plugin-connectors.ts:PluginSkillEntry",
   "packages/adapters/src/integrations/plugin-connectors.ts:PluginSkippedEntry",
   "packages/adapters/src/integrations/remote-mcp-details.ts:RemoteMcpDetails",
-  "packages/adapters/src/locks/advisory-lock.ts:AdvisoryLockForm",
   "packages/adapters/src/mcp/mcp-elicitation.ts:MCP_ELICITATION_CAPABILITIES",
   "packages/adapters/src/mcp/mcp-elicitation.ts:mcpCallTimeoutError",
   "packages/adapters/src/mcp/mcp-emulator.ts:McpCall",
@@ -547,7 +546,6 @@
   "packages/auth/src/dozo-signup.test-support.ts:FixtureOptions",
   "packages/auth/src/dozo-verify-email.ts:PENDING_VERIFICATION_COOKIE",
   "packages/auth/src/email-copy/deployment-copy.ts:SayCopy",
-  "packages/auth/src/identity-confirmation.ts:IDENTITY_CONFIRMATION_MS",
   "packages/auth/src/index.ts:SIGN_IN_CODE_EXPIRES_IN_SECONDS",
   "packages/auth/src/index.ts:TrustedOriginsInput",
   "packages/auth/src/passkey.ts:PasskeyRelyingParty",
@@ -1070,7 +1068,6 @@
   "packages/testkit/src/screenshots/playwright-report-dashboard.ts:PlaywrightScreenshotMetadata",
   "packages/ui-tokens/src/dozo-themes.ts:DozoThemeId",
   "packages/ui-tokens/src/index.ts:APPEARANCE_PREFERENCES",
-  "packages/ui-tokens/src/index.ts:RADIUS",
   "packages/ui-tokens/src/index.ts:ResolveAppearancePreferenceOptions",
   "packages/ui-web/src/bot-avatar.tsx:BOT_SHAPES",
   "packages/ui-web/src/dozo-avatar.tsx:DozoAvatarProps"

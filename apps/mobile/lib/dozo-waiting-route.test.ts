@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
-import { type WaitingApproval, waitingApprovalRoute } from "./dozo-waiting-route";
+import type { WaitingApproval } from "./dozo-waiting-route";
+import { waitingApprovalRoute } from "./dozo-waiting-route";
 
 const card: WaitingApproval = {
   spaceId: "s1",

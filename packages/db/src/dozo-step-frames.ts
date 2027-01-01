@@ -1,3 +1,4 @@
+import { advisoryLock, dozoStepFramesLock } from "./database/advisory-locks.js";
 import type { Prisma, PrismaClient } from "./database/client.js";
 import { runAsSystem, runAsSystemInTransaction } from "./database/row-security.js";
 import { lockSharedSpace, sharedSpaceLimit, usedBytes } from "./dozo-shared-space.js";
@@ -65,8 +66,7 @@ export async function stepFrameRoom(
 }
 
 async function lockBotFrames(tx: Pick<PrismaClient, "$queryRaw">, botId: string) {
-  await tx.$queryRaw`
-    SELECT pg_advisory_xact_lock(hashtextextended(${`dozo-step-frames:${botId}`}, 0))::text AS "lock"`;
+  await advisoryLock(tx, dozoStepFramesLock(botId));
 }
 
 /**

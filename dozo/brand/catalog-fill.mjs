@@ -142,7 +142,7 @@ export function loadTranslations(dir = TRANSLATIONS) {
  * `text` with the `msgstr` of every entry still English (or empty) that `translations` has replaced,
  * and how many. A plural source the fill gave this language's categories is still English too.
  */
-function applyTranslations(text, translations, language) {
+export function applyTranslations(text, translations, language) {
   let count = 0;
   const parts = text.split(/(\n\n+)/);
   for (let i = 0; i < parts.length; i += 2) {
