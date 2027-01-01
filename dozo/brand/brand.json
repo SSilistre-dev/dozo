@@ -18666,32 +18666,32 @@
     {
       "file": "apps/mobile/app/(settings)/appearance/custom-theme.tsx",
       "find": "  const paletteSwatches = modeSwatches(mode);\n\n  const updateColor",
-      "replace": "  const paletteSwatches = modeSwatches(mode);\n  const rootAvoidsKeyboard = useContext(CallKeyboardContext);\n\n  const updateColor",
-      "reason": "custom theme keyboard: respect the call overlay when it already adjusts the root"
+      "replace": "  const paletteSwatches = modeSwatches(mode);\n  const rootAvoidsKeyboard = useContext(CallKeyboardContext);\n  const headerInset = useTopBarInset();\n\n  const updateColor",
+      "reason": "Keep the active color field clear of both the floating header and the keyboard. A call can already adjust the root."
     },
     {
       "file": "apps/mobile/app/(settings)/appearance/custom-theme.tsx",
       "find": "    <SettingsScreen>",
-      "replace": "    <SettingsScreen automaticallyAdjustKeyboardInsets={!rootAvoidsKeyboard}>",
-      "reason": "custom theme keyboard: let iOS scroll the active color field above the keyboard on small screens"
+      "replace": "    <SettingsScreen\n      headerInset={headerInset}\n      automaticallyAdjustKeyboardInsets={!rootAvoidsKeyboard}\n    >",
+      "reason": "Use the measured header height so opening and closing the keyboard leaves the first color reachable."
     },
     {
       "file": "apps/mobile/components/settings/settings-screen.tsx",
       "find": "  edges?: readonly Edge[];\n  keyboardShouldPersistTaps?: ScrollViewProps[\"keyboardShouldPersistTaps\"];",
-      "replace": "  edges?: readonly Edge[];\n  automaticallyAdjustKeyboardInsets?: boolean;\n  keyboardShouldPersistTaps?: ScrollViewProps[\"keyboardShouldPersistTaps\"];",
-      "reason": "custom theme keyboard: allow a settings form to request native keyboard insets"
+      "replace": "  edges?: readonly Edge[];\n  headerInset?: number;\n  automaticallyAdjustKeyboardInsets?: boolean;\n  keyboardShouldPersistTaps?: ScrollViewProps[\"keyboardShouldPersistTaps\"];",
+      "reason": "Allow an editable settings page to reserve its floating header outside the keyboard-adjusted scroll view."
     },
     {
       "file": "apps/mobile/components/settings/settings-screen.tsx",
       "find": "  edges = [\"bottom\"],\n  keyboardShouldPersistTaps,",
-      "replace": "  edges = [\"bottom\"],\n  automaticallyAdjustKeyboardInsets,\n  keyboardShouldPersistTaps,",
-      "reason": "custom theme keyboard: leave screens with their own keyboard handling unchanged"
+      "replace": "  edges = [\"bottom\"],\n  headerInset = 0,\n  automaticallyAdjustKeyboardInsets,\n  keyboardShouldPersistTaps,",
+      "reason": "Keep native scroll insets for settings pages without a floating header offset."
     },
     {
       "file": "apps/mobile/components/settings/settings-screen.tsx",
-      "find": "        contentInsetAdjustmentBehavior=\"automatic\"\n        keyboardShouldPersistTaps={keyboardShouldPersistTaps}",
-      "replace": "        contentInsetAdjustmentBehavior=\"automatic\"\n        automaticallyAdjustKeyboardInsets={automaticallyAdjustKeyboardInsets}\n        keyboardShouldPersistTaps={keyboardShouldPersistTaps}",
-      "reason": "custom theme keyboard: forward keyboard handling to the scroll view that owns the focused input"
+      "find": "        style={sideInsets}\n        contentContainerStyle={[\n          styles.content,\n          stacked && styles.compactContent,\n          contentContainerStyle,\n        ]}\n        contentInsetAdjustmentBehavior=\"automatic\"\n        keyboardShouldPersistTaps={keyboardShouldPersistTaps}",
+      "replace": "        // Keyboard scrolling on iOS clamps the offset without counting the automatic header inset.\n        style={headerInset ? [sideInsets, { marginTop: headerInset }] : sideInsets}\n        contentContainerStyle={[\n          styles.content,\n          stacked && styles.compactContent,\n          contentContainerStyle,\n        ]}\n        contentInsetAdjustmentBehavior={headerInset ? \"never\" : \"automatic\"}\n        automaticallyAdjustKeyboardInsets={automaticallyAdjustKeyboardInsets}\n        keyboardShouldPersistTaps={keyboardShouldPersistTaps}",
+      "reason": "Reserve the header once. Keyboard scrolling clamps offsets against contentInset, which omits the automatic safe area."
     },
     {
       "file": "apps/mobile/app/(settings)/appearance/custom-theme.tsx",
@@ -18738,11 +18738,11 @@
     {
       "file": "apps/mobile/app/(settings)/appearance/custom-theme.tsx",
       "find": "import {\n  getCachedCustomTheme,\n  setCustomTheme,\n  setThemePreference,\n} from \"../../../lib/appearance/ui-theme\";",
-      "replace": "import { CallKeyboardContext } from \"../../../lib/calls/call-keyboard-context\";\nimport {\n  getCachedCustomTheme,\n  setCustomTheme,\n  setThemePreference,\n} from \"../../../lib/dozo-theme-store\";",
+      "replace": "import { CallKeyboardContext } from \"../../../lib/calls/call-keyboard-context\";\nimport {\n  getCachedCustomTheme,\n  setCustomTheme,\n  setThemePreference,\n} from \"../../../lib/dozo-theme-store\";\nimport { useTopBarInset } from \"../../../lib/layout/floating-header\";",
       "requires": [
         "apps/mobile/lib/dozo-theme-store.ts"
       ],
-      "reason": "Custom themes use the call overlay's keyboard setting. Saving a custom color clears the named Dozo theme and keeps the message color."
+      "reason": "Use the call and floating header insets for the theme editor. Saving a custom color clears the named Dozo theme and keeps the message color."
     },
     {
       "file": "apps/mobile/components/settings/theme-picker.tsx",
