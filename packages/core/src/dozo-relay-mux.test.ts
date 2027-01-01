@@ -190,10 +190,16 @@ describe("relay multiplexer", () => {
       return new Promise<Response>(() => undefined);
     });
     const abort = new AbortController();
-    const pending = client.fetch("/slow", { signal: abort.signal });
+    const upload = controlledBody();
+    const pending = client.fetch("/slow", {
+      method: "POST",
+      body: upload.body,
+      signal: abort.signal,
+    });
     const request = await started.promise;
     abort.abort(new Error("user left"));
     await expect(pending).rejects.toThrow("user left");
+    await expect(upload.cancelled.promise).resolves.toBeUndefined();
     await vi.waitFor(() => expect(request.signal.aborted).toBe(true));
     await expect(client.fetch("/slow", { signal: abort.signal })).rejects.toThrow("user left");
   });
@@ -339,11 +345,13 @@ describe("relay multiplexer", () => {
           }),
         ),
     );
+    forward.mockRejectedValueOnce({ toString: () => "request details" });
     forward.mockImplementationOnce(() => Promise.reject("connection refused"));
     forward.mockImplementationOnce(() => {
       throw new Error("not listening");
     });
     const { client } = setup(forward);
+    await expect(client.fetch("/a")).rejects.toThrow("forward failed: unknown error");
     await expect(client.fetch("/a")).rejects.toThrow("forward failed: connection refused");
     await expect(client.fetch("/a")).rejects.toThrow("forward failed: not listening");
     const response = await client.fetch("/b");

@@ -13,6 +13,7 @@ import type { Frame, Stream } from "./dozo-relay-mux-stream.js";
 import {
   abortReason,
   Credit,
+  cancelRead,
   encodeRelayFrame,
   parseJson,
   RelayMuxError,
@@ -102,7 +103,7 @@ class ClientMux extends Mux {
           this.waiting.delete(id);
           request.signal.removeEventListener("abort", onAbort);
           stream.credit.fail(error ?? new RelayMuxError("stream ended"));
-          void stream.reader?.cancel().catch(() => undefined);
+          cancelRead(stream.reader);
           if (error) {
             if (notify) this.cancel(id, error.message);
             stream.inbox?.fail(error);
