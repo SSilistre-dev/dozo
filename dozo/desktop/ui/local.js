@@ -63,9 +63,10 @@ async function save(address) {
   while (requested !== undefined) {
     const choice = requested;
     try {
-      const server = choice === null
-        ? await invoke("use_this_computer")
-        : await invoke("set_server", { address: choice });
+      const server =
+        choice === null
+          ? await invoke("use_this_computer")
+          : await invoke("set_server", { address: choice });
       if (choice !== requested) continue;
       if (choice === null) setUp();
       else connect(server);

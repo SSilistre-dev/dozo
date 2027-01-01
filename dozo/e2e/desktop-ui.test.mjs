@@ -9,13 +9,27 @@ function page(context, invoke, search = "") {
   const createElement = () => ({
     dataset: {},
     attributes: new Map(),
-    setAttribute(name, value) { this.attributes.set(name, value); },
-    hasAttribute(name) { return this.attributes.has(name); },
-    removeAttribute(name) { this.attributes.delete(name); },
-    addEventListener(event, listener) { this[event] = listener; },
-    append(...children) { this.children = children; },
-    replaceChildren(...children) { this.children = children; },
-    focus() { document.activeElement = this; },
+    setAttribute(name, value) {
+      this.attributes.set(name, value);
+    },
+    hasAttribute(name) {
+      return this.attributes.has(name);
+    },
+    removeAttribute(name) {
+      this.attributes.delete(name);
+    },
+    addEventListener(event, listener) {
+      this[event] = listener;
+    },
+    append(...children) {
+      this.children = children;
+    },
+    replaceChildren(...children) {
+      this.children = children;
+    },
+    focus() {
+      document.activeElement = this;
+    },
     select() {},
   });
   const element = (id) => {
@@ -71,22 +85,26 @@ async function chooser(context) {
   context.mock.timers.enable({ apis: ["setTimeout"] });
   const saves = [];
   const probes = [];
-  const el = page(context, async (command, args) => {
-    if (command === "words") return { lang: "en", words: {} };
-    if (command === "local_progress") return { state: "off" };
-    if (command === "current_server") return "http://localhost:4000/";
-    if (command === "set_server" || command === "use_this_computer") {
-      const save = Promise.withResolvers();
-      saves.push({ command, address: args?.address, ...save });
-      return save.promise;
-    }
-    if (command === "connect") {
-      const probe = Promise.withResolvers();
-      probes.push(probe);
-      return probe.promise;
-    }
-    assert.fail(command);
-  }, "?change");
+  const el = page(
+    context,
+    async (command, args) => {
+      if (command === "words") return { lang: "en", words: {} };
+      if (command === "local_progress") return { state: "off" };
+      if (command === "current_server") return "http://localhost:4000/";
+      if (command === "set_server" || command === "use_this_computer") {
+        const save = Promise.withResolvers();
+        saves.push({ command, address: args?.address, ...save });
+        return save.promise;
+      }
+      if (command === "connect") {
+        const probe = Promise.withResolvers();
+        probes.push(probe);
+        return probe.promise;
+      }
+      assert.fail(command);
+    },
+    "?change",
+  );
   await import(`../desktop/ui/local.js?${context.name}`);
   function edit(address) {
     el("address").value = address;
@@ -139,7 +157,10 @@ test("repeat submissions save once and only the last choice connects", async (co
   saves[0].resolve("http://localhost:4000/");
   await setImmediate();
   assert.equal(probes.length, 0);
-  assert.deepEqual(saves.map((save) => save.address), ["localhost:4000", "localhost:4001"]);
+  assert.deepEqual(
+    saves.map((save) => save.address),
+    ["localhost:4000", "localhost:4001"],
+  );
   saves[1].resolve("http://localhost:4001/");
   await setImmediate();
   assert.equal(probes.length, 1);
@@ -154,7 +175,10 @@ test("a rejected earlier address cannot override a switch to this computer", asy
   saves[0].reject("Stale error");
   await setImmediate();
   assert.equal(el("invalid").textContent, "");
-  assert.deepEqual(saves.map((save) => save.command), ["set_server", "use_this_computer"]);
+  assert.deepEqual(
+    saves.map((save) => save.command),
+    ["set_server", "use_this_computer"],
+  );
   saves[1].reject("Setup failed");
   await setImmediate();
   assert.equal(el("invalid").textContent, "Setup failed");
