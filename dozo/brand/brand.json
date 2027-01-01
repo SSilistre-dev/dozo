@@ -2169,6 +2169,66 @@
     },
     {
       "file": "apps/mobile/app/sign-in.tsx",
+      "find": "export default function SignIn() {\n  const call = useContext(CallKeyboardContext);",
+      "replace": "export default function SignIn() {\n  const [apiBase, setApiBase] = useState(currentApiBase);\n  useFocusEffect(\n    useCallback(() => {\n      setApiBase(currentApiBase());\n    }, []),\n  );\n  // Credentials, validation and pending work belong only to the selected server.\n  return <ServerSignIn key={apiBase} apiBase={apiBase} />;\n}\n\nfunction ServerSignIn({ apiBase }: { apiBase: string }) {\n  const call = useContext(CallKeyboardContext);",
+      "reason": "mobile server change: remount the whole form when the endpoint changes, preserving a draft on ordinary refocus"
+    },
+    {
+      "file": "apps/mobile/app/sign-in.tsx",
+      "find": "  const [hasSession, setHasSession] = useState(false);\n  const [apiBase, setApiBase] = useState(() => currentApiBase());",
+      "replace": "  const [hasSession, setHasSession] = useState(false);",
+      "reason": "mobile server change: the parent owns the endpoint and keys the form by it"
+    },
+    {
+      "file": "apps/mobile/app/sign-in.tsx",
+      "find": "  useFocusEffect(\n    useCallback(() => {\n      setApiBase(currentApiBase());\n    }, []),\n  );\n\n  // A switch on the Server screen can bring back a session kept for the server chosen.\n  useEffect(() => {",
+      "replace": "  // Reject a delayed confirmation even if the user switched away and back.\n  const mounted = useRef(false);\n  const current = () => mounted.current && apiBase === currentApiBase();\n\n  // A switch on the Server screen can bring back a session kept for the server chosen.\n  useEffect(() => {",
+      "reason": "mobile server change: the parent refreshes on focus, while each form checks its own lifetime"
+    },
+    {
+      "file": "apps/mobile/app/sign-in.tsx",
+      "find": "  useReducer,\n  useState,",
+      "replace": "  useReducer,\n  useRef,\n  useState,",
+      "reason": "mobile server change: track whether this server's form is still active"
+    },
+    {
+      "file": "apps/mobile/app/sign-in.tsx",
+      "find": "    let active = true;\n    void settledSessionToken().then((token) => {\n      if (!active) return;\n      setHasSession(Boolean(token));\n      setReady(true);\n    });\n    return () => {\n      active = false;\n    };",
+      "replace": "    mounted.current = true;\n    let active = true;\n    void settledSessionToken().then((token) => {\n      if (!active) return;\n      setHasSession(Boolean(token));\n      setReady(true);\n    });\n    return () => {\n      mounted.current = false;\n      active = false;\n    };",
+      "reason": "mobile server change: invalidate pending actions on unmount without affecting a new form for the same address"
+    },
+    {
+      "file": "apps/mobile/app/sign-in.tsx",
+      "find": "if (pending || !reset?.passwordAuth) return;",
+      "replace": "if (pending || !reset?.passwordAuth || !current()) return;",
+      "reason": "mobile server change: stop a stale submission even before the screen regains focus"
+    },
+    {
+      "file": "apps/mobile/app/sign-in.tsx",
+      "find": "      if (!(await confirmUnsentSendLoss(\"sign-in\"))) return;\n      if (usingCode) {",
+      "replace": "      if (!(await confirmUnsentSendLoss(\"sign-in\")) || !current()) return;\n      if (usingCode) {",
+      "reason": "mobile server change: never send an old password or code after an unsent-message prompt"
+    },
+    {
+      "file": "apps/mobile/app/sign-in.tsx",
+      "find": "      if (!(await confirmUnsentSendLoss(\"sign-in\"))) return;\n      if (await run()) await openApp();",
+      "replace": "      if (!(await confirmUnsentSendLoss(\"sign-in\")) || !current()) return;\n      if (await run()) await openApp();",
+      "reason": "mobile server change: keep a delayed provider sign-in on its original endpoint"
+    },
+    {
+      "file": "apps/mobile/app/sign-in.tsx",
+      "find": "    if (!(await confirmUnsentSendLoss(\"account-switch\"))) return;\n    setPending(true);",
+      "replace": "    if (!(await confirmUnsentSendLoss(\"account-switch\")) || !current()) return;\n    setPending(true);",
+      "reason": "mobile server change: keep a delayed account selection on its original endpoint"
+    },
+    {
+      "file": "apps/mobile/app/sign-in.tsx",
+      "find": "  async function openApp() {\n    if (hasIncomingShare()) return router.replace(\"/share\");\n    const me = await fetchFresh(queryClient, rpcQuery(\"me\")).catch(() => null);\n    router.replace(me?.needsSignupSurvey ? \"/signup-survey\" : \"/\");\n  }",
+      "replace": "  async function openApp() {\n    if (!current()) return;\n    if (hasIncomingShare()) return router.replace(\"/share\");\n    const me = await fetchFresh(queryClient, rpcQuery(\"me\")).catch(() => null);\n    if (current()) router.replace(me?.needsSignupSurvey ? \"/signup-survey\" : \"/\");\n  }",
+      "reason": "mobile server change: a completed request from a previous server cannot redirect the current form"
+    },
+    {
+      "file": "apps/mobile/app/sign-in.tsx",
       "find": "import { initialAuthMode } from \"../lib/auth/auth-routing\";\nimport { passkeySignInAvailable, signInWithPasskey } from \"../lib/auth/passkey\";",
       "replace": "import { initialAuthMode } from \"../lib/auth/auth-routing\";\nimport { authModeFor, signupsAreClosed, titleWhenKnown } from \"../lib/dozo-signups\";\nimport { passkeySignInAvailable, signInWithPasskey } from \"../lib/auth/passkey\";",
       "requires": [
@@ -2237,7 +2297,7 @@
     {
       "file": "apps/mobile/app/sign-in.tsx",
       "find": "await signIn(email.trim(), password);",
-      "replace": "const signedInFrom = apiBase;\n        if (await signInNeedsCode(codeFlow, () => signIn(email.trim(), password))) {\n          // The account's email was never confirmed; a code confirms it from the app.\n          if (currentApiBase() !== signedInFrom) return;\n          await sendSignInCode(email.trim());\n          if (currentApiBase() !== signedInFrom) return;\n          setCode(\"\");\n          dispatch({ type: \"codeSent\" });\n          return;\n        }",
+      "replace": "if (await signInNeedsCode(codeFlow, () => signIn(email.trim(), password))) {\n          // The account's email was never confirmed; a code confirms it from the app.\n          if (!current()) return;\n          await sendSignInCode(email.trim());\n          if (!current()) return;\n          setCode(\"\");\n          dispatch({ type: \"codeSent\" });\n          return;\n        }",
       "requires": [
         "apps/mobile/lib/dozo-code-first.ts"
       ],
@@ -8169,6 +8229,12 @@
         "apps/web/src/pages/shell/dozo-avatar-generate.test.tsx"
       ],
       "reason": "avatar generation: the picture drawn from a description is saved the way an upload is, then the studio closes"
+    },
+    {
+      "file": "apps/mobile/components/bots/bot-avatar-modal.tsx",
+      "find": "        contentContainerStyle={[{ padding: 24, gap: 16 }, sheetPadding]}",
+      "replace": "        contentContainerStyle={{\n          ...sheetPadding,\n          paddingLeft: 24 + sheetPadding.paddingLeft,\n          paddingRight: 24 + sheetPadding.paddingRight,\n          gap: 16,\n        }}",
+      "reason": "mobile avatar editor: keep the controls 24 points inside both safe edges, including on a phone with no side insets"
     },
     {
       "file": "apps/mobile/components/bots/bot-avatar-modal.tsx",

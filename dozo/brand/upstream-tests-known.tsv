@@ -65,6 +65,7 @@ apps/mobile/lib/bots/avatar-life.test.tsx	avatar motion on mobile rests a bot wa
 apps/mobile/lib/bots/bot-profile.test.tsx	bot profile keeps the bot's less common actions in its … menu, and clears the open chat	b	chat export: the bot profile menu gains Export
 apps/mobile/lib/voice/bot-settings-voice.test.tsx	bot settings device voice menu keeps a legacy set until explicitly switched, saves the choice, and reloads it	b	switching a bot's computer asks first (its files move with it), and the avatar sets are Dozo's
 apps/mobile/lib/voice/bot-settings-voice.test.tsx	bot settings device voice menu saves read aloud and computer mode after expanding Advanced	b	switching a bot's computer asks first (its files move with it), and the avatar sets are Dozo's
+apps/mobile/lib/auth/sign-in.test.tsx	hides a revealed password after switching servers	b	mobile server change: the new form drops the previous server's password, even when the user reveals it again (dozo-signup-verification.test.tsx)
 apps/mobile/lib/auth/sign-in.test.tsx	offers a provider before the email form in in mode	a	the sign-in heading welcomes the member to Dozo
 apps/mobile/lib/auth/sign-in.test.tsx	offers a provider before the email form in up mode	a	the sign-in heading welcomes the member to Dozo
 apps/mobile/lib/auth/sign-in.test.tsx	sends the code on the first Continue but never submits an unfinished code	b	code step: the outlined action stays legible while submit rejects a short code from the button or keyboard (dozo-signup-verification.test.tsx)
