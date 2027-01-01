@@ -19,7 +19,6 @@ import {
 } from "@rakazo/contracts";
 import { ClientError, displayName, phoneCallSettings, ringingCall } from "@rakazo/core";
 import { personalOrganizationSlug } from "../account/bootstrap-user.js";
-import { isOwnerRole } from "../billing/billing.js";
 import type { ComputerMode } from "../computers/computers.js";
 import {
   ensureComputerRecord,
@@ -38,6 +37,7 @@ import {
   mayCreateBots,
   readSpacePolicy,
 } from "../spaces/space-policy.js";
+import { partitionUserSpaceRoles } from "../spaces/space-roles.js";
 import { lockSpaceForContentCreation } from "../spaces/spaces.js";
 import { createThreadMessageInTransaction } from "../threads/messages.js";
 import { withNewestThreadMessages } from "../threads/preview-messages.js";
@@ -127,6 +127,8 @@ function mapBot(
     fleetManagement?: boolean;
     replyMode?: string;
     disabledBuiltinTools?: string[];
+    allSkills?: boolean;
+    allowedSkillIds?: string[];
     webhookSecretId?: string | null;
     primaryForUserId?: string | null;
     proactiveEnabled?: boolean;
@@ -183,6 +185,8 @@ function mapBot(
     replyMode: bot.replyMode === "messages" ? "messages" : "chat",
     // Preserve unknown slugs written by newer releases so rolling deploys never wipe settings.
     disabledBuiltinTools: storedDisabledBuiltinTools(bot.disabledBuiltinTools),
+    allSkills: bot.allSkills ?? true,
+    allowedSkillIds: bot.allowedSkillIds ?? [],
     webhookConfigured: Boolean(bot.webhookSecretId),
     spawnKey: bot.spawnKey ?? null,
     conversationMode: conversationModeOf(bot),
@@ -221,16 +225,13 @@ export function createRepos(
 
   async function listSpaceBotsForSpaces(spaceIds: string[], userId: string): Promise<SpaceBot[]> {
     if (spaceIds.length === 0) return [];
-    const memberships =
-      typeof prisma.spaceMember?.findMany === "function"
-        ? await prisma.spaceMember.findMany({
-            where: { spaceId: { in: spaceIds }, userId },
-            select: { spaceId: true, role: true },
-          })
-        : spaceIds.map((spaceId) => ({ spaceId, role: "member" }));
-    const ownerSpaceIds = memberships.filter((m) => isOwnerRole(m.role)).map((m) => m.spaceId);
+    const { ownerSpaceIds, memberSpaceIds } = await partitionUserSpaceRoles(
+      prisma,
+      spaceIds,
+      userId,
+      "member",
+    );
     const ownerSpaceSet = new Set(ownerSpaceIds);
-    const memberSpaceIds = memberships.filter((m) => !isOwnerRole(m.role)).map((m) => m.spaceId);
     if (ownerSpaceIds.length === 0 && memberSpaceIds.length === 0) return [];
     const where: Prisma.BotWhereInput = {
       archivedAt: null,
@@ -643,6 +644,8 @@ export function createRepos(
         modelCredentialId?: string | null;
         thinkingLevel?: string | null;
         disabledBuiltinTools?: string[];
+        allSkills?: boolean;
+        allowedSkillIds?: string[];
         initialMessage?: {
           role: "user" | "bot" | "system";
           blocks: MessageBlock[];
@@ -660,6 +663,8 @@ export function createRepos(
       let modelCredentialId = modelId ? (input.modelCredentialId ?? null) : null;
       let thinkingLevel = input.thinkingLevel ?? null;
       let disabledBuiltinTools = input.disabledBuiltinTools ?? [];
+      let allSkills = input.allSkills ?? true;
+      let allowedSkillIds = input.allowedSkillIds ?? [];
       if (input.parentBotId) {
         const spaceOwner = await safeIsSpaceOwner(prisma, actor);
         const parent = await prisma.bot.findFirst({
@@ -678,6 +683,12 @@ export function createRepos(
         if (thinkingLevel == null) thinkingLevel = parent.thinkingLevel ?? null;
         if (input.disabledBuiltinTools === undefined) {
           disabledBuiltinTools = parent.disabledBuiltinTools;
+        }
+        if (input.allSkills === undefined) {
+          allSkills = parent.allSkills;
+        }
+        if (input.allowedSkillIds === undefined) {
+          allowedSkillIds = parent.allowedSkillIds;
         }
       }
       const computerMode = input.computerMode ?? resolveDefaultComputerMode();
@@ -774,6 +785,8 @@ export function createRepos(
                   }
                 : { modelProvider, modelId, modelCredentialId, thinkingLevel }),
               disabledBuiltinTools,
+              allSkills,
+              allowedSkillIds,
             },
           });
           const thread = await tx.thread.create({
