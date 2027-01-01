@@ -2168,6 +2168,15 @@
       "reason": "the first 20 taught skills are listed in the system prompt: a stable order keeps the cached prefix and the same 20"
     },
     {
+      "file": "apps/mobile/components/thread/message-mention-accessibility.test.tsx",
+      "find": "  TextInput: \"input\",\n  View: \"div\",",
+      "replace": "  TextInput: \"input\",\n  View: ({ children, ...props }: { children?: unknown }) => {\n    surfaces.push(props);\n    return <div>{children as never}</div>;\n  },",
+      "requires": [
+        "apps/mobile/lib/dozo-chat-helper.test.tsx"
+      ],
+      "reason": "Upstream test fixture: record native Views as well as Pressables so the same assertions exercise the separate iOS message actions and the grouped user bubble."
+    },
+    {
       "file": "apps/mobile/components/messages/message-text-card.tsx",
       "find": "import { Pressable, View } from \"react-native\";",
       "replace": "import { Platform, Pressable, View } from \"react-native\";",
@@ -2179,7 +2188,7 @@
     {
       "file": "apps/mobile/components/messages/message-text-card.tsx",
       "find": "  const Surface = surfaceGestures ? View : Pressable;\n  return (\n    <Surface\n      {...(quoteLines ? {} : actions)}\n      accessible={!quoteLines}\n      onLongPress={surfaceGestures ? undefined : actionProps.onLongPress}\n      style={{\n        flexShrink: 1,\n        minWidth: 0,\n        maxWidth: \"100%\",\n        backgroundColor: outgoing ? tokens.chatUser : (tint ?? tokens.muted),\n        paddingHorizontal: 14,\n        paddingVertical: 9,\n",
-      "replace": "  const Surface = surfaceGestures ? View : Pressable;\n  // A grouped RN view cannot read iOS Markdown's virtual text, links and code.\n  const nativeCaption = Platform.OS === \"ios\" && message.role === \"bot\";\n  const group = !quoteLines && !nativeCaption;\n  const separateActions = nativeCaption && !quoteLines && Boolean(accessibilityActions?.length);\n  const paddingVertical = 9;\n  return (\n    <Surface\n      {...(group ? actions : {})}\n      accessible={group}\n      onLongPress={surfaceGestures ? undefined : actionProps.onLongPress}\n      style={{\n        flexShrink: 1,\n        minWidth: 0,\n        maxWidth: \"100%\",\n        backgroundColor: outgoing ? tokens.chatUser : (tint ?? tokens.muted),\n        paddingHorizontal: 14,\n        paddingVertical,\n",
+      "replace": "  const Surface = surfaceGestures ? View : Pressable;\n  // A grouped RN view cannot read iOS Markdown's virtual text, links and code.\n  const nativeCaption = Platform.OS === \"ios\" && message.role === \"bot\";\n  const group = !quoteLines && !nativeCaption;\n  const separateActions = nativeCaption && !quoteLines && Boolean(accessibilityActions?.length);\n  const actionSize = 44;\n  return (\n    <Surface\n      {...(group ? actions : {})}\n      accessible={group}\n      onLongPress={surfaceGestures ? undefined : actionProps.onLongPress}\n      style={{\n        flexShrink: 1,\n        minWidth: separateActions ? actionSize : 0,\n        minHeight: separateActions ? actionSize : undefined,\n        maxWidth: \"100%\",\n        backgroundColor: outgoing ? tokens.chatUser : (tint ?? tokens.muted),\n        paddingHorizontal: 14,\n        paddingVertical: 9,\n",
       "requires": [
         "apps/mobile/lib/dozo-chat-helper.test.tsx"
       ],
@@ -2188,11 +2197,11 @@
     {
       "file": "apps/mobile/components/messages/message-text-card.tsx",
       "find": "      {quoteLines && caption ? (\n        <View accessible {...actions}>\n          {caption}\n        </View>\n      ) : (\n        caption\n      )}\n    </Surface>",
-      "replace": "      {quoteLines && caption && !nativeCaption ? (\n        <View accessible {...actions}>\n          {caption}\n        </View>\n      ) : (\n        caption\n      )}\n      {/* Quote buttons carry the same actions. Keep this focus target clear of the content. */}\n      {separateActions ? (\n        <View\n          accessible\n          accessibilityLabel={t`Message actions`}\n          {...actions}\n          pointerEvents=\"box-none\"\n          style={{ position: \"absolute\", left: 0, right: 0, bottom: 0, height: paddingVertical }}\n        />\n      ) : null}\n    </Surface>",
+      "replace": "      {/* Keep the action target behind the native caption. Quotes carry their own actions. */}\n      {separateActions ? (\n        <View\n          accessible\n          accessibilityLabel={t`Message actions`}\n          {...actions}\n          pointerEvents=\"box-none\"\n          style={{ position: \"absolute\", end: 0, bottom: 0, width: actionSize, height: actionSize }}\n        />\n      ) : null}\n      {quoteLines && caption && !nativeCaption ? (\n        <View accessible {...actions}>\n          {caption}\n        </View>\n      ) : (\n        caption\n      )}\n    </Surface>",
       "requires": [
         "apps/mobile/lib/dozo-chat-helper.test.tsx"
       ],
-      "reason": "Keep the native iOS caption focusable even with quotes. Retain the message rotor actions independently without intercepting gestures or duplicating the reply."
+      "reason": "Keep the iOS message actions reachable in a 44-point target behind the native caption. Links and code keep their own touches. Quote buttons already carry the same actions."
     },
     {
       "file": "apps/mobile/app/sign-in.tsx",
@@ -18650,6 +18659,42 @@
     },
     {
       "file": "apps/mobile/app/(settings)/appearance/custom-theme.tsx",
+      "find": "import { useState } from \"react\";",
+      "replace": "import { useContext, useState } from \"react\";",
+      "reason": "custom theme keyboard: read whether a call already keeps the keyboard clear"
+    },
+    {
+      "file": "apps/mobile/app/(settings)/appearance/custom-theme.tsx",
+      "find": "  const paletteSwatches = modeSwatches(mode);\n\n  const updateColor",
+      "replace": "  const paletteSwatches = modeSwatches(mode);\n  const rootAvoidsKeyboard = useContext(CallKeyboardContext);\n\n  const updateColor",
+      "reason": "custom theme keyboard: respect the call overlay when it already adjusts the root"
+    },
+    {
+      "file": "apps/mobile/app/(settings)/appearance/custom-theme.tsx",
+      "find": "    <SettingsScreen>",
+      "replace": "    <SettingsScreen automaticallyAdjustKeyboardInsets={!rootAvoidsKeyboard}>",
+      "reason": "custom theme keyboard: let iOS scroll the active color field above the keyboard on small screens"
+    },
+    {
+      "file": "apps/mobile/components/settings/settings-screen.tsx",
+      "find": "  edges?: readonly Edge[];\n  keyboardShouldPersistTaps?: ScrollViewProps[\"keyboardShouldPersistTaps\"];",
+      "replace": "  edges?: readonly Edge[];\n  automaticallyAdjustKeyboardInsets?: boolean;\n  keyboardShouldPersistTaps?: ScrollViewProps[\"keyboardShouldPersistTaps\"];",
+      "reason": "custom theme keyboard: allow a settings form to request native keyboard insets"
+    },
+    {
+      "file": "apps/mobile/components/settings/settings-screen.tsx",
+      "find": "  edges = [\"bottom\"],\n  keyboardShouldPersistTaps,",
+      "replace": "  edges = [\"bottom\"],\n  automaticallyAdjustKeyboardInsets,\n  keyboardShouldPersistTaps,",
+      "reason": "custom theme keyboard: leave screens with their own keyboard handling unchanged"
+    },
+    {
+      "file": "apps/mobile/components/settings/settings-screen.tsx",
+      "find": "        contentInsetAdjustmentBehavior=\"automatic\"\n        keyboardShouldPersistTaps={keyboardShouldPersistTaps}",
+      "replace": "        contentInsetAdjustmentBehavior=\"automatic\"\n        automaticallyAdjustKeyboardInsets={automaticallyAdjustKeyboardInsets}\n        keyboardShouldPersistTaps={keyboardShouldPersistTaps}",
+      "reason": "custom theme keyboard: forward keyboard handling to the scroll view that owns the focused input"
+    },
+    {
+      "file": "apps/mobile/app/(settings)/appearance/custom-theme.tsx",
       "find": "import { SettingsGroup, SettingsRow } from \"../../../components/settings/settings-group\";",
       "replace": "import {\n  SettingsGroup,\n  SettingsRow,\n  useStackedSettings,\n} from \"../../../components/settings/settings-group\";",
       "reason": "custom theme layout: follow the text scale used by the other settings screens"
@@ -18692,12 +18737,12 @@
     },
     {
       "file": "apps/mobile/app/(settings)/appearance/custom-theme.tsx",
-      "find": "} from \"../../../lib/appearance/ui-theme\";",
-      "replace": "} from \"../../../lib/dozo-theme-store\";",
+      "find": "import {\n  getCachedCustomTheme,\n  setCustomTheme,\n  setThemePreference,\n} from \"../../../lib/appearance/ui-theme\";",
+      "replace": "import { CallKeyboardContext } from \"../../../lib/calls/call-keyboard-context\";\nimport {\n  getCachedCustomTheme,\n  setCustomTheme,\n  setThemePreference,\n} from \"../../../lib/dozo-theme-store\";",
       "requires": [
         "apps/mobile/lib/dozo-theme-store.ts"
       ],
-      "reason": "phone themes: selecting a preset or Custom clears a previous Dozo name without clearing the message color"
+      "reason": "Custom themes use the call overlay's keyboard setting. Saving a custom color clears the named Dozo theme and keeps the message color."
     },
     {
       "file": "apps/mobile/components/settings/theme-picker.tsx",
