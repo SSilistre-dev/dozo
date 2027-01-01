@@ -28038,6 +28038,115 @@
       "reason": "Catch a missed late history header on reopen and protect manual scrolling, prepends and the measured composer."
     },
     {
+      "file": "apps/mobile/components/thread/thread-message-list.tsx",
+      "find": "<ThreadScrollSurface key={`live:${threadKey}`}>",
+      "replace": "<ThreadScrollSurface key={`live:${threadKey}`} liveCaptions={Platform.OS === \"ios\"}>",
+      "requires": [],
+      "reason": "Refresh user text only in the iOS live list. Keep the thread key, the pinned scroll view and Android unchanged."
+    },
+    {
+      "file": "apps/mobile/components/thread/thread-scroll-surface.tsx",
+      "find": "import { threadScrollEdgeEffects } from \"../../lib/thread/scroll/thread-edges\";\n\n/** Key this",
+      "replace": "import { threadScrollEdgeEffects } from \"../../lib/thread/scroll/thread-edges\";\nimport { LiveCaptions } from \"../messages/dozo-live-caption-scale\";\n\n/** Key this",
+      "requires": [
+        "apps/mobile/components/messages/dozo-live-caption-scale.tsx"
+      ],
+      "reason": "Share Dynamic Type changes across mounted live captions without adding a native view inside the scroll marker."
+    },
+    {
+      "file": "apps/mobile/components/thread/thread-scroll-surface.tsx",
+      "find": "export function ThreadScrollSurface({ children }: { children: ReactElement }) {",
+      "replace": "export function ThreadScrollSurface({\n  children: list,\n  liveCaptions,\n}: {\n  children: ReactElement;\n  liveCaptions?: boolean;\n}) {\n  const children = liveCaptions ? <LiveCaptions>{list}</LiveCaptions> : list;",
+      "requires": [],
+      "reason": "Keep the scroll child stable when only the system text size changes."
+    },
+    {
+      "file": "apps/mobile/components/messages/message-caption.tsx",
+      "find": "import { useContext } from \"react\";",
+      "replace": "import { use, useContext } from \"react\";",
+      "requires": [],
+      "reason": "Read the live text scale only in the user branch of the caption."
+    },
+    {
+      "file": "apps/mobile/components/messages/message-caption.tsx",
+      "find": "} from \"../../lib/messages/message-mentions\";\nimport { UserMention }",
+      "replace": "} from \"../../lib/messages/message-mentions\";\nimport { LiveCaptionScale } from \"./dozo-live-caption-scale\";\nimport { UserMention }",
+      "requires": [
+        "apps/mobile/components/messages/dozo-live-caption-scale.tsx"
+      ],
+      "reason": "Use the live list's capped text scale without subscribing once per message."
+    },
+    {
+      "file": "apps/mobile/components/messages/message-caption.tsx",
+      "find": "    <LinkifiedText\n      parts={markdown?.parts(text)}",
+      "replace": "    <LinkifiedText\n      key={use(LiveCaptionScale)}\n      parts={markdown?.parts(text)}",
+      "requires": [],
+      "reason": "Recreate the cached iOS paragraph at the new Dynamic Type size. React Native still scales the text once. Keep the bubble, its actions and the scroll position."
+    },
+    {
+      "file": "apps/mobile/components/thread/use-reply-swipe.ts",
+      "find": "import { Dimensions } from \"react-native\";\nimport { useAnimatedStyle, useSharedValue, withTiming } from \"react-native-reanimated\";",
+      "replace": "import { Animated, Dimensions, useAnimatedValue } from \"react-native\";\nimport { useReducedMotion } from \"react-native-reanimated\";",
+      "requires": [
+        "apps/mobile/components/thread/message-row.tsx"
+      ],
+      "reason": "Use the native animated view for the swipe so a list update cannot commit a stale horizontal offset after a reply or cancellation"
+    },
+    {
+      "file": "apps/mobile/components/thread/use-reply-swipe.ts",
+      "find": "  const offset = useSharedValue(0);\n  useEffect(() => {\n    if (!enabled) {\n      readyToReply.current = false;\n      setArmed(false);\n      offset.value = 0;\n    }\n  }, [enabled, offset]);\n  const style = useAnimatedStyle(() => ({\n    transform: [{ translateX: enabled ? offset.value : 0 }],\n  }));\n  function reset() {\n    swipe.cancel();\n    readyToReply.current = false;\n    setArmed(false);\n    offset.value = withTiming(0, { duration: 150 });\n  }\n",
+      "replace": "  const offset = useAnimatedValue(0, { useNativeDriver: true });\n  const reduceMotion = useReducedMotion();\n  const moved = useRef(false);\n  useEffect(() => {\n    if (!enabled) {\n      readyToReply.current = false;\n      moved.current = false;\n      setArmed(false);\n      offset.setValue(0);\n    }\n  }, [enabled, offset]);\n  const style = { transform: [{ translateX: offset }] };\n  function reset() {\n    swipe.cancel();\n    readyToReply.current = false;\n    setArmed(false);\n    if (!moved.current) return;\n    moved.current = false;\n    if (reduceMotion) offset.setValue(0);\n    else Animated.timing(offset, { toValue: 0, duration: 150, useNativeDriver: true }).start();\n  }\n",
+      "requires": [
+        "apps/mobile/components/thread/message-row.tsx"
+      ],
+      "reason": "Use the native animated view for the swipe so a list update cannot commit a stale horizontal offset after a reply or cancellation"
+    },
+    {
+      "file": "apps/mobile/components/thread/use-reply-swipe.ts",
+      "find": "            offset.value = distance;",
+      "replace": "            if (!distance && !moved.current) return;\n            moved.current = distance > 0;\n            offset.setValue(distance);",
+      "requires": [
+        "apps/mobile/components/thread/message-row.tsx"
+      ],
+      "reason": "Keep a tap or a vertical scroll from resetting an in-progress return animation"
+    },
+    {
+      "file": "apps/mobile/components/thread/message-row.tsx",
+      "find": "import { Platform, Pressable, Text, View } from \"react-native\";",
+      "replace": "import { Animated as NativeAnimated, Platform, Pressable, Text, View } from \"react-native\";",
+      "requires": [
+        "apps/mobile/components/thread/use-reply-swipe.ts"
+      ],
+      "reason": "Use the native animated view for the swipe so a list update cannot commit a stale horizontal offset after a reply or cancellation"
+    },
+    {
+      "file": "apps/mobile/components/thread/message-row.tsx",
+      "find": "        <Animated.View\n          {...swipe.handlers}",
+      "replace": "        <NativeAnimated.View\n          {...swipe.handlers}",
+      "requires": [
+        "apps/mobile/components/thread/use-reply-swipe.ts"
+      ],
+      "reason": "Use the native animated view for the swipe so a list update cannot commit a stale horizontal offset after a reply or cancellation"
+    },
+    {
+      "file": "apps/mobile/components/thread/message-row.tsx",
+      "find": "        </Animated.View>",
+      "replace": "        </NativeAnimated.View>",
+      "requires": [
+        "apps/mobile/components/thread/use-reply-swipe.ts"
+      ],
+      "reason": "Use the native animated view for the swipe so a list update cannot commit a stale horizontal offset after a reply or cancellation"
+    },
+    {
+      "file": "apps/mobile/components/thread/message-code-copy.test.ts",
+      "find": "  ActionSheetIOS: {},\n  Alert: { alert: vi.fn() },",
+      "replace": "  ActionSheetIOS: {},\n  Animated: { View: \"div\" },\n  useAnimatedValue: (value: number) => value,\n  Alert: { alert: vi.fn() },",
+      "requires": [
+        "apps/mobile/components/thread/use-reply-swipe.ts"
+      ],
+      "reason": "upstream test fixture: provide the native swipe wrapper when rendering message actions on the server"
+    },
+    {
       "file": "packages/i18n/package.json",
       "find": "    \"./activity\": \"./src/activity.ts\",\n    \"./activity-preview\": \"./src/activity-preview.ts\",",
       "replace": "    \"./activity\": \"./src/activity.ts\",\n    \"./dozo-activity-action\": \"./src/dozo-activity-action.ts\",\n    \"./activity-preview\": \"./src/activity-preview.ts\",",

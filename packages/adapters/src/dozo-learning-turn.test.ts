@@ -217,6 +217,7 @@ describe("dozoRecordLearningTurn", () => {
   });
 
   it("records nothing in a Space with another member or a guest", async () => {
+    // test-kalitesi: yoksay A shared Space must have no turn, queued job or review. These are the writes being ruled out.
     onlyOwnerReads.mockResolvedValue(false);
     const shared = harness({ pending: 12 });
     await dozoRecordLearningTurn(shared.ctx, shared.start);
@@ -260,6 +261,7 @@ describe("dozoRecordLearningTurn", () => {
   });
 
   it("a follow-up the owner sent counts as their turn", async () => {
+    // test-kalitesi: yoksay The follow-up must enqueue a review just as an ordinary message does.
     const followUp = harness({ run: { trigger: "follow_up" } });
     await dozoRecordLearningTurn(followUp.ctx, followUp.start);
     expect(followUp.enqueueIn).toHaveBeenCalledOnce();
@@ -292,6 +294,7 @@ describe("dozoRecordLearningTurn", () => {
   });
 
   it("records nothing for a run a token's message reached", async () => {
+    // test-kalitesi: yoksay An outside token must leave no stored turn and enqueue no review.
     const token = harness({ token: true });
     await dozoRecordLearningTurn(token.ctx, token.start);
     expect(token.executeRaw).not.toHaveBeenCalled();
@@ -299,6 +302,7 @@ describe("dozoRecordLearningTurn", () => {
   });
 
   it("records nothing for a run that read the user's phone", async () => {
+    // test-kalitesi: yoksay The phone privacy boundary blocks storage, scheduling and immediate review.
     runReadPhone.mockResolvedValue(true);
     const phone = harness();
     await dozoRecordLearningTurn(phone.ctx, phone.start);
@@ -316,6 +320,7 @@ describe("dozoRecordLearningTurn", () => {
   });
 
   it("starts the review in the background by default and never fails for it", async () => {
+    // test-kalitesi: yoksay A failing background review must run once and leave the completed turn successful.
     reviewLearning.mockRejectedValueOnce(new Error("model down"));
     const batch = harness({ pending: 12 });
     await dozoRecordLearningTurn(batch.ctx);

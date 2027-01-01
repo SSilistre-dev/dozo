@@ -162,6 +162,7 @@ it("refreshes an extra chat as chatBotId and chatId and keeps its own saved copy
 // The screen clears its failure line when the refresh it asked for is for the chat it holds, by
 // the key its feedback is kept under: an extra chat's own id, else the group's or the bot's.
 it("tells the screen a refresh of an extra chat is for that chat, by its own key", async () => {
+  // test-kalitesi: yoksay Only the active chat may clear the failure line. The key sent to the screen selects it.
   await mount({ botId: "bot-1", chatId: "chat-1" });
   await act(async () => void (await probe.sync.refresh()));
   expect(state.refreshed).toHaveBeenCalledExactlyOnceWith("chat-1");
