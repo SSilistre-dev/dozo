@@ -2,58 +2,20 @@
 
 import { lightTokens } from "@rakazo/ui-tokens";
 import type { ComponentProps, ReactNode } from "react";
-import { act, createElement, useSyncExternalStore } from "react";
+import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { platform, screen } from "../../lib/dozo-chat-native.test-support";
 import { OpenPageContext, UserMentionsContext } from "../../lib/messages/message-mentions";
 import { ThreadMessageList } from "../thread/thread-message-list";
 import { MessageCaption } from "./message-caption";
 
-const device = vi.hoisted(() => ({ os: "ios", scale: 1, events: new EventTarget() }));
-function subscribe(listener: () => void) {
-  device.events.addEventListener("change", listener);
-  return () => device.events.removeEventListener("change", listener);
-}
-
 function resize(scale: number) {
   act(() => {
-    device.scale = scale;
-    device.events.dispatchEvent(new Event("change"));
+    screen.scale = scale;
+    screen.resize.dispatchEvent(new Event("change"));
   });
 }
-
-vi.mock("react-native", () => {
-  function View({ children }: { children?: ReactNode }) {
-    return createElement("div", null, children);
-  }
-  return {
-    View,
-    ScrollView: View,
-    Pressable: View,
-    Text: ({
-      children,
-      accessibilityRole,
-      onPress,
-    }: {
-      children?: ReactNode;
-      accessibilityRole?: string;
-      onPress?: () => void;
-    }) => createElement("span", { role: accessibilityRole, onClick: onPress }, children),
-    Animated: { View, createAnimatedComponent: (component: unknown) => component },
-    StyleSheet: { create: <T,>(styles: T) => styles, hairlineWidth: 1 },
-    Platform: {
-      get OS() {
-        return device.os;
-      },
-      Version: 27,
-      select: (options: { ios?: unknown }) => options.ios,
-    },
-    I18nManager: { isRTL: false },
-    useWindowDimensions: () => ({
-      fontScale: useSyncExternalStore(subscribe, () => device.scale),
-    }),
-  };
-});
 
 vi.mock("../bots/bot-avatar", () => ({ BotAvatar: () => null }));
 vi.mock("../native/native-symbol", () => ({ NativeSymbol: () => null }));
@@ -71,8 +33,8 @@ let root: ReturnType<typeof createRoot>;
 
 beforeEach(() => {
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-  device.os = "ios";
-  device.scale = 1;
+  platform.OS = "ios";
+  screen.scale = 1;
   container = document.createElement("div");
   root = createRoot(container);
 });
@@ -163,7 +125,7 @@ it.each([
   ["ios", true],
   ["android", false],
 ] as const)("leaves %s pinned=%s text mounted", (os, pinned) => {
-  device.os = os;
+  platform.OS = os;
   mount(pinned);
   const current = paragraph();
   expect(current?.textContent).toContain("Plan");

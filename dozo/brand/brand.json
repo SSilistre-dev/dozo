@@ -28147,6 +28147,36 @@
       "reason": "upstream test fixture: provide the native swipe wrapper when rendering message actions on the server"
     },
     {
+      "file": "apps/mobile/components/composer/reply-dismiss-button.ios.tsx",
+      "find": "import { Button, Host } from \"@expo/ui/swift-ui\";\nimport {\n  accessibilityLabel,\n  buttonStyle,\n  controlSize,\n  labelStyle,\n} from \"@expo/ui/swift-ui/modifiers\";\n",
+      "replace": "import { Button, Host, Image } from \"@expo/ui/swift-ui\";\nimport {\n  accessibilityLabel,\n  buttonStyle,\n  contentShape,\n  font,\n  frame,\n  shapes,\n} from \"@expo/ui/swift-ui/modifiers\";\n",
+      "reason": "Use a native button label with a rectangular touch area around the cancel icon"
+    },
+    {
+      "file": "apps/mobile/components/composer/reply-dismiss-button.ios.tsx",
+      "find": "    <Host matchContents colorScheme={useResolvedAppearance()} ignoreSafeArea=\"container\">\n      <Button\n        label={t`Cancel reply`}\n        systemImage=\"xmark.circle.fill\"\n        onPress={onPress}\n        modifiers={[\n          buttonStyle(\"plain\"),\n          controlSize(\"small\"),\n          labelStyle(\"iconOnly\"),\n          accessibilityLabel(t`Cancel reply`),\n        ]}\n      />\n    </Host>",
+      "replace": "    <Host\n      style={{ width: 44, height: 44 }}\n      colorScheme={useResolvedAppearance()}\n      ignoreSafeArea=\"container\"\n    >\n      <Button\n        onPress={onPress}\n        modifiers={[buttonStyle(\"plain\"), accessibilityLabel(t`Cancel reply`)]}\n      >\n        <Image\n          systemName=\"xmark.circle.fill\"\n          modifiers={[\n            font({ size: 17 }),\n            frame({ width: 44, height: 44 }),\n            contentShape(shapes.rectangle()),\n          ]}\n        />\n      </Button>\n    </Host>",
+      "reason": "Make the complete 44 point SwiftUI label tappable even with the keyboard up, keeping the cancel icon and VoiceOver label"
+    },
+    {
+      "file": "apps/mobile/components/thread/thread-composer-dock.tsx",
+      "find": "        paddingStart: 16,\n        paddingEnd: 10,\n        paddingVertical: 8,",
+      "replace": "        paddingStart: 16,\n        paddingEnd: Platform.OS === \"ios\" ? 2 : 10,\n        paddingVertical: Platform.OS === \"ios\" ? 3 : 8,",
+      "requires": [
+        "apps/mobile/components/composer/reply-dismiss-button.ios.tsx"
+      ],
+      "reason": "Use the space around the reply to fit the larger native dismiss control without crowding the preview"
+    },
+    {
+      "file": "apps/mobile/components/thread/thread-composer-dock.tsx",
+      "find": "        paddingStart: 12,\n        paddingEnd: 12,\n        paddingVertical: 10,",
+      "replace": "        paddingStart: 12,\n        paddingEnd: Platform.OS === \"ios\" ? 4 : 12,\n        paddingVertical: Platform.OS === \"ios\" ? 4 : 10,",
+      "requires": [
+        "apps/mobile/components/composer/reply-dismiss-button.ios.tsx"
+      ],
+      "reason": "Keep the expanded iOS dismiss target inside replies when the phone uses the solid surface"
+    },
+    {
       "file": "packages/i18n/package.json",
       "find": "    \"./activity\": \"./src/activity.ts\",\n    \"./activity-preview\": \"./src/activity-preview.ts\",",
       "replace": "    \"./activity\": \"./src/activity.ts\",\n    \"./dozo-activity-action\": \"./src/dozo-activity-action.ts\",\n    \"./activity-preview\": \"./src/activity-preview.ts\",",

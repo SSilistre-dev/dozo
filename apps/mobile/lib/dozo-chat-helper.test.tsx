@@ -1,90 +1,13 @@
 // @vitest-environment jsdom
 
-import type { ComponentProps, ReactNode, Ref } from "react";
+import type { ComponentProps } from "react";
 import { act, createContext, createElement } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type * as Api from "./api/api";
 import type { MobileMessage } from "./api/mobile-types";
-
-type Surface = {
-  accessible?: boolean;
-  accessibilityLabel?: string;
-  accessibilityActions?: { name: string; label: string }[];
-  onAccessibilityAction?: (event: { nativeEvent: { actionName: string } }) => void;
-  onLongPress?: () => void;
-  pointerEvents?: string;
-  children?: ReactNode;
-};
-
-const { platform, surfaces } = vi.hoisted(() => ({
-  platform: { OS: "ios", select: (options: { ios?: unknown }) => options.ios },
-  surfaces: [] as Surface[],
-}));
-
-vi.mock("react-native", async () => {
-  const { createElement, useImperativeHandle } = await import("react");
-  const flatten = (style: unknown): Record<string, unknown> =>
-    Array.isArray(style)
-      ? Object.assign({}, ...style.map(flatten))
-      : ((style as Record<string, unknown>) ?? {});
-  const element =
-    (tag: string) =>
-    ({
-      children,
-      style,
-      onPress,
-      onLongPress,
-      numberOfLines,
-      accessibilityState,
-      accessibilityRole,
-      accessibilityLabel,
-      ref,
-      ...access
-    }: Surface & {
-      style?: unknown;
-      onPress?: () => void;
-      numberOfLines?: number;
-      accessibilityState?: { expanded?: boolean; disabled?: boolean };
-      accessibilityRole?: string;
-      ref?: Ref<unknown>;
-    }) => {
-      surfaces.push({ ...access, children, accessibilityLabel, onLongPress });
-      useImperativeHandle(ref, () => ({
-        measureInWindow: (done: (...values: number[]) => void) => done(0, 100, 300, 200),
-      }));
-      return createElement(
-        tag,
-        {
-          "data-style": JSON.stringify(
-            flatten(typeof style === "function" ? style({ pressed: false }) : style),
-          ),
-          "data-number-of-lines": numberOfLines,
-          "data-group": access.accessible || undefined,
-          "aria-expanded": accessibilityState?.expanded,
-          "aria-disabled": accessibilityState?.disabled,
-          role: accessibilityRole,
-          "aria-label": accessibilityLabel,
-          onClick: onPress,
-          onContextMenu: onLongPress,
-        },
-        children,
-      );
-    };
-  return {
-    Alert: { alert: vi.fn() },
-    Appearance: { getColorScheme: () => "light", addChangeListener: () => ({ remove() {} }) },
-    Linking: { openURL: vi.fn().mockResolvedValue(undefined) },
-    Platform: platform,
-    Pressable: element("button"),
-    StyleSheet: { create: <T,>(styles: T) => styles },
-    Text: element("span"),
-    TextInput: element("input"),
-    View: element("div"),
-    useWindowDimensions: () => ({ width: 393, height: 852, scale: 1, fontScale: 1 }),
-  };
-});
+import { platform, surfaces } from "./dozo-chat-native.test-support";
 
 vi.mock("react-native-reanimated", async () => {
   const { View } = await import("react-native");
