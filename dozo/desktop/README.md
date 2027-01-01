@@ -115,6 +115,14 @@ shell. Upstream's Electron app in `apps/desktop` is separate and is neither edit
   (in General's Computers group); both go to `dozo-app://settings`, which opens this window. In a browser none of it is shown: only the app's window sets
   `window.dozoDesktopShell` before a page loads.
 
+### Changing servers
+
+Choose **Change Server…** and enter the HTTPS address of your server. Plain HTTP works only
+on this computer. Editing the address clears the previous error. If a slow connection attempt
+finishes while you type, the form keeps your draft. Choose **Connect** to use the new address.
+
+![The Change Server form explains why a remote address needs HTTPS](../brand/assets/readme/desktop-server.png)
+
 ## The microphone
 
 The server's page may use the microphone, so dictation (hold the microphone in the composer) and
@@ -421,6 +429,7 @@ On macOS and Linux, when Chrome, Edge, Brave or Chromium is installed (`browser:
 Windows, which declares commands alone.
 
 How it is used, in plain words:
+
 - A bot that needs the web on your computer asks first, in the chat: a card names the site, and you
   allow it or not. Each new site, and each new kind of use there (open, read, act), asks again.
 - To sign in somewhere, the bot asks you to: the app opens the site in the bot's window and shows a

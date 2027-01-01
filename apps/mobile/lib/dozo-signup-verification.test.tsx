@@ -58,18 +58,23 @@ vi.mock("react-native", () => {
       secureTextEntry,
       value,
       onChangeText,
+      onSubmitEditing,
     }: {
       accessibilityLabel?: string;
       placeholder?: string;
       secureTextEntry?: boolean;
       value?: string;
       onChangeText?: (value: string) => void;
+      onSubmitEditing?: () => void;
     }) => (
       <input
         aria-label={accessibilityLabel ?? placeholder}
         type={secureTextEntry ? "password" : "text"}
         value={value}
         onChange={(event) => onChangeText?.(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter") onSubmitEditing?.();
+        }}
       />
     ),
     Pressable: ({ children, onPress }: { children?: ReactNode; onPress?: () => void }) => (
@@ -242,7 +247,15 @@ it("a code server's sign-up has no password field and sends a code, never a pass
   expect(signUp).not.toHaveBeenCalled();
   expect(input("Code")).not.toBeNull();
   expect(host.querySelector('[data-testid="dozo-mark"]')).not.toBeNull();
-  await type(input("Code"), "123456");
+  const code = input("Code")!;
+  await type(code, "12345");
+  await act(async () => button("Continue")!.click());
+  await act(async () => {
+    code.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+  });
+  expect(signInWithCode).not.toHaveBeenCalled();
+  expect(sendSignInCode).toHaveBeenCalledTimes(1);
+  await type(code, "123456");
   expect(signInWithCode).toHaveBeenCalledExactlyOnceWith("ada@example.test", "123456", "Ada");
 });
 

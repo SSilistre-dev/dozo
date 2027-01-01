@@ -8,7 +8,6 @@
   --text: #ededed;
   --muted: #a3a3a3;
   --quiet: #8a8a8a;
-  --line: rgba(255, 255, 255, 0.08);
   --accent: #ededed;
   --on-accent: #141414;
   --seal: #e5484d;
@@ -74,11 +73,13 @@ input {
   font: inherit;
 }
 input:focus-visible {
-  border-color: var(--line);
+  outline: 2px solid var(--quiet);
+  outline-offset: -2px;
   background: var(--raise2);
 }
 button {
   min-height: 44px;
+  scroll-margin-block: 4px;
   border: 0;
   border-radius: 999px;
   background: none;

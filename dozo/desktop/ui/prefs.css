@@ -6,7 +6,7 @@
   --line: rgba(0, 0, 0, 0.08);
   --hover: rgba(0, 0, 0, 0.04);
   --accent: #141414;
-  --track: rgba(0, 0, 0, 0.16);
+  --track: rgba(0, 0, 0, 0.45);
   --knob: #fff;
   --sans: -apple-system, "SF Pro Text", "Inter", system-ui, sans-serif;
   color-scheme: light dark;
@@ -19,7 +19,7 @@
     --line: rgba(255, 255, 255, 0.08);
     --hover: rgba(255, 255, 255, 0.05);
     --accent: #ededed;
-    --track: rgba(255, 255, 255, 0.2);
+    --track: rgba(255, 255, 255, 0.36);
     --knob: #141414;
   }
 }

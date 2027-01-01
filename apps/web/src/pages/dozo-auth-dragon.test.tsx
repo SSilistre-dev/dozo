@@ -155,6 +155,7 @@ describe("the sign-in dragon", () => {
   });
 
   it("stops watching the page once it is gone", async () => {
+    // test-kalitesi: yoksay The observer must release its subscription on unmount.
     const DozoAuthDragon = await load();
     const disconnect = vi.spyOn(MutationObserver.prototype, "disconnect");
     const { unmount } = mount(<DozoAuthDragon />);

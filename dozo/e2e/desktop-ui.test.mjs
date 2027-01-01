@@ -67,32 +67,119 @@ test("a timed-out connection cannot interrupt a new address or a retry", async (
   assert.equal(el("address").value, "localhost:4001");
 });
 
-test("the server address describes its error and clears it when edited", async (context) => {
-  const el = page(context, async (command) => {
+async function chooser(context) {
+  context.mock.timers.enable({ apis: ["setTimeout"] });
+  const saves = [];
+  const probes = [];
+  const el = page(context, async (command, args) => {
     if (command === "words") return { lang: "en", words: {} };
     if (command === "local_progress") return { state: "off" };
-    if (command === "current_server") return null;
-    if (command === "set_server") throw "Invalid server";
+    if (command === "current_server") return "http://localhost:4000/";
+    if (command === "set_server" || command === "use_this_computer") {
+      const save = Promise.withResolvers();
+      saves.push({ command, address: args?.address, ...save });
+      return save.promise;
+    }
+    if (command === "connect") {
+      const probe = Promise.withResolvers();
+      probes.push(probe);
+      return probe.promise;
+    }
     assert.fail(command);
   }, "?change");
-  await import("../desktop/ui/local.js?change");
-  el("address").value = "invalid";
-  el("choose").submit({ preventDefault() {} });
+  await import(`../desktop/ui/local.js?${context.name}`);
+  function edit(address) {
+    el("address").value = address;
+    el("address").input();
+  }
+  const submit = () => el("choose").submit({ preventDefault() {} });
+  return { el, edit, submit, saves, probes };
+}
+
+test("the server address describes its error and clears it when edited", async (context) => {
+  const { el, edit, submit, saves } = await chooser(context);
+  edit("invalid");
+  submit();
+  saves[0].reject("Invalid server");
   await setImmediate();
   assert.equal(el("invalid").textContent, "Invalid server");
   const html = readFileSync(new URL("../desktop/ui/index.html", import.meta.url), "utf8");
   const field = html.match(/<input\b[^>]*\bid="address"[^>]*>/)?.[0];
   assert.match(field, /aria-describedby="invalid"/);
-  el("address").value = "localhost:4000";
-  el("address").input();
+  edit("localhost:4000");
   assert.equal(el("invalid").textContent, "");
-  // Editing before a slow rejection arrives must also leave the corrected field clear.
-  el("address").value = "invalid";
-  el("choose").submit({ preventDefault() {} });
-  el("address").value = "localhost:4001";
-  el("address").input();
+  edit("invalid");
+  submit();
+  edit("localhost:4001");
+  saves[1].reject("Invalid server");
   await setImmediate();
   assert.equal(el("invalid").textContent, "");
+});
+
+test("a slow successful save cannot take over an unsent draft", async (context) => {
+  const { el, edit, submit, saves, probes } = await chooser(context);
+  edit("localhost:4000");
+  submit();
+  edit("localhost:4001");
+  saves[0].resolve("http://localhost:4000/");
+  await setImmediate();
+  assert.equal(probes.length, 0);
+  assert.equal(el("choose").hidden, false);
+  assert.equal(el("address").value, "localhost:4001");
+});
+
+test("repeat submissions save once and only the last choice connects", async (context) => {
+  const { el, edit, submit, saves, probes } = await chooser(context);
+  edit("localhost:4000");
+  submit();
+  submit();
+  edit("localhost:4001");
+  submit();
+  assert.equal(saves.length, 1);
+  saves[0].resolve("http://localhost:4000/");
+  await setImmediate();
+  assert.equal(probes.length, 0);
+  assert.deepEqual(saves.map((save) => save.address), ["localhost:4000", "localhost:4001"]);
+  saves[1].resolve("http://localhost:4001/");
+  await setImmediate();
+  assert.equal(probes.length, 1);
+  assert.equal(el("connecting-to").children[1].textContent, "localhost:4001");
+});
+
+test("a rejected earlier address cannot override a switch to this computer", async (context) => {
+  const { el, submit, saves } = await chooser(context);
+  submit();
+  el("this-computer").click();
+  assert.equal(saves.length, 1);
+  saves[0].reject("Stale error");
+  await setImmediate();
+  assert.equal(el("invalid").textContent, "");
+  assert.deepEqual(saves.map((save) => save.command), ["set_server", "use_this_computer"]);
+  saves[1].reject("Setup failed");
+  await setImmediate();
+  assert.equal(el("invalid").textContent, "Setup failed");
+});
+
+test("a rejected save can be resubmitted and a rejected connection retried", async (context) => {
+  const { el, submit, saves, probes } = await chooser(context);
+  submit();
+  saves[0].reject("Save failed");
+  await setImmediate();
+  assert.equal(el("invalid").textContent, "Save failed");
+  submit();
+  assert.equal(saves.length, 2);
+  saves[1].resolve("http://localhost:4000/");
+  await setImmediate();
+  assert.equal(probes.length, 1);
+  probes[0].reject("Connection failed");
+  await setImmediate();
+  assert.equal(el("unreachable").hidden, false);
+  const retry = el("retry").click();
+  await setImmediate();
+  assert.equal(probes.length, 2);
+  probes[1].resolve(true);
+  await retry;
+  assert.equal(el("connecting").hidden, false);
 });
 
 test("a pending settings switch stays focusable and ignores repeat picks", async (context) => {

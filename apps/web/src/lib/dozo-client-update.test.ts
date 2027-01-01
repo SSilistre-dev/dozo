@@ -31,6 +31,7 @@ afterEach(() => {
 });
 
 it("starts the watcher once the browser is idle, and not before", async () => {
+  // test-kalitesi: yoksay The observable effect is when the watcher starts and stops.
   parts.watcher.install.mockReturnValue(parts.stop);
   const stop = (await fresh())().install();
   expect(parts.watcher.install).not.toHaveBeenCalled();

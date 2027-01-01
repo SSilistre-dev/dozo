@@ -27226,6 +27226,43 @@
     },
     {
       "file": "apps/mobile/lib/auth/sign-in.test.tsx",
+      "find": "  useMobileTokens: () => tokensForAppearance(\"light\"),\n}));\nvi.mock(\"react-native-svg\",",
+      "replace": "  useMobileTokens: () => tokensForAppearance(\"light\"),\n}));\nvi.mock(\"../../components/dozo-inbox-seigaiha\", () => ({\n  DozoInboxSeigaiha: () => null,\n  DozoWordmark: () => null,\n}));\nvi.mock(\"../dozo-relay-fetch\", () => ({}));\nvi.mock(\"react-native-svg\",",
+      "requires": [
+        "apps/mobile/components/dozo-inbox-seigaiha.tsx",
+        "apps/mobile/lib/dozo-relay-fetch.ts"
+      ],
+      "reason": "The sign-in test uses a direct server and a DOM. The decorative waves and wordmark need native SVG, and the unused relay transport loads Expo."
+    },
+    {
+      "file": "apps/mobile/lib/auth/sign-in.test.tsx",
+      "find": "  await type(input(\"Email\")!, \"ada@example.test\");\n  await type(input(\"Password\")!, \"example-password\");\n  expect(primary()).toBe(\"Sign in\");",
+      "replace": "  await type(input(\"Email\")!, \"ada@example.test\");\n  await press(\"Use a password instead\");\n  await type(input(\"Password\")!, \"example-password\");\n  expect(primary()).toBe(\"Sign in\");",
+      "requires": [
+        "apps/mobile/lib/dozo-code-first.ts"
+      ],
+      "reason": "On servers with email codes, choose the password form before typing, as in the mobile app."
+    },
+    {
+      "file": "apps/mobile/lib/auth/sign-in.test.tsx",
+      "find": "  await press(\"Continue\");\n  await type(input(\"Password\")!, \"example-password\");",
+      "replace": "  await press(\"Continue\");\n  await press(\"Use a password instead\");\n  await type(input(\"Password\")!, \"example-password\");",
+      "requires": [
+        "apps/mobile/lib/dozo-code-first.ts"
+      ],
+      "reason": "Choose the password form while the code request is still pending to test that the code takes precedence over the typed password."
+    },
+    {
+      "file": "apps/mobile/lib/computers/computer-screen.test.tsx",
+      "find": "vi.mock(\"../api/api\", () => ({ currentApiBase: () => apiBase.current, rpc }));",
+      "replace": "vi.mock(\"../../components/dozo-port-preview-menu\", () => ({ useDozoPortPreviewMenu: () => null }));\nvi.mock(\"../api/session\", () => ({ currentSessionGeneration: () => 1 }));\nvi.mock(\"../api/api\", () => ({\n  currentApiBase: () => apiBase.current,\n  selectedSpaceId: () => null,\n  captureApiRequestContext: async () => ({\n    apiBase: apiBase.current,\n    sessionGeneration: 1,\n    headers: {},\n  }),\n  rpc: (proc: string, ...args: unknown[]) =>\n    proc === \"billing/status\"\n      ? Promise.resolve({ state: \"trialing\", canManage: true })\n      : rpc(proc, ...args),\n}));",
+      "requires": [
+        "apps/mobile/components/dozo-port-preview-menu.tsx"
+      ],
+      "reason": "The computer tests need a trial owner with a hosted computer and the Upgrade action. Supply the session scope and billing response without loading Expo notifications or the native port menu."
+    },
+    {
+      "file": "apps/mobile/lib/auth/sign-in.test.tsx",
       "find": "vi.mock(\"../../components/ui/app-mark\", () => ({ AppMark: () => null }));\nvi.mock(\"../native/native\"",
       "replace": "vi.mock(\"../../components/ui/app-mark\", () => ({ AppMark: () => null }));\nvi.mock(\"../../components/dozo-keyboard-scroll\", () => ({\n  DozoKeyboardAside: ({ children }: { children?: ReactNode }) => children,\n}));\nvi.mock(\"../native/native\"",
       "requires": [
