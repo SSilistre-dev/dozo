@@ -21,7 +21,7 @@
  */
 import fs from "node:fs";
 import path from "node:path";
-import { fillCatalogs } from "./catalog-fill.mjs";
+import { applyTranslations, fillCatalogs, LOCALES, loadTranslations } from "./catalog-fill.mjs";
 import {
   BINARY_EXT,
   countText,
@@ -59,6 +59,7 @@ const configFile = path.resolve(args.config ?? DEFAULT_CONFIG);
 const config = loadConfig(configFile);
 const errors = [];
 const counts = {};
+const translations = loadTranslations();
 const planned = new Map();
 let scanned = 0;
 let anchoredApplied = 0;
@@ -105,6 +106,31 @@ for (const rule of config.anchored) {
   }
 }
 
+// A later rule can consume part of an earlier replacement, and the final rename or
+// translation can change it again. On a manual re-run, undo the chain in memory and
+// accept it only if each anchor matches once and replay yields the exact original bytes.
+function appliedChain(rel, original, rules, scoped) {
+  const language = path.basename(path.dirname(rel));
+  const dictionary = rel === `${LOCALES}/${language}/messages.po` && translations.get(language);
+  function finish(value) {
+    const text = scoped ? rewrite(value, config, {}, rel) : value;
+    return dictionary ? applyTranslations(text, dictionary, language).text : text;
+  }
+
+  let text = original;
+  for (const { find, replace } of rules.toReversed()) {
+    if (text.includes(find)) return false;
+    const after = text.includes(replace) ? replace : finish(replace);
+    if (!after || !text.includes(after)) return false;
+    text = text.replace(after, () => find);
+  }
+  for (const { find, replace } of rules) {
+    if (text.split(find).length !== 2) return false;
+    text = text.replace(find, () => replace);
+  }
+  return finish(text) === original;
+}
+
 const finalText = new Map(); // scoped files after the rewrite, for the dead-entry check
 for (const rel of files) {
   const rules = anchoredByFile.get(rel) ?? [];
@@ -121,7 +147,12 @@ for (const rel of files) {
   }
   const original = read.text;
   let text = original;
+  const applied = !args.strict && rules.length > 0 && appliedChain(rel, original, rules, scoped);
   for (const rule of rules) {
+    if (applied) {
+      anchoredAlready++;
+      continue;
+    }
     const hits = text.split(rule.find).length - 1;
     if (hits === 1) {
       text = text.replace(rule.find, () => rule.replace);
@@ -206,6 +237,7 @@ if (args.strict && errors.length === 0) {
 const filled = fillCatalogs(
   root,
   (rel) => planned.get(rel) ?? fs.readFileSync(path.join(root, rel), "utf8"),
+  translations,
 );
 for (const [rel, text] of filled.changed) planned.set(rel, text);
 

@@ -396,6 +396,55 @@ describe("anchored rules", () => {
     assert.match(second.stdout, /anchored 0 of 1 applied, 1 already applied/);
   });
 
+  it("recognizes a chain whose last rule and blanket rename obscure the first edit", () => {
+    const root = tree({ "src/a.ts": "start" });
+    const config = bare({
+      anchored: [rule("start", "prefix step"), rule("step", "Rakazo result")],
+    });
+    const first = apply(root, config, "--strict");
+    assert.equal(first.status, 0, first.stderr);
+    assert.equal(read(root, "src/a.ts"), "prefix Dozo result");
+    const second = apply(root, config);
+    assert.equal(second.status, 0, second.stderr);
+    assert.match(second.stdout, /changed: 0/);
+    assert.match(second.stdout, /anchored 0 of 2 applied, 2 already applied/);
+    assert.equal(apply(root, config, "--strict").status, 2);
+    const partial = tree({ "src/a.ts": "wrong Dozo result" });
+    assert.equal(apply(partial, config).status, 2);
+    assert.equal(read(partial, "src/a.ts"), "wrong Dozo result");
+  });
+
+  it("still removes a prefix when the shorter replacement is part of a fresh anchor", () => {
+    const root = tree({ "src/a.ts": "keep remove tail" });
+    const config = bare({ anchored: [rule("keep remove tail", "tail")] });
+    const res = apply(root, config);
+    assert.equal(res.status, 0, res.stderr);
+    assert.equal(read(root, "src/a.ts"), "tail");
+  });
+
+  it("does not repeat an insertion when another hook restored the first anchor", () => {
+    const root = tree({ "src/a.ts": "tail" });
+    const config = bare({ anchored: [rule("tail", "insert next"), rule("next", "tail")] });
+    assert.equal(apply(root, config).status, 0);
+    assert.equal(apply(root, config).status, 0);
+    assert.equal(read(root, "src/a.ts"), "insert tail");
+  });
+
+  it("recognizes a translated recipient but rejects a changed entry", () => {
+    const file = "packages/i18n/locales/de/messages.po";
+    const entry = 'msgctxt "recipient"\nmsgid "To"\nmsgstr "To"';
+    const root = tree({ [file]: "# recipient", "packages/i18n/locales/tr/messages.po": "" });
+    const config = bare({ anchored: [rule("# recipient", entry, file)] });
+    assert.equal(apply(root, config, "--strict").status, 0);
+    const translated = read(root, file);
+    assert.notEqual(translated, entry);
+    const again = apply(root, config);
+    assert.equal(again.status, 0, again.stderr);
+    assert.equal(read(root, file), translated);
+    fs.writeFileSync(path.join(root, file), entry.replace('msgstr "To"', 'msgstr "changed"'));
+    assert.equal(apply(root, config).status, 2);
+  });
+
   it("--strict fails on an already applied rule; a fresh tree passes", () => {
     const config = bare({ anchored: [rule("B", "Dozo mark")] });
     const fresh = tree({ "src/a.ts": "A B" });
