@@ -1,5 +1,6 @@
 import { ATTACHMENT_MAX_BYTES } from "@rakazo/contracts";
 import {
+  asRecord,
   deadlineSignal,
   OFFICIAL_REPO_URL,
   parseRetryAfter,
@@ -30,7 +31,6 @@ import {
   stringifyMarkdown,
 } from "chat";
 import {
-  asRecord,
   MESSAGING_SEND_TIMEOUT_MS,
   stringField,
 } from "../../../messaging/messaging-platform-descriptor.js";

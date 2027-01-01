@@ -1,6 +1,7 @@
 import { routineJobKey, routineWakeupJob } from "@rakazo/adapter-kit";
 import type { RoutineWatchState } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
+import { advisoryLock, dozoWaitLock } from "@rakazo/db";
 import { bestEffort, getLogger } from "@rakazo/logging";
 import { dozoMeetingPrepRefusal } from "./dozo-meeting-prep-guard.js";
 import { DOZO_ROUTINE_CATCH_UP_MS } from "./dozo-quiet-hours.js";
@@ -118,8 +119,7 @@ export async function dozoCreateSchedule(
   try {
     recorded = await deps.prisma.$transaction(async (tx) => {
       // A bot's waits are counted and added one at a time, so two calls cannot both take the last.
-      await tx.$queryRaw`
-        SELECT pg_advisory_xact_lock(hashtextextended(${`dozo-wait:${botId}`}, 0))::text AS "lock"`;
+      await advisoryLock(tx, dozoWaitLock(botId));
       if ((await waitsGoing(tx, botId)) >= DOZO_MAX_WAITS_PER_BOT) return false;
       await tx.$executeRaw`
         INSERT INTO dozo_routine_waits ("routineId", "endsAt", minutes)

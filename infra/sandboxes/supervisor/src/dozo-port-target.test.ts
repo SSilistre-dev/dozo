@@ -173,7 +173,10 @@ const mocks = vi.hoisted(() => ({
 const exec = vi.hoisted(() => ({
   run: vi.fn(async () => ({ stdout: "", stderr: "", code: 0 })),
 }));
-vi.mock("./exec.js", () => ({ runContainerCommand: exec.run }));
+vi.mock("./exec.js", async (original) => ({
+  ...(await original<typeof import("./exec.js")>()),
+  runContainerCommand: exec.run,
+}));
 vi.mock("dockerode", () => ({
   default: class {
     getContainer = mocks.getContainer;

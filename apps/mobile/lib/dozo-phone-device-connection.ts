@@ -1,3 +1,4 @@
+import { createListeners } from "@rakazo/core/listeners";
 import type {
   Connection,
   Frame,
@@ -42,7 +43,7 @@ export function createPhoneDevice(deps: PhoneDeviceDeps) {
   let cancelRetry: (() => void) | null = null;
   let attempt = 0;
   const calls = new Map<string, { cancelled: boolean }>();
-  const listeners = new Set<() => void>();
+  const listeners = createListeners();
   let settings: PhoneSettings = { ready: false, ...ALL_OFF };
   let queue: Promise<unknown> = Promise.resolve();
 
@@ -51,7 +52,7 @@ export function createPhoneDevice(deps: PhoneDeviceDeps) {
     for (const kind of PHONE_KINDS) next[kind] = Boolean(saved?.value[kind]);
     if ((["ready", ...PHONE_KINDS] as const).every((name) => next[name] === settings[name])) return;
     settings = next;
-    for (const listener of [...listeners]) listener();
+    listeners.emit();
   }
 
   /** One change at a time, so a switch and a reconnect never interleave their reads and writes. */
@@ -284,12 +285,7 @@ export function createPhoneDevice(deps: PhoneDeviceDeps) {
     },
     sync,
     settings: () => settings,
-    subscribe(listener: () => void): () => void {
-      listeners.add(listener);
-      return () => {
-        listeners.delete(listener);
-      };
-    },
+    subscribe: listeners.subscribe,
     /** Switches one kind; "denied" when the system refused, with the switch left off. */
     setSwitch: (kind: PhoneKind, on: boolean) => serial(() => switchKind(kind, on)),
   };

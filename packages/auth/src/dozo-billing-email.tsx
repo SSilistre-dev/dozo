@@ -1,8 +1,8 @@
 /** @jsxRuntime automatic */
 import type { TransactionalEmail } from "@rakazo/adapter-kit";
 import { translate } from "@rakazo/core";
-import { Text } from "react-email";
 import { Button, CATALOGS, greeting, message } from "./email.js";
+import { Text } from "./email-elements.js";
 
 // Billing's own transactional mails: a failed payment, a plan about to end and a cancellation. They
 // are not marketing, so they carry no unsubscribe link and a marketing opt-out does not stop them.

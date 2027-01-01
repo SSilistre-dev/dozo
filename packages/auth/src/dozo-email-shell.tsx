@@ -1,5 +1,5 @@
 /** @jsxRuntime automatic */
-import { Column, Hr, Img, Link, Row, Section, Text } from "react-email";
+import { Column, Hr, Img, Link, Row, Section, Text } from "./email-elements.js";
 
 // The Dozo look of every account email. Anchored rules in dozo/brand/brand.json point upstream's
 // email.tsx at these: its colours, font, header and footer. Mail clients cannot read the app's CSS

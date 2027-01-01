@@ -13,6 +13,7 @@ const api = vi.hoisted(() => ({
 
 vi.mock("../lib/preferences/ui-appearance", () => ({
   uiAppearancePreference: { use: () => api.value, set: api.upstream },
+  uiThemePreference: { get: () => "default", subscribe: () => () => {} },
   applyUiAppearance: () => "dark",
 }));
 vi.mock("@lingui/react/macro", () => ({

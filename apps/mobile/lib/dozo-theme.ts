@@ -1,3 +1,4 @@
+import { createListeners } from "@rakazo/core/listeners";
 import type { ColorTokens, ResolvedAppearance } from "@rakazo/ui-tokens";
 import { tokensForAppearance as lightOrDarkTokens } from "@rakazo/ui-tokens";
 import type { DozoTheme } from "@rakazo/ui-tokens/dozo-themes";
@@ -12,7 +13,7 @@ export type DozoBubble = "bot" | "neutral";
 
 let active: DozoTheme | undefined;
 let bubble: DozoBubble = "bot";
-const listeners = new Set<() => void>();
+const listeners = createListeners();
 // The tokens of each theme, made once: a screen reads them on every render.
 const derived = new WeakMap<DozoTheme, ColorTokens>();
 const neutralLight = new WeakMap<ColorTokens, ColorTokens>();
@@ -21,7 +22,7 @@ const neutralLight = new WeakMap<ColorTokens, ColorTokens>();
 export function setDozoChoice(choice: { theme?: DozoTheme | undefined; bubble?: DozoBubble }) {
   if ("theme" in choice) active = choice.theme;
   if (choice.bubble) bubble = choice.bubble;
-  for (const listener of listeners) listener();
+  listeners.emit();
 }
 
 /** The named theme painted now, or none for plain System, Light and Dark. */
@@ -33,12 +34,7 @@ export function getDozoBubble(): DozoBubble {
   return bubble;
 }
 
-export function subscribeDozoTheme(listener: () => void): () => void {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
+export const subscribeDozoTheme = listeners.subscribe;
 
 /** Changes whenever the theme or the message colour does: a screen's cue to build its styles again. */
 export function dozoThemeKey(): string {

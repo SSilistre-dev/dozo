@@ -70,7 +70,7 @@ main {
   outline: 2px solid var(--accent);
   outline-offset: -2px;
 }
-#rows button:disabled {
+#rows button[aria-disabled="true"] {
   opacity: 0.5;
   cursor: default;
 }

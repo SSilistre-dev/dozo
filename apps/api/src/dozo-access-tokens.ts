@@ -1,7 +1,7 @@
 import { dozoBotTokenTainted } from "@rakazo/adapters";
 import { emailBanned } from "@rakazo/auth";
 import type { Actor, DozoAccessToken } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+import { ClientError, DAY_MS } from "@rakazo/core";
 import type { DozoAccessTokenRow, PrismaClient } from "@rakazo/db";
 import {
   assertEditableBotInSpace,
@@ -128,8 +128,6 @@ export function dozoAccessTokensRoutes(ctx: RouterContext) {
     },
   };
 }
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The mail that tells an account a token was made for it. Plain words, no link to follow. */
 export function accessTokenNotice(to: string, name: string, botName: string | null) {

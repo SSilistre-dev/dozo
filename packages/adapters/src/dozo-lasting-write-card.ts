@@ -166,6 +166,8 @@ async function skillUpdateDiff(
     ctx.deps.prisma,
     { spaceId: ctx.run.spaceId, userId: ctx.run.userId },
     { name: text("name"), skillId: text("skillId") },
+    undefined,
+    ctx.bot,
   );
   const { name, description, content } = current;
   if (typeof content !== "string" || typeof name !== "string" || typeof description !== "string")

@@ -963,7 +963,7 @@ describe("dead entries (apply --strict)", () => {
 
 describe("binary types are never decoded", () => {
   const notUtf8 = Buffer.from([0x25, 0x50, 0x44, 0x46, 0x2d, 0x31, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a]); // a PDF header: high bytes, no NUL
-  const types = ["pdf", "woff2", "ttf", "mp4", "png", "jpg", "ico", "riv", "PDF"];
+  const types = ["pdf", "woff2", "ttf", "mp4", "png", "jpg", "ico", "riv", "wasm", "PDF"];
 
   it("a file of a known binary type with no NUL byte and no valid UTF-8 is skipped by apply and reviewed by the gate", () => {
     for (const ext of types) {

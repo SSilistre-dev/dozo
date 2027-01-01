@@ -73,8 +73,8 @@ const MCP_ACCEPT = "application/json, text/event-stream";
 const FILE_ROUTE = /artifact|attachment|avatar|logo|upload|download|file|media|image|picture/i;
 /**
  * File routes reviewed: a file's bytes and an upload, each for a member of the Space of the bot or
- * group it names (the test below reads and uploads as the owner, as B and anonymously), the plugin
- * catalog's own pictures, the same for every caller, and a shared
+ * group it names, with staged parts bound to the initiating user and Space until completion or
+ * cancellation, the plugin catalog's own pictures, the same for every caller, and a shared
  * page's pictures, which only the page's own share token opens and only for a picture the page's
  * current version shows (the token is the bearer link; the image is looked up under that version),
  * an installed page app's pictures, which only its own token opens (the page is the token's, the
@@ -84,6 +84,7 @@ const FILE_ROUTE = /artifact|attachment|avatar|logo|upload|download|file|media|i
  * anonymously).
  */
 const REVIEWED_FILE_ROUTES = [
+  "DELETE /api/artifacts/uploads/:uploadId",
   "GET /api/artifacts/:artifactId",
   "GET /api/dozo/catalog-images/:file",
   "GET /api/v1/bot-avatars/:spaceId/:botId",
@@ -92,7 +93,16 @@ const REVIEWED_FILE_ROUTES = [
   "GET /api/v1/pages/:pageId/app-icon/:file",
   "GET /api/v1/pages/shared/:token/images/:imageId",
   "POST /api/artifacts",
+  "POST /api/artifacts/uploads",
+  "POST /api/artifacts/uploads/:uploadId/complete",
+  "PUT /api/artifacts/uploads/:uploadId/parts/:partNumber",
 ];
+
+const fileHeaders = (cookie: string | undefined, spaceId: string) => ({
+  ...(cookie ? { cookie } : {}),
+  "x-rakazo-space-id": spaceId,
+  origin: ORIGIN,
+});
 
 /** Waits until no stream of `streams` has had a frame for `ms`, so a connect burst is over. */
 async function settle(streams: OpenStream[], ms = 1_500) {
@@ -1277,6 +1287,142 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
       ).toEqual([]);
     }, 120_000);
 
+    it("binds a chunked upload and its receipts to the initiating person and Space", async () => {
+      const { A, B, C, P, S, db } = world;
+      const path = "/api/artifacts/uploads";
+      const chunks = [1, 2, 3, 4].map((n) => canary("S", `part${n}`));
+      const file = {
+        botId: S.ids.botId!,
+        name: `${canary("S", "chunked")}.txt`,
+        mimeType: "text/plain",
+        size: Buffer.byteLength(chunks.join("")),
+        chunkSize: Buffer.byteLength(chunks[0]!),
+      };
+      type FileHeaders = ReturnType<typeof fileHeaders>;
+      type Part = { partNumber: number; receipt: string };
+      const start = (headers: FileHeaders) =>
+        send(world, path, {
+          method: "POST",
+          headers: { ...headers, "content-type": "application/json" },
+          body: JSON.stringify(file),
+        });
+      const open = async (headers: FileHeaders) => {
+        const answer = await start(headers);
+        expect(answer.status, answer.text).toBe(200);
+        const { uploadId, uploadToken, partCount } = JSON.parse(answer.text) as {
+          uploadId: string;
+          uploadToken: string;
+          partCount: number;
+        };
+        expect(partCount).toBe(chunks.length);
+        const url = `${path}/${uploadId}`;
+        const as = (caller: FileHeaders) => {
+          const auth = { ...caller, "x-rakazo-upload-token": uploadToken };
+          return {
+            put: (partNumber: number, body: string) =>
+              send(world, `${url}/parts/${partNumber}`, {
+                method: "PUT",
+                headers: { ...auth, "content-type": "application/octet-stream" },
+                body,
+              }),
+            complete: (parts: Part[]) =>
+              send(world, `${url}/complete`, {
+                method: "POST",
+                headers: { ...auth, "content-type": "application/json" },
+                body: JSON.stringify({ parts }),
+              }),
+            abort: (parts: Part[]) =>
+              send(world, url, {
+                method: "DELETE",
+                headers: { ...auth, "content-type": "application/json" },
+                body: JSON.stringify({ receipts: parts.map((part) => part.receipt) }),
+              }),
+          };
+        };
+        const stage = async (bytes: string[]) => {
+          const parts: Part[] = [];
+          for (const [index, chunk] of bytes.entries()) {
+            const saved = await as(headers).put(index + 1, chunk);
+            expect(saved.status, saved.text).toBe(200);
+            const { partNumber, receipt } = JSON.parse(saved.text) as Part;
+            expect(partNumber).toBe(index + 1);
+            parts.push({ partNumber, receipt });
+          }
+          return parts;
+        };
+        const rows = () =>
+          db.artifactUploadPart.findMany({ where: { uploadId }, orderBy: { partNumber: "asc" } });
+        return { as, stage, rows, uploadToken };
+      };
+
+      const owner = fileHeaders(A.cookie, S.spaceId);
+      const member = fileHeaders(C.cookie, S.spaceId);
+      const outside = [
+        ["A in P", fileHeaders(A.cookie, P.spaceId), 404],
+        ["B in B's Space", fileHeaders(B.cookie, B.spaceId), 404],
+        ["B with S's header", fileHeaders(B.cookie, S.spaceId), 401],
+        ["anonymous", fileHeaders(undefined, S.spaceId), 401],
+      ] as const;
+      const scan = [...S.canaries, file.name, ...chunks];
+      const check = (name: string, answer: Answer, status: number) => {
+        expect(answer.status, name).toBe(status);
+        expect(foreignLeaks(answer, scan, targetIds(S)), name).toEqual([]);
+      };
+      for (const [name, headers, status] of outside)
+        check(`${name} start`, await start(headers), status);
+
+      // Both can start an upload for this bot. Only A can write to A's session, even before
+      // there is a stored part whose own user and Space would rule out a replacement.
+      const first = await open(owner);
+      const second = await open(member);
+      const others = [["C in S", member, 200], ...outside] as const;
+      scan.push(first.uploadToken);
+      const replacement = canary("C", "part1");
+      for (const [name, headers, initStatus] of others) {
+        const put = await first.as(headers).put(1, replacement);
+        check(`${name} put`, put, initStatus === 401 ? 401 : 400);
+      }
+      expect(await first.rows()).toEqual([]);
+      const parts = await first.stage(chunks);
+      const staged = await first.rows();
+      expect(staged).toMatchObject(
+        parts.map(({ partNumber }) => ({ partNumber, spaceId: S.spaceId, userId: A.userId })),
+      );
+      scan.push(...parts.map((part) => part.receipt), ...staged.map((row) => row.storageKey));
+      const before = await snapshot(db, scopeOf(P, S));
+      for (const [name, headers, initStatus] of others) {
+        const caller = first.as(headers);
+        const refusal = initStatus === 401 ? 401 : 400;
+        check(`${name} replace`, await caller.put(1, replacement), refusal);
+        check(`${name} complete`, await caller.complete(parts), refusal);
+        const aborted = await caller.abort(parts);
+        check(`${name} abort`, aborted, initStatus === 401 ? 401 : 200);
+        if (initStatus !== 401) expect(JSON.parse(aborted.text), name).toEqual({ ok: true });
+      }
+      check("C's session with A's receipts", await second.as(member).complete(parts), 400);
+      expect(snapshotDiff(before, await snapshot(db, scopeOf(P, S)))).toEqual([]);
+
+      // A successful abort really removes C's parts, but cannot remove A's even with the receipts.
+      const otherParts = await second.stage([replacement]);
+      expect(await second.rows()).toHaveLength(1);
+      expect((await second.as(member).abort([...otherParts, ...parts])).status).toBe(200);
+      expect(await second.rows()).toEqual([]);
+      expect(await first.rows()).toEqual(staged);
+      const completed = await first.as(owner).complete(parts);
+      expect(completed.status, completed.text).toBe(200);
+      expect(await first.rows()).toEqual([]);
+      const { id } = JSON.parse(completed.text) as { id: string };
+      try {
+        const download = await send(world, `/api/artifacts/${id}?botId=${file.botId}`, {
+          headers: owner,
+        });
+        expect(download.status, download.text).toBe(200);
+        expect(download.text).toBe(chunks.join(""));
+      } finally {
+        await db.artifact.delete({ where: { id } });
+      }
+    }, 60_000);
+
     it("serves a file, an avatar or a logo to its Space's members only, by RPC and by file route", async () => {
       const { A, B, P } = world;
       const fileRoutes = rawRoutes(world).filter((route) => FILE_ROUTE.test(route));
@@ -1298,11 +1444,6 @@ describeWithDatabase.each(ISOLATION_LOGINS)(
         expect(findCanaries(answer.text, P.canaries), name).toEqual([]);
       }
       // The same file and an upload over the raw routes the web app uses.
-      const fileHeaders = (cookie: string | undefined, spaceId: string) => ({
-        ...(cookie ? { cookie } : {}),
-        "x-rakazo-space-id": spaceId,
-        origin: ORIGIN,
-      });
       const filePath = `/api/artifacts/${P.ids.artifactId}?botId=${P.ids.botId}`;
       const ownFile = await send(world, filePath, { headers: fileHeaders(A.cookie, P.spaceId) });
       expect(ownFile.status, ownFile.text).toBe(200);

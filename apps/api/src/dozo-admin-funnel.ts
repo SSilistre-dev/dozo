@@ -5,12 +5,11 @@ import type {
   DozoFunnelStep,
 } from "@rakazo/contracts";
 import { DOZO_FUNNEL_STEPS } from "@rakazo/contracts";
-import { MESSAGING_EMAIL_SUFFIX } from "@rakazo/core";
+import { DAY_MS, MESSAGING_EMAIL_SUFFIX } from "@rakazo/core";
 import { Prisma, runAsSystem } from "@rakazo/db";
 import { requireAdmin } from "./auth/admins.js";
 import type { RouterContext } from "./routes/context.js";
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 /** A count is reused this long, so reloading or switching back to a period reads nothing. */
 export const DOZO_FUNNEL_CACHE_MS = 60_000;
 

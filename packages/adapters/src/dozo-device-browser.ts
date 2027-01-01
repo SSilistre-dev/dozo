@@ -10,9 +10,9 @@ import type {
   BrowserSnapshotResult,
   ComputerRef,
 } from "@rakazo/adapter-kit";
-import { abortableDelay } from "@rakazo/core";
+import { abortableDelay, errorMessage, isRecord } from "@rakazo/core";
 import type { DeviceBrowserSend } from "./dozo-device-browser-page.js";
-import { DeviceBrowserPage, isRecord, siteOf } from "./dozo-device-browser-page.js";
+import { DeviceBrowserPage, siteOf } from "./dozo-device-browser-page.js";
 import type { DeviceFillField } from "./dozo-device-login.js";
 
 /**
@@ -190,7 +190,7 @@ export class DeviceBrowserProvider extends DeviceBrowserPage implements BrowserP
       try {
         at = await this.center(node);
       } catch (error) {
-        return stop(error instanceof Error ? error.message : String(error), false);
+        return stop(errorMessage(error), false);
       }
       try {
         touched = true;
@@ -215,7 +215,7 @@ export class DeviceBrowserProvider extends DeviceBrowserPage implements BrowserP
           }
         }
       } catch (error) {
-        return stop(error instanceof Error ? error.message : String(error), touched);
+        return stop(errorMessage(error), touched);
       }
       completed += 1;
     }
@@ -235,7 +235,7 @@ export class DeviceBrowserProvider extends DeviceBrowserPage implements BrowserP
       if (isRecord(answer) && answer.filled === true) return undefined;
     } catch (error) {
       signal.throwIfAborted();
-      const code = error instanceof Error ? error.message : "";
+      const code = errorMessage(error, "");
       const known = Object.hasOwn(DEVICE_FILL_ERRORS, code) ? DEVICE_FILL_ERRORS[code] : undefined;
       if (known) return { error: known, uncertain: false };
     }

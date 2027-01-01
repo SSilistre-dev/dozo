@@ -17,6 +17,7 @@ let waiting;
 
 function show(screen, server) {
   clearTimeout(waiting);
+  waiting = undefined;
   for (const id of SCREENS) el(id).hidden = id !== screen;
   if (server) {
     sayHost("connecting-to", "Connecting to {host}", new URL(server).host);
@@ -44,15 +45,17 @@ function chooseServer(server) {
 async function connect(server) {
   show("connecting", server);
   // The server's page replaces this one when it arrives. Still here after a while: it did not.
-  waiting = setTimeout(() => show("unreachable", server), 20_000);
-  if (!(await invoke("connect"))) show("unreachable", server);
+  const attempt = setTimeout(() => show("unreachable", server), 20_000);
+  waiting = attempt;
+  // A slow probe may finish after the person has changed screens or tried again.
+  if (!(await invoke("connect")) && waiting === attempt) show("unreachable", server);
 }
 
 async function save(address) {
   try {
     connect(await invoke("set_server", { address }));
   } catch (reason) {
-    el("invalid").textContent = reason;
+    if (el("address").value === address) el("invalid").textContent = reason;
   }
 }
 
@@ -87,6 +90,9 @@ async function useThisComputer() {
   }
 }
 
+el("address").addEventListener("input", () => {
+  el("invalid").textContent = "";
+});
 el("choose").addEventListener("submit", (event) => {
   event.preventDefault();
   save(el("address").value);

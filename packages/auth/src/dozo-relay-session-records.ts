@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type { RelaySessionRefusal } from "@rakazo/contracts";
 import { MESSAGING_EMAIL_SUFFIX } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
+import { advisoryLock, dozoRelaySessionLock } from "@rakazo/db";
 
 // The phone sessions' records: which channel got a session, when the user last signed out on the
 // computer, and ending a phone's session. The rules inside Better Auth are in `dozo-relay-session.ts`.
@@ -63,7 +64,7 @@ function withRecord<T>(
   work: (tx: Pick<PrismaClient, "verification">) => Promise<T>,
 ): Promise<T> {
   return prisma.$transaction(async (tx) => {
-    await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${identifier}))`;
+    await advisoryLock(tx, dozoRelaySessionLock(identifier));
     return work(tx);
   });
 }

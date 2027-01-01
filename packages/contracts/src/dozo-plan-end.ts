@@ -1,4 +1,5 @@
 import type { BillingStatus } from "./billing/billing.js";
+import { DAY_MS } from "./dozo-duration.js";
 
 /**
  * When the plan in force ends, or renews when it goes on, as the billing status carries it. A
@@ -8,8 +9,6 @@ export type PlanEnd = { at: string; renews: boolean; fallsTo?: { from: string; t
 
 /** Within this many days, a plan that ends is shown as a warning. */
 export const PLAN_END_WARNING_DAYS = 7;
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * The instant a grant ends when an admin picks the calendar day `YYYY-MM-DD`: noon UTC of that day.

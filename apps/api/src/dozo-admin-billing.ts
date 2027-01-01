@@ -7,7 +7,7 @@ import type {
   DozoAdminRevenuePeriod,
 } from "@rakazo/contracts";
 import { ByokTierSchema } from "@rakazo/contracts";
-import { MESSAGING_EMAIL_SUFFIX } from "@rakazo/core";
+import { DAY_MS, MESSAGING_EMAIL_SUFFIX } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
 import {
   grantInForce,
@@ -25,7 +25,6 @@ export const DOZO_ADMIN_RECENT_PAYMENTS = 20;
 export const DOZO_ADMIN_REVENUE_CACHE_MS = 60_000;
 /** The subscription statuses that give the plan (`hasBillingAccess`). */
 export const DOZO_ADMIN_LIVE_STATUSES = ["trialing", "active", "past_due"];
-const DAY_MS = 24 * 60 * 60 * 1000;
 // Chat-app contacts are internal rows with no sign-in; members are people.
 const people = { NOT: { email: { endsWith: MESSAGING_EMAIL_SUFFIX } } };
 

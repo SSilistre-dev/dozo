@@ -1,4 +1,4 @@
-import { deadlineSignal } from "@rakazo/core";
+import { deadlineSignal, errorMessage } from "@rakazo/core";
 import { getLogger } from "@rakazo/logging";
 import { uncertainEffectResult } from "./approvals/approval-effect.js";
 import {
@@ -76,7 +76,7 @@ function failure(
     return tool.write
       ? { kind: "timeout", error: unsure("did not answer in time"), unsure: true }
       : { kind: "timeout", error: TIMEOUT };
-  const text = error instanceof Error ? error.message : "";
+  const text = errorMessage(error, "");
   // Another process holding no socket for it says so in words. A write that already went out may
   // have been made before the link dropped: only a call that never left (no route, `phoneRead`) is
   // known to have written nothing.

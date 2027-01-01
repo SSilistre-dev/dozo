@@ -9,13 +9,13 @@ const fake = vi.hoisted(() => ({
 }));
 vi.mock("./calls/call-request.js", () => ({ requestUserCall: fake.request }));
 vi.mock("./dozo-token-marks.js", () => ({ dozoBotTokenTainted: fake.tokenMarked }));
-vi.mock("./locks/advisory-lock.js", () => ({ advisoryLock: fake.lock }));
 vi.mock("./dozo-quiet-hours.js", async (importOriginal) => ({
   ...(await importOriginal<typeof import("./dozo-quiet-hours.js")>()),
   readDozoQuietHours: fake.quiet,
 }));
 vi.mock("@rakazo/db", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@rakazo/db")>()),
+  advisoryLock: fake.lock,
   runAsSystem: (_why: string, work: () => unknown) => work(),
 }));
 
@@ -197,7 +197,11 @@ describe("call_user from a routine", () => {
     const { result, writes } = await ring({ ...routine, allowed: true });
     expect(result).toEqual({ ok: true, status: "ringing" });
     expect(writes).toEqual(["count", "prune", "reserve"]);
-    expect(fake.lock).toHaveBeenCalledWith(expect.anything(), "call", "user-1", "joined");
+    expect(fake.lock).toHaveBeenCalledWith(expect.anything(), {
+      kind: "extended",
+      key: "call:user-1",
+      seed: 0,
+    });
   });
 
   it("refuses without the owner's permission and takes no slot", async () => {

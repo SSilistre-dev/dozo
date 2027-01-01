@@ -8,7 +8,7 @@ import type {
 import { modelAcceptsImageInput } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import type { TeachTypedValue } from "@rakazo/core";
-import { deadlineSignal, teachInputName } from "@rakazo/core";
+import { deadlineSignal, errorMessage, teachInputName } from "@rakazo/core";
 import type { PrismaClient, TeachValueSuggestions } from "@rakazo/db";
 import { recordUsage } from "@rakazo/db";
 import { getLogger } from "@rakazo/logging";
@@ -186,7 +186,7 @@ export function createTeachValueSuggester(deps: TeachModelDeps): TeachValueSugge
       return parseAnswer(answer ?? "", new Set(values.map((value) => value.placeholder)));
     } catch (error) {
       getLogger().warn("teach value suggestion failed", {
-        reason: error instanceof Error ? error.message : String(error),
+        reason: errorMessage(error),
       });
       return null;
     }

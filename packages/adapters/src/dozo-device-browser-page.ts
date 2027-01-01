@@ -1,4 +1,4 @@
-import { pollUntil } from "@rakazo/core";
+import { isRecord, pollUntil } from "@rakazo/core";
 import { hostSite } from "@rakazo/core/egress";
 import { bestEffort } from "@rakazo/logging";
 import type { AXNode } from "./dozo-device-browser-tree.js";
@@ -18,11 +18,6 @@ export type DeviceBrowserSend = (command: {
 
 const LOAD_WAIT_MS = 10_000;
 const POLL_MS = 200;
-
-/** A command's answer is an object of fields; anything else is read as an empty one. */
-export function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
-}
 
 /** A page's registrable domain, or "" when it has none. */
 export function siteOf(url: string): string {

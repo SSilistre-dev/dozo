@@ -5,6 +5,7 @@ import { MediaGenerationError } from "@rakazo/adapter-kit";
 import { FakeMediaGenerationProvider } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import { DOZO_AVATAR_GENERATE_ERRORS } from "@rakazo/contracts";
+import { HOUR_MS } from "@rakazo/core";
 import { deferred, flush } from "@rakazo/core/test-async";
 import type { PrismaClient } from "@rakazo/db";
 import { asSystem, createDb } from "@rakazo/db";
@@ -19,8 +20,6 @@ import { createRouterContext } from "./routes/context.js";
 
 const describePostgres =
   process.env.VERIFY_DATABASE && process.env.DATABASE_URL ? describe : describe.skip;
-
-const HOUR_MS = 60 * 60 * 1000;
 
 // The limit's count and the one-at-a-time lease against a real database with row-level security,
 // where the count crosses a person's Spaces, and in every session time zone the gate runs in.

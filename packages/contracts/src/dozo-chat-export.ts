@@ -1,6 +1,7 @@
 import { oc } from "@orpc/contract";
 import * as z from "zod";
 import { dozoThreadTargetCheck } from "./dozo-bot-chats.js";
+import { DAY_MS } from "./dozo-duration.js";
 import { Id, IsoDate } from "./ids.js";
 
 export const DozoChatExportInputSchema = z
@@ -33,8 +34,6 @@ export const dozoChatExportContract = /* @__PURE__ */ (() => ({
 
 /** How far back an export reaches: the whole chat, today, or the last 7 or 30 days. */
 export type ChatExportRange = "all" | "today" | "week" | "month";
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 /** The first moment a range covers, in the reader's own day; nothing for the whole chat. */
 export function chatExportSince(range: ChatExportRange, now: Date): string | undefined {

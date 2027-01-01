@@ -3,9 +3,9 @@ import { Duplex, Readable, Writable } from "node:stream";
 import { bufferedCommandOutputLimit } from "@rakazo/core/dozo-sandbox-output-limit";
 import { resolveSupervisorToken } from "@rakazo/core/node/secrets-guard";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { CommandOutputTooLargeError, commandOutputSink } from "./dozo-command-output.js";
+import { CommandOutputTooLargeError, commandOutputLimit } from "./dozo-command-output.js";
 
-// Runs on the branded tree only: exec.ts and the exec route reach the sink through anchored brand
+// Runs on the branded tree only: exec.ts and the exec route reach the limit through anchored brand
 // rules. The Docker double follows computer-command-identity.test.ts.
 
 const mock = vi.hoisted(() => ({
@@ -77,31 +77,12 @@ beforeEach(() => {
   });
 });
 
-describe("commandOutputSink", () => {
-  it("returns a command's output whole when it fits", () => {
-    const content = randomBytes(100_000).toString("base64");
-    const sink = commandOutputSink(1_000_000);
-    for (let at = 0; at < content.length; at += 16_384) {
-      sink.push(frame("stdout", content.slice(at, at + 16_384)));
-    }
-    expect(sink.result().stdout).toBe(content);
-  });
-
-  it("fails, never cuts, a command whose output passes the limit", () => {
-    const sink = commandOutputSink(100);
-    for (let part = 0; part < 5; part += 1) sink.push(frame("stdout", "x".repeat(30)));
-    expect(() => sink.result()).toThrow(CommandOutputTooLargeError);
-  });
-
-  it("falls back to the floor for an upload size it cannot read", () => {
+describe("the command output limit", () => {
+  it("caps even a larger caller budget at the upload floor when the setting is invalid", () => {
     vi.stubEnv("MAX_UPLOAD_SIZE_MB", "10.5");
     try {
-      const sink = commandOutputSink();
-      sink.push(frame("stdout", "ok"));
-      expect(sink.result().stdout).toBe("ok");
-      const over = commandOutputSink();
-      over.push(frame("stdout", "x".repeat(bufferedCommandOutputLimit(0) + 1)));
-      expect(() => over.result()).toThrow(CommandOutputTooLargeError);
+      expect(commandOutputLimit(100)).toBe(100);
+      expect(commandOutputLimit(100_000_000)).toBe(bufferedCommandOutputLimit(0));
     } finally {
       vi.unstubAllEnvs();
     }
@@ -109,6 +90,22 @@ describe("commandOutputSink", () => {
 });
 
 describe("a command that is not streamed", () => {
+  it("passes raw file bytes through at the exact frame limit and fails one byte over", async () => {
+    const payload = Buffer.from([0, 0xff, 0xc0, 0x80, 0x61]);
+    const frames = [frame("stdout", payload), frame("stderr", "warning")];
+    const limit = frames[0]!.length + frames[1]!.length;
+    answerWith(frames);
+    const result = await runContainerCommand(mock as never, ["read"], {
+      maxOutputBytes: limit,
+      keepStdoutBytes: true,
+    });
+    expect(result).toEqual({ code: 0, stdout: "", stdoutBytes: payload, stderr: "warning" });
+    answerWith(frames);
+    await expect(
+      runContainerCommand(mock as never, ["read"], { maxOutputBytes: limit - 1 }),
+    ).rejects.toBeInstanceOf(CommandOutputTooLargeError);
+  });
+
   it("keeps the timeout note upstream adds after its output", async () => {
     timesOutAfter([frame("stderr", "partial")]);
     const result = await runContainerCommand(mock as never, ["sleep", "9"], { timeoutMs: 1000 });
@@ -125,10 +122,10 @@ describe("a file read, which is not streamed", () => {
 
   it("returns a file under the limit byte for byte", async () => {
     const file = randomBytes(3 * 1024 * 1024);
-    const base64 = file.toString("base64");
+    const json = JSON.stringify({ content: file.toString("base64") });
     answerWith(
-      Array.from({ length: Math.ceil(base64.length / 16_384) }, (_, i) =>
-        frame("stdout", base64.slice(i * 16_384, (i + 1) * 16_384)),
+      Array.from({ length: Math.ceil(json.length / 16_384) }, (_, i) =>
+        frame("stdout", json.slice(i * 16_384, (i + 1) * 16_384)),
       ),
     );
     const response = await read();

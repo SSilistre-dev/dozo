@@ -1,9 +1,10 @@
 // The billing lifecycle's timings, task names and the shapes it is wired with.
 import type { TransactionalEmailProvider } from "@rakazo/adapter-kit";
+import { DAY_MS, MINUTE_MS } from "@rakazo/core";
 import type { BillingMailStore, MailDetails, MailKind, Notice } from "./dozo-billing-mails.js";
 
-export const MINUTE_MS = 60_000;
-export const DAY_MS = 24 * 60 * MINUTE_MS;
+export { DAY_MS, MINUTE_MS };
+
 /** How long before a plan ends without renewing its owners are told. */
 export const PLAN_ENDING_NOTICE_DAYS = 3;
 export const PLAN_ENDING_TASK = "dozo.plan-ending";

@@ -1,7 +1,6 @@
 import { uploadSizeFromEnv } from "@rakazo/core";
 import { bufferedCommandOutputLimit } from "@rakazo/core/dozo-sandbox-output-limit";
 import { getLogger } from "@rakazo/logging";
-import { demuxDockerStream } from "./supervisor-logic.js";
 
 export class CommandOutputTooLargeError extends Error {
   constructor(readonly limitBytes: number) {
@@ -27,29 +26,7 @@ function configuredLimit(): number {
   }
 }
 
-/**
- * Where the raw Docker output of a command that is not streamed goes (upstream caps what it keeps
- * of a streamed one). It is kept whole up to `limitBytes` and then fails, never cut, because a cut
- * file read is a corrupt file: the bytes past the limit are dropped as they arrive, so memory stays
- * bounded, and `result` throws.
- */
-export function commandOutputSink(limitBytes = configuredLimit()) {
-  const chunks: Buffer[] = [];
-  let kept = 0;
-  let exceeded = false;
-  return {
-    push(bytes: Buffer) {
-      if (exceeded || kept + bytes.length > limitBytes) {
-        exceeded = true;
-        chunks.length = 0;
-        return;
-      }
-      kept += bytes.length;
-      chunks.push(bytes);
-    },
-    result(): { stdout: string; stderr: string } {
-      if (exceeded) throw new CommandOutputTooLargeError(limitBytes);
-      return demuxDockerStream(Buffer.concat(chunks));
-    },
-  };
+/** Keep the caller's byte budget even when the deployment accepts much larger uploads. */
+export function commandOutputLimit(requestedBytes: number): number {
+  return Math.min(requestedBytes, configuredLimit());
 }

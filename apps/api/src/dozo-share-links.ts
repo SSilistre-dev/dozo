@@ -6,7 +6,7 @@ import {
   DOZO_SHARE_LINKS_LIVE_MAX,
   looksLikeDozoShareToken,
 } from "@rakazo/contracts";
-import { ClientError } from "@rakazo/core";
+import { ClientError, DAY_MS, MINUTE_MS } from "@rakazo/core";
 import { hashToken, mintToken } from "@rakazo/core/node/opaque-token";
 import type { PrismaClient } from "@rakazo/db";
 import { IsolationError, Prisma, runAsSystem, runAsTenant } from "@rakazo/db";
@@ -38,8 +38,6 @@ export interface DozoShareKind {
 }
 export type DozoShareKinds = Readonly<Record<string, DozoShareKind>>;
 
-const DAY_MS = 86_400_000;
-const MINUTE_MS = 60_000;
 const READS_PER_IP_PER_MINUTE = 120;
 const HEADERS = {
   "cache-control": "no-store",

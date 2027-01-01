@@ -2,6 +2,7 @@
 
 import { MESSAGING_EMAIL_SUFFIX } from "@rakazo/core";
 import type { PrismaClient } from "@rakazo/db";
+import { advisoryLock, dozoHostedLoginLock } from "@rakazo/db";
 import type { HostedLoginConfig } from "./dozo-hosted-login-config.js";
 import { HOSTED_PROVIDER_ID, hostedLoginConfig } from "./dozo-hosted-login-config.js";
 
@@ -60,7 +61,7 @@ export function installLock(prisma: Pick<PrismaClient, "$transaction">): Locked 
   return (work) =>
     prisma.$transaction(
       async (tx) => {
-        await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext('dozo:hosted-login'))`;
+        await advisoryLock(tx, dozoHostedLoginLock());
         return work();
       },
       { timeout: 30_000 },

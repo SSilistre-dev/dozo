@@ -1,4 +1,5 @@
 import type { Bot } from "@rakazo/contracts";
+import { createListeners } from "@rakazo/core/listeners";
 import { useEffect, useSyncExternalStore } from "react";
 import type { createSpaceRpc } from "../../../lib/query/rpc";
 import { useComputerControls as upstreamUseComputerControls } from "./use-computer-controls";
@@ -11,21 +12,16 @@ export type DozoWallShell = {
 };
 
 let shell: DozoWallShell | null = null;
-const listeners = new Set<() => void>();
+const listeners = createListeners();
 
 function publish(next: DozoWallShell | null) {
   shell = next;
-  for (const listener of listeners) listener();
-}
-
-function subscribe(listener: () => void) {
-  listeners.add(listener);
-  return () => listeners.delete(listener);
+  listeners.emit();
 }
 
 /** The shell the wall opens over, or null while none is mounted. */
 export function useDozoWallShell(): DozoWallShell | null {
-  return useSyncExternalStore(subscribe, () => shell);
+  return useSyncExternalStore(listeners.subscribe, () => shell);
 }
 
 /**

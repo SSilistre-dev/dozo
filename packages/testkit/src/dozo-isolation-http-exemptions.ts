@@ -250,6 +250,30 @@ export const ROUTE_DATA: readonly RouteData[] = [
       "stores an upload for the bot or group the query names, looked up for the caller's actor before a byte is read: the file route test uploads as the owner, as B and anonymously",
   },
   {
+    route: "POST /api/artifacts/uploads",
+    kind: "real-arguments",
+    reason:
+      "starts a chunked upload for a bot or group in the caller's Space. The chunked upload test requests sessions for the same bot as two members, from other Spaces and anonymously",
+  },
+  {
+    route: "PUT /api/artifacts/uploads/:uploadId/parts/:partNumber",
+    kind: "real-arguments",
+    reason:
+      "stores bytes and returns a signed receipt. The chunked upload test tries the owner's token as another member, in another Space and anonymously before the owner writes the part",
+  },
+  {
+    route: "POST /api/artifacts/uploads/:uploadId/complete",
+    kind: "real-arguments",
+    reason:
+      "assembles the file from signed receipts. The chunked upload test reuses the owner's receipts across users and Spaces, then checks the bytes the owner can download",
+  },
+  {
+    route: "DELETE /api/artifacts/uploads/:uploadId",
+    kind: "real-arguments",
+    reason:
+      "acknowledges a foreign upload without deleting its parts. The chunked upload test checks the staged rows, completes the owner's file and aborts a separate upload as its owner",
+  },
+  {
     route: "GET /api/v1/bot-avatars/:spaceId/:botId/:version",
     kind: "real-arguments",
     reason:

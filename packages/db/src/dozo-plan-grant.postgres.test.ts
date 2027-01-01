@@ -1,4 +1,9 @@
-import { BYOK_TIERS, TRIAL_SANDBOX_ALLOWANCE_CENTS } from "@rakazo/contracts";
+import {
+  BYOK_TIERS,
+  CREDITS_SANDBOX_ALLOWANCE_PERCENT,
+  SPEECH_ALLOWANCE_PERCENT,
+  TRIAL_SANDBOX_ALLOWANCE_CENTS,
+} from "@rakazo/contracts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { syncBillingSnapshot } from "./billing/billing.js";
 import {
@@ -8,7 +13,11 @@ import {
   legacyComputerAllowanceLeft,
 } from "./billing/computer-holds.js";
 import { planComputerSize } from "./billing/computer-sizes.js";
-import { sandboxAllowancePlan, sandboxRunHours } from "./billing/dozo-allowance.js";
+import {
+  sandboxAllowancePlan,
+  sandboxRunHours,
+  speechAllowancePlan,
+} from "./billing/dozo-allowance.js";
 import { mediaPayer, serviceAllowance } from "./billing/dozo-service-allowance.js";
 import { releaseMediaHold, reserveMediaHold, settleMediaHold } from "./billing/media-holds.js";
 import { reconcileCreditPurchase } from "./billing/model-credits.js";
@@ -200,8 +209,11 @@ describePostgres("a plan granted by hand (PostgreSQL)", () => {
     await owner.billingAccount.update({
       where,
       data: {
-        subscriptionId: "apple_existing", storePurchaseToken: org.id, byokInterval: "year",
-        currentPeriodStartsAt: new Date("2027-03-31T15:00:00Z"), currentPeriodEndsAt: end,
+        subscriptionId: "apple_existing",
+        storePurchaseToken: org.id,
+        byokInterval: "year",
+        currentPeriodStartsAt: new Date("2027-03-31T15:00:00Z"),
+        currentPeriodEndsAt: end,
       },
     });
     const run = { spaceId: org.spaceId, userId, computerId: org.computerId, kind: "boat" };
@@ -217,31 +229,40 @@ describePostgres("a plan granted by hand (PostgreSQL)", () => {
         { ...where, createdAt: new Date(end.getTime() - 1) },
         { ...where, createdAt: end },
       ].map((event, i) => ({
-        ...event, kind: "computer_allowance_granted", source: `computer-allowance:${org.id}-${i}`,
+        ...event,
+        kind: "computer_allowance_granted",
+        source: `computer-allowance:${org.id}-${i}`,
         details: { amountCents: 10, by: "operator" },
       })),
     });
     const read = (at: Date) =>
       asMember(org.spaceId)(() => legacyComputerAllowanceLeft(prisma, org.id, at));
     expect(await read(end)).toMatchObject({
-      limitMicros: 20_200_000, usedMicros: 20_000_000, remainingMicros: 200_000n,
-      resetsAt: null, expiry: deadline,
+      limitMicros: 20_200_000,
+      usedMicros: 20_000_000,
+      remainingMicros: 200_000n,
+      resetsAt: null,
+      expiry: deadline,
     });
     await owner.computerRun.create({ data: { ...run, startedAt: end } });
     expect(await read(during)).toMatchObject({ usedMicros: 20_020_000, remainingMicros: 180_000n });
     expect(await computerTimeLeft(owner, org.computerId, during, 200_000)).toEqual({
-      usedUp: false, checkAt: deadline,
+      usedUp: false,
+      checkAt: deadline,
     });
     expect(await read(deadline)).toMatchObject({ limitMicros: 0, remainingMicros: 0n });
     expect(await computerTimeLeft(owner, org.computerId, deadline, 200_000)).toEqual({
-      usedUp: true, checkAt: deadline,
+      usedUp: true,
+      checkAt: deadline,
     });
     await owner.billingAccount.update({
       where,
       data: { currentPeriodStartsAt: end, currentPeriodEndsAt: new Date("2029-03-31T15:00:00Z") },
     });
     expect(await read(deadline)).toMatchObject({
-      limitMicros: 20_100_000, usedMicros: 50_000, remainingMicros: 20_050_000n,
+      limitMicros: 20_100_000,
+      usedMicros: 50_000,
+      remainingMicros: 20_050_000n,
     });
     expect(await owner.billingEntry.count({ where })).toBe(0);
   });
@@ -251,25 +272,50 @@ describePostgres("a plan granted by hand (PostgreSQL)", () => {
     const where = { organizationId: org.id };
     const { spaceId } = org;
     const bot = await owner.bot.create({
-      data: { spaceId, userId, name: "Test", color: "ink", thread: { create: { spaceId, userId } } },
+      data: {
+        spaceId,
+        userId,
+        name: "Test",
+        color: "ink",
+        thread: { create: { spaceId, userId } },
+      },
       include: { thread: true },
     });
     const billedFrom = new Date("2028-03-01T00:00:00Z");
     const heldUntil = new Date(billedFrom.getTime() + 10 * 60_000);
     const endedAt = new Date(billedFrom.getTime() + 15 * 60_000);
     const data = {
-      spaceId, userId, botId: bot.id, billedFrom, heldUntil, hourlyPriceMicros: 360_000n,
+      spaceId,
+      userId,
+      botId: bot.id,
+      billedFrom,
+      heldUntil,
+      hourlyPriceMicros: 360_000n,
     };
     const { id } = await owner.meetingSession.create({
       data: {
-        ...data, provider: "test", platform: "zoom", status: "joined", externalId: org.id, expiresAt: endedAt,
+        ...data,
+        provider: "test",
+        platform: "zoom",
+        status: "joined",
+        externalId: org.id,
+        expiresAt: endedAt,
       },
     });
     await owner.phoneCall.create({
       data: {
-        ...data, id, threadId: bot.thread!.id, runId: "run", provider: "test",
-        toNumber: "+14155550100", toLabel: "Test", goal: "Test", status: "connected",
-        connectedAt: billedFrom, streamTokenHash: "test", maxSeconds: 3600,
+        ...data,
+        id,
+        threadId: bot.thread!.id,
+        runId: "run",
+        provider: "test",
+        toNumber: "+14155550100",
+        toLabel: "Test",
+        goal: "Test",
+        status: "connected",
+        connectedAt: billedFrom,
+        streamTokenHash: "test",
+        maxSeconds: 3600,
       },
     });
     // A previous release reserved ten minutes of the meeting, but nothing for the call.
@@ -277,19 +323,35 @@ describePostgres("a plan granted by hand (PostgreSQL)", () => {
     const lotId = `lot:${id}`;
     await owner.modelCreditAccount.update({ where, data: { balanceMicros: 440_000n } });
     await owner.modelCreditLot.create({
-      data: { ...where, id: lotId, amountMicros: 500_000n, availableMicros: 440_000n, usedMicros: 60_000n },
+      data: {
+        ...where,
+        id: lotId,
+        amountMicros: 500_000n,
+        availableMicros: 440_000n,
+        usedMicros: 60_000n,
+      },
     });
     await owner.billingEntry.create({
       data: {
-        ...where, id: callId, source: `call:${callId}`, callId, kind: "meeting",
-        amountMicros: -60_000n, fundedMicros: 60_000n, pending: true, reconciliationState: "pending",
+        ...where,
+        id: callId,
+        source: `call:${callId}`,
+        callId,
+        kind: "meeting",
+        amountMicros: -60_000n,
+        fundedMicros: 60_000n,
+        pending: true,
+        reconciliationState: "pending",
         allocations: [{ lotId, amountMicros: "60000" }],
       },
     });
     for (const kind of ["meeting", "telephony"] as const) {
       expect(await sessionTimeLeft(owner, kind, id, 0, heldUntil)).toBeNull();
     }
-    await owner.meetingSession.update({ where: { id }, data: { status: "ended", closedAt: endedAt } });
+    await owner.meetingSession.update({
+      where: { id },
+      data: { status: "ended", closedAt: endedAt },
+    });
     await owner.phoneCall.update({ where: { id }, data: { status: "ended", endedAt } });
     for (const kind of ["meeting", "telephony"] as const) {
       await settleSession(owner, kind, id);
@@ -298,8 +360,43 @@ describePostgres("a plan granted by hand (PostgreSQL)", () => {
     expect(await owner.billingEntry.findMany({ where })).toMatchObject([
       { id: callId, amountMicros: -60_000n, pending: false, reconciliationState: "complete" },
     ]);
-    expect((await owner.modelCreditAccount.findUniqueOrThrow({ where })).balanceMicros).toBe(440_000n);
-    expect((await owner.phoneCall.findUniqueOrThrow({ where: { id } })).settledAt).toBeInstanceOf(Date);
+    expect((await owner.modelCreditAccount.findUniqueOrThrow({ where })).balanceMicros).toBe(
+      440_000n,
+    );
+    expect((await owner.phoneCall.findUniqueOrThrow({ where: { id } })).settledAt).toBeInstanceOf(
+      Date,
+    );
+  });
+
+  it("counts only eligible grants and starts each service at its first eligible grant", async () => {
+    const { id: organizationId } = await organization();
+    await owner.modelCreditAccount.update({ where: { organizationId }, data: { mode: "credits" } });
+    const now = new Date();
+    const email = `${organizationId}@example.test`;
+    const grantFor = (daysAgo: number, creditCents: number, ...allowedKinds: string[]) => ({
+      organizationId,
+      email,
+      creditCents,
+      allowedKinds,
+      appliedAt: new Date(now.getTime() - daysAgo * DAY),
+    });
+    const computer = grantFor(3, 500, "computer");
+    const speech = grantFor(2, 200, "model", "speech");
+    try {
+      await owner.accessGrant.createMany({
+        data: [grantFor(4, 900, "model"), computer, speech, grantFor(1, 100)],
+      });
+      expect(await sandboxAllowancePlan(owner, organizationId, now)).toMatchObject({
+        since: computer.appliedAt,
+        limitCents: 6 * CREDITS_SANDBOX_ALLOWANCE_PERCENT,
+      });
+      expect(await speechAllowancePlan(owner, organizationId, now)).toMatchObject({
+        since: speech.appliedAt,
+        limitMicros: 30_000n * BigInt(SPEECH_ALLOWANCE_PERCENT),
+      });
+    } finally {
+      await owner.accessGrant.deleteMany({ where: { organizationId } });
+    }
   });
 
   it("never turns a wallet top-up into computer hours, including after the paid plan runs out", async () => {
@@ -345,11 +442,15 @@ describePostgres("a plan granted by hand (PostgreSQL)", () => {
         details: { amountCents: 20, by: "operator" },
       },
     });
-    expect((await fundableComputerAllowance(owner, org.id, userId, now))?.fundsMicros).toBe(200_000n);
+    expect((await fundableComputerAllowance(owner, org.id, userId, now))?.fundsMicros).toBe(
+      200_000n,
+    );
     expect((await computerTimeLeft(owner, org.computerId, now, price))?.usedUp).toBe(false);
     const end = new Date(now.getTime() + 3_600_000);
     expect((await computerTimeLeft(owner, org.computerId, end, price))?.usedUp).toBe(true);
-    expect((await owner.modelCreditAccount.findUniqueOrThrow({ where })).balanceMicros).toBe(5_000_000n);
+    expect((await owner.modelCreditAccount.findUniqueOrThrow({ where })).balanceMicros).toBe(
+      5_000_000n,
+    );
     expect(await owner.billingEntry.count({ where: { ...where, kind: "computer" } })).toBe(0);
   });
 
@@ -363,14 +464,26 @@ describePostgres("a plan granted by hand (PostgreSQL)", () => {
     const callId = `computer:${org.computerId}:${startedAt.getTime()}:${billedFrom.getTime()}`;
     await owner.computerRun.create({
       data: {
-        computerId: org.computerId, spaceId: org.spaceId, userId, kind: "boat",
-        startedAt, endedAt, billedFrom, hourlyPriceMicros: 200_000n, settledAt: endedAt,
+        computerId: org.computerId,
+        spaceId: org.spaceId,
+        userId,
+        kind: "boat",
+        startedAt,
+        endedAt,
+        billedFrom,
+        hourlyPriceMicros: 200_000n,
+        settledAt: endedAt,
       },
     });
     await owner.billingEntry.create({
       data: {
-        id: callId, callId, source: `call:${callId}`, organizationId: org.id, kind: "computer",
-        amountMicros: -200_000n, fundedMicros: 200_000n,
+        id: callId,
+        callId,
+        source: `call:${callId}`,
+        organizationId: org.id,
+        kind: "computer",
+        amountMicros: -200_000n,
+        fundedMicros: 200_000n,
       },
     });
     expect(await sandboxRunHours(owner, org.id, since, endedAt)).toMatchObject([
@@ -383,7 +496,13 @@ describePostgres("a plan granted by hand (PostgreSQL)", () => {
     const team = await organization();
     const createdAt = new Date();
     await owner.space.update({ where: { id: personal.spaceId }, data: { isDefault: true } });
-    const actor = { spaceId: team.spaceId, userId: adminId, runId: "run", botId: "bot", provider: "test" };
+    const actor = {
+      spaceId: team.spaceId,
+      userId: adminId,
+      runId: "run",
+      botId: "bot",
+      provider: "test",
+    };
     await owner.member.createMany({
       data: [
         { id: personal.id, organizationId: personal.id, userId: adminId, role: "owner", createdAt },
@@ -391,7 +510,13 @@ describePostgres("a plan granted by hand (PostgreSQL)", () => {
       ],
     });
     await owner.spaceMember.create({
-      data: { id: team.id, spaceId: team.spaceId, organizationId: team.id, userId: adminId, createdAt },
+      data: {
+        id: team.id,
+        spaceId: team.spaceId,
+        organizationId: team.id,
+        userId: adminId,
+        createdAt,
+      },
     });
     expect(await mediaPayer(owner, actor)).toBe(personal.id);
     await grant(personal.id, "pro", 3);
@@ -441,9 +566,15 @@ describePostgres("a plan granted by hand (PostgreSQL)", () => {
     const where = { organizationId: org.id };
     expect((await owner.modelCreditAccount.findUniqueOrThrow({ where })).balanceMicros).toBe(0n);
     expect(await owner.modelCreditLot.count({ where })).toBe(0);
-    expect((await owner.billingEntry.aggregate({ where, _sum: { amountMicros: true } }))._sum.amountMicros).toBe(0n);
+    expect(
+      (await owner.billingEntry.aggregate({ where, _sum: { amountMicros: true } }))._sum
+        .amountMicros,
+    ).toBe(0n);
     expect(await owner.billingEntry.findUnique({ where: { id: `media:${job}` } })).toMatchObject({
-      ...actor, organizationId: org.id, amountMicros: -500_000n, pending: false,
+      ...actor,
+      organizationId: org.id,
+      amountMicros: -500_000n,
+      pending: false,
     });
     await owner.member.update({ where: { id: org.id }, data: { monthlyCreditBudgetCents: 50 } });
     await expect(reserve("image", `${org.id}-budget`, 1)).rejects.toMatchObject({

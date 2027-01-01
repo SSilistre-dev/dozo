@@ -55,8 +55,8 @@ function rect(x: number, y: number) {
 
 function eyeShift(form: HTMLFormElement) {
   const eyes = form.querySelector<SVGGElement>(".dd-eyes");
-  const match = eyes?.style.transform.match(/translate\(([-\d.]+)px,\s*([-\d.]+)px\)/);
-  return match ? { x: Number(match[1]), y: Number(match[2]) } : null;
+  const match = eyes?.style.transform.match(/translate\(([-\d.]+)px(?:,\s*([-\d.]+)px)?\)/);
+  return match ? { x: Number(match[1]), y: Number(match[2] ?? 0) } : null;
 }
 
 beforeEach(() => {
@@ -228,7 +228,7 @@ describe("the sign-in dragon", () => {
     const remove = vi.spyOn(window, "removeEventListener");
     const { unmount } = mount(<DozoAuthDragon />);
     unmount();
-    expect(remove.mock.calls.some(([type]) => type === "pointermove")).toBe(true);
+    expect(remove).toHaveBeenCalledWith("pointermove", expect.any(Function));
     expect(form.querySelector(".dozo-dragon-signin")).toBeNull();
     expect(vi.getTimerCount()).toBe(0);
   });

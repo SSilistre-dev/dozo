@@ -162,9 +162,7 @@ export function abortReason(signal: AbortSignal) {
   return signal.reason instanceof Error ? signal.reason : new RelayMuxError("aborted");
 }
 
-export function message(error: unknown) {
-  return error instanceof Error ? error.message : String(error);
-}
+export { errorMessage as message } from "./primitives/user-error.js";
 
 export function join(parts: Uint8Array[], size: number) {
   const out = new Uint8Array(size);

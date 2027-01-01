@@ -2,10 +2,10 @@ import { useLingui } from "@lingui/react/macro";
 import type { DozoRevisionConfirmed } from "@rakazo/contracts";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { useState } from "react";
-import { ScrollView, StyleSheet, Text, TextInput } from "react-native";
+import { ScrollView, StyleSheet, TextInput } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { ErrorText } from "../components/ui/error-text";
 import { errorText } from "../lib/api/user-error";
-import { mobileTokens } from "../lib/appearance/appearance";
 import {
   askAgain,
   confirmRemoval,
@@ -82,9 +82,7 @@ export default function DozoEditMessage() {
           style={styles.editor}
         />
         {edit.error && !askedAgain ? (
-          <Text accessibilityRole="alert" style={styles.error}>
-            {errorText(edit.error, t`Try again.`)}
-          </Text>
+          <ErrorText>{errorText(edit.error, t`Try again.`)}</ErrorText>
         ) : null}
       </ScrollView>
     </SafeAreaView>
@@ -104,6 +102,5 @@ function createStyles() {
       fontSize: 15,
       lineHeight: 21,
     },
-    error: { color: mobileTokens().destructive, fontSize: 13 },
   });
 }

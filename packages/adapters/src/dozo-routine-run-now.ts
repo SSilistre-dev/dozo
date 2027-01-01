@@ -1,6 +1,7 @@
 import type { JobPublisher } from "@rakazo/adapter-kit";
 import {
   ACTIVE_RUN_STATUSES,
+  filterSkillsForBot,
   formatSkillRunPrompt,
   promptInvokesSkill,
   routineSkillSnapshot,
@@ -103,7 +104,13 @@ export async function startRoutineRunNow(
   if (refused) return { error: refused };
   const bot = await prisma.bot.findFirst({
     where: { id: routine.botId, spaceId: routine.spaceId, archivedAt: null },
-    select: { id: true, conversationMode: true, thread: { select: { id: true } } },
+    select: {
+      id: true,
+      conversationMode: true,
+      allSkills: true,
+      allowedSkillIds: true,
+      thread: { select: { id: true } },
+    },
   });
   if (!bot?.thread) return { error: "Schedule not found." };
   // A formerly shared schedule can still name another member. Only a live group may remain
@@ -158,7 +165,7 @@ export async function startRoutineRunNow(
         select: { prompt: true, modelProvider: true, modelId: true, thinkingLevel: true },
       });
       if (!current) return null;
-      const snapshot = routineSkillSnapshot(current.prompt, skills);
+      const snapshot = routineSkillSnapshot(current.prompt, filterSkillsForBot(skills, bot));
       const match = taught.find((skill) =>
         promptInvokesSkill(current.prompt, skill.name || skill.goal),
       );

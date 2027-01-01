@@ -75,6 +75,7 @@ describePostgres("using a bot's extra chat (PostgreSQL)", () => {
         screenProxySecret: "fake-test-secret",
         sandboxProvider: "fake",
       },
+      artifacts: { put: async () => ({ id: randomUUID() }) },
       events: createThreadEvents(prisma),
       jobs: {
         enqueue: vi.fn(),
@@ -900,14 +901,10 @@ describePostgres("using a bot's extra chat (PostgreSQL)", () => {
       mimeType: "text/plain",
       contentBase64: Buffer.from("bed").toString("base64"),
     };
-    const file = await runAsTenant(actor, () =>
-      createOwnedArtifact(
-        { prisma, artifacts: { put: async () => ({ id: randomUUID() }) } as never },
-        actor,
-        upload,
-      ),
-    );
-    expect(await system.artifact.findUnique({ where: { id: file.id } })).toMatchObject({
+    const file = await call(actor, "artifacts/create", upload);
+    expect(file.status).toBe(200);
+    const id = file.json.id as string;
+    expect(await system.artifact.findUnique({ where: { id } })).toMatchObject({
       memberUserId: actor.userId,
     });
 
@@ -923,6 +920,10 @@ describePostgres("using a bot's extra chat (PostgreSQL)", () => {
       200,
     );
     expect((await call(theirs.actor, "threads/get", side)).status).not.toBe(200);
+    const wrongBot = { ...upload, botId: second.id };
+    expect((await call(actor, "artifacts/create", wrongBot)).status).not.toBe(200);
+    const foreign = { ...upload, botId: theirs.botId };
+    expect((await call(theirs.actor, "artifacts/create", foreign)).status).not.toBe(200);
     expect(
       (await call(theirs.actor, "threads/get", { botId: theirs.botId, sideThreadId })).status,
     ).not.toBe(200);
@@ -943,6 +944,8 @@ describePostgres("using a bot's extra chat (PostgreSQL)", () => {
     // An archived chat takes nothing new, and deleting the chat deletes its side chats.
     await call(actor, "dozoChats/archive", { chatId, archived: true });
     expect((await send(actor, side, "Still there?")).status).not.toBe(200);
+    expect((await call(actor, "artifacts/create", upload)).status).not.toBe(200);
+    expect(await system.artifact.count({ where: { spaceId: actor.spaceId } })).toBe(1);
     await system.thread.delete({ where: { id: chatId } });
     expect(await system.thread.findUnique({ where: { id: sideThreadId } })).toBeNull();
   });

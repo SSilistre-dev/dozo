@@ -1,4 +1,5 @@
 import type { Actor } from "@rakazo/contracts";
+import { errorMessage } from "@rakazo/core";
 import { getLogger } from "@rakazo/logging";
 import * as z from "zod";
 import { teachClickLabelInstructions, teachClickLabelPrompt } from "./dozo-teach-labels.prompt.js";
@@ -77,7 +78,7 @@ export function createTeachClickLabeller(deps: TeachModelDeps): TeachClickLabell
       return labels;
     } catch (error) {
       getLogger().warn("teach click labels failed", {
-        reason: error instanceof Error ? error.message : String(error),
+        reason: errorMessage(error),
       });
       return null;
     }

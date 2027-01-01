@@ -1,5 +1,6 @@
 import { createHmac, randomUUID } from "node:crypto";
 import type { TransactionalEmailProvider } from "@rakazo/adapter-kit";
+import { HOUR_MS } from "@rakazo/core";
 import { sha256Hex } from "@rakazo/core/node/opaque-token";
 import { secretEquals } from "@rakazo/core/node/secret-equals";
 import type { PrismaClient } from "@rakazo/db";
@@ -29,7 +30,6 @@ export const MARK_LIFETIME_SECONDS = 7 * 24 * 60 * 60;
 
 /** Mails one address may receive per hour, whoever asks and from wherever. */
 export const VERIFICATION_MAILS_PER_HOUR = 3;
-const HOUR_MS = 60 * 60 * 1000;
 
 function sign(secret: string, payload: string): Buffer {
   return createHmac("sha256", secret)

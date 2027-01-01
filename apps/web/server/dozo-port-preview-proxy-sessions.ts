@@ -1,3 +1,5 @@
+import type { Listeners } from "@rakazo/core/listeners";
+import { createListeners } from "@rakazo/core/listeners";
 import type { PortPreviewTarget } from "@rakazo/core/node/dozo-port-preview";
 import {
   isPortPreviewTarget,
@@ -80,10 +82,7 @@ export function createPreviewSessions({
 
   const sameTarget = (a: PortPreviewTarget, b: PortPreviewTarget) =>
     a.hostname === b.hostname && a.port === b.port && a.container === b.container;
-  const watched = new Map<
-    string,
-    { ends: Set<() => void>; timer: ReturnType<typeof setTimeout> }
-  >();
+  const watched = new Map<string, { ends: Listeners; timer: ReturnType<typeof setTimeout> }>();
 
   /**
    * Ask again while responses or sockets stay open, once per session and target however many are
@@ -94,10 +93,10 @@ export function createPreviewSessions({
     let entry = watched.get(key);
     if (!entry) {
       let lastYes = performance.now();
-      const ends = new Set<() => void>();
+      const ends = createListeners();
       const endAll = () => {
         watched.delete(key);
-        for (const ended of ends) ended();
+        ends.emit();
       };
       const tick = async () => {
         const result = await authorize(label, token, true);
@@ -120,9 +119,9 @@ export function createPreviewSessions({
       entry = created;
     }
     const current = entry;
-    current.ends.add(end);
+    const unsubscribe = current.ends.subscribe(end);
     return () => {
-      current.ends.delete(end);
+      unsubscribe();
       if (current.ends.size === 0 && watched.get(key) === current) {
         clearTimeout(current.timer);
         watched.delete(key);

@@ -198,6 +198,7 @@ describePostgres("who changes a shared bot's run settings (PostgreSQL)", () => {
     ["teamChatAmbientEnabled", { teamChatAmbientEnabled: false }],
     ["teamChatRules", { teamChatRules: "Answer everything." }],
     ["memoryScope", { memoryScope: "shared" }],
+    ["allSkills", { allSkills: false }],
     ["disabledBuiltinTools", { disabledBuiltinTools: [] }],
   ])("lets only the creator or the space owner change %s", async (_field, patch) => {
     const { owner, member } = await sharedSpace();
@@ -224,6 +225,32 @@ describePostgres("who changes a shared bot's run settings (PostgreSQL)", () => {
       200,
     );
     expect((await call(owner, "bots/update", { botId: membersBot.id, ...patch })).status).toBe(200);
+  });
+
+  it("accepts visible skills only and leaves a restricted bot unchanged on refusal", async () => {
+    const { owner, member } = await sharedSpace();
+    const other = await sharedSpace();
+    const { id: botId } = await newBot(owner, "Chef");
+    async function createSkill(actor: Actor) {
+      const skill = await call(actor, "agentSkills/create", {
+        name: "recipe",
+        description: "Plan a meal",
+        body: "Write the ingredients first.",
+      });
+      expect(skill.status).toBe(200);
+      return (skill.json as { id: string }).id;
+    }
+    const local = await createSkill(owner);
+    const foreign = await createSkill(other.owner);
+    const save = (actor: Actor, allowedSkillIds: string[]) =>
+      call(actor, "bots/update", { botId, allSkills: false, allowedSkillIds });
+    expect((await save(owner, [local])).status).toBe(200);
+    expect((await save(member, [])).status).toBe(403);
+    expect((await save(owner, [local, foreign])).status).toBe(404);
+    expect(await system.bot.findUniqueOrThrow({ where: { id: botId } })).toMatchObject({
+      allSkills: false,
+      allowedSkillIds: [local],
+    });
   });
 
   it("lets any member rename, recolor and organize a shared bot, and resend its settings unchanged", async () => {

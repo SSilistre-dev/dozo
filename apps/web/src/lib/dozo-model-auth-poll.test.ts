@@ -13,19 +13,17 @@ describe("waitForModelOAuth interval", () => {
     completeOAuth.mockReset();
   });
 
-  it("checks again after the interval it was given", async () => {
+  it.each([
+    ["auth-url", 1000],
+    ["device-code", 5000],
+  ] as const)("checks %s again after %i ms", async (mode, interval) => {
     vi.useFakeTimers();
     try {
       completeOAuth.mockResolvedValueOnce({ status: "pending" });
       completeOAuth.mockResolvedValueOnce({ status: "ready" });
-      const waiting = waitForModelOAuth(
-        { loginId: "login-id", expiresInSeconds: 600 },
-        undefined,
-        undefined,
-        1000,
-      );
+      const waiting = waitForModelOAuth({ loginId: "login-id", expiresInSeconds: 600, mode });
 
-      await vi.advanceTimersByTimeAsync(999);
+      await vi.advanceTimersByTimeAsync(interval - 1);
       expect(completeOAuth).toHaveBeenCalledTimes(1);
       await vi.advanceTimersByTimeAsync(1);
       await expect(waiting).resolves.toMatchObject({ status: "ready" });

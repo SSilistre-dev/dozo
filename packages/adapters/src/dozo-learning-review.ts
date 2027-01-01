@@ -186,7 +186,7 @@ export async function reviewLearning(
 ): Promise<"held" | undefined> {
   const bot = await deps.prisma.bot.findFirst({
     where: { id: botId },
-    select: { id: true, spaceId: true, userId: true },
+    select: { id: true, spaceId: true, userId: true, allSkills: true, allowedSkillIds: true },
   });
   if (!bot || (await learningMode(deps.prisma, botId)) === "off") return;
   try {

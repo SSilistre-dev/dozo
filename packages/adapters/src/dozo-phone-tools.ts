@@ -1,6 +1,6 @@
 /** Each phone tool: what a call asks the phone, how its card shows it and what its answer keeps. */
 
-import { containsSecret } from "@rakazo/core";
+import { containsSecret, DAY_MS } from "@rakazo/core";
 import {
   PHONE_CALENDAR_CREATE_TOOL,
   PHONE_CALENDAR_READ_TOOL,
@@ -239,8 +239,6 @@ export function planCall(
 export function isPhoneTool(name: string): boolean {
   return Object.hasOwn(PHONE_TOOLS, name);
 }
-
-const DAY_MS = 24 * 60 * 60 * 1000;
 
 type PhoneInput = { from: string; to: string; query?: string };
 

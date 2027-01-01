@@ -1,5 +1,6 @@
 import type { PhoneEventWrite, PhoneRecurrence, PhoneReminderWrite } from "@rakazo/contracts";
 import { checkPhoneEvent, checkPhoneReminder, oneLineText } from "@rakazo/contracts";
+import { DAY_MS } from "@rakazo/core";
 import type { PhoneRemindersReadRequest } from "./dozo-phone-protocol.js";
 import {
   isoInstant,
@@ -15,7 +16,6 @@ import {
  * the card shows exactly what is sent.
  */
 
-const DAY_MS = 24 * 60 * 60 * 1000;
 type Refused = { error: string };
 /** A value read from the arguments, or why it cannot be. */
 type Read<T> = { value: T } | Refused;

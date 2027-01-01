@@ -39,7 +39,13 @@ export type PlanLimitNotice = { code: PlanLimitCode; text: string; action: PlanL
 /** The part of the billing status the table reads. Absent where the caller has none. */
 export type PlanLimitBilling = Pick<
   BillingStatus,
-  "canManage" | "byokTier" | "byokTiers" | "funding" | "state"
+  | "canManage"
+  | "byokTier"
+  | "byokTiers"
+  | "funding"
+  | "state"
+  | "computerHoursResetAt"
+  | "monthlyAmountCents"
 >;
 
 /**
@@ -155,7 +161,7 @@ export function planHasNoComputer(billing: PlanLimitBilling | null | undefined):
 /**
  * The sentence and action for a limit. Without the billing status the sentence names no plan
  * action. Only a member who manages billing gets the upgrade; others are told to ask the owner.
- * Computer hours on a trial or a credit plan return null: upstream's own copy covers them.
+ * Only trials defer to the trial renewal copy. A credit purchase buys no computer hours.
  * Without the billing status they say only that no hours are left.
  */
 export function planLimitNotice(
@@ -176,7 +182,14 @@ export function planLimitNotice(
     case PLAN_LIMIT_CODES.computerNotInPlan:
     case PLAN_LIMIT_CODES.computerHoursUsed: {
       if (!billing) return notice(PLAN_LIMIT_CODES.computerHoursUsed, copy.noComputerHours);
-      if (billing.state === "trialing" || billing.funding === "credits") return null;
+      if (billing.state === "trialing") return null;
+      if (billing.funding === "credits")
+        return notice(
+          PLAN_LIMIT_CODES.computerHoursUsed,
+          billing.computerHoursResetAt || billing.monthlyAmountCents
+            ? copy.computerHoursUsed
+            : copy.noComputerHours,
+        );
       if (planHasNoComputer(billing))
         return billing.canManage
           ? notice(

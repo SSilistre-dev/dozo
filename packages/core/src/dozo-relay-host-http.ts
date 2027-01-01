@@ -27,6 +27,4 @@ export async function relayHttp(
   return response;
 }
 
-export function message(error: unknown) {
-  return error instanceof Error ? error.message : String(error);
-}
+export { errorMessage as message } from "./primitives/user-error.js";

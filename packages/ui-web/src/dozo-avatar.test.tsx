@@ -373,10 +373,10 @@ function eyesOf(container: HTMLElement) {
 
 function eyeState(eyes: SVGGElement) {
   const match = eyes.style.transform.match(
-    /translate\(([-\d.]+)px,\s*([-\d.]+)px\)\s*scaleY\(([\d.]+)\)/,
+    /translate\(([-\d.]+)px(?:,\s*([-\d.]+)px)?\)\s*scaleY\(([\d.]+)\)/,
   );
   if (!match) throw new Error(`unexpected transform "${eyes.style.transform}"`);
-  return { x: Number(match[1]), y: Number(match[2]), open: Number(match[3]) };
+  return { x: Number(match[1]), y: Number(match[2] ?? 0), open: Number(match[3]) };
 }
 
 function advance(ms: number) {

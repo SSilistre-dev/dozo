@@ -1,6 +1,7 @@
 import type { Actor } from "@rakazo/contracts";
 import { ClientError } from "@rakazo/core";
-import { type createRepos, isUniqueViolation } from "@rakazo/db";
+import type { createRepos } from "@rakazo/db";
+import { isUniqueViolation } from "@rakazo/db";
 
 type CreateBot = ReturnType<typeof createRepos>["createBot"];
 

@@ -133,6 +133,25 @@ describe("validateAttachmentContent", () => {
     ).toThrow(AttachmentValidationError);
   });
 
+  it.each([
+    ["image/avif", 8, "avif", 32],
+    ["audio/opus", 4, "OpusHead", 128],
+    ["video/webm", 4, "webm", 64],
+    ["application/epub+zip", 38, "application/epub+zip", 200],
+    ["application/vnd.oasis.opendocument.text", 38, "application/vnd.oasis.opendocument.text", 200],
+  ] as const)("checks the last allowed signature byte of %s", (type, start, marker, end) => {
+    const sample = (offset: number) => {
+      const bytes = at(offset, marker);
+      bytes.set(VALID[type].subarray(0, start));
+      return bytes;
+    };
+    const last = end - marker.length;
+    expect(() => validateAttachmentContent(type, sample(last))).not.toThrow();
+    expect(() => validateAttachmentContent(type, sample(last + 1))).toThrow(
+      AttachmentValidationError,
+    );
+  });
+
   it("refuses a type that does not match the file's extension", () => {
     expect(() =>
       validateAttachmentContent("application/gzip", VALID["application/gzip"], "a.zip"),

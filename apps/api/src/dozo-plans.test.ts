@@ -1,8 +1,4 @@
-import type {
-  BillingSubscriptionSnapshot,
-  SandboxProvider,
-  StoreBillingProvider,
-} from "@rakazo/adapter-kit";
+import type { SandboxProvider, StoreBillingProvider } from "@rakazo/adapter-kit";
 import { BillingEmulator, sandboxAllowanceUsedUp } from "@rakazo/adapters";
 import type * as Contracts from "@rakazo/contracts";
 import type { Actor, ByokTier } from "@rakazo/contracts";
@@ -81,9 +77,10 @@ vi.mock("@rakazo/db", async (original) => ({
   syncBillingSnapshot: async (
     _prisma: unknown,
     _customerId: string,
-    load: () => Promise<BillingSubscriptionSnapshot | null>,
+    load: Parameters<typeof Db.syncBillingSnapshot>[2],
   ) => {
-    const snapshot = await load();
+    const loaded = await load();
+    const snapshot = loaded && "snapshot" in loaded ? loaded.snapshot : loaded;
     if (!store.account) return null;
     const previous = { ...store.account };
     Object.assign(store.account, {
@@ -274,7 +271,9 @@ describe("displayed allowances", () => {
       computerHoursResetAt: resetsAt.toISOString(),
       media: { limitCents: 100, leftCents: 99 },
     });
-    expect(statusServiceBalances(null, { limitMicros: 0n, leftMicros: 0n }, 200_000, false)).toEqual({
+    expect(
+      statusServiceBalances(null, { limitMicros: 0n, leftMicros: 0n }, 200_000, false),
+    ).toEqual({
       computerHoursLeft: null,
       computerHoursResetAt: null,
     });

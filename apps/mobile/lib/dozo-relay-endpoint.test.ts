@@ -16,7 +16,7 @@ const computer = relayOrigin("ab".repeat(16));
 describe("endpoint helpers with a paired computer", () => {
   it("leaves direct uploads alone and keeps each paired upload under both limits", () => {
     const mib = 1024 * 1024;
-    expect(relayAttachmentMaxBytes(undefined, ATTACHMENT_MAX_BYTES)).toBe(50 * mib);
+    expect(relayAttachmentMaxBytes(undefined, ATTACHMENT_MAX_BYTES)).toBe(ATTACHMENT_MAX_BYTES);
     expect(relayAttachmentMaxBytes("https://app.example.invalid", 52 * mib)).toBe(52 * mib);
     expect(relayAttachmentMaxBytes(computer, 10 * mib)).toBe(10 * mib);
     const max = relayAttachmentMaxBytes(`${computer}/`, ATTACHMENT_MAX_BYTES);

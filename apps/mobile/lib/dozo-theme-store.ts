@@ -1,7 +1,29 @@
+import type { ColorTokens, ResolvedAppearance } from "@rakazo/ui-tokens";
+import type { CustomThemeDefinition, UiThemeSelection } from "@rakazo/ui-tokens/custom-theme";
+import { tokensForThemeSelection as presetTokens } from "@rakazo/ui-tokens/custom-theme";
 import { dozoTheme } from "@rakazo/ui-tokens/dozo-themes";
 import * as SecureStore from "expo-secure-store";
+import {
+  getCachedCustomTheme,
+  getCachedThemePreference,
+  getThemeSnapshotVersion as presetVersion,
+  setThemePreference as setPreset,
+} from "./appearance/ui-theme";
 import type { DozoBubble } from "./dozo-theme";
-import { getDozoBubble, getDozoTheme, setDozoChoice } from "./dozo-theme";
+import {
+  dozoThemeKey,
+  tokensForAppearance as dozoTokens,
+  getDozoBubble,
+  getDozoTheme,
+  setDozoChoice,
+} from "./dozo-theme";
+
+export {
+  getCachedCustomTheme,
+  getCachedThemePreference,
+  hasSavedCustomTheme,
+  setCustomTheme,
+} from "./appearance/ui-theme";
 
 // Where the named theme and the message colour are kept on this device, under the names the web app
 // uses. The theme's tone is stored as upstream's Light or Dark choice, as on the web, so a name that
@@ -26,9 +48,8 @@ function store(key: string, value: string | null) {
 }
 
 /**
- * Reads both choices once the stored Light or Dark is known. A theme counts only beside its own
- * tone. Subscribers hear of it only when something changed. Never throws: with no store the plain
- * palettes stay.
+ * A named theme counts only beside its tone in Default. Presets and Custom keep the
+ * independent message color even when a previous name is still on disk.
  */
 export async function loadDozoTheme(preference: string): Promise<void> {
   try {
@@ -36,7 +57,7 @@ export async function loadDozoTheme(preference: string): Promise<void> {
       SecureStore.getItemAsync(DOZO_THEME_STORAGE_KEY),
       SecureStore.getItemAsync(DOZO_BUBBLE_STORAGE_KEY),
     ]);
-    const theme = dozoTheme(id);
+    const theme = getCachedThemePreference() === "default" ? dozoTheme(id) : undefined;
     const next = theme && theme.tone === preference ? theme : undefined;
     const bubble = stored === "neutral" ? "neutral" : "bot";
     if (next !== getDozoTheme() || bubble !== getDozoBubble())
@@ -49,8 +70,46 @@ export async function loadDozoTheme(preference: string): Promise<void> {
 /** Marks the named theme (null: none) and stores it. The caller sets the tone beside it. */
 export function setDozoTheme(id: string | null): void {
   const theme = dozoTheme(id);
+  if (theme && getCachedThemePreference() !== "default") void setPreset("default");
   store(DOZO_THEME_STORAGE_KEY, theme ? theme.id : null);
   setDozoChoice({ theme });
+}
+
+/** Theme picks supersede a named palette without discarding the saved custom colors. */
+export function setThemePreference(theme: UiThemeSelection) {
+  if (getDozoTheme() || theme === "default") setDozoTheme(null);
+  return setPreset(theme);
+}
+
+export function getThemeSnapshotVersion() {
+  return `${presetVersion()}:${dozoThemeKey()}`;
+}
+
+// Navigation depends on palette identity. Each edit replaces the immutable custom definition.
+const customPalettes = {
+  dark: new WeakMap<CustomThemeDefinition, ColorTokens>(),
+  light: new WeakMap<CustomThemeDefinition, ColorTokens>(),
+};
+
+/** The same palette for the app, its settings preview and Android's native sheets. */
+export function tokensForThemeSelection(
+  theme: UiThemeSelection,
+  appearance: ResolvedAppearance,
+  custom: CustomThemeDefinition,
+) {
+  if (theme === "default") return dozoTokens(appearance);
+  if (theme !== "custom") return presetTokens(theme, appearance);
+  const palettes = customPalettes[appearance];
+  let tokens = palettes.get(custom);
+  if (!tokens) {
+    tokens = presetTokens(theme, appearance, custom);
+    palettes.set(custom, tokens);
+  }
+  return tokens;
+}
+
+export function tokensForAppearance(appearance: ResolvedAppearance) {
+  return tokensForThemeSelection(getCachedThemePreference(), appearance, getCachedCustomTheme());
 }
 
 export function setDozoBubble(bubble: DozoBubble): void {

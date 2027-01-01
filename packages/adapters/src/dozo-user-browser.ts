@@ -1,5 +1,5 @@
 import type { AgentToolExecutionResult, ComputerRef } from "@rakazo/adapter-kit";
-import { redactSecrets } from "@rakazo/core";
+import { errorMessage, redactSecrets } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging";
 import {
   browserActFromTool,
@@ -136,7 +136,7 @@ async function userBrowserTool(ctx: RunContext, call: ToolCall, route: Route) {
             })();
   } catch (error) {
     if (signal.aborted) throw error;
-    const reason = redactSecrets(error instanceof Error ? error.message : "failed", ctx.secrets);
+    const reason = redactSecrets(errorMessage(error, "failed"), ctx.secrets);
     return call.finish({ error: `The browser on the user's computer did not finish: ${reason}` });
   }
   const page = redactBrowserResult(result, [...ctx.secrets]) as {
@@ -235,7 +235,7 @@ export async function userBrowserSignIn(ctx: RunContext, call: ToolCall) {
     return call.finish({ site: asked.site, signedIn: answer.signedIn === true });
   } catch (error) {
     if (signal.aborted) throw error;
-    const reason = redactSecrets(error instanceof Error ? error.message : "failed", ctx.secrets);
+    const reason = redactSecrets(errorMessage(error, "failed"), ctx.secrets);
     return call.finish({ error: `The user's computer did not finish the sign-in: ${reason}` });
   }
 }

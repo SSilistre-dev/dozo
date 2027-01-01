@@ -1,25 +1,48 @@
 import { dozoFileCheck } from "@rakazo/contracts";
-import { validateAttachmentContent } from "@rakazo/core";
+import { dozoSignatureBytes, validateAttachmentContent } from "@rakazo/core";
 
-/**
- * An upload's bytes on their way to storage. A file of a type the fork added is held until all of
- * it has arrived and passed the content check (`validateAttachmentContent`), so one whose bytes are
- * not its type fails the stream before storage has any of it. Every other type passes through as
- * it arrives. The stream handed in already stops at the upload size limit, which bounds what is
- * held here.
- */
+/** No bytes reach storage until the file's entire check, including its name, has passed. */
 export async function* dozoCheckedUpload(
   bytes: AsyncIterable<Uint8Array>,
   mimeType: string,
   name: string,
 ): AsyncGenerator<Uint8Array> {
-  if (!dozoFileCheck(mimeType.replace(/;.*$/s, "").trim().toLowerCase())) {
+  const check = dozoFileCheck(mimeType.replace(/;.*$/s, "").trim().toLowerCase());
+  if (!check) {
     yield* bytes;
     return;
   }
-  const chunks: Uint8Array[] = [];
-  for await (const chunk of bytes) chunks.push(chunk);
-  const whole = Buffer.concat(chunks);
-  validateAttachmentContent(mimeType, whole, name);
-  yield whole;
+
+  const length = dozoSignatureBytes(check);
+  if (length === undefined) {
+    const chunks: Uint8Array[] = [];
+    for await (const chunk of bytes) chunks.push(chunk);
+    const whole = Buffer.concat(chunks);
+    chunks.length = 0;
+    validateAttachmentContent(mimeType, whole, name);
+    yield whole;
+    return;
+  }
+
+  const head = new Uint8Array(length);
+  let used = 0;
+  for await (const chunk of bytes) {
+    if (used === length) {
+      yield chunk;
+      continue;
+    }
+    const take = Math.min(length - used, chunk.byteLength);
+    head.set(chunk.subarray(0, take), used);
+    used += take;
+    if (used < length) continue;
+    validateAttachmentContent(mimeType, head, name);
+    yield head;
+    if (take < chunk.byteLength) yield chunk.subarray(take);
+  }
+  // Some signatures allow short files. Never let zero padding complete a truncated signature.
+  if (used < length) {
+    const short = head.subarray(0, used);
+    validateAttachmentContent(mimeType, short, name);
+    yield short;
+  }
 }

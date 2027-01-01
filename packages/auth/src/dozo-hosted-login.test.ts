@@ -423,13 +423,14 @@ describe("what stays open in legacy mode", () => {
 
 describe("the install lock", () => {
   it("runs the work inside a transaction that holds a Postgres advisory lock", async () => {
-    const executeRaw = vi.fn(async (_sql: TemplateStringsArray) => 1);
+    const queryRaw = vi.fn(async (_sql: TemplateStringsArray, _key: string) => []);
     const transaction = vi.fn(async (work: (tx: unknown) => Promise<unknown>, _options: unknown) =>
-      work({ $executeRaw: executeRaw }),
+      work({ $queryRaw: queryRaw }),
     );
     const lock = installLock({ $transaction: transaction } as never);
     expect(await lock(async () => "done")).toBe("done");
-    expect(executeRaw.mock.calls[0]?.[0].join("")).toContain("pg_advisory_xact_lock");
+    expect(queryRaw.mock.calls[0]?.[0].join("?")).toContain("pg_advisory_xact_lock(hashtext(?))");
+    expect(queryRaw.mock.calls[0]?.[1]).toBe("dozo:hosted-login");
     expect(transaction.mock.calls[0]?.[1]).toEqual({ timeout: 30_000 });
   });
 });

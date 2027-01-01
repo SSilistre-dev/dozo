@@ -1,7 +1,9 @@
+import { createListeners } from "@rakazo/core/listeners";
 import { bestEffort } from "@rakazo/logging/best-effort";
 import * as SecureStore from "expo-secure-store";
 import { AppState } from "react-native";
-import { type DozoAppLockSetting, lockOnReturn, readAppLockSetting } from "./dozo-app-lock-timing";
+import type { DozoAppLockSetting } from "./dozo-app-lock-timing";
+import { lockOnReturn, readAppLockSetting } from "./dozo-app-lock-timing";
 
 /**
  * App lock: Face ID, Touch ID or the device passcode when the app opens, and again after it has
@@ -22,20 +24,15 @@ type State = {
 
 let state: State = { setting: undefined, locked: false, authenticating: false };
 let awaySince: number | null = null;
-const listeners = new Set<() => void>();
+const listeners = createListeners();
 
 function update(next: Partial<State>) {
   state = { ...state, ...next };
-  for (const listener of listeners) listener();
+  listeners.emit();
 }
 
 export const appLockState = () => state;
-export function subscribeAppLock(listener: () => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
+export const subscribeAppLock = listeners.subscribe;
 
 /**
  * Read at import, so the answer is in before the splash screen goes. The keychain refuses while

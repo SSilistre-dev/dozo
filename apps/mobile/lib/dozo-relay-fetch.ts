@@ -1,6 +1,7 @@
 import { RelayAppPairingSchema } from "@rakazo/contracts";
 import type { RelayWebSocket } from "@rakazo/core";
 import { decodeRelayBytes, RelayHttpError, relayApprovalCode } from "@rakazo/core";
+import { createListeners } from "@rakazo/core/listeners";
 import { getRandomValues } from "expo-crypto";
 import * as SecureStore from "expo-secure-store";
 import type {
@@ -122,10 +123,7 @@ const connections = new Map<string, RelayConnection>();
 let restored: Promise<void> | null = null;
 /** Computers that removed this phone, until it pairs again. */
 const gone = new Set<string>();
-const listeners = new Set<() => void>();
-const changed = () => {
-  for (const listener of [...listeners]) listener();
-};
+const listeners = createListeners();
 
 export function isRelayGone(origin: string) {
   return gone.has(origin);
@@ -137,12 +135,7 @@ export function isRelayComputerOffline(origin: string) {
 }
 
 /** Called when a computer removed this phone, or connected to the relay or left it. */
-export function subscribeRelayState(listener: () => void) {
-  listeners.add(listener);
-  return () => {
-    listeners.delete(listener);
-  };
-}
+export const subscribeRelayState = listeners.subscribe;
 
 /** The stored pairing's connection, made on the first request for it. */
 function restore(store: RelayPairingStore, deps: RelayDeps) {
@@ -168,12 +161,12 @@ export function adoptRelayConnection(
   connection.onGone = () => {
     forgetRelayConnection(connection.origin);
     gone.add(connection.origin);
-    changed();
+    listeners.emit();
     void store.load().then((stored) => {
       if (stored?.channel === connection.channel) return store.clear();
     });
   };
-  connection.onPresence = changed;
+  connection.onPresence = listeners.emit;
   gone.delete(connection.origin);
   connections.set(connection.origin, connection);
 }

@@ -13,8 +13,8 @@ import { Prisma } from "../database/client.js";
 import { runAsSystem } from "../database/row-security.js";
 import {
   DOZO_PLAN_GRANT_SELECT,
-  grantInForce,
   grantedAllowanceCents,
+  grantInForce,
   paidTierOf,
 } from "../dozo-plan-grant.js";
 import type { PlanLimitsByTier } from "../dozo-plan-quotas.js";
@@ -93,9 +93,8 @@ async function allowanceInputs(db: PlanDb, organizationId: string, now: Date) {
     !billing?.endedAt &&
     (billing?.status !== "trialing" || !billing.trialEndsAt || billing.trialEndsAt > now) &&
     (!billing?.currentPeriodEndsAt || billing.currentPeriodEndsAt > now);
-  const paid = live && (billing?.byokPriceCents || account?.mode === "byok")
-    ? paidTierOf(billing)
-    : null;
+  const paid =
+    live && (billing?.byokPriceCents || account?.mode === "byok") ? paidTierOf(billing) : null;
   return {
     ...monthlyBillingPeriod(billing, now),
     billing,
@@ -107,10 +106,15 @@ async function allowanceInputs(db: PlanDb, organizationId: string, now: Date) {
   };
 }
 
-/** A one-time grant opens one pool measured from the first grant. It never renews monthly. */
-async function creditPool(db: GrantDb, organizationId: string) {
+/** Only grants for this service contribute to its pool or start its usage window. */
+async function creditPool(db: GrantDb, organizationId: string, kind: "computer" | "speech") {
   const granted = await db.accessGrant.aggregate({
-    where: { organizationId, appliedAt: { not: null }, creditCents: { gt: 0 } },
+    where: {
+      organizationId,
+      appliedAt: { not: null },
+      creditCents: { gt: 0 },
+      OR: [{ allowedKinds: { isEmpty: true } }, { allowedKinds: { has: kind } }],
+    },
     _sum: { creditCents: true },
     _min: { appliedAt: true },
   });
@@ -170,7 +174,9 @@ export async function sandboxAllowancePlan(
     billing.cancelAtPeriodEnd === false &&
     // Paid store SKUs can also be "standard". They carry no base hours, only explicit extras.
     (paidTier || (billing.creditAmountCents ?? 0) > 0) &&
-    expiredEnd && start && start < expiredEnd &&
+    expiredEnd &&
+    start &&
+    start < expiredEnd &&
     (!billing.trialEndsAt || billing.trialEndsAt <= start) &&
     now.getTime() - expiredEnd.getTime() < LEGACY_RECHECK_MS
       ? expiredEnd
@@ -183,14 +189,16 @@ export async function sandboxAllowancePlan(
   const [limits, pool] = await Promise.all([
     quotas ?? readPlanLimits(db),
     !trial && !tier && plan.mode !== "byok" && !billing?.creditAmountCents
-      ? creditPool(db, organizationId)
+      ? creditPool(db, organizationId, "computer")
       : null,
   ]);
   const share = (cents: number) => Math.floor((cents * CREDITS_SANDBOX_ALLOWANCE_PERCENT) / 100);
   const base = pool
     ? share(pool.cents)
     : trial
-      ? live && !billing.cancelAtPeriodEnd ? TRIAL_SANDBOX_ALLOWANCE_CENTS : 0
+      ? live && !billing.cancelAtPeriodEnd
+        ? TRIAL_SANDBOX_ALLOWANCE_CENTS
+        : 0
       : tier
         ? limits[tier].computerAllowanceCents
         : share(live ? (billing?.creditAmountCents ?? 0) : 0);
@@ -203,19 +211,31 @@ export async function sandboxAllowancePlan(
   const since = pool?.since ?? period.since;
   const lastDay = end && end < now ? end : now;
   // A one-time pool may predate the last subscription. Its old monthly extras must not reopen.
-  const lastPeriod = pool && start && billing?.byokInterval === "year"
-    ? unifiedPlanAllowanceWindow(start, new Date(lastDay.getTime() + 1), "year", lastDay)?.start
-    : start;
+  const lastPeriod =
+    pool && start && billing?.byokInterval === "year"
+      ? unifiedPlanAllowanceWindow(start, new Date(lastDay.getTime() + 1), "year", lastDay)?.start
+      : start;
   const extraBoundary = pool ? lastPeriod : renewing ? null : expiredEnd;
   const extraSince = extraBoundary && extraBoundary > since ? extraBoundary : since;
   // A grant stamped at the boundary belongs to the next period. Wait for confirmation
   // even after the recheck expires, so a delayed renewal cannot reopen the computer.
-  const extraCents = expiredEnd && billing?.status === "active" && !renewing
-    ? 0
-    : await extraAllowance(db, organizationId, extraSince, renewing ? { lt: renewing } : { lte: now });
+  const extraCents =
+    expiredEnd && billing?.status === "active" && !renewing
+      ? 0
+      : await extraAllowance(
+          db,
+          organizationId,
+          extraSince,
+          renewing ? { lt: renewing } : { lte: now },
+        );
   const resetsAt =
-    allowance > 0 && !pool && !trial && reset && reset > now &&
-    !(live && billing?.cancelAtPeriodEnd) && !(free && free.expiresAt <= reset)
+    allowance > 0 &&
+    !pool &&
+    !trial &&
+    reset &&
+    reset > now &&
+    !(live && billing?.cancelAtPeriodEnd) &&
+    !(free && free.expiresAt <= reset)
       ? reset
       : null;
   const expiry = [
@@ -249,7 +269,7 @@ export async function speechAllowancePlan(
         ? price(tier)
         : (billing?.creditAmountCents ?? 0);
   const cents = Math.max(paid, grant ? price(grant.tier) : 0);
-  const pool = !cents && !trial ? await creditPool(db, organizationId) : null;
+  const pool = !cents && !trial ? await creditPool(db, organizationId, "speech") : null;
   return {
     limitMicros: BigInt(pool?.cents ?? cents) * BigInt(SPEECH_ALLOWANCE_PERCENT) * 100n,
     since: pool?.since ?? since,
@@ -359,23 +379,26 @@ export function fundableComputerAllowance(
   userId: string,
   now = new Date(),
 ) {
-  return runAsSystem("check one member's hosted time within the organization's allowance", async () => {
-    const [plan, member, cap] = await Promise.all([
-      legacyComputerAllowanceLeft(db, organizationId, now),
-      memberBudgetRoomMicros(db, organizationId, userId, now),
-      modelCreditCapRoomMicros(db, userId),
-    ]);
-    if (!plan) return null;
-    let fundsMicros = plan.remainingMicros;
-    for (const room of [member, cap]) {
-      if (room !== null && room < fundsMicros) fundsMicros = room > 0n ? room : 0n;
-    }
-    return {
-      fundsMicros,
-      resetsAt: plan.resetsAt,
-      expiry: plan.expiry,
-      limits: plan.limits,
-      capped: member !== null || cap !== null,
-    };
-  });
+  return runAsSystem(
+    "check one member's hosted time within the organization's allowance",
+    async () => {
+      const [plan, member, cap] = await Promise.all([
+        legacyComputerAllowanceLeft(db, organizationId, now),
+        memberBudgetRoomMicros(db, organizationId, userId, now),
+        modelCreditCapRoomMicros(db, userId),
+      ]);
+      if (!plan) return null;
+      let fundsMicros = plan.remainingMicros;
+      for (const room of [member, cap]) {
+        if (room !== null && room < fundsMicros) fundsMicros = room > 0n ? room : 0n;
+      }
+      return {
+        fundsMicros,
+        resetsAt: plan.resetsAt,
+        expiry: plan.expiry,
+        limits: plan.limits,
+        capped: member !== null || cap !== null,
+      };
+    },
+  );
 }

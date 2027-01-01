@@ -16,6 +16,7 @@ vi.mock("../../components/billing/SubscriptionGate", () => ({
 }));
 
 import { errorText } from "@rakazo/i18n/user-error";
+import { ComposerError } from "./composer/composer-error";
 import { useComputerAllowance } from "./dozo-computer-allowance";
 
 const offers = [
@@ -92,6 +93,45 @@ it("Free, a member who cannot manage billing: ask the owner, no button", () => {
     upgrade: null,
     ownDevice: true,
   });
+});
+
+it("never offers model credits to fix exhausted computer hours", () => {
+  const openBilling = vi.fn();
+  function action(status: Partial<BillingStatus>) {
+    billing.status = {
+      state: "active",
+      funding: "credits",
+      balanceUsd: 0,
+      canManage: true,
+      creditPurchasesEnabled: true,
+      ...status,
+    };
+    act(() =>
+      root.render(
+        <ComposerError
+          sendError={null}
+          runError={refused.message}
+          runErrorId={null}
+          onRunErrorPresented={vi.fn()}
+          onOpenModels={vi.fn()}
+          onOpenConnections={vi.fn()}
+          onOpenBilling={openBilling}
+          onDismissError={vi.fn()}
+          textareaRef={{ current: null }}
+        />,
+      ),
+    );
+    return host.querySelector<HTMLButtonElement>('[data-testid="composer-error-action"]');
+  }
+  expect(action({ creditAmounts: [5000] })).toBeNull();
+  expect(host.textContent).toContain("Bilgisayar saatiniz kalmadı.");
+  expect(action({ creditAmounts: [5000], monthlyAmountCents: 5000 })).toBeNull();
+  expect(host.textContent).toContain("Bu ayın bilgisayar saatleri tükendi.");
+  expect(action({ creditAmounts: [] })).toBeNull();
+  expect(action({ creditPurchasesEnabled: false })).toBeNull();
+  expect(action({ storeManaged: true })).toBeNull();
+  expect(action({ canManage: false })).toBeNull();
+  expect(openBilling).not.toHaveBeenCalled();
 });
 
 it("never shows the server's words: no billing status, a trial", () => {
