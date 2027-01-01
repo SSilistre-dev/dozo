@@ -558,5 +558,9 @@
  "Enter the expiry as MM/YY.": "ป้อนวันหมดอายุเป็น MM/YY",
  "This card has expired.": "บัตรนี้หมดอายุแล้ว",
  "Enter the 3 or 4 digits of the security code.": "ป้อนรหัสความปลอดภัย 3 หรือ 4 หลัก",
- "Choose a trigger": "เลือกทริกเกอร์"
+ "Choose a trigger": "เลือกทริกเกอร์",
+ "Routine runs": "จำนวนครั้งที่รันรูทีน",
+ "Days active": "จำนวนวันที่ทำงาน",
+ "Share card": "แชร์การ์ด",
+ "Could not share": "แชร์ไม่สำเร็จ"
 }

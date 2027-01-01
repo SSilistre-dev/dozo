@@ -546,5 +546,9 @@
  "Enter the expiry as MM/YY.": "समाप्ति MM/YY के रूप में डालें।",
  "This card has expired.": "इस कार्ड की अवधि समाप्त हो गई है।",
  "Enter the 3 or 4 digits of the security code.": "सुरक्षा कोड के 3 या 4 अंक डालें।",
- "Choose a trigger": "एक ट्रिगर चुनें"
+ "Choose a trigger": "एक ट्रिगर चुनें",
+ "Routine runs": "रूटीन रन",
+ "Days active": "सक्रिय दिन",
+ "Share card": "कार्ड शेयर करें",
+ "Could not share": "शेयर नहीं हो सका"
 }

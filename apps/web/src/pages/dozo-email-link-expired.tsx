@@ -76,9 +76,8 @@ export function ExpiredLink({
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
                 placeholder={t`Your email address`}
-                // off-scale: 16px below md stops iOS Safari zooming into a focused field.
                 size="xl"
-                className="mt-2 text-[16px]/6"
+                className="mt-2"
               />
             </div>
           )}

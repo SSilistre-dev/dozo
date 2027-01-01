@@ -546,5 +546,9 @@
  "Enter the expiry as MM/YY.": "יש להזין תוקף בתבנית MM/YY.",
  "This card has expired.": "תוקף הכרטיס פג.",
  "Enter the 3 or 4 digits of the security code.": "יש להזין את 3 או 4 הספרות של קוד האבטחה.",
- "Choose a trigger": "יש לבחור טריגר"
+ "Choose a trigger": "יש לבחור טריגר",
+ "Routine runs": "הרצות רוטינות",
+ "Days active": "ימי פעילות",
+ "Share card": "שיתוף כרטיס",
+ "Could not share": "לא ניתן לשתף"
 }

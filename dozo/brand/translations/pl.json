@@ -545,5 +545,9 @@
  "Enter the expiry as MM/YY.": "Wpisz datę ważności jako MM/RR.",
  "This card has expired.": "Ta karta straciła ważność.",
  "Enter the 3 or 4 digits of the security code.": "Wpisz 3 lub 4 cyfry kodu zabezpieczającego.",
- "Choose a trigger": "Wybierz wyzwalacz"
+ "Choose a trigger": "Wybierz wyzwalacz",
+ "Routine runs": "Uruchomienia rutyn",
+ "Days active": "Dni aktywności",
+ "Share card": "Udostępnij kartę",
+ "Could not share": "Nie udało się udostępnić"
 }

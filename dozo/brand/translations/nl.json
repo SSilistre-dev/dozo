@@ -623,5 +623,9 @@
  "Enter the expiry as MM/YY.": "Voer de vervaldatum in als MM/JJ.",
  "This card has expired.": "Deze kaart is verlopen.",
  "Enter the 3 or 4 digits of the security code.": "Voer de 3 of 4 cijfers van de beveiligingscode in.",
- "Choose a trigger": "Kies een trigger"
+ "Choose a trigger": "Kies een trigger",
+ "Routine runs": "Routines uitgevoerd",
+ "Days active": "Actieve dagen",
+ "Share card": "Kaart delen",
+ "Could not share": "Delen mislukt"
 }

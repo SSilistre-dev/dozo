@@ -546,5 +546,9 @@
  "Enter the expiry as MM/YY.": "有効期限を MM/YY の形式で入力してください。",
  "This card has expired.": "このカードは有効期限が切れています。",
  "Enter the 3 or 4 digits of the security code.": "セキュリティコードの 3 桁または 4 桁を入力してください。",
- "Choose a trigger": "トリガーを選択してください"
+ "Choose a trigger": "トリガーを選択してください",
+ "Routine runs": "ルーティン実行回数",
+ "Days active": "稼働日数",
+ "Share card": "カードを共有",
+ "Could not share": "共有できませんでした"
 }

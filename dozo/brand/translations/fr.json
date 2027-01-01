@@ -587,5 +587,9 @@
  "Enter the expiry as MM/YY.": "Saisissez l'expiration au format MM/AA.",
  "This card has expired.": "Cette carte a expiré.",
  "Enter the 3 or 4 digits of the security code.": "Saisissez les 3 ou 4 chiffres du code de sécurité.",
- "Choose a trigger": "Choisissez un déclencheur"
+ "Choose a trigger": "Choisissez un déclencheur",
+ "Routine runs": "Routines exécutées",
+ "Days active": "Jours d’activité",
+ "Share card": "Partager la carte",
+ "Could not share": "Impossible de partager"
 }

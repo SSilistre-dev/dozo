@@ -544,5 +544,9 @@
  "Enter the expiry as MM/YY.": "請以 MM/YY 格式輸入到期日。",
  "This card has expired.": "此卡已過期。",
  "Enter the 3 or 4 digits of the security code.": "請輸入安全碼的 3 位或 4 位數字。",
- "Choose a trigger": "選擇一個觸發條件"
+ "Choose a trigger": "選擇一個觸發條件",
+ "Routine runs": "例行任務執行次數",
+ "Days active": "活躍天數",
+ "Share card": "分享卡片",
+ "Could not share": "無法分享"
 }

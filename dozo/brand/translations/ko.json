@@ -545,5 +545,9 @@
  "Enter the expiry as MM/YY.": "만료일을 MM/YY 형식으로 입력하세요.",
  "This card has expired.": "이 카드는 만료되었습니다.",
  "Enter the 3 or 4 digits of the security code.": "보안 코드 3자리 또는 4자리를 입력하세요.",
- "Choose a trigger": "트리거를 선택하세요"
+ "Choose a trigger": "트리거를 선택하세요",
+ "Routine runs": "자동 실행 횟수",
+ "Days active": "활동 일수",
+ "Share card": "카드 공유",
+ "Could not share": "공유하지 못했습니다"
 }

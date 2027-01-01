@@ -559,5 +559,9 @@
  "Enter the expiry as MM/YY.": "Introduce la caducidad como MM/AA.",
  "This card has expired.": "Esta tarjeta ha caducado.",
  "Enter the 3 or 4 digits of the security code.": "Introduce los 3 o 4 dígitos del código de seguridad.",
- "Choose a trigger": "Elige un activador"
+ "Choose a trigger": "Elige un activador",
+ "Routine runs": "Rutinas ejecutadas",
+ "Days active": "Días activos",
+ "Share card": "Compartir tarjeta",
+ "Could not share": "No se pudo compartir"
 }

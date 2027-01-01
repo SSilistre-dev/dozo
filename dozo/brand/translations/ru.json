@@ -534,5 +534,9 @@
  "Enter the expiry as MM/YY.": "Введите срок действия в формате ММ/ГГ.",
  "This card has expired.": "Срок действия этой карты истёк.",
  "Enter the 3 or 4 digits of the security code.": "Введите 3 или 4 цифры кода безопасности.",
- "Choose a trigger": "Выберите триггер"
+ "Choose a trigger": "Выберите триггер",
+ "Routine runs": "Запуски задач",
+ "Days active": "Дни активности",
+ "Share card": "Поделиться карточкой",
+ "Could not share": "Не удалось поделиться"
 }

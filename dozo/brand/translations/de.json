@@ -605,5 +605,9 @@
  "Enter the expiry as MM/YY.": "Gib das Ablaufdatum als MM/JJ ein.",
  "This card has expired.": "Diese Karte ist abgelaufen.",
  "Enter the 3 or 4 digits of the security code.": "Gib die 3 oder 4 Ziffern des Sicherheitscodes ein.",
- "Choose a trigger": "Wähle einen Auslöser"
+ "Choose a trigger": "Wähle einen Auslöser",
+ "Routine runs": "Routinen ausgeführt",
+ "Days active": "Aktive Tage",
+ "Share card": "Karte teilen",
+ "Could not share": "Teilen fehlgeschlagen"
 }

@@ -557,5 +557,9 @@
  "Enter the expiry as MM/YY.": "Digite a validade como MM/AA.",
  "This card has expired.": "Este cartão está vencido.",
  "Enter the 3 or 4 digits of the security code.": "Digite os 3 ou 4 dígitos do código de segurança.",
- "Choose a trigger": "Escolha um gatilho"
+ "Choose a trigger": "Escolha um gatilho",
+ "Routine runs": "Rotinas executadas",
+ "Days active": "Dias ativos",
+ "Share card": "Compartilhar cartão",
+ "Could not share": "Não foi possível compartilhar"
 }
