@@ -20,7 +20,6 @@ vi.mock("react-native-reanimated", async () => {
   };
 });
 
-vi.mock("expo-secure-store", () => ({}));
 vi.mock("../components/thread/routine-event-row", () => ({ RoutineEventRows: () => null }));
 vi.mock("./notifications/live-notifications", () => ({ resumeLiveNotifications: vi.fn() }));
 vi.mock("./api/network-cache", () => ({ clearNetworkCache: vi.fn() }));
