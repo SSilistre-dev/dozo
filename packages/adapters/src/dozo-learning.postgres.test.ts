@@ -161,9 +161,22 @@ describePostgres("bot learning (PostgreSQL)", () => {
   it("records a run's turn once, reads the newest oldest first, and consumes older ones too", async () => {
     const owner = await member();
     const chat = await bot(owner);
-    const turns = [];
+    const turns: Awaited<ReturnType<typeof turn>>[] = [];
     for (const said of ["one", "two", "three"]) turns.push(await turn(owner, chat, said));
-    for (const recorded of turns) await record(owner, chat, recorded);
+    // A transaction fixes CURRENT_TIMESTAMP, so all three would otherwise tie.
+    await as(owner, () =>
+      prisma.$transaction(async (tx) => {
+        for (const recorded of turns) {
+          await recordLearningTurn(tx, {
+            botId: chat.id,
+            spaceId: chat.spaceId,
+            threadId: chat.threadId,
+            botReplyReadable: true,
+            ...recorded,
+          });
+        }
+      }),
+    );
     expect(await record(owner, chat, turns[0]!)).toBe(3);
     const newest = await as(owner, () => pendingLearningTurns(prisma, chat.id, 2));
     expect(newest.map((read) => read.runId)).toEqual([turns[1]!.runId, turns[2]!.runId]);

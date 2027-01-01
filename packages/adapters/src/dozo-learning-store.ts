@@ -78,11 +78,15 @@ export async function recordLearningTurn(
     botReplyReadable: boolean;
   },
 ): Promise<number> {
+  // Millisecond ties otherwise order successive turns by random UUID, including within one transaction.
   await db.$executeRaw`
     INSERT INTO dozo_learning_turns
-      (id, "botId", "spaceId", "threadId", "runId", "messageId", "botReplyReadable")
+      (id, "botId", "spaceId", "threadId", "runId", "messageId", "createdAt", "botReplyReadable")
     VALUES (${randomUUID()}, ${turn.botId}, ${turn.spaceId}, ${turn.threadId}, ${turn.runId},
-      ${turn.messageId}, ${turn.botReplyReadable})
+      ${turn.messageId}, GREATEST(CURRENT_TIMESTAMP, (
+        SELECT MAX("createdAt") + interval '1 millisecond'
+        FROM dozo_learning_turns WHERE "botId" = ${turn.botId}
+      )), ${turn.botReplyReadable})
     ON CONFLICT ("runId") DO NOTHING`;
   await db.$executeRaw`
     DELETE FROM dozo_learning_turns WHERE "botId" = ${turn.botId} AND id NOT IN (
