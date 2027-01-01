@@ -208,6 +208,7 @@ if [ -z "$RELAY" ]; then
   browser_test e2e_browser_guard_holds_in_windows_and_frames
   browser_test e2e_browser_reaches_nothing_on_this_computer_or_its_network
   browser_test e2e_browser_plain_requests_reach_only_their_own_site
+  browser_test e2e_browser_guarded_action
   browser_test e2e_browser_sign_in_passes_nothing_on_until_the_person_is_done
   browser_test e2e_browser_sign_in_leaves_one_page_when_home_does_not_come
   browser_test e2e_browser_sign_in_ends_on_a_home_page_that_redirects

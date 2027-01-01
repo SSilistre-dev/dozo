@@ -538,5 +538,12 @@
   "Routine runs": "Запуски задач",
   "Days active": "Дни активности",
   "Share card": "Поделиться карточкой",
-  "Could not share": "Не удалось поделиться"
+  "Could not share": "Не удалось поделиться",
+  "Sign in on": "Войти на компьютере",
+  "Main chat browser": "Браузер основного чата",
+  "Use default browser": "Использовать браузер по умолчанию",
+  "Enter a public HTTPS site without a username or password.": "Введите общедоступный HTTPS-адрес без имени пользователя и пароля.",
+  "Choose Done in the desktop app to use the bot’s separate browser only in your main chat. The bot still needs permission to open, read or act on pages.": "Выберите «Done» в приложении для компьютера, чтобы использовать отдельный браузер бота только в основном чате. Боту по-прежнему нужно разрешение на открытие и чтение страниц и на действия на них.",
+  "Waiting for the desktop app…": "Ожидание ответа от приложения на компьютере…",
+  "The bot will use its default browser in your main chat. You’ll stay signed in on the paired computer.": "В основном чате бот будет использовать браузер по умолчанию. Сеанс на подключённом компьютере останется активным."
 }

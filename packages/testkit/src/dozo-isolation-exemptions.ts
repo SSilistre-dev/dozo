@@ -160,6 +160,12 @@ export const ISOLATION_EXEMPTIONS: readonly IsolationExemption[] = [
       'The handler found the message; it is not a prompt still waiting for an answer ("This prompt is no longer awaiting an answer").',
   },
   {
+    path: "dozoSiteSessions/signInOnDevice",
+    kind: "reached-409",
+    reason:
+      "The owner's paired device runs the CLI agent but offers no browser. The server requires the exact pairing and refuses to start a browser on another computer.",
+  },
+  {
     path: "dozoSiteSessions/signIn",
     kind: "reached-409",
     stateDependent: true,

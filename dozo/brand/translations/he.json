@@ -550,5 +550,12 @@
   "Routine runs": "הרצות רוטינות",
   "Days active": "ימי פעילות",
   "Share card": "שיתוף כרטיס",
-  "Could not share": "לא ניתן לשתף"
+  "Could not share": "לא ניתן לשתף",
+  "Sign in on": "כניסה דרך",
+  "Main chat browser": "הדפדפן של הצ׳אט הראשי",
+  "Use default browser": "שימוש בדפדפן ברירת המחדל",
+  "Enter a public HTTPS site without a username or password.": "יש להזין כתובת HTTPS ציבורית ללא שם משתמש או סיסמה.",
+  "Choose Done in the desktop app to use the bot’s separate browser only in your main chat. The bot still needs permission to open, read or act on pages.": "כדי להשתמש בדפדפן הנפרד של הבוט רק בצ׳אט הראשי, יש לבחור ב־Done באפליקציה למחשב. הבוט עדיין צריך אישור כדי לפתוח דפים, לקרוא אותם או לבצע בהם פעולות.",
+  "Waiting for the desktop app…": "בהמתנה לאפליקציה למחשב…",
+  "The bot will use its default browser in your main chat. You’ll stay signed in on the paired computer.": "הבוט ישתמש בדפדפן ברירת המחדל שלו בצ׳אט הראשי. החיבור לחשבון במחשב המקושר יישאר פעיל."
 }

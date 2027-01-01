@@ -2,7 +2,14 @@ import { JsonColumnMismatchError, readJsonColumn } from "@rakazo/db";
 import { z } from "zod";
 import { runCameByToken } from "./dozo-token-run.js";
 import type { Route } from "./dozo-user-browser-gate.js";
-import { APPROVED_SITE, recordConsent, userBrowserAsk } from "./dozo-user-browser-gate.js";
+import {
+  APPROVED_DEVICE,
+  APPROVED_SITE,
+  browserVerb,
+  forgetConsents,
+  recordConsent,
+  userBrowserAsk,
+} from "./dozo-user-browser-gate.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
 import type { ToolCall } from "./runs/tools/run-tool-gate.js";
 
@@ -24,39 +31,55 @@ export async function refusal(ctx: RunContext, call: ToolCall, route: Route) {
   if (call.name === "browser_run") return call.finish({ error: SCRIPT });
   if (await runCameByToken(ctx)) return call.finish({ error: TOKEN_RUN });
   const asked = userBrowserAsk(call.args);
-  if (!asked) return call.finish({ error: CHANGED });
+  if (!asked || asked.verb !== browserVerb(call.name) || ctx.tools.disabled.has(call.name))
+    return call.finish({ error: CHANGED });
   if (asked.deviceId !== route.deviceId)
     return call.finish({
       error: "The user's computer changed since this was approved. Try again.",
     });
-  if (asked.browser || asked.newSite) {
-    const approved = await approvedSite(ctx, call);
+  const device = route.chosen ? route.deviceId : undefined;
+  if (call.args[APPROVED_DEVICE] !== device) return call.finish({ error: CHANGED });
+  if (
+    asked.browser ||
+    asked.newSite ||
+    (route.chosen && (call.nextApprovedTool || call.applied?.duplicate))
+  ) {
+    const approved = await approvedSite(ctx, call, device);
     if (approved !== asked.site) return call.finish({ error: MOVED });
   }
   // The call passed its approval: what it asked is now allowed for this bot, on this computer,
   // in this thread.
   const key = { botId: ctx.bot.id, deviceId: route.deviceId, threadId: ctx.thread.id };
-  if (asked.browser) await recordConsent(ctx.deps.prisma, key, "");
+  // A new sign-in may change accounts on that computer.
+  const signingIn = route.chosen && asked.verb === "signin";
+  if (signingIn) await forgetConsents(ctx.deps.prisma, key.botId, key.deviceId);
+  if (asked.browser || signingIn) await recordConsent(ctx.deps.prisma, key, "");
   if (asked.newSite && asked.site)
     await recordConsent(ctx.deps.prisma, key, `${asked.verb}:${asked.site}`);
   return undefined;
 }
 
 /** The site the card of this call named, as its effect keeps it; undefined when it has none. */
-async function approvedSite(ctx: RunContext, call: ToolCall): Promise<string | undefined> {
-  const effect = await ctx.deps.prisma.externalEffect.findUnique({
-    where: { idempotencyKey: call.effectKey },
-    select: { id: true, request: true },
-  });
+async function approvedSite(
+  ctx: RunContext,
+  call: ToolCall,
+  device: string | undefined,
+): Promise<string | undefined> {
+  const effect =
+    call.applied?.effect ??
+    (await ctx.deps.prisma.externalEffect.findUnique({
+      where: { idempotencyKey: call.effectKey },
+      select: { id: true, request: true },
+    }));
   if (!effect) return undefined;
   try {
     const request = readJsonColumn(
-      z.object({ [APPROVED_SITE]: z.string() }),
+      z.object({ [APPROVED_SITE]: z.string(), [APPROVED_DEVICE]: z.string().optional() }),
       effect.request,
       { table: "external_effects", column: "request", id: effect.id },
       "reject",
     );
-    return request[APPROVED_SITE];
+    return request[APPROVED_DEVICE] === device ? request[APPROVED_SITE] : undefined;
   } catch (error) {
     // An effect from before the site was kept names none: it does not approve a site.
     if (error instanceof JsonColumnMismatchError) return undefined;

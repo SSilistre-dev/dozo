@@ -7,8 +7,11 @@ import { BROWSER_SIGN_IN_TOOL } from "./dozo-browser-sign-in.tool-definition.js"
 import type { DeclaredUserDevice } from "./dozo-device-capabilities.js";
 import { deviceHasPasswords, deviceOffers } from "./dozo-device-capabilities.js";
 import { runCameByToken } from "./dozo-token-run.js";
+import { chosenBrowser, directBrowserRun, hasBrowserChoice } from "./dozo-user-browser-choice.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
 import { isRunTainted } from "./runs/assembly/run-context.js";
+import { isSubagentToolExecution } from "./runs/lifecycle/run-effects.js";
+import type { ToolRequest } from "./runs/tools/run-tool-request.js";
 import { PAGE_BROWSER_TOOL_NAMES } from "./runs/tools/run-tool-selection.js";
 
 /**
@@ -19,28 +22,39 @@ import { PAGE_BROWSER_TOOL_NAMES } from "./runs/tools/run-tool-selection.js";
 export type Route = {
   owner: string;
   deviceId: string;
+  chosen: boolean;
   /** The computer fills the logins linked to its password manager (dozo-device-fill.ts). */
   passwords: boolean;
   devices: NonNullable<RunContext["deps"]["userDevices"]>;
 };
 
-/**
- * The user's connected computer this run's page tools go to, if it has a browser: only in a run
- * without a graphical computer of its own (Free has none; a run that has one keeps its own browser,
- * beside its desktop tools), and only while the bot may use the user's computer at all.
- */
-export async function userBrowserRoute(ctx: RunContext): Promise<Route | undefined> {
+/** A selected browser that cannot be reached is a refusal, never a request for another one. */
+export async function userBrowserRoute(
+  ctx: RunContext,
+  approvedDevice?: unknown,
+): Promise<Route | false | undefined> {
+  const selected = await chosenBrowser(ctx.deps.prisma, ctx);
+  if (selected === false || (approvedDevice !== undefined && selected !== approvedDevice))
+    return false;
   const owner = ctx.source.userComputerOwner;
   const devices = ctx.deps.userDevices;
-  if (!owner || !devices || ctx.computer.graphical) return undefined;
-  if (ctx.tools.disabled.has(USER_COMPUTER_SHELL_TOOL)) return undefined;
+  if (!owner || !devices || ctx.tools.disabled.has(USER_COMPUTER_SHELL_TOOL))
+    return selected ? false : undefined;
+  if (!selected && ctx.computer.graphical) return undefined;
+  if (selected && !(await directBrowserRun(ctx))) return false;
   const device = (await bestEffort(
     "find the user's computer for its browser",
-    devices.connected(owner),
+    selected ? devices.connected(owner, selected) : devices.connected(owner),
   )) as DeclaredUserDevice | null | undefined;
-  return device && deviceOffers(device).browser
-    ? { owner, devices, deviceId: device.deviceId, passwords: deviceHasPasswords(device) }
-    : undefined;
+  if (!device || (selected && device.deviceId !== selected) || !deviceOffers(device).browser)
+    return selected ? false : undefined;
+  return {
+    owner,
+    devices,
+    deviceId: device.deviceId,
+    chosen: Boolean(selected),
+    passwords: deviceHasPasswords(device),
+  };
 }
 
 /** The tools of the bot's own browser on the user's computer: the page tools and the sign-in. */
@@ -50,7 +64,50 @@ export function isUserBrowserTool(name: string): boolean {
 
 /** Whether this call goes to the user's own browser, and so through its approval. */
 export async function routesToUserBrowser(ctx: RunContext, name: string): Promise<boolean> {
-  return isUserBrowserTool(name) && Boolean(await userBrowserRoute(ctx));
+  return (
+    isUserBrowserTool(name) &&
+    (hasBrowserChoice(ctx) || (await userBrowserRoute(ctx)) !== undefined)
+  );
+}
+
+/**
+ * A replay may carry a previous destination even after the person removed the selection.
+ * Check before a payment probe could provision the cloud computer for a different page.
+ */
+export async function checkBrowserCall(
+  ctx: RunContext,
+  { name, args, executionId, nextApprovedTool, approvedEffectKey }: ToolRequest,
+): Promise<"denied" | "unreadable" | "selected" | undefined> {
+  if (!isUserBrowserTool(name)) return undefined;
+  const device = await chosenBrowser(ctx.deps.prisma, ctx);
+  const replay = nextApprovedTool === name || Boolean(approvedEffectKey);
+  if (device === false || (replay && args[APPROVED_DEVICE] !== device)) return "denied";
+  if (!replay && args[APPROVED_DEVICE] !== undefined) return "denied";
+  if (!device) return undefined;
+  if (
+    !ctx.deps.userDevices ||
+    ctx.tools.disabled.has(name) ||
+    ctx.tools.disabled.has(USER_COMPUTER_SHELL_TOOL) ||
+    name === "browser_run" ||
+    isSubagentToolExecution(executionId) ||
+    !(await directBrowserRun(ctx))
+  )
+    return "denied";
+  return devicePaymentRefusal(name, args) ?? "selected";
+}
+
+/** A cloud purchase probe cannot vouch for a click in the user's browser. */
+function devicePaymentRefusal(name: string, args: Record<string, unknown>) {
+  if (name !== "browser_act") return undefined;
+  if (args.purchaseApproval !== undefined || args.cardApproval !== undefined) return "denied";
+  for (const step of Array.isArray(args.actions) ? args.actions : []) {
+    const kind = String(step?.kind);
+    if (kind === "fill_card" || kind === "fill_pay_token") return "denied";
+    // A click or text edit is checked against its exact node in the paired browser.
+    // A key might submit a different form, with no node to verify.
+    if (kind === "press") return "unreadable";
+  }
+  return undefined;
 }
 
 /** The site an action on the current page acts on: its registrable domain, or "" when unknown. */
@@ -73,6 +130,8 @@ export interface UserBrowserAsk {
   verb: "open" | "read" | "act" | "signin";
   /** That is not allowed in this thread yet (or the site is unknown), so the card names it. */
   newSite: boolean;
+  /** Opening a page or acting on it does not by itself allow returning its contents. */
+  canRead: boolean;
 }
 const asks = new WeakMap<Record<string, unknown>, UserBrowserAsk>();
 
@@ -82,6 +141,7 @@ export function userBrowserAsk(args: Record<string, unknown>): UserBrowserAsk | 
 
 /** The key under which a call's effect keeps the site its card named (`approvedSite`). */
 export const APPROVED_SITE = "approvedSite";
+export const APPROVED_DEVICE = "approvedBrowserDevice";
 
 /** What this bot may do with its browser on this computer in this thread. */
 async function consents(prisma: PrismaClient, botId: string, deviceId: string, threadId: string) {
@@ -152,7 +212,7 @@ export async function recordConsent(
 }
 
 /** What a call does on its site, as its consent and its card name it. */
-function browserVerb(name: string): "open" | "read" | "act" | "signin" {
+export function browserVerb(name: string): "open" | "read" | "act" | "signin" {
   if (name === "browser_navigate") return "open";
   if (name === "browser_snapshot") return "read";
   if (name === BROWSER_SIGN_IN_TOOL) return "signin";
@@ -177,9 +237,17 @@ export async function userBrowserGate(
   args: Record<string, unknown>,
 ): Promise<"deny" | "allow" | "ask"> {
   // A script reaches every site and tab of the browser at once, so no site's consent covers it.
-  if (blocked || name === "browser_run" || (await runCameByToken(ctx))) return "deny";
-  const route = await userBrowserRoute(ctx);
+  if (
+    blocked ||
+    name === "browser_run" ||
+    ctx.tools.disabled.has(name) ||
+    (await runCameByToken(ctx))
+  )
+    return "deny";
+  const route = await userBrowserRoute(ctx, args[APPROVED_DEVICE]);
+  if (route === false) return "deny";
   if (!route) return "ask";
+  if (route.chosen && devicePaymentRefusal(name, args)) return "deny";
   // Asked first, in every thread. The consents go first, then the computer is told, so a step
   // that fails leaves it cleared and the next question forgets them again.
   if (await clearedThere(ctx, route)) {
@@ -196,12 +264,19 @@ export async function userBrowserGate(
     ? pageSite(verb === "open" ? String(args.url ?? "") : `https://${String(args.site ?? "")}/`)
     : pageSite(shown);
   const blank = shown === "about:blank";
+  if (route.chosen && !site && !(verb === "read" && blank)) return "deny";
   let newSite = site ? !allowed.has(`${verb}:${site}`) : !(verb === "read" && blank);
   if (verb === "open" && !newSite && site !== pageSite(shown) && (await isRunTainted(ctx)))
     newSite = true;
   // A sign-in holds every bot's commands on that computer while the person answers: each one asks.
-  if (verb === "signin") newSite = true;
-  const ask: UserBrowserAsk = { deviceId: route.deviceId, browser, site, verb, newSite };
+  if (verb === "signin" || (route.chosen && args.loginApproval !== undefined)) newSite = true;
+  const canRead =
+    !route.chosen || Boolean(site && (verb === "read" || allowed.has(`read:${site}`)));
+  const ask: UserBrowserAsk = { deviceId: route.deviceId, browser, site, verb, newSite, canRead };
+  if (route.chosen) {
+    if (args[APPROVED_DEVICE] !== undefined && args[APPROVED_SITE] !== site) return "deny";
+    args[APPROVED_DEVICE] = route.deviceId;
+  }
   asks.set(args, ask);
   args[APPROVED_SITE] = site;
   return browser || newSite ? "ask" : "allow";

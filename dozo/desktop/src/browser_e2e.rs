@@ -1597,3 +1597,114 @@ async fn e2e_browser_plain_requests_reach_only_their_own_site() {
     assert_eq!(misrouted, 0, "a request reached another site's server");
     browsers.close_all();
 }
+
+/// Only the browser's own node is acted on. Change the fixture between calls and check
+/// the effects on the page as well as the verdict returned through the public command.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "needs Chrome, Edge, Brave or Chromium"]
+async fn e2e_browser_guarded_action() {
+    let page = r#"<!doctype html><form onsubmit="submits++;return false">
+        <input id=q aria-label=Note value=old onfocus="other.focus()"><input id=other>
+        <button id=save>Save</button><a href="/next">Next</a><div id=extra></div></form>
+        <button onclick="asks++; confirm('Private')">Ask</button>
+        <script>
+          let edits = 0, clicks = 0, submits = 0, asks = 0;
+          document.oninput = () => edits++;
+          document.onclick = () => clicks++;
+          window.__rakazoPurchase = {paymentPage: () => ({purchase:null,frames:false})};
+          HTMLElement.prototype.click = () => { clicks += 100; };
+        </script>"#;
+    let port = serve_pages(vec![
+        ("/", page.to_owned()),
+        ("/next", "Arrived".to_owned()),
+    ]);
+    let origin = format!("http://127.0.0.1:{port}");
+    let b = browsers(&root()).with_local_ports(vec![port]);
+    call(&b, "Page.navigate", json!({ "url": format!("{origin}/") })).await;
+    let found = wait_for(&b, "Save").await;
+    let note = find_node(&found, "textbox", "Note");
+    let save = find_node(&found, "button", "Save");
+    let next = find_node(&found, "link", "Next");
+    let act = |kind: &str, node: u64, text: Option<&str>| {
+        let mut p = json!({ "kind": kind, "backendNodeId": node, "origin": origin });
+        if let Some(text) = text {
+            p["text"] = json!(text);
+        }
+        call(&b, "Dozo.guardedAction", p)
+    };
+    let (running, session) = person(&b);
+    let fixture = |expression: &str| {
+        let run = json!({ "expression": expression, "returnByValue": true });
+        running.pipe.call("Runtime.evaluate", run, Some(&session))
+    };
+    let ok = json!({ "applied": true });
+    // The previous answer may already have carried the dialog event. It is still open.
+    let mut state = running.pipe.page.subscribe();
+    fixture("setTimeout(() => confirm('Wait'), 0)")
+        .await
+        .unwrap();
+    tokio::time::timeout(Duration::from_secs(3), state.wait_for(|page| page.dialog))
+        .await
+        .unwrap()
+        .unwrap();
+    running.pipe.take_events();
+    assert_eq!(act("click", save, None).await["reason"], "changed");
+    call(
+        &b,
+        "Page.handleJavaScriptDialog",
+        json!({ "accept": false }),
+    )
+    .await;
+    assert_eq!(act("fill", note, Some("one")).await, ok);
+    assert_eq!(act("type", note, Some(" two")).await, ok);
+    assert_eq!(act("click", save, None).await, ok);
+    fixture("save.textContent='…'").await.unwrap();
+    assert_eq!(act("click", save, None).await["reason"], "unreadable");
+    for (change, reason) in [
+        ("save.textContent='Pay now'", "payment"),
+        (
+            "save.textContent='Save'; extra.innerHTML='<input autocomplete=cc-number>'",
+            "payment",
+        ),
+        (
+            "extra.innerHTML='<div style=\"position:fixed;inset:0\"></div>'",
+            "changed",
+        ),
+        ("extra.innerHTML='<dialog open></dialog>'", "changed"),
+        ("extra.innerHTML='<iframe></iframe>'", "changed"),
+    ] {
+        let setup = fixture(change).await.unwrap();
+        assert!(setup.get("exceptionDetails").is_none(), "{change}");
+        let blocked = json!({ "applied": false, "reason": reason });
+        assert_eq!(act("click", save, None).await, blocked, "{change}");
+        assert_eq!(act("fill", note, Some("bad")).await, blocked, "{change}");
+    }
+    fixture("extra.innerHTML='<input type=password>'")
+        .await
+        .unwrap();
+    assert_eq!(act("type", note, Some("bad")).await["reason"], "field");
+    fixture("extra.replaceChildren(); save.replaceWith(save.cloneNode(true))")
+        .await
+        .unwrap();
+    assert_eq!(act("click", save, None).await["applied"], false);
+    let state = fixture("[q.value,other.value,edits,clicks,submits]")
+        .await
+        .unwrap();
+    assert_eq!(state["result"]["value"], json!(["one two", "", 2, 1, 1]));
+    // This dialog opened inside the click. The page has already acted.
+    let ask = find_node(&found, "button", "Ask");
+    let answer = act("click", ask, None).await;
+    assert_eq!(answer, json!({ "applied": false, "reason": "uncertain" }));
+    call(
+        &b,
+        "Page.handleJavaScriptDialog",
+        json!({ "accept": false }),
+    )
+    .await;
+    assert_eq!(fixture("asks").await.unwrap()["result"]["value"], 1);
+    assert_eq!(act("click", next, None).await, ok);
+    wait_for(&b, "Arrived").await;
+    assert_eq!(act("fill", note, Some("bad")).await["applied"], false);
+    println!("E2E: guarded edits, button and link applied only on the checked page");
+    b.close_all();
+}

@@ -550,5 +550,12 @@
   "Routine runs": "ルーティン実行回数",
   "Days active": "稼働日数",
   "Share card": "カードを共有",
-  "Could not share": "共有できませんでした"
+  "Could not share": "共有できませんでした",
+  "Sign in on": "ログイン先",
+  "Main chat browser": "メインチャットのブラウザー",
+  "Use default browser": "既定のブラウザーを使用",
+  "Enter a public HTTPS site without a username or password.": "ユーザー名やパスワードを含まない公開 HTTPS アドレスを入力してください。",
+  "Choose Done in the desktop app to use the bot’s separate browser only in your main chat. The bot still needs permission to open, read or act on pages.": "デスクトップアプリで「Done」を選ぶと、メインチャットでのみボット専用のブラウザーが使われます。ボットがページを開いたり、読んだり、操作したりするには、引き続き許可が必要です。",
+  "Waiting for the desktop app…": "デスクトップアプリの応答を待っています…",
+  "The bot will use its default browser in your main chat. You’ll stay signed in on the paired computer.": "メインチャットではボットが既定のブラウザーを使います。ペアリングしたコンピューターではログインしたままになります。"
 }

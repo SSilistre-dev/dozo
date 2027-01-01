@@ -548,5 +548,12 @@
   "Routine runs": "例行任務執行次數",
   "Days active": "活躍天數",
   "Share card": "分享卡片",
-  "Could not share": "無法分享"
+  "Could not share": "無法分享",
+  "Sign in on": "登入裝置",
+  "Main chat browser": "主要聊天室的瀏覽器",
+  "Use default browser": "使用預設瀏覽器",
+  "Enter a public HTTPS site without a username or password.": "請輸入不含使用者名稱或密碼的公開 HTTPS 網址。",
+  "Choose Done in the desktop app to use the bot’s separate browser only in your main chat. The bot still needs permission to open, read or act on pages.": "在桌面應用程式中選擇「Done」，即可僅在主要聊天室使用機器人的獨立瀏覽器。機器人仍需取得許可才能開啟、閱讀或操作網頁。",
+  "Waiting for the desktop app…": "正在等候桌面應用程式回應…",
+  "The bot will use its default browser in your main chat. You’ll stay signed in on the paired computer.": "機器人將在主要聊天室使用預設瀏覽器。已配對的電腦會保持登入狀態。"
 }

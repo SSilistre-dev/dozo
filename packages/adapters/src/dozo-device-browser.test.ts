@@ -607,3 +607,59 @@ describe("a login the computer's password manager fills", () => {
     ).rejects.toThrow();
   });
 });
+
+describe("acting on a selected computer", () => {
+  it.each([
+    ["an old app", undefined, true],
+    ["an ambiguous reply", { applied: "true" }, true],
+    ["a payment", { applied: false, reason: "payment" }, false],
+    ["a dialog after dispatch", { applied: false, reason: "uncertain" }, true],
+    ["an unreadable page", { applied: false, reason: "unreadable" }, false],
+    ["a moved element", { applied: false, reason: "changed" }, false],
+  ] as const)("stops the batch without a raw input fallback on %s", async (_, reply, uncertain) => {
+    const device = fakeDeviceBrowser(seededDevicePages);
+    let clicks = 0;
+    const provider = new DeviceBrowserProvider(
+      (command) => {
+        if (command.method !== "Dozo.guardedAction" || command.params?.kind !== "click")
+          return device(command);
+        clicks++;
+        if (!reply) throw new Error("private desktop detail");
+        return Promise.resolve({ result: reply });
+      },
+      undefined,
+      true,
+    );
+    await provider.navigate(computer, { url: FORM }, context());
+    provider.expectedSite = "example.test";
+    const result = await provider.act(
+      computer,
+      {
+        actions: [
+          { kind: "fill", ref: "e11", text: "kept" },
+          { kind: "click", ref: "e12" },
+          { kind: "fill", ref: "e11", text: "late" },
+        ],
+      },
+      context(),
+    );
+    expect(result).toMatchObject({ ok: false, completed: 1, uncertain });
+    expect(result.error).not.toContain("private desktop detail");
+    expect(clicks).toBe(1);
+    expect(device.value(11)).toBe("kept");
+    expect(device.commands.some((command) => command.method.startsWith("Input."))).toBe(false);
+  });
+
+  it("requires a known and approved site even on a live connection", async () => {
+    const device = fakeDeviceBrowser(seededDevicePages);
+    const provider = new DeviceBrowserProvider(device, undefined, true);
+    await provider.navigate(computer, { url: FORM }, context());
+    const result = await provider.act(
+      computer,
+      { actions: [{ kind: "fill", ref: "e11", text: "not allowed" }] },
+      context(),
+    );
+    expect(result).toMatchObject({ ok: false, completed: 0, uncertain: false, error: MOVED_SITE });
+    expect(device.value(11)).toBeUndefined();
+  });
+});

@@ -2,9 +2,10 @@ import { randomUUID } from "node:crypto";
 import type { Actor } from "@rakazo/contracts";
 import { hashToken } from "@rakazo/core/node/opaque-token";
 import type { PrismaClient } from "@rakazo/db";
-import { asSystem, createDb, createRepos, runAsTenant } from "@rakazo/db";
+import { asSystem, createDb, createRepos, runAsTenant, withLease } from "@rakazo/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createUserDeviceToken } from "./computers/host/user-device-gateway.js";
+import { browserChoice, setBrowserChoice } from "./dozo-browser-choice.js";
 import { forgetConsents, recordConsent } from "./dozo-user-browser-gate.js";
 
 // Runs against a migrated database only (dozo/docker/postgres-tests.sh). The fork's unit gate has no
@@ -74,8 +75,47 @@ describePostgres("browser consents (PostgreSQL)", () => {
         tokenHash: hashToken(createUserDeviceToken()),
       },
     });
-    return { botId: bot.id, deviceId: device.id, first: first.id, second: second.id };
+    return {
+      actor,
+      main: bot.threadId,
+      botId: bot.id,
+      deviceId: device.id,
+      first: first.id,
+      second: second.id,
+    };
   }
+
+  it("pins one chat to its owner's device without granting access or switching on disconnect", async () => {
+    const { actor, botId, deviceId, main, first } = await owner();
+    const other = await owner();
+    const key = { botId, threadId: main, spaceId: actor.spaceId, userId: actor.userId };
+    const choose = (id: string | null, threadId = main) =>
+      runAsTenant(actor, () =>
+        withLease(db.prisma, `test-choice:${botId}`, { ttlMs: 60_000 }, (lease) =>
+          setBrowserChoice(db.prisma, { ...key, threadId }, id, lease),
+        ),
+      );
+    await expect(choose(deviceId, first)).rejects.toMatchObject({ kind: "FORBIDDEN" });
+    await choose(deviceId);
+    expect(await sites(botId, deviceId, main)).toEqual([]);
+    // A failed replacement cannot disturb the working choice.
+    await expect(choose(other.deviceId)).rejects.toMatchObject({ kind: "FORBIDDEN" });
+    expect(await browserChoice(db.prisma, key)).toEqual({ deviceId, allowed: true });
+    expect(await browserChoice(db.prisma, { ...key, threadId: first })).toBeUndefined();
+    expect(await browserChoice(db.prisma, { ...key, userId: other.actor.userId })).toBeUndefined();
+    await system.bot.update({
+      where: { id: botId },
+      data: { disabledBuiltinTools: ["user_computer_shell"] },
+    });
+    expect(await browserChoice(db.prisma, key)).toEqual({ deviceId, allowed: false });
+    await system.bot.update({ where: { id: botId }, data: { disabledBuiltinTools: [] } });
+    await system.userDevice.update({ where: { id: deviceId }, data: { revokedAt: new Date() } });
+    expect(await browserChoice(db.prisma, key)).toEqual({ deviceId, allowed: false });
+    await system.userDevice.delete({ where: { id: deviceId } });
+    expect(await browserChoice(db.prisma, key)).toEqual({ deviceId: "", allowed: false });
+    await choose(null);
+    expect(await browserChoice(db.prisma, key)).toBeUndefined();
+  });
 
   async function sites(botId: string, deviceId: string, threadId: string) {
     const rows = await system.$queryRaw<{ site: string }[]>`

@@ -48,6 +48,7 @@ docker run -d --rm --name "$DB" --network "$NET" --cpus 1 --memory 1g \
 # The computer: this app's runner, built and run as build-linux.sh builds it.
 docker run --rm --name "$APP" --network "$NET" --cpus 3 --memory 6g -u "$(id -u):$(id -g)" \
   -v "$ROOT/dozo:/dozo" -v "$SHARED:/relay" -w /dozo/desktop -e HOME=/tmp -e CARGO_BUILD_JOBS=3 \
+  -v "$ROOT/infra/sandboxes/computer/rakazo-page-browser:/infra/sandboxes/computer/rakazo-page-browser:ro" \
   -e RUSTUP_HOME=/dozo/desktop/.toolchain/linux/rustup -e CARGO_HOME=/dozo/desktop/.toolchain/linux/cargo \
   -e DOZO_RELAY_DIR=/relay -e DOZO_RELAY_SERVER="http://$NODE:8790" \
   "$DESKTOP_IMAGE" bash -c 'export PATH="$CARGO_HOME/bin:$PATH"; cargo test --locked -- --ignored --exact \

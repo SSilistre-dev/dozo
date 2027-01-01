@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { hostComputerRequest } from "./computers/host/host-computer-protocol.js";
+import {
+  hostComputerDeadlineMs,
+  hostComputerRequest,
+} from "./computers/host/host-computer-protocol.js";
 import { pageBrowserFillLoginRequest } from "./dozo-page-browser-protocol.js";
 
 const request = {
@@ -39,4 +42,20 @@ describe("pageBrowserFillLogin", () => {
   ])("refuses %s", (_name, change) => {
     expect(pageBrowserFillLoginRequest.safeParse({ ...request, ...change }).success).toBe(false);
   });
+});
+
+it("gives the person the full native sign-in window without extending page commands", () => {
+  const botId = "bot-1";
+  const signing = hostComputerDeadlineMs({
+    method: "pageBrowserSignIn",
+    botId,
+    site: "example.com",
+  });
+  const page = hostComputerDeadlineMs({
+    method: "pageBrowser",
+    botId,
+    command: { method: "Page.getNavigationHistory" },
+  });
+  expect(signing).toBeGreaterThan(15 * 60_000);
+  expect(page).toBeLessThan(15 * 60_000);
 });

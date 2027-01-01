@@ -20,6 +20,7 @@ import {
   takeComputerControl,
   waitingTakeoverRun,
 } from "./computers/computer-control.js";
+import { pairedBrowserOptions, pairedBrowserRoutes } from "./dozo-paired-sign-in.js";
 import type { RouterContext } from "./routes/context.js";
 import { computerContext } from "./routes/shared.js";
 
@@ -72,6 +73,7 @@ export function dozoSiteSessionsRoutes(ctx: RouterContext) {
 
   return {
     dozoSiteSessions: {
+      ...pairedBrowserRoutes(ctx),
       list: authed.dozoSiteSessions.list.handler(async ({ context, input }) => {
         const found = await computerOf(context.actor, input.botId);
         if (!found) return { sites: [] };
@@ -82,6 +84,7 @@ export function dozoSiteSessionsRoutes(ctx: RouterContext) {
           computerContext(context.actor, found.bot.id, "site-sessions.list"),
         );
         return {
+          ...(await pairedBrowserOptions(ctx.deps, context, found.bot)),
           sites: sites.map(({ site, since, lastUsedAt }) => ({
             site,
             since: since === null ? null : new Date(since).toISOString(),

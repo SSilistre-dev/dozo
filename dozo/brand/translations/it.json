@@ -2,5 +2,12 @@
   "Routine runs": "Routine eseguite",
   "Days active": "Giorni attivi",
   "Share card": "Condividi scheda",
-  "Could not share": "Impossibile condividere"
+  "Could not share": "Impossibile condividere",
+  "Sign in on": "Accedi su",
+  "Main chat browser": "Browser della chat principale",
+  "Use default browser": "Usa il browser predefinito",
+  "Enter a public HTTPS site without a username or password.": "Inserisci un indirizzo HTTPS pubblico senza nome utente né password.",
+  "Choose Done in the desktop app to use the bot’s separate browser only in your main chat. The bot still needs permission to open, read or act on pages.": "Scegli «Done» nell’app desktop per usare il browser separato del bot solo nella chat principale. Il bot avrà ancora bisogno della tua autorizzazione per aprire pagine, leggerle o interagire con esse.",
+  "Waiting for the desktop app…": "In attesa dell’app desktop…",
+  "The bot will use its default browser in your main chat. You’ll stay signed in on the paired computer.": "Il bot userà il browser predefinito nella chat principale. L’accesso sul computer abbinato rimarrà attivo."
 }

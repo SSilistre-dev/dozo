@@ -549,5 +549,12 @@
   "Routine runs": "자동 실행 횟수",
   "Days active": "활동 일수",
   "Share card": "카드 공유",
-  "Could not share": "공유하지 못했습니다"
+  "Could not share": "공유하지 못했습니다",
+  "Sign in on": "로그인할 컴퓨터",
+  "Main chat browser": "기본 채팅 브라우저",
+  "Use default browser": "기본 브라우저 사용",
+  "Enter a public HTTPS site without a username or password.": "사용자 이름과 비밀번호가 없는 공개 HTTPS 주소를 입력하세요.",
+  "Choose Done in the desktop app to use the bot’s separate browser only in your main chat. The bot still needs permission to open, read or act on pages.": "데스크톱 앱에서 ‘Done’을 선택하면 기본 채팅에서만 봇 전용 브라우저를 사용합니다. 봇이 페이지를 열거나 읽거나 페이지에서 작업하려면 여전히 권한이 필요합니다.",
+  "Waiting for the desktop app…": "데스크톱 앱 응답 대기 중…",
+  "The bot will use its default browser in your main chat. You’ll stay signed in on the paired computer.": "봇이 기본 채팅에서 기본 브라우저를 사용합니다. 페어링된 컴퓨터의 로그인 상태는 유지됩니다."
 }

@@ -1,3 +1,4 @@
+import { deferred } from "@rakazo/core/test-async";
 import { getLogger } from "@rakazo/logging";
 import type { Mock } from "vitest";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,14 +12,23 @@ vi.mock("./dozo-no-computer.js", async (importOriginal) => ({
   filesWithoutComputer: () => (withheld.value ? { error: "none" } : undefined),
 }));
 
+import { createApprovedEffectReplayQueue } from "./approvals/approval-effect.js";
 import type { DeviceBrowserEvent } from "./dozo-device-browser.js";
 import { fakeDeviceBrowser, seededDevicePages } from "./dozo-device-browser.test-support.js";
 import { withoutCloudComputerTools } from "./dozo-no-computer.js";
+import { dozoGatePlan } from "./dozo-outside-gate.js";
+import { signInOnDevice } from "./dozo-paired-browser.js";
+import { dozoSendLimitHeld } from "./dozo-send-limit.js";
 import { pageBrowserTool, USER_BROWSER_NOTE, userBrowserSignIn } from "./dozo-user-browser.js";
+import { offerRunBrowser } from "./dozo-user-browser-choice.js";
 import { pageSite, routesToUserBrowser, userBrowserGate } from "./dozo-user-browser-gate.js";
 import { buildApprovalAskBlock } from "./dozo-user-computer-gate.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
 import type { ToolCall } from "./runs/tools/run-tool-gate.js";
+import type { ToolRequest } from "./runs/tools/run-tool-request.js";
+import { prepareToolRequest, resolveToolRequest } from "./runs/tools/run-tool-request.js";
+import { selectBuiltinToolsForRun } from "./runs/tools/run-tool-selection.js";
+import { refusalCode } from "./runs/turn/tool-refusal.js";
 
 const FORM = "https://example.test/form";
 
@@ -67,8 +77,17 @@ function setup(options: { capabilities?: string[]; owner?: string; token?: boole
     },
   };
   const sql = (strings: TemplateStringsArray) => strings.join("?");
+  const choice =
+    vi.fn<(...key: unknown[]) => Promise<{ deviceId: string; allowed: boolean } | undefined>>();
   const prisma = {
     $queryRaw: vi.fn(async (strings: TemplateStringsArray, ...values: unknown[]) => {
+      if (sql(strings).includes("JOIN dozo_send_limits"))
+        return [{ dailySends: 1, timezone: "UTC" }];
+      if (sql(strings).includes("INSERT INTO dozo_daily_sends")) return [];
+      if (sql(strings).includes("FROM dozo_browser_choices")) {
+        const row = await choice(...values);
+        return row ? [row] : [];
+      }
       if (sql(strings).includes("dozo_token_taints")) return [{ sourced: Boolean(options.token) }];
       if (sql(strings).includes("FROM dozo_browser_consents"))
         return [...consents]
@@ -77,6 +96,7 @@ function setup(options: { capabilities?: string[]; owner?: string; token?: boole
       throw new Error(`unexpected SQL ${sql(strings)}`);
     }),
     $executeRaw: vi.fn(async (strings: TemplateStringsArray, ...values: unknown[]) => {
+      if (sql(strings).includes("DELETE FROM dozo_daily_sends")) return 0;
       if (sql(strings).includes("DELETE FROM dozo_browser_consents")) {
         for (const key of consents)
           if (key.startsWith(`${values[0]}|${values[1]}|`)) consents.delete(key);
@@ -107,7 +127,7 @@ function setup(options: { capabilities?: string[]; owner?: string; token?: boole
     computer: { acceptsImages: true, stored: {}, graphical: false },
     tools: { disabled: new Set<string>() },
   } as unknown as RunContext;
-  return { ctx, consents, effects, device, requests, devices, signIn, cleared };
+  return { ctx, consents, effects, device, requests, devices, signIn, cleared, choice };
 }
 
 /** What the person already allowed in thread-1: the browser, and each "verb:site" given. */
@@ -383,7 +403,9 @@ describe("its handler", () => {
       capabilities: ["shell", "browser"],
     } as never);
     const moved = call("browser_navigate", args);
+    const sent = run.requests.length;
     await pageBrowserTool(run.ctx, moved);
+    expect(run.requests).toHaveLength(sent);
     expect(moved.finish).toHaveBeenCalledWith({
       error: "The user's computer changed since this was approved. Try again.",
     });
@@ -683,3 +705,492 @@ describe("the sign-in", () => {
     expect(order.slice(0, 3)).toEqual(["asked", "forget", "told"]);
   });
 });
+
+describe("the browser the owner selected for this chat", () => {
+  const chosen = { deviceId: "device-1", allowed: true };
+
+  function owner(options: Parameters<typeof setup>[0] = {}) {
+    const run = setup(options);
+    const { ctx } = run;
+    run.choice.mockResolvedValue(chosen);
+    Object.assign(ctx.bot, { userId: "user-1", spaceId: "space", disabledBuiltinTools: [] });
+    Object.assign(ctx.thread, { userId: "user-1", spaceId: "space", botId: "bot-1" });
+    Object.assign(ctx.run, { trigger: "user", spaceId: "space" });
+    Object.assign(ctx.source, { ownerStartedRun: true, meetingChat: true });
+    Object.assign(ctx.trust, { directOwnerChatRun: true });
+    Object.assign(ctx.computer, { graphical: true, pageBrowserAllowed: true, get: vi.fn() });
+    Object.assign(ctx, { providers: { browser: { purchaseCheck: vi.fn() } } });
+    return run;
+  }
+
+  async function tools(ctx: RunContext, ids: string[], graphical = true) {
+    const disabled = withoutCloudComputerTools(new Set(ctx.bot.disabledBuiltinTools), false);
+    const pageBrowserAllowed = await offerRunBrowser(ctx.deps.prisma, ctx, disabled, new Set(ids), {
+      graphical,
+      allowed: graphical,
+      direct: true,
+    });
+    return selectBuiltinToolsForRun({
+      trigger: "user",
+      groupId: null,
+      messagingChannelRun: false,
+      semanticMemoryEnabled: false,
+      graphicalToolsAllowed: graphical,
+      pageBrowserAllowed,
+      disabledBuiltinTools: [...disabled],
+    });
+  }
+
+  function request(name: string, args: Record<string, unknown>, replay = false) {
+    return {
+      name,
+      args,
+      executionId: "call-1",
+      effectRequest: args,
+      nextApprovedTool: replay ? name : undefined,
+      approvedEffectKey: replay ? "held" : undefined,
+    } as ToolRequest;
+  }
+
+  it("offers page tools and sign-in for the chosen Mac without granting shell or screen control", async () => {
+    const { ctx, choice } = owner();
+    const names = (await tools(ctx, ["first", chosen.deviceId])).map((tool) => tool.name);
+    expect(names).toEqual(
+      expect.arrayContaining([
+        "browser_sign_in",
+        "browser_navigate",
+        "browser_snapshot",
+        "browser_act",
+      ]),
+    );
+    for (const name of [
+      "browser_run",
+      "user_computer_shell",
+      "user_computer_observe",
+      "user_computer_act",
+    ])
+      expect(names).not.toContain(name);
+    expect(choice).toHaveBeenCalledExactlyOnceWith("thread-1", "bot-1", "user-1");
+    ctx.bot.disabledBuiltinTools = ["browser_sign_in", "browser_act"];
+    const disabled = await tools(ctx, ["device-1"]);
+    expect(disabled.some((t) => t.name === "browser_sign_in" || t.name === "browser_act")).toBe(
+      false,
+    );
+    expect((await tools(ctx, ["first"])).some((t) => t.name.startsWith("browser_"))).toBe(false);
+  });
+
+  it("preserves the normal cloud and Free routes, without a lookup for unrelated work", async () => {
+    const { ctx, choice } = owner();
+    choice.mockResolvedValue(undefined);
+    const cloud = await tools(ctx, []);
+    expect(choice).not.toHaveBeenCalled();
+    expect(await routesToUserBrowser(ctx, "web_fetch")).toBe(false);
+    expect(choice).not.toHaveBeenCalled();
+    expect((await tools(ctx, ["device-1"])).map((t) => t.name)).toEqual(cloud.map((t) => t.name));
+    expect(await pageBrowserTool(ctx, call("browser_snapshot", {}))).toBe("the bot's computer");
+    vi.mocked(ctx.providers.browser.purchaseCheck!).mockResolvedValue({ purchase: null });
+    const click = request("browser_act", { actions: [{ kind: "click", ref: "e11" }] });
+    expect(await prepareToolRequest(ctx, click)).toBeUndefined();
+    expect(ctx.providers.browser.purchaseCheck).toHaveBeenCalledOnce();
+    ctx.computer.graphical = false;
+    expect((await tools(ctx, ["device-1"], false)).some((t) => t.name === "browser_sign_in")).toBe(
+      true,
+    );
+    expect(await routesToUserBrowser(ctx, "browser_snapshot")).toBe(true);
+  });
+
+  it("asks for the open site separately when the first tool after a manual sign-in is a snapshot", async () => {
+    const run = owner();
+    await run.device({ method: "Page.navigate", params: { url: FORM } });
+    const before = run.device.commands.length;
+    const first = await approved(run, "browser_snapshot", {});
+    expect(first.plan).toBe("ask");
+    expect(first.result).toEqual({ needsSiteApproval: true, note: expect.any(String) });
+    expect(run.device.commands).toHaveLength(before);
+    expect(run.consents.has("bot-1|device-1|thread-1|read:example.test")).toBe(false);
+    const args = {};
+    const next = await approved(run, "browser_snapshot", args);
+    expect(next.plan).toBe("ask");
+    expect(args).toMatchObject({ approvedSite: "example.test", approvedBrowserDevice: "device-1" });
+    expect(next.result).toMatchObject({
+      details: { title: "Signup", tree: expect.stringContaining("Email") },
+    });
+    expect(run.ctx.computer.get).not.toHaveBeenCalled();
+  });
+
+  it("keeps the sign-in, page and each separate consent on the selected device", async () => {
+    const run = owner();
+    const { ctx, devices, effects, consents } = run;
+    const sent = vi.spyOn(devices, "request");
+    const args = { site: "example.test" };
+    expect(await userBrowserGate(ctx, false, "browser_sign_in", args)).toBe("ask");
+    const signIn = call("browser_sign_in", args);
+    effects.set(signIn.effectKey, { id: signIn.effectKey, request: { ...args } });
+    expect(await userBrowserSignIn(ctx, signIn)).toEqual({ site: "example.test", signedIn: true });
+    expect(consents.has("bot-1|device-1|thread-1|")).toBe(true);
+    expect(await userBrowserGate(ctx, false, "browser_sign_in", { site: "example.test" })).toBe(
+      "ask",
+    );
+    const open = await approved(run, "browser_navigate", { url: FORM });
+    expect(open.plan).toBe("ask");
+    expect(open.result).toMatchObject({ details: { url: FORM } });
+    expect((await approved(run, "browser_snapshot", {})).plan).toBe("ask");
+    const act = request("browser_act", { actions: [{ kind: "fill", ref: "e11", text: "sample" }] });
+    ctx.tools.offered = await tools(ctx, ["device-1"]);
+    expect(await prepareToolRequest(ctx, act, true)).toBeUndefined();
+    expect(await userBrowserGate(ctx, false, act.name, act.args)).toBe("ask");
+    expect(act.effectRequest).toMatchObject({
+      approvedSite: "example.test",
+      approvedBrowserDevice: chosen.deviceId,
+    });
+    const fill = call(act.name, act.args);
+    effects.set(fill.effectKey, { id: fill.effectKey, request: act.effectRequest });
+    expect(await pageBrowserTool(ctx, fill)).toMatchObject({ details: { completed: 1 } });
+    expect(await userBrowserGate(ctx, false, act.name, { actions: [] })).toBe("allow");
+    expect(devices.connected).toHaveBeenCalledWith("user-1", chosen.deviceId);
+    for (const entry of sent.mock.calls)
+      expect(entry).toEqual(["user-1", expect.anything(), ctx.context.signal, chosen.deviceId]);
+    expect(ctx.computer.get).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ["offline", null],
+    ["different computer", { deviceId: "first", capabilities: ["browser"] }],
+    ["browser disabled", { deviceId: "device-1", capabilities: ["shell"] }],
+    ["phone", { deviceId: "device-1", platform: "ios", capabilities: ["browser"] }],
+  ] as const)(
+    "refuses the selected browser when %s, including with a working cloud browser",
+    async (_, device) => {
+      const { ctx, devices, requests } = owner();
+      devices.connected.mockResolvedValue(device as never);
+      expect(await routesToUserBrowser(ctx, "browser_snapshot")).toBe(true);
+      expect(await userBrowserGate(ctx, false, "browser_snapshot", {})).toBe("deny");
+      expect(await pageBrowserTool(ctx, call("browser_snapshot", {}))).toHaveProperty("error");
+      expect(requests).toHaveLength(0);
+    },
+  );
+
+  it.each([
+    ["removed", undefined],
+    ["switched", { deviceId: "second", allowed: true }],
+    ["revoked", { deviceId: "device-1", allowed: false }],
+    ["deleted", { deviceId: "", allowed: false }],
+  ] as const)("stops on a %s choice both during a run and after approval", async (_, changed) => {
+    const { ctx, effects, requests, choice } = owner();
+    const args = { url: FORM };
+    expect(await userBrowserGate(ctx, false, "browser_navigate", args)).toBe("ask");
+    const held = call("browser_navigate", args, "held");
+    effects.set("held", { id: "held", request: { ...args } });
+    requests.length = 0;
+    choice.mockResolvedValue(changed);
+    expect(await pageBrowserTool(ctx, held)).toHaveProperty("error");
+    expect(await pageBrowserTool(ctx, call("browser_snapshot", {}))).toHaveProperty("error");
+    expect(requests).toHaveLength(0);
+    const fresh = owner();
+    fresh.choice.mockResolvedValue(changed);
+    const replay = request("browser_navigate", { ...args }, true);
+    expect(refusalCode(await prepareToolRequest(fresh.ctx, replay))).toBe(
+      "user_computer_unavailable",
+    );
+    expect(fresh.requests).toHaveLength(0);
+  });
+
+  it.each([
+    ["another user", { run: { userId: "other" }, source: { userComputerOwner: "other" } }],
+    ["another user's computer", { source: { userComputerOwner: "other" } }],
+    ["a guest", { thread: { memberUserId: "guest" } }],
+    ["another owner", { bot: { userId: "other" } }],
+    ["a group", { thread: { groupId: "group" } }],
+    ["a side chat", { thread: { sideChatOfMessageId: "side" } }],
+    ["a routine", { run: { trigger: "routine" } }],
+    ["a channel", { source: { channelId: "channel" } }],
+    ["a handover", { trust: { receivedOutsideMessage: async () => true } }],
+    ["non-owner steering", { source: { ownerStartedRun: false } }],
+    ["an indirect trigger", { trust: { directOwnerChatRun: false } }],
+  ] as const)("denies %s before reading any page", async (_, patch) => {
+    const { ctx, requests } = owner();
+    for (const [key, value] of Object.entries(patch))
+      Object.assign(ctx[key as "run" | "bot" | "thread" | "source" | "trust"], value);
+    expect(await userBrowserGate(ctx, false, "browser_snapshot", {})).toBe("deny");
+    expect(requests).toHaveLength(0);
+  });
+
+  it("rejects token, rule, disabled, script and missing approvals", async () => {
+    const token = owner({ token: true });
+    expect(await userBrowserGate(token.ctx, false, "browser_snapshot", {})).toBe("deny");
+    const { ctx, requests } = owner();
+    expect(await userBrowserGate(ctx, true, "browser_snapshot", {})).toBe("deny");
+    expect(await userBrowserGate(ctx, false, "browser_run", {})).toBe("deny");
+    expect(await pageBrowserTool(ctx, call("browser_snapshot", {}))).toHaveProperty("error");
+    ctx.tools.disabled.add("browser_snapshot");
+    expect(await userBrowserGate(ctx, false, "browser_snapshot", {})).toBe("deny");
+    ctx.tools.disabled.add("user_computer_shell");
+    expect(await userBrowserGate(ctx, false, "browser_navigate", { url: FORM })).toBe("deny");
+    expect(requests).toHaveLength(0);
+  });
+
+  it("does not accept a site-only approval, another computer or a script as a page action", async () => {
+    const { ctx, effects, consents } = owner();
+    const args = { url: FORM };
+    expect(await userBrowserGate(ctx, false, "browser_navigate", args)).toBe("ask");
+    for (const deviceId of [undefined, "other"]) {
+      effects.set("held", {
+        id: "held",
+        request: { approvedSite: "example.test", approvedBrowserDevice: deviceId },
+      });
+      expect(await pageBrowserTool(ctx, call("browser_navigate", args, "held"))).toHaveProperty(
+        "error",
+      );
+    }
+    expect(consents.size).toBe(0);
+    for (const attempted of [
+      request("browser_navigate", { url: FORM }, true),
+      request("browser_run", { code: "" }),
+    ])
+      expect(refusalCode(await prepareToolRequest(ctx, attempted))).toBe(
+        "user_computer_unavailable",
+      );
+  });
+
+  it("keeps a private bot on its owner's approved page when the model reconstructs another request", async () => {
+    const { ctx, effects } = owner();
+    ctx.source.meetingChat = false;
+    Object.assign(ctx.thread, {
+      botId: null,
+      memberBotId: ctx.bot.id,
+      memberUserId: ctx.bot.userId,
+    });
+    const name = "browser_navigate";
+    const args = { url: FORM };
+    expect(await userBrowserGate(ctx, false, name, args)).toBe("ask");
+    effects.set("held", { id: "held", request: { ...args } });
+    ctx.tools.connector = new Map();
+    ctx.tools.approvedReplays = createApprovedEffectReplayQueue([
+      { kind: name, request: { ...args }, idempotencyKey: "held" },
+    ]);
+    const replay = await resolveToolRequest(ctx, name, { url: "https://other.test/" }, "replay");
+    if ("error" in replay) throw new Error(replay.error);
+    expect(await prepareToolRequest(ctx, replay)).toBeUndefined();
+    expect(await userBrowserGate(ctx, false, name, replay.args)).toBe("ask");
+    const held = { ...call(name, replay.args, replay.approvedEffectKey), nextApprovedTool: name };
+    expect(await pageBrowserTool(ctx, held)).toMatchObject({ details: { url: FORM } });
+    expect(await userBrowserGate(ctx, false, name, { ...args, url: "https://other.test/" })).toBe(
+      "deny",
+    );
+    expect(await userBrowserGate(ctx, false, name, { url: "about:blank" })).toBe("deny");
+    expect(refusalCode(await prepareToolRequest(ctx, request(name, { ...args })))).toBe(
+      "user_computer_unavailable",
+    );
+    const helper = request(name, { url: FORM });
+    helper.executionId = JSON.stringify(["pi-tool", "helper", "call-1"]);
+    expect(refusalCode(await prepareToolRequest(ctx, helper))).toBe("user_computer_unavailable");
+  });
+
+  it("cannot overwrite a concurrent choice or revive the old one after a mismatch", async () => {
+    const { ctx, choice, requests } = owner();
+    const slow = deferred<typeof chosen>();
+    choice
+      .mockReturnValueOnce(slow.promise)
+      .mockResolvedValueOnce({ ...chosen, deviceId: "other" });
+    const earlier = tools(ctx, [chosen.deviceId]);
+    expect((await tools(ctx, ["other"])).some((tool) => tool.name === "browser_snapshot")).toBe(
+      true,
+    );
+    slow.resolve(chosen);
+    expect((await earlier).some((tool) => tool.name === "browser_snapshot")).toBe(false);
+    expect(await userBrowserGate(ctx, false, "browser_snapshot", {})).toBe("deny");
+    expect(requests).toHaveLength(0);
+  });
+
+  it.each(["browser_navigate", "browser_sign_in"])(
+    "stops %s if the selection disappears during provisioning",
+    async (name) => {
+      const { ctx, devices, requests, choice, effects } = owner();
+      const args = name === "browser_navigate" ? { url: FORM } : { site: "example.test" };
+      expect(await userBrowserGate(ctx, false, name, args)).toBe("ask");
+      effects.set("held", { id: "held", request: { ...args } });
+      const send = devices.request;
+      devices.request = async function* (userId, req) {
+        if (req.method === "provision") choice.mockResolvedValue(undefined);
+        yield* send(userId, req);
+      };
+      const handle = name === "browser_navigate" ? pageBrowserTool : userBrowserSignIn;
+      expect(await handle(ctx, call(name, args, "held"))).toHaveProperty("error");
+      expect(requests.map((req) => req.method)).toEqual(["pageBrowserCleared", "provision"]);
+    },
+  );
+
+  it("does not fetch or return page contents with only permission to open or act", async () => {
+    const run = owner();
+    const { device } = run;
+    const open = await approved(run, "browser_navigate", { url: FORM });
+    expect(open.result).toMatchObject({
+      details: { url: FORM, title: "", tree: "", elements: [] },
+    });
+    const act = await approved(run, "browser_act", {
+      actions: [{ kind: "fill", ref: "e11", text: "sample" }],
+    });
+    expect(act.result).toMatchObject({
+      details: { completed: 1, title: "", tree: "", elements: [] },
+    });
+    expect(device.commands.map((c) => c.method)).not.toContain("Accessibility.getFullAXTree");
+    const read = await approved(run, "browser_snapshot", {});
+    expect(read.plan).toBe("ask");
+    expect(read.result).toMatchObject({
+      details: { title: "Signup", tree: expect.stringContaining("Email") },
+    });
+    expect(device.commands.map((c) => c.method)).toContain("Accessibility.getFullAXTree");
+    expect((await approved(run, "browser_navigate", { url: FORM })).result).toMatchObject({
+      details: { title: "Signup" },
+    });
+  });
+
+  it("does not carry site permissions across a new account sign-in", async () => {
+    const run = owner();
+    const { ctx, effects } = run;
+    allow(run, "open:example.test", "read:example.test", "act:example.test");
+    const args = { site: "example.test" };
+    expect(await userBrowserGate(ctx, false, "browser_sign_in", args)).toBe("ask");
+    const signIn = call("browser_sign_in", args);
+    effects.set(signIn.effectKey, { id: signIn.effectKey, request: { ...args } });
+    expect(await userBrowserSignIn(ctx, signIn)).toMatchObject({ signedIn: true });
+    await run.device({ method: "Page.navigate", params: { url: FORM } });
+    expect(await userBrowserGate(ctx, false, "browser_navigate", { url: FORM })).toBe("ask");
+    expect(await userBrowserGate(ctx, false, "browser_snapshot", {})).toBe("ask");
+    expect(await userBrowserGate(ctx, false, "browser_act", { actions: [] })).toBe("ask");
+  });
+
+  it("never treats a site's consent as approval for a saved login or unchecked purchase", async () => {
+    const run = owner();
+    const { ctx } = run;
+    await approved(run, "browser_navigate", { url: FORM });
+    allow(run, "act:example.test");
+    const fill = {
+      actions: [{ kind: "fill_secret", secret: "work", ref: "e11", field: "Username" }],
+    };
+    expect(
+      await userBrowserGate(ctx, false, "browser_act", {
+        ...fill,
+        loginApproval: { login: "work" },
+      }),
+    ).toBe("ask");
+    for (const args of [
+      { actions: [{ kind: "press", key: "Enter" }] },
+      { actions: [{ kind: "fill_pay_token" }] },
+      { ...fill, purchaseApproval: { site: "example.test" } },
+      { ...fill, cardApproval: { site: "example.test" } },
+    ])
+      expect(await userBrowserGate(ctx, false, "browser_act", args)).toBe("deny");
+    expect(ctx.computer.get).not.toHaveBeenCalled();
+  });
+
+  it("keeps the external send limit and block rules even with an existing site consent in Never mode", async () => {
+    const run = owner();
+    allow(run, "act:example.test");
+    await run.device({ method: "Page.navigate", params: { url: FORM } });
+    const args = { actions: [{ kind: "type", ref: "e404", text: "sample\n" }] };
+    const plan = (decision: "deny" | "allow") =>
+      dozoGatePlan(
+        run.ctx,
+        { name: "browser_act", args, mode: "never", approved: false, viaConnector: false },
+        { connectorChanges: 0 },
+        { resolved: { decision }, consequential: true, checkerConfigured: false },
+        () => "allow",
+      );
+    expect(await plan("deny")).toBe("deny");
+    expect(run.requests).toHaveLength(0);
+    expect(await plan("allow")).toBe("ask");
+    expect(dozoSendLimitHeld(args)).toBe(true);
+    expect(run.device.commands.map((c) => c.method)).toContain("DOM.describeNode");
+    expect(run.ctx.computer.get).not.toHaveBeenCalled();
+  });
+
+  it("refuses a page that lost its approved address while provisioning", async () => {
+    const run = owner();
+    allow(run, "read:example.test");
+    await run.device({ method: "Page.navigate", params: { url: FORM } });
+    const args = {};
+    expect(await userBrowserGate(run.ctx, false, "browser_snapshot", args)).toBe("allow");
+    const restarted = setup();
+    run.devices.request = restarted.devices.request;
+    expect(await pageBrowserTool(run.ctx, call("browser_snapshot", args))).toHaveProperty("error");
+    expect(restarted.device.commands.map((c) => c.method)).not.toContain("Page.captureScreenshot");
+  });
+
+  it("edits and clicks on a chosen browser even when cloud purchase checks are enabled", async () => {
+    const run = owner();
+    await approved(run, "browser_navigate", { url: FORM });
+    const args = {
+      actions: [
+        { kind: "fill", ref: "e11", text: "A" },
+        { kind: "type", ref: "e11", text: "B" },
+        { kind: "click", ref: "e12" },
+      ],
+    };
+    expect(await prepareToolRequest(run.ctx, request("browser_act", args))).toBeUndefined();
+    const { result } = await approved(run, "browser_act", args);
+    expect(result).toMatchObject({ details: { ok: true, completed: 3 } });
+    expect(run.device.value(11)).toBe("AB");
+    const actions = run.device.commands.filter((c) => c.method === "Dozo.guardedAction");
+    expect(actions.map((a) => a.params)).toEqual([
+      { kind: "fill", backendNodeId: 11, origin: "https://example.test", text: "A" },
+      { kind: "type", backendNodeId: 11, origin: "https://example.test", text: "B" },
+      { kind: "click", backendNodeId: 12, origin: "https://example.test" },
+    ]);
+    expect(run.device.commands.some((c) => c.method.startsWith("Input."))).toBe(false);
+    expect(run.ctx.providers.browser.purchaseCheck).not.toHaveBeenCalled();
+    expect(run.ctx.computer.get).not.toHaveBeenCalled();
+  });
+
+  it("does not check or spend against a different computer's page", async () => {
+    const { ctx } = owner();
+    for (const kind of ["press", "fill_card", "fill_pay_token"]) {
+      const act = request("browser_act", { actions: [{ kind, ref: "e11", key: "Enter" }] });
+      expect(refusalCode(await prepareToolRequest(ctx, act))).toBe(
+        kind.startsWith("fill") ? "user_computer_unavailable" : "purchase_page_unreadable",
+      );
+    }
+    expect(ctx.providers.browser.purchaseCheck).not.toHaveBeenCalled();
+    expect(ctx.computer.get).not.toHaveBeenCalled();
+  });
+});
+
+it.each(["before", "pageBrowserCleared", "provision", "late", "error"])(
+  "ignores a paired desktop answer after cancellation (%s)",
+  async (when) => {
+    const run = setup();
+    const controller = new AbortController();
+    const input = {
+      userId: "user-1",
+      botId: "bot-1",
+      deviceId: "device-1",
+      botName: "Bot",
+      site: "example.com",
+    };
+    const commands: string[] = [];
+    const device: Parameters<typeof signInOnDevice>[0] = {
+      async *request<T>(_user: string, request: { method: string }) {
+        commands.push(request.method);
+        if (request.method === when || request.method === "pageBrowserSignIn") {
+          controller.abort();
+          if (when === "error") throw new Error("private device reply");
+        }
+        yield { signedIn: true } as T;
+      },
+    };
+    allow(run, "open:example.com");
+    if (when === "before") controller.abort();
+    await expect(
+      signInOnDevice(device, run.ctx.deps.prisma, input, controller.signal),
+    ).rejects.toMatchObject({ name: "AbortError" });
+    const all = ["pageBrowserCleared", "provision", "pageBrowserSignIn"];
+    const steps =
+      when === "before"
+        ? 0
+        : when === "late" || when === "error"
+          ? all.length
+          : all.indexOf(when) + 1;
+    expect(commands).toEqual(all.slice(0, steps));
+    expect(run.consents.size).toBe(when === "before" ? 2 : 0);
+  },
+);

@@ -20,6 +20,13 @@ export type DozoSiteSession = z.infer<typeof DozoSiteSessionSchema>;
 export const DozoSiteSessionListSchema = /* @__PURE__ */ (() =>
   z.object({
     sites: z.array(DozoSiteSessionSchema),
+    /** Only the bot's owner can choose the browser for their main chat. */
+    paired: z
+      .object({
+        devices: z.array(z.object({ deviceId: Id, name: z.string() })),
+        selected: z.object({ name: z.string(), connected: z.boolean() }).nullable(),
+      })
+      .optional(),
   }))();
 export type DozoSiteSessionList = z.infer<typeof DozoSiteSessionListSchema>;
 
@@ -40,6 +47,12 @@ const BotInput = /* @__PURE__ */ (() => z.object({ botId: Id }))();
 export const dozoSiteSessionsContract = /* @__PURE__ */ (() => ({
   /** Empty while the computer is not running or cannot tell. */
   list: oc.input(BotInput).output(DozoSiteSessionListSchema),
+  /** Opens only the named site's home in this bot's separate browser on the selected device. */
+  signInOnDevice: oc
+    .input(BotInput.extend({ deviceId: Id, site: z.string().min(1).max(253) }))
+    .output(z.object({ signedIn: z.boolean() })),
+  /** Resets the main chat's browser preference, leaving the device profile untouched. */
+  restoreDefault: oc.input(BotInput).output(z.object({ ok: z.literal(true) })),
   /** Removes one site's cookies and storage from the bot's browser, or every site's without one. */
   signOut: oc
     .input(BotInput.extend({ site: z.string().min(1).max(253).optional() }))

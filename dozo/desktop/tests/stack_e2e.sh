@@ -93,6 +93,7 @@ docker run -d --name "$NAME-phone" --cpus 1 --memory 1g -u "$(id -u):$(id -g)" -
 # The steps themselves are tests/stack_e2e_native.sh, as CI runs them without Docker.
 docker run --rm --name "$NAME" --network "container:$NAME-phone" --cpus 3 --memory 6g -e CARGO_BUILD_JOBS=3 -u "$(id -u):$(id -g)" \
   -v "$HERE/..:/dozo" -v "$DIST:/dist:ro" -v "$HERE/target/e2e-passwd:/etc/passwd:ro" -w /dozo/desktop -e HOME=/tmp \
+  -v "$ROOT/infra/sandboxes/computer/rakazo-page-browser:/infra/sandboxes/computer/rakazo-page-browser:ro" \
   -e RUSTUP_HOME=/dozo/desktop/.toolchain/linux/rustup \
   -e CARGO_HOME=/dozo/desktop/.toolchain/linux/cargo \
   -v "$OLD:/dist-old:ro" -e DOZO_STACK_E2E_MANIFEST=file:///dist/e2e-manifest.json -e DOZO_STACK_E2E_WORK=/tmp \

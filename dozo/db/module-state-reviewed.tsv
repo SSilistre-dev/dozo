@@ -179,8 +179,9 @@ packages/adapters/src/dozo-token-run.ts	module	const LIST_ARGS = new Set(["bot_i
 packages/adapters/src/dozo-usage-limit.ts	module	const signals = new WeakMap<object, UsageLimitSignal>();	run	usage limit keyed by one model call's own error message object identity
 packages/adapters/src/dozo-usage-limit.ts	fn usageLimitCall	let seen: UsageLimitSignal | undefined;	run	one model call's refused response headers, held by that call's own closure
 packages/adapters/src/dozo-usage-limit.ts	fn relayModelStream	const outer = createAssistantMessageEventStream();	local	per-call local, dies with the call
+packages/adapters/src/dozo-user-browser-choice.ts	module	const chosen = new WeakMap<BrowserRun["run"], string | false>();	run	device choice or refusal keyed by this run object, checked again at each call
 packages/adapters/src/dozo-user-browser-gate.ts	module	const asks = new WeakMap<Record<string, unknown>, UserBrowserAsk>();	request	ask keyed by a tool-call object's identity
-packages/adapters/src/dozo-user-browser.ts	module	const providers = new WeakMap<RunContext, DeviceBrowserProvider>();	run	browser provider keyed by the run's own context object
+packages/adapters/src/dozo-user-browser.ts	module	const providers = new WeakMap<	run	provider and device keyed by the run's own context, with the read and routing modes for reuse
 packages/adapters/src/providers/billing/stripe/dozo-stripe-ledger.ts	class DozoStripeLedger > fn read	const ledger: DozoLedger = {	local	per-call local, dies with the call
 packages/adapters/src/providers/billing/stripe/dozo-stripe-ledger.ts	class DozoStripeLedger > fn read	const queue = customers.slice(0, DOZO_LEDGER_MAX_CUSTOMERS);	local	per-call local, dies with the call
 packages/adapters/src/providers/billing/stripe/dozo-stripe-ledger.ts	class DozoStripeLedger > fn readCustomer	let unclassified = 0;	local	per-call local, dies with the call
