@@ -78,6 +78,7 @@ features = [
   "Win32_System_JobObjects",
   "Win32_System_Threading",
   "Win32_UI_Shell",
+  "Win32_UI_WindowsAndMessaging",
 ]
 
 # The device token in the system's keyring (device_pairing.rs): Keychain, Credential Manager,

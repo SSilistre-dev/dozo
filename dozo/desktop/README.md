@@ -423,8 +423,9 @@ account and connects to it; the web app's settings then list it under Computers 
   Background, bots can still use this computer while the window is hidden.
 - Plans: a paired computer is not a hosted one, so Free's missing computer hours do not affect it.
 - Not done yet: screen control (macOS needs the Accessibility and Screen Recording permissions,
-  which this app does not ask for). Only the Linux app has been run against a server; the
-  Windows code compiles and runs its tests in CI, the macOS code is not built on a pull request.
+  which this app does not ask for). Only the Linux app has been run against a real server; the
+  Windows app has been run against a stand-in for one, the macOS code is not built on a pull
+  request.
 
 ## The bot's own browser
 
@@ -489,6 +490,13 @@ into it.
 - On Windows (`src/browser_windows.rs`) the bot's browser is also kept from this computer's
   accounts: Edge would otherwise sign any profile in to Microsoft's sites with the account Windows
   uses, and no browser answers a site that asks for the Windows user name and password by itself.
+  No site opens in Edge's Internet Explorer mode, whose engine goes around the app's network
+  guard, not even one a company's policy lists for it.
+- Each start gives the bot one blank tab. What the browser opens by itself is closed first: Edge
+  brings back the tabs it had when it was ended, a sign-in's among them.
+- On Windows the bot's page is drawn while other windows cover the browser. A minimized window
+  draws nothing, so the bot's next step puts it back, behind the other windows and without taking
+  the keyboard.
 - The server side (`packages/adapters/src/dozo-device-browser.ts`): `pageBrowser` requests,
   each one DevTools command, give the bot its usual `browser_navigate`, `browser_snapshot` and
   `browser_act` with the same results as on its own computer, built from the page's accessibility
@@ -676,7 +684,9 @@ into it.
   a frame of another site and the older full screen, nothing reaching this computer through a
   picture, a script's request, a form, a redirect or a rebound name, a tab moved off the web or
   closed, the profile, no TCP port, ending with a killed app and with a deleted bot. On Windows
-  also: a covered and a minimized window, a proxy policy, and Microsoft's sign-in pages.
+  also: a covered and a minimized window, Microsoft's sign-in pages, and two policies that lead
+  around the network guard (another proxy, Internet Explorer mode); in Edge also a start after
+  it was ended with a page open.
 
 ## Password manager
 
@@ -1002,10 +1012,12 @@ compiled and tested by the workflows under "Windows" and "Linux".
 ## Windows
 
 The same app, built on a GitHub Actions Windows runner: nothing here builds it on a Mac. It
-compiles and packages there, and the unit tests pass there. Nobody has run the installed app on
+compiles and packages there, and the unit tests pass there. Nobody has installed it on a person's
 Windows yet, so treat everything below as untested until someone does, except the server on this
 computer, which CI runs end to end without a window, and the bot's own browser, which CI runs
-with a real Chrome and Edge.
+with a real Chrome and Edge. The built app was also driven once by a script on a runner's desktop,
+with Chrome and with Edge alone, against a stand-in server: turning bots on, the browser, a
+sign-in, Clear, a killed app, turning bots off.
 
 - The server on this computer: `tests/stack_e2e_windows.ps1`, the `Desktop stack e2e windows` job
   of `dozo-server-bundle`, runs the app's own code against the Windows bundle that run built:

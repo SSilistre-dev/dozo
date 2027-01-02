@@ -117,13 +117,13 @@ impl Job {
     }
 
     /// The processes in it, up to 256.
-    #[cfg(test)]
     pub fn processes(&self) -> Vec<u32> {
         use windows_sys::Win32::System::JobObjects::JobObjectBasicProcessIdList;
         // Two counts (assigned, listed), then as many pids of pointer size.
         let mut list = [0usize; 257];
-        // SAFETY: the job is ours; the answer is written into a buffer of the size given.
-        let asked = unsafe {
+        // SAFETY: the job is ours; the answer is written into a buffer of the size given. With more
+        // in it than fit, those that do are still listed.
+        unsafe {
             QueryInformationJobObject(
                 self.handle(),
                 JobObjectBasicProcessIdList,
@@ -132,7 +132,6 @@ impl Job {
                 std::ptr::null_mut(),
             )
         };
-        assert_ne!(asked, 0, "{}", io::Error::last_os_error());
         let listed = list[0] >> 32;
         list[1..=listed].iter().map(|pid| *pid as u32).collect()
     }

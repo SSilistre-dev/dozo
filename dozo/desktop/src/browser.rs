@@ -1278,6 +1278,10 @@ impl Browsers {
             return Err(signing_message(&site));
         }
         let running = self.running(key).await?;
+        #[cfg(windows)]
+        if let Some(child) = &*running.child.lock().unwrap() {
+            windows::unminimize(child);
+        }
         let session = match running.page(self.local).await {
             Ok(session) => session,
             Err(error) => {
@@ -1531,7 +1535,10 @@ impl Browsers {
             harden(&running.pipe).await?;
             // The browser's own word is not taken for it that it goes through the proxy: a policy
             // of this computer's administrator sets another, or none, over the argument given.
-            let page = running.page(self.local).await?;
+            // It asks from a blank tab: a site's page may refuse the request. And nothing else stays
+            // open: Edge brings back the tabs it had when it was ended, a sign-in's among them.
+            running.page(self.local).await?;
+            let page = running.fresh_tab().await?;
             let ask =
                 format!("void fetch('http://{check}/', {{ mode: 'no-cors' }}).catch(() => 0)");
             let ask = json!({ "expression": ask });

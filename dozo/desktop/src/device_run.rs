@@ -1827,7 +1827,7 @@ mod tests {
             "powershell",
             "-NoProfile",
             "-Command",
-            "Start-Process powershell '-NoProfile -Command Start-Sleep 300' -WindowStyle Hidden",
+            "Start-Process powershell '-NoProfile -Command Start-Sleep 60' -WindowStyle Hidden",
         ];
 
         /// The processes of every command tracked here.
@@ -1844,7 +1844,7 @@ mod tests {
         /// A command of `bot`'s that runs on, once it does.
         async fn long(runner: &Arc<Runner>, bot: &str) -> tokio::task::JoinHandle<Vec<Value>> {
             let before = running(runner).len();
-            let sleep = ["powershell", "-NoProfile", "-Command", "Start-Sleep 300"];
+            let sleep = ["powershell", "-NoProfile", "-Command", "Start-Sleep 60"];
             let (held, request) = (runner.clone(), execute(bot, &sleep));
             let command = tokio::spawn(async move { frames(&held, request).await });
             while running(runner).len() == before {

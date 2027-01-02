@@ -10,13 +10,14 @@ use std::collections::BTreeMap;
 use std::ffi::{OsStr, OsString, c_void};
 use std::io;
 use std::os::windows::ffi::{OsStrExt, OsStringExt};
-use std::os::windows::io::{AsRawHandle, OwnedHandle};
+use std::os::windows::io::{AsRawHandle, FromRawHandle, OwnedHandle};
 use std::path::{Path, PathBuf};
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
 use std::time::Duration;
 
 use windows_sys::Win32::Foundation::{
-    CloseHandle, HANDLE, HANDLE_FLAG_INHERIT, INVALID_HANDLE_VALUE, LocalFree, SetHandleInformation,
+    CloseHandle, HANDLE, HANDLE_FLAG_INHERIT, HWND, INVALID_HANDLE_VALUE, LPARAM, LocalFree,
+    SetHandleInformation, WAIT_TIMEOUT,
 };
 use windows_sys::Win32::Security::Authorization::{
     ConvertSecurityDescriptorToStringSecurityDescriptorW, ConvertSidToStringSidW,
@@ -31,13 +32,18 @@ use windows_sys::Win32::System::Com::CoTaskMemFree;
 use windows_sys::Win32::System::Threading::{
     CREATE_UNICODE_ENVIRONMENT, CreateProcessW, DeleteProcThreadAttributeList,
     EXTENDED_STARTUPINFO_PRESENT, GetCurrentProcess, InitializeProcThreadAttributeList,
-    OpenProcessToken, PROC_THREAD_ATTRIBUTE_HANDLE_LIST, PROC_THREAD_ATTRIBUTE_JOB_LIST,
-    PROCESS_INFORMATION, STARTF_USESTDHANDLES, STARTUPINFOEXW, UpdateProcThreadAttribute,
+    OpenProcess, OpenProcessToken, PROC_THREAD_ATTRIBUTE_HANDLE_LIST,
+    PROC_THREAD_ATTRIBUTE_JOB_LIST, PROCESS_INFORMATION, PROCESS_SYNCHRONIZE, STARTF_USESTDHANDLES,
+    STARTUPINFOEXW, UpdateProcThreadAttribute, WaitForSingleObject,
 };
 use windows_sys::Win32::UI::Shell::{
     FOLDERID_ProgramFiles, FOLDERID_ProgramFilesX86, SHGetKnownFolderPath,
 };
-use windows_sys::core::GUID;
+use windows_sys::Win32::UI::WindowsAndMessaging::{
+    EnumWindows, GetWindowThreadProcessId, HWND_BOTTOM, IsIconic, SW_SHOWNOACTIVATE,
+    SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SetWindowPos, ShowWindowAsync,
+};
+use windows_sys::core::{BOOL, GUID};
 
 use super::Pipe;
 use crate::stack_os::windows::{Job, starting};
@@ -101,14 +107,18 @@ fn wide(text: &OsStr) -> Vec<u16> {
 
 /// What the browser is also told here. `msSsoByHttpDefer` off: Edge otherwise signs every
 /// profile, a bot's included, in to Microsoft's sites with the account this Windows is signed in
-/// with. `msForceBrowserSignIn` off: nothing asks the person to sign the bot's browser in. This
-/// computer's user name and password go to no site by themselves (the one host named does not
-/// exist). The last two keep the started process the browser: it would otherwise start itself
-/// again, outside the job or without the pipe, when this app runs as administrator or Windows
-/// runs the browser in a compatibility mode.
+/// with. `msForceBrowserSignIn` off: nothing asks the person to sign the bot's browser in.
+/// `CalculateNativeWinOcclusion` off: the browser draws on behind the person's own windows, as a
+/// page that was never drawn takes no click. This computer's user name and password go to no site
+/// by themselves (the one host named does not exist). No site opens in Internet Explorer mode,
+/// whose engine goes around the proxy, not even one a policy lists for it. The last two keep the
+/// started process the browser: it would otherwise start itself again, outside the job or without
+/// the pipe, when this app runs as administrator or Windows runs the browser in a compatibility
+/// mode.
 pub const ARGUMENTS: &[&str] = &[
-    "--disable-features=msSsoByHttpDefer,msForceBrowserSignIn",
+    "--disable-features=msSsoByHttpDefer,msForceBrowserSignIn,CalculateNativeWinOcclusion",
     "--auth-server-allowlist=none.invalid",
+    "--internet-explorer-integration=none",
     "--do-not-de-elevate",
     "--edge-skip-compat-layer-relaunch",
 ];
@@ -353,9 +363,30 @@ fn runtime_files(files: &[HANDLE]) -> Vec<u8> {
 
 /// A running browser with everything it started.
 pub struct Child {
-    #[cfg(test)]
     pid: u32,
+    process: OwnedHandle,
     job: Job,
+}
+
+/// Every process `kill` ended that may not be wholly gone. A job counts one as gone while the
+/// system still closes its files: a browser started then finds its profile in use and ends.
+static ENDING: Mutex<Vec<OwnedHandle>> = Mutex::new(Vec::new());
+
+/// Returns once everything `kill` ended is wholly gone.
+async fn gone() {
+    loop {
+        {
+            let mut ending = ENDING.lock().unwrap();
+            // SAFETY: a plain call on a handle of ours, which does not wait.
+            ending.retain(|process| unsafe {
+                WaitForSingleObject(process.as_raw_handle(), 0) == WAIT_TIMEOUT
+            });
+            if ending.is_empty() {
+                return;
+            }
+        }
+        tokio::time::sleep(Duration::from_millis(20)).await;
+    }
 }
 
 impl Child {
@@ -369,6 +400,7 @@ impl Child {
         while self.job.active() > 0 {
             tokio::time::sleep(Duration::from_millis(20)).await;
         }
+        gone().await;
         Ok(())
     }
 
@@ -381,11 +413,45 @@ impl Child {
 
 /// Ends the browser and everything it started.
 pub fn kill(child: &mut Child) {
+    let started = child.job.processes().into_iter().filter_map(|pid| {
+        // SAFETY: a plain call; a handle it gives is ours, closed once. One that has ended gives
+        // none.
+        unsafe {
+            let process = OpenProcess(PROCESS_SYNCHRONIZE, 0, pid);
+            (!process.is_null()).then(|| OwnedHandle::from_raw_handle(process))
+        }
+    });
+    let all = started.chain(child.process.try_clone());
+    ENDING.lock().unwrap().extend(all);
     child.job.end();
+}
+
+/// Puts back each window of the browser's that is minimized, behind all others and without taking
+/// the keyboard: a minimized window draws nothing, so no picture of its page comes and a page it
+/// opens takes no click.
+pub fn unminimize(child: &Child) {
+    unsafe extern "system" fn each(window: HWND, pid: LPARAM) -> BOOL {
+        let mut owner = 0;
+        // SAFETY: plain calls on a window the system just listed; one gone since is refused. The
+        // browser's own thread does both, in this order: nothing here waits for it.
+        unsafe {
+            GetWindowThreadProcessId(window, &mut owner);
+            if owner as LPARAM == pid && IsIconic(window) != 0 {
+                ShowWindowAsync(window, SW_SHOWNOACTIVATE);
+                let keep = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS;
+                SetWindowPos(window, HWND_BOTTOM, 0, 0, 0, 0, keep);
+            }
+        }
+        1
+    }
+    // SAFETY: the function is called with each window before this returns, with the pid as given.
+    unsafe { EnumWindows(Some(each), child.pid as LPARAM) };
 }
 
 /// Starts the browser with the pipe on its fds 3 (commands in) and 4 (answers out).
 pub async fn launch(program: &Path, args: &[String]) -> io::Result<(Child, Arc<Pipe>)> {
+    // One that will not go keeps no other bot's browser from starting.
+    let _ = tokio::time::timeout(Duration::from_secs(10), gone()).await;
     let (program, args) = (program.to_owned(), args.to_vec());
     let (child, commands, answers) =
         tokio::task::spawn_blocking(move || start(&program, &args)).await??;
@@ -426,7 +492,7 @@ fn start(program: &Path, args: &[String]) -> io::Result<(Child, std::fs::File, s
     // program may start meanwhile (`starting`).
     let alone = starting();
     // SAFETY: every pointer is to a value that outlives the call, each string ending with a NUL
-    // and the environment with two; the process's handles are closed once.
+    // and the environment with two; the process's handles are ours, each closed once.
     let started = unsafe {
         let inheritable = passed.iter().all(|handle| {
             SetHandleInformation(*handle, HANDLE_FLAG_INHERIT, HANDLE_FLAG_INHERIT) != 0
@@ -448,8 +514,7 @@ fn start(program: &Path, args: &[String]) -> io::Result<(Child, std::fs::File, s
             ) != 0;
         if made {
             CloseHandle(process.hThread);
-            CloseHandle(process.hProcess);
-            Ok(())
+            Ok(OwnedHandle::from_raw_handle(process.hProcess))
         } else {
             Err(io::Error::last_os_error())
         }
@@ -457,10 +522,9 @@ fn start(program: &Path, args: &[String]) -> io::Result<(Child, std::fs::File, s
     // The browser holds its ends now; with ours closed, its exit closes the pipe here.
     drop((commands_in, answers_out));
     drop(alone);
-    started?;
     let child = Child {
-        #[cfg(test)]
         pid: process.dwProcessId,
+        process: started?,
         job,
     };
     Ok((
@@ -531,13 +595,9 @@ mod tests {
     use crate::stack_fetch::tests::scratch;
     use std::fs::File;
     use std::io::{BufRead, Read, Write};
-    use std::os::windows::io::FromRawHandle;
     use std::process::{Command, Stdio};
     use windows_sys::Win32::Storage::FileSystem::GetFinalPathNameByHandleW;
-    use windows_sys::Win32::System::Threading::{
-        CREATE_BREAKAWAY_FROM_JOB, CREATE_NO_WINDOW, OpenProcess, PROCESS_SYNCHRONIZE,
-        WaitForSingleObject,
-    };
+    use windows_sys::Win32::System::Threading::{CREATE_BREAKAWAY_FROM_JOB, CREATE_NO_WINDOW};
     use windows_sys::Win32::UI::Shell::CommandLineToArgvW;
 
     /// The arguments that run one of the `stand_in` tests below in a process of its own.

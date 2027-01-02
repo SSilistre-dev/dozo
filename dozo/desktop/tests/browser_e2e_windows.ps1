@@ -1,8 +1,9 @@
 # End-to-end test of the bots' own browser on Windows (src/browser_e2e.rs), with the real Chrome
 # and Edge of this computer in real windows: what step 0 of tests/stack_e2e_native.sh does on Linux
 # and macOS. Each test runs in both browsers at once. Then the app is killed with a browser open,
-# and no process of that browser may be left; and, on a CI runner only, each browser gets a policy
-# that sends its traffic around the app's network guard, and must not start.
+# and no process of that browser may be left. On a CI runner only, the browsers also get policies
+# that lead around the app's network guard: a site Edge is told to open in Internet Explorer mode
+# must stay behind it, and a browser told to use no proxy must not start.
 # Usage: pwsh browser_e2e_windows.ps1 -Out <dir for logs and screenshots>
 # Needs Rust (rust-toolchain.toml), the internet (nip.io names, Microsoft's sign-in pages) and a
 # desktop. Runs as the CI job dozo-desktop-windows "Bot browser e2e windows".
@@ -101,23 +102,22 @@ function Test-Killed([string]$browser) {
   Remove-Item Env:DOZO_BROWSER_E2E_ROOT
 }
 
-# Policies are this computer's: set on a CI runner alone, and removed after.
-function Test-Policy {
-  $keys = 'HKLM:\SOFTWARE\Policies\Google\Chrome', 'HKLM:\SOFTWARE\Policies\Microsoft\Edge'
+# Policies are this computer's: added on a CI runner alone, which is thrown away after, to what its
+# image has.
+function Test-Policies {
   if ($env:GITHUB_ACTIONS -ne 'true') {
     Say 'skipped: policies are only set on a CI runner'
     return
   }
-  if ($keys | Where-Object { Test-Path $_ }) { throw 'this runner already has browser policies' }
-  try {
-    foreach ($key in $keys) {
-      $null = New-Item -Force $key
-      $null = New-ItemProperty $key -Name ProxyMode -Value direct
-    }
-    Run 'on_windows::e2e_browser_does_not_start_around_the_guard'
-  } finally {
-    $keys | Remove-Item -Recurse -ErrorAction SilentlyContinue
-  }
+  $chrome, $edge = 'HKLM:\SOFTWARE\Policies\Google\Chrome', 'HKLM:\SOFTWARE\Policies\Microsoft\Edge'
+  $chrome, $edge | Where-Object { -not (Test-Path $_) } | ForEach-Object { $null = New-Item -Force $_ }
+  $null = New-Item -ItemType Directory -Force $Scratch
+  $env:DOZO_BROWSER_E2E_SITES = Join-Path $Scratch 'sites.xml'
+  $null = New-ItemProperty $edge -Name InternetExplorerIntegrationLevel -PropertyType DWord -Value 1
+  $null = New-ItemProperty $edge -Name InternetExplorerIntegrationSiteList -Value ([uri]$env:DOZO_BROWSER_E2E_SITES).AbsoluteUri
+  Run 'on_windows::e2e_browser_opens_no_site_around_the_guard' 'msedge.exe'
+  $chrome, $edge | ForEach-Object { $null = New-ItemProperty $_ -Name ProxyMode -Value direct }
+  Run 'on_windows::e2e_browser_does_not_start_around_the_guard'
 }
 
 try {
@@ -143,9 +143,10 @@ try {
   Run 'e2e_browser_clear_holds_while_commands_keep_coming'
   # One at a time: each covers the screen.
   foreach ($browser in $Browsers) { Run 'on_windows::e2e_browser_works_while_its_window_is_covered_or_minimized' $browser }
+  Run 'e2e_browser_opens_nothing_it_had_open_when_it_ended'
   Run 'on_windows::e2e_browser_signs_in_nowhere_with_this_computer_s_account' 'msedge.exe'
   foreach ($browser in $Browsers) { Test-Killed $browser }
-  Test-Policy
+  Test-Policies
 } catch {
   Say "stopped: $_"
   $script:failed += "$_"

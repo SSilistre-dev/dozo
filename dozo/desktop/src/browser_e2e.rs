@@ -543,6 +543,40 @@ async fn e2e_browser_ends_what_a_crashed_app_left() {
     println!("E2E: a deleted bot's browser ended before its profile was removed");
 }
 
+/// Edge, ended with a page open, opens it again at its next start. The bot gets a blank tab all the
+/// same and the page is closed: a sign-in may have left it, and it may refuse the request that tells
+/// whether the network guard is used (this one does), which would keep the browser from starting.
+/// Nor does a browser still ending keep the next one from its profile.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "needs Edge; run by tests/browser_e2e_windows.ps1"]
+async fn e2e_browser_opens_nothing_it_had_open_when_it_ended() {
+    let page = "<meta http-equiv=\"Content-Security-Policy\" content=\"connect-src 'none'\">";
+    let port = serve_pages(vec![("/left", page.to_owned())]);
+    let root = root();
+    let browsers = browsers(&root);
+    let left = json!({ "url": format!("http://127.0.0.1:{port}/left") });
+    call(&browsers, "Page.navigate", left).await;
+    // Edge writes down its tabs some seconds after they change.
+    tokio::time::sleep(Duration::from_secs(15)).await;
+    assert!(browsers.close("bot", false).await);
+    let history = call(&browsers, "Page.getNavigationHistory", json!({})).await;
+    assert!(!history.to_string().contains("/left"), "{history}");
+    let (running, _) = person(&browsers);
+    let open = running
+        .pipe
+        .call("Target.getTargets", json!({}), None)
+        .await
+        .unwrap();
+    assert!(!open.to_string().contains("/left"), "{open}");
+    println!("E2E: after it was ended the browser starts with a blank tab alone");
+    for _ in 0..4 {
+        browsers.close_all();
+        call(&browsers, "Page.getNavigationHistory", json!({})).await;
+    }
+    println!("E2E: a browser starts at once after it was ended");
+    browsers.close_all();
+}
+
 fn base64_decode(text: &str) -> Vec<u8> {
     const ALPHABET: &[u8] = b"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
     let mut out = Vec::new();
@@ -1760,6 +1794,9 @@ async fn e2e_browser_guarded_action() {
 #[cfg(windows)]
 mod on_windows {
     use super::*;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        GetForegroundWindow, GetWindowThreadProcessId,
+    };
 
     fn powershell(script: &str) -> std::process::Command {
         let mut command = std::process::Command::new("powershell");
@@ -1767,30 +1804,39 @@ mod on_windows {
         command
     }
 
-    /// The bot works on while the person's own windows cover its browser, or it is minimized: the
-    /// page is still drawn, clicked and seen.
+    /// A window over the whole screen, gone with this value: a failed test leaves none.
+    struct Cover(std::process::Child);
+
+    impl Drop for Cover {
+        fn drop(&mut self) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
+
+    /// The bot works on while the person's own windows cover its browser, and after they minimized
+    /// it: a page it opens then is drawn, clicked and seen, and the window does not come forward.
     #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
     #[ignore = "needs a desktop it may cover for some seconds; run by tests/browser_e2e_windows.ps1"]
     async fn e2e_browser_works_while_its_window_is_covered_or_minimized() {
         let root = root();
         let browsers = browsers(&root);
-        call(&browsers, "Page.navigate", json!({ "url": serve() })).await;
-        wait_for(&browsers, "Greet").await;
         let greet = |who: &'static str| {
             let browsers = &browsers;
             async move {
                 let began = std::time::Instant::now();
+                call(browsers, "Page.navigate", json!({ "url": serve() })).await;
                 let found = wait_for(browsers, "Greet").await;
                 click(browsers, find_node(&found, "textbox", "Name")).await;
                 call(browsers, "Input.insertText", json!({ "text": who })).await;
                 click(browsers, find_node(&found, "button", "Greet")).await;
-                wait_for(browsers, who).await;
+                wait_for(browsers, &format!("Hello, {who}")).await;
                 let shot = json!({ "format": "png" });
                 let shot = call(browsers, "Page.captureScreenshot", shot).await;
                 assert!(shot["data"].as_str().unwrap().len() > 1000);
                 let took = began.elapsed();
                 println!(
-                    "E2E: {who}: typed, clicked and seen in {} ms",
+                    "E2E: {who}: opened, typed, clicked and seen in {} ms",
                     took.as_millis()
                 );
                 assert!(took < Duration::from_secs(10), "{who} took {took:?}");
@@ -1798,15 +1844,17 @@ mod on_windows {
         };
         greet("In-view").await;
         let cover = "Add-Type -AssemblyName System.Windows.Forms; \
-             $f = New-Object Windows.Forms.Form -Property @{ FormBorderStyle = 'None'; WindowState = 'Maximized'; TopMost = $true }; \
-             $f.Show(); [Console]::WriteLine('covered'); \
+             $f = New-Object Windows.Forms.Form -Property @{ Text = 'Cover'; WindowState = 'Maximized'; TopMost = $true }; \
+             $f.Show(); $f.Activate(); [Console]::WriteLine('covered'); \
              while ($true) { [Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 50 }";
-        let mut cover = powershell(cover)
+        let cover = powershell(cover)
             .stdout(std::process::Stdio::piped())
             .spawn()
             .unwrap();
+        let mut cover = Cover(cover);
         let mut said = [0u8; 7];
         cover
+            .0
             .stdout
             .as_mut()
             .unwrap()
@@ -1815,8 +1863,7 @@ mod on_windows {
         // Long enough for the browser to notice, which it does within a second or two.
         tokio::time::sleep(Duration::from_secs(5)).await;
         greet("Covered").await;
-        cover.kill().unwrap();
-        cover.wait().unwrap();
+        drop(cover);
         let (running, _) = person(&browsers);
         let target = running.target.lock().unwrap().clone().unwrap();
         let window = json!({ "targetId": target });
@@ -1832,8 +1879,54 @@ mod on_windows {
             .call("Browser.setWindowBounds", minimize, None)
             .await
             .unwrap();
-        tokio::time::sleep(Duration::from_secs(5)).await;
+        tokio::time::sleep(Duration::from_secs(2)).await;
         greet("Minimized").await;
+        let mut front = 0;
+        // SAFETY: plain calls; a desktop with no window in front answers 0 for both.
+        unsafe { GetWindowThreadProcessId(GetForegroundWindow(), &mut front) };
+        assert_ne!(front, browser_pid(&browsers), "it took the keyboard");
+        browsers.close_all();
+    }
+
+    /// Edge opens the sites a policy lists in Internet Explorer's engine, which goes around the
+    /// browser's proxy: not in the bot's, also in a tab the person opens.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    #[ignore = "needs Edge and a policy on this computer; run by tests/browser_e2e_windows.ps1 on CI"]
+    async fn e2e_browser_opens_no_site_around_the_guard() {
+        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
+        let host = format!("127.0.0.1.nip.io:{}", listener.local_addr().unwrap().port());
+        let hits = Arc::new(Mutex::new(0));
+        let counted = hits.clone();
+        std::thread::spawn(move || {
+            for _ in listener.incoming() {
+                *counted.lock().unwrap() += 1;
+            }
+        });
+        let list = format!(
+            "<site-list version=\"1\"><site url=\"{host}\"><compat-mode>Default</compat-mode><open-in>IE11</open-in></site></site-list>"
+        );
+        std::fs::write(std::env::var_os("DOZO_BROWSER_E2E_SITES").unwrap(), list).unwrap();
+        let root = root();
+        let browsers = browsers(&root);
+        call(&browsers, "Page.navigate", json!({ "url": serve() })).await;
+        // Edge reads the list a minute after it starts.
+        tokio::time::sleep(Duration::from_secs(80)).await;
+        let profile = browsers.profile("bot");
+        std::process::Command::new(program())
+            .arg(format!("--user-data-dir={}", profile.display()))
+            .arg(format!("http://{host}/"))
+            .status()
+            .unwrap();
+        tokio::time::sleep(Duration::from_secs(15)).await;
+        let (running, _) = person(&browsers);
+        let open = running
+            .pipe
+            .call("Target.getTargets", json!({}), None)
+            .await
+            .unwrap();
+        assert!(open.to_string().contains(&host), "the tab opened: {open}");
+        assert_eq!(*hits.lock().unwrap(), 0, "its site was reached");
+        println!("E2E: a site a policy opens in Internet Explorer mode stays behind the guard");
         browsers.close_all();
     }
 
