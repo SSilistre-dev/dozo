@@ -28822,6 +28822,46 @@
       "replace": "                : \"w-80 max-w-(--available-width)\"\n          } max-h-(--available-height)",
       "requires": [],
       "reason": "Keep the compact picker inside the popover's available width on narrow screens while retaining its usual width when it fits."
+    },
+    {
+      "file": "apps/mobile/lib/api/api-server.ts",
+      "find": "import * as SecureStore from \"expo-secure-store\";\nimport { resumeLiveNotifications } from \"../notifications/live-notifications\";",
+      "replace": "import * as SecureStore from \"expo-secure-store\";\nimport { prepareDozoInboxResume } from \"../dozo-inbox-resume\";\nimport { resumeLiveNotifications } from \"../notifications/live-notifications\";",
+      "requires": [
+        "apps/mobile/lib/dozo-inbox-resume.ts",
+        "apps/mobile/lib/api/dozo-inbox-resume.test.ts"
+      ],
+      "reason": "Identify the exact listed target across the existing session read."
+    },
+    {
+      "file": "apps/mobile/lib/api/api-server.ts",
+      "find": "  if (account === null) return;\n  let userId = account ?? \"\";",
+      "replace": "  if (account === null) return;\n  const resumeInbox = prepareDozoInboxResume(apiBase, account);\n  let userId = account ?? \"\";",
+      "requires": [],
+      "reason": "Retain the original parked-account identity before the first asynchronous lookup."
+    },
+    {
+      "file": "apps/mobile/lib/api/api-server.ts",
+      "find": "  if (!stored.value) {\n    await resumeServerSession(apiBase, userId, kept.value);",
+      "replace": "  if (!stored.value) {\n    resumeInbox?.(userId, kept.value.spaceId);\n    await resumeServerSession(apiBase, userId, kept.value);",
+      "requires": [],
+      "reason": "Reuse the account and Space of the session being restored without another SecureStore read."
+    },
+    {
+      "file": "apps/mobile/lib/inbox/inbox-cache-disk.ts",
+      "find": "import { currentSessionGeneration, loadVerifiedScope, settledSessionToken } from \"../api/session\";\nimport { hasSignedInBefore, rememberSignedIn } from \"../auth/returning-user\";\nimport { localCacheDb } from \"../cache/local-db\";\nimport { dozoInboxMatches } from \"../dozo-chat-cache\";",
+      "replace": "import {\n  currentSessionGeneration,\n  loadVerifiedScope,\n  settledSessionToken,\n  subscribeSessionGeneration,\n} from \"../api/session\";\nimport { hasSignedInBefore, rememberSignedIn } from \"../auth/returning-user\";\nimport { localCacheDb } from \"../cache/local-db\";\nimport { dozoInboxMatches } from \"../dozo-chat-cache\";\nimport { takeDozoInboxResume } from \"../dozo-inbox-resume\";",
+      "requires": [
+        "apps/mobile/lib/dozo-inbox-resume.ts"
+      ],
+      "reason": "Listen for the session already restored by the server switch. Keep SecureStore reads in the existing adoption path."
+    },
+    {
+      "file": "apps/mobile/lib/inbox/inbox-cache-disk.ts",
+      "find": "/**\n * Preloads inbox preferences and local-first snapshots during app startup (after `loadApiBase`),\n * so frame 1 paints active and parked accounts without a spinner or layout jump.\n */\nexport async function preloadStartupInbox(): Promise<void> {\n  const generation = currentSessionGeneration();",
+      "replace": "/** Restore one cold account while its validated parked session still identifies it. */\nfunction hydrateRestoredAccountInbox(): void {\n  const account = takeDozoInboxResume();\n  if (!account) return;\n  const key = accountKey(account);\n  // Existing entries include live/cached data and tombstones from access revocation.\n  if (inboxCache.snapshot().has(key)) return;\n  const epoch = inboxCache.epoch(key);\n  const { apiBase, userId, spaceId } = account;\n  const stored = readStoredAccountInbox(apiBase, userId);\n  if (!stored) return;\n  const inSpace = (row: { spaceId?: string }) => row.spaceId === spaceId;\n  const { active, parked } = stored;\n  inboxCache.hydrate(key, epoch, {\n    active:\n      active?.spaceId === spaceId &&\n      active.me?.userId === userId &&\n      active.me.spaceId === spaceId &&\n      active.bots.every(inSpace) &&\n      active.groups.every(inSpace)\n        ? active\n        : undefined,\n    parked:\n      parked?.id === spaceId && parked.bots.every(inSpace) && parked.groups.every(inSpace)\n        ? parked\n        : undefined,\n  });\n}\n\n/**\n * Preloads inbox preferences and local-first snapshots during app startup (after `loadApiBase`),\n * so frame 1 paints active and parked accounts without a spinner or layout jump.\n */\nexport async function preloadStartupInbox(): Promise<void> {\n  // Install before Home mounts. The session store deduplicates this stable listener.\n  subscribeSessionGeneration(hydrateRestoredAccountInbox);\n  const generation = currentSessionGeneration();",
+      "requires": [],
+      "reason": "Restore a cold inbox at the first ready event, only for the matching account and Space. Preserve live data and invalidation fences."
     }
   ],
   "assets": {
