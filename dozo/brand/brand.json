@@ -4901,37 +4901,37 @@
     },
     {
       "file": "packages/adapters/src/meetings/meeting-service.ts",
-      "find": "  holdSession,\n  isSpaceMember,\n  LeaseHeldError,\n  lockRows,\n  minuteKindHourMicros,\n  runAsSystem,\n  runAsSystemInTransaction,\n  sessionFundedSeconds,\n  sessionStartFunded,\n  sessionTimeLeft,\n  settleSession,\n  timedHoldEndsAt,\n",
-      "replace": "  holdSession,\n  holdSharedSpace,\n  isSpaceMember,\n  LeaseHeldError,\n  lockRows,\n  minuteKindHourMicros,\n  runAsSystem,\n  runAsSystemInTransaction,\n  sessionFundedSeconds,\n  sessionStartFunded,\n  sessionTimeLeft,\n  settleSession,\n  sharedSpaceFull,\n  timedHoldEndsAt,\n",
+      "find": "import { bestEffort } from \"@rakazo/logging\";\nimport { parseMeetingUrl }",
+      "replace": "import { bestEffort } from \"@rakazo/logging\";\nimport { addTranscriptFile, hasRoomForTranscript } from \"./dozo-meeting-files.js\";\nimport { parseMeetingUrl }",
       "requires": [
-        "packages/db/src/dozo-shared-space.ts"
+        "packages/adapters/src/meetings/dozo-meeting-files.ts"
       ],
       "reason": "plans: the import of the check below"
     },
     {
       "file": "packages/adapters/src/meetings/meeting-service.ts",
       "find": "      const saved = await tx.artifact.createMany({ data: artifact, skipDuplicates: true });\n      return saved.count > 0;\n",
-      "replace": "      const saved = await tx.artifact.createMany({ data: artifact, skipDuplicates: true });\n      await holdSharedSpace(tx, row.spaceId);\n      return saved.count > 0;\n",
+      "replace": "      return Boolean(await addTranscriptFile(tx, artifact));\n",
       "requires": [
-        "packages/db/src/dozo-shared-space.ts"
+        "packages/adapters/src/meetings/dozo-meeting-files.ts"
       ],
       "reason": "plans: a transcript the member shares as a file counts against the shared space, and one that does not fit is refused"
     },
     {
       "file": "packages/adapters/src/meetings/meeting-service.ts",
-      "find": "    const turns = await provider.downloadTranscript(artifact.id, signal, { selfName: bot?.name });\n",
-      "replace": "    const turns = await provider.downloadTranscript(artifact.id, signal, {\n      selfName: bot?.name,\n    });\n    // The transcript stays on the meeting; only its shared file is left out when there is no room.\n    const sharedSpaceHasRoom = !(await sharedSpaceFull(prisma, row.spaceId));\n",
+      "find": "    const turns = await provider.downloadTranscript(artifact.id, signal, { selfName: bot?.name });\n    // A transcript without",
+      "replace": "    const turns = await provider.downloadTranscript(artifact.id, signal, { selfName: bot?.name });\n    // The transcript stays on the meeting; only its shared file is left out when there is no room.\n    const fits = await hasRoomForTranscript(prisma, row.spaceId);\n    // A transcript without",
       "requires": [
-        "packages/db/src/dozo-shared-space.ts"
+        "packages/adapters/src/meetings/dozo-meeting-files.ts"
       ],
       "reason": "plans: a finished meeting whose transcript file would not fit the shared space is still ready, without the file"
     },
     {
       "file": "packages/adapters/src/meetings/meeting-service.ts",
       "find": "      const savedArtifact = updated.shareTranscript\n        ? await tx.artifact.create({\n            data: meetingTranscriptArtifact(row, turns),\n            select: { id: true, name: true, mimeType: true, size: true },\n          })\n        : undefined;",
-      "replace": "      const savedArtifact = updated.shareTranscript && sharedSpaceHasRoom\n        ? await tx.artifact.create({\n            data: meetingTranscriptArtifact(row, turns),\n            select: { id: true, name: true, mimeType: true, size: true },\n          })\n        : undefined;\n      if (savedArtifact) await holdSharedSpace(tx, row.spaceId);",
+      "replace": "      const savedArtifact =\n        updated.shareTranscript && fits\n          ? await addTranscriptFile(tx, meetingTranscriptArtifact(row, turns))\n          : undefined;",
       "requires": [
-        "packages/db/src/dozo-shared-space.ts"
+        "packages/adapters/src/meetings/dozo-meeting-files.ts"
       ],
       "reason": "plans: the shared transcript file is held to the shared space, so writes running together cannot pass it"
     },
@@ -19721,7 +19721,7 @@
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
       "find": "{\n  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 105,\n  \"apps/www/src/styles/global.css\": 5045,\n  \"infra/sandboxes/supervisor/src/routes.ts\": 71,\n  \"packages/adapters/src/bots/child-bots.ts\": 23,\n  \"packages/adapters/src/integrations/installed-connectors.ts\": 168,\n  \"packages/adapters/src/models/model-selection.ts\": 353,\n  \"packages/adapters/src/providers/billing/stripe/stripe-billing.ts\": 247,\n  \"packages/adapters/src/providers/computer/desktop/desktop-sandbox.ts\": 13,\n  \"packages/adapters/src/providers/computer/wuying/wuying-sandbox.ts\": 294,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts\": 233,\n  \"packages/auth/src/index.ts\": 177,\n  \"packages/core/src/node/desktop-runtime.ts\": 184\n}\n",
-      "replace": "{\n  \"apps/api/src/app.ts\": 70,\n  \"apps/mobile/app/index.tsx\": 17,\n  \"apps/mobile/components/composer/thread-composer.tsx\": 8,\n  \"apps/mobile/components/thread/thread-screen.tsx\": 47,\n  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 105,\n  \"apps/web/src/pages/Shell.tsx\": 8,\n  \"apps/web/src/pages/shell/bots/bot-panel.tsx\": 23,\n  \"apps/web/src/pages/shell/composer/use-composer-actions.ts\": 27,\n  \"apps/www/src/styles/global.css\": 5045,\n  \"infra/sandboxes/supervisor/src/routes.ts\": 126,\n  \"packages/adapters/src/bots/child-bots.ts\": 23,\n  \"packages/adapters/src/computers/computer-lifecycle.ts\": 22,\n  \"packages/adapters/src/integrations/installed-connectors.ts\": 168,\n  \"packages/adapters/src/models/model-selection.ts\": 356,\n  \"packages/adapters/src/providers/billing/stripe/stripe-billing.ts\": 245,\n  \"packages/adapters/src/providers/computer/desktop/desktop-sandbox.ts\": 13,\n  \"packages/adapters/src/providers/computer/wuying/wuying-sandbox.ts\": 294,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts\": 233,\n  \"packages/auth/src/index.ts\": 233,\n  \"packages/core/src/node/desktop-runtime.ts\": 184,\n  \"packages/db/src/threads/thread-ask.ts\": 19,\n  \"scripts/feature-map/feature-map.mjs\": 14\n}\n",
+      "replace": "{\n  \"apps/api/src/app.ts\": 70,\n  \"apps/mobile/app/index.tsx\": 17,\n  \"apps/mobile/components/composer/thread-composer.tsx\": 8,\n  \"apps/mobile/components/thread/thread-screen.tsx\": 46,\n  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 105,\n  \"apps/web/src/pages/Shell.tsx\": 8,\n  \"apps/web/src/pages/shell/bots/bot-panel.tsx\": 23,\n  \"apps/web/src/pages/shell/composer/use-composer-actions.ts\": 27,\n  \"apps/www/src/styles/global.css\": 5045,\n  \"infra/sandboxes/supervisor/src/routes.ts\": 126,\n  \"packages/adapters/src/bots/child-bots.ts\": 23,\n  \"packages/adapters/src/computers/computer-lifecycle.ts\": 22,\n  \"packages/adapters/src/integrations/installed-connectors.ts\": 168,\n  \"packages/adapters/src/models/model-selection.ts\": 356,\n  \"packages/adapters/src/providers/billing/stripe/stripe-billing.ts\": 245,\n  \"packages/adapters/src/providers/computer/desktop/desktop-sandbox.ts\": 13,\n  \"packages/adapters/src/providers/computer/wuying/wuying-sandbox.ts\": 294,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts\": 233,\n  \"packages/auth/src/index.ts\": 233,\n  \"packages/core/src/node/desktop-runtime.ts\": 184,\n  \"packages/db/src/threads/thread-ask.ts\": 19\n}\n",
       "reason": "Repository checks on the branded tree count every line past 1,000. Keep the exact totals after the Dozo rules, including changes that shorten a source file."
     },
     {
@@ -19787,8 +19787,20 @@
     {
       "file": "scripts/feature-map/feature-map.mjs",
       "find": "        gap: \"The landing redirect and not-found page belong to the web.\",\n      },\n    ],\n  },\n];",
-      "replace": "        gap: \"The landing redirect and not-found page belong to the web.\",\n      },\n    ],\n  },\n  {\n    area: \"Dozo\",\n    features: [\n      {\n        id: \"dozo-account-pages\",\n        name: \"Verify an email address and link a hosted account\",\n        web: [\"/verify-email\", \"/dozo/hosted-login\"],\n        mobile: [],\n        exact: [],\n        status: \"missing\",\n      },\n      {\n        id: \"dozo-admin\",\n        name: \"Operator admin pages\",\n        web: [\"/admin/*\"],\n        mobile: [],\n        exact: [],\n        status: \"n/a\",\n        gap: \"The operator uses the web.\",\n      },\n      {\n        id: \"dozo-mobile-settings\",\n        name: \"Access tokens, activity log, command rules, feedback, phone link and usage\",\n        web: [],\n        mobile: [\n          \"(settings)/dozo-access-tokens\",\n          \"(settings)/dozo-activity\",\n          \"(settings)/dozo-commands\",\n          \"(settings)/dozo-feedback\",\n          \"(settings)/dozo-phone\",\n          \"(settings)/dozo-usage\",\n        ],\n        exact: [],\n        status: \"missing\",\n      },\n      {\n        id: \"dozo-mobile-chat\",\n        name: \"Share a bot, edit a message, replay and pairing a phone\",\n        web: [],\n        mobile: [\"dozo-bot-share\", \"dozo-edit-message\", \"dozo-pair\", \"dozo-replay\"],\n        exact: [],\n        status: \"missing\",\n      },\n      {\n        id: \"dozo-computer-files\",\n        name: \"Browse, preview, download and upload a bot's computer files\",\n        web: [],\n        mobile: [\"dozo-computer-files\"],\n        exact: [],\n        status: \"missing\",\n      },\n    ],\n  },\n];",
-      "reason": "repository checks on the branded tree: the feature map lists upstream's places; the fork's own routes and screens (dozo-* files and the routes its rules add) get an area of their own, so the map still names every place the clients have"
+      "replace": "        gap: \"The landing redirect and not-found page belong to the web.\",\n      },\n    ],\n  },\n  dozoArea,\n];",
+      "reason": "repository checks on the branded tree: the feature map lists upstream's places; the fork's own routes and screens (dozo-* files and the routes its rules add) get an area of their own, so the map still names every place the clients have",
+      "requires": [
+        "scripts/feature-map/dozo-feature-map.mjs"
+      ]
+    },
+    {
+      "file": "scripts/feature-map/feature-map.mjs",
+      "find": "// n/a. `mobileGap` is set only where mobile differs from web.\n\nexport const areas",
+      "replace": "// n/a. `mobileGap` is set only where mobile differs from web.\n\nimport { dozoArea } from \"./dozo-feature-map.mjs\";\n\nexport const areas",
+      "requires": [
+        "scripts/feature-map/dozo-feature-map.mjs"
+      ],
+      "reason": "repository checks on the branded tree: the import of the fork's own area"
     },
     {
       "file": "apps/api/src/routines/routine-computer.test.ts",

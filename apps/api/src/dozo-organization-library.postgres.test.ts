@@ -284,12 +284,13 @@ describe.skipIf(!enabled)("organization skill library (PostgreSQL)", () => {
     ).not.toHaveProperty("error");
     const [edit] = await runAsTenant(ownerActor, () => skills().history(ownerActor, expenses));
     expect(edit).toMatchObject({ editorName: "Atlas", canToggle: true });
-    for (const read of [
+    const attempts: (() => Promise<unknown>)[] = [
       () => skills().history(member, expenses),
       () => skills().lastEdit(member, expenses),
       () => skills().setEditUndone(member, { skillId: expenses, editId: edit!.id, undone: true }),
-    ])
-      expect(await refused(runAsTenant(member, read))).toBe("refused");
+    ];
+    for (const attempt of attempts)
+      expect(await refused(runAsTenant(member, attempt))).toBe("refused");
     const kept = await runAsSystem("check", () =>
       prisma.agentSkill.findUniqueOrThrow({ where: { id: expenses }, select: { content: true } }),
     );

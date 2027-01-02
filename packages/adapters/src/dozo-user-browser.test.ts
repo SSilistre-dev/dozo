@@ -954,7 +954,7 @@ describe("the browser the owner selected for this chat", () => {
 
   it("keeps a private bot on its owner's approved page when the model reconstructs another request", async () => {
     const { ctx, effects } = owner();
-    ctx.source.meetingChat = false;
+    ctx.source.meetingChat = undefined;
     Object.assign(ctx.thread, {
       botId: null,
       memberBotId: ctx.bot.id,
