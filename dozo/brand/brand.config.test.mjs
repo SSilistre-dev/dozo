@@ -351,14 +351,20 @@ describe("shipped brand.json", () => {
   it("the compaction detector accepts both prefixes and apply is idempotent on it", () => {
     const rule = shipped.anchored.find((r) => r.file.endsWith("runtime-context.ts"));
     assert.ok(rule, "the shipped config has the runtime-context rule");
-    const root = tree({ [rule.file]: rule.find });
+    const [helper] = rule.requires;
+    const source = fs.readFileSync(new URL(`../../${helper}`, import.meta.url), "utf8");
+    const root = tree({ [rule.file]: rule.find, [helper]: source });
     const only = bare({ include: ["packages/**"], keep: shipped.keep, anchored: [rule] });
     assert.equal(apply(root, only).status, 0);
     const once = read(root, rule.file);
-    // COMPACTED_LEAD (turn-cache.ts) is the new prefix: the blanket rename makes it Dozo-owned
-    assert.match(once, /Rakazo-owned[\s\S]*COMPACTED_LEAD/);
+    // COMPACTED_LEAD (turn-cache.ts) is the new prefix: the blanket rename makes it Dozo-owned.
+    // The helper beside it knows the earlier one, which the keep entry leaves as it was saved.
+    assert.match(once, /isCompactedSummary\(text\(message\), COMPACTED_LEAD\)/);
+    assert.match(source, /"Rakazo-owned compacted context through message sequence "/);
+    assert.equal(read(root, helper), source);
     assert.equal(apply(root, only).status, 0);
     assert.equal(read(root, rule.file), once);
+    assert.equal(read(root, helper), source);
   });
 
   it("the gate has a scope for every shipped exclusion and image review", () => {
