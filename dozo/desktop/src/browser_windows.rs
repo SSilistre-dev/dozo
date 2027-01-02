@@ -353,11 +353,13 @@ fn runtime_files(files: &[HANDLE]) -> Vec<u8> {
 
 /// A running browser with everything it started.
 pub struct Child {
+    #[cfg(test)]
     pid: u32,
     job: Job,
 }
 
 impl Child {
+    #[cfg(test)]
     pub fn id(&self) -> Option<u32> {
         Some(self.pid)
     }
@@ -457,6 +459,7 @@ fn start(program: &Path, args: &[String]) -> io::Result<(Child, std::fs::File, s
     drop(alone);
     started?;
     let child = Child {
+        #[cfg(test)]
         pid: process.dwProcessId,
         job,
     };

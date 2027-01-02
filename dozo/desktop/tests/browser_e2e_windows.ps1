@@ -104,10 +104,11 @@ function Test-Killed([string]$browser) {
 # Policies are this computer's: set on a CI runner alone, and removed after.
 function Test-Policy {
   $keys = 'HKLM:\SOFTWARE\Policies\Google\Chrome', 'HKLM:\SOFTWARE\Policies\Microsoft\Edge'
-  if ($env:GITHUB_ACTIONS -ne 'true' -or ($keys | Where-Object { Test-Path $_ })) {
-    Say 'skipped: policies are only set on a CI runner that has none'
+  if ($env:GITHUB_ACTIONS -ne 'true') {
+    Say 'skipped: policies are only set on a CI runner'
     return
   }
+  if ($keys | Where-Object { Test-Path $_ }) { throw 'this runner already has browser policies' }
   try {
     foreach ($key in $keys) {
       $null = New-Item -Force $key

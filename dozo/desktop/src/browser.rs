@@ -1797,13 +1797,13 @@ fn private_folder(path: &Path) -> std::io::Result<()> {
 /// program reads a file in it (a virus scanner looks at each one just written), so it is tried
 /// again there for up to five seconds.
 fn remove_profile(profile: &Path) -> bool {
-    for _ in 0..if cfg!(windows) { 50 } else { 0 } {
-        if std::fs::remove_dir_all(profile).is_ok() || !profile.exists() {
-            return true;
-        }
-        std::thread::sleep(Duration::from_millis(100));
-    }
-    std::fs::remove_dir_all(profile).is_ok() || !profile.exists()
+    let gone = || std::fs::remove_dir_all(profile).is_ok() || !profile.exists();
+    let again = if cfg!(windows) { 50 } else { 0 };
+    gone()
+        || (0..again).any(|_| {
+            std::thread::sleep(Duration::from_millis(100));
+            gone()
+        })
 }
 
 /// Ends the browser an earlier app left on this profile (a crash on macOS), so the new one is not

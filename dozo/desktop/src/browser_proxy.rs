@@ -298,17 +298,11 @@ async fn open(host: &str, port: u16, local: &Local) -> Option<TcpStream> {
         Err(_) if *local == Local::None && !public_host(host) => return None,
         Err(_) => tokio::net::lookup_host((host, port)).await.ok()?.collect(),
     };
-    // Every answer must be public, and none this computer's own address or on a network it is on
-    // directly (a public IPv6 or IPv4 address of its own, a neighbour's): a name with one such
-    // answer among others is a name meant to reach in.
-    // When this computer's networks cannot be read, nothing outside it is let through.
+    // Every answer must be outside: a name with one that is not among others is a name meant to
+    // reach in.
     let networks = own_networks();
     let allowed = |at: &SocketAddr| {
-        let ip = canonical(at.ip());
-        let outside = networks
-            .as_ref()
-            .is_some_and(|networks| !within(ip, networks));
-        (public_ip(ip) && outside) || local.allows(at.ip(), at.port())
+        outside(canonical(at.ip()), networks.as_deref()) || local.allows(at.ip(), at.port())
     };
     if addresses.is_empty() || !addresses.iter().all(allowed) {
         return None;
@@ -320,6 +314,13 @@ async fn open(host: &str, port: u16, local: &Local) -> Option<TcpStream> {
         }
     }
     None
+}
+
+/// Whether an address is public, and neither this computer's own nor on a network it is on directly
+/// (a public IPv6 or IPv4 address of its own, a neighbour's). When those networks cannot be read,
+/// none is.
+fn outside(ip: IpAddr, networks: Option<&[(IpAddr, u8)]>) -> bool {
+    public_ip(ip) && networks.is_some_and(|networks| !within(ip, networks))
 }
 
 /// The networks this computer is on directly: each address of its own with its prefix length;
@@ -736,14 +737,18 @@ mod tests {
         for ip in ["2001:db9:1:3::1", "203.0.115.1", "93.184.215.14"] {
             assert!(!within(ip.parse().unwrap(), &networks), "{ip}");
         }
+        let public = "93.184.215.14".parse().unwrap();
+        assert!(outside(public, Some(&networks)));
+        assert!(!outside(public, Some(&[(public, 24)])));
+        assert!(!outside(public, None), "networks that cannot be read");
         assert!(within(
             "1.2.3.4".parse().unwrap(),
             &[("9.9.9.9".parse().unwrap(), 0)]
         ));
-        // The real list holds this computer's loopback, and the address it reaches others from
-        // (a connected datagram socket sends nothing).
+        // The real list holds this computer's loopback network by its length, not its address
+        // alone, and the address it reaches others from (a connected datagram socket sends nothing).
         let own = own_networks().expect("this computer's networks");
-        assert!(within(IpAddr::V4(Ipv4Addr::LOCALHOST), &own), "{own:?}");
+        assert!(within("127.9.9.9".parse().unwrap(), &own), "{own:?}");
         let out = std::net::UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).unwrap();
         if out.connect("192.0.2.1:9").is_ok() {
             let mine = out.local_addr().unwrap().ip();

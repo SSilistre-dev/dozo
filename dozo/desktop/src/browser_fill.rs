@@ -1152,7 +1152,6 @@ mod tests {
     }
 
     /// The request as the server sends it, cancelled while the person is still being asked.
-    #[cfg(any(target_os = "macos", target_os = "linux"))]
     #[tokio::test]
     async fn a_cancelled_request_closes_its_question_and_approves_nothing() {
         use crate::device_run::{CANCELLED, Reply, Runner};
@@ -1217,7 +1216,6 @@ mod tests {
     }
 
     /// The request as the server sends it, answered in frames: filled, or a code, never the value.
-    #[cfg(any(target_os = "macos", target_os = "linux"))]
     #[tokio::test]
     async fn a_fill_request_is_answered_with_filled_or_a_code_and_nothing_else() {
         use crate::device_run::{Reply, Runner};
