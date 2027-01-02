@@ -48,6 +48,46 @@ export const onboarding: Surface[] = [
     },
   },
   {
+    name: "onboarding: browse apps and skip connecting",
+    group: "onboarding",
+    covers: ["onboarding:apps"],
+    async reach({ page, goto, scan }) {
+      // The crawl account already has a bot and the test server has no managed app catalog.
+      const spaces = "**/rpc/spaces/list**";
+      const catalog = "**/rpc/connections/catalog**";
+      await page.route(spaces, async (route) => {
+        const response = await route.fetch();
+        const body = await response.json();
+        body.json.firstBotDue = true;
+        await route.fulfill({ response, json: body });
+      });
+      const item = { connectorId: "test", logo: null, noAuth: false, connected: false };
+      await page.route(catalog, (route) =>
+        route.fulfill({
+          json: {
+            json: [
+              { ...item, slug: "github", name: "GitHub" },
+              { ...item, slug: "notes", name: "Example Notes" },
+            ],
+          },
+        }),
+      );
+      await goto("/onboarding/apps");
+      const step = page.getByTestId("onboarding-apps-step");
+      await expect(step.getByRole("button", { name: "Connect GitHub", exact: true })).toBeVisible();
+      await scan("featured apps");
+      await step.getByRole("button", { name: "See the full list" }).click();
+      await expect(step.getByRole("button", { name: "Example Notes" })).toBeVisible();
+      await scan("full list");
+      await step.getByRole("textbox", { name: "Search integrations" }).fill("missing");
+      await expect(step.getByText("No matching integrations")).toBeVisible();
+      await page.unroute(spaces);
+      await page.unroute(catalog);
+      await step.getByRole("button", { name: "Not now", exact: true }).click();
+      await page.waitForURL(/\/app\/[^/?]+/, { timeout: 30_000 });
+    },
+  },
+  {
     name: "onboarding: first bot (an account that has a model)",
     group: "onboarding",
     covers: ["onboarding:bot"],
