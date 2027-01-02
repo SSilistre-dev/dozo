@@ -19935,11 +19935,11 @@
     {
       "file": "apps/mobile/lib/settings/server-screen.test.tsx",
       "find": "  saveApiBase: api.save,\n}));\nvi.mock(\"../api/endpoint\"",
-      "replace": "  saveApiBase: api.save,\n}));\n// The Server screen checks an address with the fork's probe, which asks the server's capabilities first\n// and then runs upstream's probe; here it is that probe alone, so the test's own answers decide.\nvi.mock(\"../dozo-server-probe\", () => ({\n  probeDozoServer: (...args: unknown[]) => (api.probe as (...args: unknown[]) => unknown)(...args),\n}));\nvi.mock(\"../api/endpoint\"",
+      "replace": "  saveApiBase: api.save,\n}));\n// The screen tests supply resolution outcomes. Real saved-address and health checks\n// run separately in dozo-server-probe.test.ts.\nvi.mock(\"../dozo-server-probe\", () => ({\n  resolveDozoServer: (\n    check: typeof Endpoint.probeApiBase,\n    target: string | { apiBase: string },\n    fetchImpl: typeof fetch,\n    headers: Record<string, string>,\n  ) => check(typeof target === \"string\" ? target : target.apiBase, fetchImpl, headers),\n}));\nvi.mock(\"../api/endpoint\"",
       "requires": [
         "apps/mobile/lib/dozo-server-probe.ts"
       ],
-      "reason": "upstream test fixture: the Server screen probes an address through the fork's probe, which first reads the server's auth capabilities over the network; the probe is the test's stand-in here, and the fork's own checks are tested in dozo-server-probe.test.ts"
+      "reason": "upstream test fixture: route typed and saved address resolution through the screen test's injected outcomes. The fork separately tests saved-server reopening without a network request and health checks for new addresses."
     },
     {
       "file": "apps/mobile/lib/account/account-screen.test.tsx",
