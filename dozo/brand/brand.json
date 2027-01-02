@@ -28739,6 +28739,89 @@
       "find": "          <DialogFooter className=\"border-border sm:justify-end\">\n            {activeTab === \"upload\" && onGenerate ? (\n              <Button variant=\"ghost\" size=\"sm\" type=\"button\" onClick={generatePortrait}>\n                <Sparkles size={14} />\n                <Trans>Generate</Trans>\n              </Button>\n            ) : null}\n            <Button variant=\"secondary\" size=\"sm\" type=\"button\" onClick={save}>\n              <Check size={14} />\n              <Trans>Save</Trans>\n            </Button>\n          </DialogFooter>",
       "replace": "          {!generateTab ? (\n            <DialogFooter className=\"sticky -bottom-5 -mx-5 -mb-5 border-border bg-dialog px-5 sm:justify-end\">\n              {activeTab === \"upload\" && onGenerate ? (\n                <Button variant=\"ghost\" size=\"sm\" type=\"button\" onClick={generatePortrait}>\n                  <Sparkles size={14} />\n                  <Trans>Generate</Trans>\n                </Button>\n              ) : null}\n              <Button variant=\"secondary\" size=\"sm\" type=\"button\" onClick={save}>\n                <Check size={14} />\n                <Trans>Save</Trans>\n              </Button>\n            </DialogFooter>\n          ) : null}",
       "reason": "Show a single save action for the current draft and match the footer to the studio padding."
+    },
+    {
+      "file": "packages/core/src/models/model-picker-view.ts",
+      "find": "    searching: boolean;\n    latestOnly?: boolean;",
+      "replace": "    searching: boolean;\n    /** Matches in the full catalog. Resolve the navigation path before filtering them. */\n    visibleKeys?: ReadonlySet<string>;\n    latestOnly?: boolean;",
+      "requires": [
+        "packages/core/src/models/dozo-model-picker-view.test.ts"
+      ],
+      "reason": "A query with no matches under the current vendor must not turn into navigation. Keep the full catalog for resolving the current path."
+    },
+    {
+      "file": "packages/core/src/models/model-picker-view.ts",
+      "find": "    singleProviderLabel,\n  } = options;\n\n  const directChoices: ChatModelChoice[] = [];",
+      "replace": "    singleProviderLabel,\n    visibleKeys,\n  } = options;\n\n  const searchSections = (scope: readonly ChatModelChoice[]) =>\n    groupModelChoices(visibleKeys ? scope.filter(({ key }) => visibleKeys.has(key)) : scope, \"\");\n\n  const directChoices: ChatModelChoice[] = [];",
+      "requires": [],
+      "reason": "Apply each picker's own matches only to models in the current scope, before grouping, without changing unfiltered callers."
+    },
+    {
+      "file": "packages/core/src/models/model-picker-view.ts",
+      "find": "const grouped = groupModelChoices(scoped, \"\").map((section) => ({",
+      "replace": "const grouped = searchSections(scoped).map((section) => ({",
+      "requires": [],
+      "reason": "Preserve the router, vendor and Back target when a scoped search has no results."
+    },
+    {
+      "file": "packages/core/src/models/model-picker-view.ts",
+      "find": "const grouped = groupModelChoices(choices, \"\").map((section) => ({",
+      "replace": "const grouped = searchSections(choices).map((section) => ({",
+      "requires": [],
+      "reason": "Keep root search global while excluding unmatched models."
+    },
+    {
+      "file": "apps/mobile/components/models/model-picker-list.tsx",
+      "find": "    return buildModelPickerView(\n      visible.flatMap((row) => (row.connect ? [] : [row.choice])),\n      {\n        selectedKey,\n        path,\n        searching,\n        latestOnly,\n        expanded,\n        showAllProviders,\n        singleProviderLabel: providerLabel,\n      },\n    );",
+      "replace": "    return buildModelPickerView(choices, {\n      selectedKey,\n      path,\n      searching,\n      visibleKeys: searching\n        ? new Set(visible.flatMap(({ choice, connect }) => (connect ? [] : [choice.key])))\n        : undefined,\n      latestOnly,\n      expanded,\n      showAllProviders,\n      singleProviderLabel: providerLabel,\n    });",
+      "requires": [],
+      "reason": "Keep the selected router, vendor and Back button during a search, including empty results. A connection action is not a connected model."
+    },
+    {
+      "file": "apps/mobile/lib/models/chat-model-picker.test.tsx",
+      "find": "    ]);\n  });\n});\n\ndescribe(\"initial model picker scroll\", () => {",
+      "replace": "    ]);\n  });\n});\n\ndescribe(\"scoped model search\", () => {\n  const choices = [\"Orchard\", \"Harbor\"].flatMap((vendor) =>\n    Array.from({ length: 6 }, (_, index) => {\n      const key = `${vendor}/series-${index + 1}`;\n      const label = `${vendor}: Series ${index + 1}`;\n      return {\n        key,\n        label,\n        modelId: key,\n        modelLabel: label,\n        providerLabel: \"Local Router\",\n        modelRouter: true,\n      };\n    }),\n  );\n  const header = () => mocks.setOptions.mock.lastCall![0];\n  const back = () => act(() => header().headerLeft().props.onPress());\n  const footer = <span>Add provider</span>;\n  const show = (providerLabel?: string) => {\n    act(() =>\n      root.render(\n        <ModelPickerList\n          choices={choices}\n          selectedKey=\"\"\n          rootTitle={providerLabel ?? \"Model\"}\n          providerLabel={providerLabel}\n          footer={footer}\n          onSelect={() => undefined}\n        />,\n      ),\n    );\n    if (!providerLabel) act(() => buttonWithText(\"Local Router\")!.click());\n    act(() => buttonWithText(\"Orchard\")!.click());\n  };\n\n  it.each([\"Harbor\", \"Zzzz88\"])(\"keeps the vendor and both Back steps for %s\", (needle) => {\n    show();\n    searchModels(needle);\n    expect(pickerRows()).toHaveLength(0);\n    expect(header()).toMatchObject({ title: \"Orchard\", headerBackVisible: false });\n    expect(mocks.announce).toHaveBeenCalledWith(\"No matching models\");\n    expect(mocks.listProps.ListFooterComponent).toBeUndefined();\n    back();\n    expect(header()).toMatchObject({ title: \"Local Router\", headerBackVisible: false });\n    expect(pickerRows()).toHaveLength(needle === \"Harbor\" ? 6 : 0);\n    back();\n    expect(header()).toMatchObject({ title: \"Model\", headerBackVisible: true });\n    expect(mocks.listProps.ListFooterComponent).toBe(footer);\n  });\n\n  it(\"cancels a search in a single connection without losing the vendor\", () => {\n    show(\"Local Router\");\n    const titles = () => pickerRows().map((row) => row.textContent);\n    const before = titles();\n    searchModels(\"Harbor\");\n    expect(titles()).toEqual([]);\n    act(() => header().headerSearchBarOptions.onCancelButtonPress());\n    expect(titles()).toEqual(before);\n    expect(header().title).toBe(\"Orchard\");\n    back();\n    expect(header()).toMatchObject({ title: \"Local Router\", headerBackVisible: true });\n  });\n});\n\ndescribe(\"initial model picker scroll\", () => {",
+      "requires": [],
+      "reason": "Exercise vendor search and Back with the existing native picker fixture, including a single connection and cancellation."
+    },
+    {
+      "file": "apps/web/src/pages/shell/chat/chat-model-picker.tsx",
+      "find": "      buildModelPickerView(\n        visible.flatMap((row) => (row.connect ? [] : [row.choice])),\n        {\n          selectedKey: value,\n          path,\n          searching,\n          latestOnly: true,\n          expanded,\n          showAllProviders,\n        },\n      ),\n    [visible, value, path, searching, expanded, showAllProviders],",
+      "replace": "      buildModelPickerView(choices, {\n        selectedKey: value,\n        path,\n        searching,\n        visibleKeys: searching\n          ? new Set(visible.flatMap((row) => (row.connect ? [] : [row.choice.key])))\n          : undefined,\n        latestOnly: true,\n        expanded,\n        showAllProviders,\n      }),\n    [choices, visible, value, path, searching, expanded, showAllProviders],",
+      "requires": [
+        "apps/web/src/pages/model-settings/dozo-model-picker-scope.test.tsx"
+      ],
+      "reason": "Resolve the chat picker path from the full model list. Only matching models can appear in search results, and connection actions stay at the root."
+    },
+    {
+      "file": "apps/web/src/pages/model-settings/role-model-picker.tsx",
+      "find": "    for (const row of visible) {\n      if (!row.option) continue;\n      const option = row.option;\n      const key = optionValue(option);",
+      "replace": "    for (const option of options) {\n      const key = optionValue(option);",
+      "requires": [
+        "apps/web/src/pages/model-settings/dozo-model-picker-scope.test.tsx"
+      ],
+      "reason": "Preserve the chosen router and maker when no role models match the query."
+    },
+    {
+      "file": "apps/web/src/pages/model-settings/role-model-picker.tsx",
+      "find": "      searching: Boolean(needle),\n      latestOnly: true,",
+      "replace": "      searching: Boolean(needle),\n      visibleKeys: needle\n        ? new Set(visible.flatMap((row) => (row.option ? [optionValue(row.option)] : [])))\n        : undefined,\n      latestOnly: true,",
+      "requires": [],
+      "reason": "Scope role results by the full model and connection identity without admitting disconnected providers as models."
+    },
+    {
+      "file": "apps/web/src/pages/model-settings/role-model-picker.tsx",
+      "find": "  }, [visible, needle, currentValue, path, expanded, showAllProviders]);",
+      "replace": "  }, [options, visible, needle, currentValue, path, expanded, showAllProviders]);",
+      "requires": [],
+      "reason": "Rebuild the role picker if its catalog changes while a search is open."
+    },
+    {
+      "file": "apps/web/src/pages/shell/chat/chat-model-picker.tsx",
+      "find": "                : \"w-80\"\n          } max-h-(--available-height)",
+      "replace": "                : \"w-80 max-w-(--available-width)\"\n          } max-h-(--available-height)",
+      "requires": [],
+      "reason": "Keep the compact picker inside the popover's available width on narrow screens while retaining its usual width when it fits."
     }
   ],
   "assets": {
