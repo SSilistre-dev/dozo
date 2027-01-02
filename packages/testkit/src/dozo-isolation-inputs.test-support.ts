@@ -133,6 +133,7 @@ const PATH_FIELD_KEYS: Record<string, Record<string, PoolKey>> = {
   "dozoQueue/reorderQueued": { botId: "waitBotId", ids: "queuedMessageId" },
   "dozoQueue/sendQueuedNow": { id: "sendQueuedMessageId" },
   "dozoLearning/undo": { changeId: "learningChangeId" },
+  "agentSkills/setEditUndone": { editId: "skillEditId" },
   "computer/readFile": { path: "filePath" },
   "computer/downloadFile": { path: "filePath" },
   // The target's paired computer, which runs an agent: another person's is refused.
@@ -196,6 +197,8 @@ const PATH_FIELD_KEYS: Record<string, Record<string, PoolKey>> = {
 /** Values a procedure's own field needs, where the plain string of the generic ones is refused. */
 const PATH_FIELD_VALUES: Record<string, Record<string, string | number | boolean>> = {
   "dashboard/dismiss": { blockIndex: 0 },
+  // The seeded edit is in force, so only rolling it back writes: a foreign call that got through shows.
+  "agentSkills/setEditUndone": { undone: true },
   "dozoSiteSessions/signInOnDevice": { site: "example.com" },
   // A quoted passage is checked against its message: the seed's first message ends in "hello". The
   // mention chip is a bot's: a person's chip with a bot's id refuses the whole group send.

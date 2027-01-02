@@ -213,12 +213,28 @@ export async function seedTarget(
 
   // A skill's name is lower case; its canary is kept in that case.
   const skillName = plant(canary(prefix, "skill").toLowerCase(), "skill");
-  const agentSkill = await call<{ id: string }>("agentSkills/create", {
+  const agentSkill = await call<{ id: string; content: string }>("agentSkills/create", {
     name: skillName,
     description: mark("skilldescription"),
     body: mark("skillbody"),
   });
   ids.agentSkillId = agentSkill.id;
+  // The bot's latest edit of it, which its owner may roll back: it took a line out. The fake
+  // runtime edits no skills: system insert, as the bot's own tool records one.
+  const skillEdit = await asSystem(db).contentRevision.create({
+    data: {
+      targetKind: "skill",
+      targetId: agentSkill.id,
+      revision: 1,
+      content: `${agentSkill.content}\n${mark("skilledit")}\n`,
+      afterContent: agentSkill.content,
+      spaceId,
+      userId: owner.userId,
+      authorBotId: bot.id,
+      authorBotName: "iso bot",
+    },
+  });
+  ids.skillEditId = skillEdit.id;
   try {
     // A stopped session leaves a draft, which only editing, saving and test runs take; a second
     // one is still recording (and holds the computer), which the teaching calls take.

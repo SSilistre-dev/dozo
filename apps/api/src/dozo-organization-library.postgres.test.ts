@@ -27,6 +27,7 @@ import {
 } from "./dozo-organization-library.js";
 import type { RouterDeps } from "./router.js";
 import { createRouterContext } from "./routes/context.js";
+import { memoryRoutes } from "./routes/memory.js";
 
 // Runs on the branded tree only, with the runtime login, so row-level security applies exactly as
 // in a deployment. The fork's unit gate has no database and skips it.
@@ -270,6 +271,26 @@ describe.skipIf(!enabled)("organization skill library (PostgreSQL)", () => {
     expect(
       await runAsTenant(member, () => skillDeleteFromTool(prisma, member, { name: "expenses" })),
     ).toHaveProperty("error");
+    // Nor read what it said before, or undo what its owner's bot changed.
+    const ownerActor = actorIn(acmeHome, owner);
+    expect(
+      await runAsTenant(ownerActor, () =>
+        skillUpdateFromTool(
+          prisma,
+          { ...ownerActor, botId: "b", botName: "Atlas" },
+          { name: "expenses", body: "The owner's bot wrote this" },
+        ),
+      ),
+    ).not.toHaveProperty("error");
+    const [edit] = await runAsTenant(ownerActor, () => skills().history(ownerActor, expenses));
+    expect(edit).toMatchObject({ editorName: "Atlas", canToggle: true });
+    const attempts: (() => Promise<unknown>)[] = [
+      () => skills().history(member, expenses),
+      () => skills().lastEdit(member, expenses),
+      () => skills().setEditUndone(member, { skillId: expenses, editId: edit!.id, undone: true }),
+    ];
+    for (const attempt of attempts)
+      expect(await refused(runAsTenant(member, attempt))).toBe("refused");
     const kept = await runAsSystem("check", () =>
       prisma.agentSkill.findUniqueOrThrow({ where: { id: expenses }, select: { content: true } }),
     );
@@ -761,6 +782,30 @@ describe.skipIf(!enabled)("organization skill library, while things change (Post
         skills().update(ownerActor, { skillId: playbook, body: "The new way" }),
       ),
     );
+    expect(publishRosterChange).toHaveBeenCalledWith({
+      spaceIds: expect.arrayContaining([home, team]),
+    });
+    publishRosterChange.mockClear();
+    await runAsTenant(ownerActor, () =>
+      skillUpdateFromTool(
+        prisma,
+        { ...ownerActor, botId: "b", botName: "Atlas" },
+        { skillId: playbook, body: "The bot's way" },
+      ),
+    );
+    const routes = createRouterClient(
+      {
+        agentSkills: memoryRoutes(
+          createRouterContext({ prisma, events, env: {} } as unknown as RouterDeps),
+        ).agentSkills,
+      },
+      { context: { actor: ownerActor } },
+    ).agentSkills;
+    const [edit] = await runAsTenant(ownerActor, () => routes.history({ skillId: playbook }));
+    const undone = await runAsTenant(ownerActor, () =>
+      routes.setEditUndone({ skillId: playbook, editId: edit!.id, undone: true }),
+    );
+    expect(undone.content).toContain("The new way");
     expect(publishRosterChange).toHaveBeenCalledWith({
       spaceIds: expect.arrayContaining([home, team]),
     });

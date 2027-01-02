@@ -647,6 +647,7 @@ addStems(
   [
     "organic",
     "bot-avatar",
+    "illustrated-avatar",
     "logo-avatar",
     "group-avatar",
     "avatar-breathe",

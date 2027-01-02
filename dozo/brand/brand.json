@@ -131,9 +131,9 @@
     {
       "text": "Rakazo-owned compacted context",
       "files": [
-        "packages/adapters/src/runtime/context/runtime-context.ts"
+        "packages/adapters/src/runtime/context/dozo-compacted-lead.ts"
       ],
-      "reason": "prefix stored in thread history and detected with startsWith in runtime-context.ts; changing it breaks old summaries"
+      "reason": "prefix stored in thread history and detected with startsWith in dozo-compacted-lead.ts; changing it breaks old summaries"
     }
   ],
   "allow": {
@@ -165,6 +165,11 @@
       }
     ],
     "text": [
+      {
+        "file": "packages/ui-web/src/bot-avatar.tsx",
+        "text": "\"rakazo-bot-avatar rakazo-illustrated-avatar relative shrink-0 select-none\"",
+        "reason": "CSS class list of the illustrated avatar: two class names between plain ones, which reads as prose."
+      },
       {
         "file": "apps/api/src/content/artifact-chunked-uploads.ts",
         "text": "\"rakazo-local-upload-signing\"",
@@ -2799,9 +2804,48 @@
     },
     {
       "file": "packages/adapters/src/runtime/context/runtime-context.ts",
-      "find": ".rakazoMessageId &&\n        (text(message).startsWith(COMPACTED_LEAD) ||\n",
-      "replace": ".rakazoMessageId &&\n        (text(message).startsWith(\"Rakazo-owned compacted context through message sequence \") ||\n          text(message).startsWith(COMPACTED_LEAD) ||\n",
-      "reason": "detect both the new and the stored old prefix (the keep entry protects the old one)"
+      "find": "        (text(message).startsWith(COMPACTED_LEAD) ||\n",
+      "replace": "        (isCompactedSummary(text(message), COMPACTED_LEAD) ||\n",
+      "reason": "a summary saved under the earlier lead (the keep entry protects it) is still recognised",
+      "requires": [
+        "packages/adapters/src/runtime/context/dozo-compacted-lead.ts"
+      ]
+    },
+    {
+      "file": "packages/adapters/src/runtime/context/runtime-context.ts",
+      "find": "} from \"./context-selection.js\";\nimport { CONVERSATION_START }",
+      "replace": "} from \"./context-selection.js\";\nimport { isCompactedSummary } from \"./dozo-compacted-lead.js\";\nimport { CONVERSATION_START }",
+      "requires": [
+        "packages/adapters/src/runtime/context/dozo-compacted-lead.ts"
+      ],
+      "reason": "the import of the rule above"
+    },
+    {
+      "file": "packages/adapters/src/runtime/context/turn-cache.ts",
+      "find": "import type { ContextSelectionOptions } from \"./context-selection.js\";\nimport type { Prepared }",
+      "replace": "import type { ContextSelectionOptions } from \"./context-selection.js\";\nimport { isCompactedSummary } from \"./dozo-compacted-lead.js\";\nimport type { Prepared }",
+      "requires": [
+        "packages/adapters/src/runtime/context/dozo-compacted-lead.ts"
+      ],
+      "reason": "the import of the rules below"
+    },
+    {
+      "file": "packages/adapters/src/runtime/context/turn-cache.ts",
+      "find": "notes.some((m) => m.content.startsWith(COMPACTED_LEAD)),",
+      "replace": "notes.some((m) => isCompactedSummary(m.content, COMPACTED_LEAD)),",
+      "requires": [
+        "packages/adapters/src/runtime/context/dozo-compacted-lead.ts"
+      ],
+      "reason": "a summary saved under the earlier lead (the keep entry protects it) is still recognised"
+    },
+    {
+      "file": "packages/adapters/src/runtime/context/turn-cache.ts",
+      "find": "  return content.startsWith(COMPACTED_LEAD) || content.startsWith(`${RECALLED_MEMORY_LEAD} `);",
+      "replace": "  return (\n    isCompactedSummary(content, COMPACTED_LEAD) || content.startsWith(`${RECALLED_MEMORY_LEAD} `)\n  );",
+      "requires": [
+        "packages/adapters/src/runtime/context/dozo-compacted-lead.ts"
+      ],
+      "reason": "a summary saved under the earlier lead (the keep entry protects it) is still recognised, so a cached prompt never takes its place"
     },
     {
       "file": "packages/adapters/src/providers/memory/hindsight/hindsight-memory-provider.ts",
@@ -4896,37 +4940,37 @@
     },
     {
       "file": "packages/adapters/src/meetings/meeting-service.ts",
-      "find": "  holdSession,\n  isSpaceMember,\n  LeaseHeldError,\n  lockRows,\n  minuteKindHourMicros,\n  runAsSystem,\n  runAsSystemInTransaction,\n  sessionFundedSeconds,\n  sessionStartFunded,\n  sessionTimeLeft,\n  settleSession,\n  timedHoldEndsAt,\n",
-      "replace": "  holdSession,\n  holdSharedSpace,\n  isSpaceMember,\n  LeaseHeldError,\n  lockRows,\n  minuteKindHourMicros,\n  runAsSystem,\n  runAsSystemInTransaction,\n  sessionFundedSeconds,\n  sessionStartFunded,\n  sessionTimeLeft,\n  settleSession,\n  sharedSpaceFull,\n  timedHoldEndsAt,\n",
+      "find": "import { bestEffort } from \"@rakazo/logging\";\nimport { parseMeetingUrl }",
+      "replace": "import { bestEffort } from \"@rakazo/logging\";\nimport { addTranscriptFile, hasRoomForTranscript } from \"./dozo-meeting-files.js\";\nimport { parseMeetingUrl }",
       "requires": [
-        "packages/db/src/dozo-shared-space.ts"
+        "packages/adapters/src/meetings/dozo-meeting-files.ts"
       ],
       "reason": "plans: the import of the check below"
     },
     {
       "file": "packages/adapters/src/meetings/meeting-service.ts",
       "find": "      const saved = await tx.artifact.createMany({ data: artifact, skipDuplicates: true });\n      return saved.count > 0;\n",
-      "replace": "      const saved = await tx.artifact.createMany({ data: artifact, skipDuplicates: true });\n      await holdSharedSpace(tx, row.spaceId);\n      return saved.count > 0;\n",
+      "replace": "      return Boolean(await addTranscriptFile(tx, artifact));\n",
       "requires": [
-        "packages/db/src/dozo-shared-space.ts"
+        "packages/adapters/src/meetings/dozo-meeting-files.ts"
       ],
       "reason": "plans: a transcript the member shares as a file counts against the shared space, and one that does not fit is refused"
     },
     {
       "file": "packages/adapters/src/meetings/meeting-service.ts",
-      "find": "    const turns = await provider.downloadTranscript(artifact.id, signal, { selfName: bot?.name });\n",
-      "replace": "    const turns = await provider.downloadTranscript(artifact.id, signal, {\n      selfName: bot?.name,\n    });\n    // The transcript stays on the meeting; only its shared file is left out when there is no room.\n    const sharedSpaceHasRoom = !(await sharedSpaceFull(prisma, row.spaceId));\n",
+      "find": "    const turns = await provider.downloadTranscript(artifact.id, signal, { selfName: bot?.name });\n    // A transcript without",
+      "replace": "    const turns = await provider.downloadTranscript(artifact.id, signal, { selfName: bot?.name });\n    // The transcript stays on the meeting; only its shared file is left out when there is no room.\n    const fits = await hasRoomForTranscript(prisma, row.spaceId);\n    // A transcript without",
       "requires": [
-        "packages/db/src/dozo-shared-space.ts"
+        "packages/adapters/src/meetings/dozo-meeting-files.ts"
       ],
       "reason": "plans: a finished meeting whose transcript file would not fit the shared space is still ready, without the file"
     },
     {
       "file": "packages/adapters/src/meetings/meeting-service.ts",
-      "find": "        if (saved.shareTranscript) {\n          await tx.artifact.create({ data: meetingTranscriptArtifact(row, turns) });\n",
-      "replace": "        if (saved.shareTranscript && sharedSpaceHasRoom) {\n          await tx.artifact.create({ data: meetingTranscriptArtifact(row, turns) });\n          await holdSharedSpace(tx, row.spaceId);\n",
+      "find": "      const savedArtifact = updated.shareTranscript\n        ? await tx.artifact.create({\n            data: meetingTranscriptArtifact(row, turns),\n            select: { id: true, name: true, mimeType: true, size: true },\n          })\n        : undefined;",
+      "replace": "      const savedArtifact =\n        updated.shareTranscript && fits\n          ? await addTranscriptFile(tx, meetingTranscriptArtifact(row, turns))\n          : undefined;",
       "requires": [
-        "packages/db/src/dozo-shared-space.ts"
+        "packages/adapters/src/meetings/dozo-meeting-files.ts"
       ],
       "reason": "plans: the shared transcript file is held to the shared space, so writes running together cannot pass it"
     },
@@ -4986,8 +5030,8 @@
     },
     {
       "file": "packages/db/prisma/schema.prisma",
-      "find": "  @@map(\"organization\")\n  agentSkills AgentSkill[]\n  capabilityInstalls CapabilityInstall[]\n\n}\n",
-      "replace": "  @@map(\"organization\")\n  agentSkills AgentSkill[]\n  capabilityInstalls CapabilityInstall[]\n  dozoPlanGrant DozoPlanGrant?\n\n}\n\n/// A plan an admin gave an organization by hand, beside its subscription. The subscription sync\n/// never writes it. It counts until `endsAt`, as the higher of it and the paid tier.\nmodel DozoPlanGrant {\n  organizationId String       @id\n  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)\n  /// \"pro\" or \"max\".\n  tier           String\n  endsAt         DateTime\n  grantedById    String?\n  grantedBy      User?        @relation(fields: [grantedById], references: [id], onDelete: SetNull)\n  note           String?\n  createdAt      DateTime     @default(now())\n  updatedAt      DateTime     @updatedAt\n\n  @@map(\"dozo_plan_grants\")\n}\n\n/// What an admin set for a plan (`standard`, `pro`, `max`) on the admin page. A null quota follows\n/// the plan's terms in code. Never a price.\nmodel DozoPlanQuota {\n  tier            String   @id\n  sharedSpaceMb   Int?\n  computerHours   Int?\n  computers       Int?\n  updatedByUserId String?\n  updatedAt       DateTime @updatedAt\n\n  @@map(\"dozo_plan_quotas\")\n}\n",
+      "find": "  @@map(\"organization\")\n  agentSkills AgentSkill[]\n  contentRevisions ContentRevision[]\n  capabilityInstalls CapabilityInstall[]\n\n}\n",
+      "replace": "  @@map(\"organization\")\n  agentSkills AgentSkill[]\n  contentRevisions ContentRevision[]\n  capabilityInstalls CapabilityInstall[]\n  dozoPlanGrant DozoPlanGrant?\n\n}\n\n/// A plan an admin gave an organization by hand, beside its subscription. The subscription sync\n/// never writes it. It counts until `endsAt`, as the higher of it and the paid tier.\nmodel DozoPlanGrant {\n  organizationId String       @id\n  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)\n  /// \"pro\" or \"max\".\n  tier           String\n  endsAt         DateTime\n  grantedById    String?\n  grantedBy      User?        @relation(fields: [grantedById], references: [id], onDelete: SetNull)\n  note           String?\n  createdAt      DateTime     @default(now())\n  updatedAt      DateTime     @updatedAt\n\n  @@map(\"dozo_plan_grants\")\n}\n\n/// What an admin set for a plan (`standard`, `pro`, `max`) on the admin page. A null quota follows\n/// the plan's terms in code. Never a price.\nmodel DozoPlanQuota {\n  tier            String   @id\n  sharedSpaceMb   Int?\n  computerHours   Int?\n  computers       Int?\n  updatedByUserId String?\n  updatedAt       DateTime @updatedAt\n\n  @@map(\"dozo_plan_quotas\")\n}\n",
       "requires": [
         "packages/db/src/dozo-plan-grant.ts"
       ],
@@ -8525,8 +8569,8 @@
     },
     {
       "file": "apps/mobile/components/thread/thread-screen.tsx",
-      "find": "import { LoadEarlierButton, ThreadWorkingFooter } from \"./thread-list-controls\";",
-      "replace": "import { LoadEarlierButton } from \"./thread-list-controls\";\nimport { DozoWaitingFooter } from \"./dozo-waiting-footer\";",
+      "find": "import { LoadEarlierButton, ThreadWorkingFooter, threadWorkingBots } from \"./thread-list-controls\";",
+      "replace": "import { LoadEarlierButton, threadWorkingBots } from \"./thread-list-controls\";\nimport { DozoWaitingFooter } from \"./dozo-waiting-footer\";",
       "requires": [
         "apps/mobile/components/thread/dozo-waiting-footer.tsx"
       ],
@@ -14262,8 +14306,8 @@
     },
     {
       "file": "apps/api/src/content/search.ts",
-      "find": "          push: (hit) => pushInto(contentHits, hit, contentBudget),",
-      "replace": "          push: (hit) =>\n            pushInto(\n              contentHits,\n              row.dozoChatId ? { ...hit, chatId: row.dozoChatId } : hit,\n              contentBudget,\n            ),",
+      "find": "          push: (hit) => pushInto(contentHits, hit, scopeBudget),",
+      "replace": "          push: (hit) =>\n            pushInto(\n              contentHits,\n              row.dozoChatId ? { ...hit, chatId: row.dozoChatId } : hit,\n              scopeBudget,\n            ),",
       "requires": [
         "packages/contracts/src/dozo-bot-chats.ts"
       ],
@@ -14277,6 +14321,33 @@
         "packages/contracts/src/dozo-bot-chats.ts"
       ],
       "reason": "bot chats: a shared bot's extra chat is one every member sees, as its main chat is, so its messages pass the shown-chat filter"
+    },
+    {
+      "file": "packages/contracts/src/threads/threads-rpc.ts",
+      "find": "            kind: SearchHitKindSchema.optional(),\n            /** Only messages in this bot's or group's chat, whatever `kind` says. */\n            botId: Id.optional(),\n            groupId: Id.optional(),\n          })",
+      "replace": "            kind: SearchHitKindSchema.optional(),\n            /** Only messages in this bot's or group's chat, whatever `kind` says. */\n            botId: Id.optional(),\n            groupId: Id.optional(),\n            chatId: Id.optional(),\n          })\n          .refine((input) => !input.chatId || Boolean(input.botId), {\n            message: \"Provide botId with chatId\",\n            path: [\"chatId\"],\n          })",
+      "requires": [
+        "apps/api/src/dozo-bot-chats-use.postgres.test.ts"
+      ],
+      "reason": "An extra chat filter belongs to its bot. The existing group and bot exclusion still applies."
+    },
+    {
+      "file": "apps/api/src/content/search.ts",
+      "find": "  filter: { kind?: SearchHit[\"kind\"]; botId?: string; groupId?: string } = {},\n): Promise<SearchHit[]> {\n  const { botId, groupId } = filter;",
+      "replace": "  filter: { kind?: SearchHit[\"kind\"]; botId?: string; groupId?: string; chatId?: string } = {},\n): Promise<SearchHit[]> {\n  const { botId, groupId, chatId } = filter;",
+      "requires": [
+        "apps/api/src/dozo-bot-chats-use.postgres.test.ts"
+      ],
+      "reason": "Pass the validated extra chat target to the message search."
+    },
+    {
+      "file": "apps/api/src/content/search.ts",
+      "find": "          ${botId ? Prisma.sql`AND b.id = ${botId}` : Prisma.empty}\n          -- The chat each member sees: a private bot's is their own, never the shared one.",
+      "replace": "          ${botId ? Prisma.sql`AND b.id = ${botId}` : Prisma.empty}\n          ${chatId\n            ? Prisma.sql`AND dc.\"threadId\" = ${chatId} AND dc.\"spaceId\" = t.\"spaceId\" AND dc.\"botId\" = b.id`\n            : botId\n              ? Prisma.sql`AND dc.\"threadId\" IS NULL`\n              : Prisma.empty}\n          -- The chat each member sees: a private bot's is their own, never the shared one.",
+      "requires": [
+        "apps/api/src/dozo-bot-chats-use.postgres.test.ts"
+      ],
+      "reason": "Apply the target before ordering or limiting results. A bot alone searches only its main chat. A Space search includes every visible chat."
     },
     {
       "file": "packages/contracts/src/account/account-export.ts",
@@ -15077,8 +15148,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/composer/composer.tsx",
-      "find": "import {\n  ComposerActions,\n  ComposerAttach,",
-      "replace": "import { ComposerActions } from \"./dozo-queue-send\";\nimport {\n  ComposerAttach,",
+      "find": "import {\n  COMPOSER_TEXT,\n  ComposerActions,\n  ComposerAttach,",
+      "replace": "import { ComposerActions } from \"./dozo-queue-send\";\nimport {\n  COMPOSER_TEXT,\n  ComposerAttach,",
       "requires": [
         "apps/web/src/pages/shell/composer/dozo-queue-send.tsx"
       ],
@@ -15528,8 +15599,8 @@
     },
     {
       "file": "apps/mobile/components/thread/thread-screen.tsx",
-      "find": "        applyMessageJump({\n          botId,\n          groupId,\n          messageId: reactionView.foldedInto.get(id) ?? id,\n        }),\n      );\n    },\n    [applyMessageJump, botId, chainId, groupId, reactionView.foldedInto, router],",
-      "replace": "        applyMessageJump({\n          botId,\n          groupId,\n          chatId,\n          messageId: reactionView.foldedInto.get(id) ?? id,\n        }),\n      );\n    },\n    [applyMessageJump, botId, chainId, groupId, chatId, reactionView.foldedInto, router],",
+      "find": "      return applyMessageJump({ botId, groupId, messageId: reactionView.foldedInto.get(id) ?? id });\n    },\n    [applyMessageJump, botId, chainId, groupId, reactionView.foldedInto, router],",
+      "replace": "      return applyMessageJump({\n        botId,\n        groupId,\n        chatId,\n        messageId: reactionView.foldedInto.get(id) ?? id,\n      });\n    },\n    [applyMessageJump, botId, chainId, groupId, chatId, reactionView.foldedInto, router],",
       "requires": [
         "apps/mobile/lib/dozo-chat-target.ts"
       ],
@@ -15577,6 +15648,93 @@
         "apps/mobile/components/thread/dozo-waiting-footer.tsx"
       ],
       "reason": "bot chats on mobile: the waiting line names a bot or a group only, so an extra chat or a side chat shows the plain working line instead of the main chat's line"
+    },
+    {
+      "file": "apps/mobile/components/thread/thread-find-bar.tsx",
+      "find": "import { mobileTokens, resolveMobileAppearance } from \"../../lib/appearance/appearance\";\nimport { useBackPress }",
+      "replace": "import { mobileTokens, resolveMobileAppearance } from \"../../lib/appearance/appearance\";\nimport { useDozoChatId } from \"../../lib/dozo-chat-target\";\nimport { useBackPress }",
+      "requires": [
+        "apps/mobile/lib/dozo-chat-target.ts"
+      ],
+      "reason": "bot chats on mobile: the import of the rules below"
+    },
+    {
+      "file": "apps/mobile/components/thread/thread-find-bar.tsx",
+      "find": "  const { query, setQuery, position, step, error, retry, jumpError } = useThreadFind(\n    groupId ? { groupId } : { botId },\n",
+      "replace": "  const chatId = useDozoChatId();\n  const { query, setQuery, position, step, error, retry, jumpError } = useThreadFind(\n    groupId ? { groupId } : { botId, chatId },\n",
+      "requires": [
+        "apps/mobile/lib/dozo-chat-target.ts"
+      ],
+      "reason": "bot chats on mobile: Find in chat looks in the open extra chat, never in the bot's main chat"
+    },
+    {
+      "file": "apps/mobile/lib/thread/thread-find.ts",
+      "find": "  chat: { botId?: string; groupId?: string },",
+      "replace": "  chat: { botId?: string; groupId?: string; chatId?: string },",
+      "requires": [
+        "apps/mobile/lib/dozo-chat-target.ts"
+      ],
+      "reason": "bot chats on mobile: Find in chat takes the open extra chat"
+    },
+    {
+      "file": "apps/mobile/lib/search/use-search.ts",
+      "find": "  const groupId = filter?.groupId;\n  const requestKey",
+      "replace": "  const groupId = filter?.groupId;\n  const chatId = filter?.chatId;\n  const requestKey",
+      "requires": [
+        "apps/mobile/lib/dozo-chat-target.ts"
+      ],
+      "reason": "bot chats on mobile: the search reads the extra chat it is limited to"
+    },
+    {
+      "file": "apps/mobile/lib/search/use-search.ts",
+      "find": "\\n${groupId ?? \"\"}\\n${attempt}`;",
+      "replace": "\\n${groupId ?? \"\"}\\n${chatId ?? \"\"}\\n${attempt}`;",
+      "requires": [
+        "apps/mobile/lib/dozo-chat-target.ts"
+      ],
+      "reason": "bot chats on mobile: another chat of the same bot is another search"
+    },
+    {
+      "file": "apps/mobile/lib/search/use-search.ts",
+      "find": "{ kind, botId, groupId } : undefined;",
+      "replace": "{ kind, botId, groupId, chatId } : undefined;",
+      "requires": [
+        "apps/mobile/lib/dozo-chat-target.ts"
+      ],
+      "reason": "bot chats on mobile: the request names the extra chat"
+    },
+    {
+      "file": "apps/mobile/app/search.tsx",
+      "find": "    filters: { flexShrink: 0, marginBottom: 8 },",
+      "replace": "    filters: { flexGrow: 0, flexShrink: 0, marginBottom: 8 },",
+      "reason": "search on mobile: a horizontal list also grows downwards by default, so the kind filters took half the screen"
+    },
+    {
+      "file": "apps/mobile/lib/search/search.ts",
+      "find": "  groupId?: string;\n};",
+      "replace": "  groupId?: string;\n  /** One of the bot's extra chats, beside `botId`. */\n  chatId?: string;\n};",
+      "requires": [
+        "apps/mobile/lib/dozo-chat-target.ts"
+      ],
+      "reason": "bot chats on mobile: a search can be limited to an extra chat"
+    },
+    {
+      "file": "apps/mobile/lib/search/search.ts",
+      "find": "  if (filter?.botId) input.botId = filter.botId;\n  if (filter?.groupId)",
+      "replace": "  if (filter?.botId) input.botId = filter.botId;\n  if (filter?.botId && filter.chatId) input.chatId = filter.chatId;\n  if (filter?.groupId)",
+      "requires": [
+        "apps/mobile/lib/dozo-chat-target.ts"
+      ],
+      "reason": "bot chats on mobile: the request names the extra chat, always beside its bot"
+    },
+    {
+      "file": "apps/mobile/lib/search/search.ts",
+      "find": "    return result.hits.filter((hit) => hit.kind === \"message\" && hit.botId === filter.botId);",
+      "replace": "    // A server that does not know `chatId` answers with every chat of the bot.\n    return result.hits.filter(\n      (hit) =>\n        hit.kind === \"message\" && hit.botId === filter.botId && hit.chatId === filter.chatId,\n    );",
+      "requires": [
+        "apps/mobile/lib/dozo-chat-target.ts"
+      ],
+      "reason": "bot chats on mobile: only matches of the open chat are stepped through, whatever the server's version"
     },
     {
       "file": "apps/mobile/components/composer/thread-composer.tsx",
@@ -17346,6 +17504,15 @@
       "reason": "organization skill library: when the owner changes or deletes a skill that is in a library, every Space of the organization is signalled so its members' apps read their skills again"
     },
     {
+      "file": "apps/api/src/routes/memory.ts",
+      "find": "      setEditUndone: authed.agentSkills.setEditUndone.handler(async ({ context, input }) =>\n        agentSkills.setEditUndone(context.actor, input),\n      ),",
+      "replace": "      setEditUndone: authed.agentSkills.setEditUndone.handler(async ({ context, input }) =>\n        dozoAfterLibraryChange(deps, input.skillId, () =>\n          agentSkills.setEditUndone(context.actor, input),\n        ),\n      ),",
+      "requires": [
+        "apps/api/src/dozo-organization-library.ts"
+      ],
+      "reason": "Notify every Space reading an organization skill after its owner undoes or restores an edit."
+    },
+    {
       "file": "packages/adapters/src/tools/skill-tools.ts",
       "find": "import type { PrismaClient, ThreadEvents } from \"@rakazo/db\";",
       "replace": "import type { PrismaClient, readRunSpace, ThreadEvents } from \"@rakazo/db\";",
@@ -17392,8 +17559,8 @@
     },
     {
       "file": "packages/adapters/src/tools/skill-tools.ts",
-      "find": "  personalOrOrganizationItemIn,\n  runAsSystemInTransaction,\n  spaceAvailability,",
-      "replace": "  IsolationError,\n  preferOwnSkills,\n  runAsSystemInTransaction,\n  skillsReadableInSpace,\n  spaceAvailability,",
+      "find": "  personalOrOrganizationItemIn,\n  recordContentRevision,\n  runAsSystemInTransaction,\n  spaceAvailability,",
+      "replace": "  IsolationError,\n  preferOwnSkills,\n  recordContentRevision,\n  runAsSystemInTransaction,\n  skillsReadableInSpace,\n  spaceAvailability,",
       "requires": [
         "packages/db/src/dozo-organization-skills.ts"
       ],
@@ -17518,8 +17685,8 @@
     },
     {
       "file": "packages/adapters/src/tools/skill-tools.test.ts",
-      "find": "  const store = [...rows];\n  const client = {\n    space: {",
-      "replace": "  const store = [...rows];\n  /** The skill ids the organization library read returns for this person. */\n  const library: string[] = [];\n  const client = {\n    _library: library,\n    space: {",
+      "find": "  const store = [...rows];\n  const revisions: Array<Record<string, unknown>> = [];\n  const client = {\n    contentRevision: {",
+      "replace": "  const store = [...rows];\n  const revisions: Array<Record<string, unknown>> = [];\n  /** The skill ids returned by the organization library for this person. */\n  const library: string[] = [];\n  const client = {\n    _library: library,\n    contentRevision: {",
       "requires": [
         "packages/db/src/dozo-organization-skills.ts"
       ],
@@ -17554,8 +17721,8 @@
     },
     {
       "file": "apps/api/src/bots/agent-skills.test.ts",
-      "find": "  const prisma = { agentSkill, space, user, $transaction } as unknown as PrismaClient;",
-      "replace": "  // The fork's organization library read finds no library here.\n  const prisma = {\n    agentSkill,\n    space,\n    user,\n    $transaction,\n    $queryRaw: tx.$queryRaw,\n  } as unknown as PrismaClient;",
+      "find": "  const prisma = {\n    agentSkill,\n    contentRevision,\n    space,\n    user,\n    $transaction,\n  } as unknown as PrismaClient;",
+      "replace": "  const prisma = {\n    agentSkill,\n    contentRevision,\n    space,\n    user,\n    $transaction,\n    $queryRaw: tx.$queryRaw,\n  } as unknown as PrismaClient;",
       "requires": [
         "packages/db/src/dozo-organization-skills.ts"
       ],
@@ -17830,8 +17997,8 @@
     },
     {
       "file": "apps/web/src/pages/space/KnowledgeSection.tsx",
-      "find": "} from \"../../components/integrations/space-availability\";\nimport { useSpaceQueries }",
-      "replace": "} from \"../../components/integrations/space-availability\";\nimport { DozoLearningSection } from \"../dozo-learning-section\";\nimport { useSpaceQueries }",
+      "find": "import { Notice } from \"../../components/Notice\";\nimport { useSpaceQueries } from \"../../lib/query/query\";",
+      "replace": "import { Notice } from \"../../components/Notice\";\nimport { DozoLearningSection } from \"../dozo-learning-section\";\nimport { useSpaceQueries } from \"../../lib/query/query\";",
       "requires": [
         "apps/web/src/pages/dozo-learning-section.tsx"
       ],
@@ -19599,7 +19766,7 @@
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
       "find": "{\n  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 105,\n  \"apps/www/src/styles/global.css\": 5045,\n  \"infra/sandboxes/supervisor/src/routes.ts\": 71,\n  \"packages/adapters/src/bots/child-bots.ts\": 23,\n  \"packages/adapters/src/integrations/installed-connectors.ts\": 168,\n  \"packages/adapters/src/models/model-selection.ts\": 353,\n  \"packages/adapters/src/providers/billing/stripe/stripe-billing.ts\": 247,\n  \"packages/adapters/src/providers/computer/desktop/desktop-sandbox.ts\": 13,\n  \"packages/adapters/src/providers/computer/wuying/wuying-sandbox.ts\": 294,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts\": 233,\n  \"packages/auth/src/index.ts\": 177,\n  \"packages/core/src/node/desktop-runtime.ts\": 184\n}\n",
-      "replace": "{\n  \"apps/api/src/app.ts\": 70,\n  \"apps/mobile/app/index.tsx\": 17,\n  \"apps/mobile/components/composer/thread-composer.tsx\": 8,\n  \"apps/mobile/components/thread/thread-screen.tsx\": 47,\n  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 105,\n  \"apps/web/src/pages/Shell.tsx\": 8,\n  \"apps/web/src/pages/shell/bots/bot-panel.tsx\": 23,\n  \"apps/web/src/pages/shell/composer/use-composer-actions.ts\": 27,\n  \"apps/www/src/styles/global.css\": 5045,\n  \"infra/sandboxes/supervisor/src/routes.ts\": 126,\n  \"packages/adapters/src/bots/child-bots.ts\": 23,\n  \"packages/adapters/src/computers/computer-lifecycle.ts\": 22,\n  \"packages/adapters/src/integrations/installed-connectors.ts\": 168,\n  \"packages/adapters/src/models/model-selection.ts\": 356,\n  \"packages/adapters/src/providers/billing/stripe/stripe-billing.ts\": 245,\n  \"packages/adapters/src/providers/computer/desktop/desktop-sandbox.ts\": 13,\n  \"packages/adapters/src/providers/computer/wuying/wuying-sandbox.ts\": 294,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts\": 233,\n  \"packages/auth/src/index.ts\": 233,\n  \"packages/core/src/node/desktop-runtime.ts\": 184,\n  \"packages/db/src/threads/thread-ask.ts\": 19,\n  \"scripts/feature-map/feature-map.mjs\": 14\n}\n",
+      "replace": "{\n  \"apps/api/src/app.ts\": 70,\n  \"apps/mobile/app/index.tsx\": 17,\n  \"apps/mobile/components/composer/thread-composer.tsx\": 8,\n  \"apps/mobile/components/thread/thread-screen.tsx\": 46,\n  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 105,\n  \"apps/web/src/pages/Shell.tsx\": 8,\n  \"apps/web/src/pages/shell/bots/bot-panel.tsx\": 23,\n  \"apps/web/src/pages/shell/composer/use-composer-actions.ts\": 27,\n  \"apps/www/src/styles/global.css\": 5045,\n  \"infra/sandboxes/supervisor/src/routes.ts\": 126,\n  \"packages/adapters/src/bots/child-bots.ts\": 23,\n  \"packages/adapters/src/computers/computer-lifecycle.ts\": 22,\n  \"packages/adapters/src/integrations/installed-connectors.ts\": 168,\n  \"packages/adapters/src/models/model-selection.ts\": 356,\n  \"packages/adapters/src/providers/billing/stripe/stripe-billing.ts\": 245,\n  \"packages/adapters/src/providers/computer/desktop/desktop-sandbox.ts\": 13,\n  \"packages/adapters/src/providers/computer/wuying/wuying-sandbox.ts\": 294,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts\": 233,\n  \"packages/auth/src/index.ts\": 233,\n  \"packages/core/src/node/desktop-runtime.ts\": 184,\n  \"packages/db/src/threads/thread-ask.ts\": 19\n}\n",
       "reason": "Repository checks on the branded tree count every line past 1,000. Keep the exact totals after the Dozo rules, including changes that shorten a source file."
     },
     {
@@ -19665,8 +19832,20 @@
     {
       "file": "scripts/feature-map/feature-map.mjs",
       "find": "        gap: \"The landing redirect and not-found page belong to the web.\",\n      },\n    ],\n  },\n];",
-      "replace": "        gap: \"The landing redirect and not-found page belong to the web.\",\n      },\n    ],\n  },\n  {\n    area: \"Dozo\",\n    features: [\n      {\n        id: \"dozo-account-pages\",\n        name: \"Verify an email address and link a hosted account\",\n        web: [\"/verify-email\", \"/dozo/hosted-login\"],\n        mobile: [],\n        exact: [],\n        status: \"missing\",\n      },\n      {\n        id: \"dozo-admin\",\n        name: \"Operator admin pages\",\n        web: [\"/admin/*\"],\n        mobile: [],\n        exact: [],\n        status: \"n/a\",\n        gap: \"The operator uses the web.\",\n      },\n      {\n        id: \"dozo-mobile-settings\",\n        name: \"Access tokens, activity log, command rules, feedback, phone link and usage\",\n        web: [],\n        mobile: [\n          \"(settings)/dozo-access-tokens\",\n          \"(settings)/dozo-activity\",\n          \"(settings)/dozo-commands\",\n          \"(settings)/dozo-feedback\",\n          \"(settings)/dozo-phone\",\n          \"(settings)/dozo-usage\",\n        ],\n        exact: [],\n        status: \"missing\",\n      },\n      {\n        id: \"dozo-mobile-chat\",\n        name: \"Share a bot, edit a message, replay and pairing a phone\",\n        web: [],\n        mobile: [\"dozo-bot-share\", \"dozo-edit-message\", \"dozo-pair\", \"dozo-replay\"],\n        exact: [],\n        status: \"missing\",\n      },\n      {\n        id: \"dozo-computer-files\",\n        name: \"Browse, preview, download and upload a bot's computer files\",\n        web: [],\n        mobile: [\"dozo-computer-files\"],\n        exact: [],\n        status: \"missing\",\n      },\n    ],\n  },\n];",
-      "reason": "repository checks on the branded tree: the feature map lists upstream's places; the fork's own routes and screens (dozo-* files and the routes its rules add) get an area of their own, so the map still names every place the clients have"
+      "replace": "        gap: \"The landing redirect and not-found page belong to the web.\",\n      },\n    ],\n  },\n  dozoArea,\n];",
+      "reason": "repository checks on the branded tree: the feature map lists upstream's places; the fork's own routes and screens (dozo-* files and the routes its rules add) get an area of their own, so the map still names every place the clients have",
+      "requires": [
+        "scripts/feature-map/dozo-feature-map.mjs"
+      ]
+    },
+    {
+      "file": "scripts/feature-map/feature-map.mjs",
+      "find": "// n/a. `mobileGap` is set only where mobile differs from web.\n\nexport const areas",
+      "replace": "// n/a. `mobileGap` is set only where mobile differs from web.\n\nimport { dozoArea } from \"./dozo-feature-map.mjs\";\n\nexport const areas",
+      "requires": [
+        "scripts/feature-map/dozo-feature-map.mjs"
+      ],
+      "reason": "repository checks on the branded tree: the import of the fork's own area"
     },
     {
       "file": "apps/api/src/routines/routine-computer.test.ts",
@@ -21128,8 +21307,8 @@
     },
     {
       "file": "apps/web/src/pages/space/KnowledgeSection.tsx",
-      "find": "                variant=\"secondary\"\n                size=\"sm\"\n                type=\"button\"\n                disabled={busy || !draft.trim() || (!creating && draft === open?.content)}\n",
-      "replace": "                size=\"sm\"\n                type=\"button\"\n                disabled={busy || !draft.trim() || (!creating && draft === open?.content)}\n",
+      "find": "                variant=\"secondary\"\n                size=\"sm\"\n                type=\"button\"\n                disabled={busy || conflict || !draft.text.trim() || (!creating && !draft.touched)}",
+      "replace": "                size=\"sm\"\n                type=\"button\"\n                disabled={busy || conflict || !draft.text.trim() || (!creating && !draft.touched)}",
       "reason": "skill editor: Save is the one main button of the editor, the ink pill the other dialogs use, not plain text that reads as disabled"
     },
     {
@@ -27069,7 +27248,7 @@
     },
     {
       "file": "packages/db/src/billing/billing-configuration.ts",
-      "find": "/**\n * A deployment that bills must say what its plans cost: without a configuration they would be\n * free, so it refuses to start instead. Only a deployment with billing off runs without one.\n */\nexport function requireBillingConfiguration(billingEnabled: boolean) {\n  const configured = billingConfiguration();\n  if (billingEnabled && !configured)\n    throw new Error(\"BILLING_CONFIGURATION is required when billing is enabled\");\n}\n\n",
+      "find": "export function requireBillingConfiguration(billingEnabled: boolean) {\n  const configured = billingConfiguration();\n  if (billingEnabled && !configured)\n    throw new Error(\"BILLING_CONFIGURATION is required when billing is enabled\");\n}\n\n",
       "replace": "/** API and worker startup both reject malformed operator settings, even when billing is off. */\nexport function requireBillingConfiguration(_billingEnabled: boolean) {\n  billingConfiguration();\n}\n\n",
       "requires": [
         "packages/db/src/billing/dozo-billing-configuration.ts"
@@ -27174,7 +27353,7 @@
     },
     {
       "file": "packages/db/src/billing/computer-holds.ts",
-      "find": "import type { ByokInterval, ByokTier } from \"@rakazo/contracts\";\nimport { ByokTierSchema, DevSandboxSizeSchema } from \"@rakazo/contracts\";\nimport type { Prisma, PrismaClient } from \"../database/client.js\";\nimport { runAsSystem } from \"../database/row-security.js\";\nimport { CREDIT_ACCOUNT_LOCK_TRANSACTION_OPTIONS } from \"../database/transaction-retry.js\";\nimport {\n  activeFreeByokTier,\n  byokFreeUntil,\n  FREE_BYOK_ACCOUNT_SELECT,\n  hasBillingAccess,\n  needsBillingPortal,\n} from \"./billing.js\";\nimport {\n  billingConfiguration,\n  byokTierComputerSize,\n  byokTierTerms,\n  computerHourPriceMicros,\n  isUnifiedPlanSubscription,\n} from \"./billing-configuration.js\";\nimport { fundableCreditMicros } from \"./model-credits.js\";\nimport { unifiedPlanAllowanceWindow } from \"./plan-allowance.js\";\n",
+      "find": "import type { ByokTier } from \"@rakazo/contracts\";\nimport { DevSandboxSizeSchema } from \"@rakazo/contracts\";\nimport type { Prisma, PrismaClient } from \"../database/client.js\";\nimport { runAsSystem } from \"../database/row-security.js\";\nimport { CREDIT_ACCOUNT_LOCK_TRANSACTION_OPTIONS } from \"../database/transaction-retry.js\";\nimport {\n  activeFreeByokTier,\n  byokFreeUntil,\n  FREE_BYOK_ACCOUNT_SELECT,\n  hasBillingAccess,\n  needsBillingPortal,\n} from \"./billing.js\";\nimport {\n  billingConfiguration,\n  byokTierComputerSize,\n  byokTierTerms,\n  computerHourPriceMicros,\n  isUnifiedPlanSubscription,\n  parseByokInterval,\n  parseByokTier,\n} from \"./billing-configuration.js\";\nimport { MICROS_PER_CENT } from \"./model-credit-lots.js\";\nimport { fundableCreditMicros } from \"./model-credits.js\";\nimport { calendarMonthWindow, unifiedPlanAllowanceWindow } from \"./plan-allowance.js\";\n",
       "replace": "import { DevSandboxSizeSchema } from \"@rakazo/contracts\";\nimport type { Prisma, PrismaClient } from \"../database/client.js\";\nimport { runAsSystem } from \"../database/row-security.js\";\nimport { CREDIT_ACCOUNT_LOCK_TRANSACTION_OPTIONS } from \"../database/transaction-retry.js\";\nimport { computerHourPriceMicros } from \"./billing-configuration.js\";\nimport { fundableComputerAllowance, LEGACY_RECHECK_MS } from \"./dozo-allowance.js\";\n",
       "requires": [
         "packages/db/src/billing/dozo-allowance.ts"
@@ -27189,7 +27368,7 @@
     },
     {
       "file": "packages/db/src/billing/computer-holds.ts",
-      "find": "const MICROS_PER_CENT = 10_000n;\n\nfunction calendarMonthWindow(now: Date): { start: Date; end: Date } {\n  return {\n    start: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), 1)),\n    end: new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1)),\n  };\n}\n\n/**\n * Remaining monthly computer allowance for an organization on a legacy own-key subscription\n * ($15/$49/$99/$199) or an active free own-key period. Unified plans, trials, and credit plans\n * draw from their credit lots instead, so this returns null for them.\n */\nexport async function legacyComputerAllowanceLeft(\n  prisma: PrismaClient,\n  organizationId: string,\n  now = new Date(),\n): Promise<{ remainingMicros: bigint; resetsAt: Date } | null> {\n  if (!billingConfiguration()) return null;\n  if (typeof prisma.billingAccount?.findUnique !== \"function\") return null;\n  return runAsSystem(\"check legacy own-key computer allowance\", async () => {\n    const [billing, credits] = await Promise.all([\n      prisma.billingAccount.findUnique({\n        where: { organizationId },\n        select: {\n          status: true,\n          byokTier: true,\n          byokInterval: true,\n          byokPriceCents: true,\n          creditAmountCents: true,\n          currentPeriodStartsAt: true,\n          currentPeriodEndsAt: true,\n        },\n      }),\n      prisma.modelCreditAccount.findUnique({\n        where: { organizationId },\n        select: { ...FREE_BYOK_ACCOUNT_SELECT, byokFreeUntil: true },\n      }),\n    ]);\n\n    let tier: ByokTier | null = null;\n    let window: { start: Date; end: Date } | null = null;\n    if (\n      billing?.status === \"active\" &&\n      !billing.creditAmountCents &&\n      !isUnifiedPlanSubscription(billing)\n    ) {\n      tier = ByokTierSchema.catch(\"standard\").parse(billing.byokTier ?? \"standard\");\n      const interval: ByokInterval = billing.byokInterval === \"year\" ? \"year\" : \"month\";\n      window =\n        billing.currentPeriodStartsAt && billing.currentPeriodEndsAt\n          ? unifiedPlanAllowanceWindow(\n              billing.currentPeriodStartsAt,\n              billing.currentPeriodEndsAt,\n              interval,\n              now,\n            )\n          : calendarMonthWindow(now);\n    } else if (\n      !hasBillingAccess(billing?.status ?? null) &&\n      !needsBillingPortal(billing?.status ?? null)\n    ) {\n      const freeTier = activeFreeByokTier(credits, billing?.status ?? null, now);\n      if (freeTier || (credits && byokFreeUntil(credits, now))) {\n        tier = freeTier?.tier ?? \"standard\";\n        window = calendarMonthWindow(now);\n      }\n    }\n    if (!tier || !window) return null;\n\n    const terms = byokTierTerms(tier);\n    const allowanceCents = terms?.computerAllowanceCents ?? terms?.limits.computer ?? 0;\n    if (allowanceCents <= 0) return null;\n\n    const rows = await prisma.$queryRaw<Array<{ size: string | null; seconds: number }>>`\n      SELECT cr.size,\n             COALESCE(SUM(GREATEST(0, EXTRACT(EPOCH FROM (\n               LEAST(COALESCE(cr.\"billedFrom\", cr.\"endedAt\", ${now}), ${now}) - GREATEST(cr.\"startedAt\", ${window.start})\n             )))), 0)::double precision AS seconds\n      FROM computer_runs cr\n      JOIN spaces s ON s.id = cr.\"spaceId\"\n      WHERE s.\"organizationId\" = ${organizationId}\n        AND cr.\"ownConnection\" = false\n        AND COALESCE(cr.\"billedFrom\", cr.\"endedAt\", ${now}) > ${window.start}\n        AND cr.\"startedAt\" < ${now}\n      GROUP BY cr.size`;\n\n    let usedMicros = 0n;\n    const defaultSize = byokTierComputerSize(tier);\n    for (const row of rows) {\n      if (!row.seconds || row.seconds <= 0) continue;\n      const parsed = DevSandboxSizeSchema.safeParse(row.size).data ?? defaultSize;\n      const price = computerHourPriceMicros(parsed) ?? 0;\n      if (price > 0) usedMicros += BigInt(Math.ceil((row.seconds / 3600) * price));\n    }\n    const allowanceMicros = BigInt(allowanceCents) * MICROS_PER_CENT;\n    const remainingMicros = allowanceMicros > usedMicros ? allowanceMicros - usedMicros : 0n;\n    return { remainingMicros, resetsAt: window.end };\n  });\n}\n\n/** Total computer funds available now (credit ledger + any legacy own-key computer allowance). */\nexport async function fundableComputerAllowance(\n  prisma: PrismaClient,\n  organizationId: string,\n  userId: string,\n  now = new Date(),\n): Promise<{ fundsMicros: bigint; resetsAt: Date | null }> {\n  const [ledgerMicros, legacy] = await Promise.all([\n    fundableCreditMicros(prisma, \"computer\", organizationId, userId, now),\n    legacyComputerAllowanceLeft(prisma, organizationId, now),\n  ]);\n  return {\n    fundsMicros: ledgerMicros + (legacy?.remainingMicros ?? 0n),\n    resetsAt: legacy?.resetsAt ?? null,\n  };\n}\n\n",
+      "find": "/**\n * Remaining monthly computer allowance for an organization on a legacy own-key subscription\n * ($15/$49/$99/$199) or an active free own-key period. Unified plans, trials, and credit plans\n * draw from their credit lots instead, so this returns null for them.\n */\nexport async function legacyComputerAllowanceLeft(\n  prisma: PrismaClient,\n  organizationId: string,\n  now = new Date(),\n): Promise<{ remainingMicros: bigint; resetsAt: Date } | null> {\n  if (!billingConfiguration()) return null;\n  if (typeof prisma.billingAccount?.findUnique !== \"function\") return null;\n  return runAsSystem(\"check legacy own-key computer allowance\", async () => {\n    const [billing, credits] = await Promise.all([\n      prisma.billingAccount.findUnique({\n        where: { organizationId },\n        select: {\n          status: true,\n          byokTier: true,\n          byokInterval: true,\n          byokPriceCents: true,\n          creditAmountCents: true,\n          currentPeriodStartsAt: true,\n          currentPeriodEndsAt: true,\n        },\n      }),\n      prisma.modelCreditAccount.findUnique({\n        where: { organizationId },\n        select: { ...FREE_BYOK_ACCOUNT_SELECT, byokFreeUntil: true },\n      }),\n    ]);\n\n    let tier: ByokTier | null = null;\n    let window: { start: Date; end: Date } | null = null;\n    if (\n      billing?.status === \"active\" &&\n      !billing.creditAmountCents &&\n      !isUnifiedPlanSubscription(billing)\n    ) {\n      tier = parseByokTier(billing.byokTier);\n      const interval = parseByokInterval(billing.byokInterval);\n      window =\n        billing.currentPeriodStartsAt && billing.currentPeriodEndsAt\n          ? unifiedPlanAllowanceWindow(\n              billing.currentPeriodStartsAt,\n              billing.currentPeriodEndsAt,\n              interval,\n              now,\n            )\n          : calendarMonthWindow(now);\n    } else if (\n      !hasBillingAccess(billing?.status ?? null) &&\n      !needsBillingPortal(billing?.status ?? null)\n    ) {\n      const freeTier = activeFreeByokTier(credits, billing?.status ?? null, now);\n      if (freeTier || (credits && byokFreeUntil(credits, now))) {\n        tier = freeTier?.tier ?? \"standard\";\n        window = calendarMonthWindow(now);\n      }\n    }\n    if (!tier || !window) return null;\n\n    const terms = byokTierTerms(tier);\n    const allowanceCents = terms?.computerAllowanceCents ?? terms?.limits.computer ?? 0;\n    if (allowanceCents <= 0) return null;\n\n    const rows = await prisma.$queryRaw<Array<{ size: string | null; seconds: number }>>`\n      SELECT cr.size,\n             COALESCE(SUM(GREATEST(0, EXTRACT(EPOCH FROM (\n               LEAST(COALESCE(cr.\"billedFrom\", cr.\"endedAt\", ${now}), ${now}) - GREATEST(cr.\"startedAt\", ${window.start})\n             )))), 0)::double precision AS seconds\n      FROM computer_runs cr\n      JOIN spaces s ON s.id = cr.\"spaceId\"\n      WHERE s.\"organizationId\" = ${organizationId}\n        AND cr.\"ownConnection\" = false\n        AND COALESCE(cr.\"billedFrom\", cr.\"endedAt\", ${now}) > ${window.start}\n        AND cr.\"startedAt\" < ${now}\n      GROUP BY cr.size`;\n\n    let usedMicros = 0n;\n    const defaultSize = byokTierComputerSize(tier);\n    for (const row of rows) {\n      if (!row.seconds || row.seconds <= 0) continue;\n      const parsed = DevSandboxSizeSchema.safeParse(row.size).data ?? defaultSize;\n      const price = computerHourPriceMicros(parsed) ?? 0;\n      if (price > 0) usedMicros += BigInt(Math.ceil((row.seconds / 3600) * price));\n    }\n    const allowanceMicros = BigInt(allowanceCents) * MICROS_PER_CENT;\n    const remainingMicros = allowanceMicros > usedMicros ? allowanceMicros - usedMicros : 0n;\n    return { remainingMicros, resetsAt: window.end };\n  });\n}\n\n/** Total computer funds available now (credit ledger + any legacy own-key computer allowance). */\nexport async function fundableComputerAllowance(\n  prisma: PrismaClient,\n  organizationId: string,\n  userId: string,\n  now = new Date(),\n): Promise<{ fundsMicros: bigint; resetsAt: Date | null }> {\n  const [ledgerMicros, legacy] = await Promise.all([\n    fundableCreditMicros(prisma, \"computer\", organizationId, userId, now),\n    legacyComputerAllowanceLeft(prisma, organizationId, now),\n  ]);\n  return {\n    fundsMicros: ledgerMicros + (legacy?.remainingMicros ?? 0n),\n    resetsAt: legacy?.resetsAt ?? null,\n  };\n}\n\n",
       "replace": "\n",
       "requires": [
         "packages/db/src/billing/dozo-allowance.ts"
@@ -27204,12 +27383,6 @@
         "packages/db/src/billing/dozo-allowance.ts"
       ],
       "reason": "plans: a five-minute metered start must fit the time actually authorized, counted only once."
-    },
-    {
-      "file": "packages/db/src/billing/computer-holds.ts",
-      "find": "      select: { spaceId: true, endedAt: true, hourlyPriceMicros: true, ownConnection: true },",
-      "replace": "      select: { spaceId: true, userId: true, endedAt: true, hourlyPriceMicros: true, ownConnection: true },",
-      "reason": "plans: recheck member budgets for the computer owner before relying on included time."
     },
     {
       "file": "packages/db/src/billing/computer-holds.ts",
@@ -27268,8 +27441,8 @@
     },
     {
       "file": "packages/db/src/billing/media-holds.ts",
-      "find": "import { customerPriceUsd } from \"./billing-configuration.js\";\nimport { MICROS_PER_DOLLAR, reserveCredits, settleCreditsTx } from \"./model-credits.js\";\n",
-      "replace": "import { customerPriceUsd } from \"./billing-configuration.js\";\nexport { mediaPayer, serviceAllowance } from \"./dozo-service-allowance.js\";\nimport { MICROS_PER_DOLLAR, reserveCredits, settleCreditsTx } from \"./model-credits.js\";\n",
+      "find": "import { customerPriceUsd } from \"./billing-configuration.js\";\nimport { completeCreditHoldTx,",
+      "replace": "import { customerPriceUsd } from \"./billing-configuration.js\";\nexport { mediaPayer, serviceAllowance } from \"./dozo-service-allowance.js\";\nimport { completeCreditHoldTx,",
       "requires": [
         "packages/db/src/billing/dozo-service-allowance.ts"
       ],
@@ -27277,8 +27450,8 @@
     },
     {
       "file": "packages/db/src/billing/model-credits.ts",
-      "find": "import { kindHasLimit, limitingPlan } from \"./billing-configuration.js\";\nimport { enforceMemberBudget, memberBudgetRoomMicros } from \"./member-budget.js\";",
-      "replace": "import { kindHasLimit, limitingPlan } from \"./billing-configuration.js\";\nimport { deploymentPays } from \"./dozo-billing-configuration.js\";\nimport { isPlanService, reservePlanService, serviceAllowance, settlePlanService } from \"./dozo-service-allowance.js\";\nimport { enforceMemberBudget, memberBudgetRoomMicros } from \"./member-budget.js\";",
+      "find": "import { kindHasLimit } from \"./billing-configuration.js\";\nimport {\n  BILLING_SNAPSHOT_SELECT,",
+      "replace": "import { kindHasLimit } from \"./billing-configuration.js\";\nimport { deploymentPays } from \"./dozo-billing-configuration.js\";\nimport { isPlanService, reservePlanService, serviceAllowance, settlePlanService } from \"./dozo-service-allowance.js\";\nimport {\n  BILLING_SNAPSHOT_SELECT,",
       "requires": [
         "packages/db/src/billing/dozo-service-allowance.ts"
       ],
@@ -27286,8 +27459,8 @@
     },
     {
       "file": "packages/db/src/billing/model-credits.ts",
-      "find": "  await ensureUnifiedPlanAllowance(prisma, organizationId, now);\n  const balance = await unexpiredCreditBalance(prisma, organizationId, now);\n  const totals = await eligibleLotTotals(prisma, organizationId, kind, now);\n  const rooms = [balance.balanceMicros - totals.excluded];",
-      "replace": "  if (deploymentPays(kind)) return 0n;\n  await ensureUnifiedPlanAllowance(prisma, organizationId, now);\n  const plan = isPlanService(kind);\n  const balance = plan ? 0n : (await unexpiredCreditBalance(prisma, organizationId, now)).balanceMicros;\n  const totals = plan ? { bought: 0n, excluded: 0n } : await eligibleLotTotals(prisma, organizationId, kind, now);\n  const rooms = [plan\n    ? (await serviceAllowance(prisma, kind, organizationId, now))?.leftMicros ?? 0n\n    : balance - totals.excluded];",
+      "find": "  await ensureUnifiedPlanAllowance(prisma, organizationId, now);\n  const [balance, totals, included, memberRoom, capRoom] = await Promise.all([\n    unexpiredCreditBalance(prisma, organizationId, now),\n    eligibleLotTotals(prisma, organizationId, kind, now),\n",
+      "replace": "  if (deploymentPays(kind)) return 0n;\n  await ensureUnifiedPlanAllowance(prisma, organizationId, now);\n  const plan = isPlanService(kind);\n  const [balance, totals, included, memberRoom, capRoom] = await Promise.all([\n    plan\n      ? serviceAllowance(prisma, kind, organizationId, now).then((allowance) => ({\n          balanceMicros: allowance?.leftMicros ?? 0n,\n        }))\n      : unexpiredCreditBalance(prisma, organizationId, now),\n    plan\n      ? { bought: 0n, excluded: 0n }\n      : eligibleLotTotals(prisma, organizationId, kind, now),\n",
       "requires": [
         "packages/db/src/billing/dozo-service-allowance.ts"
       ],
@@ -27313,8 +27486,8 @@
     },
     {
       "file": "packages/db/src/billing/model-credits.ts",
-      "find": "      let withheldMicros = 0n;\n      if (!state?.lotsClean) {\n        withheldMicros = await prepareCreditLots(tx, organizationId, now);\n        await expireCreditLots(tx, organizationId, now);\n      }\n      const reserved = await tx.modelCreditAccount.updateMany({\n        where: { organizationId, balanceMicros: { gte: amountMicros + withheldMicros } },\n        data: { balanceMicros: { decrement: amountMicros } },\n      });\n      if (reserved.count !== 1) throw new Error(MODEL_CREDITS_EXHAUSTED_ERROR);\n      let allocations: CreditAllocation[];\n      if (includedRoom === null) {\n        allocations = await allocateCreditLots(tx, organizationId, amountMicros, now, { kind });\n        if (allocatedMicros(allocations) < amountMicros)\n          throw new Error(MODEL_CREDITS_EXHAUSTED_ERROR);\n      } else {\n        const included = await allocateCreditLots(\n          tx,\n          organizationId,\n          includedRoom < amountMicros ? includedRoom : amountMicros,\n          now,\n          { kind, funding: \"included\" },\n        );\n        const rest = amountMicros - allocatedMicros(included);\n        allocations = [\n          ...included,\n          ...(await allocateCreditLots(tx, organizationId, rest, now, { kind, funding: \"bought\" })),\n        ];\n        // The wallet held enough, so what no lot could pay is what the limit kept from it.\n        if (allocatedMicros(allocations) < amountMicros) throw new BillingKindLimitError();\n      }\n",
-      "replace": "      let allocations: CreditAllocation[];\n      if (isPlanService(kind)) {\n        if (!state) throw new Error(MODEL_CREDITS_EXHAUSTED_ERROR);\n        if (includedRoom !== null && includedRoom < amountMicros) throw new BillingKindLimitError();\n        await reservePlanService(tx, kind, organizationId, attribution, callId, amountMicros, now);\n        allocations = [];\n      } else {\n        let withheldMicros = 0n;\n        if (!state?.lotsClean) {\n          withheldMicros = await prepareCreditLots(tx, organizationId, now);\n          await expireCreditLots(tx, organizationId, now);\n        }\n        const reserved = await tx.modelCreditAccount.updateMany({\n          where: { organizationId, balanceMicros: { gte: amountMicros + withheldMicros } },\n          data: { balanceMicros: { decrement: amountMicros } },\n        });\n        if (reserved.count !== 1) throw new Error(MODEL_CREDITS_EXHAUSTED_ERROR);\n        if (includedRoom === null) {\n          allocations = await allocateCreditLots(tx, organizationId, amountMicros, now, { kind });\n          if (allocatedMicros(allocations) < amountMicros)\n            throw new Error(MODEL_CREDITS_EXHAUSTED_ERROR);\n        } else {\n          const included = await allocateCreditLots(\n            tx,\n            organizationId,\n            includedRoom < amountMicros ? includedRoom : amountMicros,\n            now,\n            { kind, funding: \"included\" },\n          );\n          const rest = amountMicros - allocatedMicros(included);\n          allocations = [\n            ...included,\n            ...(await allocateCreditLots(tx, organizationId, rest, now, { kind, funding: \"bought\" })),\n          ];\n          // The wallet held enough, so what no lot could pay is what the limit kept from it.\n          if (allocatedMicros(allocations) < amountMicros) throw new BillingKindLimitError();\n        }\n      }\n",
+      "find": "      let withheldMicros = 0n;\n      if (!state?.lotsClean) {\n        withheldMicros = await prepareCreditLots(tx, organizationId, now);\n        await expireCreditLots(tx, organizationId, now);\n      }\n      const reserved = await tx.modelCreditAccount.updateMany({\n        where: { organizationId, balanceMicros: { gte: amountMicros + withheldMicros } },\n        data: { balanceMicros: { decrement: amountMicros } },\n      });\n      if (reserved.count !== 1) throw new Error(MODEL_CREDITS_EXHAUSTED_ERROR);\n      const allocations = await allocateKindCreditLots(\n        tx,\n        organizationId,\n        amountMicros,\n        now,\n        kind,\n        includedRoom,\n      );\n      if (allocatedMicros(allocations) < amountMicros)\n        throw includedRoom === null\n          ? new Error(MODEL_CREDITS_EXHAUSTED_ERROR)\n          : new BillingKindLimitError();\n",
+      "replace": "      let allocations: Awaited<ReturnType<typeof allocateKindCreditLots>> = [];\n      if (isPlanService(kind)) {\n        if (!state) throw new Error(MODEL_CREDITS_EXHAUSTED_ERROR);\n        if (includedRoom !== null && includedRoom < amountMicros) throw new BillingKindLimitError();\n        await reservePlanService(tx, kind, organizationId, attribution, callId, amountMicros, now);\n      } else {\n        let withheldMicros = 0n;\n        if (!state?.lotsClean) {\n          withheldMicros = await prepareCreditLots(tx, organizationId, now);\n          await expireCreditLots(tx, organizationId, now);\n        }\n        const reserved = await tx.modelCreditAccount.updateMany({\n          where: { organizationId, balanceMicros: { gte: amountMicros + withheldMicros } },\n          data: { balanceMicros: { decrement: amountMicros } },\n        });\n        if (reserved.count !== 1) throw new Error(MODEL_CREDITS_EXHAUSTED_ERROR);\n        allocations = await allocateKindCreditLots(\n          tx,\n          organizationId,\n          amountMicros,\n          now,\n          kind,\n          includedRoom,\n        );\n        if (allocatedMicros(allocations) < amountMicros)\n          throw includedRoom === null\n            ? new Error(MODEL_CREDITS_EXHAUSTED_ERROR)\n            : new BillingKindLimitError();\n      }\n",
       "requires": [
         "packages/db/src/billing/dozo-service-allowance.ts"
       ],
@@ -27340,8 +27513,8 @@
     },
     {
       "file": "packages/db/src/billing/model-credits.ts",
-      "find": "}\n\n/**\n * What each computer was charged this period, in micros, by computer id. Time still held is\n * counted once its run settles.\n */\nexport async function computerChargesThisPeriod(\n  prisma: PrismaClient,\n  organizationId: string,\n  now = new Date(),\n): Promise<Map<string, number>> {\n  const since = periodStart(\n    billingSnapshot(await prisma.billingAccount.findUnique({ where: { organizationId } })),\n    now,\n  );\n  const rows = await prisma.$queryRaw<Array<{ computerId: string; micros: bigint }>>`\n    SELECT split_part(\"callId\", ':', 2) AS \"computerId\", SUM(-\"amountMicros\")::bigint AS micros\n    FROM model_credit_entries\n    WHERE \"organizationId\"=${organizationId} AND kind='computer' AND NOT pending\n      AND \"createdAt\" >= ${since}\n    GROUP BY 1`;\n  return new Map(rows.map((row) => [row.computerId, Number(row.micros)]));\n}\n\n/**\n",
-      "replace": "}\n\n/**\n",
+      "find": "/**\n * What each computer was charged this period, in micros, by computer id. Time still held is\n * counted once its run settles.\n */\nexport async function computerChargesThisPeriod(\n  prisma: PrismaClient,\n  organizationId: string,\n  now = new Date(),\n): Promise<Map<string, number>> {\n  const since = periodStart(\n    billingSnapshot(\n      await prisma.billingAccount.findUnique({\n        where: { organizationId },\n        select: BILLING_SNAPSHOT_SELECT,\n      }),\n    ),\n    now,\n  );\n  const rows = await prisma.$queryRaw<Array<{ computerId: string; micros: bigint }>>`\n    SELECT split_part(\"callId\", ':', 2) AS \"computerId\", SUM(-\"amountMicros\")::bigint AS micros\n    FROM model_credit_entries\n    WHERE \"organizationId\"=${organizationId} AND kind='computer' AND NOT pending\n      AND \"createdAt\" >= ${since}\n    GROUP BY 1`;\n  return new Map(rows.map((row) => [row.computerId, Number(row.micros)]));\n}\n\n/**\n * The most a new hold of",
+      "replace": "/**\n * The most a new hold of",
       "requires": [
         "packages/adapters/src/computers/sandbox/dozo-sandbox-allowance.ts"
       ],
@@ -27349,12 +27522,30 @@
     },
     {
       "file": "packages/db/src/billing/model-credits.ts",
-      "find": "export async function includedKindLimits(",
-      "replace": "async function includedKindLimits(",
+      "find": "  includedKindRoom,\n  periodStart,\n} from",
+      "replace": "  includedKindRoom,\n} from",
+      "requires": [
+        "packages/adapters/src/computers/sandbox/dozo-sandbox-allowance.ts"
+      ],
+      "reason": "plans: the period start was read only by the computer total removed above."
+    },
+    {
+      "file": "packages/db/src/billing/model-credits.ts",
+      "find": "export { includedKindLimits, usedUpKindLimits } from \"./kind-limits.js\";",
+      "replace": "export { usedUpKindLimits } from \"./kind-limits.js\";",
       "requires": [
         "packages/db/src/billing/dozo-service-allowance.ts"
       ],
-      "reason": "plans: the upstream kind limit check is internal to usedUpKindLimits. Media status uses the shared plan allowance."
+      "reason": "plans: Media status uses the shared plan allowance, so upstream's per-kind list has no reader."
+    },
+    {
+      "file": "packages/db/src/billing/kind-limits.ts",
+      "find": "  return room > 0n ? room : 0n;\n}\n\n/**\n * Each limited kind's monthly limit on the organization's included credits and what is left of\n * it, in micros; kinds the plan does not limit are left out.\n */\nexport async function includedKindLimits(\n  prisma: PrismaClient,\n  organizationId: string,\n  kinds: readonly BillingKind[],\n  now = new Date(),\n): Promise<Array<{ kind: BillingKind; limitMicros: bigint; leftMicros: bigint }>> {\n  return (await readIncludedKindLimits(prisma, organizationId, kinds, now)).limits;\n}\n",
+      "replace": "  return room > 0n ? room : 0n;\n}\n",
+      "requires": [
+        "packages/db/src/billing/dozo-service-allowance.ts"
+      ],
+      "reason": "plans: Media status uses the shared plan allowance, so upstream's per-kind list has no reader."
     },
     {
       "file": "packages/db/src/billing/model-credits.ts",
@@ -27367,8 +27558,8 @@
     },
     {
       "file": "packages/db/src/billing/model-credits.ts",
-      "find": "  const cost = chargeMicros(costUsd, entry.kind);\n  const previous = entry.unbilledMicros - entry.amountMicros;",
-      "replace": "  const charge = chargeMicros(costUsd, entry.kind);\n  const previous = entry.unbilledMicros - entry.amountMicros;\n  const cost = deploymentPays(entry.kind) && charge > previous ? previous : charge;",
+      "find": "  const cost = chargeMicros(costUsd, current.kind);\n  if (!current.pending && cost === current.unbilledMicros - current.amountMicros) return;\n",
+      "replace": "  const charge = chargeMicros(costUsd, current.kind);\n  const held = current.unbilledMicros - current.amountMicros;\n  const cost = deploymentPays(current.kind) && charge > held ? held : charge;\n  if (!current.pending && cost === held) return;\n",
       "requires": [
         "packages/db/src/billing/dozo-billing-configuration.ts"
       ],
@@ -27858,12 +28049,6 @@
       "reason": "Dashboard: the six messages before a card never reveal text from a blocked person"
     },
     {
-      "file": "apps/mobile/components/thread/thread-message-list.test.tsx",
-      "find": "});\n\nvi.mock(\"@rakazo/core\", () => ({\n  threadWindowMessages: (messages: unknown[]) => messages,\n}));\n\nvi.mock(\"./thread-scroll-surface\", () => ({",
-      "replace": "});\n\nvi.mock(\"./thread-scroll-surface\", () => ({",
-      "reason": "upstream test fixture: the message list's column padding loads the store build's run error constants from core. Use the real core module here. With the fixture's null cursor, threadWindowMessages already returns the input unchanged."
-    },
-    {
       "file": "apps/mobile/components/thread/thread-message-list.tsx",
       "find": "on: { dataChange: true, itemLayout: true, layout: true },",
       "replace": "on: { dataChange: true, footerLayout: true, itemLayout: true, layout: true },",
@@ -27879,8 +28064,8 @@
     },
     {
       "file": "apps/mobile/components/thread/thread-message-list.tsx",
-      "find": "              ListFooterComponent={listFooter}\n              renderItem={renderItem}",
-      "replace": "              ListFooterComponent={listFooter}\n              ListFooterComponentStyle={{ paddingBottom: bottomInset }}\n              renderItem={renderItem}",
+      "find": "              ListFooterComponent={listFooter}\n              renderItem={renderListRow}",
+      "replace": "              ListFooterComponent={listFooter}\n              ListFooterComponentStyle={{ paddingBottom: bottomInset }}\n              renderItem={renderListRow}",
       "requires": [],
       "reason": "Reserve the floating dock inside the measured live footer. Container padding alone updates the scroll range without triggering end following."
     },
@@ -28484,15 +28669,6 @@
       "find": "className=\"shrink-0 px-1 text-label tabular-nums text-muted-foreground\"\n          aria-live=\"polite\"",
       "replace": "className=\"max-w-1/3 shrink-0 px-1 text-label wrap-anywhere tabular-nums text-muted-foreground\"\n          aria-live=\"polite\"",
       "reason": "Wrap long translations of the empty search result within a third of the bar so the query stays readable and the three buttons stay available."
-    },
-    {
-      "file": "apps/mobile/lib/inbox/saved-chats.ts",
-      "find": "  const selectionId = selectedSpaceId();\n  const scope = await withSessionNamespace({\n    apiBase: input.apiBase,",
-      "replace": "  const selectionId = selectedSpaceId();\n  if (selectionId !== input.spaceId) return null;\n  const scope = await withSessionNamespace({\n    apiBase: input.apiBase,",
-      "requires": [
-        "apps/mobile/lib/dozo-chat-handoff.test.tsx"
-      ],
-      "reason": "Only prime the selected Space. A parked chat tap precedes Space selection, which can be refused or rolled back. Do not lend its id to another Space's outbox."
     },
     {
       "file": "apps/mobile/lib/inbox/preload-chats.ts",

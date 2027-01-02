@@ -20,7 +20,11 @@ import {
 } from "./billing/dozo-allowance.js";
 import { mediaPayer, serviceAllowance } from "./billing/dozo-service-allowance.js";
 import { releaseMediaHold, reserveMediaHold, settleMediaHold } from "./billing/media-holds.js";
-import { reconcileCreditPurchase } from "./billing/model-credits.js";
+import {
+  fundableCreditMicros,
+  reconcileCreditPurchase,
+  reserveCredits,
+} from "./billing/model-credits.js";
 import { sessionTimeLeft, settleSession } from "./billing/session-holds.js";
 import type { PrismaClient } from "./database/client.js";
 import { createDb } from "./database/client.js";
@@ -580,6 +584,61 @@ describePostgres("a plan granted by hand (PostgreSQL)", () => {
     await expect(reserve("image", `${org.id}-budget`, 1)).rejects.toMatchObject({
       code: "MEMBER_BUDGET_EXCEEDED",
     });
+  });
+
+  it("pays media from the plan alone, whatever the wallet holds", async () => {
+    const org = await organization();
+    const where = { organizationId: org.id };
+    const createdAt = new Date();
+    await owner.member.create({
+      data: { id: org.id, ...where, userId, role: "owner", createdAt },
+    });
+    await owner.spaceMember.create({
+      data: { id: org.id, spaceId: org.spaceId, ...where, userId, createdAt },
+    });
+    await grant(org.id, "pro", 3);
+    const actor = { spaceId: org.spaceId, userId, runId: "run", botId: "bot", provider: "test" };
+    const reserve = (
+      kind: "image" | "video",
+      callId: string,
+      changed: Partial<typeof actor> = {},
+    ) =>
+      asMember(org.spaceId)(() =>
+        reserveCredits(prisma, kind, org.id, 0.3, { ...actor, ...changed, callId }),
+      );
+
+    // The first hold of an organization that never had a wallet opens an empty one.
+    await owner.modelCreditAccount.delete({ where });
+    await expect(reserve("image", org.id)).resolves.toBe(org.id);
+    expect((await owner.modelCreditAccount.findUniqueOrThrow({ where })).balanceMicros).toBe(0n);
+
+    // One lot pays for anything, the other for model calls only. Neither counts for media.
+    await reconcileCreditPurchase(owner, org.id, { id: `${org.id}-any`, amountCents: 500 });
+    await reconcileCreditPurchase(owner, org.id, {
+      id: `${org.id}-model`,
+      amountCents: 40,
+      allowedKinds: ["model"],
+    });
+    const fundable = () => fundableCreditMicros(owner, "image", org.id, userId);
+    expect(await fundable()).toBe(700_000n);
+    await reserve("video", `${org.id}-funded`);
+    expect(await fundable()).toBe(400_000n);
+    const lots = await owner.modelCreditLot.findMany({ where });
+    expect(lots.map((lot) => lot.availableMicros).sort()).toEqual([400_000n, 5_000_000n]);
+    expect((await owner.modelCreditAccount.findUniqueOrThrow({ where })).balanceMicros).toBe(
+      5_400_000n,
+    );
+
+    // A retry is the same hold; a call id another job already used is refused.
+    await expect(reserve("image", org.id)).resolves.toBe(org.id);
+    await expect(reserve("video", org.id)).rejects.toThrow("Service attribution changed");
+    await expect(reserve("image", org.id, { runId: "other" })).rejects.toThrow(
+      "Service attribution changed",
+    );
+    await expect(reserve("image", org.id, { botId: "other" })).rejects.toThrow(
+      "Service attribution changed",
+    );
+    expect(await fundable()).toBe(400_000n);
   });
 
   it("is read by a member's own request, which row security would otherwise empty", async () => {

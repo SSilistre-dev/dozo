@@ -387,7 +387,7 @@ describe("writers of file rows", () => {
       "packages/adapters/src/runs/turn/dozo-step-frames.ts": 1,
       "apps/api/src/account/account-import.ts": 1,
       // The shared transcript file, in the meeting's own transaction, which holds the check.
-      "packages/adapters/src/meetings/meeting-service.ts": 2,
+      "packages/adapters/src/meetings/dozo-meeting-files.ts": 1,
     });
     expect(text("packages/db/src/artifacts/artifact-versions.ts")).toContain(
       "if (!isReplayedUpload(result)) await holdSharedSpace(tx,",
@@ -399,11 +399,8 @@ describe("writers of file rows", () => {
     expect(text("packages/adapters/src/storage/thread-artifacts.ts")).toMatch(
       /withSharedSpace\(deps\.prisma, owner\.spaceId, \(tx\) =>\s+tx\.artifact\.create\(/,
     );
-    expect(text("packages/adapters/src/meetings/meeting-service.ts")).toMatch(
-      /tx\.artifact\.createMany\([^;]*;\s+await holdSharedSpace\(tx, row\.spaceId\);/,
-    );
-    expect(text("packages/adapters/src/meetings/meeting-service.ts")).toMatch(
-      /tx\.artifact\.create\(\{[^;]*;\s+await holdSharedSpace\(tx, row\.spaceId\);/,
+    expect(text("packages/adapters/src/meetings/dozo-meeting-files.ts")).toMatch(
+      /tx\.artifact\.createManyAndReturn\(\{[^;]*;\s+if \(saved\) await holdSharedSpace\(tx, file\.spaceId\);/,
     );
     expect(text("packages/adapters/src/runs/turn/dozo-step-frames.ts")).toMatch(
       /const held = await holdStepFrame\(tx, \{[^}]*\}\);\s+if \(!held\.allowed\) return[^;]*;\s+const row = await tx\.artifact\.create\(/,

@@ -472,6 +472,7 @@ const SHAPE_CASES = {
       "animation: rakazo-avatar-spin 1s",
       "rakazo-group-avatar",
       "rakazo-bot-avatar-ring",
+      ".rakazo-illustrated-avatar-body { }",
       ".rakazo-mascot-avatar-body-working { }",
       // biome-ignore lint/suspicious/noTemplateCurlyInString: the sample is source text with a placeholder, not a template
       '"--rakazo-mascot-unit": `${unit}px`',
