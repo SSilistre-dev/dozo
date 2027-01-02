@@ -16352,6 +16352,54 @@
       "reason": "an extra chat never inherits or deletes the main bot's unqualified draft when it first opens"
     },
     {
+      "file": "apps/mobile/lib/composer/composer-draft.ts",
+      "find": "import { dozoDraftKey } from \"../dozo-chat-target\";\n\n/** One unsent",
+      "replace": "import { dozoDraftKey } from \"../dozo-chat-target\";\nimport { dozoJoinDrafts } from \"../dozo-draft-join\";\n\n/** One unsent",
+      "requires": [
+        "apps/mobile/lib/dozo-draft-join.ts"
+      ],
+      "reason": "typed text stays when a chat loads: the import of the rule below"
+    },
+    {
+      "file": "apps/mobile/lib/composer/composer-draft.ts",
+      "find": "    const current = readScopeDraft(drafts, scope);\n    if (current) return current;\n",
+      "replace": "    const current = readScopeDraft(drafts, scope);\n",
+      "reason": "typed text stays when a chat loads: an older draft of the thread no longer hides what was typed before the thread was known"
+    },
+    {
+      "file": "apps/mobile/lib/composer/composer-draft.ts",
+      "find": "      const legacy = readScopeDraft(drafts, legacyScope);\n",
+      "replace": "      const typed = readScopeDraft(drafts, legacyScope);\n      const legacy = typed && dozoJoinDrafts(current, typed);\n",
+      "requires": [
+        "apps/mobile/lib/dozo-draft-join.ts"
+      ],
+      "reason": "typed text stays when a chat loads: the older draft and the typed text become one draft, so neither is lost"
+    },
+    {
+      "file": "apps/mobile/lib/composer/composer-draft.ts",
+      "find": "    return { text: \"\", bindings: [] };\n  } catch {\n    // Evicted,",
+      "replace": "    return current ?? { text: \"\", bindings: [] };\n  } catch {\n    // Evicted,",
+      "reason": "typed text stays when a chat loads: without typed text the thread's own draft is the draft, as before"
+    },
+    {
+      "file": "apps/mobile/lib/composer/composer-draft.ts",
+      "find": "threadKey: string; chatId?: string };",
+      "replace": "threadKey: string; chatId?: string; unknownChat?: boolean };",
+      "reason": "typed text stays when a chat loads: a draft scope says when its bot's chat is not known yet"
+    },
+    {
+      "file": "apps/mobile/lib/composer/composer-draft.ts",
+      "find": "      ...(chatId && !groupId ? { chatId } : {}),\n      threadKey: groupId\n",
+      "replace": "      ...(chatId && !groupId ? { chatId } : {}),\n      ...(groupId || chatId || botThreadId ? {} : { unknownChat: true }),\n      threadKey: groupId\n",
+      "reason": "typed text stays when a chat loads: a draft scope says when its bot's chat is not known yet"
+    },
+    {
+      "file": "apps/mobile/components/composer/thread-composer.tsx",
+      "find": "    // An emptied composer, such as after a send, forgets the draft right away.\n    if (!draft) flushDraftSave();\n",
+      "replace": "    // At once when emptied, as after a send, or while the chat is unknown: loading it remounts this.\n    if (!draft || draftScope.unknownChat) flushDraftSave();\n",
+      "reason": "typed text stays when a chat loads: the loaded chat's composer replaces this one and reads the draft before this one's delayed save; no line is added, the file is at its line limit"
+    },
+    {
       "file": "apps/mobile/lib/cache/local-db.ts",
       "find": "      } catch {}\n    },\n\n    removeByScope(scope: string, kind: string): void {",
       "replace": "      } catch {}\n    },\n\n    /** Include queued keys so pruning or a clear can cancel a write before it lands. */\n    keys(kind: string): { scope: string; cacheKey: string }[] {\n      const keys = new Map<string, { scope: string; cacheKey: string }>();\n      for (const [key, entry] of pendingWrites) {\n        if (entry.kind === kind) keys.set(key, { scope: entry.scope, cacheKey: entry.cacheKey });\n      }\n      try {\n        const rows = db()?.getAllSync<{ scope: string; cacheKey: string }>(\n          \"SELECT scope, cache_key AS cacheKey FROM cache_entries WHERE kind = ?\",\n          kind,\n        );\n        for (const row of rows ?? []) keys.set(compositeKey(row.scope, kind, row.cacheKey), row);\n      } catch {}\n      return [...keys.values()];\n    },\n\n    removeByScope(scope: string, kind: string): void {",
@@ -16359,6 +16407,30 @@
         "apps/mobile/lib/dozo-chat-cache.test.ts"
       ],
       "reason": "Saved chats: enumerate the bounded key set without reading message bodies so both pending and stored copies are scoped before pruning."
+    },
+    {
+      "file": "apps/mobile/lib/cache/local-db.ts",
+      "find": "const DB_NAME = \"rakazo-cache-v1.db\";\nconst DB_CACHE_SUBDIR = \"local-cache-sqlite\";\n",
+      "replace": "import { dozoCarryOldCopy } from \"../dozo-offline-copy\";\n\nconst DB_CACHE_SUBDIR = \"local-cache-sqlite\";\nconst DB_NAME = \"rakazo-cache-v1.db\";\n",
+      "requires": [
+        "apps/mobile/lib/dozo-offline-copy.ts"
+      ],
+      "reason": "offline copy after an update: the import of the rule below; the file has no imports to anchor on and a rule may not repeat what it finds, so the two names trade places"
+    },
+    {
+      "file": "apps/mobile/lib/cache/local-db.ts",
+      "find": "  deleteDatabaseSync?: (name: string, directory?: string) => void;\n};",
+      "replace": "  deleteDatabaseSync?: (name: string, directory?: string) => void;\n  defaultDatabaseDirectory?: string;\n};",
+      "reason": "offline copy after an update: where earlier builds kept it"
+    },
+    {
+      "file": "apps/mobile/lib/cache/local-db.ts",
+      "find": "    initializeLocalCacheSchema(db);\n    // Clean up any DB left",
+      "replace": "    initializeLocalCacheSchema(db);\n    dozoCarryOldCopy(db, sqlite.defaultDatabaseDirectory, DB_NAME);\n    // Clean up any DB left",
+      "requires": [
+        "apps/mobile/lib/dozo-offline-copy.ts"
+      ],
+      "reason": "offline copy after an update: the saved chats move from the old file before it is deleted, so the first start without a connection still shows them"
     },
     {
       "file": "apps/mobile/lib/inbox/inbox-cache-disk.ts",
