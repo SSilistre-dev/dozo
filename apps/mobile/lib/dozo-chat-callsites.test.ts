@@ -128,6 +128,12 @@ it("reads and answers a dashboard card in the same verified chat as its child ca
   expect(dashboard).toContain("useWithoutBlocked(contextMessages)");
 });
 
+it("finds text in the chat on screen, an extra chat by its own id", () => {
+  const bar = readFileSync(join(mobile, "components/thread/thread-find-bar.tsx"), "utf8");
+  expect(bar).toContain("const chatId = useDozoChatId();");
+  expect(bar).toContain("groupId ? { groupId } : { botId, chatId },");
+});
+
 it.each(Object.entries(MIGRATED))("names the chat through the helper in %s", (file, helper) => {
   expect(asking[file]).toContain(helper);
   // And no longer builds a bot-or-group target by hand beside it.

@@ -166,6 +166,11 @@
     ],
     "text": [
       {
+        "file": "packages/ui-web/src/bot-avatar.tsx",
+        "text": "\"rakazo-bot-avatar rakazo-illustrated-avatar relative shrink-0 select-none\"",
+        "reason": "CSS class list of the illustrated avatar: two class names between plain ones, which reads as prose."
+      },
+      {
         "file": "apps/api/src/content/artifact-chunked-uploads.ts",
         "text": "\"rakazo-local-upload-signing\"",
         "reason": "Local upload token signing fallback shared by the issuing and verifying processes."

@@ -161,7 +161,7 @@ describePostgres("using a bot's extra chat (PostgreSQL)", () => {
 
   /** A bot message in a chat, as a run's reply leaves it. */
   async function botSays(threadId: string, botId: string, spaceId: string, text: string) {
-    await system.$transaction(async (tx) => {
+    return system.$transaction(async (tx) => {
       const blocks = [{ kind: "text" as const, text }];
       const message = await createThreadMessageInTransaction(tx, {
         threadId,
@@ -176,6 +176,7 @@ describePostgres("using a bot's extra chat (PostgreSQL)", () => {
         type: "thread.message.created",
         payload: { messageId: message.id, role: "bot", blocks },
       });
+      return message;
     });
   }
 
@@ -423,6 +424,27 @@ describePostgres("using a bot's extra chat (PostgreSQL)", () => {
       hits: Array<{ kind: string; botId?: string; chatId?: string }>;
     };
     expect(hits).toContainEqual(expect.objectContaining({ kind: "message", botId, chatId }));
+  });
+
+  it("finds text in the open chat alone: an extra chat by its bot and id, a bot's id its main chat", async () => {
+    const { actor, botId, mainId, chatId } = await setup();
+    const other = await setup();
+    const extra = await botSays(chatId, botId, actor.spaceId, "Saffron in the extra chat.");
+    const main = await botSays(mainId, botId, actor.spaceId, "Saffron in the main chat.");
+    await botSays(other.chatId, other.botId, other.actor.spaceId, "Saffron elsewhere.");
+    const find = async (filter: Record<string, string>, as = actor) => {
+      const answer = await call(as, "search/query", { q: "saffron", ...filter });
+      return answer.status === 200
+        ? (answer.json as { hits: { messageId?: string }[] }).hits.map((hit) => hit.messageId)
+        : answer.status;
+    };
+    expect((await find({})) as string[]).toEqual(expect.arrayContaining([extra.id, main.id]));
+    expect(await find({ botId, chatId })).toEqual([extra.id]);
+    expect(await find({ botId })).toEqual([main.id]);
+    // Another bot's chat, and another person's, are never found under this one.
+    expect(await find({ botId, chatId: other.chatId })).toEqual([]);
+    expect(await find({ botId, chatId }, other.actor)).toEqual([]);
+    expect(await find({ chatId })).toBe(400);
   });
 
   it("offers revision and exports in the extra chat; clearing it is refused", async () => {
