@@ -3,8 +3,9 @@ import type { DozoReplayDraftStep } from "@rakazo/contracts";
 import { Image } from "expo-image";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Alert, ScrollView, Share, StyleSheet } from "react-native";
+import { ActivityIndicator, Alert, ScrollView, Share, StyleSheet, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { NativeActionButton } from "../components/native/native-action-button";
 import { SettingsGroup, SettingsRow, SettingsSwitch } from "../components/settings/settings-group";
 import { ErrorText } from "../components/ui/error-text";
 import { errorText } from "../lib/api/user-error";
@@ -54,17 +55,7 @@ export default function DozoReplay() {
     onFailed: (error) => Alert.alert(errorText(error, t`Try again.`)),
   });
   const kept = (steps?.length ?? 0) - omit.length;
-  useScreenHeader({
-    title: t`Share replay`,
-    action: steps
-      ? {
-          label: t`Create link`,
-          disabled: kept === 0,
-          busy: publish.pending,
-          onPress: () => publish.run(undefined),
-        }
-      : null,
-  });
+  useScreenHeader({ title: t`Share replay` });
   const toggle = (list: number[], index: number, on: boolean) =>
     on ? [...list, index] : list.filter((item) => item !== index);
   return (
@@ -110,9 +101,6 @@ export default function DozoReplay() {
                 </SettingsGroup>
               ) : null,
             )}
-            {publish.error ? (
-              <ErrorText>{errorText(publish.error, t`Try again.`)}</ErrorText>
-            ) : null}
             {preview.data?.links.length ? (
               <SettingsGroup>
                 {preview.data.links.map((link) => {
@@ -142,6 +130,17 @@ export default function DozoReplay() {
           </>
         )}
       </ScrollView>
+      {steps && !preview.error ? (
+        <View style={[styles.actions, sideInsets]}>
+          {publish.error ? <ErrorText>{errorText(publish.error, t`Try again.`)}</ErrorText> : null}
+          <NativeActionButton
+            label={t`Create link`}
+            disabled={kept === 0}
+            busy={publish.pending}
+            onPress={() => publish.run(undefined)}
+          />
+        </View>
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -176,6 +175,7 @@ function createStyles() {
   return StyleSheet.create({
     screen: { flex: 1, backgroundColor: native.groupedPage },
     content: { width: "100%", padding: 20, paddingBottom: 40, gap: 24 },
+    actions: { marginHorizontal: 20, paddingVertical: 12, gap: 8 },
     frame: { width: "100%", aspectRatio: 16 / 10, backgroundColor: native.fill },
     frameLeftOut: { opacity: 0.4 },
   });

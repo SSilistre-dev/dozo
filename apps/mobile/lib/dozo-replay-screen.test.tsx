@@ -1,22 +1,18 @@
 // @vitest-environment jsdom
-import { flush } from "@rakazo/core/test-async";
+import { deferred, flush } from "@rakazo/core/test-async";
 import type { ReactNode } from "react";
 import { act } from "react";
 import type { Root } from "react-dom/client";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { NativeActionButtonProps } from "./native/native-controls";
 
 // Runs on the branded tree: the replay procedures exist once the brand rules apply.
 
 const ui = vi.hoisted(() => ({
   rpc: vi.fn(),
   share: vi.fn(async () => ({ action: "sharedAction" })),
-  header: undefined as
-    | {
-        title?: string;
-        action?: { label: string; disabled?: boolean; busy?: boolean; onPress: () => void } | null;
-      }
-    | undefined,
+  header: undefined as { title?: string; action?: unknown } | undefined,
 }));
 
 vi.mock("@lingui/react/macro", () => ({
@@ -31,6 +27,7 @@ vi.mock("expo-image", () => ({
 }));
 vi.mock("react-native", () => ({
   ActivityIndicator: () => <p>loading</p>,
+  View: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
   Alert: { alert: vi.fn() },
   ScrollView: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
   Share: { share: ui.share },
@@ -76,6 +73,13 @@ vi.mock("./api/api", () => ({
   rpc: ui.rpc,
 }));
 vi.mock("./api/session", () => ({ currentSessionGeneration: () => 1 }));
+vi.mock("../components/native/native-action-button", () => ({
+  NativeActionButton: ({ label, disabled, busy, onPress }: NativeActionButtonProps) => (
+    <button type="button" disabled={disabled || busy} onClick={onPress}>
+      {label}
+    </button>
+  ),
+}));
 vi.mock("../components/settings/settings-group", () => ({
   SettingsGroup: ({ children, footer }: { children?: ReactNode; footer?: string }) => (
     <ul>
@@ -143,6 +147,8 @@ async function render() {
   await act(() => flush());
 }
 const switches = () => [...container.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
+const createLink = () =>
+  [...container.querySelectorAll("button")].find((button) => button.textContent === "Create link");
 const click = (node: Element | undefined) =>
   act(async () => {
     (node as HTMLElement).click();
@@ -173,11 +179,12 @@ it("reviews every step and screenshot, publishes what stays on, and offers the l
   await vi.waitFor(() => expect(switches()).toHaveLength(5));
   await vi.waitFor(() => expect(container.querySelectorAll("img")).toHaveLength(2));
   expect(ui.header?.title).toBe("Share replay");
+  expect(ui.header?.action).toBeUndefined();
   // Three steps, then the two screenshots: the second one starts off after a sensitive step.
   expect(switches().map((box) => box.checked)).toEqual([true, true, true, true, false]);
   await click(switches()[1]);
   await click(switches()[4]);
-  await act(async () => ui.header!.action!.onPress());
+  await click(createLink());
   await vi.waitFor(() =>
     expect(ui.share).toHaveBeenCalledWith({
       url: "https://app.example.test/s/token",
@@ -191,12 +198,51 @@ it("reviews every step and screenshot, publishes what stays on, and offers the l
   );
 });
 
+it("leaves a previously selected screenshot out when its step is removed", async () => {
+  await render();
+  await vi.waitFor(() => expect(switches()).toHaveLength(5));
+  await click(switches()[0]);
+  expect(switches().map((box) => box.checked)).toEqual([false, true, true, false]);
+  await click(createLink());
+  await vi.waitFor(() => expect(ui.share).toHaveBeenCalledTimes(1));
+  expect(ui.rpc).toHaveBeenCalledWith(
+    "dozoReplays/publish",
+    { messageId: "m-1", omit: [0], frames: [] },
+    expect.anything(),
+  );
+});
+
 it("cannot publish with every step left out", async () => {
   preview = { steps: [steps[1]!], links: [] };
   await render();
   await vi.waitFor(() => expect(switches()).toHaveLength(1));
   await click(switches()[0]);
-  expect(ui.header?.action?.disabled).toBe(true);
+  expect(createLink()?.disabled).toBe(true);
+  await click(createLink());
+  expect(ui.rpc).not.toHaveBeenCalledWith(
+    "dozoReplays/publish",
+    expect.anything(),
+    expect.anything(),
+  );
+});
+
+it("blocks a second link until the first publish settles and lets the owner retry", async () => {
+  await render();
+  await vi.waitFor(() => expect(createLink()?.disabled).toBe(false));
+  const pending = deferred<never>();
+  ui.rpc.mockReturnValueOnce(pending.promise);
+  await click(createLink());
+  expect(createLink()?.disabled).toBe(true);
+  await click(createLink());
+  await act(async () => pending.reject(new Error("Try later")));
+  await vi.waitFor(() => expect(createLink()?.disabled).toBe(false));
+  expect(container.querySelector('[role="alert"]')?.textContent).toBe("Try later");
+  expect(ui.share).not.toHaveBeenCalled();
+  await click(createLink());
+  await vi.waitFor(() => expect(ui.share).toHaveBeenCalledTimes(1));
+  expect(
+    ui.rpc.mock.calls.filter(([procedure]) => procedure === "dozoReplays/publish"),
+  ).toHaveLength(2);
 });
 
 it("revokes one of the reply's live links", async () => {
@@ -235,6 +281,7 @@ it("says why a reply cannot be shared", async () => {
       "Only a finished reply can be shared",
     ),
   );
+  expect(createLink()).toBeUndefined();
 });
 
 it("says so when a revoke fails, and why a publish failed", async () => {
@@ -251,6 +298,6 @@ it("says so when a revoke fails, and why a publish failed", async () => {
   const confirm = vi.mocked(Alert.alert).mock.calls.at(-1)?.[2]?.[1];
   await act(async () => confirm?.onPress?.());
   await vi.waitFor(() => expect(Alert.alert).toHaveBeenCalledWith("No"));
-  await act(async () => ui.header!.action!.onPress());
+  await click(createLink());
   await vi.waitFor(() => expect(container.textContent).toContain("Too many links"));
 });
