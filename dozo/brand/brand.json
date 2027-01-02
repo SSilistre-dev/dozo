@@ -15704,6 +15704,12 @@
       "reason": "bot chats on mobile: the request names the extra chat"
     },
     {
+      "file": "apps/mobile/app/search.tsx",
+      "find": "    filters: { flexShrink: 0, marginBottom: 8 },",
+      "replace": "    filters: { flexGrow: 0, flexShrink: 0, marginBottom: 8 },",
+      "reason": "search on mobile: a horizontal list also grows downwards by default, so the kind filters took half the screen"
+    },
+    {
       "file": "apps/mobile/lib/search/search.ts",
       "find": "  groupId?: string;\n};",
       "replace": "  groupId?: string;\n  /** One of the bot's extra chats, beside `botId`. */\n  chatId?: string;\n};",
