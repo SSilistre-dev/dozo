@@ -10,7 +10,7 @@ apps/api/src/threads/dashboard.ts	lockedMessage.botId ?? lockedRun?.botId ?? mes
 apps/web/src/lib/cache/local-cache.ts	return Boolean(thread.botId) && gone(me.spaceId, { botId: thread.botId! });
 apps/web/src/lib/chat/first-frame.ts	(seed?.thread?.botId === bot.id ? seed.thread : undefined);
 packages/adapters/src/mcp/mcp-server-removal.ts	const eventBotId = message.botId ?? message.thread?.botId;
-packages/adapters/src/meetings/meeting-chat.ts	thread.botId === run.botId &&
+packages/adapters/src/meetings/meeting-chat.ts	(thread.botId === botId || ownPrivateChat) &&
 packages/adapters/src/memory/conversation-memory.ts	if (!thread || thread.spaceId !== run.spaceId || (thread.botId !== run.botId && !thread.groupId))
 packages/adapters/src/memory/conversation-submission.ts	threadBotId: thread.botId,
 packages/adapters/src/memory/live-memory.ts	thread.botId === run.botId &&
