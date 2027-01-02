@@ -37,7 +37,8 @@ const PAGE_KINDS: readonly string[] = ["browser_act", "computer_act"];
 
 /**
  * An approval only its run's member may allow, and why: `payment` when it pays or types a saved
- * card, `action` when its page request cannot be read (the owner stays on Deny). Read from the
+ * card, `action` when it uses a site that member is signed in to or its page request cannot be read
+ * (the owner stays on Deny). Read from the
  * stored request, never the card's words. False for any other card. The owner only denies one.
  */
 export function dozoMemberAllowsOnly(effect: {
@@ -48,9 +49,11 @@ export function dozoMemberAllowsOnly(effect: {
   const request = effect.request;
   if (!request || typeof request !== "object" || Array.isArray(request))
     return PAGE_KINDS.includes(effect.kind) && "action";
-  const { cardApproval, purchaseApproval } = request as Record<string, unknown>;
+  // signedInUse: what the card asked about the member's own sign-in (dozo-signed-in-gate.ts).
+  const { cardApproval, purchaseApproval, signedInUse } = request as Record<string, unknown>;
   // A saved card is typed only into a checkout ("Pay with <card> on <site>?").
-  return (cardApproval != null || purchaseApproval != null) && "payment";
+  if (cardApproval != null || purchaseApproval != null) return "payment";
+  return signedInUse != null && "action";
 }
 
 /** Check the decoded decision too. A submitted draft can carry an Always allow request. */

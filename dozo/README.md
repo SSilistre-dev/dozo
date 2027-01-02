@@ -1260,6 +1260,39 @@ Known gaps this does not change:
   counts as clean: only replayed tool results in history are checked, not the summary.
 - `scratchpad_add` and `scratchpad_update` are not held.
 
+## Signed-in sites
+
+Off by default: `DOZO_SITE_SIGN_INS=on` on the API and the worker turns it on. A bot then asks before
+it works on a site a person is signed in to in the browser of the bot's own computer, in every
+approval mode (`packages/adapters/src/dozo-signed-in-gate.ts`):
+
+| Run                                                                                         | Opening and reading the site | Working on it                | Commands and free browser scripts               |
+| ------------------------------------------------------------------------------------------- | ---------------------------- | ---------------------------- | ----------------------------------------------- |
+| Of the person signed in there                                                               | free                         | asks once per site and chat  | ask once per chat, after outside content came in |
+| The same person's, started by someone else's words (email, webhook, channel, another bot)   | asks, for that run only      | asks, for that run only      | ask, for that run only                          |
+| Another person's                                                                            | refused                      | refused                      | as in "Commands on the bot's computer"          |
+
+- Which sites: the ones a person opened to sign in from the list of sites, and every site they opened
+  while they held the bot's screen that has cookies afterwards. Only names are kept
+  (`dozo_site_sign_ins`), by registrable domain, per bot and computer. Signing out there, or a list
+  that no longer finds a cookie, forgets the site and its answers. Sign-ins from before the setting
+  was turned on are not known.
+- The card names the site: "Let this bot act on {site}, where you're signed in?" with Allow in this
+  chat, or "Let this bot use {site}, where you're signed in, for a task you didn't start?" with Allow
+  for this run. Only the person signed in there can allow it; the bot's or the Space's owner can deny.
+  A payment and a saved login keep their own card, which names the site too.
+- A page can move after the gate looked. The page browser looks at its tab, and at the frames in it,
+  before each step and takes none on a site the call may not use; a browser script gets no request
+  through to one; each screen action is preceded by a look; and a page, picture or answer that ends on
+  a site the run may not read is not given back (`packages/adapters/src/dozo-signed-in-guard.ts`).
+  `dozo/e2e/site-sessions-image.sh` checks this in the computer image.
+- A browser that cannot be read refuses the call. A computer started from an image without this check
+  refuses page steps until it is restarted.
+- The browser's own data folder is never an argument of a tool call while a site is on record.
+- Not covered: a link a run from outside follows still sends its request to the site before the page
+  is held back, and a login the bot fills from a saved login is that login's own permission and is
+  not counted here.
+
 ## Allow in this chat
 
 An approval card that offers Always allow also offers Allow in this chat, just before it, on web,
@@ -1409,11 +1442,10 @@ Accepted by the owner for now, stated here once:
   the Team Computer, two. Premium's computer is 2 GB (`large=2:2`), so a 4 GB host budget runs
   two at once for the whole host, whoever owns them: a third start waits for one to sleep
   (`SANDBOX_IDLE_MS`).
-- `browser_act`, `computer_act` and `shell` never ask for approval (`packages/core/src/runs/action-approval.ts`),
-  and outside-content gating applies only to webhook runs: on a signed-in site, a page that tricks
-  the bot can make it post, delete or change settings unasked. Only payment presses and saved
-  login or card fills ask. The sign-in dialog says so in one line on every computer ("The bot can
-  act as you on these sites, and a page it reads can steer it."); the approval rules are unchanged.
+- While `DOZO_SITE_SIGN_INS` is off (the default), a bot works on a signed-in site without asking:
+  there only payment presses, saved login or card fills and the rules for commands and screen input
+  ask. The sign-in dialog says so in one line on every computer ("The bot can act as you on these
+  sites, and a page it reads can steer it."). With it on, see "Signed-in sites" above.
 - Routine quiet hours (Settings > General, `packages/adapters/src/dozo-quiet-hours.ts`): a routine
   due inside the account's range waits until it ends and then runs once, keeping its due time, so
   it shows as late. A scheduled run missed by more than 12 hours (a server that was off) is skipped

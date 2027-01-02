@@ -23,6 +23,7 @@ import { lastingWriteHeld, ownerAllowsTool, ownerRulesCount } from "./dozo-lasti
 import { connectorTrustKeys } from "./dozo-run-taint.js";
 import { dozoScreenRunChecker } from "./dozo-screen-run.js";
 import { dozoSendLimitGate } from "./dozo-send-limit.js";
+import { signedInGate } from "./dozo-signed-in-gate.js";
 import { dozoTokenRunPlan } from "./dozo-token-run.js";
 import { hasBrowserChoice } from "./dozo-user-browser-choice.js";
 import { isUserBrowserTool, routesToUserBrowser } from "./dozo-user-browser-gate.js";
@@ -48,7 +49,8 @@ interface DozoGateCall {
   name: string;
   args: Record<string, unknown>;
   /** The request held for a screenshot, a fleet write or a settings change. */
-  request: Pick<ToolRequest, "heldForApproval" | "settingsChange" | "ignoresAllowRules">;
+  request: Pick<ToolRequest, "heldForApproval" | "settingsChange" | "ignoresAllowRules"> &
+    Partial<Pick<ToolRequest, "purchase" | "cardUse" | "loginUse">>;
   mode: ApprovalMode;
   /** The call a person just approved, replayed. */
   approved: boolean;
@@ -281,11 +283,13 @@ export async function dozoGateRules(
 /**
  * The plan for a call: the user's computer, browser and phone have their own gate, everything else
  * upstream's (`upstreamPlan`, given whether a model would judge it), then the member's command
- * rules. A run a token's text reached asks a person, and sends past the day's number ask too.
+ * rules, then a site its member is signed in to (dozo-signed-in-gate.ts). A run a token's text
+ * reached asks a person, and sends past the day's number ask too.
  */
 export async function dozoGatePlan(
   ctx: RunContext,
-  call: Pick<DozoGateCall, "name" | "args" | "mode" | "viaConnector" | "approved">,
+  call: Pick<DozoGateCall, "name" | "args" | "mode" | "viaConnector" | "approved"> &
+    Partial<Pick<DozoGateCall, "hold" | "request">>,
   facts: Pick<DozoGateFacts, "connectorChanges">,
   input: {
     resolved: { decision: string; source?: string };
@@ -325,12 +329,16 @@ export async function dozoGatePlan(
     );
     return dozoTokenRunPlan(ctx, token, plan);
   }
-  const plan = await dozoHostedCommandGate(
+  const plan = await signedInGate(
     ctx,
-    name,
-    args,
-    resolved,
-    upstreamPlan(dozoScreenRunChecker(args, checkerConfigured)),
+    { name, args, viaConnector, approved, hold: call.hold, request: call.request },
+    await dozoHostedCommandGate(
+      ctx,
+      name,
+      args,
+      resolved,
+      upstreamPlan(dozoScreenRunChecker(args, checkerConfigured)),
+    ),
   );
   // The token gate is inside the limit, so a send that asks takes none of the day's sends.
   return dozoSendLimitGate(

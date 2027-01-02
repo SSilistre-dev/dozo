@@ -1,10 +1,17 @@
 import { randomUUID } from "node:crypto";
+import type { BrowserSites } from "@rakazo/adapters";
 import {
   acquireComputerExecutionLease,
+  cookieSite,
   endSiteSessions,
+  forgetSignIns,
+  groupSiteSessions,
   hasSiteSessions,
   listSiteSessions,
   openSiteInBrowser,
+  readBrowserSites,
+  recordedSignIns,
+  recordSignIns,
   releaseComputerExecutionLease,
   toComputerRef,
 } from "@rakazo/adapters";
@@ -71,18 +78,35 @@ export function dozoSiteSessionsRoutes(ctx: RouterContext) {
     }
   }
 
+  /** A site on record that no longer has a cookie is not signed in to, so it stops asking. */
+  async function forgetEnded(
+    found: { bot: { id: string }; computer: { id: string } },
+    browser: BrowserSites,
+  ) {
+    const place = { computerId: found.computer.id, botId: found.bot.id };
+    const known = new Set(browser.hosts.map(({ host }) => cookieSite(host)));
+    const recorded = await recordedSignIns(deps.prisma, place);
+    await forgetSignIns(
+      deps.prisma,
+      place,
+      recorded.filter((site) => !known.has(site)),
+    );
+  }
+
   return {
     dozoSiteSessions: {
       ...pairedBrowserRoutes(ctx),
       list: authed.dozoSiteSessions.list.handler(async ({ context, input }) => {
         const found = await computerOf(context.actor, input.botId);
         if (!found) return { sites: [] };
-        const sites = await listSiteSessions(
+        const browser = await readBrowserSites(
           deps.sandbox,
           found.ref,
           found.bot.id,
           computerContext(context.actor, found.bot.id, "site-sessions.list"),
         );
+        const sites = groupSiteSessions(browser);
+        await forgetEnded(found, browser);
         return {
           ...(await pairedBrowserOptions(ctx.deps, context, found.bot)),
           sites: sites.map(({ site, since, lastUsedAt }) => ({
@@ -99,7 +123,13 @@ export function dozoSiteSessionsRoutes(ctx: RouterContext) {
         assertNotAnotherPersonsControl(found.computer, context.actor);
         const adapterContext = computerContext(context.actor, found.bot.id, "site-sessions.end");
         // Recorded as each part is gone, so a part that fails later never hides them.
+        const place = { computerId: found.computer.id, botId: found.bot.id };
         const record = async (ended: { site: string }[]) => {
+          await forgetSignIns(
+            deps.prisma,
+            place,
+            ended.map(({ site }) => site),
+          );
           for (const { site } of ended) {
             await recordAuditEvent({
               action: "computer.site.session_ended",
@@ -151,6 +181,14 @@ export function dozoSiteSessionsRoutes(ctx: RouterContext) {
               found.bot.id,
               input.url,
               computerContext(context.actor, found.bot.id, "site-sessions.open"),
+            );
+            // From here the bot asks before it works there, before control is even handed back.
+            const site = cookieSite(new URL(input.url).hostname);
+            await recordSignIns(
+              deps.prisma,
+              { computerId: found.computer.id, botId: found.bot.id },
+              context.actor.userId,
+              site ? [site] : [],
             );
           } catch (error) {
             // Nothing opened: control this call took goes back; control held before stays.

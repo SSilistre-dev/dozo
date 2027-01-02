@@ -131,6 +131,7 @@ CLIENT_IP_HEADER=cf-connecting-ip   # only when a CDN that sets this header is i
 TRUSTED_PROXIES=dokploy-traefik   # with CLIENT_IP_HEADER: the panel's proxy only (Client addresses)
 DOZO_ORIGIN_SOURCE_RANGE=       # optional: the CDN's ranges, comma-separated (Origin behind a CDN)
 DOZO_PLUGIN_SUBMISSIONS=closed  # optional, the default; open lets anyone submit a plugin
+DOZO_SITE_SIGN_INS=off          # optional, the default; on makes bots ask on signed-in sites (Signed-in sites)
 DOZO_FEEDBACK_EMAIL=           # optional: the inbox in-app feedback is mailed to (needs email)
 DOZO_PORT_PREVIEW_ORIGIN=       # optional: port previews (Port previews)
 POSTGRES_PASSWORD=...           # the six secrets from step 2
@@ -999,6 +1000,15 @@ team computer outside the compose project. What bounds them:
 - The supervisor's control port is reachable only on the stack's network and each computer's own
   bridge, behind `SANDBOX_SUPERVISOR_TOKEN`. That token is what stands between a computer and the
   Docker socket: never reuse or expose it.
+
+## Signed-in sites
+
+`DOZO_SITE_SIGN_INS=on` makes a bot ask before it works on a site a person is signed in to in the
+bot's browser (`dozo/README.md`, "Signed-in sites"). Off by default: nothing is then recorded or asked.
+Turn it on once the computer image is from the same release: a computer already running keeps its old
+image and refuses page steps on such sites until it is restarted. Sites signed in to before are not
+known until someone signs in there again on the bot's screen. Turning it off stops the questions at
+once; the names and answers on record stay and count again when it is turned back on.
 
 ## Port previews
 

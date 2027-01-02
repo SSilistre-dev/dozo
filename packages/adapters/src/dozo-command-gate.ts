@@ -52,6 +52,8 @@ export { dozoBotAlwaysAsks };
 
 /** Calls a block rule refused, so the refusal says why. */
 const commandBlocks = new WeakSet<Record<string, unknown>>();
+/** Why another fork gate refused a call (dozoRefuseCall). */
+const refusalReasons = new WeakMap<Record<string, unknown>, string>();
 /** Each call's rule match, read once for the hold and the gate. */
 const hostedMatches = new WeakMap<
   Record<string, unknown>,
@@ -315,15 +317,20 @@ export async function dozoHostedCommandGate<Plan extends string>(
   return match === "allow" ? "allow" : plan;
 }
 
-/** The refusal for a call a block rule refused, or nothing for any other call. */
+/** A fork gate refuses this call and says why; dozoBlockedRefusal answers with it. */
+export function dozoRefuseCall(args: Record<string, unknown>, message: string): void {
+  refusalReasons.set(args, message);
+}
+
+/** The refusal for a call a block rule or another fork gate refused, or nothing for any other call. */
 export function dozoCommandBlockRefusal(args: Record<string, unknown>): string | undefined {
   return commandBlocks.has(args)
     ? "This command is blocked for this bot. Don't run it or anything that does the same; tell the user it's blocked."
-    : undefined;
+    : refusalReasons.get(args);
 }
 
 /**
- * The answer for a call a block rule refused, after `audit` has recorded it, or nothing for any
+ * The answer for a call a block rule or another fork gate refused, after `audit` has recorded it, or nothing for any
  * other call or plan. The tool gate calls it where it would otherwise spell the same out.
  */
 export async function dozoBlockedRefusal(

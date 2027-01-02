@@ -28507,8 +28507,9 @@
     {
       "file": "packages/adapters/src/index.ts",
       "find": "export * from \"./dozo-site-sessions.js\";\nexport * from \"./dozo-teach-keys.js\";",
-      "replace": "export * from \"./dozo-site-sessions.js\";\nexport * from \"./dozo-browser-choice.js\";\nexport * from \"./dozo-paired-browser.js\";\nexport * from \"./dozo-teach-keys.js\";",
+      "replace": "export * from \"./dozo-site-sessions.js\";\nexport * from \"./dozo-signed-in-sites.js\";\nexport * from \"./dozo-browser-choice.js\";\nexport * from \"./dozo-paired-browser.js\";\nexport * from \"./dozo-teach-keys.js\";",
       "requires": [
+        "packages/adapters/src/dozo-signed-in-sites.ts",
         "packages/adapters/src/dozo-browser-choice.ts",
         "packages/adapters/src/dozo-paired-browser.ts"
       ],
@@ -29110,6 +29111,141 @@
       "replace": "/** Restore one cold account while its validated parked session still identifies it. */\nfunction hydrateRestoredAccountInbox(): void {\n  const account = takeDozoInboxResume();\n  if (!account) return;\n  const key = accountKey(account);\n  // Existing entries include live/cached data and tombstones from access revocation.\n  if (inboxCache.snapshot().has(key)) return;\n  const epoch = inboxCache.epoch(key);\n  const { apiBase, userId, spaceId } = account;\n  const stored = readStoredAccountInbox(apiBase, userId);\n  if (!stored) return;\n  const inSpace = (row: { spaceId?: string }) => row.spaceId === spaceId;\n  const { active, parked } = stored;\n  inboxCache.hydrate(key, epoch, {\n    active:\n      active?.spaceId === spaceId &&\n      active.me?.userId === userId &&\n      active.me.spaceId === spaceId &&\n      active.bots.every(inSpace) &&\n      active.groups.every(inSpace)\n        ? active\n        : undefined,\n    parked:\n      parked?.id === spaceId && parked.bots.every(inSpace) && parked.groups.every(inSpace)\n        ? parked\n        : undefined,\n  });\n}\n\n/**\n * Preloads inbox preferences and local-first snapshots during app startup (after `loadApiBase`),\n * so frame 1 paints active and parked accounts without a spinner or layout jump.\n */\nexport async function preloadStartupInbox(): Promise<void> {\n  // Install before Home mounts. The session store deduplicates this stable listener.\n  subscribeSessionGeneration(hydrateRestoredAccountInbox);\n  const generation = currentSessionGeneration();",
       "requires": [],
       "reason": "Restore a cold inbox at the first ready event, only for the matching account and Space. Preserve live data and invalidation fences."
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tools.ts",
+      "find": "import { noteToolResult } from \"../../dozo-run-taint.js\";\nimport { credentialProxySignUpHeld }",
+      "replace": "import { noteToolResult } from \"../../dozo-run-taint.js\";\nimport { guardSignedIn } from \"../../dozo-signed-in-guard.js\";\nimport { credentialProxySignUpHeld }",
+      "requires": [
+        "packages/adapters/src/dozo-signed-in-guard.ts"
+      ],
+      "reason": "signed-in sites: the import of the rule below"
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tools.ts",
+      "find": "      result = await runToolNoted(ctx, gate.call, toolHandler(gate.call.name));",
+      "replace": "      result = await runToolNoted(ctx, gate.call, guardSignedIn(toolHandler(gate.call.name)));",
+      "requires": [
+        "packages/adapters/src/dozo-signed-in-guard.ts"
+      ],
+      "reason": "signed-in sites: a page or screen call stops on a site the person is signed in to and was not asked about, also when the page moves while the call runs"
+    },
+    {
+      "file": "packages/adapters/src/computers/screens/computer-browser.ts",
+      "find": "import { FakeBrowserProvider } from \"../../browser/fake-browser.js\";\nimport { PAGE_BROWSER_TIMED_OUT }",
+      "replace": "import { FakeBrowserProvider } from \"../../browser/fake-browser.js\";\nimport { withLockedSites } from \"../../dozo-locked-sites.js\";\nimport { PAGE_BROWSER_TIMED_OUT }",
+      "requires": [
+        "packages/adapters/src/dozo-locked-sites.ts"
+      ],
+      "reason": "signed-in sites: the import of the rule below"
+    },
+    {
+      "file": "packages/adapters/src/computers/screens/computer-browser.ts",
+      "find": "          ? await this.sandbox.pageBrowser(computer, request, context)\n",
+      "replace": "          ? await this.sandbox.pageBrowser(computer, withLockedSites(request, context), context)\n",
+      "requires": [
+        "packages/adapters/src/dozo-locked-sites.ts"
+      ],
+      "reason": "signed-in sites: a page call names the sites its computer's page browser must take no step on"
+    },
+    {
+      "file": "infra/sandboxes/supervisor/src/routes.ts",
+      "find": "import { pageBrowserRequestSchema, pageBrowserTimeoutMs } from \"./page-browser-schema.js\";\n",
+      "replace": "import { pageBrowserRequestSchema, pageBrowserTimeoutMs } from \"./dozo-page-browser-schema.js\";\n",
+      "requires": [
+        "infra/sandboxes/supervisor/src/dozo-page-browser-schema.ts"
+      ],
+      "reason": "signed-in sites: the supervisor passes the locked sites of a page call on to the computer"
+    },
+    {
+      "file": "infra/sandboxes/computer/rakazo-page-browser",
+      "find": "    except ValueError:\n        return \"\"\n\n\n# A PDF a tab shows, such as a report a page opened in a new tab, is in the browser's viewer, which the\n",
+      "replace": "    except ValueError:\n        return \"\"\n\n\nLOCKED_PAGE = (\"The browser is on %s, where the user is signed in, so nothing more was done there. \"\n               \"Call the tool again to ask them.\")\n\n\ndef locked_site(url: Any, sites: Any) -> str:\n    \"\"\"The one of these sites an address is on, a page's own source or a file it made included.\"\"\"\n    try:\n        host = urlsplit(re.sub(r\"^(?:view-source:|blob:|filesystem:)+\", \"\", str(url or \"\"))).hostname or \"\"\n    except ValueError:\n        return \"\"\n    host = host.rstrip(\".\")\n    return next((str(site) for site in sites or [] if host == site or host.endswith(f\".{site}\")), \"\")\n\n\ndef locked_stop(port: int, target: str, sites: Any, completed: int, in_page: bool = False) -> dict[str, Any] | None:\n    \"\"\"What a step is answered with instead when its tab, or a frame it could land in, is on a locked site.\n\n    Asked right before each step, of the browser itself: a page may have moved since the last one. A step on\n    an element of the page itself (`in_page`) cannot land in a frame. Tabs that cannot be read stop it too.\n    \"\"\"\n    if not sites:\n        return None\n    try:\n        tabs = [tab for tab in http_get_json(f\"http://127.0.0.1:{port}/json/list\") if isinstance(tab, dict)]\n        site = next((locked_site(tab.get(\"url\"), sites) for tab in tabs if tab.get(\"id\") == target), \"\")\n        if not site and not in_page:\n            site = next(filter(None, (locked_site(tab.get(\"url\"), sites) for tab in tabs\n                                      if tab.get(\"type\") == \"iframe\")), \"\")\n    except Exception:  # noqa: BLE001\n        return {\"ok\": False, \"completed\": completed, \"uncertain\": False,\n                \"error\": \"The browser's tabs could not be read, so nothing more was done. Try again.\"}\n    return {\"ok\": False, \"completed\": completed, \"uncertain\": False, \"error\": LOCKED_PAGE % site} if site else None\n\n\n# A PDF a tab shows, such as a report a page opened in a new tab, is in the browser's viewer, which the\n",
+      "requires": [
+        "packages/adapters/src/dozo-locked-sites.ts"
+      ],
+      "reason": "signed-in sites: whether the page browser's tab is on a site its call must leave alone"
+    },
+    {
+      "file": "infra/sandboxes/computer/rakazo-page-browser",
+      "find": "        self.dialog_opened = False\n        self._purchases: Purchases | None = None\n",
+      "replace": "        self.dialog_opened = False\n        # Sites no step is taken on (locked_stop).\n        self.locked: list[str] = []\n        self._purchases: Purchases | None = None\n",
+      "requires": [
+        "packages/adapters/src/dozo-locked-sites.ts"
+      ],
+      "reason": "signed-in sites: the sites a call locked, none by default"
+    },
+    {
+      "file": "infra/sandboxes/computer/rakazo-page-browser",
+      "find": "            for step in actions:\n                kind, ref = step[\"kind\"], step.get(\"ref\")\n                if kind == \"wait\":\n",
+      "replace": "            for step in actions:\n                kind, ref = step[\"kind\"], step.get(\"ref\")\n                stopped = None if kind == \"wait\" else locked_stop(\n                    self.port, self.target, self.locked, completed, in_page=ref is not None)\n                if stopped:\n                    return stopped\n                if kind == \"wait\":\n",
+      "requires": [
+        "packages/adapters/src/dozo-locked-sites.ts"
+      ],
+      "reason": "signed-in sites: looked at before every step, a key or text with no element in any frame too"
+    },
+    {
+      "file": "infra/sandboxes/computer/rakazo-page-browser",
+      "find": "                node = self.control(ref, check_disabled=kind in (\"fill\", \"type\")) if ref is not None else None\n                typed = kind == \"type\"",
+      "replace": "                node = self.control(ref, check_disabled=kind in (\"fill\", \"type\")) if ref is not None else None\n                # An element inside a frame may belong to a locked site the page only embeds.\n                stopped = locked_stop(self.port, self.target, self.locked, completed,\n                                      in_page=not (node and node.frame))\n                if stopped:\n                    return stopped\n                typed = kind == \"type\"",
+      "requires": [
+        "packages/adapters/src/dozo-locked-sites.ts"
+      ],
+      "reason": "signed-in sites: an element in a frame of a locked site is left alone too"
+    },
+    {
+      "file": "infra/sandboxes/computer/rakazo-page-browser",
+      "find": "            outcome = run_playwright_script(port, args.get(\"code\"), args.get(\"timeoutMs\"), target=front_tab(port)[0])\n",
+      "replace": "            front, locked = front_tab(port)[0], args.get(\"lockedSites\")\n            stopped = locked_stop(port, front, locked, 0)\n            outcome = ({**stopped, \"url\": \"\", \"title\": \"\"} if stopped else run_playwright_script(\n                port, args.get(\"code\"), args.get(\"timeoutMs\"), target=front, locked=locked))\n",
+      "requires": [
+        "packages/adapters/src/dozo-locked-sites.ts"
+      ],
+      "reason": "signed-in sites: a script does not start on a locked site"
+    },
+    {
+      "file": "infra/sandboxes/computer/rakazo-page-browser",
+      "find": "                raise RuntimeError(\"actions must be an array\")\n            result = page.act(actions)\n",
+      "replace": "                raise RuntimeError(\"actions must be an array\")\n            page.locked = [str(site) for site in args.get(\"lockedSites\") or []]\n            result = page.act(actions)\n",
+      "requires": [
+        "packages/adapters/src/dozo-locked-sites.ts"
+      ],
+      "reason": "signed-in sites: the sites this call locked"
+    },
+    {
+      "file": "infra/sandboxes/computer/rakazo-page-browser",
+      "find": "def run_playwright_script(port: int, code: Any, timeout_ms: Any = None, target: str | None = None) -> dict[str, Any]:\n",
+      "replace": "def run_playwright_script(port: int, code: Any, timeout_ms: Any = None, target: str | None = None,\n                          locked: Any = None) -> dict[str, Any]:\n",
+      "requires": [
+        "packages/adapters/src/dozo-locked-sites.ts"
+      ],
+      "reason": "signed-in sites: the sites a script must not reach"
+    },
+    {
+      "file": "infra/sandboxes/computer/rakazo-page-browser",
+      "find": "            [*runner, encoded, cdp_url, target or \"\", RUN_TAB_CLOSED],\n",
+      "replace": "            [*runner, encoded, cdp_url, target or \"\", RUN_TAB_CLOSED, *([json.dumps(locked)] if locked else [])],\n",
+      "requires": [
+        "packages/adapters/src/dozo-locked-sites.ts"
+      ],
+      "reason": "signed-in sites: the runner is given them, when there are any"
+    },
+    {
+      "file": "infra/sandboxes/computer/rakazo-page-browser",
+      "find": "    raw_page.set_default_navigation_timeout(15000)\n    ns = {\"page\"",
+      "replace": "    raw_page.set_default_navigation_timeout(15000)\n    if len(sys.argv) > 5:\n        # No request reaches a site the user is signed in to, from any tab, while the script runs.\n        locked = json.loads(sys.argv[5])\n        def _locked(url):\n            host = (urlsplit(url).hostname or \"\").rstrip(\".\")\n            return any(host == site or host.endswith(\".\" + site) for site in locked)\n        context.route(_locked, lambda route: route.abort())\n    ns = {\"page\"",
+      "requires": [
+        "packages/adapters/src/dozo-locked-sites.ts"
+      ],
+      "reason": "signed-in sites: a script's clicks, addresses and requests do not reach a locked site"
+    },
+    {
+      "file": "infra/sandboxes/computer/test_page_browser.py",
+      "find": "        self.assertEqual(result[\"completed\"], 3)\n        self.assertTrue(result[\"ok\"])\n        self.assertEqual(browser.actions(), [[\"click\", \"@e8\"], [\"fill\", \"@e2\", \"Grace\"], [\"select\", \"@e4\", \"Choose\"]])\n\n    def test_an_act_that_ends_by_typing_waits_for_a_debounced_request_to_begin(self):\n",
+      "replace": "        self.assertEqual(result[\"completed\"], 3)\n        self.assertTrue(result[\"ok\"])\n        self.assertEqual(browser.actions(), [[\"click\", \"@e8\"], [\"fill\", \"@e2\", \"Grace\"], [\"select\", \"@e4\", \"Choose\"]])\n\n    def locked_act(self, actions, tabs, sites=(\"example.test\",)):\n        \"\"\"Steps with sites locked, while the browser lists these tabs, one answer per look.\"\"\"\n        browser, looks = FakeAgentBrowser(), iter(tabs)\n        current = page(browser)\n        current.locked = list(sites)\n        last = []\n\n        def listed(url, timeout=5.0):\n            nonlocal last\n            last = next(looks, last)\n            if isinstance(last, Exception):\n                raise last\n            return last\n\n        with patch.object(helper.time, \"sleep\"), patch.object(helper, \"QUIET_SECONDS\", 0.0), \\\n                patch.object(helper, \"http_get_json\", side_effect=listed):\n            return current.act(actions), browser.actions()\n\n    def test_no_step_is_taken_on_a_locked_site(self):\n        for url in (\"https://example.test/a\", \"https://mail.EXAMPLE.test./b\", \"view-source:https://example.test/\",\n                    \"blob:https://example.test/1\"):\n            for step in ({\"kind\": \"click\", \"ref\": \"e8\"}, {\"kind\": \"press\", \"key\": \"Enter\"},\n                         {\"kind\": \"type\", \"text\": \"hi\"}, {\"kind\": \"scroll\"}):\n                with self.subTest(url=url, step=step):\n                    result, sent = self.locked_act([step], [[{\"id\": \"tab-1\", \"type\": \"page\", \"url\": url}]])\n                    self.assertEqual((result[\"ok\"], result[\"completed\"], result[\"uncertain\"]), (False, 0, False))\n                    self.assertIn(\"example.test\", result[\"error\"])\n                    self.assertEqual(sent, [])\n\n    def test_steps_end_where_the_page_moves_to_a_locked_site(self):\n        away = [{\"id\": \"tab-1\", \"type\": \"page\", \"url\": \"https://other.test/\"}]\n        there = [{\"id\": \"tab-1\", \"type\": \"page\", \"url\": \"https://example.test/post\"}]\n        result, sent = self.locked_act([{\"kind\": \"click\", \"ref\": \"e8\"}, {\"kind\": \"press\", \"key\": \"Enter\"}],\n                                       [away, away, there])\n        self.assertEqual((result[\"ok\"], result[\"completed\"]), (False, 1))\n        self.assertEqual(sent, [[\"click\", \"@e8\"]])\n\n    def test_a_site_that_only_looks_like_a_locked_one_is_worked_on(self):\n        for url in (\"https://notexample.test/\", \"https://example.test.evil.org/\", \"about:blank\", \"https://other.test/example.test\"):\n            with self.subTest(url=url):\n                result, sent = self.locked_act([{\"kind\": \"click\", \"ref\": \"e8\"}], [[{\"id\": \"tab-1\", \"type\": \"page\", \"url\": url}]])\n                self.assertTrue(result[\"ok\"])\n                self.assertEqual(sent, [[\"click\", \"@e8\"]])\n\n    def test_a_locked_site_in_a_frame_takes_no_step_but_the_page_around_it_does(self):\n        tabs = [[{\"id\": \"tab-1\", \"type\": \"page\", \"url\": \"https://other.test/\"},\n                 {\"id\": \"frame-1\", \"type\": \"iframe\", \"url\": \"https://example.test/widget\"}]]\n        # e10 is inside the frame e9; e8 is on the page itself. A key goes wherever the focus is.\n        for step, done in (({\"kind\": \"click\", \"ref\": \"e10\"}, False), ({\"kind\": \"press\", \"key\": \"Enter\"}, False),\n                           ({\"kind\": \"click\", \"ref\": \"e8\"}, True)):\n            with self.subTest(step=step):\n                self.assertEqual(self.locked_act([step], tabs)[0][\"ok\"], done)\n\n    def test_tabs_that_cannot_be_read_stop_a_call_with_locked_sites_only(self):\n        result, sent = self.locked_act([{\"kind\": \"click\", \"ref\": \"e8\"}], [OSError(\"refused\")])\n        self.assertEqual((result[\"ok\"], result[\"completed\"], sent), (False, 0, []))\n        self.assertTrue(self.locked_act([{\"kind\": \"click\", \"ref\": \"e8\"}], [OSError(\"refused\")], sites=())[0][\"ok\"])\n\n    def test_a_script_is_given_the_locked_sites_and_does_not_start_on_one(self):\n        ran = []\n\n        def run(url):\n            with patch.object(helper, \"wait_for_cdp\", return_value={}), \\\n                    patch.object(helper, \"http_get_json\", return_value=[{\"id\": \"tab-1\", \"type\": \"page\", \"url\": url}]), \\\n                    patch.object(helper, \"run_playwright_script\", side_effect=lambda *a, **k: ran.append(k) or {\"ok\": True}), \\\n                    patch(\"builtins.print\") as printed:\n                helper.run([\"rakazo-page-browser\", \"run\", '{\"code\": \"1\", \"lockedSites\": [\"example.test\"]}'])\n            return json.loads(printed.call_args.args[0])\n\n        self.assertFalse(run(\"https://www.example.test/\")[\"ok\"])\n        self.assertEqual(ran, [])\n        self.assertTrue(run(\"https://other.test/\")[\"ok\"])\n        self.assertEqual(ran[0][\"locked\"], [\"example.test\"])\n\n    def test_the_locked_sites_of_a_call_reach_its_steps_and_the_script_runner(self):\n        tab, browser = [{\"id\": \"tab-1\", \"type\": \"page\", \"url\": \"https://example.test/\"}], FakeAgentBrowser()\n        browser.use_tab = lambda _target: None\n        with patch.object(helper, \"wait_for_cdp\", return_value={}), patch.object(helper, \"http_get_json\", return_value=tab), \\\n                patch.object(helper, \"AgentBrowser\", return_value=browser), patch.object(helper, \"Tabs\", side_effect=OSError), \\\n                patch(\"builtins.print\") as printed:\n            helper.run([\"rakazo-page-browser\", \"act\",\n                        '{\"actions\": [{\"kind\": \"press\", \"key\": \"Enter\"}], \"lockedSites\": [\"example.test\"]}'])\n        self.assertIn(\"is on example.test\", json.loads(printed.call_args.args[0])[\"error\"])\n        answer = helper.subprocess.CompletedProcess([], 0, \"\", \"\")\n        for locked, last in (([\"example.test\"], '[\"example.test\"]'), ([], helper.RUN_TAB_CLOSED)):\n            with patch.object(helper.subprocess, \"run\", return_value=answer) as started, \\\n                    patch.object(helper, \"page_tabs\", return_value=[]):\n                helper.run_playwright_script(9222, \"1\", locked=locked)\n            self.assertEqual(started.call_args.args[0][-1], last)\n\n    def test_an_act_that_ends_by_typing_waits_for_a_debounced_request_to_begin(self):\n",
+      "requires": [
+        "packages/adapters/src/dozo-locked-sites.ts"
+      ],
+      "reason": "signed-in sites: tests of the page browser's stop on a locked site"
     }
   ],
   "assets": {

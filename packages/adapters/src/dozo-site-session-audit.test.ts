@@ -1,6 +1,6 @@
 import type { AdapterContext, ComputerRef, ProcessEvent } from "@rakazo/adapter-kit";
 import type * as Db from "@rakazo/db";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { expireComputerControl } from "./computers/screens/computer-control.js";
 import { auditSiteSessionsAfterControl } from "./dozo-site-session-audit.js";
 
@@ -13,6 +13,7 @@ vi.mock("@rakazo/db", async (original) => ({
 const GRANTED = new Date("2026-11-19T10:00:00.000Z");
 const context = { botId: "bot-1", operationId: "test" } as AdapterContext;
 const running = {
+  id: "computer-1",
   spaceId: "space-1",
   homeKey: "team-1",
   kind: "docker",
@@ -21,13 +22,19 @@ const running = {
   controlUserId: "ada",
 };
 
-/** A bot's grants and a computer whose browser answers the session script. */
+/** A bot's grants, what is written with SQL, and a computer whose browser answers the session script. */
 function deps(granted: Date | null) {
   const asked: Record<string, unknown>[] = [];
+  const written: unknown[][] = [];
   return {
     asked,
+    written,
     deps: {
       prisma: {
+        $executeRaw: vi.fn(async (_sql: unknown, ...values: unknown[]) => {
+          written.push(values);
+          return 1;
+        }),
         event: {
           findMany: vi.fn(async () =>
             granted
@@ -80,6 +87,7 @@ const opened = (site: string) => ({
 });
 
 beforeEach(() => audit.mockClear());
+afterEach(() => vi.unstubAllEnvs());
 
 describe("sites opened under a person's control", () => {
   it("records each site they opened at the top level whose first cookie came while they held the screen", async () => {
@@ -89,6 +97,26 @@ describe("sites opened under a person's control", () => {
     expect(audit).toHaveBeenCalledWith(opened("example.com"));
     expect(audit).toHaveBeenCalledWith(opened("unsaved.example"));
     expect(asked[0]).toMatchObject({ op: "list", since: GRANTED.getTime() });
+  });
+
+  it("has the bot ask about every site they opened that has cookies, once the server turns that on", async () => {
+    const off = deps(GRANTED);
+    auditSiteSessionsAfterControl(off.deps as never, running, "bot-1", "lease-1", context);
+    await vi.waitFor(() => expect(audit).toHaveBeenCalledTimes(2));
+    expect(off.written).toEqual([]);
+    vi.stubEnv("DOZO_SITE_SIGN_INS", "on");
+    const on = deps(GRANTED);
+    auditSiteSessionsAfterControl(on.deps as never, running, "bot-1", "lease-1", context);
+    await vi.waitFor(() => expect(audit).toHaveBeenCalledTimes(4));
+    // One opened with a cookie from before counts too; a tracker they never opened does not.
+    expect(on.written.map(([, ...row]) => row).sort()).toEqual(
+      ["example.com", "old.example", "unsaved.example"].map((site) => [
+        "computer-1",
+        "bot-1",
+        "ada",
+        site,
+      ]),
+    );
   });
 
   it("records nothing without the grant, a person, or a computer that can tell", async () => {
@@ -113,7 +141,6 @@ describe("sites opened under a person's control", () => {
   it("is recorded when control lapses on its own, not only when it is handed back", async () => {
     const { deps: d } = deps(GRANTED);
     const row = {
-      id: "computer-1",
       ...running,
       controlHolder: "user",
       controlLeaseId: "lease-1",

@@ -4,6 +4,7 @@ import { readJsonColumn, recordAuditEvent } from "@rakazo/db";
 import { bestEffort } from "@rakazo/logging";
 import * as z from "zod";
 import { toComputerRef } from "./computers/screens/computer-support.js";
+import { recordSignIns } from "./dozo-signed-in-sites.js";
 import { groupSiteSessions, hasSiteSessions, readBrowserSites } from "./dozo-site-sessions.js";
 
 /** More sites than a person signs in to by hand in one go are page clutter, not sign-ins. */
@@ -17,11 +18,14 @@ const GrantPayload = z.object({ leaseId: z.string().optional() });
  * opened at the top level while holding it and that got their first cookie then are recorded as
  * sessions they opened there: who, which bot, which site, never a value. A cookie the browser has
  * not saved yet was set within the last half minute, so it counts too. Runs off the path that
- * ended control, and only records.
+ * ended control, and only records. Every site they opened then that has cookies now is also one
+ * the bot asks about before it works there (dozo-signed-in-sites.ts): they may have signed in on
+ * a page the bot had open before.
  */
 export function auditSiteSessionsAfterControl(
   deps: { prisma: PrismaClient; sandbox: SandboxProvider },
   computer: {
+    id: string;
     spaceId: string;
     homeKey: string;
     kind: string;
@@ -64,6 +68,14 @@ export function auditSiteSessionsAfterControl(
         botId,
         { ...context, botId, operationId: "site-sessions.audit" },
         since,
+      );
+      await recordSignIns(
+        deps.prisma,
+        { computerId: computer.id, botId },
+        userId,
+        groupSiteSessions(browser)
+          .slice(0, MAX_SITES)
+          .map(({ site }) => site),
       );
       const opened = groupSiteSessions({
         ...browser,
