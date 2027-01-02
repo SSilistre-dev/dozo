@@ -111,10 +111,10 @@ fn wide(text: &OsStr) -> Vec<u16> {
 /// `CalculateNativeWinOcclusion` off: the browser draws on behind the person's own windows, as a
 /// page that was never drawn takes no click. This computer's user name and password go to no site
 /// by themselves (the one host named does not exist). No site opens in Internet Explorer mode,
-/// whose engine goes around the proxy, not even one a policy lists for it. The last two keep the
-/// started process the browser: it would otherwise start itself again, outside the job or without
-/// the pipe, when this app runs as administrator or Windows runs the browser in a compatibility
-/// mode.
+/// whose engine goes around the proxy, not even one a policy lists for it: the DevTools pipe alone
+/// keeps Edge from it too (measured), but nothing promises that. The last two keep the started
+/// process the browser: it would otherwise start itself again, outside the job or without the
+/// pipe, when this app runs as administrator or Windows runs the browser in a compatibility mode.
 pub const ARGUMENTS: &[&str] = &[
     "--disable-features=msSsoByHttpDefer,msForceBrowserSignIn,CalculateNativeWinOcclusion",
     "--auth-server-allowlist=none.invalid",
@@ -595,6 +595,7 @@ mod tests {
     use crate::stack_fetch::tests::scratch;
     use std::fs::File;
     use std::io::{BufRead, Read, Write};
+    use std::os::windows::io::AsHandle;
     use std::process::{Command, Stdio};
     use windows_sys::Win32::Storage::FileSystem::GetFinalPathNameByHandleW;
     use windows_sys::Win32::System::Threading::{CREATE_BREAKAWAY_FROM_JOB, CREATE_NO_WINDOW};
@@ -704,6 +705,23 @@ mod tests {
             .expect("all of it ended")
             .unwrap();
         assert!(child.processes().is_empty());
+    }
+
+    /// A process still closing its files when the next browser starts would leave it the profile in
+    /// use. Here one that runs on stands for it.
+    #[tokio::test]
+    async fn a_browser_starts_once_the_last_one_is_wholly_gone() {
+        let mut last = sleeper(0).unwrap();
+        let handle = last.as_handle().try_clone_to_owned().unwrap();
+        ENDING.lock().unwrap().push(handle);
+        let (program, args) = stand_in("browser");
+        let mut next = Box::pin(launch(&program, &args));
+        let early = tokio::time::timeout(Duration::from_secs(1), &mut next).await;
+        assert!(early.is_err(), "it started beside the last one");
+        last.kill().unwrap();
+        let (mut child, _pipe) = next.await.unwrap();
+        kill(&mut child);
+        child.wait().await.unwrap();
     }
 
     #[test]

@@ -215,6 +215,7 @@ if [ -z "$RELAY" ]; then
   browser_test e2e_browser_sign_in_ends_on_home_whatever_the_page_starts
   browser_test e2e_browser_sign_in_closes_what_it_opened
   browser_test e2e_browser_clear_holds_while_commands_keep_coming
+  browser_test e2e_browser_starts_with_a_blank_tab_alone
   export DOZO_BROWSER_E2E_ROOT="$BASE/browser"
   "$BIN" --ignored --exact browser::e2e::e2e_browser_hold_until_killed --nocapture \
     > "$LOGS/e2e_browser_hold_until_killed.log" 2>&1 &

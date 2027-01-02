@@ -860,6 +860,9 @@ pub struct Browsers {
     /// Pages on this computer and its network may be opened: tests only, which serve their page
     /// on loopback.
     local: bool,
+    /// A page the browser opens in place of a blank one when it starts, as it can by itself.
+    #[cfg(test)]
+    start_page: Option<String>,
     /// What of them the proxy lets through, for those tests.
     local_hosts: crate::browser_proxy::Local,
     open: Mutex<HashMap<String, Arc<Running>>>,
@@ -901,6 +904,8 @@ impl Browsers {
             program,
             headless,
             local: false,
+            #[cfg(test)]
+            start_page: None,
             local_hosts: crate::browser_proxy::Local::None,
             open: Mutex::default(),
             proxy: tokio::sync::Mutex::default(),
@@ -921,6 +926,12 @@ impl Browsers {
     pub fn with_local_pages(mut self) -> Self {
         self.local = true;
         self.local_hosts = crate::browser_proxy::Local::All;
+        self
+    }
+
+    #[cfg(test)]
+    pub fn with_start_page(mut self, url: String) -> Self {
+        self.start_page = Some(url);
         self
     }
 
@@ -1517,7 +1528,13 @@ impl Browsers {
             let proxy = proxy.as_ref().ok_or(CLOSED)?;
             (proxy.port, proxy.check.clone(), proxy.checked.subscribe())
         };
-        let (child, pipe) = launch(program, &arguments(&profile, self.headless, port))
+        let args = arguments(&profile, self.headless, port);
+        #[cfg(test)]
+        let args = match &self.start_page {
+            Some(page) => [&args[..args.len() - 1], std::slice::from_ref(page)].concat(),
+            None => args,
+        };
+        let (child, pipe) = launch(program, &args)
             .await
             .map_err(|_| "The bot's browser could not start".to_owned())?;
         #[cfg(unix)]
@@ -1536,7 +1553,7 @@ impl Browsers {
             // The browser's own word is not taken for it that it goes through the proxy: a policy
             // of this computer's administrator sets another, or none, over the argument given.
             // It asks from a blank tab: a site's page may refuse the request. And nothing else stays
-            // open: Edge brings back the tabs it had when it was ended, a sign-in's among them.
+            // open: Edge can bring back the tabs it had when it was ended, a sign-in's among them.
             running.page(self.local).await?;
             let page = running.fresh_tab().await?;
             let ask =

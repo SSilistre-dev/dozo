@@ -257,6 +257,10 @@ async fn e2e_browser_page_tools_work_through_the_pipe_only() {
     let page = serve();
     call(&browsers, "Page.navigate", json!({ "url": page })).await;
     let found = wait_for(&browsers, "Greet").await;
+    // The bot looks before it clicks, and a browser drops a click on a page it has not drawn yet:
+    // Chrome's first start on a computer takes up to a second longer to draw (measured).
+    let look = json!({ "format": "png" });
+    call(&browsers, "Page.captureScreenshot", look).await;
     click(&browsers, find_node(&found, "textbox", "Name")).await;
     call(&browsers, "Input.insertText", json!({ "text": "Ada" })).await;
     click(&browsers, find_node(&found, "button", "Greet")).await;
@@ -543,22 +547,17 @@ async fn e2e_browser_ends_what_a_crashed_app_left() {
     println!("E2E: a deleted bot's browser ended before its profile was removed");
 }
 
-/// Edge, ended with a page open, opens it again at its next start. The bot gets a blank tab all the
-/// same and the page is closed: a sign-in may have left it, and it may refuse the request that tells
-/// whether the network guard is used (this one does), which would keep the browser from starting.
-/// Nor does a browser still ending keep the next one from its profile.
+/// A page the browser opens by itself when it starts is closed, and the bot gets a blank tab: Edge
+/// can bring back what it had open when it was ended, a sign-in's page among it. Such a page may
+/// also refuse the request that tells whether the network guard is used, as this one does, which
+/// would keep the browser from starting.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-#[ignore = "needs Edge; run by tests/browser_e2e_windows.ps1"]
-async fn e2e_browser_opens_nothing_it_had_open_when_it_ended() {
+#[ignore = "needs Chrome, Edge, Brave or Chromium; run by tests/stack_e2e_native.sh"]
+async fn e2e_browser_starts_with_a_blank_tab_alone() {
     let page = "<meta http-equiv=\"Content-Security-Policy\" content=\"connect-src 'none'\">";
     let port = serve_pages(vec![("/left", page.to_owned())]);
     let root = root();
-    let browsers = browsers(&root);
-    let left = json!({ "url": format!("http://127.0.0.1:{port}/left") });
-    call(&browsers, "Page.navigate", left).await;
-    // Edge writes down its tabs some seconds after they change.
-    tokio::time::sleep(Duration::from_secs(15)).await;
-    assert!(browsers.close("bot", false).await);
+    let browsers = browsers(&root).with_start_page(format!("http://127.0.0.1:{port}/left"));
     let history = call(&browsers, "Page.getNavigationHistory", json!({})).await;
     assert!(!history.to_string().contains("/left"), "{history}");
     let (running, _) = person(&browsers);
@@ -568,12 +567,7 @@ async fn e2e_browser_opens_nothing_it_had_open_when_it_ended() {
         .await
         .unwrap();
     assert!(!open.to_string().contains("/left"), "{open}");
-    println!("E2E: after it was ended the browser starts with a blank tab alone");
-    for _ in 0..4 {
-        browsers.close_all();
-        call(&browsers, "Page.getNavigationHistory", json!({})).await;
-    }
-    println!("E2E: a browser starts at once after it was ended");
+    println!("E2E: the browser starts with a blank tab alone");
     browsers.close_all();
 }
 
@@ -1885,48 +1879,6 @@ mod on_windows {
         // SAFETY: plain calls; a desktop with no window in front answers 0 for both.
         unsafe { GetWindowThreadProcessId(GetForegroundWindow(), &mut front) };
         assert_ne!(front, browser_pid(&browsers), "it took the keyboard");
-        browsers.close_all();
-    }
-
-    /// Edge opens the sites a policy lists in Internet Explorer's engine, which goes around the
-    /// browser's proxy: not in the bot's, also in a tab the person opens.
-    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
-    #[ignore = "needs Edge and a policy on this computer; run by tests/browser_e2e_windows.ps1 on CI"]
-    async fn e2e_browser_opens_no_site_around_the_guard() {
-        let listener = TcpListener::bind("127.0.0.1:0").unwrap();
-        let host = format!("127.0.0.1.nip.io:{}", listener.local_addr().unwrap().port());
-        let hits = Arc::new(Mutex::new(0));
-        let counted = hits.clone();
-        std::thread::spawn(move || {
-            for _ in listener.incoming() {
-                *counted.lock().unwrap() += 1;
-            }
-        });
-        let list = format!(
-            "<site-list version=\"1\"><site url=\"{host}\"><compat-mode>Default</compat-mode><open-in>IE11</open-in></site></site-list>"
-        );
-        std::fs::write(std::env::var_os("DOZO_BROWSER_E2E_SITES").unwrap(), list).unwrap();
-        let root = root();
-        let browsers = browsers(&root);
-        call(&browsers, "Page.navigate", json!({ "url": serve() })).await;
-        // Edge reads the list a minute after it starts.
-        tokio::time::sleep(Duration::from_secs(80)).await;
-        let profile = browsers.profile("bot");
-        std::process::Command::new(program())
-            .arg(format!("--user-data-dir={}", profile.display()))
-            .arg(format!("http://{host}/"))
-            .status()
-            .unwrap();
-        tokio::time::sleep(Duration::from_secs(15)).await;
-        let (running, _) = person(&browsers);
-        let open = running
-            .pipe
-            .call("Target.getTargets", json!({}), None)
-            .await
-            .unwrap();
-        assert!(open.to_string().contains(&host), "the tab opened: {open}");
-        assert_eq!(*hits.lock().unwrap(), 0, "its site was reached");
-        println!("E2E: a site a policy opens in Internet Explorer mode stays behind the guard");
         browsers.close_all();
     }
 

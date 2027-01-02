@@ -471,6 +471,8 @@ How it is used, in plain words:
 - To take it all back, choose "Clear Ada's Browser…" in the Dozo menu or Settings: the bot is
   signed out everywhere and asks again before using its browser.
 
+![Signing in on Windows: the site in the bot's window and the app's dialog with Done and Cancel](../brand/assets/readme/windows-bot-sign-in.png)
+
 A bot on this computer can use a browser of its own: the Chrome, Edge, Brave or Chromium installed
 here, started with a profile folder of that bot's own, never the person's (`src/browser.rs`). It
 opens as a normal window with its address bar, so the person sees what the bot does and can type
@@ -493,7 +495,7 @@ into it.
   No site opens in Edge's Internet Explorer mode, whose engine goes around the app's network
   guard, not even one a company's policy lists for it.
 - Each start gives the bot one blank tab. What the browser opens by itself is closed first: Edge
-  brings back the tabs it had when it was ended, a sign-in's among them.
+  can bring back the tabs it had when it was ended, a sign-in's among them.
 - On Windows the bot's page is drawn while other windows cover the browser. A minimized window
   draws nothing, so the bot's next step puts it back, behind the other windows and without taking
   the keyboard.
@@ -683,10 +685,9 @@ into it.
   of Chrome and of Edge: the page tools, refusals, the guard in windows, added frames,
   a frame of another site and the older full screen, nothing reaching this computer through a
   picture, a script's request, a form, a redirect or a rebound name, a tab moved off the web or
-  closed, the profile, no TCP port, ending with a killed app and with a deleted bot. On Windows
-  also: a covered and a minimized window, Microsoft's sign-in pages, and two policies that lead
-  around the network guard (another proxy, Internet Explorer mode); in Edge also a start after
-  it was ended with a page open.
+  closed, a page the browser opens by itself, the profile, no TCP port, ending with a killed app
+  and with a deleted bot. On Windows also: a covered and a minimized window, a proxy
+  policy, and Microsoft's sign-in pages.
 
 ## Password manager
 
