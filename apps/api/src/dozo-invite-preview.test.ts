@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { PrismaClient } from "@rakazo/db";
 import { Hono } from "hono";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { mountDozoInvitePreview, readInvitePreview } from "./dozo-invite-preview.js";
 
 const TOKEN = "a".repeat(43);
@@ -59,6 +59,10 @@ describe("readInvitePreview", () => {
 });
 
 describe("the signed-out route", () => {
+  // The route reads the clock itself: on the real one the invite above expires.
+  beforeEach(() => void vi.useFakeTimers({ now: NOW, toFake: ["Date"] }));
+  afterEach(() => void vi.useRealTimers());
+
   function app(invite: Invite | null) {
     const hono = new Hono();
     mountDozoInvitePreview(hono, db(invite).prisma, () => "203.0.113.7");
