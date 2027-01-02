@@ -131,9 +131,9 @@
     {
       "text": "Rakazo-owned compacted context",
       "files": [
-        "packages/adapters/src/runtime/context/runtime-context.ts"
+        "packages/adapters/src/runtime/context/dozo-compacted-lead.ts"
       ],
-      "reason": "prefix stored in thread history and detected with startsWith in runtime-context.ts; changing it breaks old summaries"
+      "reason": "prefix stored in thread history and detected with startsWith in dozo-compacted-lead.ts; changing it breaks old summaries"
     }
   ],
   "allow": {
@@ -2804,9 +2804,48 @@
     },
     {
       "file": "packages/adapters/src/runtime/context/runtime-context.ts",
-      "find": ".rakazoMessageId &&\n        (text(message).startsWith(COMPACTED_LEAD) ||\n",
-      "replace": ".rakazoMessageId &&\n        (text(message).startsWith(\"Rakazo-owned compacted context through message sequence \") ||\n          text(message).startsWith(COMPACTED_LEAD) ||\n",
-      "reason": "detect both the new and the stored old prefix (the keep entry protects the old one)"
+      "find": "        (text(message).startsWith(COMPACTED_LEAD) ||\n",
+      "replace": "        (isCompactedSummary(text(message), COMPACTED_LEAD) ||\n",
+      "reason": "a summary saved under the earlier lead (the keep entry protects it) is still recognised",
+      "requires": [
+        "packages/adapters/src/runtime/context/dozo-compacted-lead.ts"
+      ]
+    },
+    {
+      "file": "packages/adapters/src/runtime/context/runtime-context.ts",
+      "find": "} from \"./context-selection.js\";\nimport { CONVERSATION_START }",
+      "replace": "} from \"./context-selection.js\";\nimport { isCompactedSummary } from \"./dozo-compacted-lead.js\";\nimport { CONVERSATION_START }",
+      "requires": [
+        "packages/adapters/src/runtime/context/dozo-compacted-lead.ts"
+      ],
+      "reason": "the import of the rule above"
+    },
+    {
+      "file": "packages/adapters/src/runtime/context/turn-cache.ts",
+      "find": "import type { ContextSelectionOptions } from \"./context-selection.js\";\nimport type { Prepared }",
+      "replace": "import type { ContextSelectionOptions } from \"./context-selection.js\";\nimport { isCompactedSummary } from \"./dozo-compacted-lead.js\";\nimport type { Prepared }",
+      "requires": [
+        "packages/adapters/src/runtime/context/dozo-compacted-lead.ts"
+      ],
+      "reason": "the import of the rules below"
+    },
+    {
+      "file": "packages/adapters/src/runtime/context/turn-cache.ts",
+      "find": "notes.some((m) => m.content.startsWith(COMPACTED_LEAD)),",
+      "replace": "notes.some((m) => isCompactedSummary(m.content, COMPACTED_LEAD)),",
+      "requires": [
+        "packages/adapters/src/runtime/context/dozo-compacted-lead.ts"
+      ],
+      "reason": "a summary saved under the earlier lead (the keep entry protects it) is still recognised"
+    },
+    {
+      "file": "packages/adapters/src/runtime/context/turn-cache.ts",
+      "find": "  return content.startsWith(COMPACTED_LEAD) || content.startsWith(`${RECALLED_MEMORY_LEAD} `);",
+      "replace": "  return (\n    isCompactedSummary(content, COMPACTED_LEAD) || content.startsWith(`${RECALLED_MEMORY_LEAD} `)\n  );",
+      "requires": [
+        "packages/adapters/src/runtime/context/dozo-compacted-lead.ts"
+      ],
+      "reason": "a summary saved under the earlier lead (the keep entry protects it) is still recognised, so a cached prompt never takes its place"
     },
     {
       "file": "packages/adapters/src/providers/memory/hindsight/hindsight-memory-provider.ts",
