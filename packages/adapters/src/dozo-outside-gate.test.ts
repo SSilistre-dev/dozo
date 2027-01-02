@@ -1,6 +1,7 @@
 import type { AutoReviewProvider, AutoReviewRequest } from "@rakazo/adapter-kit";
 import type { ActionApprovalRule } from "@rakazo/core";
 import { beforeEach, describe, expect, it } from "vitest";
+import { fakeDeviceBrowser, seededDevicePages } from "./dozo-device-browser.test-support.js";
 import { dozoGateContext } from "./dozo-gate-context.test-support.js";
 import {
   asksRoutineEvents,
@@ -22,6 +23,7 @@ const seen = {
   reviews: [] as AutoReviewRequest[],
   hostedAsks: false,
   sendsFull: false,
+  sendAttempts: 0,
 };
 
 type Mode = "ask" | "auto" | "never";
@@ -39,6 +41,7 @@ interface Options {
   /** The run's member, when it is not the bot's owner. */
   userId?: string;
   pageUrl?: string;
+  browser?: "selected" | "free" | "cloud";
   namesNewSite?: boolean;
   request?: Partial<ToolRequest>;
 }
@@ -75,8 +78,16 @@ function context(options: Options) {
         $queryRaw: async (query: TemplateStringsArray) => {
           const sql = String(query);
           if (sql.includes("dozo_command_settings")) return [{ hostedAsks: seen.hostedAsks }];
-          if (sql.includes("INSERT INTO dozo_daily_sends"))
+          if (sql.includes("INSERT INTO dozo_daily_sends")) {
+            seen.sendAttempts++;
             return seen.sendsFull ? [] : [{ count: 1 }];
+          }
+          if (options.browser === "selected" && sql.includes("FROM dozo_browser_choices"))
+            return [{ deviceId: "mac", allowed: true }];
+          if (options.browser && sql.includes("FROM dozo_browser_consents"))
+            return ["", "open", "read", "act", "signin"].map((verb) => ({
+              site: verb && `${verb}:example.test`,
+            }));
           return [];
         },
         attempt: { count: async () => 1 },
@@ -122,6 +133,7 @@ function context(options: Options) {
     task: { prompt: "Carry on" },
     secrets: [],
     computer: { checkpoint: { flush: async () => {} } },
+    providers: { browser: { purchaseCheck: async () => ({ purchase: null }) } },
     settleRunningHelpers: async () => {},
     context: { signal: new AbortController().signal },
     source: { ownerStartedRun, messagingChannelRun: false },
@@ -161,6 +173,7 @@ function context(options: Options) {
 /** What happens to one call: it runs, the approval model passes it, a card asks, or it is refused. */
 async function decide(name: string, args: Record<string, unknown>, options: Options = {}) {
   const ctx = context(options);
+  if (options.browser) await connectBrowser(ctx, options.browser);
   if (options.read) markReadOutsideContent(ctx);
   seen.blocks.length = 0;
   seen.reviews.length = 0;
@@ -203,6 +216,7 @@ const outcome = async (...input: Parameters<typeof decide>) => (await decide(...
 beforeEach(() => {
   seen.hostedAsks = false;
   seen.sendsFull = false;
+  seen.sendAttempts = 0;
 });
 
 describe("a site the run was not given", () => {
@@ -483,6 +497,96 @@ describe("an Always allow for a command prefix, as upstream's card saves", () =>
     const all = [...rules, block, allow("shell")];
     expect(await dozoGateRules(ctx, { name: "shell", hold: undefined }, all)).toEqual(all.slice(1));
     expect(await dozoGateRules(ctx, { name: "web_fetch", hold: undefined }, all)).toBe(all);
+  });
+});
+
+/** The owner has already allowed opening, reading and acting on the site in this chat. */
+async function connectBrowser(ctx: RunContext, route: NonNullable<Options["browser"]>) {
+  const { botId, spaceId, userId } = ctx.run;
+  Object.assign(ctx.bot, { spaceId });
+  Object.assign(ctx.thread, { botId, userId, spaceId, externalConversationId: null });
+  ctx.source.userComputerOwner = userId;
+  ctx.trust.directOwnerChatRun = true;
+  ctx.computer.graphical = route !== "free";
+  const send = fakeDeviceBrowser(seededDevicePages);
+  await send({ method: "Page.navigate", params: { url: "https://example.test/form" } });
+  ctx.deps.userDevices = {
+    connected: async () => ({ deviceId: "mac", platform: "darwin", capabilities: ["browser"] }),
+    async *request(_owner: string, req: { method: string; command?: Parameters<typeof send>[0] }) {
+      if (req.method === "pageBrowserCleared") yield { cleared: false };
+      else if (req.command) yield await send(req.command);
+    },
+  } as never;
+}
+
+describe("approval rules for the browser selected for this chat", () => {
+  const ask = (name: string): ActionApprovalRule => ({
+    matchKind: "tool",
+    matchValue: name,
+    effect: "require_approval",
+  });
+
+  it.each([
+    ["browser_navigate", { url: "https://example.test/form" }],
+    ["browser_snapshot", {}],
+    ["browser_act", { actions: [{ kind: "fill", ref: "e11", text: "sample" }] }],
+    ["browser_sign_in", { site: "example.test" }],
+  ] as const)("honors an ask rule and a block for %s", async (name, args) => {
+    const rule = ask(name);
+    const options: Options = { browser: "selected", rules: [rule] };
+    for (const mode of ["ask", "auto"] as const) {
+      expect(await outcome(name, { ...args }, { ...options, mode })).toBe("card");
+      expect(seen.reviews).toEqual([]);
+      expect(seen.blocks[0]?.actions?.map((action) => action.id)).toEqual(["allow", "deny"]);
+    }
+    const ordinary = name === "browser_sign_in" ? "card" : "runs";
+    expect(await outcome(name, { ...args }, { browser: "selected" })).toBe(ordinary);
+    expect(await outcome(name, { ...args }, { ...options, mode: "never" })).toBe(ordinary);
+    const rules: ActionApprovalRule[] = [rule, { ...rule, effect: "deny" }];
+    expect(await outcome(name, { ...args }, { ...options, rules, mode: "never" })).toBe("refused");
+  });
+
+  it("does not turn a refusal for a changed device into a new prompt", async () => {
+    const name = "browser_snapshot";
+    const args = { approvedBrowserDevice: "previous", approvedSite: "example.test" };
+    const options: Options = {
+      browser: "selected",
+      rules: [ask(name)],
+      request: { nextApprovedTool: name, approvedEffectKey: "held" },
+    };
+    expect(await outcome(name, args, options)).toBe("refused");
+  });
+
+  it("honors a site rule for navigation even when a tool rule allows it", async () => {
+    const options: Options = {
+      browser: "selected",
+      rules: [
+        allow("browser_navigate"),
+        { matchKind: "site", matchValue: "example.test", effect: "require_approval" },
+      ],
+    };
+    expect(await outcome("browser_navigate", { url: "https://app.example.test/" }, options)).toBe(
+      "card",
+    );
+  });
+
+  it("leaves unselected Free and cloud browsers on their usual paths", async () => {
+    const rules = [ask("browser_snapshot")];
+    expect(await outcome("browser_snapshot", {}, { browser: "free", rules })).toBe("runs");
+    expect(await decide("browser_snapshot", {}, { browser: "cloud", rules })).toMatchObject({
+      outcome: "card",
+      offersAlways: true,
+    });
+  });
+
+  it("counts a possible send only when the rule leaves it to run without asking", async () => {
+    seen.sendsFull = true;
+    const options: Options = { browser: "selected", rules: [ask("browser_act")] };
+    const args = { actions: [{ kind: "type", ref: "e404", text: "sample\n" }] };
+    expect(await outcome("browser_act", { ...args }, options)).toBe("card");
+    expect(seen.sendAttempts).toBe(0);
+    expect(await outcome("browser_act", { ...args }, { ...options, mode: "never" })).toBe("card");
+    expect(seen.sendAttempts).toBe(1);
   });
 });
 

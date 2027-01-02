@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { onError } from "@orpc/server";
 import { RPCHandler } from "@orpc/server/fetch";
+import { browserChoice, UserDevices } from "@rakazo/adapters";
 import type { Actor } from "@rakazo/contracts";
 import type { PrismaClient } from "@rakazo/db";
 import { asSystem, createDb, createRepos, createThreadEvents, runAsTenant } from "@rakazo/db";
@@ -20,6 +21,7 @@ describePostgres("computers wall (PostgreSQL)", () => {
   const enqueue = vi.fn();
   const connectScreen = vi.fn();
   const users: string[] = [];
+  const requests: { deviceId: string; method: string }[] = [];
 
   async function person(): Promise<Actor> {
     const id = `wall-${randomUUID()}`;
@@ -92,14 +94,24 @@ describePostgres("computers wall (PostgreSQL)", () => {
     return bot.id;
   }
 
-  async function call(actor: Actor, path: string, input?: unknown) {
+  async function call(actor: Actor, path: string, input?: unknown, browserSession = false) {
     const { response } = await handler.handle(
       new Request(`http://127.0.0.1/rpc/${path}`, {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ json: input }),
       }),
-      { prefix: "/rpc", context: { actor } },
+      {
+        prefix: "/rpc",
+        context: {
+          actor,
+          ...(browserSession && {
+            sessionId: "browser-session",
+            browserSessionCookie: "fixture",
+            stillAuthorized: async () => true,
+          }),
+        },
+      },
     );
     const body = (await response!.json()) as { json: unknown };
     return { status: response!.status, json: body.json };
@@ -109,8 +121,23 @@ describePostgres("computers wall (PostgreSQL)", () => {
     db = createDb(process.env.DATABASE_URL!);
     prisma = db.prisma;
     system = asSystem(prisma);
+    const devices = new UserDevices({ prisma, forwardSecret: "fixture" });
     const deps = {
       prisma,
+      userDevices: {
+        list: devices.list.bind(devices),
+        pairedSince: devices.pairedSince.bind(devices),
+        connected: devices.connected.bind(devices),
+        async *request(
+          _userId: string,
+          { method }: { method: string },
+          _signal: AbortSignal,
+          deviceId: string,
+        ) {
+          requests.push({ deviceId, method });
+          yield { signedIn: method === "pageBrowserSignIn" };
+        },
+      },
       env: {
         agentRuntime: "scripted",
         defaultProvider: "fake",
@@ -121,7 +148,13 @@ describePostgres("computers wall (PostgreSQL)", () => {
       },
       events: createThreadEvents(prisma),
       jobs: { enqueue },
-      sandbox: { connectScreen },
+      sandbox: {
+        connectScreen,
+        async *execute() {
+          yield { type: "stdout", data: JSON.stringify({ ok: true, hosts: [] }) };
+          yield { type: "exit", code: 0 };
+        },
+      },
       dataDir: "/tmp/rakazo-wall-test",
     } as unknown as RouterDeps;
     handler = new RPCHandler(createRouter(deps), {
@@ -137,6 +170,70 @@ describePostgres("computers wall (PostgreSQL)", () => {
     await system.user.deleteMany({ where: { id: { in: users } } });
     await prisma.$disconnect();
     await db.pool.end();
+  });
+
+  it("selects the second paired browser through the running computer, then stops when the chat becomes shared", async () => {
+    const actor = await person();
+    const botId = await runningBot(actor);
+    const { computerId } = await system.bot.findUniqueOrThrow({ where: { id: botId } });
+    await system.computer.update({ where: { id: computerId! }, data: { kind: "docker" } });
+    const pair = async (name: string, createdAt: Date) => {
+      const { id } = await system.userDevice.create({
+        data: {
+          userId: actor.userId,
+          name,
+          createdAt,
+          platform: "darwin",
+          tokenHash: randomUUID(),
+          connections: { create: { address: "http://127.0.0.1", connectionId: randomUUID() } },
+        },
+      });
+      await system.$executeRaw`
+        INSERT INTO dozo_device_capabilities ("deviceId", capabilities)
+        VALUES (${id}, ARRAY['browser']::text[])`;
+      return id;
+    };
+    const first = await pair("First", new Date(0));
+    const deviceId = await pair("Second", new Date());
+    const list = () => call(actor, "dozoSiteSessions/list", { botId }, true);
+    const choose = () =>
+      call(
+        actor,
+        "dozoSiteSessions/signInOnDevice",
+        { botId, deviceId, site: "example.com" },
+        true,
+      );
+    const devices = [
+      { name: "Second", deviceId },
+      { name: "First", deviceId: first },
+    ];
+    expect(await list()).toEqual({
+      status: 200,
+      json: { sites: [], paired: { devices, selected: null } },
+    });
+    expect(await choose()).toEqual({ status: 200, json: { signedIn: true } });
+    expect(requests).toEqual([
+      { deviceId, method: "pageBrowserCleared" },
+      { deviceId, method: "provision" },
+      { deviceId, method: "pageBrowserSignIn" },
+    ]);
+    const key = {
+      userId: actor.userId,
+      botId,
+      threadId: (await system.thread.findFirstOrThrow({ where: { botId } })).id,
+    };
+    expect(await browserChoice(prisma, key)).toEqual({ deviceId, allowed: true });
+    expect((await list()).json).toMatchObject({
+      paired: { selected: { name: "Second", connected: true } },
+    });
+    await memberOf(actor);
+    expect(await browserChoice(prisma, key)).toEqual({ deviceId, allowed: false });
+    expect((await choose()).status).toBe(404);
+    expect(requests).toHaveLength(3);
+    expect((await call(actor, "dozoSiteSessions/restoreDefault", { botId }, true)).status).toBe(
+      200,
+    );
+    expect(await browserChoice(prisma, key)).toBeUndefined();
   });
 
   it("lists the caller's running computer with a screen, and reading it touches nothing", async () => {

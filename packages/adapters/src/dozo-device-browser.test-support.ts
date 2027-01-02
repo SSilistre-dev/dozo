@@ -137,6 +137,24 @@ export function fakeDeviceBrowser(pages: Record<string, DevicePage>) {
           },
         };
       }
+      case "Dozo.guardedAction": {
+        const id = Number(params.backendNodeId);
+        const target = node(id);
+        if (!target || new URL(url).origin !== params.origin)
+          return { applied: false, reason: "changed" };
+        if (params.kind === "click") {
+          if (target.opens) {
+            url = target.opens;
+            values.clear();
+            events.push({ method: "Page.loadEventFired", params: {} });
+          }
+        } else {
+          if (target.role !== "textbox") return { applied: false, reason: "field" };
+          const before = params.kind === "fill" ? "" : (values.get(id) ?? "");
+          values.set(id, before + String(params.text));
+        }
+        return { applied: true };
+      }
       case "DOM.scrollIntoViewIfNeeded":
         return {};
       case "DOM.getBoxModel": {

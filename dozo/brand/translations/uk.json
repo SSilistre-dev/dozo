@@ -2,5 +2,12 @@
   "Routine runs": "Запуски рутин",
   "Days active": "Дні активності",
   "Share card": "Поділитися карткою",
-  "Could not share": "Не вдалося поділитися"
+  "Could not share": "Не вдалося поділитися",
+  "Sign in on": "Увійти на комп’ютері",
+  "Main chat browser": "Браузер основного чату",
+  "Use default browser": "Використовувати типовий браузер",
+  "Enter a public HTTPS site without a username or password.": "Введіть загальнодоступну HTTPS-адресу без імені користувача й пароля.",
+  "Choose Done in the desktop app to use the bot’s separate browser only in your main chat. The bot still needs permission to open, read or act on pages.": "Виберіть «Done» у програмі для комп’ютера, щоб використовувати окремий браузер бота лише в основному чаті. Боту й надалі потрібен дозвіл, щоб відкривати й читати сторінки та виконувати на них дії.",
+  "Waiting for the desktop app…": "Очікуємо на програму для комп’ютера…",
+  "The bot will use its default browser in your main chat. You’ll stay signed in on the paired computer.": "В основному чаті бот використовуватиме типовий браузер. Сеанс на під’єднаному комп’ютері залишиться активним."
 }

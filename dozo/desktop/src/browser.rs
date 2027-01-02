@@ -30,6 +30,8 @@ use tokio::sync::oneshot;
 /// The commands the server may send, each with the parameters passed on. Anything else is
 /// refused, and so is any other parameter.
 const ALLOWED: &[(&str, &[&str])] = &[
+    // Handled here. None of the DevTools commands it uses can be requested by the server.
+    (action::METHOD, &["kind", "backendNodeId", "origin", "text"]),
     ("Accessibility.enable", &[]),
     ("Accessibility.getFullAXTree", &["depth"]),
     (
@@ -233,6 +235,9 @@ pub fn allowed(command: &Value, local: bool) -> Result<(String, Value), String> 
         Some(Value::Object(params)) => params.clone(),
         Some(_) => return Err("pageBrowser params must be an object".to_owned()),
     };
+    if method == action::METHOD && !action::valid(command, local) {
+        return Err("Invalid guarded browser action".to_owned());
+    }
     if let Some(extra) = given.keys().find(|key| !keys.contains(&key.as_str())) {
         return Err(format!(
             "Not allowed in the bot's browser: {method} {extra}"
@@ -377,6 +382,7 @@ struct Pipe {
     /// The bot's page, once attached; cleared when the page goes.
     session: Mutex<Option<String>>,
     events: Mutex<VecDeque<Value>>,
+    page: tokio::sync::watch::Sender<action::Page>,
     /// While a password or code this app filled is on the page: the loader id of the document it
     /// was filled into (empty when not known). No picture of the page is given until the page's
     /// top frame commits another document (`Running::pictures_refused`). Kept per browser, not per
@@ -397,6 +403,7 @@ impl Pipe {
             open: AtomicBool::new(true),
             session: Mutex::default(),
             events: Mutex::default(),
+            page: tokio::sync::watch::Sender::new(action::Page::default()),
             filled: Mutex::default(),
         });
         tokio::spawn(read(Arc::downgrade(&pipe), from_browser));
@@ -409,6 +416,17 @@ impl Pipe {
         method: &str,
         params: Value,
         session: Option<&str>,
+    ) -> Result<Value, String> {
+        self.exchange(method, params, session, None, None).await
+    }
+
+    async fn exchange(
+        &self,
+        method: &str,
+        params: Value,
+        session: Option<&str>,
+        page: Option<&action::Watch>,
+        started: Option<&mut bool>,
     ) -> Result<Value, String> {
         use tokio::io::AsyncWriteExt;
         if !self.open.load(Ordering::SeqCst) {
@@ -428,13 +446,31 @@ impl Pipe {
         let _waiting = Waiting(&self.pending, id);
         let written = {
             let mut out = self.to_browser.lock().await;
+            if page.is_some_and(|page| !action::ready(page)) {
+                return Err("The page changed".to_owned());
+            }
+            // From the first write the browser may have acted, even if no answer arrives.
+            if let Some(started) = started {
+                *started = true;
+            }
             out.write_all(&bytes).await.and(out.flush().await)
         };
         if written.is_err() {
             self.close();
             return Err(CLOSED.to_owned());
         }
-        let reply = match tokio::time::timeout(ANSWER, answered).await {
+        // A dialog can suspend the script until it is answered. Stop waiting only after the
+        // complete command has been written, so the next command still has a working pipe.
+        let wait = tokio::time::timeout(ANSWER, answered);
+        let reply = if let Some(mut page) = page.cloned() {
+            tokio::select! {
+                result = wait => result,
+                _ = page.wait_for(|p| p.dialog) => return Err("The page opened a dialog".to_owned()),
+            }
+        } else {
+            wait.await
+        };
+        let reply = match reply {
             Ok(Ok(reply)) => reply,
             Ok(Err(_)) => return Err(CLOSED.to_owned()),
             Err(_) => return Err(format!("The bot's browser did not answer {method} in time")),
@@ -491,7 +527,12 @@ impl Pipe {
             }
             return;
         }
-        if session.is_none() || session != ours.as_deref() || !EVENTS.contains(&method) {
+        if session.is_none() || session != ours.as_deref() {
+            return;
+        }
+        self.page
+            .send_if_modified(|page| page.observe(method, &message["params"]));
+        if !EVENTS.contains(&method) {
             return;
         }
         if method == "Page.frameNavigated" {
@@ -710,6 +751,7 @@ impl Running {
             )
             .await?;
         let session = attached["sessionId"].as_str().ok_or(CLOSED)?.to_owned();
+        self.pipe.page.send_replace(action::Page::default());
         *self.pipe.session.lock().unwrap() = Some(session.clone());
         *self.target.lock().unwrap() = Some(target);
         self.pipe
@@ -1121,7 +1163,11 @@ impl Browsers {
             .ok_or("Signing in is not available here.")?;
         let running = self.running(key).await?;
         let session = running.page(self.local).await?;
-        self.start_signing(key, &site)?;
+        {
+            // Do not hand the tab to the person part way through a guarded action.
+            let _tab = running.attach.lock().await;
+            self.start_signing(key, &site)?;
+        }
         let scheme = if self.local { "http" } else { "https" };
         let home = json!({ "url": format!("{scheme}://{site}/") });
         let opened = running
@@ -1234,6 +1280,11 @@ impl Browsers {
                 return Err(error);
             }
         };
+        let _tab = if method == action::METHOD {
+            Some(running.attach.lock().await)
+        } else {
+            None
+        };
         // A tab still on its first, empty document while it loads a page shows no address yet.
         let address = running.address().await?;
         if method != "Page.navigate" && !address.is_empty() && !web_address(&address, self.local) {
@@ -1262,7 +1313,11 @@ impl Browsers {
         if method == "Page.captureScreenshot" && running.pictures_refused() {
             return Err(fill::SCREENSHOT.to_owned());
         }
-        let result = running.pipe.call(&method, params, Some(&session)).await;
+        let result = if method == action::METHOD {
+            Ok(action::apply(&running.pipe, &session, &address, &params).await)
+        } else {
+            running.pipe.call(&method, params, Some(&session)).await
+        };
         // One filled while the picture was taken would be in it.
         if method == "Page.captureScreenshot" && running.pictures_refused() {
             return Err(fill::SCREENSHOT.to_owned());
@@ -1278,13 +1333,26 @@ impl Browsers {
         let mut result = result?;
         // The page may have left the web while the command ran (a click on a link, a redirect):
         // then what the command read is dropped.
-        let after = running.address().await?;
+        let after = match running.address().await {
+            Err(_) if method == action::METHOD => String::new(),
+            address => address?,
+        };
         if !after.is_empty() && !web_address(&after, self.local) {
             running.pipe.take_events();
-            return Err(OFF_THE_WEB.to_owned());
+            if method != action::METHOD {
+                return Err(OFF_THE_WEB.to_owned());
+            }
         }
         if method == "Page.getNavigationHistory" {
             hide_off_web_entries(&mut result, self.local);
+        }
+        if method == action::METHOD
+            && result["applied"] == true
+            && (!action::same_origin(&after, &command["params"])
+                || running.pipe.session.lock().unwrap().as_ref() != Some(&session)
+                || running.pipe.page.borrow().dialog)
+        {
+            result = action::uncertain();
         }
         let events: Vec<Value> = running
             .pipe
@@ -1296,6 +1364,13 @@ impl Browsers {
                         event["params"]["frame"]["url"].as_str().unwrap_or(""),
                         self.local,
                     )
+            })
+            .map(|event| {
+                if method == action::METHOD {
+                    action::signal(event)
+                } else {
+                    event
+                }
             })
             .collect();
         Ok(json!({ "result": result, "events": events }))
@@ -1793,6 +1868,9 @@ mod e2e;
 #[path = "browser_fill.rs"]
 mod fill;
 pub use fill::Fill;
+
+#[path = "browser_action.rs"]
+mod action;
 
 #[cfg(test)]
 mod tests {

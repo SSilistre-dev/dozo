@@ -12,6 +12,7 @@ on:
   pull_request:
     paths:
       - dozo/desktop/**
+      - infra/sandboxes/computer/rakazo-page-browser
       # The agent wire examples the desktop app's tests include.
       - packages/adapters/src/dozo-agent-device-fixtures/**
       - .github/workflows/dozo-desktop-linux.yml

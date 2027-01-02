@@ -428,6 +428,35 @@ account and connects to it; the web app's settings then list it under Computers 
 On macOS and Linux, when Chrome, Edge, Brave or Chromium is installed (`browser::DECLARED`); not on
 Windows, which declares commands alone.
 
+To use this browser with a bot that also has a cloud computer, update both the server and
+the desktop app. Then follow these steps.
+
+1. In the desktop app on the computer you want, enable "Let bots use this computer".
+   This pairing also permits requests to run programs and access files. Review those permissions
+   before turning on "Use my computer" in your bot's settings.
+2. Open the running bot computer on the web or desktop. Select the key icon, then your paired
+   computer under "Sign in on". If no connected computer offers a browser, check the pairing
+   and reopen the dialog. Use your own bot’s main chat in a personal Space or its private
+   member chat.
+3. Enter the site. Check the computer and the site in the confirmation. Only the site name is
+   sent. In the separate browser window on that computer, sign in yourself and choose Done.
+   This records your choice. The site decides whether sign-in succeeded. Cancel keeps the
+   previous choice and leaves any sign-ins you completed in that profile intact.
+4. If you took control of the cloud computer, give control back. Continue in the main chat.
+   Approving the browser alone doesn’t let the bot read the open site. Check the site in the next
+   request. Opening a site, reading it and acting on it have separate permissions.
+5. If the selected device disconnects or loses access, page tools stop. To switch back, choose
+   "Use default browser". This leaves the profile on the paired computer signed in.
+
+![Choose a paired computer and confirm the site for the main chat](../brand/assets/readme/paired-browser.png)
+
+The site list and its sign-out buttons apply only to the cloud computer. The native app can clear
+the bot's entire local profile. The desktop app checks the visible target just before a click
+or text edit. It accepts labeled links and buttons and ordinary text fields. It stops at
+payment indicators, hidden targets, frames and dialogs. If the connection breaks after sending
+an action, check the page before trying again. The action may already have happened.
+Key presses, scripts, card autofill and payment tokens are unavailable on the selected browser.
+
 How it is used, in plain words:
 
 - A bot that needs the web on your computer asks first, in the chat: a card names the site, and you
@@ -457,7 +486,9 @@ into it.
   tree, and a screenshot with a snapshot for a model that can see.
 - Who gets it (`packages/adapters/src/dozo-user-browser.ts`): only chats the person starts with
   their own bot, as for commands, never a run a message sent with an access token reached, and
-  only when the run has no graphical computer of its own (Free).
+  by default only when the run has no graphical computer of its own. An explicit choice also
+  routes the owner's main chat to the selected device on plans with a graphical computer.
+  Sign-in always needs the person. A saved preference grants no site access.
 - What asks, in each thread anew: the bot's first use of its browser ("Let this bot use its own
   browser on your computer and open x.com?"), and the first time it opens, reads or acts on each
   site, each of those on its own ("Let this bot open x.com in its browser?", "... read ...",

@@ -1,5 +1,5 @@
 import type { AgentToolExecutionResult, ComputerRef } from "@rakazo/adapter-kit";
-import { errorMessage, redactSecrets } from "@rakazo/core";
+import { errorMessage, isRecord, redactSecrets } from "@rakazo/core";
 import { bestEffort } from "@rakazo/logging";
 import {
   browserActFromTool,
@@ -8,6 +8,7 @@ import {
   browserSnapshotFromTool,
   redactBrowserResult,
 } from "./browser/browser-tools.js";
+import { BROWSER_SITE_REQUEST } from "./dozo-browser-sign-in.tool-definition.js";
 import type { DeviceBrowserEvent } from "./dozo-device-browser.js";
 import {
   DeviceBrowserProvider,
@@ -16,8 +17,14 @@ import {
 } from "./dozo-device-browser.js";
 import { deviceFillOptions } from "./dozo-device-fill.js";
 import { filesWithoutComputer } from "./dozo-no-computer.js";
+import { runCameByToken } from "./dozo-token-run.js";
 import type { Route } from "./dozo-user-browser-gate.js";
-import { pageSite, userBrowserAsk, userBrowserRoute } from "./dozo-user-browser-gate.js";
+import {
+  APPROVED_DEVICE,
+  pageSite,
+  userBrowserAsk,
+  userBrowserRoute,
+} from "./dozo-user-browser-gate.js";
 import { MOVED, refusal } from "./dozo-user-browser-refusal.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
 import type { ToolCall } from "./runs/tools/run-tool-gate.js";
@@ -36,7 +43,30 @@ export const USER_BROWSER_NOTE =
 const UNAVAILABLE =
   "The user's computer is not connected, so its browser cannot be used now. Ask them to open the desktop app if the task needs it.";
 
-const providers = new WeakMap<RunContext, DeviceBrowserProvider>();
+/** Opening or changing a page normally also reads it. Until allowed, check only the destination. */
+class BrowserWithoutRead extends DeviceBrowserProvider {
+  protected override async page() {
+    const { url } = await this.where();
+    return { url, title: "", tree: "", elements: [] };
+  }
+
+  protected override pageNotice() {
+    super.pageNotice();
+    return {};
+  }
+}
+
+const providers = new WeakMap<
+  RunContext,
+  { deviceId: string; canRead: boolean; chosen: boolean; provider: DeviceBrowserProvider }
+>();
+
+function approvedDevice(call: ToolCall) {
+  const request = call.applied?.effect.request;
+  return isRecord(request) && request[APPROVED_DEVICE] !== undefined
+    ? request[APPROVED_DEVICE]
+    : call.args[APPROVED_DEVICE];
+}
 
 async function lastValue<T>(values: AsyncIterable<T>): Promise<T> {
   let result: { value: T } | undefined;
@@ -45,11 +75,37 @@ async function lastValue<T>(values: AsyncIterable<T>): Promise<T> {
   return result.value;
 }
 
+/** Provisioning may wait on the desktop. Recheck the selection before sending any page commands. */
+async function provision(ctx: RunContext, route: Route): Promise<boolean> {
+  await lastValue(
+    route.devices.request(
+      route.owner,
+      { method: "provision", botId: ctx.bot.id, runId: ctx.runId },
+      ctx.context.signal,
+      route.deviceId,
+    ),
+  );
+  if (!route.chosen) return true;
+  const current = await userBrowserRoute(ctx, route.deviceId);
+  return Boolean(
+    current &&
+      current.owner === route.owner &&
+      (!route.passwords || current.passwords) &&
+      !(await runCameByToken(ctx)),
+  );
+}
+
 /** The run's browser on that computer, one per run so it keeps what the page said. */
-function providerFor(ctx: RunContext, route: Route): DeviceBrowserProvider {
+function providerFor(ctx: RunContext, route: Route, canRead: boolean): DeviceBrowserProvider {
   const known = providers.get(ctx);
-  if (known) return known;
-  const provider = new DeviceBrowserProvider(
+  if (
+    known?.deviceId === route.deviceId &&
+    known.canRead === canRead &&
+    known.chosen === route.chosen
+  )
+    return known.provider;
+  const Browser = canRead ? DeviceBrowserProvider : BrowserWithoutRead;
+  const provider = new Browser(
     (command) =>
       lastValue(
         route.devices.request<{ result?: unknown; events?: DeviceBrowserEvent[] }>(
@@ -76,8 +132,9 @@ function providerFor(ctx: RunContext, route: Route): DeviceBrowserProvider {
           route.deviceId,
         ),
       ),
+    route.chosen,
   );
-  providers.set(ctx, provider);
+  providers.set(ctx, { deviceId: route.deviceId, canRead, chosen: route.chosen, provider });
   return provider;
 }
 
@@ -87,7 +144,8 @@ function providerFor(ctx: RunContext, route: Route): DeviceBrowserProvider {
  * says so instead of starting a computer it does not have.
  */
 export async function pageBrowserTool(ctx: RunContext, call: ToolCall) {
-  const route = await userBrowserRoute(ctx);
+  const route = await userBrowserRoute(ctx, approvedDevice(call));
+  if (route === false) return call.finish({ error: UNAVAILABLE });
   if (route) return userBrowserTool(ctx, call, route);
   if (ctx.source.userComputerOwner && filesWithoutComputer(ctx.computer.stored))
     return call.finish({ error: UNAVAILABLE });
@@ -99,9 +157,13 @@ async function userBrowserTool(ctx: RunContext, call: ToolCall, route: Route) {
   const refused = await refusal(ctx, call, route);
   if (refused) return refused;
   const asked = userBrowserAsk(args)!;
+  // After a manual sign-in the first card permits using the browser, without naming a site.
+  // Let the next call ask about the actual page before reading anything from it.
+  if (route.chosen && asked.browser && name === "browser_snapshot")
+    return call.finish({ needsSiteApproval: true, note: BROWSER_SITE_REQUEST });
   const { signal } = ctx.context;
-  const first = !providers.has(ctx);
-  const provider = providerFor(ctx, route);
+  const first = providers.get(ctx)?.deviceId !== route.deviceId;
+  const provider = providerFor(ctx, route, asked.canRead);
   const computer: ComputerRef = {
     id: `user-device-${route.deviceId}`,
     botId: ctx.bot.id,
@@ -116,15 +178,7 @@ async function userBrowserTool(ctx: RunContext, call: ToolCall, route: Route) {
   };
   let result: unknown;
   try {
-    // The app keeps each bot's browser under the bot's own folder there, which this sets up.
-    await lastValue(
-      route.devices.request(
-        route.owner,
-        { method: "provision", botId: ctx.bot.id, runId: ctx.runId },
-        signal,
-        route.deviceId,
-      ),
-    );
+    if (!(await provision(ctx, route))) return call.finish({ error: UNAVAILABLE });
     result =
       name === "browser_navigate"
         ? await browserNavigateFromTool(provider, computer, ctx.context, args, options)
@@ -150,15 +204,18 @@ async function userBrowserTool(ctx: RunContext, call: ToolCall, route: Route) {
   // where, and that site is read only once it is asked about.
   const now = typeof page.url === "string" ? pageSite(page.url) : "";
   if (typeof page.url === "string" && page.url) ctx.state.pageUrl = page.url;
+  if (route.chosen && asked.site && !now && typeof page.url === "string")
+    return call.finish({ error: MOVED });
   if (now && now !== asked.site) {
     if (name === "browser_snapshot") return call.finish({ error: MOVED });
     return call.finish({
       error: `The page went on to ${now}, which is not shown here until the user allows reading it: call browser_snapshot to ask.`,
     });
   }
+  if (!asked.canRead && (name !== "browser_navigate" || page.url !== args.url)) delete page.url;
   if (first) page.note = [USER_BROWSER_NOTE, page.note].filter(Boolean).join(" ");
   let image: string | undefined;
-  if (name === "browser_snapshot" && !page.error && ctx.computer.acceptsImages) {
+  if (name === "browser_snapshot" && asked.canRead && !page.error && ctx.computer.acceptsImages) {
     image = await bestEffort(
       "take a picture of the page in the user's browser",
       provider.screenshot(asked.site).catch((error: unknown) => {
@@ -201,7 +258,7 @@ function withScreenshot(result: unknown, data: string): unknown {
  * the page reaches the server until they answer, and the bot learns only whether they signed in.
  */
 export async function userBrowserSignIn(ctx: RunContext, call: ToolCall) {
-  const route = await userBrowserRoute(ctx);
+  const route = await userBrowserRoute(ctx, approvedDevice(call));
   if (!route) return call.finish({ error: UNAVAILABLE });
   if (userBrowserAsk(call.args)?.site === "")
     return call.finish({ error: "Name the site to sign in to, such as x.com." });
@@ -210,14 +267,7 @@ export async function userBrowserSignIn(ctx: RunContext, call: ToolCall) {
   const asked = userBrowserAsk(call.args)!;
   const { signal } = ctx.context;
   try {
-    await lastValue(
-      route.devices.request(
-        route.owner,
-        { method: "provision", botId: ctx.bot.id, runId: ctx.runId },
-        signal,
-        route.deviceId,
-      ),
-    );
+    if (!(await provision(ctx, route))) return call.finish({ error: UNAVAILABLE });
     const answer = await lastValue(
       route.devices.request<{ signedIn?: unknown }>(
         route.owner,

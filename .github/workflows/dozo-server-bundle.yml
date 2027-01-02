@@ -26,6 +26,7 @@ on:
       - scripts/build-server.mjs
       - pnpm-lock.yaml
       - dozo/desktop/**
+      - infra/sandboxes/computer/rakazo-page-browser
       - dozo/relay/**
       - packages/*/src/dozo-relay*
       - packages/auth/src/dozo-hosted-login*
@@ -172,6 +173,7 @@ jobs:
           sparse-checkout: |
             dozo/desktop
             packages/adapters/src/dozo-agent-device-fixtures
+            infra/sandboxes/computer
             dozo/server-bundle
             dozo/brand/assets
             package.json
@@ -244,6 +246,7 @@ jobs:
           sparse-checkout: |
             dozo/desktop
             packages/adapters/src/dozo-agent-device-fixtures
+            infra/sandboxes/computer
             dozo/server-bundle
             dozo/brand/assets
             dozo/deps

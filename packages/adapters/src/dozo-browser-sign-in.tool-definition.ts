@@ -2,6 +2,9 @@ import type { ConnectorTool } from "@rakazo/adapter-kit";
 
 export const BROWSER_SIGN_IN_TOOL = "browser_sign_in";
 
+export const BROWSER_SITE_REQUEST =
+  "The browser is ready. Call browser_snapshot again to ask for permission to read the current site.";
+
 /** The person signs in to a site themselves, in the bot's own browser on their computer. */
 export const browserSignInTool: ConnectorTool = {
   name: BROWSER_SIGN_IN_TOOL,

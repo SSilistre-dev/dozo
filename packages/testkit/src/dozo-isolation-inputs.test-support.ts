@@ -137,6 +137,7 @@ const PATH_FIELD_KEYS: Record<string, Record<string, PoolKey>> = {
   "computer/downloadFile": { path: "filePath" },
   // The target's paired computer, which runs an agent: another person's is refused.
   "dozoCliAccounts/connect": { deviceId: "deviceId" },
+  "dozoSiteSessions/signInOnDevice": { deviceId: "deviceId" },
   "connections/complete": { connectionId: "connectionId" },
   "connections/rename": { connectionId: "connectionId" },
   "connections/revoke": { connectionId: "connectionId" },
@@ -195,6 +196,7 @@ const PATH_FIELD_KEYS: Record<string, Record<string, PoolKey>> = {
 /** Values a procedure's own field needs, where the plain string of the generic ones is refused. */
 const PATH_FIELD_VALUES: Record<string, Record<string, string | number | boolean>> = {
   "dashboard/dismiss": { blockIndex: 0 },
+  "dozoSiteSessions/signInOnDevice": { site: "example.com" },
   // A quoted passage is checked against its message: the seed's first message ends in "hello". The
   // mention chip is a bot's: a person's chip with a bot's id refuses the whole group send.
   "threads/send": { text: "hello", kind: "bot" },

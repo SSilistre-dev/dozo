@@ -2,5 +2,12 @@
   "Routine runs": "Eksekusi rutinitas",
   "Days active": "Hari aktif",
   "Share card": "Bagikan kartu",
-  "Could not share": "Tidak dapat membagikan"
+  "Could not share": "Tidak dapat membagikan",
+  "Sign in on": "Masuk di",
+  "Main chat browser": "Browser obrolan utama",
+  "Use default browser": "Gunakan browser default",
+  "Enter a public HTTPS site without a username or password.": "Masukkan alamat HTTPS publik tanpa nama pengguna atau kata sandi.",
+  "Choose Done in the desktop app to use the bot’s separate browser only in your main chat. The bot still needs permission to open, read or act on pages.": "Pilih “Done” di aplikasi desktop untuk menggunakan browser terpisah milik bot hanya di obrolan utama. Bot tetap memerlukan izin untuk membuka, membaca, atau melakukan tindakan di halaman.",
+  "Waiting for the desktop app…": "Menunggu aplikasi desktop…",
+  "The bot will use its default browser in your main chat. You’ll stay signed in on the paired computer.": "Bot akan menggunakan browser default di obrolan utama. Anda akan tetap masuk di komputer yang dipasangkan."
 }

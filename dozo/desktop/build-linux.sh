@@ -39,6 +39,7 @@ mkdir -p .toolchain/linux
 # Capped so a build leaves room for the rest of a shared machine.
 docker run --rm -i --cpus 3 --memory 6g -e CARGO_BUILD_JOBS=3 -u "$(id -u):$(id -g)" \
   -v "$HERE/..:/dozo" -w /dozo/desktop -e HOME=/tmp \
+  -v "$HERE/../../infra/sandboxes/computer/rakazo-page-browser:/infra/sandboxes/computer/rakazo-page-browser:ro" \
   -v "$HERE/../../packages/adapters/src/dozo-agent-device-fixtures:/packages/adapters/src/dozo-agent-device-fixtures:ro" \
   -v "$HERE/../../packages/core/src/dozo-sealed-file.ts:/packages/core/src/dozo-sealed-file.ts:ro" \
   -e RUSTUP_HOME=/dozo/desktop/.toolchain/linux/rustup \

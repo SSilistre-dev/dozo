@@ -2,5 +2,12 @@
   "Routine runs": "مرات تشغيل الروتينات",
   "Days active": "أيام النشاط",
   "Share card": "مشاركة البطاقة",
-  "Could not share": "تعذّرت المشاركة"
+  "Could not share": "تعذّرت المشاركة",
+  "Sign in on": "تسجيل الدخول على",
+  "Main chat browser": "متصفح المحادثة الرئيسية",
+  "Use default browser": "استخدام المتصفح الافتراضي",
+  "Enter a public HTTPS site without a username or password.": "أدخل عنوان HTTPS عامًا بدون اسم مستخدم أو كلمة مرور.",
+  "Choose Done in the desktop app to use the bot’s separate browser only in your main chat. The bot still needs permission to open, read or act on pages.": "اختر «Done» في تطبيق سطح المكتب لاستخدام متصفح البوت المنفصل في محادثتك الرئيسية فقط. لا يزال البوت بحاجة إلى إذنك لفتح الصفحات أو قراءتها أو تنفيذ إجراءات عليها.",
+  "Waiting for the desktop app…": "في انتظار تطبيق سطح المكتب…",
+  "The bot will use its default browser in your main chat. You’ll stay signed in on the paired computer.": "سيستخدم البوت متصفحه الافتراضي في محادثتك الرئيسية. ستبقى مسجّل الدخول على الكمبيوتر المقترن."
 }

@@ -19,7 +19,7 @@ import type { DeviceFillField } from "./dozo-device-login.js";
  * The bot's own browser on the user's computer, driven from here: the desktop app passes each
  * DevTools command on to the bot's page through its allowlist (`dozo/desktop/src/browser.rs`) and
  * answers with the result and the page events since the last answer. Everything the bot sees is
- * built here from the page's accessibility tree; no script runs in the page and no cookie or
+ * built here from the page's accessibility tree; no server script runs in the page and no cookie or
  * storage is read. Refs are the page's own node ids (`e<backendNodeId>`), stable while the
  * element lives.
  */
@@ -66,6 +66,8 @@ export class PictureRefusedError extends Error {
 export const PICTURE_REFUSED_NOTE =
   "No picture of this page while a password the user's computer filled is on it; the text snapshot is complete.";
 
+const GUARDED_UNKNOWN =
+  "No confirmation from the desktop app. Do not retry the action. Ask the user to check the page and the app version.";
 const DEVICE_FILL_KEY = "dozo-device-fill:";
 
 /** Waits, and throws once the call was aborted. */
@@ -89,6 +91,7 @@ export class DeviceBrowserProvider extends DeviceBrowserPage implements BrowserP
   constructor(
     sendCommand: DeviceBrowserSend,
     private readonly sendFill?: DeviceFillSend,
+    private readonly guarded = false,
   ) {
     super(sendCommand);
   }
@@ -151,7 +154,8 @@ export class DeviceBrowserProvider extends DeviceBrowserPage implements BrowserP
     let touched = false;
     // The batch acts on the site it was approved for: a step that would act on another (an earlier
     // click went there) stops it, so the next call is asked about the new site.
-    const site = siteOf((await this.where()).url);
+    const start = await this.where();
+    const site = siteOf(start.url);
     const stop = async (error: string, uncertain: boolean): Promise<BrowserActResult> => {
       const page = await this.page().catch(() => ({ url: "", title: "" }));
       return { ok: false, completed, uncertain, ...page, error, ...this.pageNotice() };
@@ -183,6 +187,36 @@ export class DeviceBrowserProvider extends DeviceBrowserPage implements BrowserP
         );
         if (failed) return stop(failed.error, failed.uncertain);
         touched = true;
+        completed += 1;
+        continue;
+      }
+      if (this.guarded) {
+        // Only the selected computer sees this node. Never retry with raw mouse or key events,
+        // including when an older desktop cannot check the page or the connection was lost.
+        if (!site || site !== this.expectedSite) return stop(MOVED_SITE, false);
+        try {
+          await this.send("DOM.scrollIntoViewIfNeeded", { backendNodeId: node });
+          context.signal.throwIfAborted();
+          const result = await this.send("Dozo.guardedAction", {
+            kind: step.kind,
+            backendNodeId: node,
+            origin: new URL(start.url).origin,
+            ...(step.kind === "click" ? {} : { text: step.text }),
+          });
+          if (result.applied !== true) {
+            if (result.applied !== false || result.reason === "uncertain")
+              return stop(GUARDED_UNKNOWN, true);
+            return stop(
+              result.reason === "payment"
+                ? "A payment must be completed by the user."
+                : "The computer could not verify that page control. Ask the user to handle it.",
+              false,
+            );
+          }
+        } catch {
+          context.signal.throwIfAborted();
+          return stop(GUARDED_UNKNOWN, true);
+        }
         completed += 1;
         continue;
       }

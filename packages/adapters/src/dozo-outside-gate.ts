@@ -24,7 +24,9 @@ import { connectorTrustKeys } from "./dozo-run-taint.js";
 import { dozoScreenRunChecker } from "./dozo-screen-run.js";
 import { dozoSendLimitGate } from "./dozo-send-limit.js";
 import { dozoTokenRunPlan } from "./dozo-token-run.js";
-import { isPhoneTool, routesToUserBrowser, userComputerGate } from "./dozo-user-computer-gate.js";
+import { hasBrowserChoice } from "./dozo-user-browser-choice.js";
+import { isUserBrowserTool, routesToUserBrowser } from "./dozo-user-browser-gate.js";
+import { isPhoneTool, userComputerGate } from "./dozo-user-computer-gate.js";
 import { toolEventsFromArg } from "./routines/routine-triggers.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
 import { isRunTainted } from "./runs/assembly/run-context.js";
@@ -309,12 +311,12 @@ export async function dozoGatePlan(
       call.mode,
       checkerConfigured,
     );
-    // A saved rule to ask first counts over the Space's consent, as it does for any other tool.
+    // A rule to ask first still applies after consent to the computer or a site in the chosen browser.
     const asked =
       computerPlan === "allow" &&
       call.mode !== "never" &&
-      USER_COMPUTER_TOOLS.has(name) &&
-      resolved.source === "require_approval";
+      resolved.source === "require_approval" &&
+      (USER_COMPUTER_TOOLS.has(name) || (isUserBrowserTool(name) && hasBrowserChoice(ctx)));
     // A form submit in the bot's own browser on the user's computer counts as one of the day's.
     const plan = await dozoSendLimitGate(
       ctx,

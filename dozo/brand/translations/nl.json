@@ -627,5 +627,12 @@
   "Routine runs": "Routines uitgevoerd",
   "Days active": "Actieve dagen",
   "Share card": "Kaart delen",
-  "Could not share": "Delen mislukt"
+  "Could not share": "Delen mislukt",
+  "Sign in on": "Aanmelden op",
+  "Main chat browser": "Browser voor de hoofdchat",
+  "Use default browser": "Standaardbrowser gebruiken",
+  "Enter a public HTTPS site without a username or password.": "Voer een openbaar HTTPS-adres in zonder gebruikersnaam of wachtwoord.",
+  "Choose Done in the desktop app to use the bot’s separate browser only in your main chat. The bot still needs permission to open, read or act on pages.": "Kies ‘Done’ in de desktopapp om de aparte browser van de bot alleen in je hoofdchat te gebruiken. De bot heeft nog steeds toestemming nodig om pagina’s te openen, te lezen of er iets op te doen.",
+  "Waiting for the desktop app…": "Wachten op de desktopapp…",
+  "The bot will use its default browser in your main chat. You’ll stay signed in on the paired computer.": "De bot gebruikt zijn standaardbrowser in je hoofdchat. Je blijft aangemeld op de gekoppelde computer."
 }

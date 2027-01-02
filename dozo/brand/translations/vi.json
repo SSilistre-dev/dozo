@@ -2,5 +2,12 @@
   "Routine runs": "Lượt chạy tác vụ định kỳ",
   "Days active": "Số ngày hoạt động",
   "Share card": "Chia sẻ thẻ",
-  "Could not share": "Không chia sẻ được"
+  "Could not share": "Không chia sẻ được",
+  "Sign in on": "Đăng nhập trên",
+  "Main chat browser": "Trình duyệt của cuộc trò chuyện chính",
+  "Use default browser": "Dùng trình duyệt mặc định",
+  "Enter a public HTTPS site without a username or password.": "Nhập địa chỉ HTTPS công khai không chứa tên người dùng hoặc mật khẩu.",
+  "Choose Done in the desktop app to use the bot’s separate browser only in your main chat. The bot still needs permission to open, read or act on pages.": "Chọn “Done” trong ứng dụng máy tính để chỉ dùng trình duyệt riêng của bot trong cuộc trò chuyện chính. Bot vẫn cần được phép mở, đọc hoặc thực hiện thao tác trên trang.",
+  "Waiting for the desktop app…": "Đang chờ ứng dụng máy tính…",
+  "The bot will use its default browser in your main chat. You’ll stay signed in on the paired computer.": "Bot sẽ dùng trình duyệt mặc định trong cuộc trò chuyện chính. Bạn vẫn đăng nhập trên máy tính đã ghép nối."
 }

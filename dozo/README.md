@@ -1348,7 +1348,13 @@ Accepted by the owner for now, stated here once:
   bot's browser, whoever opened the site: sites the bot browsed on its own are listed too. "Sign
   out of all" ends every site with cookies, unlisted ones included. The list needs a running
   computer, and only Docker computers declare it. The mobile app has no such view yet.
-- Signing out and signing in hold the bot's execution lease so the script never runs a browser
+- An owner can also select a [paired computer's separate browser](desktop/README.md#the-bots-own-browser)
+  from that dialog. Only the main chat uses that choice. The owner signs in on the paired computer.
+  The server stores a device reference and asks again before the bot uses a site. No password or
+  session cookie is copied to the cloud browser. A lost pairing leaves the choice unavailable
+  until the owner changes it. Finish deploying the new API and workers before using this feature,
+  since older workers do not know the preference. The mobile app has no device picker.
+- Signing out and signing in on the cloud computer hold the bot's execution lease so the script never runs a browser
   beside the bot's; a bot waiting for someone on its screen is not held up. An Own computer has
   no such lease (upstream's lease covers Team computers only), so there a sign-out the bot races
   can still meet its browser starting.
