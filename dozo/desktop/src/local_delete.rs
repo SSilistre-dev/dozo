@@ -21,6 +21,7 @@ use std::time::Duration;
 
 use tauri::{AppHandle, Manager};
 
+use crate::question::Question;
 use crate::words::{self, text};
 
 pub const MENU_ID: &str = "delete-local-server";
@@ -292,72 +293,14 @@ fn question(bytes: u64) -> String {
 }
 
 /// The system's question, Cancel the default: true only when the person picks Delete.
-#[cfg(target_os = "linux")]
 async fn ask(app: &AppHandle, bytes: u64) -> bool {
-    use gtk::prelude::*;
-    let (sender, answer) = tokio::sync::oneshot::channel();
-    let parent = front(app);
-    let message = question(bytes);
-    let shown = app.run_on_main_thread(move || {
-        let parent = parent.and_then(|window| window.gtk_window().ok());
-        let dialog = gtk::MessageDialog::new(
-            parent.as_ref(),
-            gtk::DialogFlags::MODAL | gtk::DialogFlags::DESTROY_WITH_PARENT,
-            gtk::MessageType::Warning,
-            gtk::ButtonsType::None,
-            &message,
-        );
-        dialog.set_title("Dozo");
-        let cancel = dialog.add_button(text("Cancel"), gtk::ResponseType::Cancel);
-        let delete = dialog.add_button(text("Delete"), gtk::ResponseType::Accept);
-        delete.style_context().add_class("destructive-action");
-        dialog.set_default_response(gtk::ResponseType::Cancel);
-        cancel.grab_focus();
-        let sender = std::sync::Mutex::new(Some(sender));
-        dialog.connect_response(move |dialog, response| {
-            if let Some(sender) = sender.lock().unwrap().take() {
-                let _ = sender.send(response == gtk::ResponseType::Accept);
-            }
-            // Ours alone, and not used again. (`close` would answer again, without end.)
-            unsafe { dialog.destroy() };
-        });
-        dialog.show_all();
-        cancel.grab_focus();
-    });
-    shown.is_ok() && answer.await.unwrap_or(false)
-}
-
-/// The system's question, Cancel the default: true only when the person picks Delete. Cancel comes
-/// first, so it is the default button (Windows' task dialog, macOS' alert); Escape cancels.
-#[cfg(not(target_os = "linux"))]
-async fn ask(app: &AppHandle, bytes: u64) -> bool {
-    let (sender, answer) = tokio::sync::oneshot::channel();
-    let parent = front(app);
-    let message = question(bytes);
-    let delete = text("Delete").to_owned();
-    let picked = delete.clone();
-    // Made on the main thread, as the dialog plugin makes its own.
-    let shown = app.run_on_main_thread(move || {
-        let mut dialog = rfd::AsyncMessageDialog::new()
-            .set_level(rfd::MessageLevel::Warning)
-            .set_title("Dozo")
-            .set_description(message)
-            .set_buttons(rfd::MessageButtons::OkCancelCustom(
-                text("Cancel").to_owned(),
-                delete,
-            ));
-        if let Some(window) = &parent {
-            dialog = dialog.set_parent(window);
-        }
-        let _ = sender.send(dialog.show());
-    });
-    if shown.is_err() {
-        return false;
-    }
-    let Ok(dialog) = answer.await else {
-        return false;
+    let question = Question {
+        title: "Dozo".to_owned(),
+        message: question(bytes),
+        refuse: text("Cancel").to_owned(),
+        agree: text("Delete").to_owned(),
     };
-    matches!(dialog.await, rfd::MessageDialogResult::Custom(chosen) if chosen == picked)
+    crate::question::ask(app, front(app), question).await
 }
 
 #[cfg(test)]

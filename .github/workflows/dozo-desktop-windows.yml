@@ -1,135 +1,103 @@
 name: dozo-desktop-windows
-
-# Builds the Windows installer of the fork's own desktop app (dozo/desktop, Tauri 2) and keeps it
-# as a workflow artifact. Unsigned: no secrets, no signing (dozo/desktop/README.md, "Windows").
-# The versions come from the same files the macOS build reads: Rust from rust-toolchain.toml, the
-# Tauri CLI from build.sh, the crates from Cargo.lock.
-# Third-party actions are pinned to a full commit SHA with the version in a comment (the same
-# SHAs the upstream workflows use).
+# TEMPORARY scratch branch: the installed-app try and the question gates. Never merged.
 on:
   workflow_dispatch:
-  pull_request:
-    paths:
-      - dozo/desktop/**
-      - infra/sandboxes/computer/rakazo-page-browser
-      - .github/workflows/dozo-desktop-windows.yml
-
-permissions:
-  contents: read
-
-concurrency:
-  group: dozo-desktop-windows-${{ github.event.pull_request.number || github.ref }}
-  cancel-in-progress: true
-
+    inputs: { jobs: { default: "all" } , run: { default: "" } }
+permissions: { contents: read, actions: read }
+env: { CARGO_INCREMENTAL: 0 }
 jobs:
-  # The bots' own browser (src/browser_windows.rs) with the runner's real Chrome and Edge: what each
-  # step proves is in the script's header. Beside the installer, so neither waits for the other.
-  browser-e2e:
-    name: Bot browser e2e windows
+  installer:
+    if: inputs.run == ''  && inputs.jobs != 'unix'
     runs-on: windows-latest
     timeout-minutes: 45
-    defaults:
-      run:
-        shell: pwsh
-        working-directory: dozo/desktop
-    env:
-      # A test build without debug info: less to compile.
-      CARGO_PROFILE_DEV_DEBUG: 0
-      CARGO_INCREMENTAL: 0
+    defaults: { run: { shell: bash, working-directory: dozo/desktop } }
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          persist-credentials: false
-      - name: Rust toolchain, icon and logo
-        run: |
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with: { persist-credentials: false }
+      - run: |
           rustup toolchain install
-          New-Item -ItemType Directory -Force icons | Out-Null
-          Copy-Item ../brand/assets/desktop/icon.ico icons/icon.ico
-          Copy-Item ../brand/assets/logo-dark.svg ui/logo.svg
-      - name: End to end
-        run: ./tests/browser_e2e_windows.ps1 -Out "$env:RUNNER_TEMP/browser-e2e"
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        if: always()
-        with:
-          name: dozo-windows-browser-e2e
-          path: ${{ runner.temp }}/browser-e2e
-          retention-days: 7
-          if-no-files-found: ignore
-
-  installer:
-    name: Windows installer
+          npm install --no-save --prefix "$RUNNER_TEMP/tauri" "@tauri-apps/cli@$(sed -n 's/^TAURI_CLI=//p' build.sh)"
+          mkdir -p icons; cp ../brand/assets/desktop/icon.ico icons/icon.ico; cp ../brand/assets/logo-dark.svg ui/logo.svg
+          "$RUNNER_TEMP/tauri/node_modules/.bin/tauri" build -- --locked
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with: { name: installer, path: "dozo/desktop/target/release/bundle/nsis/*.exe", retention-days: 1, if-no-files-found: error }
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with: { name: exe, path: dozo/desktop/target/release/dozo-desktop.exe, retention-days: 1, if-no-files-found: error }
+  question-windows:
+    needs: installer
+    if: always() && (inputs.jobs == 'all' || contains(inputs.jobs, 'windows'))
     runs-on: windows-latest
-    timeout-minutes: 60
-    defaults:
-      run:
-        shell: bash
-        working-directory: dozo/desktop
+    timeout-minutes: 8
+    defaults: { run: { shell: pwsh, working-directory: dozo/desktop } }
     steps:
-      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
-        with:
-          persist-credentials: false
-
-      # The version and components in rust-toolchain.toml.
-      - name: Rust toolchain
-        run: rustup toolchain install
-
-      # A release writes its version into the tree with this script, on this system's own shell
-      # and awk (dozo-desktop-release), and builds with --locked: both have to work here before a
-      # release depends on them.
-      - name: Release version stamp
-        run: |
-          bash release-ci.sh stamp 99.0.0 9.9.9-99
-          git diff --stat -- .
-          [ "$(git diff --name-only -- . | wc -l)" -eq 4 ]
-          cargo metadata --locked --format-version 1 > /dev/null
-          git checkout -- .
-
-      - name: Tauri CLI
-        run: cargo install tauri-cli --version "$(sed -n 's/^TAURI_CLI=//p' build.sh)" --locked
-
-      # Generated from the approved brand files, never committed here (as build.sh does on macOS).
-      - name: Icon and logo
-        run: |
-          mkdir -p icons
-          cp ../brand/assets/desktop/icon.ico icons/icon.ico
-          cp ../brand/assets/logo-dark.svg ui/logo.svg
-
-      # Formatting is the same on every system and is checked on macOS (build.sh check).
-      - name: Lint and test
-        run: |
-          cargo clippy --all-targets --locked -- -D warnings
-          cargo test --locked
-
-      # The bundle is the one tauri.windows.conf.json names: an NSIS installer.
-      - name: Build the installer
-        run: cargo tauri build -- --locked
-
-      # The built app's zoom keys (src/zoom.rs), as tests/linux_gate.py checks them on Linux, with
-      # screenshots at 100% and zoomed.
-      - name: Zoom keys
-        run: python tests/windows_zoom.py target/release/dozo-desktop.exe
-
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@v4
+        with: { name: exe, path: "${{ runner.temp }}/exe", run-id: "${{ inputs.run || github.run_id }}", github-token: "${{ github.token }}" }
+      - run: python tests/question_gate.py "$env:RUNNER_TEMP/exe/dozo-desktop.exe" "$env:RUNNER_TEMP/shots"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
-        with:
-          name: dozo-windows-zoom-screens
-          path: dozo/desktop/gate-shots/*.png
-          if-no-files-found: ignore
-
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
-        with:
-          name: dozo-windows-installer
-          path: dozo/desktop/target/release/bundle/nsis/*.exe
-          if-no-files-found: error
-
-      # The app's own screens in Turkish and in English, kept as pictures (src/words.rs).
-      - name: Language screens
-        shell: pwsh
-        run: ./tests/windows_language.ps1 target/release/dozo-desktop.exe "$env:RUNNER_TEMP/language-shots"
-
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with: { name: question-windows, path: "${{ runner.temp }}/shots", retention-days: 1 }
+  try:
+    needs: installer
+    if: always() && (inputs.jobs == 'all' || contains(inputs.jobs, 'try'))
+    runs-on: windows-latest
+    timeout-minutes: 25
+    defaults: { run: { shell: pwsh, working-directory: dozo/desktop } }
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with: { persist-credentials: false }
+      - uses: actions/download-artifact@v4
+        with: { name: installer, path: "${{ runner.temp }}/setup", run-id: "${{ inputs.run || github.run_id }}", github-token: "${{ github.token }}" }
+      - run: ./scratch/installed.ps1 (Get-ChildItem "$env:RUNNER_TEMP/setup" -Filter *.exe)[0].FullName "$env:RUNNER_TEMP/shots"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
-        with:
-          name: dozo-windows-language-shots
-          path: ${{ runner.temp }}/language-shots
-          if-no-files-found: ignore
+        with: { name: try-shots, path: "${{ runner.temp }}/shots", retention-days: 1 }
+  question-macos:
+    if: inputs.jobs == 'all' || contains(inputs.jobs, 'macos')
+    runs-on: macos-latest
+    timeout-minutes: 40
+    defaults: { run: { shell: bash, working-directory: dozo/desktop } }
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with: { persist-credentials: false }
+      - run: |
+          sw_vers; csrutil status || true
+          sudo sqlite3 "/Library/Application Support/com.apple.TCC/TCC.db" "select service, client, auth_value from access where service in ('kTCCServiceAccessibility','kTCCServiceScreenCapture','kTCCServicePostEvent','kTCCServiceListenEvent')" || true
+          rustup toolchain install
+          mkdir -p icons; cp ../brand/assets/desktop/icon.png icons/icon.png; cp ../brand/assets/logo-dark.svg ui/logo.svg
+          npm install --no-save --prefix "$RUNNER_TEMP/tauri" "@tauri-apps/cli@$(sed -n 's/^TAURI_CLI=//p' build.sh)"
+          "$RUNNER_TEMP/tauri/node_modules/.bin/tauri" icon ../brand/assets/desktop/icon-macos.png --output icons
+          cargo fmt --check
+          CARGO_PROFILE_DEV_DEBUG=0 cargo clippy --all-targets --locked -- -D warnings
+          CARGO_PROFILE_DEV_DEBUG=0 cargo build --locked --features tauri/custom-protocol
+      - run: python3 tests/question_gate.py target/debug/dozo-desktop "$RUNNER_TEMP/shots"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with: { name: question-macos, path: "${{ runner.temp }}/shots", retention-days: 1 }
+  question-linux:
+    if: inputs.jobs == 'all' || contains(inputs.jobs, 'linux')
+    runs-on: ubuntu-22.04
+    timeout-minutes: 30
+    defaults: { run: { shell: bash, working-directory: dozo/desktop } }
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09
+        with: { persist-credentials: false }
+      - run: |
+          sudo apt-get update -q; sudo apt-get install -yq --no-install-recommends $(sed -n 's/^LINUX_PACKAGES="\(.*\)"$/\1/p' build-linux.sh) xvfb xdotool dbus openbox wmctrl x11-utils python3-gi gir1.2-gtk-3.0 >/dev/null
+          rustup toolchain install
+          npm install --no-save --prefix "$RUNNER_TEMP/tauri" "@tauri-apps/cli@$(sed -n 's/^TAURI_CLI=//p' build.sh)"
+          "$RUNNER_TEMP/tauri/node_modules/.bin/tauri" icon ../brand/assets/desktop/icon.png --output icons --png 32,128,256,512; cp ../brand/assets/logo-dark.svg ui/logo.svg
+          CARGO_PROFILE_DEV_DEBUG=0 cargo clippy --all-targets --locked -- -D warnings
+          CARGO_PROFILE_DEV_DEBUG=0 cargo build --locked --features tauri/custom-protocol
+          mkdir -p "$RUNNER_TEMP/shots"
+          cat > /tmp/one.py <<'PY'
+          import sys; sys.path.insert(0, "tests")
+          import linux_gate as g
+          b = sys.argv[1]
+          g.question_gate(b); g.delete_gate(b); print("linux question: PASS")
+          PY
+          GATE_SHOTS="$RUNNER_TEMP/shots" xvfb-run -a -s "-screen 0 1280x860x24" dbus-run-session -- python3 /tmp/one.py "$PWD/target/debug/dozo-desktop"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with: { name: question-linux, path: "${{ runner.temp }}/shots", retention-days: 1 }

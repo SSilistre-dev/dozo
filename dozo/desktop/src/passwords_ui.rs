@@ -11,12 +11,12 @@ use tauri::menu::MenuItemKind;
 use tauri::{
     AppHandle, Manager, State, WebviewUrl, WebviewWindow, WebviewWindowBuilder, WindowEvent,
 };
-use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use tokio::sync::oneshot;
 
 use crate::device::Access;
 use crate::password_links::{FillPrompt, HttpRegistry, Passwords, Registry};
 use crate::password_manager::Fut;
+use crate::question::{self, Question};
 use crate::question_slot::Slot;
 use crate::words::text;
 
@@ -217,21 +217,20 @@ pub fn flipped(app: &AppHandle, wanted: bool) {
     if !can_ask(wanted, passwords(app).vault().is_some()) {
         return;
     }
-    app.dialog()
-        .message(text(
+    let question = Question {
+        title: text("Use your password manager?").to_owned(),
+        message: text(
             "Bots can fill the logins you link in their own browser on this computer. Passwords are read here when needed and typed only into the site they belong to; the bot gets no picture of a page while a filled password is on it.",
-        ))
-        .title(text("Use your password manager?"))
-        .kind(MessageDialogKind::Warning)
-        .buttons(MessageDialogButtons::OkCancelCustom(
-            text("Turn On").to_owned(),
-            text("Cancel").to_owned(),
-        ))
-        .show(move |yes| {
-            if yes {
-                tauri::async_runtime::spawn(async move { turn(&handle, true).await });
-            }
-        });
+        )
+        .to_owned(),
+        refuse: text("Cancel").to_owned(),
+        agree: text("Turn On").to_owned(),
+    };
+    tauri::async_runtime::spawn(async move {
+        if question::ask(&handle, None, question).await {
+            turn(&handle, true).await;
+        }
+    });
 }
 
 /// Whether turning the switch on goes on to its question: only where a program holds the logins.

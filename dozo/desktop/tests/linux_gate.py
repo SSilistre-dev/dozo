@@ -25,7 +25,8 @@ Delete Local Server Data… from the Settings window in Turkish (src/local_delet
 Escape cancel the system's question, Delete removes the server's folder, a link inside goes as a
 link and what it points to stays. With GATE_SHOTS set to a folder, its screens are saved there.
 A tenth checks that a download lands in ~/Downloads under a free name, not in the app's working
-folder (src/main.rs).
+folder (src/main.rs). An eleventh checks "Allow bots to use this computer?" (src/question.rs): Enter
+refuses, and only Allow lets them.
 Exit 0 pass, 2 fail.
 """
 
@@ -41,7 +42,7 @@ import threading
 import time
 import urllib.parse
 
-seen = {"a": [], "b": []}
+seen = {"a": [], "b": [], "question": []}
 step = {"now": "wait"}
 
 
@@ -1236,6 +1237,59 @@ def delete_gate(binary):
         wm.kill()
 
 
+def question_gate(binary):
+    """Let Bots Use This Computer, asked for by the server's page and turned on in the app's window:
+    the system's own question (src/question.rs), which Enter refuses, then Allow, which alone saves
+    the choice."""
+    step["now"] = "wait"
+    page = site("question", {"/": """<script>
+(async () => {
+  for (const turn of ['first', 'second']) {
+    while ((await (await fetch('/step')).text()) !== turn) await new Promise((go) => setTimeout(go, 200));
+    await window.dozoDesktop.set('thisComputer', true);
+  }
+})();
+</script>"""})
+    work, _, env = sandbox(page, "language=en\n")
+    consents = work / "home/.config/dev.ssilistre.dozo/devices"
+    wm = subprocess.Popen(["openbox"], stderr=subprocess.DEVNULL)
+    app = None
+
+    def asked():
+        out = subprocess.run(["xdotool", "search", "--onlyvisible", "--name", "^Allow bots to use this computer"],
+                             capture_output=True, text=True).stdout
+        return out.split()
+
+    def allowed():
+        return consents.is_dir() and any(consents.iterdir())
+
+    def ask(turn):
+        step["now"] = turn
+        until("the app asks in its own window", lambda: len(windows()) == 2)
+        time.sleep(1.5)  # Turn On answers only after a moment in front
+        subprocess.run(["xdotool", "key", "Tab", "space"], check=True)
+        until("then the system asks", lambda: len(asked()) == 1)
+        time.sleep(1)
+
+    try:
+        time.sleep(1)  # the window manager is up before the first window
+        app = subprocess.Popen([binary], env=env, stderr=(work / "app.log").open("w"))
+        until("the server's page is shown", lambda: "/step" in seen["question"])
+        ask("first")
+        screenshot("allow-bots-question")
+        subprocess.run(["xdotool", "key", "Return"], check=True)
+        until("Enter closes the question", lambda: not asked())
+        stays("and bots are not let use this computer", lambda: not allowed())
+        time.sleep(10)  # the page may not ask again sooner (src/page_bridge.rs, QUESTION_GAP)
+        ask("second")
+        subprocess.run(["xdotool", "key", "Tab", "Return"], check=True)
+        until("Allow lets them", allowed)
+    finally:
+        if app:
+            app.kill()
+        wm.kill()
+
+
 def wmctrl_close():
     subprocess.run(["wmctrl", "-c", "Dozo"], check=True)
 
@@ -1321,6 +1375,7 @@ setInterval(async () => {{
         language_gate(binary)
         zoom_gate(binary)
         delete_gate(binary)
+        question_gate(binary)
         print("linux gate: PASS")
     finally:
         app.kill()

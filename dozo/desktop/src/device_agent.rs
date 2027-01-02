@@ -2565,7 +2565,8 @@ mod dialogs {
     use super::*;
     use tauri::menu::{CheckMenuItem, MenuItemKind};
     use tauri::{AppHandle, Manager};
-    use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
+
+    use crate::question::{self, Question};
 
     /// Wires the runner of the app to the dialogs and to what the person allowed.
     pub fn attach(runner: &Runner, app: &AppHandle) {
@@ -2653,22 +2654,13 @@ mod dialogs {
                 agents.set_enabled(entry.id, false);
             } else {
                 let words = words(entry, crate::words::turkish());
-                let mut dialog = app
-                    .dialog()
-                    .message(words.consent)
-                    .title(words.menu)
-                    .kind(MessageDialogKind::Warning)
-                    .buttons(MessageDialogButtons::OkCancelCustom(
-                        words.allow.to_owned(),
-                        words.cancel.to_owned(),
-                    ));
-                if let Some(window) = app.get_webview_window("main") {
-                    dialog = dialog.parent(&window);
-                }
-                let allowed = tauri::async_runtime::spawn_blocking(move || dialog.blocking_show())
-                    .await
-                    .unwrap_or(false);
-                if allowed {
+                let question = Question {
+                    title: words.menu,
+                    message: words.consent,
+                    refuse: words.cancel.to_owned(),
+                    agree: words.allow.to_owned(),
+                };
+                if question::ask(&app, app.get_webview_window("main"), question).await {
                     agents.set_enabled(entry.id, true);
                 }
             }

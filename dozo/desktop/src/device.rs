@@ -16,12 +16,13 @@ use std::time::Duration;
 
 use tauri::menu::CheckMenuItem;
 use tauri::{AppHandle, Manager, Url, Wry};
-use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
+use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 use tokio::sync::watch;
 
 use crate::device_pairing::{Failure, Keyring, Outcome, Pairing, Secrets, SignIn, pending_origins};
 use crate::device_run::Runner;
 use crate::device_socket::{self, GRACE, Options, Revoked};
+use crate::question::{self, Question};
 
 pub const MENU_ID: &str = "device";
 
@@ -263,28 +264,21 @@ fn cookies_for_loopback(
 }
 
 /// The system consent prompt naming the server, never under the lock. True only when the
-/// person picks Allow; false at once when another prompt is already open.
+/// person picks Allow (Cancel is the default button); false at once when another prompt is
+/// already open.
 async fn ask(app: &AppHandle, host: &str) -> bool {
     let access = app.state::<Access>();
     if access.asking.swap(true, Ordering::SeqCst) {
         return false;
     }
     let words = local_words();
-    let mut dialog = app
-        .dialog()
-        .message(words.warning.replace("{host}", host))
-        .title(words.title)
-        .kind(MessageDialogKind::Warning)
-        .buttons(MessageDialogButtons::OkCancelCustom(
-            words.allow.to_owned(),
-            words.cancel.to_owned(),
-        ));
-    if let Some(window) = app.get_webview_window("main") {
-        dialog = dialog.parent(&window);
-    }
-    let allowed = tauri::async_runtime::spawn_blocking(move || dialog.blocking_show())
-        .await
-        .unwrap_or(false);
+    let question = Question {
+        title: words.title.to_owned(),
+        message: words.warning.replace("{host}", host),
+        refuse: words.cancel.to_owned(),
+        agree: words.allow.to_owned(),
+    };
+    let allowed = question::ask(app, app.get_webview_window("main"), question).await;
     access.asking.store(false, Ordering::SeqCst);
     allowed
 }
