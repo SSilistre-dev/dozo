@@ -14,10 +14,13 @@
  *   through the browser, storage buckets and Local Storage keys from the profile. Replies how
  *   much is left, or null when it could not tell in time.
  * - `open`: opens an http(s) address in a new tab of the running browser.
+ * - `front`: the address of the tab in front, which of `sites` a visible tab shows (a tab that does
+ *   not answer counts as visible), and whether this computer's page browser can keep to them.
  */
 export const SITE_SESSIONS_SCRIPT = String.raw`
 import ctypes, json, os, re, shutil, signal, sqlite3, subprocess, sys, tempfile, time
 from urllib.parse import urlsplit
+from urllib.request import urlopen
 sys.path.insert(0, "/usr/local/lib/rakazo")
 from page_secrets import CdpClient, discover_ws_url
 
@@ -338,6 +341,42 @@ def open_site(profile, url):
     out({"ok": True})
 
 
+def on_site(url, sites):
+    """The one of these sites an address is on, a page's own source or a file it made included."""
+    host = (urlsplit(re.sub(r"^(?:view-source:|blob:|filesystem:)+", "", url)).hostname or "").rstrip(".")
+    return next((site for site in sites if host == site or host.endswith("." + site)), None)
+
+
+def seen(client, target):
+    """Whether a person could see this tab now: it is the one its window shows."""
+    try:
+        session = client.call("Target.attachToTarget", {"targetId": target, "flatten": True})["sessionId"]
+        answer = client.call("Runtime.evaluate", {"expression": "document.visibilityState"},
+                             session_id=session, timeout_s=2)
+        return answer.get("result", {}).get("value") != "hidden"
+    except Exception:  # noqa: BLE001
+        return True
+
+
+def front(profile, sites):
+    with open("/usr/local/bin/rakazo-page-browser", encoding="utf-8") as handle:
+        guards = "lockedSites" in handle.read()
+    port = live_port(profile)
+    if port is None:
+        if lock_pid(profile) is not None:
+            out({"ok": False, "error": "busy"})
+        out({"ok": True, "url": "", "shown": [], "guards": guards})
+    # Chromium lists its tabs by when each was last brought to the front.
+    with urlopen(f"http://127.0.0.1:{port}/json/list", timeout=5) as answer:
+        tabs = [t for t in json.load(answer) if t.get("type") == "page"]
+    held = [(t, on_site(t.get("url", ""), sites)) for t in tabs]
+    shown = set()
+    if any(site for _, site in held):
+        client = connect(port)
+        shown = {site for t, site in held if site and site not in shown and seen(client, t["id"])}
+    out({"ok": True, "url": tabs[0].get("url", "") if tabs else "", "shown": sorted(shown), "guards": guards})
+
+
 def main():
     request = json.loads(sys.argv[1])
     profile = request.get("profile", "")
@@ -345,6 +384,8 @@ def main():
         out({"ok": False, "error": "profile"})
     if request["op"] == "open":
         open_site(profile, request["url"])
+    if request["op"] == "front":
+        front(profile, request["sites"])
     if not os.path.isdir(profile):
         out({"ok": True, "hosts": [], "visited": [], "storageKeys": []} if request["op"] == "list"
             else {"ok": True, "remaining": 0})

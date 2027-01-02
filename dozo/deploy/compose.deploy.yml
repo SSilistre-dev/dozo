@@ -109,6 +109,9 @@ services:
       TRUSTED_PROXIES: ${TRUSTED_PROXIES:-}
       # closed: the public plugin submission form answers 403 (README, What the proxy does).
       DOZO_PLUGIN_SUBMISSIONS: ${DOZO_PLUGIN_SUBMISSIONS:-closed}
+      # on: bots ask before they work on a site someone is signed in to in their browser (README,
+      # Signed-in sites). The api notes the sign-ins and the worker asks, so both read it.
+      DOZO_SITE_SIGN_INS: ${DOZO_SITE_SIGN_INS:-off}
       # Signs the login tokens a computer's own Dozo server accepts, and an optional second key
       # published beside it while one replaces the other (README, Turning on hosted login). The
       # api only; unset, nothing changes.
@@ -174,6 +177,7 @@ services:
       SANDBOX_MAX_COMPUTERS_PER_USER: ${SANDBOX_MAX_COMPUTERS_PER_USER:-2}
       # Runs offer the preview tool only when this is set, as on the api.
       DOZO_PORT_PREVIEW_ORIGIN: ${DOZO_PORT_PREVIEW_ORIGIN:-}
+      DOZO_SITE_SIGN_INS: ${DOZO_SITE_SIGN_INS:-off}
     volumes: !override
       - data:/data
 

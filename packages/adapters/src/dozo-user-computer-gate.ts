@@ -19,6 +19,7 @@ import {
 } from "./dozo-command-gate.js";
 import { isPhoneTool, phoneCard, phoneGate } from "./dozo-phone.js";
 import { copyDozoSendLimit, dozoSendLimitCard, dozoSendLimitHeld } from "./dozo-send-limit.js";
+import { signedInCard } from "./dozo-signed-in-gate.js";
 import { isUserBrowserTool, userBrowserAsk, userBrowserGate } from "./dozo-user-browser-gate.js";
 import { userComputerCard } from "./dozo-user-computer.js";
 import type { RunContext } from "./runs/assembly/run-context.js";
@@ -79,7 +80,8 @@ export function dozoCardArgs(
  * Upstream's card, except for the user's own computer (dozo-user-computer.ts), for a command asked
  * about on its own, and for every command on the bot's computer: Allow once, Deny, and Always allow
  * this command when the card shows the whole command as
- * it will be saved. A send held for the daily limit says so (dozo-send-limit.ts). Any other card
+ * it will be saved. A site its member is signed in to has its own question
+ * (dozo-signed-in-gate.ts). A send held for the daily limit says so (dozo-send-limit.ts). Any other card
  * that offers Always allow also offers Allow in this chat (dozo-chat-allow.ts). A bot that always
  * asks offers neither (dozo-bot-trust.ts).
  */
@@ -92,6 +94,10 @@ export function buildApprovalAskBlock(
   // A browser call held for the daily limit has the limit card: the browser asked nothing else.
   if (browserAsk && !dozoSendLimitHeld(args))
     return userBrowserCard(effectId, toolName, args, secrets, browserAsk);
+  const signedIn = dozoSendLimitHeld(args)
+    ? undefined
+    : signedInCard(effectId, toolName, args, secrets);
+  if (signedIn) return signedIn;
   const hosted = toolName === HOSTED_SHELL_TOOL;
   const limited = dozoSendLimitCard(args, options);
   const block: MessageBlock = hosted

@@ -250,6 +250,34 @@ function requestSize(sites: SiteSession[]) {
   return JSON.stringify(deleteRequest(sites)).length + 200;
 }
 
+/** What the bot's browser shows now, looked at for these sites. */
+export interface FrontPage {
+  /** The address of the tab in front; empty when no browser or tab is open. */
+  url: string;
+  /** Those of the sites a visible tab is on. */
+  shown: string[];
+  /** This computer's page browser stops before a step on a site it is told to leave alone. */
+  guards: boolean;
+}
+
+export async function readFrontPage(
+  sandbox: SandboxProvider,
+  computer: ComputerRef,
+  botId: string,
+  sites: readonly string[],
+  context: AdapterContext,
+): Promise<FrontPage> {
+  const { url, shown, guards } = await runScript(
+    sandbox,
+    computer,
+    botId,
+    { op: "front", sites },
+    context,
+  );
+  if (typeof url !== "string" || !Array.isArray(shown)) throw new SiteSessionError(FAILED);
+  return { url, shown: strings(shown), guards: guards === true };
+}
+
 /** Opens an http(s) address in a new tab of this bot's running browser. */
 export async function openSiteInBrowser(
   sandbox: SandboxProvider,

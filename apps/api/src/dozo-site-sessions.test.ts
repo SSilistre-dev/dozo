@@ -2,7 +2,7 @@ import { createRouterClient } from "@orpc/server";
 import type { AdapterContext, ComputerRef, ProcessEvent } from "@rakazo/adapter-kit";
 import type * as Adapters from "@rakazo/adapters";
 import type * as Db from "@rakazo/db";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dozoSiteSessionsRoutes } from "./dozo-site-sessions.js";
 import type { RouterDeps } from "./router.js";
 import { createRouterContext } from "./routes/context.js";
@@ -65,6 +65,8 @@ function instance(
     waiting?: boolean;
     deleteReplies?: unknown[];
     conversationMode?: string;
+    /** Sites on record as signed in to by hand. */
+    recorded?: string[];
   } = {},
 ) {
   const bots = [
@@ -80,7 +82,13 @@ function instance(
   ];
   const scripts: { op: string; hosts?: string[]; url?: string; botId?: string }[] = [];
   const deleteReplies = [...(options.deleteReplies ?? [])];
+  const written: { sql: string; values: unknown[] }[] = [];
   const prisma = {
+    $queryRaw: async () => (options.recorded ?? []).map((site) => ({ site })),
+    $executeRaw: async (sql: TemplateStringsArray, ...values: unknown[]) => {
+      written.push({ sql: sql.join("?").replace(/\s+/g, " ").trim(), values });
+      return 1;
+    },
     space: { findUnique: async () => null },
     spaceMember: { findUnique: async () => ({ role: "member" }) },
     // On a private bot: the member's own chat, and no computer of their own yet.
@@ -131,7 +139,7 @@ function instance(
     createRouterClient(dozoSiteSessionsRoutes(ctx), {
       context: { actor: { userId, spaceId, email: "", isDeploymentOwner: false } },
     }).dozoSiteSessions;
-  return { as, scripts, bots };
+  return { as, scripts, bots, written };
 }
 
 beforeEach(() => {
@@ -141,6 +149,7 @@ beforeEach(() => {
   spies.leaseEnd.mockClear();
   spies.release.mockClear();
 });
+afterEach(() => vi.unstubAllEnvs());
 
 describe("who may see and end a bot's sessions", () => {
   it.each([
@@ -420,5 +429,62 @@ describe("signing in", () => {
     spies.take.mockRejectedValueOnce(new Error("Stop the bot first"));
     await expect(as("ada").signIn({ botId: "bot-1", url: "example.com" })).rejects.toThrow();
     expect(scripts).toEqual([]);
+  });
+});
+
+describe("what the bot asks about", () => {
+  const PLACE = ["computer-1", "bot-1"];
+
+  it("keeps no record while the server has not turned it on", async () => {
+    const { as, written } = instance(computer(), { ok: true }, HOSTS, {
+      recorded: ["gone.example"],
+    });
+    await as("ada").signIn({ botId: "bot-1", url: "example.com/login" });
+    await as("ada").list({ botId: "bot-1" });
+    await as("ada").signOut({ botId: "bot-1" });
+    expect(written).toEqual([]);
+  });
+
+  it("records the site a person opens to sign in, once it is open", async () => {
+    vi.stubEnv("DOZO_SITE_SIGN_INS", "on");
+    const { as, written } = instance();
+    await as("ada").signIn({ botId: "bot-1", url: "https://accounts.example.com/login" });
+    expect(written).toHaveLength(1);
+    expect(written[0]!.sql).toContain("INSERT INTO dozo_site_sign_ins");
+    expect(written[0]!.values.slice(1)).toEqual([...PLACE, "ada", "example.com"]);
+    const failed = instance(computer(), { ok: false, error: "no_browser" });
+    await expect(failed.as("ada").signIn({ botId: "bot-1", url: "example.com" })).rejects.toThrow();
+    expect(failed.written).toEqual([]);
+  });
+
+  it("forgets a site once it is signed out of, or its cookies are gone", async () => {
+    vi.stubEnv("DOZO_SITE_SIGN_INS", "on");
+    const gone = (written: { sql: string; values: unknown[] }[]) => {
+      expect(written.map(({ sql }) => sql.split(" WHERE")[0])).toEqual([
+        "DELETE FROM dozo_site_sign_ins",
+        "DELETE FROM dozo_site_sign_in_answers",
+      ]);
+      expect(written[0]!.values.slice(0, 2)).toEqual(PLACE);
+      expect(written[1]!.values[0]).toBe("bot-1");
+      return written.map(({ values }) => values.at(-1));
+    };
+    const signedOut = instance();
+    await signedOut.as("ada").signOut({ botId: "bot-1", site: "alice.github.io" });
+    expect(gone(signedOut.written)).toEqual([["alice.github.io"], ["alice.github.io"]]);
+    const listed = instance(computer(), { ok: true }, HOSTS, {
+      recorded: ["example.com", "gone.example"],
+      visited: [],
+    });
+    await listed.as("ada").list({ botId: "bot-1" });
+    expect(gone(listed.written)).toEqual([["gone.example"], ["gone.example"]]);
+  });
+
+  it("keeps a site on record when signing out of it fails", async () => {
+    vi.stubEnv("DOZO_SITE_SIGN_INS", "on");
+    const { as, written } = instance(computer(), { ok: true }, HOSTS, {
+      deleteReplies: [{ ok: false, error: "no_browser" }],
+    });
+    await expect(as("ada").signOut({ botId: "bot-1", site: "example.com" })).rejects.toThrow();
+    expect(written).toEqual([]);
   });
 });

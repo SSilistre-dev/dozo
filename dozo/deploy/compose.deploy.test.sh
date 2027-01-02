@@ -29,7 +29,7 @@ envv() { jq -r --arg s "$2" --arg k "$3" '.services[$s].environment[$k] // "<uns
 base=$(config) || { echo "[compose.test] FAIL: docker compose config"; exit 1; }
 set_=$(config TRUSTED_PROXIES=dokploy-traefik DOZO_ORIGIN_SOURCE_RANGE=198.51.100.0/24,2001:db8::/32 \
   RAKAZO_DEPLOYED_MIGRATIONS=first,second \
-  DOZO_PLUGIN_SUBMISSIONS=open) || { echo "[compose.test] FAIL: docker compose config (variables set)"; exit 1; }
+  DOZO_PLUGIN_SUBMISSIONS=open DOZO_SITE_SIGN_INS=on) || { echo "[compose.test] FAIL: docker compose config (variables set)"; exit 1; }
 
 [ "$(envv "$base" migrate RAKAZO_DEPLOYED_MIGRATIONS)" = "" ] || bad "unknown history must hold deferred migrations"
 [ "$(envv "$set_" migrate RAKAZO_DEPLOYED_MIGRATIONS)" = "first,second" ] || bad "migration history does not reach migrate"
@@ -113,6 +113,12 @@ done
 # Plugin submissions are closed in the api unless the panel opens them.
 [ "$(envv "$base" api DOZO_PLUGIN_SUBMISSIONS)" = "closed" ] || bad "DOZO_PLUGIN_SUBMISSIONS: want closed by default, got '$(envv "$base" api DOZO_PLUGIN_SUBMISSIONS)'"
 [ "$(envv "$set_" api DOZO_PLUGIN_SUBMISSIONS)" = "open" ] || bad "DOZO_PLUGIN_SUBMISSIONS does not reach the api"
+
+# Signed-in sites are off in the api and the worker unless the panel turns them on for both.
+for service in api worker; do
+  [ "$(envv "$base" "$service" DOZO_SITE_SIGN_INS)" = "off" ] || bad "DOZO_SITE_SIGN_INS: want off by default in $service"
+  [ "$(envv "$set_" "$service" DOZO_SITE_SIGN_INS)" = "on" ] || bad "DOZO_SITE_SIGN_INS does not reach $service"
+done
 
 # The hosted login keys reach the api only, and only when the panel sets them. A key that belongs
 # to a computer's own server (the relay agent's) never reaches any service here.
