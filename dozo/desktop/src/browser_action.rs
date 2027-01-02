@@ -353,7 +353,6 @@ mod tests {
             attach: Default::default(),
             target: Mutex::new(Some("target".to_owned())),
             hidden: Mutex::default(),
-            #[cfg(unix)]
             child: Mutex::new(None),
         });
         browsers.open.lock().unwrap().insert("bot".into(), running);

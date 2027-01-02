@@ -9,9 +9,6 @@
 //! What it does not hide: anyone on this computer can use the proxy, which reaches only what they
 //! can already reach; it refuses the same local destinations for them.
 
-// Windows starts no browser yet, so nothing starts the proxy there.
-#![cfg_attr(windows, allow(dead_code))]
-
 use std::net::{IpAddr, Ipv4Addr, Ipv6Addr, SocketAddr};
 use std::time::Duration;
 
@@ -52,6 +49,10 @@ impl Local {
 /// A running proxy; it stops with this value.
 pub struct Proxy {
     pub port: u16,
+    /// A host that is nowhere, new for each proxy: a request for it can only have come from a
+    /// browser that goes through here, and counts in `checked`.
+    pub check: String,
+    pub checked: tokio::sync::watch::Sender<usize>,
     /// How often the browser sent another request on a connection it had used (tests read it).
     #[cfg_attr(not(test), allow(dead_code))]
     pub reused: std::sync::Arc<std::sync::atomic::AtomicUsize>,
@@ -75,6 +76,9 @@ impl Proxy {
         let port = listener.local_addr()?.port();
         let reused = std::sync::Arc::new(std::sync::atomic::AtomicUsize::new(0));
         let counted = reused.clone();
+        let check = format!("{}.invalid", crate::device_run::new_mark());
+        let checked = tokio::sync::watch::Sender::new(0);
+        let (host, seen) = (check.clone(), checked.clone());
         let slots = std::sync::Arc::new(tokio::sync::Semaphore::new(limit));
         let accept = tokio::spawn(async move {
             loop {
@@ -83,8 +87,9 @@ impl Proxy {
                     Ok((client, _)) => {
                         if let Ok(slot) = slots.clone().try_acquire_owned() {
                             let (local, counted) = (local.clone(), counted.clone());
+                            let (host, seen) = (host.clone(), seen.clone());
                             tokio::spawn(async move {
-                                serve(client, local, counted).await;
+                                serve(client, local, counted, (&host, &seen)).await;
                                 drop(slot);
                             });
                         }
@@ -96,6 +101,8 @@ impl Proxy {
         });
         Ok(Self {
             port,
+            check,
+            checked,
             reused,
             accept,
         })
@@ -104,10 +111,12 @@ impl Proxy {
 
 /// One client connection: a CONNECT tunnel, or one plain HTTP request sent on with
 /// `connection: close`, so the next request (maybe for another host) comes on a new connection.
+/// `check`: the host that only tells the browser came this way (`Proxy::check`).
 async fn serve(
     mut client: TcpStream,
     local: Local,
     reused: std::sync::Arc<std::sync::atomic::AtomicUsize>,
+    check: (&str, &tokio::sync::watch::Sender<usize>),
 ) {
     let Some((head, rest)) = read_head(&mut client).await else {
         return;
@@ -153,6 +162,11 @@ async fn serve(
         .trim_start_matches('[')
         .trim_end_matches(']')
         .to_owned();
+    if host == check.0 {
+        check.1.send_modify(|count| *count += 1);
+        let _ = client.write_all(REFUSED).await;
+        return;
+    }
     let Some(mut server) = open(&host, url.port().unwrap_or(80), &local).await else {
         let _ = client.write_all(REFUSED).await;
         return;
@@ -284,17 +298,11 @@ async fn open(host: &str, port: u16, local: &Local) -> Option<TcpStream> {
         Err(_) if *local == Local::None && !public_host(host) => return None,
         Err(_) => tokio::net::lookup_host((host, port)).await.ok()?.collect(),
     };
-    // Every answer must be public, and none this computer's own address or on a network it is on
-    // directly (a public IPv6 or IPv4 address of its own, a neighbour's): a name with one such
-    // answer among others is a name meant to reach in.
-    // When this computer's networks cannot be read, nothing outside it is let through.
+    // Every answer must be outside: a name with one that is not among others is a name meant to
+    // reach in.
     let networks = own_networks();
     let allowed = |at: &SocketAddr| {
-        let ip = canonical(at.ip());
-        let outside = networks
-            .as_ref()
-            .is_some_and(|networks| !within(ip, networks));
-        (public_ip(ip) && outside) || local.allows(at.ip(), at.port())
+        outside(canonical(at.ip()), networks.as_deref()) || local.allows(at.ip(), at.port())
     };
     if addresses.is_empty() || !addresses.iter().all(allowed) {
         return None;
@@ -306,6 +314,13 @@ async fn open(host: &str, port: u16, local: &Local) -> Option<TcpStream> {
         }
     }
     None
+}
+
+/// Whether an address is public, and neither this computer's own nor on a network it is on directly
+/// (a public IPv6 or IPv4 address of its own, a neighbour's). When those networks cannot be read,
+/// none is.
+fn outside(ip: IpAddr, networks: Option<&[(IpAddr, u8)]>) -> bool {
+    public_ip(ip) && networks.is_some_and(|networks| !within(ip, networks))
 }
 
 /// The networks this computer is on directly: each address of its own with its prefix length;
@@ -330,17 +345,14 @@ fn own_networks() -> Option<Vec<(IpAddr, u8)>> {
                         let ip: [u8; 4] = sockaddr_bytes(address, at);
                         let bits: [u8; 4] = sockaddr_bytes(mask, at);
                         let prefix = bits.iter().map(|byte| byte.count_ones()).sum::<u32>() as u8;
-                        // A network wider than /8 (a tunnel with no mask) counts as its address.
-                        let prefix = if prefix < 8 { 32 } else { prefix };
-                        found.push((IpAddr::V4(Ipv4Addr::from(ip)), prefix));
+                        found.push(network(IpAddr::V4(Ipv4Addr::from(ip)), prefix));
                     }
                     libc::AF_INET6 => {
                         let at = std::mem::offset_of!(libc::sockaddr_in6, sin6_addr);
                         let ip: [u8; 16] = sockaddr_bytes(address, at);
                         let bits: [u8; 16] = sockaddr_bytes(mask, at);
                         let prefix = bits.iter().map(|byte| byte.count_ones()).sum::<u32>() as u8;
-                        let prefix = if prefix < 32 { 128 } else { prefix };
-                        found.push((IpAddr::V6(Ipv6Addr::from(ip)), prefix));
+                        found.push(network(IpAddr::V6(Ipv6Addr::from(ip)), prefix));
                     }
                     _ => {}
                 }
@@ -370,11 +382,78 @@ unsafe fn sockaddr_bytes<const N: usize>(address: *const libc::sockaddr, at: usi
     out
 }
 
-/// Windows starts no browser yet; when it does, reading its networks comes first. Until then
-/// nothing outside this computer is let through.
 #[cfg(windows)]
 fn own_networks() -> Option<Vec<(IpAddr, u8)>> {
+    use windows_sys::Win32::Foundation::{ERROR_BUFFER_OVERFLOW, ERROR_SUCCESS};
+    use windows_sys::Win32::NetworkManagement::IpHelper::{
+        GAA_FLAG_SKIP_ANYCAST, GAA_FLAG_SKIP_DNS_SERVER, GAA_FLAG_SKIP_MULTICAST,
+        GetAdaptersAddresses, IP_ADAPTER_ADDRESSES_LH,
+    };
+    use windows_sys::Win32::Networking::WinSock::{
+        AF_INET, AF_INET6, AF_UNSPEC, SOCKADDR_IN, SOCKADDR_IN6,
+    };
+    let flags = GAA_FLAG_SKIP_ANYCAST | GAA_FLAG_SKIP_MULTICAST | GAA_FLAG_SKIP_DNS_SERVER;
+    let mut size: u32 = 16 * 1024;
+    // The list can grow between two calls: asked again with the room it says it needs.
+    for _ in 0..5 {
+        // In u64s, as the entries are aligned for them.
+        let mut room = vec![0u64; (size as usize).div_ceil(8)];
+        let first = room.as_mut_ptr().cast::<IP_ADAPTER_ADDRESSES_LH>();
+        // SAFETY: the system fills at most `size` bytes of `room`, which outlives the reading
+        // below; every pointer it leaves there is null or to an entry inside it, and an address
+        // has the shape its family says.
+        unsafe {
+            match GetAdaptersAddresses(
+                u32::from(AF_UNSPEC),
+                flags,
+                std::ptr::null(),
+                first,
+                &mut size,
+            ) {
+                ERROR_SUCCESS => {}
+                ERROR_BUFFER_OVERFLOW => continue,
+                _ => return None,
+            }
+            let mut found = Vec::new();
+            let mut adapter = first.cast_const();
+            while !adapter.is_null() {
+                let mut entry = (*adapter).FirstUnicastAddress.cast_const();
+                while !entry.is_null() {
+                    let address = (*entry).Address.lpSockaddr;
+                    let prefix = (*entry).OnLinkPrefixLength;
+                    if !address.is_null() {
+                        match (*address).sa_family {
+                            AF_INET => {
+                                let ip = (*address.cast::<SOCKADDR_IN>()).sin_addr.S_un.S_addr;
+                                let ip = Ipv4Addr::from(ip.to_ne_bytes());
+                                found.push(network(IpAddr::V4(ip), prefix));
+                            }
+                            AF_INET6 => {
+                                let ip = (*address.cast::<SOCKADDR_IN6>()).sin6_addr.u.Byte;
+                                found.push(network(IpAddr::V6(Ipv6Addr::from(ip)), prefix));
+                            }
+                            _ => {}
+                        }
+                    }
+                    entry = (*entry).Next;
+                }
+                adapter = (*adapter).Next;
+            }
+            // Loopback at least is always there: an empty list is one that was not read.
+            return (!found.is_empty()).then_some(found);
+        }
+    }
     None
+}
+
+/// An address of this computer's with its network's prefix length. A network wider than /8 (/32
+/// in IPv6; a tunnel with no mask) counts as the address alone.
+fn network(ip: IpAddr, prefix: u8) -> (IpAddr, u8) {
+    match ip {
+        IpAddr::V4(_) if prefix < 8 => (ip, 32),
+        IpAddr::V6(_) if prefix < 32 => (ip, 128),
+        _ => (ip, prefix),
+    }
 }
 
 /// An address in the form its family compares in: an IPv4 address carried in IPv6 (mapped,
@@ -658,19 +737,30 @@ mod tests {
         for ip in ["2001:db9:1:3::1", "203.0.115.1", "93.184.215.14"] {
             assert!(!within(ip.parse().unwrap(), &networks), "{ip}");
         }
+        let public = "93.184.215.14".parse().unwrap();
+        assert!(outside(public, Some(&networks)));
+        assert!(!outside(public, Some(&[(public, 24)])));
+        assert!(!outside(public, None), "networks that cannot be read");
         assert!(within(
             "1.2.3.4".parse().unwrap(),
             &[("9.9.9.9".parse().unwrap(), 0)]
         ));
-        // The real list holds this computer's loopback at least. Windows reads none, and then
-        // nothing outside is let through.
-        #[cfg(unix)]
-        {
-            let own = own_networks().expect("this computer's networks");
-            assert!(within(IpAddr::V4(Ipv4Addr::LOCALHOST), &own), "{own:?}");
+        // The real list holds this computer's loopback network by its length, not its address
+        // alone, and the address it reaches others from (a connected datagram socket sends nothing).
+        let own = own_networks().expect("this computer's networks");
+        assert!(within("127.9.9.9".parse().unwrap(), &own), "{own:?}");
+        let out = std::net::UdpSocket::bind((Ipv4Addr::UNSPECIFIED, 0)).unwrap();
+        if out.connect("192.0.2.1:9").is_ok() {
+            let mine = out.local_addr().unwrap().ip();
+            let here = own.iter().find(|(ip, _)| *ip == mine);
+            assert!(
+                here.is_some_and(|(_, prefix)| *prefix >= 8),
+                "{mine} in {own:?}"
+            );
         }
-        #[cfg(windows)]
-        assert!(own_networks().is_none());
+        // A network as wide as the whole internet is not taken for one.
+        let wide = network("9.9.9.9".parse().unwrap(), 0);
+        assert!(!within("1.2.3.4".parse().unwrap(), &[wide]));
         // An IPv4 address of its own carried in IPv6 is the same address.
         let v4_own = [("203.0.114.7".parse().unwrap(), 32)];
         for carried in ["::ffff:203.0.114.7", "::203.0.114.7", "64:ff9b::cb00:7207"] {

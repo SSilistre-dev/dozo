@@ -22,6 +22,40 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # The bots' own browser (src/browser_windows.rs) with the runner's real Chrome and Edge: what each
+  # step proves is in the script's header. Beside the installer, so neither waits for the other.
+  browser-e2e:
+    name: Bot browser e2e windows
+    runs-on: windows-latest
+    timeout-minutes: 45
+    defaults:
+      run:
+        shell: pwsh
+        working-directory: dozo/desktop
+    env:
+      # A test build without debug info: less to compile.
+      CARGO_PROFILE_DEV_DEBUG: 0
+      CARGO_INCREMENTAL: 0
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Rust toolchain, icon and logo
+        run: |
+          rustup toolchain install
+          New-Item -ItemType Directory -Force icons | Out-Null
+          Copy-Item ../brand/assets/desktop/icon.ico icons/icon.ico
+          Copy-Item ../brand/assets/logo-dark.svg ui/logo.svg
+      - name: End to end
+        run: ./tests/browser_e2e_windows.ps1 -Out "$env:RUNNER_TEMP/browser-e2e"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        with:
+          name: dozo-windows-browser-e2e
+          path: ${{ runner.temp }}/browser-e2e
+          retention-days: 7
+          if-no-files-found: ignore
+
   installer:
     name: Windows installer
     runs-on: windows-latest

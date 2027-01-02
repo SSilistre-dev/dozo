@@ -1,8 +1,10 @@
 //! The bot's own browser end to end, with the browser installed on this computer and a test page
 //! served on loopback (part of `browser.rs`'s tests). `tests/stack_e2e_native.sh` runs these on
-//! Linux and macOS; each is ignored in a plain test run, as it needs Chrome, Edge, Brave or
-//! Chromium. `DOZO_BROWSER_E2E_WINDOW=1` opens a real window (Xvfb on Linux) instead of a headless
-//! browser, and `DOZO_BROWSER_E2E_SHOT` names a file for a screenshot of the page.
+//! Linux and macOS, `tests/browser_e2e_windows.ps1` on Windows; each is ignored in a plain test
+//! run, as it needs Chrome, Edge, Brave or Chromium. `DOZO_BROWSER_E2E_WINDOW=1` opens a real
+//! window (Xvfb on Linux) instead of a headless browser, and `DOZO_BROWSER_E2E_SHOT` names a file
+//! for a screenshot of the page. On Windows `DOZO_BROWSER_E2E_PROGRAM` (`msedge.exe`) takes that
+//! one of the installed browsers.
 
 use super::*;
 use std::io::{Read, Write};
@@ -37,8 +39,18 @@ fn serve() -> String {
     address
 }
 
+fn program() -> PathBuf {
+    #[cfg(windows)]
+    if let Some(name) = std::env::var_os("DOZO_BROWSER_E2E_PROGRAM") {
+        return windows::installed()
+            .find(|program| program.file_name() == Some(&name))
+            .expect("that browser on this computer");
+    }
+    find().expect("a Chromium-family browser on this computer")
+}
+
 fn browsers(root: &Path) -> Browsers {
-    let program = find().expect("a Chromium-family browser on this computer");
+    let program = program();
     println!("E2E: browser {}", program.display());
     let window = std::env::var_os("DOZO_BROWSER_E2E_WINDOW").is_some();
     Browsers::with(root.join("browser-profiles"), Some(program), !window).with_local_pages()
@@ -123,23 +135,54 @@ fn find_node(found: &[(String, String, u64)], role: &str, name: &str) -> u64 {
         .2
 }
 
-/// The pid of the bot's browser, from the file its start left.
-fn browser_pid(root: &Path) -> u32 {
-    let file = root.join("browser-profiles").join(format!("{}.pid", key()));
-    std::fs::read_to_string(file)
-        .unwrap()
-        .trim()
-        .parse()
-        .unwrap()
+/// The pid of the bot's running browser.
+fn browser_pid(browsers: &Browsers) -> u32 {
+    let (running, _) = person(browsers);
+    let child = running.child.lock().unwrap();
+    child.as_ref().and_then(Child::id).unwrap()
+}
+
+#[cfg(windows)]
+fn command_line(pid: u32) -> Option<String> {
+    let ask = format!("(Get-CimInstance Win32_Process -Filter 'ProcessId={pid}').CommandLine");
+    let out = std::process::Command::new("powershell")
+        .args(["-NoProfile", "-Command", &ask])
+        .output()
+        .unwrap();
+    let line = String::from_utf8_lossy(&out.stdout).trim().to_owned();
+    (!line.is_empty()).then_some(line)
 }
 
 fn key() -> &'static str {
     "bot"
 }
 
-/// The TCP ports anything in the browser's process group listens on.
+/// The TCP ports the browser, or anything it started, listens on.
+#[cfg(windows)]
+fn listening(browsers: &Browsers) -> Vec<String> {
+    let (running, _) = person(browsers);
+    let processes = running.child.lock().unwrap().as_ref().unwrap().processes();
+    assert!(processes.len() > 1, "the browser started its own processes");
+    let out = std::process::Command::new("netstat")
+        .arg("-ano")
+        .output()
+        .unwrap();
+    String::from_utf8_lossy(&out.stdout)
+        .lines()
+        .filter(|line| {
+            let fields: Vec<&str> = line.split_whitespace().collect();
+            // Protocol, local and remote address, state (in the system's language) and pid; one
+            // that listens has no remote end.
+            matches!(fields[..], ["TCP", _, "0.0.0.0:0" | "[::]:0", _, pid]
+                if pid.parse().is_ok_and(|pid| processes.contains(&pid)))
+        })
+        .map(str::to_owned)
+        .collect()
+}
+
 #[cfg(target_os = "linux")]
-fn listening(group: u32) -> Vec<String> {
+fn listening(browsers: &Browsers) -> Vec<String> {
+    let group = browser_pid(browsers);
     let mut inodes = std::collections::HashSet::new();
     for entry in std::fs::read_dir("/proc").unwrap().flatten() {
         let Ok(pid) = entry.file_name().to_string_lossy().parse::<u32>() else {
@@ -184,7 +227,8 @@ fn listening(group: u32) -> Vec<String> {
 }
 
 #[cfg(target_os = "macos")]
-fn listening(group: u32) -> Vec<String> {
+fn listening(browsers: &Browsers) -> Vec<String> {
+    let group = browser_pid(browsers);
     let out = std::process::Command::new("lsof")
         .args([
             "-nP",
@@ -213,6 +257,10 @@ async fn e2e_browser_page_tools_work_through_the_pipe_only() {
     let page = serve();
     call(&browsers, "Page.navigate", json!({ "url": page })).await;
     let found = wait_for(&browsers, "Greet").await;
+    // The bot looks before it clicks, and a browser drops a click on a page it has not drawn yet:
+    // Chrome's first start on a computer takes up to a second longer to draw (measured).
+    let look = json!({ "format": "png" });
+    call(&browsers, "Page.captureScreenshot", look).await;
     click(&browsers, find_node(&found, "textbox", "Name")).await;
     call(&browsers, "Input.insertText", json!({ "text": "Ada" })).await;
     click(&browsers, find_node(&found, "button", "Greet")).await;
@@ -314,8 +362,19 @@ async fn e2e_browser_page_tools_work_through_the_pipe_only() {
     println!("E2E: the Copy, Cut and Paste keys refused");
 
     // The person sends the bot's tab to the browser's own pages, then to a file: nothing but going
-    // to a website works there, and the page's events and history name neither.
-    for elsewhere in ["chrome://version/", "file:///etc/hosts"] {
+    // to a website works there, and the page's events and history name neither (Edge names its
+    // pages edge://).
+    let file = if cfg!(windows) {
+        "file:///C:/Windows/win.ini"
+    } else {
+        "file:///etc/hosts"
+    };
+    let off_the_web = |text: &str| {
+        ["chrome://", "edge://", "file://"]
+            .iter()
+            .any(|scheme| text.contains(scheme))
+    };
+    for elsewhere in ["chrome://version/", file] {
         let (running, session) = person(&browsers);
         let to = json!({ "url": elsewhere });
         running
@@ -324,12 +383,7 @@ async fn e2e_browser_page_tools_work_through_the_pipe_only() {
             .await
             .unwrap();
         for _ in 0..50 {
-            if running
-                .address()
-                .await
-                .unwrap()
-                .starts_with(&elsewhere[..6])
-            {
+            if off_the_web(&running.address().await.unwrap()) {
                 break;
             }
             tokio::time::sleep(Duration::from_millis(100)).await;
@@ -359,13 +413,10 @@ async fn e2e_browser_page_tools_work_through_the_pipe_only() {
             .await
             .unwrap();
         let named = back["events"].to_string();
-        assert!(
-            !named.contains("chrome://") && !named.contains("file://"),
-            "{named}"
-        );
+        assert!(!off_the_web(&named), "{named}");
         wait_for(&browsers, "Greet").await;
         let history = call(&browsers, "Page.getNavigationHistory", json!({})).await;
-        assert!(!history.to_string().contains(&elsewhere[..9]), "{history}");
+        assert!(!off_the_web(&history.to_string()), "{history}");
     }
     println!(
         "E2E: a tab moved to the browser's own pages or a file is refused until it shows a website"
@@ -399,7 +450,7 @@ async fn e2e_browser_page_tools_work_through_the_pipe_only() {
     assert_ne!(Some(attached.as_str()), settings["targetId"].as_str());
     println!("E2E: with the bot's tab closed it opens a new one, not the browser's own page");
 
-    let strict = Browsers::with(root.join("strict-profiles"), find(), true);
+    let strict = Browsers::with(root.join("strict-profiles"), Some(program()), true);
     let local = json!({ "method": "Page.navigate", "params": { "url": page } });
     assert!(
         strict
@@ -410,8 +461,8 @@ async fn e2e_browser_page_tools_work_through_the_pipe_only() {
     );
     println!("E2E: a page on this computer is refused outside tests");
 
-    let pid = browser_pid(&root);
-    let profile = root.join("browser-profiles").join(key());
+    let pid = browser_pid(&browsers);
+    let profile = browsers.profile(key());
     let line = command_line(pid).expect("the browser runs");
     assert!(
         line.contains(&format!("--user-data-dir={}", profile.display())),
@@ -429,10 +480,11 @@ async fn e2e_browser_page_tools_work_through_the_pipe_only() {
         "the browser wrote its profile"
     );
     println!(
-        "E2E: the profile is the bot's own ({}), mode 700",
-        profile.display()
+        "E2E: the profile is the bot's own ({}){}",
+        profile.display(),
+        if cfg!(unix) { ", mode 700" } else { "" }
     );
-    let ports = listening(pid);
+    let ports = listening(&browsers);
     assert!(ports.is_empty(), "the browser listens on TCP: {ports:?}");
     println!("E2E: no TCP port listened on by the browser's processes");
 
@@ -451,45 +503,72 @@ async fn e2e_browser_page_tools_work_through_the_pipe_only() {
     let _ = std::fs::remove_dir_all(&root);
 }
 
-/// Starts the bot's browser and waits to be killed: `tests/stack_e2e_native.sh` kills this test
-/// with SIGKILL and checks the browser ends with it.
+/// Starts the bot's browser and waits to be killed: the script that runs this kills it and checks
+/// the browser ends with it.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore = "needs Chrome, Edge, Brave or Chromium; run by tests/stack_e2e_native.sh"]
 async fn e2e_browser_hold_until_killed() {
     let root = root();
     let browsers = browsers(&root);
     call(&browsers, "Page.navigate", json!({ "url": serve() })).await;
-    println!("E2E: browser pid {}", browser_pid(&root));
+    println!("E2E: browser pid {}", browser_pid(&browsers));
     println!("E2E: holding");
     tokio::time::sleep(Duration::from_secs(600)).await;
 }
 
 /// After a killed app left its browser running (macOS, where nothing ends it with the app), the
-/// next start on that profile ends it first: `tests/stack_e2e_native.sh` runs this after
-/// `e2e_browser_hold_until_killed` with the same `DOZO_BROWSER_E2E_ROOT`.
+/// next start on that profile ends it first: run after `e2e_browser_hold_until_killed` with the
+/// same `DOZO_BROWSER_E2E_ROOT`. On Windows nothing is left, and no pid is kept.
 #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
 #[ignore = "needs Chrome, Edge, Brave or Chromium; run by tests/stack_e2e_native.sh"]
 async fn e2e_browser_ends_what_a_crashed_app_left() {
     let root = root();
-    let left = browser_pid(&root);
+    let pid_file = root.join("browser-profiles").join(format!("{}.pid", key()));
+    let left = (!cfg!(windows)).then(|| {
+        let pid = std::fs::read_to_string(pid_file).unwrap();
+        pid.trim().parse::<u32>().unwrap()
+    });
     let browsers = browsers(&root);
     call(&browsers, "Page.navigate", json!({ "url": serve() })).await;
-    assert!(
-        command_line(left).is_none(),
-        "the browser a killed app left still runs"
-    );
-    assert_ne!(browser_pid(&root), left);
+    if let Some(left) = left {
+        assert!(
+            command_line(left).is_none(),
+            "the browser a killed app left still runs"
+        );
+        assert_ne!(browser_pid(&browsers), left);
+    }
     println!("E2E: the next start ended the browser a killed app left");
     // The bot is deleted: its browser ends first, then its profile goes and stays gone.
-    let pid = browser_pid(&root);
+    let pid = browser_pid(&browsers);
     browsers.close("bot", true).await;
     assert!(command_line(pid).is_none(), "the browser outlived its bot");
     tokio::time::sleep(Duration::from_millis(500)).await;
-    assert!(
-        !root.join("browser-profiles").join(key()).exists(),
-        "the profile came back"
-    );
+    assert!(!browsers.profile(key()).exists(), "the profile came back");
     println!("E2E: a deleted bot's browser ended before its profile was removed");
+}
+
+/// A page the browser opens by itself when it starts is closed, and the bot gets a blank tab: Edge
+/// can bring back what it had open when it was ended, a sign-in's page among it. Such a page may
+/// also refuse the request that tells whether the network guard is used, as this one does, which
+/// would keep the browser from starting.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+#[ignore = "needs Chrome, Edge, Brave or Chromium; run by tests/stack_e2e_native.sh"]
+async fn e2e_browser_starts_with_a_blank_tab_alone() {
+    let page = "<meta http-equiv=\"Content-Security-Policy\" content=\"connect-src 'none'\">";
+    let port = serve_pages(vec![("/left", page.to_owned())]);
+    let root = root();
+    let browsers = browsers(&root).with_start_page(format!("http://127.0.0.1:{port}/left"));
+    let history = call(&browsers, "Page.getNavigationHistory", json!({})).await;
+    assert!(!history.to_string().contains("/left"), "{history}");
+    let (running, _) = person(&browsers);
+    let open = running
+        .pipe
+        .call("Target.getTargets", json!({}), None)
+        .await
+        .unwrap();
+    assert!(!open.to_string().contains("/left"), "{open}");
+    println!("E2E: the browser starts with a blank tab alone");
+    browsers.close_all();
 }
 
 fn base64_decode(text: &str) -> Vec<u8> {
@@ -669,10 +748,7 @@ async fn e2e_browser_reaches_nothing_on_this_computer_or_its_network() {
         ("/away", format!("REDIRECT http://127.0.0.1:{port}/r")),
     ]);
     let root = root();
-    let program = find().expect("a Chromium-family browser on this computer");
-    let window = std::env::var_os("DOZO_BROWSER_E2E_WINDOW").is_some();
-    let browsers = Browsers::with(root.join("browser-profiles"), Some(program), !window)
-        .with_local_ports(vec![page]);
+    let browsers = browsers(&root).with_local_ports(vec![page]);
     let at = |path: &str| format!("http://127.0.0.1:{page}{path}");
     call(&browsers, "Page.navigate", json!({ "url": at("/") })).await;
     let found = wait_for(&browsers, "Fetch").await;
@@ -987,7 +1063,7 @@ async fn e2e_browser_clear_holds_while_commands_keep_coming() {
     let key = "c".repeat(64);
     let go = json!({ "method": "Page.navigate", "params": { "url": address } });
     browsers.handle(&key, &go).await.unwrap();
-    let profile = root.join("browser-profiles").join(&key);
+    let profile = browsers.profile(&key);
     assert!(profile.exists());
     let coming = {
         let (browsers, key) = (browsers.clone(), key.clone());
@@ -1565,8 +1641,7 @@ async fn e2e_browser_plain_requests_reach_only_their_own_site() {
     let (a, a_hosts) = keep_alive_server("<!doctype html><title>A</title><p>site a</p>");
     let (b, b_hosts) = keep_alive_server("<!doctype html><title>B</title><p>site b</p>");
     let root = root();
-    let program = find().expect("a Chromium-family browser on this computer");
-    let browsers = Browsers::with(root.join("browser-profiles"), Some(program), true)
+    let browsers = Browsers::with(root.join("browser-profiles"), Some(program()), true)
         .with_local_ports(vec![a, b]);
     for round in 0..4 {
         for (port, name) in [(a, "site a"), (b, "site b")] {
@@ -1707,4 +1782,148 @@ async fn e2e_browser_guarded_action() {
     assert_eq!(act("fill", note, Some("bad")).await["applied"], false);
     println!("E2E: guarded edits, button and link applied only on the checked page");
     b.close_all();
+}
+
+/// What only Windows, or its Edge, could get wrong (`browser_windows.rs`).
+#[cfg(windows)]
+mod on_windows {
+    use super::*;
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        GetForegroundWindow, GetWindowThreadProcessId,
+    };
+
+    fn powershell(script: &str) -> std::process::Command {
+        let mut command = std::process::Command::new("powershell");
+        command.args(["-NoProfile", "-Command", script]);
+        command
+    }
+
+    /// A window over the whole screen, gone with this value: a failed test leaves none.
+    struct Cover(std::process::Child);
+
+    impl Drop for Cover {
+        fn drop(&mut self) {
+            let _ = self.0.kill();
+            let _ = self.0.wait();
+        }
+    }
+
+    /// The bot works on while the person's own windows cover its browser, and after they minimized
+    /// it: a page it opens then is drawn, clicked and seen, and the window does not come forward.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    #[ignore = "needs a desktop it may cover for some seconds; run by tests/browser_e2e_windows.ps1"]
+    async fn e2e_browser_works_while_its_window_is_covered_or_minimized() {
+        let root = root();
+        let browsers = browsers(&root);
+        let greet = |who: &'static str| {
+            let browsers = &browsers;
+            async move {
+                let began = std::time::Instant::now();
+                call(browsers, "Page.navigate", json!({ "url": serve() })).await;
+                let found = wait_for(browsers, "Greet").await;
+                click(browsers, find_node(&found, "textbox", "Name")).await;
+                call(browsers, "Input.insertText", json!({ "text": who })).await;
+                click(browsers, find_node(&found, "button", "Greet")).await;
+                wait_for(browsers, &format!("Hello, {who}")).await;
+                let shot = json!({ "format": "png" });
+                let shot = call(browsers, "Page.captureScreenshot", shot).await;
+                assert!(shot["data"].as_str().unwrap().len() > 1000);
+                let took = began.elapsed();
+                println!(
+                    "E2E: {who}: opened, typed, clicked and seen in {} ms",
+                    took.as_millis()
+                );
+                assert!(took < Duration::from_secs(10), "{who} took {took:?}");
+            }
+        };
+        greet("In-view").await;
+        let cover = "Add-Type -AssemblyName System.Windows.Forms; \
+             $f = New-Object Windows.Forms.Form -Property @{ Text = 'Cover'; WindowState = 'Maximized'; TopMost = $true }; \
+             $f.Show(); $f.Activate(); [Console]::WriteLine('covered'); \
+             while ($true) { [Windows.Forms.Application]::DoEvents(); Start-Sleep -Milliseconds 50 }";
+        let cover = powershell(cover)
+            .stdout(std::process::Stdio::piped())
+            .spawn()
+            .unwrap();
+        let mut cover = Cover(cover);
+        let mut said = [0u8; 7];
+        cover
+            .0
+            .stdout
+            .as_mut()
+            .unwrap()
+            .read_exact(&mut said)
+            .unwrap();
+        // Long enough for the browser to notice, which it does within a second or two.
+        tokio::time::sleep(Duration::from_secs(5)).await;
+        greet("Covered").await;
+        drop(cover);
+        let (running, _) = person(&browsers);
+        let target = running.target.lock().unwrap().clone().unwrap();
+        let window = json!({ "targetId": target });
+        let window = running
+            .pipe
+            .call("Browser.getWindowForTarget", window, None)
+            .await
+            .unwrap();
+        let minimize =
+            json!({ "windowId": window["windowId"], "bounds": { "windowState": "minimized" } });
+        running
+            .pipe
+            .call("Browser.setWindowBounds", minimize, None)
+            .await
+            .unwrap();
+        tokio::time::sleep(Duration::from_secs(2)).await;
+        greet("Minimized").await;
+        let mut front = 0;
+        // SAFETY: plain calls; a desktop with no window in front answers 0 for both.
+        unsafe { GetWindowThreadProcessId(GetForegroundWindow(), &mut front) };
+        assert_ne!(front, browser_pid(&browsers), "it took the keyboard");
+        browsers.close_all();
+    }
+
+    /// A policy that sends the browser's traffic around the app's network guard: the browser does
+    /// not start, and nothing is opened with it.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    #[ignore = "needs a proxy policy on this computer; run by tests/browser_e2e_windows.ps1 on CI"]
+    async fn e2e_browser_does_not_start_around_the_guard() {
+        let root = root();
+        let browsers = browsers(&root);
+        let page = json!({ "method": "Page.navigate", "params": { "url": serve() } });
+        assert_eq!(browsers.handle("bot", &page).await.unwrap_err(), UNGUARDED);
+        assert!(browsers.current("bot").is_none(), "no browser is left");
+        println!("E2E: a browser a policy sends around the network guard is not started");
+    }
+
+    /// Edge signs its profiles in to Microsoft's sites with the account this Windows uses, by a
+    /// module of Windows' it loads for that: not the bot's.
+    #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+    #[ignore = "needs Edge and the internet; run by tests/browser_e2e_windows.ps1"]
+    async fn e2e_browser_signs_in_nowhere_with_this_computer_s_account() {
+        let root = root();
+        let browsers = browsers(&root);
+        for site in [
+            "https://login.live.com/",
+            "https://login.microsoftonline.com/",
+        ] {
+            call(&browsers, "Page.navigate", json!({ "url": site })).await;
+            tokio::time::sleep(Duration::from_secs(5)).await;
+            let (running, _) = person(&browsers);
+            let at = running.address().await.unwrap();
+            assert!(at.starts_with(&site[..18]), "{at}");
+        }
+        let modules = format!(
+            "(Get-Process -Id {}).Modules.ModuleName",
+            browser_pid(&browsers)
+        );
+        let modules = powershell(&modules).output().unwrap().stdout;
+        let modules = String::from_utf8_lossy(&modules).to_lowercase();
+        assert!(modules.contains("msedge.dll"), "{modules}");
+        assert!(
+            !modules.contains("microsoftaccounttokenprovider"),
+            "Edge asked Windows for its account"
+        );
+        println!("E2E: on Microsoft's sign-in pages Edge did not ask Windows for its account");
+        browsers.close_all();
+    }
 }

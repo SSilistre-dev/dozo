@@ -102,9 +102,9 @@ stage (`dozo/brand/README.md`, CLI). It is not part of any gate. Placeholder add
       but only on a Mac that holds the owner's settings file (`dozo/desktop/README.md`, Signing and
       distribution): CI does not sign. Its bundle id (`dev.ssilistre.dozo`) was chosen without the
       owner; changing it later loses each user's saved server and session. Its Windows installer
-      (the `dozo-desktop-windows` workflow) is unsigned and has not been run on Windows: handing it
-      out needs a first run on a real Windows computer and a code signing certificate (SmartScreen
-      warns without one).
+      (the `dozo-desktop-windows` workflow) is unsigned and has not been installed on a person's
+      Windows, only driven on a CI runner's desktop: handing it out needs a first run on a real
+      Windows computer and a code signing certificate (SmartScreen warns without one).
 - [ ] **Marketing site** (can follow). `apps/www` is out of phase 1 scope. A static page is in
       `dozo/landing/`, open to search and answer engines (`dozo/landing/README.md`). The owner submits
       the sitemap to Google Search Console and Bing Webmaster Tools.
