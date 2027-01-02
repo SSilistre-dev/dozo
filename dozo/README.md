@@ -1,13 +1,12 @@
 # Dozo
 
-Dozo runs persistent AI bots, each with its own computer. Run it on your own server for free, use
-the hosted version at [app.dozo.bot](https://app.dozo.bot) (a free plan and paid plans; sign-up is
-open), or install the desktop app for macOS, Windows or Linux and keep the server and your chats
-and files on your own computer (what is sent to a model goes to the provider you chose). This repository is its
-source code: source available, with Dozo's own files under the Elastic License 2.0 and the code it
-builds on under Apache-2.0. Dozo is an independent fork of
-[Rakazo](https://github.com/elie222/rakazo) and is not affiliated with or endorsed by the
-Rakazo project.
+Dozo gives AI bots a computer to work on and a schedule for recurring tasks. See the [product overview](../.github/README.md) for screenshots and downloads.
+
+To self-host Dozo, [start the local server](../.github/README.md#run-it-yourself). The [Docker guide](docker/README.md) covers configuration and troubleshooting. The [deployment guide](deploy/README.md) covers public servers.
+
+Dozo is source available. Dozo's own files are covered by the [Elastic License 2.0](LICENSE). Upstream code retains its [Apache License 2.0](../LICENSE). See the [notice](NOTICE).
+
+Dozo is an independent fork of [Rakazo](https://github.com/elie222/rakazo) and is not affiliated with or endorsed by the Rakazo project.
 
 ## Principle
 
