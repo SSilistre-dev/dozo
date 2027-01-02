@@ -40,7 +40,7 @@ interface SignedInCall {
   name: string;
   args: Record<string, unknown>;
   viaConnector: boolean;
-  /** The call a person just approved, replayed. */
+  /** The replay after someone answered its card. */
   approved: boolean;
   /** Why it counts as a command or input, from dozoHostedCommandHold. */
   hold: string | undefined;

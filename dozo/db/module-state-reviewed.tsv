@@ -306,6 +306,12 @@ packages/adapters/src/computers/computer-lifecycle.ts	fn provisionComputerUnanno
 packages/adapters/src/computers/computer-lifecycle.ts	fn provisionComputerUnannounced	const sizing =	local	per-call local, dies with the call
 packages/adapters/src/computers/computer-lifecycle.ts	fn provisionComputerUnannounced	let stillActiveControl = activeControl;	local	lease state read for this computer during one provisioning transaction
 apps/api/src/account/account-import.ts	class AccountImporter	this.repos = dozoReportingRepos(createRepos(deps.prisma), deps)	local	per-call local, dies with the call
+packages/adapters/src/dozo-command-gate.ts	module	const refusalReasons = new WeakMap<Record<string, unknown>, string>();	request	keyed by a tool-call object's identity; holds the sentence that refuses that one call
+packages/adapters/src/dozo-locked-sites.ts	module	const locked = new WeakMap<AdapterContext, readonly string[]>();	request	keyed by the context object made for one call to the bot's computer; holds the site names that call must leave alone
+packages/adapters/src/dozo-signed-in-gate.ts	module	const asks = new WeakMap<Record<string, unknown>, Ask>();	request	keyed by one tool call's argument object, set when its card is planned and read when that card is made or answered
+packages/adapters/src/dozo-signed-in-gate.ts	module	const passes = new WeakMap<Record<string, unknown>, readonly string[]>();	request	keyed by one tool call's argument object; holds the sites that call's own card named, read while it runs
+packages/adapters/src/dozo-signed-in-guard.ts	module	const GUARDED = new Set([	global-safe	constant tool names, never written
+packages/adapters/src/dozo-signed-in-guard.ts	module	const PASSIVE_STEPS = new Set(["wait", "move"]);	global-safe	constant action kinds, never written
 packages/adapters/src/tools/builtin-skills.prompt.ts	module	const RAKAZO_DOCS: ReadonlyArray<readonly [topics: string, url: string]> = [];	global-safe	empty constant list, never filled
 packages/core/src/primitives/user-error.ts	module	const ERROR_GUIDES: Readonly<Record<string, string>> = {};	global-safe	empty constant map, never filled
 packages/adapters/src/runs/tools/run-tool-gate.ts	fn gateToolCall	let gateDecision: "ask" | "allow" = plan === "ask" || plan === "judge" ? "ask" : "allow";	request	one tool call's decision, set by its own review closure inside the call; nothing outlives the call

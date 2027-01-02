@@ -11,6 +11,8 @@ it("passes the sites a call must leave alone on to the computer", () => {
     expect(pageBrowserRequestSchema.parse(locked)).toMatchObject(locked);
     expect(pageBrowserRequestSchema.parse(request)).not.toHaveProperty("lockedSites");
     // One that cannot be read is refused whole, never sent without its sites.
-    expect(pageBrowserRequestSchema.safeParse({ ...request, lockedSites: "x" }).success).toBe(false);
+    expect(pageBrowserRequestSchema.safeParse({ ...request, lockedSites: "x" }).success).toBe(
+      false,
+    );
   }
 });

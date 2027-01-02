@@ -102,29 +102,30 @@ function guardedBrowser(
 ): BrowserProvider {
   const locks = closed.map(({ site }) => site);
   /** The result, or in its place what says why it is kept back. */
-  const shown = <T extends { url?: string; tree?: string }>(result: T, kept: Omit<T, "url">): T => {
+  const shown = <T extends { url?: string; tree?: string }>(
+    result: T,
+    instead: (page: { url: string; title: string; error: string }) => T,
+  ): T => {
     const site = siteIn(result, hidden);
-    return site
-      ? ({ ...kept, url: `https://${site}/`, error: withheld(site) } as unknown as T)
-      : result;
+    return site ? instead({ url: `https://${site}/`, title: "", error: withheld(site) }) : result;
   };
   return {
     describe: () => raw.describe(),
-    navigate: async (...input) => shown(await raw.navigate(...input), { title: "" }),
+    navigate: async (...input) => shown(await raw.navigate(...input), (page) => page),
     snapshot: async (...input) =>
-      shown(await raw.snapshot(...input), { title: "", tree: "", elements: [] }),
+      shown(await raw.snapshot(...input), (page) => ({ ...page, tree: "", elements: [] })),
     act: async (computer, request, context) => {
       const result = await raw.act(computer, request, lockSites(context, locks));
       const { completed } = result;
-      return shown(result, { ok: false, completed, uncertain: false, title: "" });
+      return shown(result, (page) => ({ ...page, ok: false, completed, uncertain: false }));
     },
     ...(raw.run && {
       run: async (computer, request, context) =>
-        shown(await raw.run!(computer, request, lockSites(context, locks)), {
+        shown(await raw.run!(computer, request, lockSites(context, locks)), (page) => ({
+          ...page,
           ok: false,
           uncertain: false,
-          title: "",
-        }),
+        })),
     }),
     ...(raw.purchaseCheck && { purchaseCheck: (...input) => raw.purchaseCheck!(...input) }),
   };
