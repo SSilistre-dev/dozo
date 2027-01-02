@@ -61,7 +61,9 @@ test("chat: a message gets the model's reply; a tool call waits for approval and
     await composer.press("Enter");
     const allow = page.getByRole("button", { name: /^Allow/ }).first();
     await expect(allow).toBeVisible({ timeout: 60_000 });
-    await expect(replies.filter({ hasText: "The offline test model saw the tool finish." })).toHaveCount(0);
+    await expect(
+      replies.filter({ hasText: "The offline test model saw the tool finish." }),
+    ).toHaveCount(0);
     await allow.click();
     // The allowed card carries the red seal, decoration beside its own words: its two characters
     // legible inside the frame, not spilled out of it.
