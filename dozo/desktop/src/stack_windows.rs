@@ -1,4 +1,5 @@
-//! The server on this computer, the part only Windows has (`stack_os.rs` calls it).
+//! The server on this computer, the part only Windows has (`stack_os.rs` calls it). The bots'
+//! browsers (`browser_windows.rs`) and commands (`device_run.rs`) use its job objects too.
 //!
 //! Each process runs in a job object of its own, set to end everything in it when its last handle
 //! closes. Only the app holds that handle, so when the app ends, however it ends, the system ends
@@ -14,7 +15,7 @@ use std::ffi::c_void;
 use std::io;
 use std::os::windows::ffi::OsStrExt;
 use std::path::Path;
-use std::sync::{LazyLock, Mutex};
+use std::sync::{LazyLock, Mutex, MutexGuard};
 
 use tokio::process::Child;
 use windows_sys::Win32::Foundation::{CloseHandle, GENERIC_WRITE, HANDLE, INVALID_HANDLE_VALUE};
@@ -51,49 +52,124 @@ impl Drop for Owned {
     }
 }
 
+/// A job object: what is in it, and everything that starts, ends with `end` and when this value
+/// goes. Only this app holds its handle, so the system ends it all with the app, however the app
+/// ends. Nothing in it can leave it.
+pub struct Job(Owned);
+
+impl Job {
+    pub fn new() -> io::Result<Self> {
+        // SAFETY: plain calls on a job made here; the limits are a whole structure of the size
+        // given.
+        unsafe {
+            let job = CreateJobObjectW(std::ptr::null(), std::ptr::null());
+            if job.is_null() {
+                return Err(io::Error::last_os_error());
+            }
+            let job = Owned(job);
+            let mut limits = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
+            limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
+            let set = SetInformationJobObject(
+                job.0,
+                JobObjectExtendedLimitInformation,
+                (&raw const limits).cast::<c_void>(),
+                size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
+            );
+            if set == 0 {
+                return Err(io::Error::last_os_error());
+            }
+            Ok(Self(job))
+        }
+    }
+
+    /// A job with a process started with `CREATE_SUSPENDED` in it, which then runs.
+    pub fn of(child: &Child) -> io::Result<Self> {
+        let (Some(pid), Some(process)) = (child.id(), child.raw_handle()) else {
+            return Err(io::Error::other("the process has already ended"));
+        };
+        let job = Self::new()?;
+        // SAFETY: a plain call on the job and on the process's own handle.
+        if unsafe { AssignProcessToJobObject(job.handle(), process as HANDLE) } == 0 {
+            return Err(io::Error::last_os_error());
+        }
+        resume(pid)?;
+        Ok(job)
+    }
+
+    pub fn handle(&self) -> HANDLE {
+        self.0.0
+    }
+
+    /// How many processes are still in it.
+    pub fn active(&self) -> u32 {
+        let mut info = JOBOBJECT_BASIC_ACCOUNTING_INFORMATION::default();
+        // SAFETY: the job is ours; the answer is written into a whole structure of the size given.
+        let asked = unsafe {
+            QueryInformationJobObject(
+                self.handle(),
+                JobObjectBasicAccountingInformation,
+                (&raw mut info).cast::<c_void>(),
+                size_of::<JOBOBJECT_BASIC_ACCOUNTING_INFORMATION>() as u32,
+                std::ptr::null_mut(),
+            )
+        };
+        if asked == 0 { 1 } else { info.ActiveProcesses }
+    }
+
+    /// The processes in it, up to 256.
+    #[cfg(test)]
+    pub fn processes(&self) -> Vec<u32> {
+        use windows_sys::Win32::System::JobObjects::JobObjectBasicProcessIdList;
+        // Two counts (assigned, listed), then as many pids of pointer size.
+        let mut list = [0usize; 257];
+        // SAFETY: the job is ours; the answer is written into a buffer of the size given.
+        let asked = unsafe {
+            QueryInformationJobObject(
+                self.handle(),
+                JobObjectBasicProcessIdList,
+                list.as_mut_ptr().cast::<c_void>(),
+                size_of_val(&list) as u32,
+                std::ptr::null_mut(),
+            )
+        };
+        assert_ne!(asked, 0, "{}", io::Error::last_os_error());
+        let listed = list[0] >> 32;
+        list[1..=listed].iter().map(|pid| *pid as u32).collect()
+    }
+
+    /// Ends every process in it.
+    pub fn end(&self) {
+        // SAFETY: a plain call on a job of ours.
+        unsafe { TerminateJobObject(self.handle(), 1) };
+    }
+}
+
+/// Held while a process starts that must not get what another start passes on. A handle a start
+/// passes on is inheritable in this app for that moment, and a start of the standard library's
+/// inherits every such handle: a bot's command would get the pipe of a browser starting beside it
+/// (`browser_windows.rs`).
+pub fn starting() -> MutexGuard<'static, ()> {
+    static STARTING: Mutex<()> = Mutex::new(());
+    STARTING
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}
+
 /// The job of each running process, by its pid.
-static JOBS: LazyLock<Mutex<HashMap<u32, Owned>>> = LazyLock::new(Mutex::default);
+static JOBS: LazyLock<Mutex<HashMap<u32, Job>>> = LazyLock::new(Mutex::default);
 
 /// Puts a process started with `CREATION_FLAGS` in a job of its own and lets it run. On an error
 /// the process is ended.
 pub fn contain(child: &mut Child) -> io::Result<()> {
-    let result = job_for(child);
-    if result.is_err() {
+    let job = Job::of(child).inspect_err(|_| {
         let _ = child.start_kill();
-    }
-    result
-}
-
-fn job_for(child: &Child) -> io::Result<()> {
-    let (Some(pid), Some(process)) = (child.id(), child.raw_handle()) else {
-        return Err(io::Error::other("the process has already ended"));
-    };
-    // SAFETY: plain calls on a job made here and on the process's own handle; the limits are a
-    // whole structure of the size given.
-    let job = unsafe {
-        let job = CreateJobObjectW(std::ptr::null(), std::ptr::null());
-        if job.is_null() {
-            return Err(io::Error::last_os_error());
-        }
-        let job = Owned(job);
-        let mut limits = JOBOBJECT_EXTENDED_LIMIT_INFORMATION::default();
-        limits.BasicLimitInformation.LimitFlags = JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE;
-        let set = SetInformationJobObject(
-            job.0,
-            JobObjectExtendedLimitInformation,
-            (&raw const limits).cast::<c_void>(),
-            size_of::<JOBOBJECT_EXTENDED_LIMIT_INFORMATION>() as u32,
-        );
-        if set == 0 || AssignProcessToJobObject(job.0, process as HANDLE) == 0 {
-            return Err(io::Error::last_os_error());
-        }
-        job
-    };
-    resume(pid)?;
+    })?;
     let mut jobs = JOBS.lock().unwrap_or_else(|poisoned| poisoned.into_inner());
     // Jobs whose processes all ended on their own (a restart): nothing left in them to end.
-    jobs.retain(|_, job| active(job) > 0);
-    jobs.insert(pid, job);
+    jobs.retain(|_, job| job.active() > 0);
+    if let Some(pid) = child.id() {
+        jobs.insert(pid, job);
+    }
     Ok(())
 }
 
@@ -132,22 +208,6 @@ fn resume(pid: u32) -> io::Result<()> {
     Ok(())
 }
 
-/// How many processes are still in a job.
-fn active(job: &Owned) -> u32 {
-    let mut info = JOBOBJECT_BASIC_ACCOUNTING_INFORMATION::default();
-    // SAFETY: the job is ours; the answer is written into a whole structure of the size given.
-    let asked = unsafe {
-        QueryInformationJobObject(
-            job.0,
-            JobObjectBasicAccountingInformation,
-            (&raw mut info).cast::<c_void>(),
-            size_of::<JOBOBJECT_BASIC_ACCOUNTING_INFORMATION>() as u32,
-            std::ptr::null_mut(),
-        )
-    };
-    if asked == 0 { 1 } else { info.ActiveProcesses }
-}
-
 /// Ends the process with everything in its job. Windows has no signal to ask a process to stop
 /// that a process without a console hears, so a stop ends it at once; what has to stop cleanly,
 /// Postgres, is stopped by `pg_ctl` instead (`stack.rs`).
@@ -158,8 +218,7 @@ pub fn end(child: &mut Child) {
             .remove(&pid)
     });
     if let Some(job) = job {
-        // SAFETY: a job made by `contain`, ended once and then closed.
-        unsafe { TerminateJobObject(job.0, 1) };
+        job.end();
     }
     let _ = child.start_kill();
 }

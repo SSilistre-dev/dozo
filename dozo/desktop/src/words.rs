@@ -254,6 +254,10 @@ const TURKISH: &[(&str, &str)] = &[
         "Sign in to {site} in the bot's browser window, then choose Done. Until you choose, for up to 15 minutes, the bot sees nothing there.",
         "Botun tarayıcı penceresinde {site} sitesine giriş yapın, sonra Bitti'yi seçin. Siz seçene kadar, en fazla 15 dakika, bot orada hiçbir şey görmez.",
     ),
+    (
+        "Any programs the bots had started on this computer were closed.",
+        "Botların bu bilgisayarda başlattığı programlar kapatıldı.",
+    ),
     ("Done", "Bitti"),
     (
         "The sign-in to {site} ended without your answer: the bot has its browser again, and Done or Cancel there no longer does anything.",

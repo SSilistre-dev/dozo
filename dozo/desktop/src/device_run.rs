@@ -131,12 +131,13 @@ impl Reply {
     }
 }
 
-/// A command's process group (Unix) or process (Windows), kept to stop it and what it left
+/// A command's process group (Unix) or job (Windows, `JOBS`), kept to stop it and what it left
 /// running in the background.
 struct Owned {
     pid: u32,
-    /// A value only this command's environment carries, inherited by what it starts. Only
-    /// Linux can look for it (/proc).
+    /// A value only this command's environment carries, inherited by what it starts, and which
+    /// names its entry here: the system gives a pid again once its process is gone. Only Linux can
+    /// look for it in a process (/proc).
     mark: String,
     bot: String,
     run: Option<String>,
@@ -182,9 +183,19 @@ impl Runner {
     }
 
     /// A runner whose bots may fill the person's linked logins.
-    pub fn with_passwords(root: PathBuf, home: PathBuf, passwords: Arc<Passwords>) -> Arc<Self> {
-        let browsers = crate::browser::Browsers::new(root.join("browser-profiles"));
-        Self::assemble(root, home, browsers, passwords)
+    /// `profiles` holds the bots' browser profiles.
+    pub fn with_passwords(
+        root: PathBuf,
+        profiles: PathBuf,
+        home: PathBuf,
+        passwords: Arc<Passwords>,
+    ) -> Arc<Self> {
+        Self::assemble(
+            root,
+            home,
+            crate::browser::Browsers::new(profiles),
+            passwords,
+        )
     }
 
     pub fn assemble(
@@ -216,6 +227,10 @@ impl Runner {
     /// bot's, started before, is held and let go after: its process group while it still is the
     /// command's (as for a stop), and on Linux also what it started outside the group. On macOS
     /// what left the group is out of reach.
+    ///
+    /// On Windows they are ended instead. A program held there keeps its windows and keyboard
+    /// hooks, and the keys the person types meanwhile wait in its queue: it would read them once
+    /// let go.
     fn hold_commands(&self, hold: bool) {
         #[cfg(unix)]
         for owned in self.owned.lock().unwrap().iter() {
@@ -223,7 +238,12 @@ impl Runner {
             send_signal(owned.pid, &owned.mark, signal, true);
         }
         #[cfg(windows)]
-        let _ = hold;
+        if hold {
+            for owned in self.owned.lock().unwrap().iter() {
+                let _ = owned.cancel.send(true);
+                kill(owned.pid, &owned.mark, true);
+            }
+        }
     }
 
     fn remember_name(&self, key: &str, request: &Value) {
@@ -336,7 +356,7 @@ impl Runner {
     }
 
     /// How many commands' processes are tracked.
-    #[cfg(all(test, unix))]
+    #[cfg(test)]
     pub fn tracked(&self) -> usize {
         self.owned.lock().unwrap().len()
     }
@@ -346,9 +366,9 @@ impl Runner {
         let gone = !alive(pid, mark);
         let mut owned = self.owned.lock().unwrap();
         if gone {
-            owned.retain(|owned| owned.pid != pid);
+            owned.retain(|owned| owned.mark != mark);
         }
-        !owned.iter().any(|owned| owned.pid == pid)
+        !owned.iter().any(|owned| owned.mark == mark)
     }
 
     /// Drops a finished command's entry once nothing it started runs any more, checked every
@@ -600,7 +620,7 @@ impl Runner {
             ))
             .env(MARK_VAR, &mark);
         own_group(&mut process);
-        let mut child = match process.spawn() {
+        let mut child = match spawn(&mut process, &mark) {
             Ok(child) => child,
             // Upstream answers `echo` itself where there is no such program (Windows).
             Err(_) if argv[0] == "echo" => {
@@ -639,11 +659,24 @@ impl Runner {
         heartbeat.set_missed_tick_behavior(MissedTickBehavior::Delay);
         heartbeat.tick().await;
         let mut status = None;
+        // Ended because the person signs in (Windows, `hold_commands`), or stopped.
+        let aborted = || match self.browsers.anyone_signing() {
+            Some(site) if cfg!(windows) => {
+                format!(
+                    "command ended: the person is signing in to {site}; wait until they are done"
+                )
+            }
+            _ => "command aborted".to_owned(),
+        };
         let ended = loop {
             if stdout.is_none()
                 && stderr.is_none()
                 && let Some(code) = status
             {
+                // A stop can end the command before the stop itself is seen below.
+                if *stopped.borrow() {
+                    break Ended::Stopped(aborted(), 130);
+                }
                 break Ended::Exited(code);
             }
             tokio::select! {
@@ -671,9 +704,7 @@ impl Runner {
                     break Ended::Stopped(format!("command timed out after {} ms", command.timeout_ms), 124);
                 }
                 kind = cancelled(&mut cancel) => break Ended::Gone(kind),
-                () = until(&mut stopped) => {
-                    break Ended::Stopped("command aborted".to_owned(), 130);
-                }
+                () = until(&mut stopped) => break Ended::Stopped(aborted(), 130),
             }
         };
         match ended {
@@ -692,10 +723,10 @@ impl Runner {
             }
             // A timeout stops the group; a stop from the runner has already done its part.
             Ended::Stopped(note, code) => {
-                self.stop_where(|owned| owned.pid == pid, false);
+                self.stop_where(|owned| owned.mark == mark, false);
                 events(reply, "", &note, code).await;
             }
-            Ended::Gone(kind) => self.stop_where(|owned| owned.pid == pid, kind == CANCELLED),
+            Ended::Gone(kind) => self.stop_where(|owned| owned.mark == mark, kind == CANCELLED),
         }
     }
 }
@@ -1024,11 +1055,40 @@ pub(crate) fn own_group(command: &mut Command) {
     command.process_group(0);
 }
 
+/// The command is held until it is in its job (`spawn`).
 #[cfg(windows)]
 fn own_group(command: &mut Command) {
-    const CREATE_NO_WINDOW: u32 = 0x0800_0000;
-    const CREATE_NEW_PROCESS_GROUP: u32 = 0x0000_0200;
-    command.creation_flags(CREATE_NO_WINDOW | CREATE_NEW_PROCESS_GROUP);
+    use windows_sys::Win32::System::Threading::CREATE_NEW_PROCESS_GROUP;
+    command.creation_flags(crate::stack_os::windows::CREATION_FLAGS | CREATE_NEW_PROCESS_GROUP);
+}
+
+#[cfg(unix)]
+fn spawn(command: &mut Command, _mark: &str) -> std::io::Result<tokio::process::Child> {
+    command.spawn()
+}
+
+/// The job of each command, by its mark, until nothing runs in it. It holds the command and all
+/// it started, except what it asked another program to start (the Task Scheduler, WMI, the
+/// desktop).
+#[cfg(windows)]
+static JOBS: std::sync::LazyLock<
+    Mutex<std::collections::HashMap<String, crate::stack_os::windows::Job>>,
+> = std::sync::LazyLock::new(Mutex::default);
+
+/// Starts the command in a job of its own, and never while a browser starts beside it
+/// (`stack_os::windows::starting`).
+#[cfg(windows)]
+fn spawn(command: &mut Command, mark: &str) -> std::io::Result<tokio::process::Child> {
+    use crate::stack_os::windows::{Job, starting};
+    let mut child = {
+        let _alone = starting();
+        command.spawn()?
+    };
+    let job = Job::of(&child).inspect_err(|_| {
+        let _ = child.start_kill();
+    })?;
+    JOBS.lock().unwrap().insert(mark.to_owned(), job);
+    Ok(child)
 }
 
 pub(crate) fn new_mark() -> String {
@@ -1120,25 +1180,27 @@ fn alive(pid: u32, _mark: &str) -> bool {
     i32::try_from(pid).is_ok_and(|group| group > 0 && unsafe { libc::kill(-group, 0) } == 0)
 }
 
-/// The process and its children, while the process still runs.
+/// Ends everything in the command's job: nothing of it is spared.
 #[cfg(windows)]
-fn kill(pid: u32, _mark: &str, _escaped: bool) {
-    use std::os::windows::process::CommandExt;
-    if pid == 0 {
-        return;
+fn kill(_pid: u32, mark: &str, _escaped: bool) {
+    if let Some(job) = JOBS.lock().unwrap().get(mark) {
+        job.end();
+        // Gone within milliseconds: waited for, so what comes next (a sign-in, the bot's folder
+        // removed) finds none of it, but not for a program the system cannot end.
+        for _ in 0..200 {
+            if job.active() == 0 {
+                break;
+            }
+            std::thread::sleep(Duration::from_millis(5));
+        }
     }
-    let _ = std::process::Command::new("taskkill")
-        .args(["/T", "/F", "/PID", &pid.to_string()])
-        .creation_flags(0x0800_0000)
-        .stdout(Stdio::null())
-        .stderr(Stdio::null())
-        .status();
 }
 
-/// Windows has no group to ask about once the command's own process ended.
 #[cfg(windows)]
-fn alive(_pid: u32, _mark: &str) -> bool {
-    false
+fn alive(_pid: u32, mark: &str) -> bool {
+    let mut jobs = JOBS.lock().unwrap();
+    jobs.retain(|_, job| job.active() > 0);
+    jobs.contains_key(mark)
 }
 
 #[cfg(test)]
@@ -1226,40 +1288,8 @@ mod tests {
         );
     }
 
-    /// Where the app has no browser (Windows), a server's `pageBrowser` is refused before any
-    /// browser is looked for or started, even for a provisioned, running bot.
-    #[cfg(not(any(target_os = "macos", target_os = "linux")))]
-    #[tokio::test]
-    async fn the_bot_s_browser_is_refused_while_it_is_not_declared() {
-        let (runner, dir) = runner();
-        let provision = json!({ "method": "provision", "botId": "b" });
-        assert!(frames(&runner, provision).await[0].get("value").is_some());
-        let page = json!({ "method": "pageBrowser", "botId": "b", "botName": "Ada",
-            "command": { "method": "Page.navigate", "params": { "url": "https://example.com/" } } });
-        assert_eq!(
-            frames(&runner, page).await,
-            vec![json!({ "error": NOT_HERE })]
-        );
-        let sign_in = json!({ "method": "pageBrowserSignIn", "botId": "b", "site": "example.com" });
-        assert_eq!(
-            frames(&runner, sign_in).await,
-            vec![json!({ "error": NOT_HERE })]
-        );
-        let cleared = json!({ "method": "pageBrowserCleared", "botId": "b" });
-        assert_eq!(
-            frames(&runner, cleared).await,
-            vec![json!({ "error": NOT_HERE })]
-        );
-        assert!(runner.browser_names().is_empty(), "no name was kept");
-        assert!(
-            !dir.join("data").join("browser-profiles").exists(),
-            "no profile was made"
-        );
-    }
-
     /// While the person signs in with a bot's browser, that bot runs no command here, and
-    /// stopping it leaves the browser alone. Unix only: Windows has no bot's browser, and the
-    /// command left running is a shell one.
+    /// stopping it leaves the browser alone. Unix only: Windows ends the commands (`mod windows`).
     #[cfg(unix)]
     #[tokio::test]
     async fn nothing_runs_while_the_person_signs_in_with_a_bot_s_browser() {
@@ -1356,7 +1386,6 @@ mod tests {
     /// The cleared mark goes only when the server says it has forgotten what the bot was allowed:
     /// not when the answer was queued here and the connection dropped before it left, nor when it
     /// was sent.
-    #[cfg(unix)]
     #[tokio::test]
     async fn the_cleared_mark_goes_only_once_the_server_has_forgotten() {
         let (runner, dir) = runner();
@@ -1426,7 +1455,6 @@ mod tests {
 
     /// A command that reached the start as a sign-in began is ended there, not left running
     /// unheld.
-    #[cfg(unix)]
     #[tokio::test]
     async fn a_command_starting_as_a_sign_in_begins_is_ended() {
         let (runner, dir) = runner();
@@ -1436,10 +1464,15 @@ mod tests {
             .browsers
             .mark_signing(&bot_key("c"), Some("example.com"));
         let ran = dir.join("ran");
-        let command = parse_command(&json!({
-            "argv": ["sh", "-c", format!("sleep 1; touch {}", ran.display())]
-        }))
-        .unwrap();
+        let argv = if cfg!(windows) {
+            let script = "Start-Sleep 1; New-Item $env:RAN";
+            ["powershell", "-NoProfile", "-Command", script].to_vec()
+        } else {
+            ["sh", "-c", "sleep 1; touch \"$RAN\""].to_vec()
+        };
+        let command =
+            parse_command(&json!({ "argv": argv, "env": { "RAN": ran.to_string_lossy() } }))
+                .unwrap();
         let (reply, mut call) = reply("r1");
         let home = runner.bot_home("b");
         runner
@@ -1769,6 +1802,113 @@ mod tests {
             assert_eq!(text.push(Some(&[0xE2]), &mut pipe), "");
             assert_eq!(text.push(None, &mut pipe), "\u{FFFD}");
             assert!(pipe.is_none());
+        }
+    }
+
+    #[cfg(windows)]
+    mod windows {
+        use super::*;
+
+        async fn provisioned(bots: &[&str]) -> Arc<Runner> {
+            let (runner, _dir) = runner();
+            for bot in bots {
+                let provision = json!({ "method": "provision", "botId": bot });
+                assert!(frames(&runner, provision).await[0].get("value").is_some());
+            }
+            runner
+        }
+
+        fn execute(bot: &str, argv: &[&str]) -> Value {
+            json!({ "method": "execute", "botId": bot, "runId": "run-1", "command": { "argv": argv } })
+        }
+
+        /// A command that ends at once and leaves another running.
+        const LEAVES: &[&str] = &[
+            "powershell",
+            "-NoProfile",
+            "-Command",
+            "Start-Process powershell '-NoProfile -Command Start-Sleep 300' -WindowStyle Hidden",
+        ];
+
+        /// The processes of every command tracked here.
+        fn running(runner: &Runner) -> Vec<u32> {
+            let jobs = JOBS.lock().unwrap();
+            let owned = runner.owned.lock().unwrap();
+            owned
+                .iter()
+                .filter_map(|owned| jobs.get(&owned.mark))
+                .flat_map(|job| job.processes())
+                .collect()
+        }
+
+        /// A command of `bot`'s that runs on, once it does.
+        async fn long(runner: &Arc<Runner>, bot: &str) -> tokio::task::JoinHandle<Vec<Value>> {
+            let before = running(runner).len();
+            let sleep = ["powershell", "-NoProfile", "-Command", "Start-Sleep 300"];
+            let (held, request) = (runner.clone(), execute(bot, &sleep));
+            let command = tokio::spawn(async move { frames(&held, request).await });
+            while running(runner).len() == before {
+                tokio::time::sleep(Duration::from_millis(20)).await;
+            }
+            command
+        }
+
+        /// Windows cannot hold a program safely (`hold_commands`): when the person starts to sign
+        /// in, every bot's command ends, and what an earlier one left running, before they are
+        /// asked; none starts until they are done.
+        #[tokio::test]
+        async fn a_sign_in_ends_every_command_here() {
+            let runner = provisioned(&["b", "c", "d"]).await;
+            frames(&runner, execute("d", LEAVES)).await;
+            assert!(!running(&runner).is_empty(), "the left program runs on");
+            let command = long(&runner, "c").await;
+            runner
+                .browsers
+                .mark_signing(&bot_key("b"), Some("example.com"));
+            assert_eq!(running(&runner), Vec::<u32>::new());
+            let refusal = "The person is signing in to example.com; wait until they are done.";
+            for bot in ["b", "c"] {
+                assert_eq!(
+                    frames(&runner, execute(bot, &["hostname"])).await,
+                    [json!({ "error": refusal })]
+                );
+            }
+            let told = command.await.unwrap();
+            let why = "command ended: the person is signing in to example.com; wait until they are done\n";
+            assert!(told.contains(&event("stderr", why)), "{told:?}");
+            assert!(told.contains(&json!({ "value": { "type": "exit", "code": 130 } })));
+            runner.browsers.mark_signing(&bot_key("b"), None);
+            let after = frames(&runner, execute("c", &["hostname"])).await;
+            assert!(after.contains(&json!({ "value": { "type": "exit", "code": 0 } })));
+        }
+
+        #[tokio::test]
+        async fn stopping_a_bot_ends_what_its_finished_commands_left() {
+            let runner = provisioned(&["b", "c"]).await;
+            for bot in ["b", "c"] {
+                frames(&runner, execute(bot, LEAVES)).await;
+            }
+            let before = running(&runner).len();
+            frames(&runner, json!({ "method": "stop", "botId": "b" })).await;
+            let left = running(&runner).len();
+            assert!(0 < left && left < before, "{left} of {before}");
+            runner.stop_all(true);
+            assert_eq!(running(&runner).len(), 0);
+        }
+
+        /// A browser's pipe can be inherited while it starts: a command waits until it has.
+        #[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+        async fn no_command_starts_while_a_browser_does() {
+            let runner = provisioned(&["b"]).await;
+            let browser = crate::stack_os::windows::starting();
+            let held = runner.clone();
+            let command =
+                tokio::spawn(async move { frames(&held, execute("b", &["hostname"])).await });
+            std::thread::sleep(Duration::from_millis(500));
+            assert!(running(&runner).is_empty() && !command.is_finished());
+            drop(browser);
+            let done = command.await.unwrap();
+            assert!(done.contains(&json!({ "value": { "type": "exit", "code": 0 } })));
         }
     }
 

@@ -22,7 +22,7 @@ use tokio::sync::oneshot;
 
 #[cfg(windows)]
 #[path = "stack_windows.rs"]
-mod windows;
+pub mod windows;
 
 /// How a process is asked to stop: Node takes TERM; Postgres takes INT, its fast shutdown.
 #[derive(Clone, Copy, Debug, PartialEq)]
@@ -225,6 +225,8 @@ pub async fn spawn(command: Command) -> io::Result<Child> {
             .spawn(move || {
                 for (mut command, runtime, answer) in receive {
                     let _inside = runtime.enter();
+                    #[cfg(windows)]
+                    let _alone = windows::starting();
                     let _ = answer.send(command.spawn().and_then(started));
                 }
             })

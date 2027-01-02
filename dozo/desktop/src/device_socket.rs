@@ -27,7 +27,7 @@ const REVOKED_HEADER: &str = "x-rakazo-device-revoked";
 const PING: Duration = Duration::from_secs(30);
 /// What this computer can do, sent on connecting so the server offers only these tools
 /// (`packages/adapters/src/dozo-device-capabilities.ts`): commands, and the bot's own browser
-/// when one is installed and `browser::DECLARED` (macOS and Linux). No screen control.
+/// when one is installed and `browser::DECLARED`. No screen control.
 const CAPABILITIES_HEADER: &str = "x-dozo-device-capabilities";
 
 /// Why the server ended this computer's pairing. `Some("session-ended")`: the sign-in that
@@ -351,8 +351,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
-    /// The bot's browser is declared only where the app has one (macOS, Linux) and a browser is
-    /// installed; Windows declares commands alone and has no browser.
+    /// The bot's browser is declared only where the app has one and a browser is installed.
     #[test]
     fn the_browser_is_declared_only_where_the_app_has_one() {
         assert_eq!(capabilities(true, true, false, &[]), "shell,browser");
@@ -373,17 +372,7 @@ mod tests {
             capabilities(false, false, true, &["a", "b"]),
             "shell,passwords,agent-ask,agent:a,agent:b"
         );
-        #[cfg(windows)]
-        {
-            const { assert!(!crate::browser::DECLARED) };
-            assert!(crate::browser::find().is_none());
-            let dir = std::env::temp_dir().join(format!("dozo-socket-win-{}", std::process::id()));
-            assert!(!Runner::new(dir.join("data"), dir.join("home")).browser_available());
-        }
-        #[cfg(any(target_os = "macos", target_os = "linux"))]
-        const {
-            assert!(crate::browser::DECLARED)
-        };
+        const { assert!(crate::browser::DECLARED) };
     }
 
     /// The header a connection sends says `passwords` only while the setting is on and the
@@ -433,7 +422,12 @@ mod tests {
             let vault: Option<Arc<dyn PasswordManager>> = found.then(|| Arc::new(Here) as _);
             let passwords = Passwords::new(None, vault);
             passwords.set_enabled(on);
-            let runner = Runner::with_passwords(dir.join("data"), dir.join("home"), passwords);
+            let runner = Runner::with_passwords(
+                dir.join("data"),
+                dir.join("data/browser-profiles"),
+                dir.join("home"),
+                passwords,
+            );
             let options = Options {
                 server,
                 token: "good".to_owned(),

@@ -589,7 +589,6 @@ mod tests {
             attach: tokio::sync::Mutex::default(),
             target: Mutex::new(Some("T".to_owned())),
             hidden: Mutex::default(),
-            #[cfg(unix)]
             child: Mutex::new(None),
         });
         let key = crate::device_run::bot_key("bot-1");

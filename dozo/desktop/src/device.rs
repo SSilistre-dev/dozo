@@ -106,6 +106,11 @@ struct State {
 impl Access {
     pub fn new(app: &AppHandle) -> tauri::Result<Self> {
         let root = app.path().app_data_dir()?.join("computers");
+        // On Windows the local folder: the other one can be copied to a company's server.
+        let profiles = app
+            .path()
+            .app_local_data_dir()?
+            .join("computers/browser-profiles");
         let home = app.path().home_dir()?;
         let vault = crate::password_manager::find()
             .map(|cli| Arc::new(cli) as Arc<dyn crate::password_manager::PasswordManager>);
@@ -115,7 +120,7 @@ impl Access {
             .join(crate::password_links::FILE);
         let passwords = crate::password_links::Passwords::new(Some(file), vault);
         passwords.set_prompt(Arc::new(crate::passwords_ui::DialogFill(app.clone())));
-        let runner = Runner::with_passwords(root, home, passwords);
+        let runner = Runner::with_passwords(root, profiles, home, passwords);
         #[cfg(unix)]
         crate::device_agent::attach(&runner, app);
         runner.set_sign_in_prompt(std::sync::Arc::new(crate::browser_signin::DialogPrompt(

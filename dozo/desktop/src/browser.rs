@@ -8,15 +8,13 @@
 //! the server. Downloads are refused.
 //!
 //! The browser ends with the app: on Linux the kernel ends it when the app ends however it ends
-//! (`stack_os::prepare`); everywhere the closed pipe ends it, and a profile's last browser is
-//! ended before the next one starts (`end_leftover`). Windows: not yet (`find` finds none).
+//! (`stack_os::prepare`), on Windows the system does, with everything it started
+//! (`browser_windows.rs`); everywhere the closed pipe ends it, and on macOS and Linux a profile's
+//! last browser is ended before the next one starts (`end_leftover`).
 //!
 //! The honest limit: anything running as this user, a bot's own commands included, can read the
 //! profile folder, and on Linux can open the browser's pipe through `/proc` and send it any
 //! command. The allowlist holds the server's channel, not this user's own programs.
-
-// Windows starts no browser yet, so the pipe and the launch are not used there.
-#![cfg_attr(windows, allow(dead_code))]
 
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
@@ -26,6 +24,17 @@ use std::time::Duration;
 
 use serde_json::{Map, Value, json};
 use tokio::sync::oneshot;
+
+#[cfg(windows)]
+#[path = "browser_windows.rs"]
+mod windows;
+
+#[cfg(unix)]
+use crate::stack_os::kill;
+#[cfg(unix)]
+use tokio::process::Child;
+#[cfg(windows)]
+use windows::{Child, kill, launch, private_folder};
 
 /// The commands the server may send, each with the parameters passed on. Anything else is
 /// refused, and so is any other parameter.
@@ -123,10 +132,10 @@ const EVENTS: &[&str] = &[
 const MAX_EVENTS: usize = 64;
 const ANSWER: Duration = Duration::from_secs(30);
 
-/// Whether this app has a browser for bots: on macOS and Linux. On Windows (no browser here yet)
-/// the app does not declare it to servers (`device_socket.rs`) and refuses a `pageBrowser` a server
-/// sends anyway, before any browser is looked for or started (`device_run.rs`).
-pub const DECLARED: bool = cfg!(any(target_os = "macos", target_os = "linux"));
+/// Whether this app has a browser for bots: on macOS, Windows and Linux. Elsewhere the app does
+/// not declare it to servers (`device_socket.rs`) and refuses a `pageBrowser` a server sends
+/// anyway, before any browser is looked for or started (`device_run.rs`).
+pub const DECLARED: bool = cfg!(any(target_os = "macos", windows, target_os = "linux"));
 
 /// Asks the person to sign in to a site in the bot's browser window; answers true once they say
 /// they are done, false when they cancel. Only the person can answer: nothing the server or the
@@ -143,6 +152,7 @@ const SIGN_IN_TIME: Duration = Duration::from_secs(15 * 60);
 
 pub const NO_BROWSER: &str = "No supported browser is installed on this computer.";
 const CLOSED: &str = "The bot's browser closed.";
+const UNGUARDED: &str = "The bot's browser was not started: this computer's settings send its traffic around the app's network guard.";
 pub const CLEARED: &str = "The person cleared this bot's browser; ask again before using it.";
 
 /// The browser this computer would start, if any: the first of Chrome, Edge, Brave and Chromium,
@@ -194,7 +204,7 @@ fn is_executable(path: &Path) -> bool {
 
 #[cfg(windows)]
 pub fn find() -> Option<PathBuf> {
-    None
+    windows::installed().next()
 }
 
 /// The arguments the browser starts with. Never Playwright's defaults that mark it as automated
@@ -213,6 +223,8 @@ fn arguments(profile: &Path, headless: bool, proxy: u16) -> Vec<String> {
         "--proxy-bypass-list=<-loopback>".to_owned(),
         "--force-webrtc-ip-handling-policy=disable_non_proxied_udp".to_owned(),
     ];
+    #[cfg(windows)]
+    args.extend(windows::ARGUMENTS.iter().map(|arg| (*arg).to_owned()));
     if headless {
         args.push("--headless=new".to_owned());
     }
@@ -605,8 +617,7 @@ struct Running {
     /// Values written into its pages from the person's password manager (`browser_fill.rs`),
     /// scrubbed from every answer until this browser ends.
     hidden: Mutex<Vec<fill::Held>>,
-    #[cfg(unix)]
-    child: Mutex<Option<tokio::process::Child>>,
+    child: Mutex<Option<Child>>,
 }
 
 impl Running {
@@ -787,23 +798,17 @@ impl Running {
     /// Ends the browser; true once it has ended, so its profile is free.
     async fn end_and_wait(&self) -> bool {
         self.pipe.close();
-        #[cfg(unix)]
-        {
-            let child = self.child.lock().unwrap().take();
-            if let Some(mut child) = child {
-                crate::stack_os::kill(&mut child);
-                let ended = tokio::time::timeout(Duration::from_secs(10), child.wait()).await;
-                return matches!(ended, Ok(Ok(_)));
-            }
-        }
-        true
+        let child = self.child.lock().unwrap().take();
+        let Some(mut child) = child else { return true };
+        kill(&mut child);
+        let ended = tokio::time::timeout(Duration::from_secs(10), child.wait()).await;
+        matches!(ended, Ok(Ok(_)))
     }
 
     fn end(&self) {
         self.pipe.close();
-        #[cfg(unix)]
         if let Some(mut child) = self.child.lock().unwrap().take() {
-            crate::stack_os::kill(&mut child);
+            kill(&mut child);
         }
     }
 }
@@ -1096,13 +1101,13 @@ impl Browsers {
         // A clear the app did not finish (it quit or crashed before the profile went) is
         // finished first: the browser never starts again on the old profile and its sign-ins.
         let (root, owned) = (self.root.clone(), key.to_owned());
+        let profile = self.profile(key);
         let _ = tokio::task::spawn_blocking(move || {
             let key = owned;
-            let profile = root.join(&key);
             if profile.exists() {
                 #[cfg(unix)]
                 end_leftover(&root.join(format!("{key}.pid")), &profile);
-                if std::fs::remove_dir_all(&profile).is_err() {
+                if !remove_profile(&profile) {
                     return;
                 }
             }
@@ -1444,20 +1449,15 @@ impl Browsers {
         // A browser that would not end keeps its profile: removing it under a running browser
         // could leave half of it written back.
         if forget_profile && ended {
-            let (root, key) = (self.root.clone(), key.to_owned());
+            let (root, key, profile) = (self.root.clone(), key.to_owned(), self.profile(key));
             let removed = tokio::task::spawn_blocking(move || {
-                let profile = root.join(&key);
-                let pid_file = root.join(format!("{key}.pid"));
                 // A browser an earlier app left on it (a crash) ends first, so it cannot write
                 // the profile back.
                 #[cfg(unix)]
-                end_leftover(&pid_file, &profile);
-                let gone = match std::fs::remove_dir_all(&profile) {
-                    Ok(()) => true,
-                    Err(error) => error.kind() == std::io::ErrorKind::NotFound,
-                };
+                end_leftover(&root.join(format!("{key}.pid")), &profile);
+                let gone = remove_profile(&profile);
                 if gone {
-                    let _ = std::fs::remove_file(&pid_file);
+                    let _ = std::fs::remove_file(root.join(format!("{key}.pid")));
                     // Its row in the menu goes with it; a profile that stayed keeps it, to try
                     // again.
                     let _ = std::fs::remove_file(root.join(format!("{key}.name")));
@@ -1484,27 +1484,39 @@ impl Browsers {
         }
     }
 
-    #[cfg(unix)]
+    /// The bot's profile folder. On Windows its name is the key's first 16 digits: under the
+    /// whole key the files a site's worker stores pass the 260 characters the browser can open.
+    fn profile(&self, key: &str) -> PathBuf {
+        let name = key.get(..16).filter(|_| cfg!(windows)).unwrap_or(key);
+        self.root.join(name)
+    }
+
     async fn start(&self, program: &Path, key: &str) -> Result<Running, String> {
-        let profile = self.root.join(key);
+        let profile = self.profile(key);
         private_folder(&self.root).map_err(|_| "The bot's browser profile could not be made")?;
         private_folder(&profile).map_err(|_| "The bot's browser profile could not be made")?;
+        #[cfg(unix)]
         let pid_file = self.root.join(format!("{key}.pid"));
-        let (pid, marked) = (pid_file.clone(), profile.clone());
-        let _ = tokio::task::spawn_blocking(move || end_leftover(&pid, &marked)).await;
+        #[cfg(unix)]
+        {
+            let (pid, marked) = (pid_file.clone(), profile.clone());
+            let _ = tokio::task::spawn_blocking(move || end_leftover(&pid, &marked)).await;
+        }
         // Written once what an earlier app left has ended, so it cannot write over them.
         no_saved_logins(&profile).map_err(|_| "The bot's browser profile could not be made")?;
-        let proxy = {
+        let (port, check, mut checked) = {
             let mut proxy = self.proxy.lock().await;
             if proxy.is_none() {
                 let started = crate::browser_proxy::Proxy::start(self.local_hosts.clone()).await;
                 *proxy = Some(started.map_err(|_| "The bot's browser could not start".to_owned())?);
             }
-            proxy.as_ref().map_or(0, |proxy| proxy.port)
+            let proxy = proxy.as_ref().ok_or(CLOSED)?;
+            (proxy.port, proxy.check.clone(), proxy.checked.subscribe())
         };
-        let (child, pipe) = launch(program, &arguments(&profile, self.headless, proxy))
+        let (child, pipe) = launch(program, &arguments(&profile, self.headless, port))
             .await
             .map_err(|_| "The bot's browser could not start".to_owned())?;
+        #[cfg(unix)]
         if let Some(pid) = child.id() {
             let _ = std::fs::write(&pid_file, pid.to_string());
         }
@@ -1515,16 +1527,28 @@ impl Browsers {
             hidden: Mutex::default(),
             child: Mutex::new(Some(child)),
         };
-        if let Err(error) = harden(&running.pipe).await {
+        let ready = async {
+            harden(&running.pipe).await?;
+            // The browser's own word is not taken for it that it goes through the proxy: a policy
+            // of this computer's administrator sets another, or none, over the argument given.
+            let page = running.page(self.local).await?;
+            let ask =
+                format!("void fetch('http://{check}/', {{ mode: 'no-cors' }}).catch(() => 0)");
+            let ask = json!({ "expression": ask });
+            running
+                .pipe
+                .call("Runtime.evaluate", ask, Some(&page))
+                .await?;
+            match tokio::time::timeout(Duration::from_secs(10), checked.changed()).await {
+                Ok(Ok(())) => Ok(()),
+                _ => Err(UNGUARDED.to_owned()),
+            }
+        };
+        if let Err(error) = ready.await {
             running.end();
             return Err(error);
         }
         Ok(running)
-    }
-
-    #[cfg(windows)]
-    async fn start(&self, _program: &Path, _key: &str) -> Result<Running, String> {
-        Err(NO_BROWSER.to_owned())
     }
 }
 
@@ -1715,7 +1739,6 @@ fn hide_off_web_entries(history: &mut Value, local: bool) {
     }
 }
 
-/// A folder only this user can open.
 /// The bot's browser offers to save no password and fills in no saved address or card: its
 /// profile's preferences say so before every start (Chrome keeps what else is there). What the
 /// person types while signing in stays in the site's cookies only.
@@ -1733,7 +1756,10 @@ fn no_saved_logins(profile: &Path) -> std::io::Result<()> {
         ("profile", "password_manager_enabled"),
         ("autofill", "profile_enabled"),
         ("autofill", "credit_card_enabled"),
-    ] {
+    ]
+    .iter()
+    .chain(NO_ACCOUNT)
+    {
         let place = if section.is_empty() {
             &mut preferences
         } else {
@@ -1748,6 +1774,15 @@ fn no_saved_logins(profile: &Path) -> std::io::Result<()> {
     std::fs::write(&file, preferences.to_string())
 }
 
+/// Edge on Windows also signs its profiles in with the account this Windows uses, and so would
+/// bring the person's own passwords and history into the bot's. Not in the bot's.
+const NO_ACCOUNT: &[(&str, &str)] = if cfg!(windows) {
+    &[("signin", "allowed"), ("signin", "allowed_on_next_startup")]
+} else {
+    &[]
+};
+
+/// A folder only this user can open.
 #[cfg(unix)]
 fn private_folder(path: &Path) -> std::io::Result<()> {
     use std::os::unix::fs::{DirBuilderExt, PermissionsExt};
@@ -1758,10 +1793,17 @@ fn private_folder(path: &Path) -> std::io::Result<()> {
     std::fs::set_permissions(path, std::fs::Permissions::from_mode(0o700))
 }
 
-/// Windows has no bot's browser: nothing is kept there.
-#[cfg(windows)]
-fn private_folder(_path: &Path) -> std::io::Result<()> {
-    Err(std::io::ErrorKind::Unsupported.into())
+/// Removes a profile whose browser has ended; true once it is gone. Windows refuses while another
+/// program reads a file in it (a virus scanner looks at each one just written), so it is tried
+/// again there for up to five seconds.
+fn remove_profile(profile: &Path) -> bool {
+    for _ in 0..if cfg!(windows) { 50 } else { 0 } {
+        if std::fs::remove_dir_all(profile).is_ok() || !profile.exists() {
+            return true;
+        }
+        std::thread::sleep(Duration::from_millis(100));
+    }
+    std::fs::remove_dir_all(profile).is_ok() || !profile.exists()
 }
 
 /// Ends the browser an earlier app left on this profile (a crash on macOS), so the new one is not
@@ -1793,6 +1835,7 @@ fn command_line(pid: u32) -> Option<String> {
 }
 
 /// The variables a browser on the desktop needs.
+#[cfg(unix)]
 const BROWSER_ENV: &[&str] = &[
     "PATH",
     "HOME",
@@ -1861,7 +1904,7 @@ async fn launch(
     Ok((child, Pipe::start(Box::new(to_browser), from_browser)))
 }
 
-#[cfg(all(test, unix))]
+#[cfg(test)]
 #[path = "browser_e2e.rs"]
 mod e2e;
 
@@ -2324,7 +2367,6 @@ mod tests {
 
     /// The person clears a bot's browser: its sign-in ends, its profile and name go, the list is
     /// told, and the server's next question finds it cleared.
-    #[cfg(unix)]
     #[tokio::test]
     async fn clearing_a_bot_s_browser_forgets_it_here_and_tells_the_server() {
         let dir = std::env::temp_dir().join(format!("dozo-browser-clear-{}", std::process::id()));
@@ -2350,12 +2392,12 @@ mod tests {
                 (k2.clone(), "bo".to_owned())
             ]
         );
-        std::fs::create_dir_all(dir.join(&k1).join("Default")).unwrap();
+        std::fs::create_dir_all(browsers.profile(&k1).join("Default")).unwrap();
         browsers.mark_signing(&k1, Some("x.com"));
         assert!(!browsers.cleared(&k1));
         assert!(browsers.clear(&k1).await);
         assert!(browsers.signing_site(&k1).is_none());
-        assert!(!dir.join(&k1).exists(), "the profile stayed");
+        assert!(!browsers.profile(&k1).exists(), "the profile stayed");
         assert_eq!(browsers.named(), vec![(k2.clone(), "bo".to_owned())]);
         assert!(browsers.cleared(&k1));
         assert!(!browsers.cleared(&k2));
@@ -2365,7 +2407,7 @@ mod tests {
         let page =
             json!({ "method": "Page.navigate", "params": { "url": "https://example.com/" } });
         assert_eq!(browsers.handle(&k1, &page).await.unwrap_err(), CLEARED);
-        assert!(!dir.join(&k1).exists() && browsers.cleared(&k1));
+        assert!(!browsers.profile(&k1).exists() && browsers.cleared(&k1));
         // Nor does it bring the row back.
         browsers.remember_name(&k1, "Ada");
         assert_eq!(browsers.named(), vec![(k2.clone(), "bo".to_owned())]);
@@ -2378,27 +2420,41 @@ mod tests {
     }
 
     /// A profile that could not be removed keeps its row, to try again, and the clear says so.
-    #[cfg(unix)]
     #[tokio::test]
     async fn a_profile_that_stays_keeps_its_row() {
-        use std::os::unix::fs::PermissionsExt;
         let dir = std::env::temp_dir().join(format!("dozo-browser-stays-{}", std::process::id()));
         let browsers = Browsers::with(dir.clone(), None, true);
         let key = "d".repeat(64);
         browsers.remember_name(&key, "Ada");
-        let locked = dir.join(&key).join("locked");
+        let locked = browsers.profile(&key).join("locked");
         std::fs::create_dir_all(&locked).unwrap();
         std::fs::write(locked.join("file"), b"x").unwrap();
-        std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o500)).unwrap();
+        #[cfg(unix)]
+        let mode = |mode| {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(mode)).unwrap();
+        };
+        #[cfg(unix)]
+        mode(0o500);
+        // Another program has the file open, and lets no one remove it.
+        #[cfg(windows)]
+        let held = std::os::windows::fs::OpenOptionsExt::share_mode(
+            std::fs::OpenOptions::new().read(true),
+            0,
+        )
+        .open(locked.join("file"))
+        .unwrap();
         assert!(!browsers.clear(&key).await, "the clear did not finish");
         assert_eq!(browsers.named(), vec![(key.clone(), "Ada".to_owned())]);
-        std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o700)).unwrap();
+        #[cfg(unix)]
+        mode(0o700);
+        #[cfg(windows)]
+        drop(held);
         let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// While a clear is still ending the browser and removing its profile, the server's
     /// `forgotten` takes no mark and nothing of that bot starts.
-    #[cfg(unix)]
     #[tokio::test]
     async fn nothing_starts_while_a_clear_is_still_under_way() {
         let dir = std::env::temp_dir().join(format!("dozo-browser-under-{}", std::process::id()));
@@ -2431,31 +2487,32 @@ mod tests {
 
     /// A clear the app did not finish (it quit before the profile went) is finished before the
     /// mark goes: the browser never starts again on the old profile.
-    #[cfg(unix)]
     #[tokio::test]
     async fn an_unfinished_clear_is_finished_before_the_mark_goes() {
         let dir =
             std::env::temp_dir().join(format!("dozo-browser-unfinished-{}", std::process::id()));
         let browsers = Browsers::with(dir.clone(), None, true);
         let key = "f".repeat(64);
-        std::fs::create_dir_all(dir.join(&key).join("Default")).unwrap();
-        std::fs::write(dir.join(&key).join("Default/Cookies"), b"signed in").unwrap();
+        std::fs::create_dir_all(browsers.profile(&key).join("Default")).unwrap();
+        std::fs::write(browsers.profile(&key).join("Default/Cookies"), b"signed in").unwrap();
         std::fs::write(dir.join(format!("{key}.cleared")), b"").unwrap();
         browsers.take_cleared(&key).await;
-        assert!(!dir.join(&key).exists(), "the old profile went first");
+        assert!(
+            !browsers.profile(&key).exists(),
+            "the old profile went first"
+        );
         assert!(!browsers.cleared(&key));
         let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// Two `forgotten` at once: the one that finds the other under way leaves the mark, and no
     /// browser starts until the first is done.
-    #[cfg(unix)]
     #[tokio::test]
     async fn a_forgotten_that_finds_another_under_way_leaves_it() {
         let dir = std::env::temp_dir().join(format!("dozo-browser-twice-{}", std::process::id()));
         let browsers = Arc::new(Browsers::with(dir.clone(), None, true));
         let key = "8".repeat(64);
-        std::fs::create_dir_all(dir.join(&key)).unwrap();
+        std::fs::create_dir_all(browsers.profile(&key)).unwrap();
         std::fs::write(dir.join(format!("{key}.cleared")), b"").unwrap();
         // The first holds the start lock a moment, as it would while it looks.
         let starting = browsers.starting.lock().await;
@@ -2472,33 +2529,35 @@ mod tests {
             browsers.cleared(&key),
             "a forgotten that finds a clear under way leaves the mark"
         );
-        assert!(dir.join(&key).exists());
+        assert!(browsers.profile(&key).exists());
         browsers.end_clearing(&key);
         browsers.take_cleared(&key).await;
-        assert!(!browsers.cleared(&key) && !dir.join(&key).exists());
+        assert!(!browsers.cleared(&key) && !browsers.profile(&key).exists());
         let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// A `forgotten` that comes again, once the mark is gone (another run of the bot asked too),
     /// leaves the profile the browser has used since alone.
-    #[cfg(unix)]
     #[tokio::test]
     async fn a_forgotten_without_a_mark_touches_no_profile() {
         let dir = std::env::temp_dir().join(format!("dozo-browser-nomark-{}", std::process::id()));
         let browsers = Browsers::with(dir.clone(), None, true);
         let key = "9".repeat(64);
-        std::fs::create_dir_all(dir.join(&key).join("Default")).unwrap();
-        std::fs::write(dir.join(&key).join("Default/Cookies"), b"signed in again").unwrap();
+        std::fs::create_dir_all(browsers.profile(&key).join("Default")).unwrap();
+        std::fs::write(
+            browsers.profile(&key).join("Default/Cookies"),
+            b"signed in again",
+        )
+        .unwrap();
         browsers.take_cleared(&key).await;
         assert!(
-            dir.join(&key).join("Default/Cookies").exists(),
+            browsers.profile(&key).join("Default/Cookies").exists(),
             "the profile stayed"
         );
         let _ = std::fs::remove_dir_all(&dir);
     }
 
     /// A clear waits for a browser that is starting, and the start then finds it cleared.
-    #[cfg(unix)]
     #[tokio::test]
     async fn a_clear_holds_starts_until_it_is_done() {
         let dir = std::env::temp_dir().join(format!("dozo-browser-hold-{}", std::process::id()));
@@ -2521,7 +2580,6 @@ mod tests {
     }
 
     /// Only what reads as itself is kept of a name, and only a bot's key names a browser.
-    #[cfg(unix)]
     #[tokio::test]
     async fn names_show_as_they_are_and_only_bots_keys_count() {
         let dir = std::env::temp_dir().join(format!("dozo-browser-names-{}", std::process::id()));

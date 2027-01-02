@@ -391,9 +391,12 @@ account and connects to it; the web app's settings then list it under Computers 
   touched. There is no reliable way to tell an app the person now uses from a bot's own process.
   What a command hands to another manager is out of reach on every system: `systemd-run --user`,
   launchd, cron, `at`, a login item, or a process that clears its environment and leaves the group.
-  On macOS, `setsid` and a double fork escape as well; on Windows, the process tree is stopped only
-  while the command itself still runs. A finished command's leftovers are tracked (at most 256)
-  and forgotten within a second of ending.
+  On macOS, `setsid` and a double fork escape as well. On Windows each command runs in a job
+  object of its own, which holds everything it starts and nothing can leave: every stop ends all
+  of it, a timeout and a dropped connection too, and the system ends it with the app however the
+  app ends. What a command asks another program there to start (the Task Scheduler, WMI, the
+  desktop) is out of reach. A finished command's leftovers are tracked (at most 256) and forgotten
+  within a second of ending.
 - The server's rules stay upstream's: only chats the person starts with their own bots reach this
   computer, never routines or other people's messages, and the first command in each Space asks
   in the chat first.
@@ -425,8 +428,8 @@ account and connects to it; the web app's settings then list it under Computers 
 
 ## The bot's own browser
 
-On macOS and Linux, when Chrome, Edge, Brave or Chromium is installed (`browser::DECLARED`); not on
-Windows, which declares commands alone.
+On macOS, Windows and Linux, when Chrome, Edge, Brave or (not on Windows) Chromium is installed. On
+Windows, Edge, which comes with it, is enough.
 
 To use this browser with a bot that also has a cloud computer, update both the server and
 the desktop app. Then follow these steps.
@@ -478,8 +481,14 @@ into it.
   per-command approval.
 - The browser is looked for only where the system installs it (`/Applications` on macOS; `/opt`
   and `/usr/bin` on Linux, the first of Chrome, Edge, Brave and Chromium), never on `PATH` or in
-  the home folder. It starts with only the variables a desktop browser needs, so nothing like
-  `CHROMIUM_FLAGS` or `LD_PRELOAD` adds to it.
+  the home folder. On Windows that is the two Program Files folders, as the system names them and
+  not as a variable does, the first of Chrome, Brave and Edge: a Chrome or Brave installed for one
+  user alone is in that user's own folder and is passed over. It starts with only the variables a
+  desktop browser needs, so nothing like `CHROMIUM_FLAGS`, `LD_PRELOAD` or `SSLKEYLOGFILE` adds to
+  it.
+- On Windows (`src/browser_windows.rs`) the bot's browser is also kept from this computer's
+  accounts: Edge would otherwise sign any profile in to Microsoft's sites with the account Windows
+  uses, and no browser answers a site that asks for the Windows user name and password by itself.
 - The server side (`packages/adapters/src/dozo-device-browser.ts`): `pageBrowser` requests,
   each one DevTools command, give the bot its usual `browser_navigate`, `browser_snapshot` and
   `browser_act` with the same results as on its own computer, built from the page's accessibility
@@ -514,7 +523,11 @@ into it.
   page, screenshot, input, navigation or history); no bot runs a new command on this computer (one
   starting in that instant is ended), and the commands already running here, any bot's, are held
   (their process groups stopped, and on Linux also what they started outside them) and let go
-  after, since a command could read the screen. Stopping the bot leaves its browser open
+  after, since a command could read the screen. On Windows they are ended instead, before the
+  dialog opens, and the dialog adds "Any programs the bots had started on this computer were
+  closed.": a program held there keeps its windows and keyboard hooks, and would read the keys the
+  person typed meanwhile once let go. The bot is told its command ended because of the sign-in. An
+  app a bot had opened for the person goes too. Stopping the bot leaves its browser open
   meanwhile; deleting it ends the sign-in. When they answer, the bot gets a new blank tab
   and every other page of its browser closes: the sign-in's tab with its history and whatever it
   was starting (a timer, a form, a refresh, a "Redirecting…" page sending back a code), and every
@@ -543,7 +556,8 @@ into it.
   is kept with the thread's run history and not redacted (text is); it goes when the thread does.
 - The connection is the browser's debugging pipe (`--remote-debugging-pipe`), never a port:
   nothing listens on TCP, so nothing on the network and no program running as another user can
-  connect to it.
+  connect to it. On Windows the browser inherits the pipe's two ends and no other handle of the
+  app's, and no command of a bot's starts while one could inherit them.
 - Only the commands in `ALLOWED` pass, with only the parameters listed there, and only to the
   bot's one page: reading the accessibility tree, the page's boxes, mouse, keys and text, going to
   a website, back and forward, and screenshots of the visible page. Refused before they reach the
@@ -569,8 +583,11 @@ into it.
   more on a connection it used (measured), which the proxy closes so the request comes again
   through the check. At most 256 connections at once for all bots together: one past that is
   closed at once, so that request fails in the page; one idle for five minutes is closed. When this
-  computer's networks cannot be read (and on Windows, which has no browser yet), nothing outside
-  is let through. The address the bot opens is checked the same way first.
+  computer's networks cannot be read, nothing outside is let through. The address the bot opens is
+  checked the same way first. A policy of the computer's administrator can set a browser another
+  proxy, or none: before the bot gets its page the app has the browser ask for a name only the
+  proxy knows, and a browser whose question does not arrive there is ended ("The bot's browser was
+  not started: this computer's settings send its traffic around the app's network guard.").
 - While the bot's tab shows anything else (the person sent it to the browser's own pages or a
   file), only going to a website works, and its history and events leave such addresses out. The
   bot's tab is the one the browser opened with; once the person closes it, the bot always gets a
@@ -591,7 +608,9 @@ into it.
   unencrypted (`--enable-automation`, `--use-mock-keychain`, `--password-store=basic`), no `--app`
   or kiosk mode.
 - Profiles live in the app's data folder, `computers/browser-profiles/<bot>`, open to this user
-  only (mode 700). Deleting the bot ends its browser, waits for it, then deletes its profile; a
+  only (mode 700). On Windows that is the local data folder (`%LOCALAPPDATA%\dev.ssilistre.dozo`),
+  which Windows copies to no server, and the folder's permissions name this user alone, not
+  administrators (who can still take it over, as root can elsewhere). Deleting the bot ends its browser, waits for it, then deletes its profile; a
   browser that would not end keeps it. A bot deleted while this computer was offline keeps its
   profile until a later sweep (not built yet).
 - Taking answers back and signing a bot out: the Dozo menu, and so Settings, has "Clear Ada's
@@ -616,8 +635,10 @@ into it.
   show it there, without invisible, filler or direction-changing characters; two bots of one name
   are told apart by the first eight characters of their key.
 - The browser ends when access is turned off, the bot is stopped, or the app quits. On Linux it
-  also ends with a crashed app (`PR_SET_PDEATHSIG`); elsewhere the closed pipe ends it, and the
-  next start on that profile ends what is left first. A dropped connection keeps it open.
+  also ends with a crashed app (`PR_SET_PDEATHSIG`), and on Windows the system ends it then with
+  everything it started (a job object, which nothing in it can leave); on macOS the closed pipe ends
+  it, and the next start on that profile ends what is left first. A dropped connection keeps it
+  open.
 - What stays possible, in plain words:
   - A site the bot may act on gets everything the bot types there.
   - A site the person allowed can pass the bot on to another site (a redirect, a link, a form)
@@ -635,7 +656,9 @@ into it.
     fail meanwhile.
   - On macOS, what a command started outside its own process group keeps running during a
     sign-in; on Linux, one started in the very instant its command ends can be missed. If the app
-    crashes during a sign-in, the commands it held stay stopped until they are ended.
+    crashes during a sign-in, the commands it held stay stopped until they are ended. On Windows,
+    what a command asked another program to start (the Task Scheduler, WMI, the desktop) keeps
+    running during a sign-in.
   - The bot can reach your home router's admin page through the router's public address, once
     a card for that address, or for a name that leads to it, was allowed.
   - A screenshot shows everything on the allowed page, frames of other sites it embeds included,
@@ -646,12 +669,14 @@ into it.
   Synthetic keys did not reach the browser's shortcuts in Chrome 158 on Linux (measured); they are
   refused anyway, and macOS was not measured. On macOS the pipe is made and then marked close-on-exec, so a command
   started in that instant could inherit it. `/Applications` is writable by admin accounts. A
-  stopped bot starts no browser. A Snap Chromium is passed over. Windows: not yet.
+  stopped bot starts no browser. A Snap Chromium is passed over.
 - Proof: `tests/stack_e2e_native.sh` step 0, on Linux in a real window under Xvfb and on macOS,
-  with the browser on the runner: the page tools, refusals, the guard in windows, added frames,
+  with the browser on the runner, and `tests/browser_e2e_windows.ps1` on Windows, in real windows
+  of Chrome and of Edge: the page tools, refusals, the guard in windows, added frames,
   a frame of another site and the older full screen, nothing reaching this computer through a
   picture, a script's request, a form, a redirect or a rebound name, a tab moved off the web or
-  closed, the profile, no TCP port, ending with a killed app and with a deleted bot.
+  closed, the profile, no TCP port, ending with a killed app and with a deleted bot. On Windows
+  also: a covered and a minimized window, a proxy policy, and Microsoft's sign-in pages.
 
 ## Password manager
 
@@ -979,7 +1004,8 @@ compiled and tested by the workflows under "Windows" and "Linux".
 The same app, built on a GitHub Actions Windows runner: nothing here builds it on a Mac. It
 compiles and packages there, and the unit tests pass there. Nobody has run the installed app on
 Windows yet, so treat everything below as untested until someone does, except the server on this
-computer, which CI runs end to end without a window.
+computer, which CI runs end to end without a window, and the bot's own browser, which CI runs
+with a real Chrome and Edge.
 
 - The server on this computer: `tests/stack_e2e_windows.ps1`, the `Desktop stack e2e windows` job
   of `dozo-server-bundle`, runs the app's own code against the Windows bundle that run built:
@@ -1010,6 +1036,9 @@ computer, which CI runs end to end without a window.
 - WebView2: the app draws with Microsoft Edge WebView2, which Windows 11 has built in. Where it
   is missing (some Windows 10 installs), the installer downloads Microsoft's bootstrapper and
   installs it, so that computer needs an internet connection during setup.
+- The bot's own browser: `tests/browser_e2e_windows.ps1`, the `Bot browser e2e windows` job of
+  `dozo-desktop-windows` ("The bot's own browser" above says what it proves). Last line: `DESKTOP
+  BROWSER E2E (windows): PASS|FAIL`.
 - Differences from macOS (`tauri.windows.conf.json`, `#[cfg(windows)]` in `src/`): one short
   menu in the window (Settings… Ctrl+, / Change Server… / Reload Ctrl+R / Quit); the local screens are served
   from `http://tauri.localhost`; `src/frames.rs` is not needed, because the web view asks the
@@ -1155,7 +1184,8 @@ only on the Mac that built it; a downloaded copy is blocked by Gatekeeper.
   window position; under `devices/`, per server, the account this computer is allowed for and
   whether a revoke is pending (Windows and Linux: the config folders named above). The device
   token is in the system keyring under `dev.ssilistre.dozo`. Each bot's own folder is under
-  `computers/` in the app's data folder (the same folder on macOS, `~/.local/share/dev.ssilistre.dozo/` on Linux).
+  `computers/` in the app's data folder (the same folder on macOS, `~/.local/share/dev.ssilistre.dozo/` on Linux);
+  on Windows the bots' browser profiles are under `computers\` in `%LOCALAPPDATA%\dev.ssilistre.dozo\`.
 - `local-server/` in the app's local data folder: the server on this computer, installed and with its
   database ("The server on this computer").
 - `~/Library/WebKit/dev.ssilistre.dozo/` and `~/Library/HTTPStorages/dev.ssilistre.dozo.binarycookies`:
