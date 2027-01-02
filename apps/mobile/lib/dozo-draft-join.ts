@@ -1,4 +1,6 @@
-import type { ComposerDraft } from "./composer/composer-draft";
+import type { ComposerMentionBinding } from "@rakazo/core";
+
+type Draft = { text: string; bindings: ComposerMentionBinding[] };
 
 /**
  * A bot's chat can open before its thread is known (no saved copy, no connection). What is typed
@@ -6,7 +8,7 @@ import type { ComposerDraft } from "./composer/composer-draft";
  * known both belong in the one box: the older text first, so the cursor stays after what was just
  * typed.
  */
-export function dozoJoinDrafts(older: ComposerDraft | undefined, typed: ComposerDraft) {
+export function dozoJoinDrafts(older: Draft | undefined, typed: Draft): Draft {
   if (!older) return typed;
   // Joined before, and only the delete of the typed copy failed.
   if (older.text === typed.text || older.text.endsWith(`\n${typed.text}`)) return older;
