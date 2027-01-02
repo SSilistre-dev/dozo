@@ -61,7 +61,9 @@ test("chat: a message gets the model's reply; a tool call waits for approval and
     await composer.press("Enter");
     const allow = page.getByRole("button", { name: /^Allow/ }).first();
     await expect(allow).toBeVisible({ timeout: 60_000 });
-    await expect(replies.filter({ hasText: "The offline test model saw the tool finish." })).toHaveCount(0);
+    await expect(
+      replies.filter({ hasText: "The offline test model saw the tool finish." }),
+    ).toHaveCount(0);
     await allow.click();
     // The allowed card carries the red seal, decoration beside its own words: its two characters
     // legible inside the frame, not spilled out of it.
@@ -181,30 +183,26 @@ test("Apps: the integrations window opens, switches category, every logo loads",
   await expect(dialog.getByRole("button", { name: /^Add (?!custom)/ }).first()).toBeVisible();
   await pickIntegrationCategory(page);
   await expect(dialog.getByRole("button", { name: /^Add (?!custom)/ }).first()).toBeVisible();
-  const logos = dialog.locator("img");
+  // The intersection observer swaps placeholders for images after a category change.
+  // Check the same visible set for presence, loading and decoding on each attempt.
   await expect
-    .poll(() =>
-      logos.evaluateAll(
-        (all) =>
-          // The tiles in view; the rest load lazily as the list scrolls.
-          all.filter((img) => {
-            const box = img.getBoundingClientRect();
-            const shown = box.bottom > 0 && box.top < window.innerHeight;
-            return shown && !(img as HTMLImageElement).complete;
-          }).length,
-      ),
+    .poll(
+      () =>
+        dialog.locator("img").evaluateAll((images: HTMLImageElement[]) => {
+          const visible = images.filter((image) => {
+            const box = image.getBoundingClientRect();
+            return box.bottom > 0 && box.top < window.innerHeight;
+          });
+          return {
+            shown: visible.length > 0,
+            broken: visible
+              .filter((image) => !image.complete || image.naturalWidth === 0)
+              .map((image) => image.src),
+          };
+        }),
+      { message: "logos that did not load" },
     )
-    .toBe(0);
-  const broken = await logos.evaluateAll((all) =>
-    all
-      .filter((img) => {
-        const box = img.getBoundingClientRect();
-        const shown = box.bottom > 0 && box.top < window.innerHeight;
-        return shown && (img as HTMLImageElement).naturalWidth === 0;
-      })
-      .map((img) => (img as HTMLImageElement).src),
-  );
-  expect(broken, "logos that did not load").toEqual([]);
+    .toEqual({ shown: true, broken: [] });
 });
 
 const SECTIONS = [

@@ -1,7 +1,10 @@
 import { i18n } from "@lingui/core";
 import { messages as tr } from "@rakazo/i18n/locales/tr/messages.po";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { probeDozoServer, SERVER_PROBE_TIMEOUT_MS, wwwAlternative } from "./dozo-server-probe";
+import { probeApiBase } from "./api/endpoint";
+import { resolveDozoServer, SERVER_PROBE_TIMEOUT_MS, wwwAlternative } from "./dozo-server-probe";
+
+const probeDozoServer = resolveDozoServer.bind(null, probeApiBase);
 
 const CAPABILITIES = { sso: null, passwordAuth: true, passwordReset: false, resetUrl: null };
 
@@ -69,6 +72,27 @@ describe("probeDozoServer", () => {
     const { fetchImpl, calls } = server(healthy("https://dozo.example"));
     await probeDozoServer("dozo.example", fetchImpl, { "x-gate": "1" });
     expect(calls[0]?.init).toMatchObject({ redirect: "error", headers: { "x-gate": "1" } });
+  });
+
+  it("reopens a saved server offline but still validates its address", async () => {
+    const { fetchImpl, calls } = server({});
+    const saved = { apiBase: "https://dozo.example" };
+    expect(await probeDozoServer(saved, fetchImpl, { "x-gate": "1" })).toEqual({
+      ok: true,
+      url: saved.apiBase,
+    });
+    expect(await probeDozoServer({ apiBase: "http://dozo.example" }, fetchImpl)).toMatchObject({
+      ok: false,
+    });
+    expect(calls).toHaveLength(0);
+  });
+
+  it("never offers custom headers to a www alternative", async () => {
+    const { fetchImpl, calls } = server(healthy("https://www.dozo.example"));
+    expect(await probeDozoServer("dozo.example", fetchImpl, { "x-gate": "1" })).toMatchObject({
+      ok: false,
+    });
+    expect(calls.map((call) => call.url)).toEqual(["https://dozo.example/api/auth/capabilities"]);
   });
 
   it("uses the address with www. when only that one answers, and without it the other way", async () => {

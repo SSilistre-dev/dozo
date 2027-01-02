@@ -2551,6 +2551,14 @@ footer {
   .web {
     display: block;
   }
+  #get:target {
+    display: flex;
+    flex-wrap: wrap;
+    scroll-margin-top: calc(100svh - 144px);
+  }
+  .dl.store ~ #get .ios {
+    display: none;
+  }
   .stage {
     width: calc(100% - 40px);
     margin-top: 68px;

@@ -13,6 +13,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 vi.mock("../../lib/query/rpc", () => {
   const rpc = {
     computer: { homeVersions: vi.fn(async () => []) },
+    routines: { list: vi.fn(async () => []) },
     bots: {
       get: vi.fn(async () => null),
       update: vi.fn(),
@@ -26,6 +27,7 @@ vi.mock("../../lib/query/rpc", () => {
       list: vi.fn(async () => []),
       forRole: vi.fn(async () => []),
     },
+    dozoModelPool: { get: vi.fn(async () => ({ rests: [] })) },
     dozoBotModelBackups: { get: vi.fn(async () => ({ backups: [] })) },
     botAvatars: { generation: vi.fn(async () => ({ available: false })) },
     spacePolicy: {
@@ -42,7 +44,10 @@ vi.mock("../../lib/query/rpc", () => {
 });
 vi.mock("@lingui/react/macro", () => {
   const t = (parts: TemplateStringsArray, ...values: unknown[]) => String.raw(parts, ...values);
-  return { useLingui: () => ({ t }), Trans: ({ children }: { children: ReactNode }) => children };
+  return {
+    useLingui: () => ({ t, i18n: { locale: "en" } }),
+    Trans: ({ children }: { children: ReactNode }) => children,
+  };
 });
 vi.mock("../../components/billing/SubscriptionGate", () => ({
   useBilling: () => ({ status: null }),

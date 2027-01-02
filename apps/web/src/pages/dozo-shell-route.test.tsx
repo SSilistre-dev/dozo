@@ -126,7 +126,7 @@ function RosterShell() {
     navigationRevision,
     overlayRevision,
     closeMobileSidebar: () => {},
-    beginSpaceSwitch: roster.beginSpaceSwitch,
+    roster,
   });
   useLayoutEffect(() => {
     openSpaceChatRef.current = openSpaceChat;

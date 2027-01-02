@@ -30,12 +30,12 @@ export function WhenQueriesExist({
   return useContext(QueryClientContext) ? <WithStatus>{children}</WithStatus> : null;
 }
 
-/** The third way beside Bot and Upload; absent unless drawing is on offer. */
-export function DozoAvatarGenerateTab() {
+/** Keep the last picture or refusal attached to the selected tab until the user leaves. */
+export function DozoAvatarGenerateTab({ active = false }: { active?: boolean }) {
   return (
     <WhenQueriesExist>
       {(available) =>
-        available ? (
+        available || active ? (
           <TabsTrigger value={DOZO_AVATAR_GENERATE_TAB} className="rounded-full px-3 text-label">
             <Trans>Generate</Trans>
           </TabsTrigger>

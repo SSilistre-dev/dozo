@@ -6,6 +6,7 @@ import {
 import { describe, expect, it, vi } from "vitest";
 import { planComputerSize } from "./billing/computer-sizes.js";
 import { sandboxAllowancePlan } from "./billing/dozo-allowance.js";
+import { isOnboardingRewardBillingEligible } from "./billing/onboarding-reward.js";
 import type { PrismaClient } from "./database/client.js";
 import {
   DOZO_PLAN_GRANT_SELECT,
@@ -384,6 +385,18 @@ describe("the computer a granted plan gives", () => {
     const { prisma } = organization({ mode: null, grant: { tier: "pro", endsAt: later } });
     expect(await limit(prisma)).toBe(BYOK_TIERS.pro.computerAllowanceCents);
   });
+});
+
+it("resumes onboarding rewards only after a past-due account recovers", () => {
+  const eligible = (status: string, cancelAtPeriodEnd = false) =>
+    isOnboardingRewardBillingEligible({ status, cancelAtPeriodEnd });
+  expect(paidTierOf(paid("max", "past_due"))).toBe("max");
+  expect(eligible("past_due")).toBe(false);
+  expect(eligible("active")).toBe(true);
+  expect(eligible("trialing")).toBe(true);
+  expect(eligible("active", true)).toBe(false);
+  expect(eligible("canceled")).toBe(false);
+  expect(isOnboardingRewardBillingEligible(null)).toBe(false);
 });
 
 describe("the computer a past-due subscription gives", () => {

@@ -136,6 +136,12 @@ export const ISOLATION_EXEMPTIONS: readonly IsolationExemption[] = [
       'The handler found the sign-in session by its id, Space and person; the outside sign-in it waits for never finished in tests ("Sign-in has not finished yet").',
   },
   {
+    path: "bots/unlinkEmailAddress",
+    kind: "reached-409",
+    reason:
+      "The handler found the bot in this Space and checked ownership. The generated address does not match the reserved one, so the stale confirmation is rejected.",
+  },
+  {
     path: "bots/restoreInstructions",
     kind: "reached-409",
     reason:

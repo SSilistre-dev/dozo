@@ -11,10 +11,12 @@ import {
   forgetCachedAccountInbox,
   writeCachedAccountInbox,
 } from "./inbox/inbox-cache-disk";
+import { preloadChats } from "./inbox/preload-chats";
 import type { SavedChatsScope } from "./inbox/saved-chats";
 import {
   clearSavedChats,
   forgetUnlistedThreads,
+  primeSavedChatsScope,
   readSavedThread,
   writeSavedInbox,
   writeSavedThread,
@@ -103,12 +105,13 @@ function snapshot(threadId = "main", botId = "b"): MobileSnapshot {
 }
 
 let db: DatabaseSync;
+let connection: LocalDbConnection;
 beforeEach(() => {
   session.brokenFiles = false;
   Object.assign(session, { server: one, selected: "s", selectionEpoch: 1, generation: 1 });
   session.rpc.mockReset().mockResolvedValue({ chats: [] });
   db = new DatabaseSync(":memory:");
-  const connection: LocalDbConnection = {
+  connection = {
     execSync: (sql) => db.exec(sql),
     runSync: (sql, ...params) => db.prepare(sql).run(...params),
     getFirstSync: <T>(sql: string, ...params: LocalDbParam[]) =>
@@ -471,3 +474,75 @@ it("still drops revoked SQLite and memory entries if the fallback folder is unre
   session.brokenFiles = false;
   expect(readSavedThread(scope, "chat:two")).toBeNull();
 });
+
+it.each(["rollback", "eviction", "foreground"])(
+  "saves the next inbox update after %s invalidates the previous watermark",
+  async (mode) => {
+    const id = `warm-${mode}`;
+    const target = `bot:${id}`;
+    const preload = (revision: string) => preloadChats([{ botId: id, revision }], (run) => run());
+    await primeSavedChatsScope(scope);
+    const first = snapshot("thread", id);
+    if (mode === "rollback")
+      db.exec(
+        "CREATE TRIGGER rejectWrites BEFORE INSERT ON cache_entries BEGIN SELECT RAISE(ABORT, 'disk full'); END",
+      );
+    session.rpc.mockResolvedValueOnce(first);
+    await preload("first");
+    flush();
+    if (mode === "rollback") db.exec("DROP TRIGGER rejectWrites");
+    if (mode === "eviction")
+      db.prepare("DELETE FROM cache_entries WHERE cache_key = ?").run(target);
+    if (mode === "foreground") writeSavedThread(scope, target, { ...first, cursor: 2 });
+
+    // Age this chat out of the small in-memory window so the next read sees SQLite.
+    for (let i = 0; i < 25; i++) {
+      const other = `other-${i}`;
+      writeSavedThread(scope, `bot:${other}`, snapshot(other, other));
+    }
+    flush();
+    expect(readSavedThread(scope, target)?.cursor).toBe(mode === "foreground" ? 2 : undefined);
+    session.rpc.mockResolvedValueOnce({ ...first, cursor: 3 });
+    await preload("new");
+    flush();
+    const saved = rows().find((row) => row.cache_key === target);
+    expect(saved && JSON.parse(String(saved.payload)).snapshot.cursor).toBe(3);
+  },
+);
+
+it.each(["working storage", "unavailable storage"])(
+  "drops a revoked preload with %s and saves it again after a new grant",
+  async (disk) => {
+    const botId = disk === "working storage" ? "online" : "retry";
+    const bot = { ...nav.spaces[0]!.bots[0]!, id: botId };
+    await primeSavedChatsScope(scope);
+    const started = deferred<void>();
+    const response = deferred<MobileSnapshot>();
+    session.rpc.mockImplementationOnce(() => {
+      started.resolve();
+      return response.promise;
+    });
+    const preload = () => preloadChats([{ botId, revision: "first" }], (run) => run());
+    const first = preload();
+    await started.promise;
+    if (disk === "unavailable storage") {
+      session.brokenFiles = true;
+      localCacheDb.setConnectionForTests(null);
+    }
+    await forgetUnlistedThreads(scope, [{ id: "s", bots: [], groups: [] }]);
+    if (disk === "unavailable storage") {
+      session.brokenFiles = false;
+      localCacheDb.setConnectionForTests(connection);
+    }
+    response.resolve(snapshot("main", botId));
+    await first;
+    flush();
+    expect(rows()).toHaveLength(0);
+    expect(readSavedThread(scope, `bot:${botId}`)).toBeNull();
+    await forgetUnlistedThreads(scope, [{ id: "s", bots: [bot], groups: [] }]);
+    session.rpc.mockResolvedValueOnce(snapshot("main", botId));
+    await preload();
+    flush();
+    expect(rows().map((row) => row.cache_key)).toEqual([`bot:${botId}`]);
+  },
+);

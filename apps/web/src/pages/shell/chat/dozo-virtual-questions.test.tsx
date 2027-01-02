@@ -2,6 +2,7 @@
 import type { ThreadMessage } from "@rakazo/contracts";
 import { foldPeerReplies } from "@rakazo/core";
 import { deferred } from "@rakazo/core/test-async";
+import { toast } from "@rakazo/ui-web";
 import { act, createRef } from "react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { QueryUserProvider } from "../../../lib/query/query";
@@ -156,15 +157,27 @@ function startAnswer() {
   return request;
 }
 
-it("keeps a partial answer while its row leaves the virtual window", () => {
+// Find renders direct rows. A click there does not pin the next virtual row.
+function sendThenUnmount() {
+  render({ find: true });
+  const request = startAnswer();
+  render();
+  scroll(4500);
+  expect(row()).toBeNull();
+  return request;
+}
+
+it("keeps a selected card mounted while an untouched card leaves the virtual window", () => {
   render();
   const first = row();
   select(1);
   expect(picked(1)).toBe("true");
+  expect(container.querySelector('[data-message-id="m3"]')).not.toBeNull();
   scroll(4500);
-  expect(row()).toBeNull();
+  expect(container.querySelector('[data-message-id="m3"]')).toBeNull();
+  expect(row()).toBe(first);
   scroll(0);
-  expect(row()).not.toBe(first);
+  expect(row()).toBe(first);
   expect(picked(1)).toBe("true");
 });
 
@@ -172,11 +185,15 @@ it("keeps selections while Find switches between direct and virtual rows", () =>
   render();
   select(2);
   select(3);
+  const virtual = row();
   render({ find: true });
+  expect(row()).not.toBe(virtual);
   expect(container.querySelectorAll("[data-message-id]")).toHaveLength(80);
   expect(picked(2)).toBe("true");
   select(0);
+  const direct = row();
   render();
+  expect(row()).not.toBe(direct);
   expect(picked(0)).toBe("true");
   expect(container.querySelectorAll("[data-message-id]").length).toBeLessThan(60);
   expect(picked(3)).toBe("true");
@@ -201,21 +218,23 @@ it("keeps each card separate as new messages cross the virtualization threshold"
 });
 
 it("retains a pending submission, retry and receipt across row unmounts until the server answers", async () => {
-  render();
-  const request = startAnswer();
-  scroll(4500);
+  const notify = vi.spyOn(toast, "error");
+  const request = sendThenUnmount();
   scroll(0);
   expect(submit()!.disabled).toBe(true);
   expect(choice(1).disabled).toBe(true);
   scroll(4500);
+  expect(row()).toBeNull();
   await act(async () => request.reject(new Error("offline")));
+  expect(notify).toHaveBeenCalledTimes(1);
   scroll(0);
   expect(picked(1)).toBe("true");
   expect(submit()!.disabled).toBe(false);
   await act(async () => submit()!.click());
   expect(answer).toHaveBeenCalledTimes(2);
-  scroll(4500);
-  scroll(0);
+  const receipt = row();
+  render({ find: true });
+  expect(row()).not.toBe(receipt);
   expect(submit()).toBeNull();
   expect(row()!.querySelectorAll('[aria-pressed="true"]')).toHaveLength(2);
   render({ answered: true });
@@ -225,10 +244,8 @@ it("retains a pending submission, retry and receipt across row unmounts until th
 it.each(["resolve", "reject"])(
   "discards an offscreen answer and ignores a late %s after the card is replaced",
   async (result) => {
-    render();
-    const request = startAnswer();
-    scroll(4500);
-    expect(row()).toBeNull();
+    const notify = vi.spyOn(toast, "error");
+    const request = sendThenUnmount();
     render({ answered: true });
     render();
     scroll(0);
@@ -240,6 +257,7 @@ it.each(["resolve", "reject"])(
     });
     expect(picked(0)).toBe("true");
     expect(choice(0).disabled).toBe(false);
+    expect(notify).not.toHaveBeenCalled();
   },
 );
 
@@ -261,10 +279,15 @@ it.each([
   expect(picked(1)).toBe("false");
 });
 
-it("does not share a draft with another session of the same chat", () => {
+it("does not share a draft or its failure with a new session of the same chat", async () => {
+  const notify = vi.spyOn(toast, "error");
   render();
-  select(1);
+  const request = startAnswer();
   act(() => root.render(null));
   render();
   expect(picked(1)).toBe("false");
+  select(0);
+  await act(async () => request.reject(new Error("First session failed")));
+  expect(picked(0)).toBe("true");
+  expect(notify).not.toHaveBeenCalled();
 });

@@ -85,12 +85,13 @@ words are motif, the same in every language, and hidden from screen readers.
   `Dozo-Linux-x86_64.AppImage`, and the App Store listing, the same address as `IOS_APP_STORE_URL` in
   `dozo/brand/brand.json`). Without the script Download opens the latest release page; `landing.js`
   points it at this system's build, at the App Store on iPhone and iPad, and on other phones turns it
-  into "Send to my computer" (the share sheet, else the address copied). A phone hides "Self-host for
-  free" and `#get` and shows the text link "Use it in your browser" (`.web`, hosted sign-up in the
-  page's language) instead: it cannot install the download. A new release needs no edit
-  here; renaming an asset breaks the links, which work only while the latest release is a published
-  desktop release. The iOS pill (and on iPhone the App Store button) carries one bot (`.peek`) that
-  rises over its edge once.
+  into "Send to my computer" (the share sheet, else the address copied). Phones show "Use it in
+  your browser" (`.web`, hosted sign-up in the page's language) and hide the self-hosting and
+  download links. A direct link to `#get` from the app's checklist opens the downloads on phones
+  too. When the main button already opens the App Store, the list omits the duplicate iOS button.
+  A new release needs no edit here. Renaming an asset breaks the links, which work only while the
+  latest release is a published desktop release. The iOS pill (and on iPhone the App Store button)
+  carries one bot (`.peek`) that rises over its edge once.
 - **The window** is real text and real buttons: the bots with their sidebar states (the app's own
   words: "Needs an answer", "Working…", else the last message), the chat that opens on Sora's ask
   with "Allow once" and "Deny" (the approval card's buttons in `packages/adapters/src/approvals/

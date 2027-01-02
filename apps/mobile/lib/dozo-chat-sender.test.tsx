@@ -23,7 +23,10 @@ vi.mock("./notifications/live-notifications", () => ({
   resumeLiveNotifications: async () => undefined,
 }));
 vi.mock("./notifications/focus-prompt", () => ({ cancelFocusPrompt: () => undefined }));
-vi.mock("./thread/send/unsent-sends", () => ({ prepareUnsentSends: async () => undefined }));
+vi.mock("./thread/send/unsent-sends", () => ({
+  tryPrepareUnsentSendsSync: () => false,
+  prepareUnsentSends: async () => undefined,
+}));
 vi.mock("./api/session", () => ({
   loadSessionToken: async () => "token",
   currentSessionGeneration: () => 1,

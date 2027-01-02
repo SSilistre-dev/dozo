@@ -6,6 +6,7 @@ type AskBlock = Extract<MessageBlock, { kind: "ask" }>;
 export type DozoAskDraft = { picked: string[][]; sending?: boolean; sent?: string };
 export type DozoAskBinding = {
   draft?: DozoAskDraft;
+  owns: (picked: string[][]) => boolean;
   update: (change: (draft?: DozoAskDraft) => DozoAskDraft | undefined) => void;
 };
 
@@ -21,7 +22,8 @@ export function useDozoAskQuestions(
 ) {
   const questions = dozoAskQuestions(block);
   const [local, setLocal] = useState<DozoAskDraft>();
-  const { draft, update } = use(DozoAskDrafts)?.get(block) ?? { draft: local, update: setLocal };
+  const binding = use(DozoAskDrafts)?.get(block);
+  const { draft, update } = binding ?? { draft: local, update: setLocal };
   const { picked = questions.map(() => []), sending = false, sent } = draft ?? {};
   const answered = block.status === "answered" || sent !== undefined;
   // A typed reply answers the card too, without choosing any of its options.
@@ -48,7 +50,7 @@ export function useDozoAskQuestions(
       update((now) => (now === pending ? { picked, sent: answer } : now));
     } catch (error) {
       update((now) => (now === pending ? { picked } : now));
-      onFailed(error);
+      if (!binding || binding.owns(picked)) onFailed(error);
     }
   }
 

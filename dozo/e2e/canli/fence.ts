@@ -120,7 +120,12 @@ export const WRITES = new Set([
   "models/deployment/update",
 ]);
 
-const OTHER_WRITES = new Set(["billing/portal", "updater/apply", "bots/reviewTemplateShare"]);
+const OTHER_WRITES = new Set([
+  "billing/portal",
+  "updater/apply",
+  "bots/reviewTemplateShare",
+  "bots/unlinkEmailAddress",
+]);
 
 export type FenceVerdict = { pass: boolean; reason: string };
 
