@@ -26,10 +26,12 @@ vi.mock("@lingui/react/macro", () => ({
     i18n: { date: (date: Date) => date.toISOString().slice(0, 10) },
   }),
 }));
+vi.mock("expo-image", () => ({
+  Image: ({ source }: { source: { uri: string } }) => <img src={source.uri} alt="" />,
+}));
 vi.mock("react-native", () => ({
   ActivityIndicator: () => <p>loading</p>,
   Alert: { alert: vi.fn() },
-  Image: ({ source }: { source: { uri: string } }) => <img src={source.uri} alt="" />,
   ScrollView: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
   Share: { share: ui.share },
   StyleSheet: { create: <T,>(styles: T) => styles },

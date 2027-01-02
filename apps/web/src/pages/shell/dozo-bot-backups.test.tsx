@@ -123,12 +123,13 @@ const B = { provider: "provider-a", modelId: "model-b", credentialId: "connectio
 async function render(
   user: string | null = "user-1",
   model: { provider: string; modelId: string } | null = null,
+  defaults?: { defaultProvider: string | null; defaultModel: string | null },
 ) {
   await act(async () => {
     root.render(
       <QueryClientProvider client={client}>
         <QueryUserProvider value={user}>
-          <DozoBotBackups botId="bot-1" spaceId="space-1" model={model} />
+          <DozoBotBackups botId="bot-1" spaceId="space-1" model={model} {...defaults} />
         </QueryUserProvider>
       </QueryClientProvider>,
     );
@@ -340,6 +341,22 @@ describe("DozoBotBackups", () => {
     expect(texts()[1]).not.toContain("Work");
     expect(texts()[2]).toContain("Work");
     expect(api.rests).toHaveBeenCalled();
+  });
+
+  it("shows the default model's rest only while the bot uses that model", async () => {
+    const defaults = { defaultProvider: A.provider, defaultModel: A.modelId };
+    api.rests.mockResolvedValue({
+      rests: [{ ...A, opensAt: new Date(Date.now() + 60 * 60_000).toISOString() }],
+    });
+    const rest = () => container.querySelector("[data-testid=dozo-model-rests]");
+    await render("user-1", null, defaults);
+    await vi.waitFor(() => expect(rest()?.textContent).toContain("Opens at"));
+    await render("user-1", B, defaults);
+    expect(rest()).toBeNull();
+    await render("user-1", null, { ...defaults, defaultProvider: null });
+    expect(rest()).toBeNull();
+    await render("user-1", null, { ...defaults, defaultModel: null });
+    expect(rest()).toBeNull();
   });
 
   it("draws nothing until the list is read", async () => {

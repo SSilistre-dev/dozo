@@ -38,11 +38,14 @@ export function DozoBotBackups({
   botId,
   spaceId,
   model,
+  defaultProvider,
+  defaultModel,
 }: {
   botId: string;
   spaceId: string;
-  /** The model the bot runs on, its own or the main one: said when it rests. */
   model?: { provider: string; modelId: string } | null;
+  defaultProvider?: string | null;
+  defaultModel?: string | null;
 }) {
   const { t } = useLingui();
   const restNote = useDozoRestNote();
@@ -91,7 +94,10 @@ export function DozoBotBackups({
     choice.modelId;
   const restOf = (choice: ModelRoleChoice) =>
     restNote(connectionForModelChoice(credentials, choice)?.id, choice.modelId);
-  const modelRests = model ? restOf(model) : undefined;
+  const primary =
+    model ??
+    (defaultProvider && defaultModel ? { provider: defaultProvider, modelId: defaultModel } : null);
+  const modelRests = primary ? restOf(primary) : undefined;
   const commit = (next: ModelRoleChoice[]) => save.run(next);
   const move = (index: number, target: number) => {
     const next = [...rows];

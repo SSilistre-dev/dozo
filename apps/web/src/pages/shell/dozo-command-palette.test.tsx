@@ -16,6 +16,7 @@ const bots = [
 let root: ReturnType<typeof createRoot>;
 
 beforeEach(() => {
+  vi.useFakeTimers();
   vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
   i18n.load("en", {});
   i18n.activate("en");
@@ -39,6 +40,7 @@ beforeEach(() => {
 afterEach(async () => {
   await act(async () => root.unmount());
   document.body.innerHTML = "";
+  vi.useRealTimers();
   vi.unstubAllGlobals();
 });
 
@@ -78,10 +80,26 @@ it.each(["bot-1", "bot-2"])("focuses the composer of the chosen chat (%s)", asyn
   await act(async () => {
     document.querySelector<HTMLElement>(`[data-testid="command-palette-bot-${botId}"]`)!.click();
   });
-  // Twice: the late composer is drawn when the first wait ends, and focus is taken again in the next.
-  const wait = () => act(() => new Promise((resolve) => setTimeout(resolve, 300)));
-  await wait();
-  await wait();
+  // Commit the delayed composer, then let the next frame restore its focus.
+  await act(() => vi.advanceTimersByTimeAsync(100));
+  await act(() => vi.advanceTimersByTimeAsync(32));
 
   expect(document.activeElement?.getAttribute("aria-label")).toBe(`Message ${botId}`);
+});
+
+it("leaves the user's new focus alone and stops trying after the chat has settled", async () => {
+  await act(async () => root.render(<Shell />));
+  await act(async () => {
+    document.querySelector<HTMLElement>('[data-testid="command-palette-bot-bot-2"]')!.click();
+  });
+  await act(() => vi.advanceTimersByTimeAsync(32));
+  const search = document.body.appendChild(document.createElement("input"));
+  search.focus();
+  await act(() => vi.advanceTimersByTimeAsync(100));
+  await act(() => vi.advanceTimersByTimeAsync(1100));
+  expect(document.activeElement).toBe(search);
+
+  search.blur();
+  await act(() => vi.advanceTimersByTimeAsync(64));
+  expect(document.activeElement).toBe(document.body);
 });

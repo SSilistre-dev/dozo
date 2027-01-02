@@ -54,6 +54,15 @@ vi.mock("expo-file-system", () => {
   }
   return { Directory, File, Paths: { cache: "cache" } };
 });
+vi.mock("expo-image", () => ({
+  Image: ({
+    source,
+    accessibilityLabel,
+  }: {
+    source: { uri: string };
+    accessibilityLabel: string;
+  }) => <img src={source.uri} alt={accessibilityLabel} />,
+}));
 vi.mock("react-native", () => ({
   Alert: { alert: api.alert },
   Platform: { select: (options: { default: string }) => options.default },
@@ -76,13 +85,6 @@ vi.mock("react-native", () => ({
     </button>
   ),
   Text: ({ children }: { children?: ReactNode }) => <p>{children}</p>,
-  Image: ({
-    source,
-    accessibilityLabel,
-  }: {
-    source: { uri: string };
-    accessibilityLabel: string;
-  }) => <img src={source.uri} alt={accessibilityLabel} />,
 }));
 vi.mock("react-native-safe-area-context", () => ({
   SafeAreaView: ({ children }: { children?: ReactNode }) => <div>{children}</div>,

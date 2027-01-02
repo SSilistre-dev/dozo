@@ -333,6 +333,11 @@
         "reason": "label key on the vendor's sandbox, operator-visible only, existing sandboxes carry it"
       },
       {
+        "file": "packages/adapters/src/providers/computer/daytona/daytona-sandbox.ts",
+        "text": "nameOrId.startsWith(\"rakazo-\")",
+        "reason": "The provider distinguishes existing sandbox names from IDs during cleanup. This is the prefix used when creating sandbox names."
+      },
+      {
         "file": "packages/adapters/src/computers/sandbox/remote-desktop-sandbox.ts",
         "text": "rakazo: \"computer\"",
         "reason": "metadata key on the vendor's sandbox, operator-visible only, existing sandboxes carry it"
@@ -3141,8 +3146,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/use-browser-notifications.ts",
-      "find": "        if (frame.type === \"roster\") {\n          rosterRef.current?.changed(frame.own === true);\n",
-      "replace": "        if (frame.type === \"site\") dozoSiteChanged();\n        else if (frame.type === \"roster\") {\n          rosterRef.current?.changed(frame.own === true);\n          void dozoRosterChanged();\n          void dozoModelPoolChanged();\n          void dozoCliAccountsChanged();\n",
+      "find": "        if (frame.type === \"roster\") {\n          const opening = openingRosterPending;\n          openingRosterPending = false;\n          // The initial connection opens while bootstrap is already reading the roster; only\n          // subsequent changes and reconnects trigger a re-read.\n          if (opening && !frame.chatOnly && !frame.own) return;\n          rosterRef.current?.changed(frame.own === true);\n",
+      "replace": "        if (frame.type === \"site\") dozoSiteChanged();\n        else if (frame.type === \"roster\") {\n          const opening = openingRosterPending;\n          openingRosterPending = false;\n          // The initial connection opens while bootstrap is already reading the roster; only\n          // subsequent changes and reconnects trigger a re-read.\n          if (opening && !frame.chatOnly && !frame.own) return;\n          rosterRef.current?.changed(frame.own === true);\n          void dozoRosterChanged();\n          void dozoModelPoolChanged();\n          void dozoCliAccountsChanged();\n",
       "requires": [
         "apps/web/src/lib/dozo-stream-changed.ts",
         "apps/web/src/pages/model-settings/dozo-cli-accounts.tsx"
@@ -4015,8 +4020,8 @@
     },
     {
       "file": "apps/web/src/pages/onboarding/Onboarding.tsx",
-      "find": "      .then(([me]) => {\n        if (signal.aborted) return;\n        setBillingEnabled(me.billingEnabled);",
-      "replace": "      .then(async ([me]) => {\n        const creditsOnSale = await dozoCreditsOnSale(me.billingEnabled, signal);\n        if (signal.aborted) return;\n        setBillingEnabled(creditsOnSale);",
+      "find": "      .then(([me, , apps]) => {\n        if (signal.aborted) return;\n        setBillingEnabled(me.billingEnabled);",
+      "replace": "      .then(async ([me, , apps]) => {\n        const creditsOnSale = await dozoCreditsOnSale(me.billingEnabled, signal);\n        if (signal.aborted) return;\n        setBillingEnabled(creditsOnSale);",
       "requires": [
         "apps/web/src/pages/onboarding/dozo-model-step.tsx"
       ],
@@ -5603,6 +5608,12 @@
       "reason": "the Changelog links (account menu, desktop update notice, mobile settings) open Dozo's own releases, where the fork's changes are listed, not upstream's changelog"
     },
     {
+      "file": "packages/contracts/src/clients/client-build.ts",
+      "find": "export const DOWNLOAD_URL = \"https://rakazo.com/download/\";",
+      "replace": "export const DOWNLOAD_URL = \"https://dozo.bot/#get\";",
+      "reason": "Open the download links for the Dozo desktop and iPhone apps from the onboarding checklist."
+    },
+    {
       "file": "apps/web/src/pages/shell/sidebar/sidebar-footer.tsx",
       "find": "import { ANDROID_APP_STORE_URL, CHANGELOG_URL, IOS_APP_STORE_URL } from \"@rakazo/contracts\";\n",
       "replace": "import { CHANGELOG_URL, IOS_APP_STORE_URL } from \"@rakazo/contracts\";\n",
@@ -6191,8 +6202,8 @@
     },
     {
       "file": "apps/mobile/components/thread/thread-run-error.ts",
-      "find": "import { computerHoursOutCopy, runErrorActionLabel } from \"../../lib/cards/run-error-presentation\";\nimport { openModelSettings }",
-      "replace": "import { computerHoursOutCopy, runErrorActionLabel } from \"../../lib/cards/run-error-presentation\";\nimport { openPlanUpgrade } from \"../../lib/dozo-plan-limit\";\nimport { mobilePlanLimitCopy, storeBuild, storeComputerHoursOut, storePlanLimitNotice } from \"../../lib/dozo-store-build\";\nimport { openModelSettings }",
+      "find": "import { computerHoursOutCopy, runErrorActionLabel } from \"../../lib/cards/run-error-presentation\";\nimport { openModelConnection }",
+      "replace": "import { computerHoursOutCopy, runErrorActionLabel } from \"../../lib/cards/run-error-presentation\";\nimport { openPlanUpgrade } from \"../../lib/dozo-plan-limit\";\nimport { mobilePlanLimitCopy, storeBuild, storeComputerHoursOut, storePlanLimitNotice } from \"../../lib/dozo-store-build\";\nimport { openModelConnection }",
       "requires": [
         "apps/mobile/lib/dozo-plan-limit.ts",
         "apps/mobile/lib/dozo-store-build.ts"
@@ -6324,8 +6335,8 @@
     },
     {
       "file": "apps/mobile/lib/thread/send/unsent-sends.ts",
-      "find": "import { uploadLargeAttachment } from \"../../artifacts/artifact-upload\";\nimport { askToAddModel }",
-      "replace": "import { uploadLargeAttachment } from \"../../artifacts/artifact-upload\";\nimport { showPlanLimitAlert } from \"../../dozo-plan-limit\";\nimport { askToAddModel }",
+      "find": "import { uploadLargeAttachment } from \"../../artifacts/artifact-upload\";\nimport type { SavedChatsScope }",
+      "replace": "import { uploadLargeAttachment } from \"../../artifacts/artifact-upload\";\nimport { showPlanLimitAlert } from \"../../dozo-plan-limit\";\nimport type { SavedChatsScope }",
       "requires": [
         "apps/mobile/lib/dozo-plan-limit.ts"
       ],
@@ -7550,12 +7561,12 @@
     },
     {
       "file": "apps/mobile/app/server.tsx",
-      "find": "  normalizeApiBase,\n  probeApiBase,\n  usesCustomApiBase,\n} from \"../lib/api/endpoint\";\n",
-      "replace": "  normalizeApiBase,\n  usesCustomApiBase,\n} from \"../lib/api/endpoint\";\nimport { probeDozoServer as probeApiBase } from \"../lib/dozo-server-probe\";\n",
+      "find": "import { CallKeyboardContext } from \"../lib/calls/call-keyboard-context\";\nimport { useSideInsets } from \"../lib/layout/side-insets\";",
+      "replace": "import { CallKeyboardContext } from \"../lib/calls/call-keyboard-context\";\nimport { resolveDozoServer } from \"../lib/dozo-server-probe\";\nimport { useSideInsets } from \"../lib/layout/side-insets\";",
       "requires": [
         "apps/mobile/lib/dozo-server-probe.ts"
       ],
-      "reason": "server address: the Server screen checks an address against the server's auth capabilities first and says why it failed (no answer in time, no answer, not a Dozo server), trying it with or without www. once"
+      "reason": "Keep the platform health check on the server screen. Confirm auth capabilities first for new addresses and never send custom headers to an alternate host."
     },
     {
       "file": "apps/mobile/lib/api/api-live.ts",
@@ -8760,13 +8771,14 @@
     {
       "file": "apps/web/src/pages/shell/bots/bot-panel.tsx",
       "find": "import { PagesList } from \"../../../components/pages/PagesList\";\nimport { botProfilePatch }",
-      "replace": "import { PagesList } from \"../../../components/pages/PagesList\";\nimport { DozoBotBackups, DozoBotNotifyRow, DozoBotSkillsSection, OwnComputerRow } from \"../../../lib/dozo-lazy-surfaces\";\nimport { botProfilePatch }",
+      "replace": "import { PagesList } from \"../../../components/pages/PagesList\";\nimport { DozoBotBackups, DozoBotNotifyRow, DozoBotSkillsSection, OwnComputerRow } from \"../../../lib/dozo-lazy-surfaces\";\nimport { useDozoBotErrors } from \"./dozo-bot-errors\";\nimport { botProfilePatch }",
       "requires": [
         "apps/web/src/lib/dozo-lazy-surfaces.tsx",
         "apps/web/src/pages/shell/dozo-bot-skills-section.tsx",
         "apps/web/src/pages/shell/dozo-bot-backups.tsx",
         "apps/web/src/pages/shell/dozo-own-computer-row.tsx",
-        "apps/web/src/pages/shell/dozo-bot-notify-row.tsx"
+        "apps/web/src/pages/shell/dozo-bot-notify-row.tsx",
+        "apps/web/src/pages/shell/bots/dozo-bot-errors.ts"
       ],
       "reason": "teaching, bot backups, own computer and notify levels: the import of the bot panel's rules below"
     },
@@ -8842,19 +8854,22 @@
     {
       "file": "apps/web/src/pages/shell/bots/bot-panel.tsx",
       "find": "  const [error, setError] = useState<string | null>(null);\n  const saveQueueRef = useRef(Promise.resolve());\n",
-      "replace": "  const [error, setError] = useState<string | null>(null);\n  const [ownComputerRefusal, setOwnComputerRefusal] = useState<string | null>(null);\n  const saveQueueRef = useRef(Promise.resolve());\n",
-      "reason": "own computer: the last refused switch, shown beside the switch"
+      "replace": "  const { error, setError, computerError, setComputerError, refused } = useDozoBotErrors(bot);\n  const saveQueueRef = useRef(Promise.resolve());\n",
+      "reason": "Show a rejected preference beside the control that made the request. Keep the general panel error for other changes.",
+      "requires": [
+        "apps/web/src/pages/shell/bots/dozo-bot-errors.ts"
+      ]
     },
     {
       "file": "apps/web/src/pages/shell/bots/bot-panel.tsx",
-      "find": "        setVoiceId(saved[4]);\n      }\n      setError(errorText(err, t`Could not save`));\n",
-      "replace": "        setVoiceId(saved[4]);\n      }\n      // A refused computer switch is said beside its switch, not at the foot of the panel.\n      const computerRefused =\n        !patchOverrides &&\n        (JSON.parse(savedAdvanced) as ReturnType<typeof advancedValues>)[2] !== computerMode;\n      if (computerRefused) setOwnComputerRefusal(errorText(err, t`Could not save`));\n      else setError(errorText(err, t`Could not save`));\n",
+      "find": "      // A refused model, computer or voice change goes back to what the server still holds.\n      if (!patchOverrides) {\n        const saved = JSON.parse(savedAdvanced) as ReturnType<typeof advancedValues>;\n        setModelKey(saved[0]);\n        setThinkingLevel(saved[1]);\n        setComputerMode(saved[2]);\n        setAutoSpeak(saved[3]);\n        setVoiceId(saved[4]);\n      }\n      setError(errorText(err, t`Could not save`));\n",
+      "replace": "      const message = errorText(err, t`Could not save`);\n      // A refused model, computer or voice change goes back to what the server still holds.\n      if (!patchOverrides) {\n        const saved = JSON.parse(savedAdvanced) as ReturnType<typeof advancedValues>;\n        setModelKey(saved[0]);\n        setThinkingLevel(saved[1]);\n        setComputerMode(saved[2]);\n        setAutoSpeak(saved[3]);\n        setVoiceId(saved[4]);\n        setError(message, saved[2] !== computerMode ? { computerMode } : undefined);\n      } else setError(message, patchOverrides);\n",
       "reason": "own computer: why the switch went back (computer limit, a running bot) shows next to it instead of at the bottom of the panel"
     },
     {
       "file": "apps/web/src/pages/shell/bots/bot-panel.tsx",
       "find": "              <SwitchRow\n                id={`${ids}-own-computer`}\n                label={<Trans>Own computer</Trans>}\n                checked={computerMode === \"dedicated\"}\n                disabled={saving || !canEdit || bot.access === \"selected\"}\n                onChange={(checked) => setComputerMode(checked ? \"dedicated\" : \"team\")}\n              />\n",
-      "replace": "              <OwnComputerRow\n                id={`${ids}-own-computer`}\n                mode={computerMode}\n                bot={bot}\n                saving={saving || !canEdit || bot.access === \"selected\"}\n                refusal={ownComputerRefusal}\n                onChange={(mode) => {\n                  setOwnComputerRefusal(null);\n                  setComputerMode(mode);\n                }}\n              />\n",
+      "replace": "              <OwnComputerRow\n                id={`${ids}-own-computer`}\n                mode={computerMode}\n                bot={bot}\n                saving={saving || !canEdit || bot.access === \"selected\"}\n                refusal={computerError}\n                onChange={(mode) => {\n                  setComputerError(null);\n                  setComputerMode(mode);\n                }}\n              />\n",
       "requires": [
         "apps/web/src/pages/shell/dozo-own-computer-row.tsx"
       ],
@@ -9823,8 +9838,8 @@
     },
     {
       "file": "packages/core/src/index.ts",
-      "find": "export * from \"./models/model-oauth.js\";\nexport * from \"./models/model-probe.js\";",
-      "replace": "export * from \"./models/model-oauth.js\";\nexport * from \"./dozo-model-pool.js\";\nexport * from \"./models/model-probe.js\";",
+      "find": "export * from \"./models/model-oauth.js\";\nexport * from \"./models/model-picker-view.js\";",
+      "replace": "export * from \"./models/model-oauth.js\";\nexport * from \"./dozo-model-pool.js\";\nexport * from \"./models/model-picker-view.js\";",
       "requires": [
         "packages/core/src/dozo-model-pool.ts"
       ],
@@ -14913,8 +14928,8 @@
     },
     {
       "file": "apps/web/src/pages/shell/composer/chat-composer-area.tsx",
-      "find": "import {\n  chatThreadKey,\n  isDiagnoseCommand,\n  lastAssistantReplyAt,\n  messageAuthorName,\n  shownBotThreadId,\n  sideChatQuestion,\n} from \"@rakazo/core\";",
-      "replace": "import {\n  isDiagnoseCommand,\n  lastAssistantReplyAt,\n  messageAuthorName,\n  sideChatQuestion,\n} from \"@rakazo/core\";",
+      "find": "import {\n  activeModelCredential,\n  chatThreadKey,\n  effectiveBotModelKey,\n  isDiagnoseCommand,\n  messageAuthorName,\n  normalizeRunError,\n  promptCacheReplyAt,\n  runErrorOffersModelFallback,\n  shownBotThreadId,\n  sideChatQuestion,\n} from \"@rakazo/core\";",
+      "replace": "import {\n  activeModelCredential,\n  effectiveBotModelKey,\n  isDiagnoseCommand,\n  messageAuthorName,\n  normalizeRunError,\n  promptCacheReplyAt,\n  runErrorOffersModelFallback,\n  sideChatQuestion,\n} from \"@rakazo/core\";",
       "requires": [
         "apps/web/src/lib/dozo-open-chat.ts"
       ],
@@ -16808,8 +16823,8 @@
     },
     {
       "file": "packages/db/src/index.ts",
-      "find": "export * from \"./spaces/organizations.js\";\nexport { inboxOrganizations }",
-      "replace": "export * from \"./spaces/organizations.js\";\nexport * from \"./dozo-organization-logo.js\";\nexport { inboxOrganizations }",
+      "find": "export * from \"./spaces/organizations.js\";\nexport { inboxOrganizations, isSoloPersonalSpace }",
+      "replace": "export * from \"./spaces/organizations.js\";\nexport * from \"./dozo-organization-logo.js\";\nexport { inboxOrganizations, isSoloPersonalSpace }",
       "requires": [
         "packages/db/src/dozo-organization-logo.ts"
       ],
@@ -18495,7 +18510,7 @@
     {
       "file": "apps/web/src/pages/shell/bots/bot-panel.tsx",
       "find": "              <DozoBotBackups botId={bot.id} spaceId={bot.spaceId} />\n",
-      "replace": "              <DozoBotBackups\n                botId={bot.id}\n                spaceId={bot.spaceId}\n                model={\n                  selectedModel ??\n                  (me?.defaultProvider && me.defaultModel\n                    ? { provider: me.defaultProvider, modelId: me.defaultModel }\n                    : null)\n                }\n              />\n",
+      "replace": "              <DozoBotBackups\n                botId={bot.id}\n                spaceId={bot.spaceId}\n                model={selectedModel}\n                defaultProvider={me?.defaultProvider}\n                defaultModel={me?.defaultModel}\n              />\n",
       "reason": "model rests: the bot's model, its own or the main one, says when it opens again while it rests, under its row"
     },
     {
@@ -19583,8 +19598,8 @@
     },
     {
       "file": "scripts/checks/ratchets/max-file-lines.baseline.json",
-      "find": "{\n  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 105,\n  \"apps/www/src/styles/global.css\": 5045,\n  \"infra/sandboxes/supervisor/src/routes.ts\": 71,\n  \"packages/adapters/src/bots/child-bots.ts\": 23,\n  \"packages/adapters/src/integrations/installed-connectors.ts\": 168,\n  \"packages/adapters/src/models/model-selection.ts\": 353,\n  \"packages/adapters/src/providers/billing/stripe/stripe-billing.ts\": 252,\n  \"packages/adapters/src/providers/computer/desktop/desktop-sandbox.ts\": 13,\n  \"packages/adapters/src/providers/computer/wuying/wuying-sandbox.ts\": 294,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts\": 233,\n  \"packages/auth/src/index.ts\": 177,\n  \"packages/core/src/node/desktop-runtime.ts\": 184\n}\n",
-      "replace": "{\n  \"apps/api/src/app.ts\": 70,\n  \"apps/mobile/app/index.tsx\": 17,\n  \"apps/mobile/components/composer/thread-composer.tsx\": 8,\n  \"apps/mobile/components/thread/thread-screen.tsx\": 47,\n  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 105,\n  \"apps/web/src/pages/Shell.tsx\": 8,\n  \"apps/web/src/pages/shell/bots/bot-panel.tsx\": 23,\n  \"apps/web/src/pages/shell/composer/use-composer-actions.ts\": 27,\n  \"apps/www/src/styles/global.css\": 5045,\n  \"infra/sandboxes/supervisor/src/routes.ts\": 126,\n  \"packages/adapters/src/bots/child-bots.ts\": 23,\n  \"packages/adapters/src/computers/computer-lifecycle.ts\": 22,\n  \"packages/adapters/src/integrations/installed-connectors.ts\": 168,\n  \"packages/adapters/src/models/model-selection.ts\": 356,\n  \"packages/adapters/src/providers/billing/stripe/stripe-billing.ts\": 250,\n  \"packages/adapters/src/providers/computer/desktop/desktop-sandbox.ts\": 13,\n  \"packages/adapters/src/providers/computer/wuying/wuying-sandbox.ts\": 294,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts\": 233,\n  \"packages/auth/src/index.ts\": 233,\n  \"packages/core/src/node/desktop-runtime.ts\": 184,\n  \"packages/db/src/threads/thread-ask.ts\": 19,\n  \"scripts/feature-map/feature-map.mjs\": 14\n}\n",
+      "find": "{\n  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 105,\n  \"apps/www/src/styles/global.css\": 5045,\n  \"infra/sandboxes/supervisor/src/routes.ts\": 71,\n  \"packages/adapters/src/bots/child-bots.ts\": 23,\n  \"packages/adapters/src/integrations/installed-connectors.ts\": 168,\n  \"packages/adapters/src/models/model-selection.ts\": 353,\n  \"packages/adapters/src/providers/billing/stripe/stripe-billing.ts\": 247,\n  \"packages/adapters/src/providers/computer/desktop/desktop-sandbox.ts\": 13,\n  \"packages/adapters/src/providers/computer/wuying/wuying-sandbox.ts\": 294,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts\": 233,\n  \"packages/auth/src/index.ts\": 177,\n  \"packages/core/src/node/desktop-runtime.ts\": 184\n}\n",
+      "replace": "{\n  \"apps/api/src/app.ts\": 70,\n  \"apps/mobile/app/index.tsx\": 17,\n  \"apps/mobile/components/composer/thread-composer.tsx\": 8,\n  \"apps/mobile/components/thread/thread-screen.tsx\": 47,\n  \"apps/mobile/modules/rakazo-notifications/android/src/main/java/com/rakazo/notifications/RakazoNotificationService.kt\": 105,\n  \"apps/web/src/pages/Shell.tsx\": 8,\n  \"apps/web/src/pages/shell/bots/bot-panel.tsx\": 23,\n  \"apps/web/src/pages/shell/composer/use-composer-actions.ts\": 27,\n  \"apps/www/src/styles/global.css\": 5045,\n  \"infra/sandboxes/supervisor/src/routes.ts\": 126,\n  \"packages/adapters/src/bots/child-bots.ts\": 23,\n  \"packages/adapters/src/computers/computer-lifecycle.ts\": 22,\n  \"packages/adapters/src/integrations/installed-connectors.ts\": 168,\n  \"packages/adapters/src/models/model-selection.ts\": 356,\n  \"packages/adapters/src/providers/billing/stripe/stripe-billing.ts\": 245,\n  \"packages/adapters/src/providers/computer/desktop/desktop-sandbox.ts\": 13,\n  \"packages/adapters/src/providers/computer/wuying/wuying-sandbox.ts\": 294,\n  \"packages/adapters/src/runtime/pi/models/pi-oauth.ts\": 233,\n  \"packages/auth/src/index.ts\": 233,\n  \"packages/core/src/node/desktop-runtime.ts\": 184,\n  \"packages/db/src/threads/thread-ask.ts\": 19,\n  \"scripts/feature-map/feature-map.mjs\": 14\n}\n",
       "reason": "Repository checks on the branded tree count every line past 1,000. Keep the exact totals after the Dozo rules, including changes that shorten a source file."
     },
     {
@@ -22887,7 +22902,7 @@
     {
       "file": "apps/web/src/pages/shell/composer/use-composer-actions.ts",
       "find": "      if (!originThreadKey || busy(originThreadKey)) return false;",
-      "replace": "      if (!originThreadKey || stoppingThreadsRef.current.has(originThreadKey)) return false;\n      // A chat held as another chat's group destination still refuses, as upstream does.\n      if (sendingThreadsRef.current.has(originThreadKey) && !sendLine.holds(originThreadKey))\n        return false;",
+      "replace": "      if (!originThreadKey || stoppingThreadsRef.current.has(originThreadKey)) return false;\n      if (sendingThreadsRef.current.has(originThreadKey) && !sendLine.holds(originThreadKey))\n        return false;",
       "requires": [
         "apps/web/src/lib/composer/dozo-send-line.ts"
       ],
@@ -28292,6 +28307,438 @@
       "replace": "    \"./cron\": \"./src/cron.ts\",\n    \"./dozo-bulk-result\": \"./src/dozo-bulk-result.ts\",\n    \"./image-skip\"",
       "requires": ["packages/i18n/src/dozo-bulk-result.ts"],
       "reason": "answer several at once and change several rules at once: one summary of a batch for web and mobile (dozo-bulk-result.ts)"
+    },
+    {
+      "file": "apps/api/src/bots/bot-intro.ts",
+      "find": "  // Only pass account-level signup survey and connected app context in the user's own personal\n  // default Space, never in a shared team Space where teammates can read the thread.\n  const personalFirstBot = Boolean(\n    isFirstBot && space?.isDefault && space.createdByUserId === actor.userId,\n  );",
+      "replace": "  // A shared first bot keeps its history when other members join the Space.\n  const personalFirstBot = Boolean(\n    isFirstBot &&\n      bot.conversationMode === \"private\" &&\n      bot.ownerId === actor.userId &&\n      bot.spaceId === actor.spaceId &&\n      !bot.archivedAt &&\n      space?.isDefault &&\n      space.createdByUserId === actor.userId,\n  );",
+      "reason": "Read the signup survey and connected apps only for the creator's private first bot in their own default Space."
+    },
+    {
+      "file": "apps/api/src/bots/bot-intro.ts",
+      "find": "    await lockRows(tx, { threads: threadId });\n    if (await tx.run.findFirst({ where: { botId: bot.id }, select: { id: true } })) return null;",
+      "replace": "    await lockRows(tx, { threads: threadId });\n    if (\n      personalFirstBot &&\n      !(await tx.thread.findFirst({\n        where: {\n          id: threadId,\n          spaceId: actor.spaceId,\n          memberBotId: bot.id,\n          memberUserId: actor.userId,\n          memberBot: { conversationMode: \"private\", userId: actor.userId, archivedAt: null },\n        },\n        select: { id: true },\n      }))\n    )\n      return null;\n    if (await tx.run.findFirst({ where: { botId: bot.id }, select: { id: true } })) return null;",
+      "reason": "A mode change takes the same thread lock. Verify the owner's member chat there before storing a personal greeting."
+    },
+    {
+      "file": "packages/db/src/bots/bot-update.ts",
+      "find": "          OR: [\n            { conversationMode: \"private\" },\n            { space: { memberships: { none: { userId: { not: userId } } } } },\n          ],",
+      "replace": "          conversationMode: \"private\",",
+      "reason": "A shared bot must never become primary or opt in, even while its Space has only one member."
+    },
+    {
+      "file": "packages/db/src/bots/bot-update.ts",
+      "find": "        : undefined;\n    const { userId: ownerId, ...updated } = await tx.bot.update({",
+      "replace": "        : undefined;\n    if (previousMode === \"shared\" && data.conversationMode === \"private\")\n      Object.assign(data, clearedPrimaryBot);\n    const { userId: ownerId, ...updated } = await tx.bot.update({",
+      "reason": "A switch from shared to private requires fresh consent even if an older writer left a shared primary flag behind."
+    },
+    {
+      "file": "packages/db/src/bots/bot-repository.ts",
+      "find": "        isPrimary: bot.primaryForUserId === userId,",
+      "replace": "        isPrimary: isPrivateBot(bot) && bot.userId === userId && bot.primaryForUserId === userId,",
+      "reason": "Never mark a shared bot as primary in the cross-Space roster, including stale records."
+    },
+    {
+      "file": "packages/db/src/bots/bot-repository.ts",
+      "find": "      const canBePrimary =\n        Boolean(bot.space?.isDefault) &&\n        bot.space?.createdByUserId === actor.userId &&\n        bot.space?.organization?.slug === personalOrganizationSlug(actor.userId) &&\n        bot.userId === actor.userId &&\n        (isPrivateBot(bot) || !spaceShared) &&\n        !bot.archivedAt;\n      return {\n        ...mapped,\n        isPrimary: bot.primaryForUserId === actor.userId && (isPrivateBot(bot) || !spaceShared),\n        proactiveEnabled:\n          bot.primaryForUserId === actor.userId &&\n          bot.proactiveEnabled &&\n          (isPrivateBot(bot) || !spaceShared),\n        canBePrimary,\n        spaceShared,",
+      "replace": "      const personalBot =\n        Boolean(bot.space?.isDefault) &&\n        bot.space?.createdByUserId === actor.userId &&\n        bot.space?.organization?.slug === personalOrganizationSlug(actor.userId) &&\n        bot.userId === actor.userId &&\n        !bot.archivedAt;\n      const canBePrimary = personalBot && isPrivateBot(bot);\n      const isPrimary = canBePrimary && bot.primaryForUserId === actor.userId;\n      return {\n        ...mapped,\n        isPrimary,\n        proactiveEnabled: isPrimary && bot.proactiveEnabled,\n        canBePrimary,\n        spaceShared,\n        ...(!spaceShared && personalBot && { dozoShowConversationMode: true }),",
+      "reason": "Show the primary controls only to a private bot's owner. Keep the mode picker available on eligible solo bots without changing Share."
+    },
+    {
+      "file": "packages/contracts/src/bots/bot.ts",
+      "find": "  canBePrimary: z.boolean().optional(),\n  /** True when more than one person belongs to the bot's space. */\n  spaceShared: z.boolean().optional(),",
+      "replace": "  canBePrimary: z.boolean().optional(),\n  /** A solo owner can switch this bot to private before choosing it as primary. */\n  dozoShowConversationMode: z.boolean().optional(),\n  /** True when more than one person belongs to the bot's space. */\n  spaceShared: z.boolean().optional(),",
+      "reason": "Pass the solo owner's mode picker visibility to both clients without changing Space membership or access permissions."
+    },
+    {
+      "file": "apps/web/src/pages/shell/bots/bot-panel.tsx",
+      "find": "              {/* Multi-member conversation mode only matters once more than one person is in the space. */}\n              {(bot.spaceShared ?? true) &&",
+      "replace": "              {/* Choosing a primary bot requires a private chat even in a solo Space. */}\n              {((bot.spaceShared ?? true) || bot.dozoShowConversationMode) &&",
+      "reason": "Let the owner make an eligible solo bot private, preserving the existing mode permission, confirmation and Share visibility."
+    },
+    {
+      "file": "apps/mobile/app/bot-settings.tsx",
+      "find": "            {/* Multi-member conversation mode only matters once more than one person is in the space. */}\n            {(bot?.spaceShared ?? true) &&",
+      "replace": "            {/* Choosing a primary bot requires a private chat even in a solo Space. */}\n            {((bot?.spaceShared ?? true) || bot?.dozoShowConversationMode) &&",
+      "reason": "Let the owner make an eligible solo bot private, preserving the existing mode permission, confirmation and Share visibility."
+    },
+    {
+      "file": "packages/adapters/src/routines/strategic-initiative.ts",
+      "find": "  isPrivateBot,\n  isSoloPersonalSpace,\n  isSpaceMember,",
+      "replace": "  isPrivateBot,\n  isSpaceMember,",
+      "reason": "The member count cannot authorize a shared chat."
+    },
+    {
+      "file": "packages/adapters/src/routines/strategic-initiative.ts",
+      "find": "  PROACTIVE_PREFIX,\n  personalOrganizationSlug,\n  primaryBotLock,",
+      "replace": "  PROACTIVE_PREFIX,\n  primaryBotLock,",
+      "reason": "Remove the unused shared-chat organization lookup."
+    },
+    {
+      "file": "packages/adapters/src/routines/strategic-initiative.ts",
+      "find": "          OR: [\n            { conversationMode: \"private\" },\n            { conversationMode: \"shared\", space: { isDefault: true } },\n          ],",
+      "replace": "          conversationMode: \"private\",",
+      "reason": "Select only private primaries, both during the sweep and after acquiring the locks. Shared daily check-ins use their own branch."
+    },
+    {
+      "file": "packages/adapters/src/routines/strategic-initiative.ts",
+      "find": "      const privateBot = isPrivateBot(bot);\n      if (!privateBot && !(await isSoloPersonalSpace(deps.prisma, bot.spaceId, bot.userId)))\n        continue;\n      const thread = await deps.prisma.thread.findFirst({\n        where: privateBot\n          ? { spaceId: bot.spaceId, memberBotId: bot.id, memberUserId: bot.userId }\n          : { spaceId: bot.spaceId, botId: bot.id },",
+      "replace": "      if (!isPrivateBot(bot)) continue;\n      const thread = await deps.prisma.thread.findFirst({\n        where: { spaceId: bot.spaceId, memberBotId: bot.id, memberUserId: bot.userId },",
+      "reason": "Never look up a shared chat or its owner's connections for a personal check."
+    },
+    {
+      "file": "packages/adapters/src/routines/strategic-initiative.ts",
+      "find": "          personal: true,\n          privateBot,\n          chatOnlySince: source ? undefined : lastMessage,",
+      "replace": "          personal: true,\n          chatOnlySince: source ? undefined : lastMessage,",
+      "reason": "The queue receives only the owner's member chat."
+    },
+    {
+      "file": "packages/adapters/src/routines/strategic-initiative.ts",
+      "find": "        personal: true;\n        privateBot: boolean;\n        chatOnlySince?: Date;",
+      "replace": "        personal: true;\n        chatOnlySince?: Date;",
+      "reason": "Remove the choice between shared and member destinations from the queued candidate."
+    },
+    {
+      "file": "packages/adapters/src/routines/strategic-initiative.ts",
+      "find": "                ...(bot.privateBot\n                  ? {\n                      conversationMode: \"private\",\n                      memberThreads: { some: { id: bot.thread!.id, memberUserId: bot.userId } },\n                      space: {\n                        deletingAt: null,\n                        pausedAt: null,\n                        memberships: { some: { userId: bot.userId } },\n                      },\n                    }\n                  : {\n                      conversationMode: \"shared\",\n                      thread: { id: bot.thread!.id },\n                      space: {\n                        deletingAt: null,\n                        pausedAt: null,\n                        isDefault: true,\n                        createdByUserId: bot.userId,\n                        organization: { slug: personalOrganizationSlug(bot.userId) },\n                        memberships: {\n                          some: { userId: bot.userId },\n                          none: { userId: { not: bot.userId } },\n                        },\n                      },\n                    }),\n              }\n            : {\n                space: {\n                  deletingAt: null,\n                  pausedAt: null,\n                  memberships: { some: { userId: bot.userId } },\n                },\n              }),",
+      "replace": "                memberThreads: { some: { id: bot.thread!.id, memberUserId: bot.userId } },\n              }\n            : {}),\n          space: {\n            deletingAt: null,\n            pausedAt: null,\n            memberships: { some: { userId: bot.userId } },\n          },",
+      "reason": "Revalidate the exact owner and member chat under the lock. Retain active membership for both kinds of check."
+    },
+    {
+      "file": "packages/adapters/src/runs/assembly/run-assembly-records.ts",
+      "find": "  isPrivateBot,\n  isSoloPersonalSpace,\n  loadRunHistoryMessages,",
+      "replace": "  isPrivateBot,\n  loadRunHistoryMessages,",
+      "reason": "Drop the shared-chat fallback lookup when loading a queued run."
+    },
+    {
+      "file": "packages/adapters/src/runs/assembly/run-assembly-records.ts",
+      "find": "} from \"../../providers/integration/composio/composio-connector.js\";\nimport { routineTimerScheduledFor } from \"../../routines/routine-coalescing.js\";",
+      "replace": "} from \"../../providers/integration/composio/composio-connector.js\";\nimport { dozoPersonalCheckAllowed } from \"../../routines/dozo-personal-check.js\";\nimport { routineTimerScheduledFor } from \"../../routines/routine-coalescing.js\";",
+      "requires": [
+        "packages/adapters/src/routines/dozo-personal-check.ts"
+      ],
+      "reason": "Use the same private chat rule for run setup and tool dispatch."
+    },
+    {
+      "file": "packages/adapters/src/runs/assembly/run-assembly-records.ts",
+      "find": "  const soloPersonalBot =\n    personalCheck &&\n    !isPrivateBot(bot) &&\n    thread.botId === bot.id &&\n    (await isSoloPersonalSpace(deps.prisma, bot.spaceId, run.userId));\n  const personalCheckAllowed =\n    personalCheck &&\n    bot.proactiveEnabled &&\n    bot.primaryForUserId === run.userId &&\n    !bot.archivedAt &&\n    bot.userId === run.userId &&\n    ((isPrivateBot(bot) && privateMemberUserId === run.userId) || soloPersonalBot);",
+      "replace": "  const personalCheckAllowed =\n    personalCheck && dozoPersonalCheckAllowed(bot, thread, run.userId);",
+      "reason": "A queued personal run needs current consent in the primary bot owner's member chat before using connections or a model."
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tools.ts",
+      "find": "import { finishQueryTiming, isPrivateBot, isSoloPersonalSpace, withQueryTiming } from \"@rakazo/db\";",
+      "replace": "import { finishQueryTiming, withQueryTiming } from \"@rakazo/db\";",
+      "reason": "A solo Space no longer grants permission to a tool call."
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tools.ts",
+      "find": "import { macAppTool } from \"../../personal-calendar/run-mac-app-tool.js\";\nimport {\n  isPersonalCheckIn,",
+      "replace": "import { macAppTool } from \"../../personal-calendar/run-mac-app-tool.js\";\nimport {\n  dozoPersonalCheckAllowed,\n  dozoPersonalCheckCurrent,\n} from \"../../routines/dozo-personal-check.js\";\nimport {\n  isPersonalCheckIn,",
+      "requires": [
+        "packages/adapters/src/routines/dozo-personal-check.ts"
+      ],
+      "reason": "Share the run setup check with tool dispatch."
+    },
+    {
+      "file": "packages/adapters/src/runs/tools/run-tools.ts",
+      "find": "    const allowedMember = isPrivateBot(ctx.bot)\n      ? ctx.privateMemberUserId === ctx.run.userId\n      : ctx.bot.primaryForUserId === ctx.run.userId &&\n        (await isSoloPersonalSpace(ctx.deps.prisma, ctx.bot.spaceId, ctx.run.userId));\n    if (\n      !allowedMember ||\n      ctx.bot.userId !== ctx.run.userId ||\n      toolHandler(name) !== connectorTool ||\n      !ctx.tools.connector.has(name)",
+      "replace": "    if (\n      !dozoPersonalCheckAllowed(ctx.bot, ctx.thread, ctx.run.userId) ||\n      toolHandler(name) !== connectorTool ||\n      !ctx.tools.connector.has(name) ||\n      !(await dozoPersonalCheckCurrent(ctx.deps.prisma, ctx.bot, ctx.thread.id, ctx.run.userId))",
+      "reason": "Reject personal check-ins outside the owner's private thread. Recheck eligibility before each connector call so revoked consent takes effect during an active turn."
+    },
+    {
+      "file": "apps/api/src/bots/router-bots-groups.test.ts",
+      "find": "      $queryRaw: vi.fn().mockResolvedValue([]),\n      run: {\n        create,",
+      "replace": "      $queryRaw: vi.fn().mockResolvedValue([]),\n      thread: { findFirst: async () => ({ id: bot.threadId }) },\n      run: {\n        create,",
+      "reason": "upstream test fixture: the private intro verifies the member thread again under lock before queuing the run"
+    },
+    {
+      "file": "apps/api/src/bots/router-bots-groups.test.ts",
+      "find": "      ...bot,\n      spawnKey: FIRST_BOT_SPAWN_KEY,",
+      "replace": "      ...bot,\n      ownerId: actor.userId,\n      spaceId: actor.spaceId,\n      conversationMode: \"private\",\n      spawnKey: FIRST_BOT_SPAWN_KEY,",
+      "reason": "upstream test fixture: exercise first-bot survey context on the owner's private bot, the only chat allowed to receive it"
+    },
+    {
+      "file": "packages/db/src/billing/onboarding-reward.ts",
+      "find": "  return Boolean(billing && hasBillingAccess(billing.status) && !billing.cancelAtPeriodEnd);",
+      "replace": "  return Boolean(\n    billing &&\n      hasBillingAccess(billing.status) &&\n      billing.status !== \"past_due\" &&\n      !billing.cancelAtPeriodEnd,\n  );",
+      "reason": "Dozo keeps plan access during a payment retry, but new onboarding grants still require an active or trialing subscription."
+    },
+    {
+      "file": "apps/mobile/app/server.tsx",
+      "find": "      const probed = await probeApiBase(target ? target.apiBase : draft, fetch, headers);",
+      "replace": "      const probed = await resolveDozoServer(probeApiBase, target ?? draft, fetch, headers);",
+      "requires": [
+        "apps/mobile/lib/dozo-server-probe.ts"
+      ],
+      "reason": "Reopen the selected saved server from local state without a blocking health probe, while still validating newly typed addresses."
+    },
+    {
+      "file": "apps/web/src/pages/shell/chat/chat-column.tsx",
+      "find": "<div className=\"absolute end-3 top-14 z-20\">\n            <ChatFindBar",
+      "replace": "<div className=\"absolute end-3 top-14 z-20 max-w-[calc(100%-1.5rem)]\">\n            <ChatFindBar",
+      "reason": "Keep Find inside the chat column with the same inset on both sides. Let the search input shrink when the match count appears."
+    },
+    {
+      "file": "apps/web/src/pages/shell/chat/chat-find-bar.tsx",
+      "find": "className=\"shrink-0 px-1 text-label tabular-nums text-muted-foreground\"\n          aria-live=\"polite\"",
+      "replace": "className=\"max-w-1/3 shrink-0 px-1 text-label wrap-anywhere tabular-nums text-muted-foreground\"\n          aria-live=\"polite\"",
+      "reason": "Wrap long translations of the empty search result within a third of the bar so the query stays readable and the three buttons stay available."
+    },
+    {
+      "file": "apps/mobile/lib/inbox/saved-chats.ts",
+      "find": "  const selectionId = selectedSpaceId();\n  const scope = await withSessionNamespace({\n    apiBase: input.apiBase,",
+      "replace": "  const selectionId = selectedSpaceId();\n  if (selectionId !== input.spaceId) return null;\n  const scope = await withSessionNamespace({\n    apiBase: input.apiBase,",
+      "requires": [
+        "apps/mobile/lib/dozo-chat-handoff.test.tsx"
+      ],
+      "reason": "Only prime the selected Space. A parked chat tap precedes Space selection, which can be refused or rolled back. Do not lend its id to another Space's outbox."
+    },
+    {
+      "file": "apps/mobile/lib/inbox/preload-chats.ts",
+      "find": "import { isVerifiedScopeCurrent } from \"../api/verified-scope\";",
+      "replace": "import { captureSessionScope, isVerifiedScopeCurrent } from \"../api/verified-scope\";",
+      "requires": [],
+      "reason": "Use the existing session guard for deferred inbox reads."
+    },
+    {
+      "file": "apps/mobile/lib/inbox/preload-chats.ts",
+      "find": "  const selection = selectedSpaceId();\n  const pass = async () => {\n    if (passId !== latest) return;\n    await waitForInteractions(afterInteractions);\n    if (passId !== latest || selectedSpaceId() !== selection) return;",
+      "replace": "  const selection = selectedSpaceId();\n  const current = captureSessionScope();\n  const pass = async () => {\n    if (passId !== latest) return;\n    await waitForInteractions(afterInteractions);\n    if (passId !== latest || !current()) return;",
+      "requires": [],
+      "reason": "Bind each queued preload to the session that supplied the chat ids, even if the next server uses the same Space id."
+    },
+    {
+      "file": "apps/mobile/lib/inbox/preload-chats.test.ts",
+      "find": "vi.mock(\"../api/verified-scope\", () => ({\n  isVerifiedScopeCurrent:",
+      "replace": "vi.mock(\"../api/verified-scope\", () => ({\n  captureSessionScope: () => {\n    const selected = state.space;\n    return () => selected === state.space;\n  },\n  isVerifiedScopeCurrent:",
+      "requires": [],
+      "reason": "Model the existing Space selection for the new guard in the preload fixture. The separate scope tests exercise the real session check."
+    },
+    {
+      "file": "apps/mobile/components/inbox/account-switching.ts",
+      "find": "import { currentSessionGeneration } from \"../../lib/api/session\";\nimport { replaceWithSignIn }",
+      "replace": "import { currentSessionGeneration } from \"../../lib/api/session\";\nimport { captureSessionScope } from \"../../lib/api/verified-scope\";\nimport { replaceWithSignIn }",
+      "requires": [],
+      "reason": "Reuse the existing session and Space check when opening a parked chat."
+    },
+    {
+      "file": "apps/mobile/components/inbox/account-switching.ts",
+      "find": "          if (options?.primeSpaceId) {\n            await primeSavedChatsScope({\n              apiBase: target.apiBase,\n              userId: target.userId,\n              spaceId: options.primeSpaceId,\n            });\n          }\n          await open?.();",
+      "replace": "          if (options?.primeSpaceId) {\n            const currentScope = captureSessionScope();\n            await primeSavedChatsScope({\n              apiBase: target.apiBase,\n              userId: target.userId,\n              spaceId: options.primeSpaceId,\n            });\n            if (!currentScope()) return;\n          }\n          await open?.();",
+      "requires": [],
+      "reason": "A later account or Space choice cancels the original tap while the parked chat is waiting for its cache namespace."
+    },
+    {
+      "file": "apps/mobile/lib/thread/send/thread-send.ts",
+      "find": "    if (!tryPrepareUnsentSendsSync()) {\n      preparingSend.current = true;",
+      "replace": "    if (!tryPrepareUnsentSendsSync()) {\n      const selection = selectedSpaceId();\n      preparingSend.current = true;",
+      "requires": [
+        "apps/mobile/lib/dozo-chat-pending.test.tsx"
+      ],
+      "reason": "Remember which Space owned the submitted draft before a cold outbox restore can switch to another selection."
+    },
+    {
+      "file": "apps/mobile/lib/thread/send/thread-send.ts",
+      "find": "        !isCurrentTarget(initialBotTarget, initialGroupTarget) ||\n        shownThreadId() !== initialThreadId ||\n        JSON.stringify(submitted) !== JSON.stringify(composerRef.current?.snapshot())\n      )\n        return;\n    }\n    const { reroutedToGroup, groupTarget, botTarget } = sendDestination(",
+      "replace": "        selectedSpaceId() !== selection ||\n        shownThreadId() !== initialThreadId ||\n        JSON.stringify(submitted) !== JSON.stringify(composerRef.current?.snapshot())\n      )\n        return;\n    }\n    if (!isCurrentTarget(initialBotTarget, initialGroupTarget)) return;\n    const { reroutedToGroup, groupTarget, botTarget } = sendDestination(",
+      "requires": [],
+      "reason": "Keep a pending draft in its original Space and reject stale chat callbacks even when the outbox is ready synchronously."
+    },
+    {
+      "file": "apps/mobile/lib/inbox/saved-chats.ts",
+      "find": "    run: null,\n  };\n}\n\nexport function readSavedThread(\n  scope: SavedChatsScope,",
+      "replace": "    run: null,\n  };\n}\n\n/** Only a still-resident SQLite copy can vouch for an earlier preload's watermark. */\nexport function hasSavedWatermark(\n  scope: SavedChatsScope,\n  target: string,\n  mark: { threadId?: string; cursor?: number },\n) {\n  const cached = threadMemoryCache.get(scopeKey(scope, target));\n  return (\n    cached !== undefined &&\n    cached.uri === undefined &&\n    cached.locale === getActiveUiLocale() &&\n    cached.snapshot.threadId === mark.threadId &&\n    cached.snapshot.cursor === mark.cursor\n  );\n}\n\nexport function readSavedThread(\n  scope: SavedChatsScope,",
+      "reason": "A successful fetch does not prove its queued SQLite write survived, or that the foreground did not advance the saved cursor.",
+      "requires": [
+        "apps/mobile/lib/dozo-chat-cache.test.ts"
+      ]
+    },
+    {
+      "file": "apps/mobile/lib/inbox/preload-chats.ts",
+      "find": "  currentSavedChatsScope,\n  readSavedThread,",
+      "replace": "  currentSavedChatsScope,\n  hasSavedWatermark,\n  readSavedThread,",
+      "requires": [],
+      "reason": "Ask the saved chat cache whether the last preload is still current."
+    },
+    {
+      "file": "apps/mobile/lib/inbox/preload-chats.ts",
+      "find": "    const knownWatermark = watermarks.get(key);\n    const before =\n      knownWatermark ??",
+      "replace": "    const mark = watermarks.get(key);\n    const before =\n      (mark && hasSavedWatermark(chatScope, target, mark) ? mark : undefined) ??",
+      "requires": [],
+      "reason": "Verify the pre-request watermark after eviction, a failed write, or a foreground update. Keep the fast path on a warm SQLite hit."
+    },
+    {
+      "file": "apps/mobile/lib/inbox/preload-chats.test.ts",
+      "find": "  currentSavedChatsScope: () => null,\n  savedChatsScope:",
+      "replace": "  currentSavedChatsScope: () => null,\n  hasSavedWatermark: (\n    scope: { spaceId: string },\n    target: string,\n    mark: { threadId?: string; cursor?: number },\n  ) => {\n    const saved = state.saved.get(`${scope.spaceId}/${target}`) as typeof mark | undefined;\n    return saved !== undefined && saved.threadId === mark.threadId && saved.cursor === mark.cursor;\n  },\n  savedChatsScope:",
+      "requires": [],
+      "reason": "Model a resident copy in the preload fixture while retaining its cold and warm read counts."
+    },
+    {
+      "file": "apps/mobile/lib/inbox/saved-chats.ts",
+      "find": "const lastListedBySpace = new Map<string, string>();\n\n/** Drops the saved copies",
+      "replace": "const lastListedBySpace = new Map<string, string>();\n\n/** A cold preload can finish after the next authorized roster has pruned this chat. */\nexport function removedFromSavedInbox(scope: SavedChatsScope, target: string) {\n  const listed = lastListedBySpace.get(scopeKey(scope, \"roster\"));\n  return listed !== undefined && !listed.split(\"\\0\").includes(target);\n}\n\n/** Drops the saved copies",
+      "requires": [
+        "apps/mobile/lib/dozo-chat-cache.test.ts"
+      ],
+      "reason": "Consult the latest authoritative roster for this exact server, account and Space before publishing a delayed cold preload."
+    },
+    {
+      "file": "apps/mobile/lib/inbox/preload-chats.ts",
+      "find": "  readSavedThread,\n  savedChatsScope,",
+      "replace": "  readSavedThread,\n  removedFromSavedInbox,\n  savedChatsScope,",
+      "requires": [],
+      "reason": "Check the saved inbox's actual membership when a background request resolves."
+    },
+    {
+      "file": "apps/mobile/lib/inbox/preload-chats.ts",
+      "find": "    if (cleared) continue;",
+      "replace": "    if (cleared || removedFromSavedInbox(chatScope, target)) continue;",
+      "requires": [],
+      "reason": "Do not restore a revoked bot or group after its cold request finishes, or mark the lost revision handled."
+    },
+    {
+      "file": "apps/mobile/lib/inbox/preload-chats.test.ts",
+      "find": "  },\n  writeSavedThread: (scope: { spaceId: string }, target: string, snapshot: unknown) => {",
+      "replace": "  },\n  removedFromSavedInbox: () => false,\n  writeSavedThread: (scope: { spaceId: string }, target: string, snapshot: unknown) => {",
+      "requires": [],
+      "reason": "The upstream preload fixture has no persisted roster. The Dozo SQLite regression exercises actual roster pruning."
+    },
+    {
+      "file": "apps/mobile/lib/inbox/saved-chats.ts",
+      "find": "      const signature = listedTargets.join(\"\\0\");\n      if (localCacheDb.isAvailable()) {",
+      "replace": "      const signature = listedTargets.join(\"\\0\");\n      lastListedBySpace.set(scopeKey(spaceScopeObj, \"roster\"), signature);\n      if (localCacheDb.isAvailable()) {",
+      "requires": [
+        "apps/mobile/lib/dozo-chat-cache.test.ts"
+      ],
+      "reason": "Keep the roster decision separate from the per-store cleanup receipts. A revoked preload must stay revoked even if both stores were unavailable when the inbox changed."
+    },
+    {
+      "file": "apps/web/src/pages/shell/bots/bot-panel.tsx",
+      "find": "                  mode={conversationMode}\n                  disabled={saving || !bot.canChangeConversationMode}",
+      "replace": "                  mode={conversationMode}\n                  error={refused.conversationMode}\n                  disabled={saving || !bot.canChangeConversationMode}",
+      "reason": "Show a rejected chat privacy choice beside the control that made the request, without moving keyboard focus."
+    },
+    {
+      "file": "apps/web/src/pages/shell/bots/bot-panel.tsx",
+      "find": "              proactiveEnabled={bot.proactiveEnabled}\n              onPrimaryChange=",
+      "replace": "              proactiveEnabled={bot.proactiveEnabled}\n              primaryError={refused.isPrimary}\n              proactiveError={refused.proactiveEnabled}\n              onPrimaryChange=",
+      "reason": "Keep primary and proactive refusals beside their own switch, including when a person switches a setting off."
+    },
+    {
+      "file": "apps/web/src/pages/shell/bots/bot-settings-sections.tsx",
+      "find": "  Field,\n  FieldLabel,\n  OptionSelect,",
+      "replace": "  Field,\n  FieldError,\n  FieldLabel,\n  OptionSelect,",
+      "reason": "Use the shared alert for a field refusal."
+    },
+    {
+      "file": "apps/web/src/pages/shell/bots/bot-settings-sections.tsx",
+      "find": "  disabled,\n  onChange,\n}: {\n  id: string;\n  label: ReactNode;\n  checked: boolean;",
+      "replace": "  disabled,\n  error,\n  onChange,\n}: {\n  id: string;\n  label: ReactNode;\n  checked: boolean;\n  error?: string;",
+      "reason": "Keep primary and proactive refusals beside their own switch, including when a person switches a setting off."
+    },
+    {
+      "file": "apps/web/src/pages/shell/bots/bot-settings-sections.tsx",
+      "find": "    <Field orientation=\"horizontal\" className=\"min-h-12 justify-between gap-3\">\n      <FieldLabel htmlFor={id} className=\"cursor-pointer font-normal text-foreground\">\n        {label}\n      </FieldLabel>\n      <Switch id={id} checked={checked} disabled={disabled} onCheckedChange={onChange} />\n    </Field>",
+      "replace": "    <>\n      <Field orientation=\"horizontal\" className=\"min-h-12 justify-between gap-3\">\n        <FieldLabel htmlFor={id} className=\"cursor-pointer font-normal text-foreground\">\n          {label}\n        </FieldLabel>\n        <Switch\n          id={id}\n          checked={checked}\n          disabled={disabled}\n          aria-describedby={error ? `${id}-error` : undefined}\n          onCheckedChange={onChange}\n        />\n      </Field>\n      {error ? <FieldError id={`${id}-error`}>{error}</FieldError> : null}\n    </>",
+      "reason": "Keep primary and proactive refusals beside their own switch, including when a person switches a setting off."
+    },
+    {
+      "file": "apps/web/src/pages/shell/bots/bot-settings-sections.tsx",
+      "find": "  mode,\n  disabled,\n  onModeChange,\n}: {\n  ids: string;\n  mode: ConversationMode;",
+      "replace": "  mode,\n  disabled,\n  error,\n  onModeChange,\n}: {\n  ids: string;\n  mode: ConversationMode;\n  error?: string;",
+      "reason": "Show a rejected chat privacy choice beside the control that made the request, without moving keyboard focus."
+    },
+    {
+      "file": "apps/web/src/pages/shell/bots/bot-settings-sections.tsx",
+      "find": "      <Field orientation=\"horizontal\" className=\"min-h-10 justify-between gap-3\">\n        <FieldLabel htmlFor={`${ids}-conversations`}",
+      "replace": "      <Field\n        orientation=\"horizontal\"\n        className=\"min-h-10 justify-between gap-3\"\n        aria-describedby={error ? `${ids}-conversations-error` : undefined}\n      >\n        <FieldLabel htmlFor={`${ids}-conversations`}",
+      "reason": "Show a rejected chat privacy choice beside the control that made the request, without moving keyboard focus."
+    },
+    {
+      "file": "apps/web/src/pages/shell/bots/bot-settings-sections.tsx",
+      "find": "      </Field>\n      {confirming ? (\n        <ConfirmDialog",
+      "replace": "      </Field>\n      {error ? <FieldError id={`${ids}-conversations-error`}>{error}</FieldError> : null}\n      {confirming ? (\n        <ConfirmDialog",
+      "reason": "Show a rejected chat privacy choice beside the control that made the request, without moving keyboard focus."
+    },
+    {
+      "file": "apps/web/src/pages/shell/bots/bot-settings-sections.tsx",
+      "find": "  proactiveEnabled,\n  onPrimaryChange,",
+      "replace": "  proactiveEnabled,\n  primaryError,\n  proactiveError,\n  onPrimaryChange,",
+      "reason": "Keep primary and proactive refusals beside their own switch, including when a person switches a setting off."
+    },
+    {
+      "file": "apps/web/src/pages/shell/bots/bot-settings-sections.tsx",
+      "find": "  proactiveEnabled?: boolean;\n  onPrimaryChange:",
+      "replace": "  proactiveEnabled?: boolean;\n  primaryError?: string;\n  proactiveError?: string;\n  onPrimaryChange:",
+      "reason": "Keep primary and proactive refusals beside their own switch, including when a person switches a setting off."
+    },
+    {
+      "file": "apps/web/src/pages/shell/bots/bot-settings-sections.tsx",
+      "find": "            checked={isPrimary ?? false}\n            disabled={disabled}",
+      "replace": "            checked={isPrimary ?? false}\n            error={primaryError}\n            disabled={disabled}",
+      "reason": "Keep primary and proactive refusals beside their own switch, including when a person switches a setting off."
+    },
+    {
+      "file": "apps/web/src/pages/shell/bots/bot-settings-sections.tsx",
+      "find": "            checked={proactiveEnabled ?? false}\n            disabled={disabled}",
+      "replace": "            checked={proactiveEnabled ?? false}\n            error={proactiveError}\n            disabled={disabled}",
+      "reason": "Keep primary and proactive refusals beside their own switch, including when a person switches a setting off."
+    },
+    {
+      "file": "apps/web/src/pages/shell/bots/avatar-studio-popover.tsx",
+      "find": "  const fileInputRef = useRef<HTMLInputElement>(null);\n\n  const [upload]",
+      "replace": "  const fileInputRef = useRef<HTMLInputElement>(null);\n  const botTabRef = useRef<HTMLButtonElement>(null);\n  const generateTab = activeTab === \"generate\";\n\n  const [upload]",
+      "reason": "Restore keyboard focus when the picture action leaves the tab."
+    },
+    {
+      "file": "apps/web/src/pages/shell/bots/avatar-studio-popover.tsx",
+      "find": "  function openStudio() {\n    setDraft({ value, avatarSet });",
+      "replace": "  function openStudio() {\n    if (generateTab) setActiveTab(\"bot\");\n    setDraft({ value, avatarSet });",
+      "reason": "Reopening cannot select a drawing tab that may no longer be available."
+    },
+    {
+      "file": "apps/web/src/pages/shell/bots/avatar-studio-popover.tsx",
+      "find": "          className=\"max-h-[90dvh] overflow-y-auto w-[380px] max-w-full gap-4 rounded-3xl p-5 sm:max-w-[380px]\"",
+      "replace": "          className=\"max-h-[90dvh] scroll-pb-20 overflow-y-auto w-[380px] max-w-full gap-4 rounded-3xl p-5 sm:max-w-[380px]\"",
+      "reason": "Keep focused choices in view above the save action while scrolling a short screen."
+    },
+    {
+      "file": "apps/web/src/pages/shell/bots/avatar-studio-popover.tsx",
+      "find": "            <div className=\"flex items-center justify-between border-b border-border pb-1\">",
+      "replace": "            <div className=\"flex flex-wrap items-center justify-between border-b border-border pb-1\">",
+      "reason": "Let the reset action wrap when the third tab and its translation need more space."
+    },
+    {
+      "file": "apps/web/src/pages/shell/bots/avatar-studio-popover.tsx",
+      "find": "                <TabsTrigger value=\"bot\" className=\"rounded-full px-3 text-label\">",
+      "replace": "                <TabsTrigger ref={botTabRef} value=\"bot\" className=\"rounded-full px-3 text-label\">",
+      "reason": "Restore keyboard focus when the picture action leaves the tab."
+    },
+    {
+      "file": "apps/web/src/pages/shell/bots/avatar-studio-popover.tsx",
+      "find": "                <DozoAvatarGenerateTab />",
+      "replace": "                <DozoAvatarGenerateTab active={generateTab} />",
+      "reason": "Keep the selected tab attached to its last drawing or refusal after the allowance runs out."
+    },
+    {
+      "file": "apps/web/src/pages/shell/bots/avatar-studio-popover.tsx",
+      "find": "              <Button\n                variant=\"ghost\"\n                size=\"sm\"\n                type=\"button\"\n                onClick={restoreDefaultAvatar}\n                className=\"text-label text-muted-foreground\"\n              >\n                <Trans>Use default</Trans>\n              </Button>",
+      "replace": "              {!generateTab ? (\n                <Button\n                  variant=\"ghost\"\n                  size=\"sm\"\n                  type=\"button\"\n                  onClick={restoreDefaultAvatar}\n                  className=\"ml-auto px-1 text-label text-muted-foreground\"\n                >\n                  <Trans>Use default</Trans>\n                </Button>\n              ) : null}",
+      "reason": "Only offer to reset a draft where it can also be saved."
+    },
+    {
+      "file": "apps/web/src/pages/shell/bots/avatar-studio-popover.tsx",
+      "find": "              onUse={(image) => {\n                onChange(image);\n                setOpen(false);",
+      "replace": "              onUse={(image) => {\n                setDraft((current) => ({ ...current, value: image }));\n                setActiveTab(\"bot\");\n                botTabRef.current?.focus();",
+      "reason": "Apply the chosen picture to the studio draft. Only Save commits changes, including any pending icon set."
+    },
+    {
+      "file": "apps/web/src/pages/shell/bots/avatar-studio-popover.tsx",
+      "find": "          <DialogFooter className=\"border-border sm:justify-end\">\n            {activeTab === \"upload\" && onGenerate ? (\n              <Button variant=\"ghost\" size=\"sm\" type=\"button\" onClick={generatePortrait}>\n                <Sparkles size={14} />\n                <Trans>Generate</Trans>\n              </Button>\n            ) : null}\n            <Button variant=\"secondary\" size=\"sm\" type=\"button\" onClick={save}>\n              <Check size={14} />\n              <Trans>Save</Trans>\n            </Button>\n          </DialogFooter>",
+      "replace": "          {!generateTab ? (\n            <DialogFooter className=\"sticky -bottom-5 -mx-5 -mb-5 border-border bg-dialog px-5 sm:justify-end\">\n              {activeTab === \"upload\" && onGenerate ? (\n                <Button variant=\"ghost\" size=\"sm\" type=\"button\" onClick={generatePortrait}>\n                  <Sparkles size={14} />\n                  <Trans>Generate</Trans>\n                </Button>\n              ) : null}\n              <Button variant=\"secondary\" size=\"sm\" type=\"button\" onClick={save}>\n                <Check size={14} />\n                <Trans>Save</Trans>\n              </Button>\n            </DialogFooter>\n          ) : null}",
+      "reason": "Show a single save action for the current draft and match the footer to the studio padding."
     }
   ],
   "assets": {

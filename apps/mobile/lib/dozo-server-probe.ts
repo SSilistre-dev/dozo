@@ -1,8 +1,8 @@
 import { t } from "@lingui/core/macro";
 import { authCapabilitiesSchema, isPrivateNetworkHost } from "@rakazo/contracts";
 import { cancelResponseBody, readBoundedJsonResponse, withAbort } from "@rakazo/core";
-import type { EndpointResult } from "./api/endpoint";
-import { MAX_API_PROBE_RESPONSE_BYTES, normalizeApiBase, probeApiBase } from "./api/endpoint";
+import type { EndpointResult, probeApiBase } from "./api/endpoint";
+import { MAX_API_PROBE_RESPONSE_BYTES, normalizeApiBase } from "./api/endpoint";
 
 /** Short: the person is waiting on the Server screen, and a second address may follow. */
 export const SERVER_PROBE_TIMEOUT_MS = 6_000;
@@ -10,22 +10,24 @@ export const SERVER_PROBE_TIMEOUT_MS = 6_000;
 type Outcome = "ok" | "timeout" | "unreachable" | "foreign";
 
 /**
- * Checks an address before the Server screen saves it, saying why it failed: no answer in time, no
+ * Reopen saved addresses from local state. Check new ones before saving: no answer in time, no
  * answer at all (a wrong name, a server that is down, a refused certificate: the platform reports
  * them alike), or an answer from something that is not a Dozo server. An address that fails with
  * or without `www.` is tried the other way once, and the one that answers is used. The server's
- * own health check then runs as before.
+ * own health check then runs as before. Custom headers must never follow an alternate host.
  */
-export async function probeDozoServer(
-  input: string,
+export async function resolveDozoServer(
+  checkHealth: typeof probeApiBase,
+  input: string | { apiBase: string },
   fetchImpl: typeof fetch = fetch,
   headers: Record<string, string> = {},
 ): Promise<EndpointResult> {
+  if (typeof input !== "string") return normalizeApiBase(input.apiBase);
   const parsed = normalizeApiBase(input);
   if (!parsed.ok) return parsed;
   let url = parsed.url;
   let outcome = await capabilities(url, fetchImpl, headers);
-  const other = wwwAlternative(url);
+  const other = Object.keys(headers).length ? null : wwwAlternative(url);
   if ((outcome === "unreachable" || outcome === "foreign") && other) {
     if ((await capabilities(other, fetchImpl, headers)) === "ok") {
       url = other;
@@ -37,7 +39,7 @@ export async function probeDozoServer(
   if (outcome === "unreachable")
     return { ok: false, error: t`Could not reach this address. Check it and your connection.` };
   if (outcome === "foreign") return { ok: false, error: t`This address is not a Dozo server.` };
-  return probeApiBase(url, fetchImpl, headers);
+  return checkHealth(url, fetchImpl, headers);
 }
 
 async function capabilities(

@@ -12,8 +12,9 @@ import {
 import { bestEffort } from "@rakazo/logging/best-effort";
 import * as DocumentPicker from "expo-document-picker";
 import { Directory, File, Paths } from "expo-file-system";
+import { Image } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { Alert, Image, Platform, RefreshControl, ScrollView, StyleSheet, Text } from "react-native";
+import { Alert, Platform, RefreshControl, ScrollView, StyleSheet, Text } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { NativeSymbol } from "../components/native/native-symbol";
 import { SettingsFooter, SettingsGroup, SettingsRow } from "../components/settings/settings-group";
@@ -236,7 +237,8 @@ function Preview({
       <Image
         accessibilityLabel={computerFileName(path)}
         source={{ uri: `data:${imageType};base64,${image.data.contentBase64}` }}
-        resizeMode="contain"
+        contentFit="contain"
+        cachePolicy="none"
         style={styles.image}
       />
     );

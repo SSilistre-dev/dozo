@@ -1,8 +1,9 @@
 import { useLingui } from "@lingui/react/macro";
 import type { DozoReplayDraftStep } from "@rakazo/contracts";
+import { Image } from "expo-image";
 import { useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { ActivityIndicator, Alert, Image, ScrollView, Share, StyleSheet } from "react-native";
+import { ActivityIndicator, Alert, ScrollView, Share, StyleSheet } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { SettingsGroup, SettingsRow, SettingsSwitch } from "../components/settings/settings-group";
 import { ErrorText } from "../components/ui/error-text";
@@ -163,7 +164,8 @@ function ReviewFrame({
   return (
     <Image
       source={{ uri: frame }}
-      resizeMode="contain"
+      contentFit="contain"
+      cachePolicy="none"
       accessibilityIgnoresInvertColors
       style={[styles.frame, !chosen && styles.frameLeftOut]}
     />

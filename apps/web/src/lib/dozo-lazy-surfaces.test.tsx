@@ -31,6 +31,8 @@ vi.mock(
   loading.module("DozoOrganizationLibrarySwitch", "DozoLibraryBadge", "DozoHiddenLibrarySkills"),
 );
 vi.mock("../pages/shell/dozo-bot-backups", loading.module("DozoBotBackups"));
+// The settings rows are siblings with their own queries and lazy boundaries.
+vi.mock("../pages/shell/dozo-bot-extensions", () => ({ DozoBotSettingsRows: () => null }));
 vi.mock("../components/teach/dozo-skill-draft-card", loading.module("SkillDraftCard"));
 vi.mock("../components/teach/dozo-teach-capture-overlay", loading.module("TeachCaptureOverlay"));
 vi.mock("../components/dozo-announcement-lines", loading.module("DozoAnnouncementLines"));
