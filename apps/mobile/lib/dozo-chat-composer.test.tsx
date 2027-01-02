@@ -7,6 +7,7 @@ import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import type { ThreadComposerHandle } from "../components/composer/thread-composer";
 import { ThreadComposer } from "../components/composer/thread-composer";
+import { composerDraftScope, writeComposerDraft } from "./composer/composer-draft";
 
 const dimensions = vi.hoisted(() => ({ fontScale: 1 }));
 
@@ -298,4 +299,22 @@ it("offers no attach button without attach actions, and no call without a bot", 
   expect(attachButton()).toBeNull();
   expect(call()).toBeNull();
   expect(container.querySelector('button[aria-label="Send"]')).not.toBeNull();
+});
+
+// As on the chat screen, a chat that loads gets its own composer: the key and the draft scope change.
+it("keeps what was typed when the chat loads before the typing pauses", () => {
+  const scope = (threadId?: string) => composerDraftScope("user-a", "bot-1", undefined, threadId);
+  const show = (threadId?: string) =>
+    act(() =>
+      root.render(
+        <ThreadComposer key={threadId} ref={composer} {...props} draftScope={scope(threadId)} />,
+      ),
+    );
+  writeComposerDraft(scope("thread-1")!, "Older draft", []);
+  show();
+  expect(container.querySelector("input")!.value).toBe("");
+  act(() => input.change("typed offline"));
+  show("thread-1");
+  // jsdom's one-line input drops the line break between the two.
+  expect(container.querySelector("input")!.value).toBe("Older drafttyped offline");
 });
