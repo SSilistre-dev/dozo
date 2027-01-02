@@ -54,6 +54,7 @@ export type PoolKey =
   | "taughtSkillId"
   | "draftSkillId"
   | "agentSkillId"
+  | "skillEditId"
   | "documentId"
   | "pageId"
   | "artifactId"
